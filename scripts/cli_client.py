@@ -15,6 +15,8 @@ import time
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from testing.usage_agreement import publish_tariff
+
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / 'sdks/cli/target/debug/veyndo'
 BASE = os.environ.get('BASE_URL')
@@ -98,7 +100,7 @@ assert cli_json('status')['shop'] == shop
 # Integration keys are created by a personal administrator; the CLI signs in with one from stdin.
 session = json.loads(credentials.read_text())['credential']['secret']
 permissions = ['catalog.read', 'catalog.write', 'environments.read', 'environments.manage', 'apps.read',
-               'apps.manage', 'team.manage', 'orders.read', 'customers.pii']
+               'apps.manage', 'team.manage', 'orders.read', 'customers.pii', 'settings.read', 'settings.write', 'channels.manage']
 key = http('/api/workspace/integrations', {'name': 'cli-suite', 'permissions': permissions, 'expiresInDays': 1},
            token=session, tenant=shop)['key']
 narrow = http('/api/workspace/integrations', {'name': 'cli-read', 'permissions': ['catalog.read'], 'expiresInDays': 1},
@@ -157,6 +159,31 @@ released = cli_json('sandbox', 'release', sandbox, *sum((['--key', k] for k in p
 assert released['releases'] and released['releases'][0]['published'], released
 live_names = {p['name'] for p in cli_json('products', 'list', '--limit', '200', '--search', 'CLI')['elements']}
 assert {f'CLI Lamp {suffix}', f'CLI Desk {suffix}'} <= live_names, live_names
+
+# The business model travels like the rest: named in the diff, released whole and readable afterwards.
+staged = lambda path, body, headers=None: http(path, body, token=key, tenant=sandbox)
+publish_tariff(staged, None, 'cli-meter', {'unit': 'reading', 'minorPerUnit': 5}, product=product_keys[0].removeprefix('product:'))
+staged('/api/merchant/commerce/capacity/pools', {'resourceKey': 'cli-room', 'totalCapacity': 3, 'unit': 'room'})
+shown = cli('sandbox', 'diff', sandbox).stdout
+for text in ('KIND', 'business model  cli-meter 1.0.0', 'capacity pool   cli-room (3 room)', 'offer           cli-meter 1.0.0'):
+    assert text in shown, shown
+assert 'offer cli-meter 1.0.0 can only be released together with model:cli-meter@1.0.0.' in shown, shown
+cli('sandbox', 'release', sandbox, '--key', 'offer:offer:cli-meter@1.0.0', '--yes', code=7)
+sold = cli_json('sandbox', 'release', sandbox, '--yes')['releases'][0]
+assert {'model:cli-meter@1.0.0', 'offer:offer:cli-meter@1.0.0', 'pool:cli-room'} <= set(sold['published']), sold
+listed = cli('sandbox', 'list').stdout
+assert 'RELEASE' in listed and sold['id'] in listed, listed
+contents = cli('sandbox', 'contents', sold['id']).stdout
+assert 'business model  cli-meter 1.0.0' in contents and 'added' in contents and 'software' in contents, contents
+everything = cli_json('sandbox', 'contents', sold['id'])
+assert len(cli('sandbox', 'contents', sold['id'], '--all').stdout.splitlines()) > len(contents.splitlines()) and len(everything['units']) > 10
+publish_tariff(staged, None, 'cli-meter', {'unit': 'reading', 'minorPerUnit': 7}, '2.0.0', product=product_keys[0].removeprefix('product:'))
+priced = cli('sandbox', 'diff', sandbox).stdout
+assert 'business model cli-meter 2.0.0 compared with cli-meter 1.0.0:\n  values.commitments.0.tariff.minorPerUnit: 5 -> 7\n' in priced, priced
+assert 'No agreement is open on cli-meter 1.0.0.' in priced, priced
+cli('sandbox', 'contents', 'no-such-release', code=5)
+recorded = cli_json('sandbox', 'record')
+assert recorded['id'] == sold['id'] and recorded['written'] is False, recorded
 
 # Apps: scaffold from a Studio pattern, validate offline and on the server, deploy into a sandbox.
 assert {t['name'] for t in cli_json('app', 'new')['templates']} == {'advisor', 'returns', 'erp', 'edi', 'furniture'}

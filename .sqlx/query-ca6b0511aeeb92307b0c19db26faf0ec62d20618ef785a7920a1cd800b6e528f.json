@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT environment,selections FROM shop_releases WHERE live_tenant=$1 AND id=$2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "environment",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shop_releases",
+            "name": "environment"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "selections",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "shop_releases",
+            "name": "selections"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "ca6b0511aeeb92307b0c19db26faf0ec62d20618ef785a7920a1cd800b6e528f"
+}

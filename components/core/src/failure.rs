@@ -151,6 +151,11 @@ impl Failure {
         error.2.pointer = Some(pointer.into());
         error
     }
+    /// The same refusal, naming the part of the request it concerns.
+    pub fn at(mut self, pointer: &str) -> Self {
+        self.2.pointer = Some(pointer.into());
+        self
+    }
     pub fn revision(current: i64, detail: &str) -> Self {
         let mut error = Self::new(StatusCode::CONFLICT, detail.into());
         error.2.kind = Kind::RevisionConflict;

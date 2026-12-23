@@ -1,0 +1,180 @@
+/** The releases of the live shop and what it consisted of after each: every unit by kind, the software that ran and what the models on sale need. */
+import { useState } from "react";
+import {
+  Badge,
+  Button,
+  Card,
+  Notice,
+  Spinner,
+} from "../../../../../frontend/src/kit/ui";
+import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
+import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
+import { useWorkbenchText } from "../../../../../frontend/src/shared/i18n/workbench-i18n";
+import { useReleaseText } from "./release-units-i18n";
+import { useUnitNames } from "./useUnitNames";
+
+export type PastRelease = {
+  id: string;
+  environment: string;
+  selections: string[];
+  createdAt: string;
+  /** Whether the contents of the shop were stored with it. */
+  recorded?: boolean;
+};
+type Versioned = { id: string; version: string };
+type Unit = {
+  key: string;
+  change?: "added" | "changed" | null;
+  value?: unknown;
+};
+type Contents = {
+  origin: "live" | "release";
+  createdAt: string;
+  parent: { id: string } | null;
+  software: { version?: string };
+  requires: { capabilities: Versioned[]; apps: Versioned[] };
+  mainLocale?: string;
+  units: Unit[];
+  removed: Unit[];
+};
+
+function ReleaseContents({ id, request }: { id: string; request: RequestFn }) {
+  const { r, date, number } = useReleaseText();
+  const { data, error } = useRead<Contents>(request, `/api/releases/${id}`);
+  const names = useUnitNames(data?.mainLocale ?? "");
+  if (error) return <Notice tone="danger">{(error as Error).message}</Notice>;
+  if (!data) return <Spinner label={r("loading")} />;
+  const changed = [
+    ...data.units.filter((unit) => unit.change),
+    ...data.removed.map((unit) => ({ ...unit, change: "removed" as const })),
+  ];
+  const kinds = new Map<string, Unit[]>();
+  for (const unit of data.units) {
+    const kind = names.kind(unit.key);
+    kinds.set(kind, [...(kinds.get(kind) ?? []), unit]);
+  }
+  const needed = [...data.requires.capabilities, ...data.requires.apps];
+  return (
+    <section
+      className="release-contents"
+      aria-label={r(data.origin === "release" ? "contentsOf" : "recorded", {
+        date: date(data.createdAt),
+      })}
+    >
+      <p>
+        {r("size", { count: number(data.units.length) })}
+        {data.software.version &&
+          ` · ${r("software", { version: data.software.version })}`}
+      </p>
+      {needed.length > 0 && (
+        <p>
+          {r("requires", {
+            names: needed.map((one) => `${one.id} ${one.version}`).join(", "),
+          })}
+        </p>
+      )}
+      <h3>{r("changedHeading")}</h3>
+      {!data.parent && <p>{r("first")}</p>}
+      {data.parent && !changed.length && <p>{r("unchanged")}</p>}
+      <ul>
+        {changed.map((unit) => {
+          const name = names.name(unit.key, unit.value);
+          const kind = names.kind(unit.key);
+          return (
+            <li key={unit.key}>
+              <strong>{name}</strong> {kind !== name && <Badge>{kind}</Badge>}{" "}
+              <Badge tone="accent">{r(unit.change ?? "changed")}</Badge>
+            </li>
+          );
+        })}
+      </ul>
+      <details>
+        <summary>{r("everything")}</summary>
+        {[...kinds].map(([kind, units]) => (
+          <details key={kind}>
+            <summary>
+              {kind} · {number(units.length)}
+            </summary>
+            <ul>
+              {units.map((unit) => (
+                <li key={unit.key}>
+                  {names.name(unit.key, unit.value)} <code>{unit.key}</code>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ))}
+      </details>
+    </section>
+  );
+}
+
+export default function ReleaseHistory({
+  releases,
+  request,
+  manage,
+}: {
+  releases: PastRelease[];
+  request: RequestFn;
+  manage: boolean;
+}) {
+  const { w } = useWorkbenchText();
+  const { r, date, number } = useReleaseText();
+  const names = useUnitNames("");
+  const [open, setOpen] = useState("");
+  const [recorded, setRecorded] = useState<{ id: string }>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const record = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      setRecorded(await request("/api/releases", {}));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card>
+      <h2>{w("history")}</h2>
+      <p className="muted">{r("recordHint")}</p>
+      <Button
+        type="button"
+        disabled={busy || !manage}
+        onClick={() => void record()}
+      >
+        {r("record")}
+      </Button>
+      {error && <Notice tone="danger">{error}</Notice>}
+      {recorded && <ReleaseContents id={recorded.id} request={request} />}
+      {releases.map((release) => {
+        const shown = open === release.id;
+        const first = release.selections.slice(0, 5);
+        return (
+          <article className="release-change" key={release.id}>
+            <p>
+              <strong>{date(release.createdAt)}</strong> ·{" "}
+              {first.map((key) => names.full(key, null)).join("; ")}
+              {release.selections.length > first.length &&
+                ` … ${r("size", { count: number(release.selections.length) })}`}
+            </p>
+            {release.recorded === false ? (
+              <p className="muted">{r("notRecorded")}</p>
+            ) : (
+              <Button
+                type="button"
+                aria-expanded={shown}
+                onClick={() => setOpen(shown ? "" : release.id)}
+              >
+                {r(shown ? "hide" : "contents")}
+              </Button>
+            )}
+            {shown && <ReleaseContents id={release.id} request={request} />}
+          </article>
+        );
+      })}
+    </Card>
+  );
+}

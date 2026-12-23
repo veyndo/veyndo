@@ -58,9 +58,7 @@ impl SettingsGuards for Guards {
         t: &'a str,
         models: &'a [veyndo_shop::types::settings::BusinessModelRef],
     ) -> PortFuture<'a, ()> {
-        Box::pin(crate::modular_commerce::require_published_models(
-            conn, t, models,
-        ))
+        Box::pin(crate::modular_commerce::activate_models(conn, t, models))
     }
     fn locale<'a, 'c: 'a>(
         &'a self,

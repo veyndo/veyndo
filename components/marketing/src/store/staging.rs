@@ -76,17 +76,6 @@ pub async fn upsert_unit(
     Ok(())
 }
 
-/// A flow document.
-pub async fn flow(c: &mut sqlx::PgConnection, t: &str, id: &str) -> Result<Value> {
-    Ok(sqlx::query_scalar!(
-        "SELECT data FROM commerce_flows WHERE tenant=$1 AND id=$2",
-        t,
-        id
-    )
-    .fetch_one(&mut *c)
-    .await?)
-}
-
 /// Copies promotions, flows and sales channels into the sandbox.
 pub async fn copy_promotions_flows_channels(
     c: &mut sqlx::PgConnection,

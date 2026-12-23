@@ -1326,6 +1326,14 @@ ALTER TABLE ONLY public.knowledge_index_deltas
 
 ALTER TABLE ONLY public.knowledge_index_deltas FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.knowledge_index_error_deltas
+    ADD CONSTRAINT knowledge_index_error_deltas_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY public.knowledge_index_error_deltas
+    ADD CONSTRAINT knowledge_index_error_deltas_tenant_fkey FOREIGN KEY (tenant) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.knowledge_index_error_deltas FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.knowledge_index_status
     ADD CONSTRAINT knowledge_index_status_pkey PRIMARY KEY (tenant);
 
@@ -2126,6 +2134,19 @@ ALTER TABLE ONLY public.receipt_settings
 
 ALTER TABLE ONLY public.receipt_settings FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.release_manifests
+    ADD CONSTRAINT release_manifests_history UNIQUE (tenant, "position");
+
+ALTER TABLE ONLY public.release_manifests
+    ADD CONSTRAINT release_manifests_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.release_manifests FORCE ROW LEVEL SECURITY;
+
+ALTER TABLE ONLY public.release_unit_values
+    ADD CONSTRAINT release_unit_values_pkey PRIMARY KEY (tenant, digest);
+
+ALTER TABLE ONLY public.release_unit_values FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.resource_leases
     ADD CONSTRAINT resource_leases_pkey PRIMARY KEY (id);
 
@@ -2680,6 +2701,17 @@ ALTER TABLE public.knowledge_index_deltas ALTER COLUMN id ADD GENERATED ALWAYS A
 
 ALTER TABLE public.knowledge_index_deltas ENABLE ROW LEVEL SECURITY;
 
+ALTER TABLE public.knowledge_index_error_deltas ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.knowledge_index_error_deltas_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+ALTER TABLE public.knowledge_index_error_deltas ENABLE ROW LEVEL SECURITY;
+
 ALTER TABLE public.knowledge_index_status ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.knowledge_nodes ENABLE ROW LEVEL SECURITY;
@@ -2848,6 +2880,10 @@ ALTER TABLE public.promotion_uses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.receipt_counters ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.receipt_settings ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.release_manifests ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.release_unit_values ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.resource_leases ENABLE ROW LEVEL SECURITY;
 
@@ -3203,17 +3239,9 @@ BEGIN
  IF TG_OP<>'INSERT' THEN old_code=OLD.error_code; old_shop=OLD.tenant; END IF;
  IF TG_OP<>'DELETE' THEN new_code=NEW.error_code; new_shop=NEW.tenant; END IF;
  IF old_code IS NOT DISTINCT FROM new_code AND old_shop IS NOT DISTINCT FROM new_shop THEN RETURN NULL; END IF;
- IF old_code IS NOT NULL THEN
-  UPDATE knowledge_index_status SET errors=CASE
-   WHEN coalesce((errors->>old_code)::bigint,0)<=1 THEN errors-old_code
-   ELSE jsonb_set(errors,ARRAY[old_code],to_jsonb((errors->>old_code)::bigint-1)) END
-  WHERE tenant=old_shop;
- END IF;
- IF new_code IS NOT NULL AND EXISTS(SELECT 1 FROM tenants WHERE id=new_shop) THEN
-  INSERT INTO knowledge_index_status(tenant) VALUES(new_shop) ON CONFLICT DO NOTHING;
-  UPDATE knowledge_index_status SET errors=jsonb_set(errors,ARRAY[new_code],to_jsonb(coalesce((errors->>new_code)::bigint,0)+1))
-  WHERE tenant=new_shop;
- END IF;
+ INSERT INTO knowledge_index_error_deltas(tenant,code,jobs)
+ SELECT d.shop,d.code,d.jobs FROM (VALUES(old_shop,old_code,-1),(new_shop,new_code,1)) d(shop,code,jobs)
+ WHERE d.code IS NOT NULL AND EXISTS(SELECT 1 FROM tenants WHERE id=d.shop);
  RETURN NULL;
 END $$;
 
@@ -4687,6 +4715,8 @@ CREATE INDEX intelligence_experiment_watch ON public.intelligence_experiments US
 
 CREATE INDEX intelligence_live_payment_cart ON public.payment_attempts USING btree (tenant, order_id) WHERE ((environment = 'live'::text) AND (state = ANY (ARRAY['captured'::text, 'captured_late'::text, 'refunded'::text])));
 
+CREATE INDEX kernel_agreements_model_idx ON public.kernel_agreements USING btree (tenant, model_lock_id);
+
 CREATE INDEX kernel_allocations_active_idx ON public.kernel_allocations USING btree (tenant, pool_id, state, expires_at);
 
 CREATE INDEX kernel_attestations_obligation_idx ON public.kernel_attestations USING btree (tenant, agreement_id, obligation_id);
@@ -4726,6 +4756,8 @@ CREATE INDEX knowledge_documents_domain ON public.knowledge_documents USING btre
 CREATE INDEX knowledge_documents_workspace ON public.knowledge_documents USING btree (tenant, archived, id);
 
 CREATE INDEX knowledge_index_deltas_tenant ON public.knowledge_index_deltas USING btree (tenant, id);
+
+CREATE INDEX knowledge_index_error_deltas_tenant ON public.knowledge_index_error_deltas USING btree (tenant, id);
 
 CREATE INDEX knowledge_product_lexemes_source ON public.knowledge_product_lexemes USING btree (tenant, product_id);
 
@@ -5213,6 +5245,8 @@ CREATE POLICY authenticated_scope ON public.knowledge_hypotheses AS RESTRICTIVE 
 
 CREATE POLICY authenticated_scope ON public.knowledge_index_deltas AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.knowledge_index_error_deltas AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.knowledge_index_status AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.knowledge_nodes AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -5368,6 +5402,10 @@ CREATE POLICY authenticated_scope ON public.promotion_uses AS RESTRICTIVE USING 
 CREATE POLICY authenticated_scope ON public.receipt_counters AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.receipt_settings AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.release_manifests AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+CREATE POLICY authenticated_scope ON public.release_unit_values AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.resource_leases AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
@@ -5679,6 +5717,8 @@ CREATE POLICY core_tenant_scope ON public.knowledge_hypotheses USING (((current_
 
 CREATE POLICY core_tenant_scope ON public.knowledge_index_deltas USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
+CREATE POLICY core_tenant_scope ON public.knowledge_index_error_deltas USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
 CREATE POLICY core_tenant_scope ON public.knowledge_index_status USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.knowledge_nodes USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
@@ -5828,6 +5868,10 @@ CREATE POLICY core_tenant_scope ON public.promotion_uses USING (((current_settin
 CREATE POLICY core_tenant_scope ON public.receipt_counters USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.receipt_settings USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.release_manifests USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.release_unit_values USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.resource_leases USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -7838,6 +7882,13 @@ CREATE TABLE public.knowledge_index_deltas (
     pending_jobs bigint DEFAULT 0 NOT NULL
 );
 
+CREATE TABLE public.knowledge_index_error_deltas (
+    id bigint NOT NULL,
+    tenant text NOT NULL,
+    code text NOT NULL,
+    jobs bigint NOT NULL
+);
+
 CREATE TABLE public.knowledge_index_status (
     tenant text NOT NULL,
     indexed_products bigint DEFAULT 0 NOT NULL,
@@ -8919,6 +8970,28 @@ CREATE TABLE public.receipt_settings (
     tenant text NOT NULL,
     data jsonb NOT NULL,
     revision bigint DEFAULT 1 NOT NULL
+);
+
+CREATE TABLE public.release_manifests (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    "position" bigint NOT NULL,
+    origin text NOT NULL,
+    digest text NOT NULL,
+    document text NOT NULL,
+    actor text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT release_manifests_digest_check CHECK ((digest = encode(sha256(convert_to(document, 'UTF8'::name)), 'hex'::text))),
+    CONSTRAINT release_manifests_origin_check CHECK ((origin = ANY (ARRAY['live'::text, 'release'::text]))),
+    CONSTRAINT release_manifests_position_check CHECK (("position" > 0))
+);
+
+CREATE TABLE public.release_unit_values (
+    tenant text NOT NULL,
+    digest text NOT NULL,
+    value text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT release_unit_values_digest_check CHECK ((digest = encode(sha256(convert_to(value, 'UTF8'::name)), 'hex'::text)))
 );
 
 CREATE TABLE public.resource_leases (
@@ -10035,6 +10108,9 @@ COPY public.knowledge_hypotheses (tenant, id, kind, evidence, state, revision, u
 COPY public.knowledge_index_deltas (id, tenant, indexed_products, pending_jobs) FROM stdin;
 
 
+COPY public.knowledge_index_error_deltas (id, tenant, code, jobs) FROM stdin;
+
+
 COPY public.knowledge_index_status (tenant, indexed_products, pending_jobs, errors) FROM stdin;
 atelier	0	0	{}
 workshop	0	0	{}
@@ -10300,6 +10376,12 @@ COPY public.receipt_counters (tenant, kind, next_number) FROM stdin;
 
 
 COPY public.receipt_settings (tenant, data, revision) FROM stdin;
+
+
+COPY public.release_manifests (tenant, id, "position", origin, digest, document, actor, created_at) FROM stdin;
+
+
+COPY public.release_unit_values (tenant, digest, value, created_at) FROM stdin;
 
 
 COPY public.resource_leases (id, tenant, class, slots, expires_at, created_at) FROM stdin;

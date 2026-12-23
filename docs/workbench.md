@@ -56,6 +56,7 @@ Database versions/digests are immutable and exportable JSON, not a hosted Git ID
 
 A sandbox clones product content/translations/metadata, commerce settings,
 experience configuration, rules, campaigns, flows, channels, declarative apps,
+published business models with their offers and capacity pools,
 public app records, source documents/chunks and B2B company/unit policies/catalog selections. It has a separate tenant ID and
 inherits access from current live-shop memberships. Unauthenticated access to
 the private tenant is rejected. An authorized member can exercise synthetic guest
@@ -64,16 +65,18 @@ checkout in a full sandbox; personal read-only previews cannot order. The
 path. External service calls and app payment methods are disabled.
 
 Inventory is a simulation copy. Live customers, orders, payment credentials,
-payment attempts, behavior signals, learned order observations and B2B employees/spending/approvals/quotes/lists are excluded.
+payment attempts, agreements, bookings, behavior signals, learned order observations and B2B employees/spending/approvals/quotes/lists are excluded.
 Publishing a product preserves live inventory. Private app records are not copied
 because arbitrary app records can contain customer or order data. The prototype rejects cloning or snapshotting an app entity with more than 1,000 public records; it never silently truncates a release.
 
 Selectable units are `product:ID`, `app:ID`, `appdata:APP:ENTITY:RECORD`,
 `document:ID`, `rule:ID`, `promotion:ID`, `flow:ID`, `channel:ID`, `settings` and
 `experience`, `category:ID`, `company`, `company-channel:ID`,
-`settings-channel:ID`, `b2b-company:ID`, `b2b-unit:ID` and `order-workflow`. The entire selected release is transactional. Staged digests and
+`settings-channel:ID`, `b2b-company:ID`, `b2b-unit:ID`, `order-workflow`, `model:ID@VERSION`,
+`offer:ID` and `pool:KEY`. The entire selected release is transactional. Staged digests and
 current live content are checked against the baseline; a conflicting live edit
-rejects the release. A release receipt records actor, selections and time.
+rejects the release. A release receipt records actor, selections and time, and a
+[manifest](model-digests.md#release-manifests) states every unit of the live shop with its digest.
 No partial success is silently reported. New products/categories can be
 selectively released in dependency order; live stock remains live-owned. Product
 deletion, destructive schema changes, automatic conflict merging and one-click
@@ -152,6 +155,9 @@ serve the existing SPA shell; this is not full server rendering. [Current curren
 
 - `scripts/staging.py`: private scope, typed apps/records, selected releases,
   conflicting live versions and role/cross-shop denial.
+- `scripts/business_release.py`: a business model with a new price goes through sandbox,
+  comparison and release; earlier agreements keep their terms; every release is recorded
+  and checked by `scripts/release_manifest.py`.
 - `scripts/developer_documents.py`: actual OpenAI/Anthropic protocol adapters
   using local fixtures, shared app records/slots, document publication,
   semantic retrieval consumer, PDF parsing and order-triggered AI approval.

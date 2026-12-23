@@ -15,17 +15,14 @@ import {
 } from "../../../../../frontend/src/kit/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReleaseScenarios from "./ReleaseScenarios";
+import ReleaseChange from "./ReleaseChange";
+import ReleaseHistory, { type PastRelease } from "./ReleaseHistory";
+import type { Change } from "./release-units";
+import { useReleaseText } from "./release-units-i18n";
+import { useUnitNames } from "./useUnitNames";
 import { useWorkbenchText } from "../../../../../frontend/src/shared/i18n/workbench-i18n";
-import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 export type Environment = { id: string; name: string };
-type Change = {
-  key: string;
-  before: unknown;
-  after: unknown;
-  digest: string;
-  conflict: boolean;
-};
 export default function EnvironmentManager({
   request,
   environments,
@@ -51,7 +48,8 @@ export default function EnvironmentManager({
     scenario?: string,
   ) => void | Promise<void>;
 }) {
-  const { w, date, locale } = useWorkbenchText();
+  const { w } = useWorkbenchText();
+  const { r, number } = useReleaseText();
   const [name, setName] = useState("");
   const [id, setId] = useState(
     environments.some((e) => e.id === initialId)
@@ -69,14 +67,12 @@ export default function EnvironmentManager({
   const releases = useRead(request, "/api/environments");
   const diff = useRead(request, diffPath);
   const setRead = useSetRead(request);
-  const history: {
-    id: string;
-    environment: string;
-    selections: string[];
-    createdAt: string;
-  }[] = releases.data?.releases ?? [];
+  const history: PastRelease[] = releases.data?.releases ?? [];
   const changes: Change[] = diff.data?.changes ?? [];
-  const mainLocale: string = diff.data?.mainLocale ?? "";
+  const limit: number = diff.data?.limit ?? Infinity;
+  const names = useUnitNames(diff.data?.mainLocale ?? "");
+  const nameOf = (key: string) =>
+    names.full(key, changes.find((one) => one.key === key)?.after);
   const loaded = !!diff.data;
   const visibleChanges = changes;
   const visibleSelected = selected;
@@ -192,44 +188,57 @@ export default function EnvironmentManager({
             />
           )}
           {loaded && !visibleChanges.length && <p>{w("noChanges")}</p>}
-          {visibleChanges.map((c) => (
-            <article className="release-change" key={c.key}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={visibleSelected.includes(c.key)}
-                  disabled={c.conflict || busy || !manage}
-                  onChange={(e) =>
-                    setSelected(
-                      e.target.checked
-                        ? [...selected, c.key]
-                        : selected.filter((k) => k !== c.key),
-                    )
-                  }
-                />
-                <strong>{changeTitle(c, locale, mainLocale)}</strong>
-              </label>
-              {c.conflict && <Notice tone="danger">{w("conflict")}</Notice>}
-              <details>
-                <summary>{w("details")}</summary>
-                <code>{c.key}</code>
-                <div className="diff-columns">
-                  <div>
-                    <b>{w("before")}</b>
-                    <pre>{JSON.stringify(c.before, null, 2)}</pre>
-                  </div>
-                  <div>
-                    <b>{w("after")}</b>
-                    <pre>{JSON.stringify(c.after, null, 2)}</pre>
-                  </div>
-                </div>
-              </details>
-            </article>
-          ))}
+          {visibleChanges.length > 1 && (
+            <Button
+              type="button"
+              disabled={busy || !manage}
+              onClick={() =>
+                setSelected(
+                  visibleChanges.filter((c) => !c.conflict).map((c) => c.key),
+                )
+              }
+            >
+              {r("selectAll")}
+            </Button>
+          )}
+          {visibleChanges.map((c) => {
+            const chosen = visibleSelected.includes(c.key);
+            const missing = chosen
+              ? (c.needs ?? []).filter((key) => !visibleSelected.includes(key))
+              : [];
+            return (
+              <ReleaseChange
+                key={c.key}
+                change={c}
+                names={names}
+                selected={chosen}
+                missing={missing.map(nameOf)}
+                disabled={busy || !manage}
+                onSelect={(on) =>
+                  setSelected(
+                    on
+                      ? [...selected, c.key]
+                      : selected.filter((key) => key !== c.key),
+                  )
+                }
+                onSelectNeeds={() => setSelected([...selected, ...missing])}
+              />
+            );
+          })}
+          {visibleSelected.length > limit && (
+            <Notice tone="danger">
+              {r("limit", { limit: number(limit) })}
+            </Notice>
+          )}
           <Button
             tone="primary"
             type="submit"
-            disabled={!visibleSelected.length || busy || !manage}
+            disabled={
+              !visibleSelected.length ||
+              visibleSelected.length > limit ||
+              busy ||
+              !manage
+            }
             onClick={() =>
               void run(async () => {
                 await request(`/api/environments/${id}/release`, {
@@ -249,27 +258,7 @@ export default function EnvironmentManager({
       )}
       {notice && <p role="status">{w("released")}</p>}
       {error && <Notice tone="danger">{error}</Notice>}
-      <Card>
-        <h2>{w("history")}</h2>
-        {history.map((r) => (
-          <p key={r.id}>
-            {date(r.createdAt)} · {r.selections.join(", ")}
-          </p>
-        ))}
-      </Card>
+      <ReleaseHistory releases={history} request={request} manage={manage} />
     </div>
   );
-}
-
-function changeTitle(change: Change, language: string, mainLocale: string) {
-  if (!change.key.startsWith("product:")) return change.key;
-  const value = change.after ?? change.before;
-  if (!value || typeof value !== "object" || !("name" in value))
-    return change.key;
-  if (typeof value.name === "string") return value.name || change.key;
-  if (!value.name || typeof value.name !== "object") return change.key;
-  const names = Object.fromEntries(
-    Object.entries(value.name).filter(([, name]) => typeof name === "string"),
-  );
-  return contentText(names, language, mainLocale) || change.key;
 }

@@ -27,7 +27,10 @@ export type DynamicOfferLine = {
 export type DynamicModelSummary = {
   id: string;
   title?: string;
+  /** The version on sale. */
   version?: string;
+  /** The highest version the shop published itself. */
+  latestVersion?: string;
   source?: string;
   offerPlan?: {
     authority?: string;

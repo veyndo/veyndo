@@ -1,7 +1,9 @@
 //! The server side of the release port: app installation and managed record saves with the bundled rules, flow checks, settings guards and the sandbox policy cache.
 use crate::foundation::App;
+use crate::modular_commerce::release_units;
 use crate::{apps, commerce, marketing};
-use serde_json::Value;
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use veyndo_app_model::Entity;
 use veyndo_app_model::manifest::Manifest;
@@ -10,7 +12,7 @@ use veyndo_core::PortFuture;
 use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_core::request_context::RequestContext;
-use veyndo_studio::ports::ReleaseHost;
+use veyndo_studio::ports::{ReleaseHost, ReleasePath, SoldBefore};
 
 /// The server lends release work its app and flow owners.
 pub(crate) struct Releases<'a>(pub(crate) &'a App);
@@ -33,22 +35,85 @@ impl ReleaseHost for Releases<'_> {
     fn publish_configuration<'a>(
         &'a self,
         conn: &'a mut sqlx::PgConnection,
-        tenant: &'a str,
+        shops: ReleasePath<'a>,
         keys: &'a [String],
         current: &'a Value,
     ) -> PortFuture<'a, ()> {
-        #[cfg(feature = "b2b")]
-        if self.module_installed(tenant, "b2b") {
-            return Box::pin(veyndo_b2b::store::staging::publish_configuration(
-                conn, tenant, keys, current,
-            ));
-        }
-        let _ = (conn, tenant, keys, current);
-        Box::pin(async {
+        Box::pin(async move {
+            release_units::publish(&mut *conn, (shops.live, shops.stage), keys, current).await?;
+            #[cfg(feature = "b2b")]
+            if self.module_installed(shops.live, "b2b") {
+                return veyndo_b2b::store::staging::publish_configuration(
+                    conn, shops.live, keys, current,
+                )
+                .await;
+            }
             if keys.iter().any(|key| key.starts_with("b2b-")) {
                 return Err(bad("Company purchasing is unavailable"));
             }
             Ok(())
+        })
+    }
+    fn admit_configuration<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        h: &'a RequestContext,
+        tenant: &'a str,
+        keys: &'a [String],
+        current: &'a Value,
+        before: SoldBefore<'a>,
+    ) -> PortFuture<'a, ()> {
+        Box::pin(release_units::admit(
+            conn,
+            h,
+            tenant,
+            keys,
+            current,
+            (before.units, before.running),
+        ))
+    }
+    fn running_models<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        h: &'a RequestContext,
+        tenant: &'a str,
+        units: &'a Value,
+    ) -> PortFuture<'a, BTreeSet<String>> {
+        Box::pin(release_units::running(conn, h, tenant, units))
+    }
+    fn consequences<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        changed: &'a [String],
+        current: &'a Value,
+        actual: &'a Value,
+    ) -> PortFuture<'a, BTreeMap<String, Value>> {
+        Box::pin(async move {
+            Ok(
+                release_units::consequences(conn, tenant, changed, (current, actual))
+                    .await?
+                    .into_iter()
+                    .map(|(key, found)| (key, json!(found)))
+                    .collect(),
+            )
+        })
+    }
+    fn requirements<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        units: &'a Value,
+    ) -> PortFuture<'a, Value> {
+        Box::pin(release_units::requirements(conn, tenant, units))
+    }
+    fn canonical(&self, value: &Value) -> String {
+        veyndo_host::plan::canonical(value)
+    }
+    fn software(&self) -> Value {
+        json!({
+            "version": env!("CARGO_PKG_VERSION"),
+            "commit": crate::catalog_routes::build_commit(),
         })
     }
     fn snapshot_configuration<'a>(
@@ -57,14 +122,14 @@ impl ReleaseHost for Releases<'_> {
         tenant: &'a str,
         result: &'a mut serde_json::Map<String, Value>,
     ) -> PortFuture<'a, ()> {
-        #[cfg(feature = "b2b")]
-        if self.module_installed(tenant, "b2b") {
-            return Box::pin(veyndo_b2b::store::staging::snapshot_configuration(
-                conn, tenant, result,
-            ));
-        }
-        let _ = (conn, tenant, result);
-        Box::pin(async { Ok(()) })
+        Box::pin(async move {
+            #[cfg(feature = "b2b")]
+            if self.module_installed(tenant, "b2b") {
+                veyndo_b2b::store::staging::snapshot_configuration(&mut *conn, tenant, result)
+                    .await?;
+            }
+            release_units::snapshot(conn, tenant, result).await
+        })
     }
     fn channel_host(&self) -> impl veyndo_marketing::ports::ConfigurationHost + '_ {
         marketing::Configuration(self.0)

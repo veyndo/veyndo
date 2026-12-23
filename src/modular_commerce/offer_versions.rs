@@ -3,7 +3,8 @@
 //! The kernel keeps every version. A quote and an agreement stay on the version they were made on; the cart, the storefront
 //! and an agreement a merchant binds use the one that is on sale. HTTP, MCP and Studio call the same functions.
 use super::sale::{self, AccessTerms, OnSale};
-use super::{internal, map_kernel_err, publish_stored_model, shop_settings};
+use super::sold::{self, Sales};
+use super::{BusinessModelRef, internal, map_kernel_err, publish_stored_model, shop_settings};
 use crate::foundation::{App, merchant};
 use axum::Json;
 use axum::extract::State;
@@ -18,6 +19,7 @@ use veyndo_kernel::binding::OfferVersion;
 use veyndo_kernel::eis::PRICE_KEYS;
 use veyndo_kernel::store::{OfferTerms, PgKernelStore};
 use veyndo_orders::store::commerce_models::{StoredModelDefinition, list_model_definitions};
+use veyndo_shop::store::settings;
 
 const MAX_DAYS: u32 = 36_500;
 const MAX_USES: u32 = 1_000_000;
@@ -67,10 +69,16 @@ fn name_of(row: &StoredModelDefinition) -> String {
     }
 }
 
-/// The definitions a shop sells, each with its offer: the newest version of a model and every version of a composition.
-fn shop_offers(defs: &[StoredModelDefinition]) -> Vec<(String, &StoredModelDefinition)> {
+/// The definitions a shop sells, each with its offer: the version of a model on sale and every version of a composition.
+fn shop_offers<'a>(
+    defs: &'a [StoredModelDefinition],
+    sales: &Sales,
+) -> Vec<(String, &'a StoredModelDefinition)> {
     let mut seen = BTreeSet::new();
     defs.iter()
+        .filter(|row| {
+            composed(row) || sales.version(defs, &row.model_id).as_ref() == Some(&row.version)
+        })
         .map(|row| (name_of(row), row))
         .filter(|(id, _)| seen.insert(id.clone()))
         .collect()
@@ -92,26 +100,29 @@ async fn versions(
     Ok(found)
 }
 
-/// Give every published model the offer a buyer has to name, with the parameters of the version on sale. A model whose offer
-/// was withdrawn is left out.
+/// Give every model, listed in the version on sale, the offer a buyer has to name with the parameters it states. A model
+/// whose offer was withdrawn is left out.
 pub(super) async fn on_sale_only(
     conn: &mut PgConnection,
     tenant: &str,
     defs: &[StoredModelDefinition],
     models: Vec<Value>,
 ) -> Result<Vec<Value>> {
-    let by_model: BTreeMap<&str, String> = defs
+    let own: BTreeMap<(&str, &str), String> = defs
         .iter()
-        .rev()
-        .map(|row| (row.model_id.as_str(), name_of(row)))
+        .map(|row| ((row.model_id.as_str(), row.version.as_str()), name_of(row)))
         .collect();
-    let names: Vec<String> = by_model.values().cloned().collect();
+    let name = |model: &Value| {
+        let (id, version) = (model.get("id")?.as_str()?, model.get("version")?.as_str()?);
+        let own = own.get(&(id, version)).cloned();
+        Some(own.unwrap_or_else(|| sale::offer_id(id)))
+    };
+    let names: Vec<String> = models.iter().filter_map(name).collect();
     let versions = versions(conn, tenant, &names).await?;
     Ok(models
         .into_iter()
         .filter_map(|mut model| {
-            let id = model.get("id")?.as_str()?;
-            let name = (by_model.get(id).cloned()).unwrap_or_else(|| sale::offer_id(id));
+            let name = name(&model)?;
             let version = match versions.get(&name) {
                 None => 1,
                 Some(versions) => {
@@ -130,13 +141,21 @@ pub(super) async fn on_sale_only(
         .collect())
 }
 
-fn summary(offer: &OnSale, versions: &[OfferVersion]) -> Value {
+fn summary(offer: &OnSale, versions: &[OfferVersion], active: &[BusinessModelRef]) -> Value {
     let on_sale = versions.is_empty() || versions.iter().any(|version| version.active);
+    let composition = offer.composition.as_ref();
+    let state = if !on_sale {
+        "withdrawn"
+    } else if composition.is_some_and(|lock| !sold::sells(active, &lock.model_id, &lock.version)) {
+        "replaced"
+    } else {
+        "on_sale"
+    };
     json!({
         "id": offer.id,
         "modelId": offer.model_id,
-        "composition": offer.composition.is_some(),
-        "state": if on_sale { "on_sale" } else { "withdrawn" },
+        "composition": composition.is_some(),
+        "state": state,
         "version": offer.version,
         "currency": offer.currency(),
         "unitMinor": offer.stated_price(),
@@ -161,7 +180,7 @@ fn summary(offer: &OnSale, versions: &[OfferVersion]) -> Value {
 async fn newest(
     conn: &mut PgConnection,
     tenant: &str,
-    defs: &[StoredModelDefinition],
+    (defs, active): (&[StoredModelDefinition], &[BusinessModelRef]),
     id: &str,
     versions: &[OfferVersion],
 ) -> Result<Option<OnSale>> {
@@ -171,21 +190,24 @@ async fn newest(
         .or_else(|| versions.last());
     match shown {
         Some(offer) => sale::of_version(conn, tenant, defs, offer.clone()).await,
-        None => OnSale::implied(defs, id.to_string()),
+        None => OnSale::implied(defs, active, id.to_string()),
     }
 }
 
 pub(super) async fn list(a: &App, tenant: &str) -> Result<Value> {
+    let (settings, _) = shop_settings(&a.core, tenant).await?;
+    let active = &settings.active_business_models;
     let mut tx = a.core.db.begin().await?;
     let defs = list_model_definitions(&mut tx, tenant).await?;
-    let offers = shop_offers(&defs);
+    let sales = Sales::read(&mut tx, tenant, &defs, active).await?;
+    let offers = shop_offers(&defs, &sales);
     let names: Vec<String> = offers.iter().map(|(id, _)| id.clone()).collect();
     let published = versions(&mut tx, tenant, &names).await?;
     let mut listed = Vec::new();
     for (id, _) in &offers {
         let versions = published.get(id).map_or(&[][..], Vec::as_slice);
-        if let Some(offer) = newest(&mut tx, tenant, &defs, id, versions).await? {
-            listed.push(summary(&offer, versions));
+        if let Some(offer) = newest(&mut tx, tenant, (&defs, active), id, versions).await? {
+            listed.push(summary(&offer, versions, active));
         }
     }
     tx.commit().await?;
@@ -197,11 +219,12 @@ pub(super) async fn list(a: &App, tenant: &str) -> Result<Value> {
 async fn changeable(
     tx: &mut PgConnection,
     tenant: &str,
-    defs: &[StoredModelDefinition],
+    (defs, active): (&[StoredModelDefinition], &[BusinessModelRef]),
     stated: &str,
 ) -> Result<(OnSale, Vec<OfferVersion>)> {
     let id = sale::offer_id(stated);
-    let (_, row) = shop_offers(defs)
+    let sales = Sales::read(&mut *tx, tenant, defs, active).await?;
+    let (_, row) = shop_offers(defs, &sales)
         .into_iter()
         .find(|(name, _)| *name == id)
         .ok_or_else(|| Error(axum::http::StatusCode::NOT_FOUND, "Offer not found".into()))?;
@@ -217,7 +240,7 @@ async fn changeable(
             "This model was compiled as part of another one; publish it on its own first",
         ));
     }
-    let offer = newest(tx, tenant, defs, &id, &versions).await?;
+    let offer = newest(tx, tenant, (defs, active), &id, &versions).await?;
     let offer = offer.ok_or_else(|| conflict("This model has no lines to sell"))?;
     Ok((offer, versions))
 }
@@ -296,10 +319,11 @@ fn set(parameters: &mut BTreeMap<String, Value>, names: &[&str], usual: &str, va
 
 /// Publish the next version of an offer with other prices or terms. Without a change it puts a withdrawn offer back on sale.
 pub(super) async fn revise(a: &App, tenant: &str, req: ReviseOffer) -> Result<Value> {
-    let (settings, _) = shop_settings(&a.core, tenant).await?;
     let mut tx = a.core.db.begin().await?;
+    let settings = settings::shared(&mut tx, tenant).await?;
+    let active = &settings.active_business_models;
     let defs = list_model_definitions(&mut tx, tenant).await?;
-    let (offer, versions) = changeable(&mut tx, tenant, &defs, &req.offer_id).await?;
+    let (offer, versions) = changeable(&mut tx, tenant, (&defs, active), &req.offer_id).await?;
     let on_sale = versions.iter().find(|version| version.active);
     let before = on_sale
         .or_else(|| versions.last())
@@ -354,35 +378,37 @@ pub(super) async fn revise(a: &App, tenant: &str, req: ReviseOffer) -> Result<Va
     )
     .await
     .map_err(map_kernel_err)?;
-    finish(tx, tenant, &defs, &offer.id).await
+    finish(tx, tenant, (&defs, active), &offer.id).await
 }
 
 /// End the sale of an offer. Quotes on it stay valid until they lapse and agreements stay as they are.
 pub(super) async fn withdraw(a: &App, tenant: &str, req: WithdrawOffer) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
+    let settings = settings::shared(&mut tx, tenant).await?;
+    let active = &settings.active_business_models;
     let defs = list_model_definitions(&mut tx, tenant).await?;
-    let (offer, _) = changeable(&mut tx, tenant, &defs, &req.offer_id).await?;
+    let (offer, _) = changeable(&mut tx, tenant, (&defs, active), &req.offer_id).await?;
     PgKernelStore::withdraw_offer_in_conn(&mut tx, tenant, &offer.id, req.expected_version)
         .await
         .map_err(map_kernel_err)?;
-    finish(tx, tenant, &defs, &offer.id).await
+    finish(tx, tenant, (&defs, active), &offer.id).await
 }
 
 /// Answer with the offer as it is after the change.
 async fn finish(
     mut tx: sqlx::Transaction<'_, sqlx::Postgres>,
     tenant: &str,
-    defs: &[StoredModelDefinition],
+    (defs, active): (&[StoredModelDefinition], &[BusinessModelRef]),
     id: &str,
 ) -> Result<Value> {
     let versions = PgKernelStore::offer_versions_in_conn(&mut tx, tenant, id)
         .await
         .map_err(map_kernel_err)?;
-    let offer = newest(&mut tx, tenant, defs, id, &versions)
+    let offer = newest(&mut tx, tenant, (defs, active), id, &versions)
         .await?
         .ok_or_else(|| internal("a changed offer sells nothing"))?;
     tx.commit().await?;
-    Ok(json!({"offer": summary(&offer, &versions)}))
+    Ok(json!({"offer": summary(&offer, &versions, active)}))
 }
 
 pub(super) async fn list_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {

@@ -59,7 +59,7 @@ pub trait SettingsGuards: veyndo_pricing::ports::References {
         t: &'a str,
         settings: &'a crate::Settings,
     ) -> PortFuture<'a, ()>;
-    /// Refuses business models that neither the shop's published definitions nor this release declare in that version.
+    /// Puts newly named versions of business models on sale. Refuses one that neither the shop's published definitions nor this release declare.
     fn business_models<'a>(
         &'a self,
         conn: &'a mut PgConnection,

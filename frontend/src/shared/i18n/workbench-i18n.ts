@@ -290,10 +290,10 @@ export const workbenchWords = {
     "Prueba cambios en una tienda independiente. Publica solo tu selección.",
   ],
   exclusion: [
-    "Customer accounts, orders, inventory changes, and payments are never copied back to live.",
-    "Kundenkonten, Bestellungen, Bestandsänderungen, und Zahlungen werden niemals zurück in den Live-Shop kopiert.",
-    "Les clients, commandes, stocks, et paiements ne sont jamais recopiés en ligne.",
-    "Los clientes, pedidos, inventario, y pagos nunca se copian a la tienda en vivo.",
+    "Customer accounts, orders, agreements, bookings, stock and payments are never copied back to live.",
+    "Kundenkonten, Bestellungen, Vereinbarungen, Buchungen, Bestand und Zahlungen werden niemals in den Live-Shop kopiert.",
+    "Les clients, commandes, accords, réservations, stocks et paiements ne sont jamais recopiés en ligne.",
+    "Los clientes, pedidos, acuerdos, reservas, inventario y pagos nunca se copian a la tienda en vivo.",
   ],
   preview: [
     "Open sandbox shop",

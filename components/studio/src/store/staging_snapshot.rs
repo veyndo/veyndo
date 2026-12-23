@@ -2,7 +2,7 @@
 use super::staging_documents::Tx;
 use serde_json::Value;
 pub use veyndo_app_platform::store::staging::Package;
-pub use veyndo_catalog::store::staging::NewProduct;
+pub use veyndo_catalog::store::staging::{NewProduct, Translation};
 use veyndo_core::Result;
 
 /// Locks the settings row first, in the same order as native organization writes.
@@ -13,11 +13,6 @@ pub async fn lock_settings(tx: &mut Tx<'_>, t: &str) -> Result<()> {
 /// Every product as a document without tenant, stock and revision clocks, locked.
 pub async fn products(tx: &mut Tx<'_>, t: &str) -> Result<Vec<Value>> {
     veyndo_catalog::store::staging::products(tx, t).await
-}
-
-/// One product as a document without tenant, stock and revision clocks, locked.
-pub async fn product(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<Value> {
-    veyndo_catalog::store::staging::product(tx, t, id).await
 }
 
 /// The settings document, locked.
@@ -45,23 +40,19 @@ pub async fn order_workflow(tx: &mut Tx<'_>, t: &str) -> Result<Option<Value>> {
     veyndo_orders::store::staging::order_workflow(tx, t).await
 }
 
-/// A product's translations as `(language, name, description)`, locked.
-pub async fn translations(
-    tx: &mut Tx<'_>,
-    t: &str,
-    id: &str,
-) -> Result<Vec<(String, Option<String>, Option<String>)>> {
-    veyndo_catalog::store::staging::translations(tx, t, id).await
+/// The translations of every product, locked.
+pub async fn translations(tx: &mut Tx<'_>, t: &str) -> Result<Vec<Translation>> {
+    veyndo_catalog::store::staging::translations(tx, t).await
 }
 
-/// A product's category IDs.
-pub async fn category_ids(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<Vec<String>> {
-    veyndo_catalog::store::staging::category_ids(tx, t, id).await
+/// The categories of every product as `(product, category)`.
+pub async fn category_ids(tx: &mut Tx<'_>, t: &str) -> Result<Vec<(String, String)>> {
+    veyndo_catalog::store::staging::category_ids(tx, t).await
 }
 
-/// A product's channel visibility as `(channel, visible)`.
-pub async fn channel_visibility(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<Vec<(String, bool)>> {
-    veyndo_catalog::store::staging::channel_visibility(tx, t, id).await
+/// The channel visibility of every product as `(product, channel, visible)`.
+pub async fn channel_visibility(tx: &mut Tx<'_>, t: &str) -> Result<Vec<(String, String, bool)>> {
+    veyndo_catalog::store::staging::channel_visibility(tx, t).await
 }
 
 /// Inserts a product with zero inventory unless it already exists.

@@ -27,7 +27,7 @@ Required, optional, projection and host describe the target installation contrac
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 3 | 24 | 0 |
 | [shipping](#shipping) | `shipping.delivery@1.0.0` | 4 | 0 | 1 | 0 | 1 | 1 | 0 |
 | [shop](#shop) | `shop.configuration@1.0.0` | 5 | 1 | 3 | 170 | 9 | 47 | 4 |
-| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 6 | 4 | 207 | 16 | 43 | 9 |
+| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 6 | 4 | 215 | 16 | 45 | 9 |
 
 ## apps
 
@@ -203,7 +203,7 @@ Replace foreign reads with scoped projections and restrict plans to discovered t
 - Optional · checkout
 - Projection · catalog, customers, inventory, marketing, pricing
 - Forbidden direct dependencies · `apps`, `automation`, `b2b`, `connectors`, `host`, `orders`, `payments`, `pos`, `protocols`, `shipping`, `studio`
-- Owned tables · `ai_price_budget`, `chat_messages`, `conversations`, `embedding_generations`, `embedding_jobs`, `embedding_turns`, `experiences`, `failed_builds`, `intelligence_assignments`, `intelligence_experiments`, `intelligence_goals`, `knowledge_chunk_lexemes`, `knowledge_chunks`, `knowledge_documents`, `knowledge_hypotheses`, `knowledge_index_deltas`, `knowledge_index_status`, `knowledge_nodes`, `knowledge_product_lexemes`, `knowledge_projections`, `knowledge_receipts`, `knowledge_relation_history`, `knowledge_relations`, `observed_pairs`, `pair_evidence`, `policy`, `private_preferences`, `semantic_products`, `session_signal_events`, `session_signals`, `tasks`, `vector_index_queue`
+- Owned tables · `ai_price_budget`, `chat_messages`, `conversations`, `embedding_generations`, `embedding_jobs`, `embedding_turns`, `experiences`, `failed_builds`, `intelligence_assignments`, `intelligence_experiments`, `intelligence_goals`, `knowledge_chunk_lexemes`, `knowledge_chunks`, `knowledge_documents`, `knowledge_hypotheses`, `knowledge_index_deltas`, `knowledge_index_error_deltas`, `knowledge_index_status`, `knowledge_nodes`, `knowledge_product_lexemes`, `knowledge_projections`, `knowledge_receipts`, `knowledge_relation_history`, `knowledge_relations`, `observed_pairs`, `pair_evidence`, `policy`, `private_preferences`, `semantic_products`, `session_signal_events`, `session_signals`, `tasks`, `vector_index_queue`
 - Published events · `ai.autonomy.reverted.v1.json`, `intelligence.agents.controlled.v1.json`, `intelligence.build.failed.v1.json`, `intelligence.claim.reviewed.v1.json`, `intelligence.decision.v1.json`, `intelligence.experiment.changed.v1.json`, `intelligence.experiment.result.v1.json`, `intelligence.run.changed.v1.json`, `knowledge.document.archived.v1.json`, `knowledge.document.ingested.v1.json`, `knowledge.document.restored.v1.json`, `knowledge.document.updated.v1.json`, `knowledge.document.visibility.v1.json`, `privacy.consent_changed.v1.json`, `product.updated.v1.json`, `projection.knowledge.requested.v1.json`, `supply.reorder.approved.v1.json`
 - UI surfaces · `admin`, `storefront`
 - Checks · `intelligence`
@@ -412,7 +412,7 @@ Assemble admitted views from contributed resources and tasks. Retain review and 
 - Projection · catalog, customers, inference, marketing, orders, pricing
 - Optional via `veyndo_studio::ports::ReleaseHost` · b2b
 - Forbidden direct dependencies · `automation`, `b2b`, `connectors`, `host`, `inventory`, `payments`, `pos`, `protocols`, `shipping`
-- Owned tables · `bulk_export_chunks`, `bulk_exports`, `catalog_import_rows`, `catalog_imports`, `entity_history`, `glass_audit_screenshots`, `glass_browser_audits`, `glass_build_runs`, `glass_deployments`, `glass_experience_artifacts`, `shop_releases`, `studio_workspace_versions`, `studio_workspaces`
+- Owned tables · `bulk_export_chunks`, `bulk_exports`, `catalog_import_rows`, `catalog_imports`, `entity_history`, `glass_audit_screenshots`, `glass_browser_audits`, `glass_build_runs`, `glass_deployments`, `glass_experience_artifacts`, `release_manifests`, `release_unit_values`, `shop_releases`, `studio_workspace_versions`, `studio_workspaces`
 - Published events · `catalog.import.completed.v1.json`, `catalog.import.progressed.v1.json`, `merchant.change.applied.v1.json`, `migration.record.imported.v1.json`, `order.workflow.updated.v1.json`, `product.created.v1.json`, `product.published.v1.json`, `product.updated.v1.json`, `shop.release.published.v1.json`
 - UI surfaces · `admin`
 - Checks · `workspace_roles`

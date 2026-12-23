@@ -364,4 +364,16 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "intelligence/0032-goals",
         include_str!("../../components/intelligence/migrations/0032-goals.sql"),
     ),
+    (
+        "core/0033-agreements-by-model",
+        include_str!("../../components/core/migrations/0033-agreements-by-model.sql"),
+    ),
+    (
+        "intelligence/0033-index-error-deltas",
+        include_str!("../../components/intelligence/migrations/0033-index-error-deltas.sql"),
+    ),
+    (
+        "studio/0033-release-manifests",
+        include_str!("../../components/studio/migrations/0033-release-manifests.sql"),
+    ),
 ];

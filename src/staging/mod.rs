@@ -3,6 +3,7 @@ use crate::auth::SecureRoutes;
 use crate::foundation::App;
 use axum::Json;
 use axum::Router;
+use axum::extract::DefaultBodyLimit;
 use axum::extract::Path;
 use axum::extract::State;
 use axum::routing::get;
@@ -32,7 +33,19 @@ pub(crate) fn router() -> Router<App> {
         .secure_route(
             "/api/environments/{id}/release",
             &[("POST", "environments.manage")],
-            post(release),
+            post(release).layer(DefaultBodyLimit::max(
+                veyndo_studio::service::staging::REQUEST,
+            )),
+        )
+        .secure_route(
+            "/api/releases",
+            &[("POST", "environments.manage")],
+            post(record),
+        )
+        .secure_route(
+            "/api/releases/{id}",
+            &[("GET", "environments.read")],
+            get(veyndo_studio::service::staging::contents),
         )
 }
 pub(crate) async fn live(a: &App, h: &RequestContext) -> Result<String> {
@@ -60,6 +73,11 @@ pub(crate) async fn create_preview(
     actor: &str,
 ) -> Result<Value> {
     veyndo_studio::service::staging::create_preview(&Releases(a), h.clone(), name, actor).await
+}
+async fn record(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
+    Ok(Json(
+        veyndo_studio::service::staging::record(&Releases(&a), h).await?,
+    ))
 }
 async fn release(
     State(a): State<App>,

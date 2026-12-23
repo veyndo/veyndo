@@ -36,6 +36,7 @@ const DEPLOYED_FORBIDDEN = [
   /^\/api\/payment-providers/,
   /^\/api\/merchant\/orders/,
   /^\/api\/environments/,
+  /^\/api\/releases/,
   /^\/api\/apps/,
   /^\/api\/merchant\/(products|categories|catalog)/,
   /^\/api\/b2b\/(company|unit|member|quote|catalog)/,
@@ -1165,9 +1166,7 @@ await journey("app-studio-author", "de-DE", async (page) => {
     return cart.price.totalMinor;
   };
   await signIn(page, shop, "developers");
-  await page
-    .getByRole("textbox", { name: "App-Name" })
-    .fill("Mengenrabatt");
+  await page.getByRole("textbox", { name: "App-Name" }).fill("Mengenrabatt");
   await page
     .getByRole("textbox", { name: "Was soll deine App tun?" })
     .fill("Montags 5 Prozent Rabatt auf alles.");
@@ -1211,7 +1210,9 @@ await journey("app-studio-author", "de-DE", async (page) => {
     .waitFor({ state: "detached", timeout: 120000 });
   await runExamples.click();
   // Twice the discount changes nothing for nine pieces and for the cart whose discount is capped at its goods.
-  await page.getByText(/^5 von 7 Situationen liefern ein anderes Ergebnis/).waitFor();
+  await page
+    .getByText(/^5 von 7 Situationen liefern ein anderes Ergebnis/)
+    .waitFor();
   await capture(page, "app-author-program");
   await program.fill(written);
   await build.click();
@@ -1228,7 +1229,10 @@ await journey("app-studio-author", "de-DE", async (page) => {
   const version = await reviewVersion(page);
   // A rule has no view, so the interface review has nothing to measure.
   assert.equal(await version.getByText("Nichts zu prüfen").count(), 1);
-  assert.equal(await version.getByText("Bestanden", { exact: true }).count(), 4);
+  assert.equal(
+    await version.getByText("Bestanden", { exact: true }).count(),
+    4,
+  );
   await capture(page, "app-author-reviews");
   await releaseApp(page);
   assert.equal(await total("app-author-cart-nine", 9), "152100");
@@ -1237,7 +1241,9 @@ await journey("app-studio-author", "de-DE", async (page) => {
   await page.getByRole("button", { name: "System", exact: true }).click();
   const module = page
     .locator(".vy-card")
-    .filter({ has: page.getByRole("heading", { name: /^Native Module \(\d+\)/ }) })
+    .filter({
+      has: page.getByRole("heading", { name: /^Native Module \(\d+\)/ }),
+    })
     .locator("details")
     .filter({ has: page.getByText("shipping", { exact: true }) });
   await module.locator("summary").first().click();
@@ -1248,7 +1254,9 @@ await journey("app-studio-author", "de-DE", async (page) => {
   await module
     .getByRole("textbox", { name: "Was soll sich an diesem Modul ändern?" })
     .fill("Liefertage am Wochenende");
-  await module.getByRole("button", { name: "Coding-Aufgabe erstellen" }).click();
+  await module
+    .getByRole("button", { name: "Coding-Aufgabe erstellen" })
+    .click();
   // What an agent hands in names another source than the running one, so it is not installed.
   const { shipping } = JSON.parse(
     readFileSync("src/project/catalog.json", "utf8"),
@@ -1294,7 +1302,10 @@ await journey("app-capabilities", "de-DE", async (page) => {
     .waitFor();
   await capture(page, "system-index");
   await search.fill("returns_workspace");
-  await page.locator("summary").filter({ hasText: "app.returns_workspace" }).waitFor();
+  await page
+    .locator("summary")
+    .filter({ hasText: "app.returns_workspace" })
+    .waitFor();
   // Slack is not installed here, and the need finds it.
   await search.fill("");
   await page
@@ -1450,7 +1461,96 @@ await journey("sandbox-release", "de-DE", async (page) => {
   assert.equal(after.translations.en.name, "Everyday Tote Released");
 });
 
-// 14a. Simulator: a rental business with four roles runs in a private sandbox by fixed
+// 14a. A business model in the release: the review names the new version with the agreements
+//      that keep their terms, the settings cannot go without it, and the release can be read again.
+await journey("model-release", "de-DE", async (page) => {
+  const shop = shops.tariff;
+  const sold = async () => {
+    const { models } = await api(page, shop, "/store-api/commerce/models");
+    const model = models.find((one) => one.id === "heat-supply");
+    return [model.version, model.offerPlan.lines[0].tariff.minorPerUnit];
+  };
+  await signIn(page, shop, "environments");
+  const changes = page.locator("main article.release-change");
+  const change = (kind) =>
+    changes.filter({ has: page.getByText(kind, { exact: true }) });
+  await change("Geschäftsmodell")
+    .getByRole("checkbox", { name: "heat-supply, Version 2.0.0" })
+    .waitFor();
+  await change("Angebot")
+    .getByRole("checkbox", { name: "heat-supply, Version 2.0.0" })
+    .waitFor();
+  await change("Seite").getByRole("checkbox", { name: "Wärme" }).waitFor();
+  await change("Flow")
+    .getByRole("checkbox", { name: "Wärmebestellungen kennzeichnen" })
+    .waitFor();
+  const settings = changes.filter({
+    has: page.getByRole("checkbox", { name: "Shop-Einstellungen" }),
+  });
+  await settings
+    .getByText(
+      "Nach der Veröffentlichung im Verkauf: heat-supply, Version 2.0.0",
+    )
+    .waitFor();
+  assert.equal(await changes.getByRole("checkbox").count(), 5);
+  const kept =
+    "2 offene Vereinbarungen bleiben auf heat-supply, Version 1.0.0, und behalten ihre Bedingungen.";
+  await change("Geschäftsmodell").getByText(kept).waitFor();
+  await settings.getByText(kept).waitFor();
+  await change("Geschäftsmodell").evaluate((one) => one.scrollIntoView());
+  await capture(page, "release-model-review");
+
+  // The settings sell version 2, so they are released only together with it.
+  await settings.getByRole("checkbox").check();
+  await page
+    .getByRole("button", { name: "Auswahl veröffentlichen · 1" })
+    .click();
+  await page
+    .getByText(
+      "heat-supply@2.0.0 ist weder live noch Teil dieser Veröffentlichung.",
+    )
+    .waitFor();
+  assert.deepEqual(await sold(), ["1.0.0", 5]);
+  await settings.getByText(/Lässt sich nur zusammen veröffentlichen/).waitFor();
+  await settings.getByRole("button", { name: "Diese auch auswählen" }).click();
+  await page
+    .getByRole("button", { name: "Auswahl veröffentlichen · 3" })
+    .waitFor();
+  await page.getByRole("button", { name: "Alle auswählen" }).click();
+  await page
+    .getByRole("button", { name: "Auswahl veröffentlichen · 5" })
+    .click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Ausgewählte Änderungen veröffentlicht" })
+    .waitFor();
+  assert.deepEqual(await sold(), ["2.0.0", 7]);
+  await page.getByText("Keine unveröffentlichten Änderungen").waitFor();
+
+  // What the shop consisted of after the release, in the words of the review.
+  await page.getByRole("button", { name: "Inhalt anzeigen" }).click();
+  const contents = page.getByRole("region", {
+    name: /^Inhalt der Veröffentlichung vom/,
+  });
+  const changed = contents.getByRole("listitem");
+  await changed
+    .filter({ hasText: "heat-supply, Version 2.0.0" })
+    .filter({ hasText: "Geschäftsmodell" })
+    .getByText("Neu", { exact: true })
+    .waitFor();
+  await changed
+    .filter({ hasText: "Wärme" })
+    .filter({ hasText: "Seite" })
+    .getByText("Geändert", { exact: true })
+    .waitFor();
+  await contents.getByText(/Softwareversion/).waitFor();
+  await contents.getByText("Alles, woraus der Shop bestand").click();
+  await contents.getByText("Geschäftsmodell · 2").click();
+  await contents.getByText("model:heat-supply@1.0.0").waitFor();
+  await capture(page, "release-model-contents");
+});
+
+// 14b. Simulator: a rental business with four roles runs in a private sandbox by fixed
 //      rules, is read by role and in the books, and a second run is stopped.
 await journey("business-simulation", "de-DE", async (page) => {
   const shop = shops.simulator;
@@ -1618,7 +1718,10 @@ await journey("need-verdict", "de-DE", async (page) => {
     await card.waitFor();
     return card;
   };
-  const install = await ask("Käufer sollen einen Gravurtext eingeben", "install");
+  const install = await ask(
+    "Käufer sollen einen Gravurtext eingeben",
+    "install",
+  );
   await install.getByText("App installieren", { exact: true }).waitFor();
   await install.getByText("Die App fragt Käufer nach einem Text.").waitFor();
   await install.locator('[data-entry="app.engraving"]').waitFor();

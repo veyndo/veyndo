@@ -1,5 +1,28 @@
 # Changelog
 
+## Business models are released from a sandbox · 22 December 2026
+
+Breaking for API clients:
+
+- `GET /store-api/commerce/models` returns the version of a model that is on sale, which the settings name in
+  `activeBusinessModels`. `latestVersion` is the highest version the shop published.
+- An order of a version the shop replaced is refused with 409. The buyer adds the offer again.
+- `POST /api/environments/{id}/release` publishes at most 2,000 changes, up from 50, all or none.
+
+New:
+
+- Published models, their offers and capacity pools are changes of a sandbox like pages, apps and flows. The comparison
+  states how many agreements stay open on the version a change replaces and which changes belong together
+  ([details](docs/modular-business-models.md#release-a-model-from-a-sandbox)).
+- A release whose settings sell a version that is neither live nor part of it is refused with 409 and changes nothing.
+  The same holds for an app, an operation, a price product or a price rule a released model needs.
+- Every release records what the live shop consists of, with a digest for each part
+  ([release manifests](docs/model-digests.md#release-manifests)). `POST /api/releases` records it at any time,
+  `GET /api/releases/{id}` reads it, and `scripts/release_manifest.py` checks it against the database.
+- `veyndo sandbox diff`, `contents` and `record` show the same on the command line.
+- Migrations `components/studio/migrations/0033-release-manifests.sql` and
+  `components/core/migrations/0033-agreements-by-model.sql` add two tables and an index.
+
 ## What is due happens by itself, and flows know what is owed · 22 December 2026
 
 - A worker closes the billing periods of agreements whose model states `billingPeriods`, and marks late obligations as

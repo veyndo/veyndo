@@ -1,9 +1,9 @@
 //! Selected units publish in one transaction with staged digests and live baseline conflict checks.
 use super::snapshot::{Tx, snapshot};
 use super::{Baseline, live, owned};
-use super::{final_config, products};
+use super::{final_config, manifest, products};
 use crate::domain::staging_access as access;
-use crate::ports::ReleaseHost;
+use crate::ports::{ReleaseHost, ReleasePath, SoldBefore};
 use crate::store::{
     staging_assets as assets, staging_categories as categories, staging_documents as documents,
 };
@@ -11,6 +11,7 @@ use crate::store::{staging_clone as clone, staging_release as db};
 use crate::types::events::ReleasePublished;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_platform::domain::consent::actor_permissions;
 use veyndo_app_platform::domain::core_extensions::configuration;
@@ -21,7 +22,7 @@ use veyndo_app_platform::store::records::{get as get_record, lock_key};
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::shop_scope::header;
 use veyndo_core::store::history_context::context;
-use veyndo_core::{RequestContext, Result, bad, conflict, hash, process_config, uid};
+use veyndo_core::{Error, RequestContext, Result, bad, conflict, hash, process_config, uid};
 use veyndo_identity::permit;
 use veyndo_marketing::types::promotion::preserve_import;
 use veyndo_orders::domain::order_machine::{OrderMachine, OrderMachineValidation};
@@ -30,6 +31,11 @@ use veyndo_orders::store::company::{
 };
 use veyndo_orders::store::company_release as company;
 use veyndo_shop::service::settings_writes::{publish_scope, validate_settings_release};
+/// How many reviewed changes one release may publish. The release holds the locks of the shop until its last unit is
+/// written: 2,000 products take about 25 seconds in a development build.
+pub const LIMIT: usize = 2000;
+/// The size of a request that selects that many: a digest and a key of up to 200 characters each.
+pub const REQUEST: usize = LIMIT * 320;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Selection {
@@ -130,7 +136,8 @@ async fn lock_units<H: ReleaseHost>(
     Ok(())
 }
 /// A selection must still be the reviewed staged value on an unchanged live baseline.
-fn admit_selections(
+fn admit_selections<H: ReleaseHost>(
+    host: &H,
     selections: &[Selection],
     keys: &[String],
     current: &Value,
@@ -139,7 +146,9 @@ fn admit_selections(
 ) -> Result<()> {
     for s in selections {
         let value = current.get(&s.key).ok_or(bad("Unknown change"))?;
-        if hash(&value.to_string()) != s.digest || input.stage.get(&s.key) == Some(value) {
+        if hash(&host.canonical(value)) != s.digest
+            || !input.changed(&s.key, value, actual.get(&s.key))
+        {
             return Err(conflict("Staged change changed or was already published"));
         }
         if actual.get(&s.key) != input.live.get(&s.key) {
@@ -177,8 +186,8 @@ async fn publish_unit<H: ReleaseHost>(
         publish_scope(host.settings_guards(), tx, t, channel, value).await?;
     } else if key == "company" || key.starts_with("company-channel:") {
         company::publish(tx, t, id, key, value).await?;
-    } else if key.starts_with("b2b-company:") || key.starts_with("b2b-unit:") {
-        // Policy/catalog units publish below through their shared native writers.
+    } else if ["b2b-company", "b2b-unit", "model", "offer", "pool"].contains(&manifest::kind(key)) {
+        // Purchasing rules and the business model publish below through their native writers.
     } else if key.starts_with("category:") {
         // Category units were published above in parent-first dependency order.
     } else if key == "order-workflow" {
@@ -340,18 +349,6 @@ async fn experiment_pages(
     }
     Ok(())
 }
-/// What the live shop holds for a unit after its publication.
-async fn live_value(tx: &mut Tx<'_>, t: &str, key: &str, value: &Value) -> Result<Value> {
-    Ok(if let Some(product) = key.strip_prefix("product:") {
-        super::snapshot::product_snapshot(tx, t, product).await?
-    } else if key == "company" || key.starts_with("company-channel:") {
-        company::live_value(tx, t, key).await?
-    } else if let Some(flow) = key.strip_prefix("flow:") {
-        db::flow(tx, t, flow).await?
-    } else {
-        value.clone()
-    })
-}
 /// Publishes the selected, approved sandbox units to the live shop in one transaction.
 pub async fn release<H: ReleaseHost>(
     host: &H,
@@ -364,8 +361,20 @@ pub async fn release<H: ReleaseHost>(
     let t = live(a, &h).await?;
     owned(a, &t, &id).await?;
     let req: Release = serde_json::from_value(v).map_err(|_| bad("Invalid release"))?;
-    if !req.approve || req.selections.is_empty() || req.selections.len() > 50 {
-        return Err(bad("Select 1..50 reviewed changes and approve"));
+    if !req.approve || req.selections.is_empty() {
+        return Err(bad(
+            "Select the reviewed changes to release and approve them",
+        ));
+    }
+    if req.selections.len() > LIMIT {
+        let size = format!("/release/size/{}", req.selections.len());
+        return Err(Error::validation(
+            &size,
+            format!(
+                "A release publishes at most {LIMIT} changes and this one selects {}. Release the catalogue in parts and everything that belongs together, such as a business model with its offers and settings, in one release",
+                req.selections.len()
+            ),
+        ));
     }
     let mut keys = req
         .selections
@@ -390,7 +399,7 @@ pub async fn release<H: ReleaseHost>(
     for key in keys.iter().filter(|k| k.starts_with("flow:")) {
         host.authorize_flow(&h, &current[key])?;
     }
-    admit_selections(&req.selections, &keys, &current, &actual, &base)?;
+    admit_selections(host, &req.selections, &keys, &current, &actual, &base)?;
     if !host.module_installed(&t, "pos")
         && keys
             .iter()
@@ -400,6 +409,15 @@ pub async fn release<H: ReleaseHost>(
     {
         return Err(bad("POS is not installed in the target project"));
     }
+    // The history of the shop starts with what this release changes, and has no gap where the shop was edited directly.
+    let actor = header(&h, "x-rac-user").unwrap_or("unknown");
+    manifest::record_live(host, &mut tx, &t, &actual, actor).await?;
+    // Another version of an app may not stop a model the shop sells today.
+    let running = if keys.iter().any(|key| key.starts_with("app:")) {
+        host.running_models(&mut tx, &h, &t, &actual).await?
+    } else {
+        BTreeSet::new()
+    };
     categories::publish(&mut tx, &t, &current, &keys).await?;
     products::publish(&mut tx, &t, &current, &keys).await?;
     // App records validate current native references (languages, channels, packages).
@@ -412,33 +430,22 @@ pub async fn release<H: ReleaseHost>(
     // Page experiments last: both of their pages must be live after this release.
     let experiments = keys.iter().filter(|key| key.starts_with("experiment:"));
     for key in configuration.chain(records).chain(experiments) {
-        let s = req.selections.iter().find(|s| s.key == *key).unwrap();
-        let value = &current[&s.key];
-        publish_unit(host, &mut tx, &h, (&t, &id), (&s.key, value), &actual).await?;
-        let live = live_value(&mut tx, &t, &s.key, value).await?;
-        base.record(&s.key, Some(value.clone()), Some(live))?;
+        publish_unit(host, &mut tx, &h, (&t, &id), (key, &current[key]), &actual).await?;
     }
     assets::validate_product_media(&mut tx, &t, &keys).await?;
-    host.publish_configuration(&mut tx, &t, &keys, &current)
+    let shops = ReleasePath {
+        live: &t,
+        stage: &id,
+    };
+    host.publish_configuration(&mut tx, shops, &keys, &current)
         .await?;
     final_config::validate(host, &mut tx, &t, &h, &keys, (&current, &actual), &mut base).await?;
-    let release = uid();
-    let selected = json!(keys);
-    clone::set_baseline(&mut tx, &id, &json!(base)).await?;
-    db::insert_release(
-        &mut tx,
-        &release,
-        &t,
-        &id,
-        &selected,
-        header(&h, "x-rac-user").unwrap_or("unknown"),
-    )
-    .await?;
-    let published = ReleasePublished {
-        release_id: &release,
-        selections: &keys,
+    let before = SoldBefore {
+        units: &actual,
+        running: &running,
     };
-    veyndo_core::events::emit(&mut *tx, &t, &published).await?;
+    host.admit_configuration(&mut tx, &h, &t, &keys, &current, before)
+        .await?;
     validate_settings_release(
         host.settings_guards(),
         &mut tx,
@@ -447,6 +454,24 @@ pub async fn release<H: ReleaseHost>(
     )
     .await?;
     validate_company_release(&mut tx, &t).await?;
+    // The manifest and the baseline state what the live shop holds now, not what was sent to it.
+    let published = snapshot(host, &mut tx, &t).await?;
+    for key in &keys {
+        let value = &current[key];
+        let live = published.get(key).unwrap_or(value).clone();
+        base.record(key, Some(value.clone()), Some(live))?;
+    }
+    let release = uid();
+    let selected = json!(keys);
+    clone::set_baseline(&mut tx, &id, &json!(base)).await?;
+    db::insert_release(&mut tx, &release, &t, &id, &selected, actor).await?;
+    let manifest =
+        manifest::record_release(host, &mut tx, &t, (&release, actor), &published).await?;
+    let event = ReleasePublished {
+        release_id: &release,
+        selections: &keys,
+    };
+    veyndo_core::events::emit(&mut *tx, &t, &event).await?;
     tx.commit().await?;
-    Ok(json!({"id":release,"published":selected}))
+    Ok(json!({"id":release,"published":selected,"digest":manifest.digest}))
 }

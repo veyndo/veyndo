@@ -164,6 +164,21 @@ A shopper sees only `code` and `capabilityId`. Nothing is stored or published wh
 
 [How digests are computed](model-digests.md) explains the rule and why a published version cannot change. The suites `app_capability_contracts` and `modular_commerce_surfaces_and_release` compare the digest on all of these routes in two shops.
 
+## Release a model from a sandbox
+
+A private sandbox starts with the published models, offers and capacity pools of the live shop. Publish a new version there, choose it under *Models your shop runs*, and change the pages and flows that belong to it. **Staging & releases** then lists each of these as a change with its name.
+
+- For a new version, the comparison states how many agreements are open on the version it replaces. These agreements stay on their version and keep their terms. The number is counted in the kernel when you open the comparison.
+- A change that cannot go live alone names what it needs. Settings that sell version 2 need the model and its offer, and a model always goes live together with its offer. A model can also need an app or a product the live shop does not have yet. **Select these too** adds them.
+- The server checks this again. A release whose settings name a version that is neither live nor part of the release is refused with `409` and changes nothing. The same holds for an app, an operation, a price product or a price rule the live shop would not have, for a model without its offer, for an offer that sells another version than the settings of the live shop name, and for an app version with which a model on sale would no longer work.
+- After the release the storefront, the checkout and the agents of buyers (EIS and MCP) sell the new version. They are not offered the replaced one any more; a quote made before the release stays valid until it expires. A cart that still holds the replaced one is refused with the request to add the offer again.
+
+A released offer takes over the state it has in the sandbox: an offer you withdrew there ends its sale in the live shop too. [What a shop sells](#what-a-shop-sells) states which version is on sale.
+
+One release publishes at most 2,000 changes. Every unit of a release goes live together or not at all, and 2,000 changed products took 26 seconds in a development build on a laptop (22 December 2026; 500 took 7 seconds and 5,000 took 75). Release a larger catalogue in parts and keep a model with its offers, settings, pages and flows in one release.
+
+A release can be opened later under **Releases** in the same view: which parts the shop consisted of, what was new, changed or removed, which software ran and what the models on sale needed. [Release manifests](model-digests.md#release-manifests) describes the record and a script that checks it independently. The command line shows the same with [`veyndo sandbox`](cli.md#review-and-release).
+
 ## What extension verification covers
 
 Packaging a draft leaves both sandbox flags false. With the host's `kernel` feature, `test_wasm_pricing` runs a pricing component through the kernel's fuel- and memory-limited Wasmtime evaluator. Each example compares currency, total and tax in minor units. Five distinct reviewer and context IDs are required for reuse. The execution receipt stays local to the tested artifact and is discarded on deserialization. The simulation benchmark keeps its own template cache and cannot publish QA sign-offs. A production AppService runner, authenticated reviewer identities and an independent external evaluation remain separate requirements.
@@ -257,7 +272,14 @@ Named steps are defined in [`kernel_steps.rs`](../components/orders/src/domain/k
 
 ### What a shop sells
 
-An offer is published with its model. It names the version on sale, the product that prices each line, tax, currency, resource and access terms. A cart line names the offer and its version and is compared with it when it enters the cart and again when it is ordered. A line with another product, charge, subject, time, quantity or version is refused with a sentence the buyer can act on. A composition is bought as a whole and on its own. An agent protocol such as UCP or ACP names products and quantities only: what the cart already holds as a part of an offer stays that part.
+The settings of the shop name the version of a model that is on sale (*Models your shop runs*, `activeBusinessModels`). The storefront, the cart, the checkout, the offers in Studio and the agents of buyers follow them:
+
+- A model that is no composition has one offer. Activating another version of the model publishes the next version of this offer, with the prices and terms the offer last had for that model version. Publishing a model version the settings do not name leaves the offer as it is.
+- Each version of a composition has an offer of its own. The offers of the versions the settings do not name stay listed in Studio as **Replaced** and cannot be bought.
+- A model the settings do not name is sold as its offer says. Publishing a higher version puts that one on sale; a lower version or a pre-release does not. Of a composition the highest version is shown.
+- Removing a model from the settings does not end its sale. **Withdraw** does.
+
+An offer is published with its model. It names the product that prices each line, tax, currency, resource and access terms. A cart line names the offer and its version and is compared with it when it enters the cart and again when it is ordered. A line with another product, charge, subject, time, quantity or version is refused with a sentence the buyer can act on. A composition is bought as a whole and on its own. An agent protocol such as UCP or ACP names products and quantities only: what the cart already holds as a part of an offer stays that part.
 
 | What happens | Effect |
 | --- | --- |

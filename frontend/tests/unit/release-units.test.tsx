@@ -1,0 +1,328 @@
+/** The release review names business models, offers and pools, states the agreements that keep their terms and shows what a past release consisted of. */
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { responseError } from "../../src/shared/i18n/errors-i18n";
+import { LocaleProvider } from "../../src/shared/i18n/i18n";
+import EnvironmentManager from "../../../components/studio/ui/admin/environments/EnvironmentManager";
+import {
+  changedValues,
+  lockedModel,
+  modelsOnSale,
+  unitKind,
+  unitName,
+} from "../../../components/studio/ui/admin/environments/release-units";
+
+const RELEASE = "components/studio/src/service/staging/release.rs";
+const tariff = (minorPerUnit: number) => ({
+  id: "fleet",
+  version: minorPerUnit === 2 ? "1.0.0" : "2.0.0",
+  definition: {
+    values: { lines: [{ id: "usage", tariff: { minorPerUnit } }] },
+  },
+  lock: { compiled: minorPerUnit },
+});
+const model = "model:fleet@2.0.0";
+const offer = "offer:offer:fleet@2.0.0";
+const open = [{ model: "fleet", version: "1.0.0", open: 1250 }];
+const changes = [
+  {
+    key: model,
+    before: null,
+    after: tariff(5),
+    digest: "a",
+    conflict: false,
+    agreements: open,
+    needs: [],
+    replaces: { key: "model:fleet@1.0.0", value: tariff(2) },
+  },
+  {
+    key: offer,
+    before: null,
+    after: { id: "offer:fleet@2.0.0", modelLockId: "fleet@2.0.0" },
+    digest: "b",
+    conflict: false,
+    agreements: [{ ...open[0], open: 0 }],
+    needs: [model],
+  },
+  {
+    key: "settings",
+    before: { activeBusinessModels: [{ id: "fleet", version: "1.0.0" }] },
+    after: { activeBusinessModels: [{ id: "fleet", version: "2.0.0" }] },
+    digest: "c",
+    conflict: false,
+    agreements: [{ ...open[0], open: 1 }],
+    needs: [model, offer],
+  },
+  {
+    key: "pool:bicycle",
+    before: { resourceKey: "bicycle", totalCapacity: 40, unit: "Stück" },
+    after: { resourceKey: "bicycle", totalCapacity: 60, unit: "Stück" },
+    digest: "d",
+    conflict: false,
+  },
+];
+const contents = {
+  origin: "release",
+  createdAt: "2026-12-20T10:00:00Z",
+  parent: { id: "before" },
+  software: { version: "0.5.0" },
+  requires: {
+    capabilities: [{ id: "usage.metering", version: "1.0.0" }],
+    apps: [],
+  },
+  mainLocale: "en-GB",
+  units: [
+    { key: model, change: "added", value: tariff(5) },
+    {
+      key: "flow:tag",
+      change: "changed",
+      value: { name: { en: "Tag rentals" } },
+    },
+    { key: "product:bag", change: null },
+  ],
+  removed: [{ key: "rule:old" }],
+};
+const answers = (path: string) =>
+  path.endsWith("/diff")
+    ? { mainLocale: "en-GB", limit: 3, changes }
+    : path === "/api/releases/done"
+      ? contents
+      : {
+          releases: [
+            {
+              id: "done",
+              environment: "draft",
+              selections: [model, "settings"],
+              createdAt: "2026-12-20T10:00:00Z",
+              recorded: true,
+            },
+            {
+              id: "early",
+              environment: "draft",
+              selections: ["flow:tag"],
+              createdAt: "2026-11-20T10:00:00Z",
+              recorded: false,
+            },
+          ],
+        };
+const open_review = () => {
+  const request = vi.fn(async (path: string, body?: unknown) =>
+    path === "/api/releases" && body
+      ? { id: "done", written: true }
+      : answers(path),
+  );
+  render(
+    <EnvironmentManager
+      request={request}
+      environments={[{ id: "draft", name: "Draft" }]}
+      onRefresh={async () => {}}
+      onSelect={() => {}}
+      role="owner"
+    />,
+    { wrapper: LocaleProvider },
+  );
+  return request;
+};
+
+describe("release review of a business model", () => {
+  beforeEach(() => localStorage.setItem("rac-locale", "en-GB"));
+
+  it("names each unit, its open agreements and the version on sale after the release", async () => {
+    open_review();
+    const both = await screen.findAllByRole("checkbox", {
+      name: "fleet, version 2.0.0",
+    });
+    expect(both).toHaveLength(2);
+    expect(screen.getByText("Business model")).toBeVisible();
+    expect(screen.getByText("Offer")).toBeVisible();
+    expect(
+      screen.getByText(
+        "1,250 open agreements stay on fleet, version 1.0.0, and keep their terms.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText("No agreement is open on fleet, version 1.0.0."),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "1 open agreement stays on fleet, version 1.0.0, and keeps its terms.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText("On sale after the release: fleet, version 2.0.0"),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("checkbox", { name: "bicycle (60 Stück)" }),
+    ).toBeEnabled();
+    const price = screen
+      .getByText("values.lines.0.tariff.minorPerUnit")
+      .closest("div")!;
+    expect(price).toHaveTextContent("2 5");
+    expect(
+      screen.getByText("Compared with fleet, version 1.0.0:"),
+    ).toBeVisible();
+  });
+
+  it("selects what a change needs and refuses more than one release publishes", async () => {
+    const request = open_review();
+    const settings = await screen.findByRole("checkbox", {
+      name: "Shop settings",
+    });
+    fireEvent.click(settings);
+    expect(
+      screen.getByText(
+        "Can only be released together with: Business model: fleet, version 2.0.0; Offer: fleet, version 2.0.0",
+      ),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Select these too" }));
+    expect(screen.queryByText(/Can only be released/)).toBeNull();
+    const release = screen.getByRole("button", { name: /· 3$/ });
+    expect(release).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+    expect(
+      screen.getByText(/A release publishes at most 3 changes/),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: /· 4$/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: /bicycle/ }));
+    fireEvent.click(screen.getByRole("button", { name: /· 3$/ }));
+    expect(request).toHaveBeenCalledWith("/api/environments/draft/release", {
+      approve: true,
+      selections: [
+        { key: model, digest: "a" },
+        { key: offer, digest: "b" },
+        { key: "settings", digest: "c" },
+      ],
+    });
+  });
+
+  it("shows what the shop consisted of after a past release", async () => {
+    const request = open_review();
+    expect(
+      await screen.findByText(
+        /Business model: fleet, version 2.0.0; Shop settings/,
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText("The contents of this release were not recorded."),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Show contents" }));
+    const region = within(
+      await screen.findByRole("region", { name: /Contents of the release of/ }),
+    );
+    expect(region.getByText(/3 parts · Software version 0.5.0/)).toBeVisible();
+    expect(
+      region.getByText("The models on sale need: usage.metering 1.0.0"),
+    ).toBeVisible();
+    expect(
+      region.getByText("Tag rentals", { selector: "strong" }),
+    ).toBeVisible();
+    expect(region.getByText("Removed")).toBeVisible();
+    expect(region.getByText("Product · 1")).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Record the current state" }),
+    );
+    await vi.waitFor(() =>
+      expect(request).toHaveBeenCalledWith("/api/releases", {}),
+    );
+  });
+});
+
+describe("a refused release", () => {
+  const refused = (pointer?: string, detail = "Server text") =>
+    responseError(detail, 409, { kind: "conflict", pointer }).message;
+
+  it("names what is missing in the language of the merchant", () => {
+    localStorage.setItem("rac-locale", "en-GB");
+    expect(refused("/release/model/fleet@2.0.0")).toBe(
+      "fleet@2.0.0 is neither live nor part of this release. Select it too. Nothing was published.",
+    );
+    expect(refused("/release/version/offer:a~1b")).toMatch(/^offer:a\/b is /);
+    localStorage.setItem("rac-locale", "de-DE");
+    expect(refused("/release/binding/fleet@2.0.0")).toMatch(
+      /^fleet@2\.0\.0 braucht eine App/,
+    );
+    expect(
+      refused(
+        undefined,
+        "This offer has changed since it was put in the cart; take it out and add it again",
+      ),
+    ).toMatch(/^Dieses Angebot hat sich geändert/);
+    expect(refused("/release/other/fleet")).toBe(refused());
+  });
+
+  it("has a text in every language for every reason the server states", () => {
+    const server = ["src/modular_commerce/release_units.rs", RELEASE]
+      .map((file) => readFileSync(resolve("..", file), "utf8"))
+      .join();
+    const stated = [
+      ...server.matchAll(/(?:refused|pointer)\(\s*"([a-z]+)"/g),
+      ...server.matchAll(/"\/release\/([a-z]+)\//g),
+    ].map(([, reason]) => reason);
+    expect(new Set(stated)).toEqual(
+      new Set([
+        "app",
+        "binding",
+        "model",
+        "offer",
+        "product",
+        "rule",
+        "sale",
+        "size",
+        "version",
+      ]),
+    );
+    for (const locale of ["en-GB", "de-DE", "fr-FR", "es-ES"]) {
+      localStorage.setItem("rac-locale", locale);
+      for (const reason of stated) {
+        const text = refused(`/release/${reason}/fleet@2.0.0`);
+        expect(text, `${reason} ${locale}`).toContain("fleet@2.0.0");
+      }
+    }
+  });
+});
+
+describe("release units", () => {
+  it("reads kind, name and version from the key and the content", () => {
+    expect(unitKind("appdata:site_builder:pages:home")).toBe("page");
+    expect(unitKind("appdata:care:guides:one")).toBe("appdata");
+    expect(unitKind("constructor:x")).toBeUndefined();
+    expect(lockedModel("fleet@1.0.0+ab12")).toEqual({
+      id: "fleet",
+      version: "1.0.0",
+    });
+    expect(lockedModel("none")).toBeUndefined();
+    const app = { manifest: { name: { "it-IT": "Cura" } } };
+    expect(unitName("app:care", app, "de-DE", "it-IT")).toBe("Cura");
+    expect(unitName("asset:one", { filename: "a.png" }, "de-DE", "")).toBe(
+      "a.png",
+    );
+    expect(unitName("settings", {}, "de-DE", "")).toBe("");
+    expect(modelsOnSale({ activeBusinessModels: [{ id: 1 }, null] })).toEqual(
+      [],
+    );
+  });
+
+  it("lists every single value that differs, of a model without its compiled lock", () => {
+    expect(changedValues(model, tariff(2), tariff(5))).toEqual([
+      { path: "values.lines.0.tariff.minorPerUnit", before: "2", after: "5" },
+    ]);
+    const made = (id: string, minorPerUnit: number) => ({
+      id,
+      modelLockId: id,
+      digest: id,
+      parameters: { minorPerUnit },
+      active: true,
+    });
+    expect(changedValues(offer, made("a", 2), made("b", 5))).toEqual([
+      { path: "parameters.minorPerUnit", before: "2", after: "5" },
+    ]);
+    expect(changedValues("pool:a", { a: [1] }, { a: [1, "x"], b: {} })).toEqual(
+      [
+        { path: "a.1", before: undefined, after: "x" },
+        { path: "b", before: undefined, after: "{}" },
+      ],
+    );
+  });
+});

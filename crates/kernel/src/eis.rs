@@ -1562,6 +1562,7 @@ pub async fn build_action_space_report(
         evaluators: &evaluators,
         locks: &model_locks,
         mandates: &mandates,
+        on_sale: store.on_sale(),
     };
     let offers = buyer::listed_offers(scope, &sale, store.list_offers(&scope.tenant, None).await?);
 
@@ -1738,6 +1739,7 @@ async fn eis_exec_discovery_verb(
                 evaluators,
                 locks: &model_locks,
                 mandates: &mandates,
+                on_sale: store.on_sale(),
             };
             let offers = buyer::listed_offers(
                 scope,

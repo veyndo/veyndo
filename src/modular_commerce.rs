@@ -97,7 +97,9 @@ mod published;
 mod publishing;
 mod records;
 mod relations;
+pub(crate) mod release_units;
 pub(crate) mod sale;
+mod sold;
 pub(crate) use checkout::bind_checkout_obligations;
 use metering::{exec_rate_metering, exec_record_metering};
 pub(crate) use plans::plan_of_build;
@@ -105,6 +107,7 @@ use plans::{
     ShopCapabilities, design_plan_http, design_publish_http, parse_channel, plan_of,
     plan_tasks_http, storefront_tasks_http, unmapped_task_actions, wire,
 };
+pub(crate) use publishing::activate_models;
 use publishing::{
     BindAppReq, bind_apps, exec_compile_models, handover_export_http, handover_import_http,
     inherited_apps, publish_stored_model,
@@ -113,6 +116,7 @@ use records::{
     exec_create_rental, exec_drive_entitlement, exec_grant_entitlement,
     exec_transition_entitlement, exec_transition_rental,
 };
+use sold::Sales;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1393,20 +1397,29 @@ async fn retire_check(
     ))
 }
 
-async fn exec_upsert_pool(a: &App, t: &str, req: PoolReq) -> Result<Value> {
-    let mut tx = a.core.db.begin().await?;
-    let pool = capacity::kernel_pool(
-        t,
-        &cap_store::CapacityPoolRow {
-            resource_key: req.resource_key.clone(),
-            total_capacity: req.total_capacity,
-            unit: req.unit.clone(),
-        },
-    );
-    PgKernelStore::upsert_resource_pool_in_conn(&mut tx, &pool)
+/// Writes a pool definition into the kernel and the shop's list of resources.
+async fn write_pool(
+    conn: &mut sqlx::PgConnection,
+    t: &str,
+    row: &cap_store::CapacityPoolRow,
+) -> Result<KernelResourcePool> {
+    cap_store::lock_definitions(&mut *conn, t).await?;
+    let pool = capacity::kernel_pool(t, row);
+    PgKernelStore::upsert_resource_pool_in_conn(&mut *conn, &pool)
         .await
         .map_err(map_kernel_err)?;
-    cap_store::upsert_pool(&mut tx, t, &req.resource_key, req.total_capacity, &req.unit).await?;
+    cap_store::upsert_pool(conn, t, &row.resource_key, row.total_capacity, &row.unit).await?;
+    Ok(pool)
+}
+
+async fn exec_upsert_pool(a: &App, t: &str, req: PoolReq) -> Result<Value> {
+    let mut tx = a.core.db.begin().await?;
+    let row = cap_store::CapacityPoolRow {
+        resource_key: req.resource_key.clone(),
+        total_capacity: req.total_capacity,
+        unit: req.unit.clone(),
+    };
+    let pool = write_pool(&mut tx, t, &row).await?;
     tx.commit().await?;
     Ok(json!({
         "resourceKey": req.resource_key,
@@ -2068,8 +2081,9 @@ fn builtin_model_summary_json(p: &BusinessModelProfile) -> Result<Value> {
 fn custom_model_summary_json(
     stored: &[order_store::StoredModelDefinition],
     row: &order_store::StoredModelDefinition,
+    sales: &Sales,
 ) -> Value {
-    match build_custom_profile_from_stored(stored, &row.model_id) {
+    match sales.profile(stored, &row.model_id) {
         Ok(Some(p)) => {
             let capabilities: Vec<&str> = p.capabilities.iter().map(|c| c.id.as_str()).collect();
             let offer_plan = p.compile_offer_plan().ok();
@@ -2077,6 +2091,7 @@ fn custom_model_summary_json(
                 "id": p.id,
                 "title": p.title,
                 "version": p.version,
+                "latestVersion": sold::newest(stored, &p.id),
                 "source": "custom",
                 "digest": p.parameters.get("compiledDigest"),
                 "capabilities": capabilities,
@@ -2146,13 +2161,16 @@ fn custom_model_summary_json(
 
 async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
     let t = tenant(&h)?;
+    let (settings, _) = shop_settings(&a.core, &t).await?;
     let mut tx = a.core.db.begin().await?;
     let stored = order_store::list_model_definitions(&mut tx, &t).await?;
+    let active = &settings.active_business_models;
+    let sales = Sales::read(&mut tx, &t, &stored, active).await?;
     let mut list = Vec::new();
     let mut seen = BTreeSet::new();
     for m in &stored {
         if seen.insert(m.model_id.clone()) {
-            list.push(custom_model_summary_json(&stored, m));
+            list.push(custom_model_summary_json(&stored, m, &sales));
         }
     }
     for p in builtin_catalog()? {
@@ -2182,24 +2200,6 @@ fn published_model(
     custom
         .filter(|(_, p)| !p.commitments.is_empty())
         .or_else(|| builtin().filter(|(_, p)| !p.commitments.is_empty()))
-}
-
-/// Refuses activating a business model that the shop has not published in exactly this version.
-pub(crate) async fn require_published_models(
-    conn: &mut sqlx::PgConnection,
-    t: &str,
-    models: &[BusinessModelRef],
-) -> Result<()> {
-    let defs = order_store::list_model_definitions(conn, t).await?;
-    for model in models {
-        if !published_model(&defs, model).is_some_and(|(_, p)| p.version == model.version) {
-            return Err(conflict(&format!(
-                "Business model {}@{} is not published in this shop",
-                model.id, model.version
-            )));
-        }
-    }
-    Ok(())
 }
 
 /// Gives a new sandbox the shop's published models with their offers, so the models its copied settings
@@ -2574,22 +2574,6 @@ fn compiled_profile(
     Ok(custom)
 }
 
-async fn resolve_profile_for_tenant(
-    db: &veyndo_runtime::scoped_pool::ScopedPool,
-    tenant_id: &str,
-    id: &str,
-) -> Result<BusinessModelProfile> {
-    let mut tx = db.begin().await?;
-    let defs = order_store::list_model_definitions(&mut tx, tenant_id).await?;
-    tx.commit().await?;
-
-    if let Some(custom) = build_custom_profile_from_stored(&defs, id)? {
-        return Ok(custom);
-    }
-
-    load_builtin_profile(id)
-}
-
 /// Keep the same base profiles for discovery, execution and release validation.
 fn builtin_catalog() -> Result<&'static [BusinessModelProfile]> {
     static CATALOG: std::sync::OnceLock<Vec<BusinessModelProfile>> = std::sync::OnceLock::new();
@@ -2718,6 +2702,13 @@ impl veyndo_kernel::store::TenantTxProvider for ScopedPoolTxProvider {
 
 pub(crate) fn kernel_store_for_app(a: &App) -> PgKernelStore {
     kernel_store(&a.core.db)
+}
+
+/// The kernel store for requests of buyers: it offers the versions the settings of the shop put on sale.
+async fn kernel_store_for_buyers(a: &App, tenant: &str) -> Result<PgKernelStore> {
+    let (settings, _) = shop_settings(&a.core, tenant).await?;
+    let on_sale = sold::versions(&settings.active_business_models);
+    Ok(kernel_store_for_app(a).selling(on_sale))
 }
 
 /// The kernel store on the scoped pool; it only works inside the scope of one shop.
@@ -2956,7 +2947,11 @@ async fn eis_execute_core(
     idempotency: String,
     enforce_merchant_rbac: bool,
 ) -> Result<Value> {
-    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let store = if enforce_merchant_rbac {
+        kernel_store_for_app(a)
+    } else {
+        kernel_store_for_buyers(a, &tenant_id).await?
+    };
     let registry = host_kernel_registry();
     let evaluators = sync_and_collect_evaluators(&store, registry, &tenant_id)
         .await
@@ -3120,6 +3115,7 @@ async fn eis_register_evaluator_http(
 async fn setup_offers(
     store: &PgKernelStore,
     tenant: &str,
+    active: &[BusinessModelRef],
     offers: Vec<EisSetupOfferInput>,
 ) -> Result<Vec<Value>> {
     let mut published_offers = Vec::new();
@@ -3144,6 +3140,14 @@ async fn setup_offers(
             return Err(bad(format!(
                 "'{}' is the name of the model itself; name the offer after what it sells",
                 offer.id
+            )));
+        }
+        if offer.id == sale::offer_id(&lock.model_id)
+            && !sold::sells(active, &lock.model_id, &lock.version)
+        {
+            return Err(conflict(&format!(
+                "The settings of this shop sell another version of {} than {}; activate that version instead",
+                lock.model_id, lock.version
             )));
         }
         store.publish_offer(&offer).await.map_err(map_kernel_err)?;
@@ -3277,7 +3281,10 @@ async fn eis_setup_http(
         }));
     }
 
-    let published_offers = setup_offers(&store, &t, req.offers).await?;
+    let published_offers = {
+        let (settings, _) = shop_settings(&a.core, &t).await?;
+        setup_offers(&store, &t, &settings.active_business_models, req.offers).await?
+    };
 
     Ok(Json(json!({
         "tenant": t,
@@ -3311,7 +3318,7 @@ async fn storefront_eis_action_space_http(
         agreement: agreement.clone(),
     };
     let actor = eis_access::storefront(&a, &h, &claim).await?;
-    let store = PgKernelStore::with_tx_provider(Arc::new(ScopedPoolTxProvider(a.core.db.clone())));
+    let store = kernel_store_for_buyers(&a, &t).await?;
     let registry = host_kernel_registry();
     let _ = sync_and_collect_evaluators(&store, registry, &t)
         .await
@@ -4478,7 +4485,7 @@ mod strangler_tests {
             }),
             published_at: 0,
         }];
-        let summary = custom_model_summary_json(&stored, &stored[0]);
+        let summary = custom_model_summary_json(&stored, &stored[0], &super::Sales::default());
         assert_eq!(summary["capabilities"], json!(["inventory.reservations"]));
         assert_eq!(summary["parameters"]["boundApps"], json!(["erp_handoff"]));
         assert_eq!(summary["offerPlan"]["authority"], "declared_model");

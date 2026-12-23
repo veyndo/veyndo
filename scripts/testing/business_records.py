@@ -107,18 +107,26 @@ class Shop:
         settings['data']['activeBusinessModels'] = [{'id': model, 'version': '1.0.0'} for model in models]
         self.req('/api/merchant/commerce', settings, headers=self.owner, method='PUT')
 
-    def order(self, items, key):
-        """`items` are cart lines, or make them for the visitor whose cart holds their times."""
+    def fill(self, items):
+        """A visitor with these lines in the cart, ready to order; `items` may make them for the visitor whose cart holds their times."""
         buyer = self.visitor()
         items = items(buyer) if callable(items) else items
         policy = self.req('/store-api/legal', headers=buyer)
         self.req('/store-api/privacy/consent', {'policyVersion': policy['policyVersion'], 'choices': {'analytics': False}}, headers=buyer, method='PUT')
-        cart = self.req('/store-api/checkout/cart/line-item', {'items': items}, headers=buyer)
-        chosen = {**cart['checkout'], 'customerEmail': f'{key}@example.test', 'address': ADDRESS, 'billingAddress': ADDRESS}
-        cart = self.req('/store-api/checkout/context', {'revision': cart['revision'], 'checkout': chosen}, headers=buyer, method='PUT')
-        return self.req('/store-api/checkout/order', {}, headers={
+        cart = self.req('/store-api/checkout/cart/line-item', {'items': items if isinstance(items, list) else [items]}, headers=buyer)
+        chosen = {**cart['checkout'], 'customerEmail': f'{uuid.uuid4().hex[:12]}@example.test', 'address': ADDRESS, 'billingAddress': ADDRESS}
+        return buyer, self.req('/store-api/checkout/context', {'revision': cart['revision'], 'checkout': chosen}, headers=buyer, method='PUT')
+
+    def place(self, filled, key, expected=200):
+        """Orders a filled cart. The id of the order, or the refusal where one is expected."""
+        buyer, cart = filled
+        answer = self.req('/store-api/checkout/order', {}, headers={
             **buyer, 'Idempotency-Key': key, 'x-commerce-cart-revision': str(cart['revision']),
-            'x-commerce-total-minor': str(round(float(cart['price']['totalPrice']) * 100)), 'x-commerce-currency': 'EUR'})['id']
+            'x-commerce-total-minor': str(round(float(cart['price']['totalPrice']) * 100)), 'x-commerce-currency': 'EUR'}, expected=expected)
+        return answer['id'] if expected == 200 else answer
+
+    def order(self, items, key):
+        return self.place(self.fill(items), key)
 
     def rent(self, sold, term):
         """Books the window and orders it under the published model, as the storefront does."""

@@ -1,14 +1,12 @@
-//! Private sandboxes over the existing staging API: create, list, review the diff and release selected changes with explicit approval.
+//! Private sandboxes over the existing staging API: create, list, review the diff, release selected changes with explicit approval and read what the shop consisted of after a release.
 use crate::Run;
 use crate::failure::{Exit, Failure, Outcome};
-use crate::output::{self, column};
+use crate::output::{self, Format, column};
+use crate::sandbox_units;
 use clap::Subcommand;
 use serde_json::{Value, json};
 use std::io::{BufRead, IsTerminal};
 use veyndo_sdk::RequestOptions;
-
-/// The server releases at most this many reviewed changes per approval.
-const RELEASE_BATCH: usize = 50;
 
 /// `veyndo sandbox …`
 #[derive(Subcommand, Debug)]
@@ -28,9 +26,10 @@ pub enum SandboxCommand {
     },
     /// Publish reviewed sandbox changes to the live shop
     #[command(after_help = "\
-Without --key every non-conflicting change is released. The changes are listed first and
-released only after you confirm, or with --yes. Each release is bound to the digest of the
-change you reviewed; a change edited in between is refused (exit 7).")]
+Without --key every non-conflicting change is released, all of them in one release or none.
+The changes are listed first and released only after you confirm, or with --yes. The release
+is bound to the digest of each change you reviewed; a change edited in between is refused
+(exit 7).")]
     Release {
         /// Sandbox ID
         sandbox: String,
@@ -41,6 +40,16 @@ change you reviewed; a change edited in between is refused (exit 7).")]
         #[arg(long)]
         yes: bool,
     },
+    /// Show what the live shop consisted of after a release
+    Contents {
+        /// Release ID (see `veyndo sandbox list`)
+        release: String,
+        /// List every unit of the shop, not only what changed
+        #[arg(long)]
+        all: bool,
+    },
+    /// Record what the live shop consists of now, without a release
+    Record,
 }
 
 /// Creates a sandbox of the selected shop and returns its ID.
@@ -112,6 +121,16 @@ pub async fn run(run: &Run, command: SandboxCommand) -> Outcome {
                     column("CREATED", &["/createdAt"]),
                 ],
             );
+            let releases = listed["releases"].as_array().cloned().unwrap_or_default();
+            if run.format == Format::Table && !releases.is_empty() {
+                let columns = [
+                    column("RELEASE", &["/id"]),
+                    column("SANDBOX", &["/environment"]),
+                    column("CREATED", &["/createdAt"]),
+                    column("CHANGES", &["/selections"]),
+                ];
+                println!("\n{}", output::table(&releases, &columns));
+            }
             Ok(())
         }
         SandboxCommand::Create { name } => {
@@ -125,21 +144,113 @@ pub async fn run(run: &Run, command: SandboxCommand) -> Outcome {
         }
         SandboxCommand::Diff { sandbox } => {
             let diff = diff(run, &sandbox).await?;
-            let rows = rows(&diff);
-            output::rows(
-                run.format,
-                &diff,
-                &rows,
-                &[
-                    column("KEY", &["/key"]),
-                    column("CONFLICT", &["/conflict"]),
-                    column("DIGEST", &["/digest"]),
-                ],
-            );
+            if run.json() {
+                output::json(&diff);
+            } else {
+                review(&diff, &rows(&diff));
+            }
             Ok(())
         }
         SandboxCommand::Release { sandbox, keys, yes } => release(run, &sandbox, &keys, yes).await,
+        SandboxCommand::Contents { release, all } => contents(run, &release, all).await,
+        SandboxCommand::Record => {
+            let recorded = run
+                .context
+                .client()?
+                .studio()
+                .post_releases(RequestOptions::json(json!({})))
+                .await?;
+            if run.json() {
+                output::json(&recorded);
+            } else {
+                let id = output::cell(recorded.get("id"));
+                let units = output::cell(recorded.get("units"));
+                println!("{id} states the live shop with {units} units");
+            }
+            Ok(())
+        }
     }
+}
+
+fn main_locale(answer: &Value) -> &str {
+    answer["mainLocale"].as_str().unwrap_or_default()
+}
+
+/// The changes as a table with what each one means for the agreements already made.
+fn review(diff: &Value, changes: &[Value]) {
+    let main = main_locale(diff);
+    let named: Vec<Value> = changes
+        .iter()
+        .map(|change| sandbox_units::row(change, main))
+        .collect();
+    let columns = [
+        column("KIND", &["/kind"]),
+        column("NAME", &["/name"]),
+        column("CONFLICT", &["/conflict"]),
+        column("KEY", &["/key"]),
+    ];
+    output::rows(Format::Table, diff, &named, &columns);
+    for note in sandbox_units::notes(changes, main) {
+        println!("{note}");
+    }
+}
+
+/// What the live shop consisted of after a release or when it was recorded.
+async fn contents(run: &Run, release: &str, all: bool) -> Outcome {
+    let found = run
+        .context
+        .client()?
+        .studio()
+        .get_releases_by_id(release, RequestOptions::default())
+        .await?;
+    if run.json() {
+        output::json(&found);
+        return Ok(());
+    }
+    let units = found["units"].as_array().cloned().unwrap_or_default();
+    let needed: Vec<String> = ["capabilities", "apps"]
+        .iter()
+        .flat_map(|kind| found["requires"][*kind].as_array().into_iter().flatten())
+        .map(|one| {
+            let part = |name: &str| output::cell(one.get(name));
+            format!("{} {}", part("id"), part("version"))
+        })
+        .collect();
+    output::fields(
+        Format::Table,
+        &found,
+        &[
+            ("created", output::cell(found.get("createdAt"))),
+            ("units", units.len().to_string()),
+            ("software", output::cell(found.pointer("/software/version"))),
+            ("needs", needed.join(", ")),
+            ("digest", output::cell(found.get("digest"))),
+        ],
+    );
+    let removed = found["removed"].as_array().cloned().unwrap_or_default();
+    let removed = removed.into_iter().map(|mut unit| {
+        unit["change"] = json!("removed");
+        unit
+    });
+    let listed: Vec<Value> = units
+        .into_iter()
+        .filter(|unit| all || !unit["change"].is_null())
+        .chain(removed)
+        .map(|unit| sandbox_units::row(&unit, main_locale(&found)))
+        .collect();
+    println!();
+    output::rows(
+        Format::Table,
+        &found,
+        &listed,
+        &[
+            column("KIND", &["/kind"]),
+            column("NAME", &["/name"]),
+            column("CHANGE", &["/change"]),
+            column("KEY", &["/key"]),
+        ],
+    );
+    Ok(())
 }
 
 async fn diff(run: &Run, sandbox: &str) -> Outcome<Value> {
@@ -204,11 +315,16 @@ async fn release(run: &Run, sandbox: &str, keys: &[String], yes: bool) -> Outcom
             "Nothing to release: the sandbox has no change free of conflicts",
         ));
     }
+    let limit = diff["limit"].as_u64().unwrap_or(u64::MAX);
+    if chosen.len() as u64 > limit {
+        return Err(Failure::usage(format!(
+            "A release publishes at most {limit} changes and this one has {}; choose with --key and keep in one release what belongs together",
+            chosen.len()
+        )));
+    }
     let shop = run.context.require_shop()?;
     if !run.json() {
-        for change in &chosen {
-            println!("  {}", output::cell(change.get("key")));
-        }
+        review(&diff, &chosen);
     }
     if !yes
         && !confirm(&format!(
@@ -221,29 +337,26 @@ async fn release(run: &Run, sandbox: &str, keys: &[String], yes: bool) -> Outcom
             "Release cancelled; nothing was published",
         ));
     }
-    let client = run.context.client()?;
-    let mut releases = Vec::new();
-    for batch in chosen.chunks(RELEASE_BATCH) {
-        let selections: Vec<Value> = batch
-            .iter()
-            .map(|c| json!({"key": c["key"], "digest": c["digest"]}))
-            .collect();
-        let released = client
-            .studio()
-            .post_environments_by_id_release(
-                sandbox,
-                RequestOptions::json(json!({"approve": true, "selections": selections})),
-            )
-            .await?;
-        releases.push(released);
-    }
+    let selections: Vec<Value> = chosen
+        .iter()
+        .map(|c| json!({"key": c["key"], "digest": c["digest"]}))
+        .collect();
+    let released = run
+        .context
+        .client()?
+        .studio()
+        .post_environments_by_id_release(
+            sandbox,
+            RequestOptions::json(json!({"approve": true, "selections": selections})),
+        )
+        .await?;
     if run.json() {
-        output::json(&json!({"sandbox": sandbox, "releases": releases}));
+        output::json(&json!({"sandbox": sandbox, "releases": [released]}));
     } else {
         println!(
-            "Released {} change(s) to {shop} in {} release(s)",
+            "Released {} change(s) to {shop} as {}",
             chosen.len(),
-            releases.len()
+            output::cell(released.get("id"))
         );
     }
     Ok(())

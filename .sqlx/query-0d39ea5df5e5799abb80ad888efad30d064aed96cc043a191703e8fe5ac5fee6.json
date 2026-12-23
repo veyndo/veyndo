@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- Each delta is deleted in the statement that adds it, so concurrent folds never count one twice.\nWITH d AS (\n DELETE FROM knowledge_index_error_deltas\n WHERE id IN (SELECT id FROM knowledge_index_error_deltas ORDER BY id LIMIT 10000 FOR UPDATE SKIP LOCKED)\n RETURNING tenant,code,jobs\n), s AS (SELECT tenant,code,sum(jobs)::bigint AS jobs FROM d GROUP BY tenant,code HAVING sum(jobs)<>0)\nINSERT INTO knowledge_index_status AS k(tenant,errors)\nSELECT tenant,jsonb_object_agg(code,jobs) FROM s GROUP BY tenant\nON CONFLICT(tenant) DO UPDATE SET errors=(\n SELECT coalesce(jsonb_object_agg(t.code,t.jobs) FILTER (WHERE t.jobs<>0),'{}'::jsonb)\n FROM (\n  SELECT c.code,sum(c.jobs) AS jobs FROM (\n   SELECT e.key AS code,e.value::text::bigint AS jobs FROM jsonb_each(k.errors) e\n   UNION ALL SELECT s.code,s.jobs FROM s WHERE s.tenant=k.tenant\n  ) c GROUP BY c.code\n ) t\n)\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "0d39ea5df5e5799abb80ad888efad30d064aed96cc043a191703e8fe5ac5fee6"
+}

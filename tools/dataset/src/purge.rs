@@ -86,7 +86,7 @@ async fn tables(c: &mut PgConnection) -> Result<Vec<Table>, Failure> {
     // History rows written by the deletes themselves are removed after everything else.
     // Derived counters go after the rows whose delete triggers update them.
     ordered.sort_by_key(|t| match t.name.as_str() {
-        "knowledge_index_status" | "knowledge_index_deltas" => 1,
+        "knowledge_index_status" | "knowledge_index_deltas" | "knowledge_index_error_deltas" => 1,
         "entity_history" => 2,
         _ => 0,
     });

@@ -45,10 +45,10 @@ export default function ActiveBusinessModels({
     change(next.length ? { ...rest, activeBusinessModels: next } : rest);
   };
   const rows = [
-    ...offered.map(({ id, version, title }) => ({
+    ...offered.map(({ id, version, latestVersion, title }) => ({
       id,
       version: active.find((model) => model.id === id)?.version ?? version,
-      latest: version,
+      latest: latestVersion ?? version,
       name: modelName(id, title),
     })),
     ...active

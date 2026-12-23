@@ -26,13 +26,20 @@ export type ShopOffer = {
   id: string;
   modelId: string;
   composition: boolean;
-  state: "on_sale" | "withdrawn";
+  /** `replaced`: the settings sell another version of this composition. */
+  state: "on_sale" | "replaced" | "withdrawn";
   version: number;
   currency: string | null;
   unitMinor: number | null;
   lines: OfferLine[];
   versions: { version: number; model: string; onSale: boolean }[];
 };
+
+const states = {
+  on_sale: "onSale",
+  replaced: "replaced",
+  withdrawn: "withdrawn",
+} as const;
 
 /** What the merchant entered, by line. */
 type Draft = Record<
@@ -107,7 +114,7 @@ export default function OffersPanel({
         {
           offerId: offer.id,
           // An offer nobody sells has no version the change could replace.
-          ...(offer.state === "on_sale"
+          ...(offer.state !== "withdrawn"
             ? { expectedVersion: offer.version }
             : {}),
           ...body,
@@ -231,7 +238,7 @@ export default function OffersPanel({
       {read.data && !offers.length && <p>{o("offersEmpty")}</p>}
       <ul>
         {offers.map((offer) => {
-          const selling = offer.state === "on_sale";
+          const selling = offer.state !== "withdrawn";
           const step = (key: "change" | "withdraw" | "sellAgain") => ({
             children: o(key),
             "aria-label": o("about", { step: o(key), offer: offer.id }),
@@ -239,9 +246,8 @@ export default function OffersPanel({
           return (
             <li key={offer.id} aria-label={offer.id}>
               <strong>{name(offer)}</strong> <code>{offer.id}</code>{" "}
-              <span className="agent-grid-tag">
-                {o(selling ? "onSale" : "withdrawn")}
-              </span>{" "}
+              <span className="agent-grid-tag">{o(states[offer.state])}</span>{" "}
+              {offer.state === "replaced" && <>{o("replacedHint")} </>}
               <small>
                 {offer.versions.length
                   ? o("version", {

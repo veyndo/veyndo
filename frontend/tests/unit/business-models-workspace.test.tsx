@@ -57,7 +57,11 @@ const refused = () =>
 describe("ActiveBusinessModels", () => {
   const published = [
     model("rental", "1.0.0", "loan_and_return"),
-    model("crane-fleet", "2.0.0", "loan_and_return"),
+    // The shop sells 1.0.0 and has published 2.0.0.
+    {
+      ...model("crane-fleet", "1.0.0", "loan_and_return"),
+      latestVersion: "2.0.0",
+    },
     { id: "draft", version: "1.0.0", offerPlan: { authority: "undeclared" } },
   ];
   const settings = {

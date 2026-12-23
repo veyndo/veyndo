@@ -98,7 +98,8 @@ checking **Orders → Documents**. Browser reloads do not discard persisted jobs
   a configured model is available. Import/publication does not require a model;
   answer generation does. No OCR or learned model weights are claimed.
 - **Staging & releases:** create a private environment, edit a product or rule,
-  inspect changes and publish only that selected unit. Staging checkout and
+  inspect changes and publish only that selected unit. Business models, their offers
+  and capacity pools are released the same way. Staging checkout and
   external service delivery are disabled. A playground is an independent shop;
   staging is a private environment within that shop.
 - **Apps:** engraving is installed by setup. Install Email Delivery, Slack,

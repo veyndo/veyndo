@@ -18,6 +18,13 @@ const words = {
     "La tienda aún no ha publicado ninguna oferta propia.",
   ],
   onSale: ["On sale", "Im Verkauf", "En vente", "A la venta"],
+  replaced: ["Replaced", "Ersetzt", "Remplacée", "Sustituida"],
+  replacedHint: [
+    "The settings of the shop sell another version of this model.",
+    "Die Einstellungen des Shops verkaufen eine andere Version dieses Modells.",
+    "Les paramètres de la boutique vendent une autre version de ce modèle.",
+    "Los ajustes de la tienda venden otra versión de este modelo.",
+  ],
   withdrawn: ["Withdrawn", "Zurückgezogen", "Retirée", "Retirada"],
   version: [
     "Version {version} of {count}",

@@ -33,6 +33,7 @@
     "startup_recovery",
     "extensions",
     "staging",
+    "business_release",
     "marketing_accounts",
     "merchant_operations",
     "shipment_workflows",

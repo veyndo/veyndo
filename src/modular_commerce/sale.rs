@@ -3,9 +3,10 @@
 //! A line names an offer and its version. What it promises, how it is charged, which product prices it, the resource, the
 //! time and the length of an access right come from the published version. A line that says anything else is refused with a
 //! sentence the buyer can act on; `frontend/src/shared/i18n/offer-errors-i18n.ts` holds its translations.
+use super::sold::{self, Sales};
 use super::{
-    build_custom_profile_from_stored, build_custom_profile_version, internal, load_builtin_profile,
-    map_kernel_err,
+    BusinessModelRef, build_custom_profile_version, internal, load_builtin_profile, map_kernel_err,
+    shop_settings,
 };
 use crate::foundation::App;
 use crate::ports::orders_kernel::price::LinePrice;
@@ -26,6 +27,7 @@ use veyndo_pricing::domain::cart::Item;
 use veyndo_pricing::domain::offer::{
     ChargeKind, ChargeTiming, CommitmentKind, OfferLineRef, SubjectRef,
 };
+use veyndo_shop::store::settings;
 
 const UNKNOWN: &str = "This shop does not sell this offer";
 const WITHDRAWN: &str = "This offer is no longer sold; take it out of the cart";
@@ -164,9 +166,13 @@ impl OnSale {
     }
 
     /// The first version of a model that has no version in the kernel: a definition of an earlier release or a built-in one.
-    pub(super) fn implied(defs: &[StoredModelDefinition], id: String) -> Result<Option<Self>> {
+    pub(super) fn implied(
+        defs: &[StoredModelDefinition],
+        active: &[BusinessModelRef],
+        id: String,
+    ) -> Result<Option<Self>> {
         let model = id.strip_prefix("offer:").unwrap_or(&id);
-        let profile = match build_custom_profile_from_stored(defs, model)? {
+        let profile = match Sales::new(active, &[]).profile(defs, model)? {
             Some(profile) => profile,
             None => match load_builtin_profile(model) {
                 Ok(profile) => profile,
@@ -460,11 +466,12 @@ pub(super) async fn sold_as(
         .find(|offer| offer.active && offer.model_lock_id == lock.id))
 }
 
-/// The version of an offer that is on sale; none when the shop has no such offer, a refusal when it withdrew it.
+/// The version of an offer that is on sale; none when the shop has no such offer, a refusal when it withdrew it or its
+/// settings sell another version of the model.
 pub(super) async fn on_sale(
     conn: &mut PgConnection,
     tenant: &str,
-    defs: &[StoredModelDefinition],
+    (defs, active): (&[StoredModelDefinition], &[BusinessModelRef]),
     stated: &str,
 ) -> Result<Option<OnSale>> {
     let id = offer_id(stated);
@@ -472,12 +479,22 @@ pub(super) async fn on_sale(
         .await
         .map_err(map_kernel_err)?;
     if versions.is_empty() {
-        return OnSale::implied(defs, id);
+        return OnSale::implied(defs, active, id);
     }
     let Some(offer) = versions.into_iter().find(|offer| offer.active) else {
         return Err(conflict(WITHDRAWN));
     };
-    of_version(conn, tenant, defs, offer).await
+    let lock = lock_of(conn, tenant, &offer).await?;
+    if !sold::sells(active, &lock.model_id, &lock.version) {
+        return Err(conflict(CHANGED));
+    }
+    OnSale::of(defs, offer, lock)
+}
+
+async fn lock_of(conn: &mut PgConnection, tenant: &str, offer: &OfferVersion) -> Result<ModelLock> {
+    PgKernelStore::get_model_lock_in_conn(conn, tenant, &offer.model_lock_id)
+        .await
+        .map_err(map_kernel_err)
 }
 
 /// What one version of an offer sells.
@@ -487,9 +504,7 @@ pub(super) async fn of_version(
     defs: &[StoredModelDefinition],
     offer: OfferVersion,
 ) -> Result<Option<OnSale>> {
-    let lock = PgKernelStore::get_model_lock_in_conn(conn, tenant, &offer.model_lock_id)
-        .await
-        .map_err(map_kernel_err)?;
+    let lock = lock_of(conn, tenant, &offer).await?;
     OnSale::of(defs, offer, lock)
 }
 
@@ -515,12 +530,24 @@ pub(super) struct Sold {
     parts: Vec<Part>,
 }
 
-/// Read what the lines of a cart buy and refuse every line that differs from its published offer.
-pub(super) async fn read(conn: &mut PgConnection, tenant: &str, items: &[Item]) -> Result<Sold> {
-    let mut sold = Sold::default();
+/// Read what the lines of an order buy. The settings stay locked, so a release waits for the order or the order sees what the
+/// release put on sale.
+pub(super) async fn order(conn: &mut PgConnection, tenant: &str, items: &[Item]) -> Result<Sold> {
     if items.iter().all(|item| item.offer.is_none()) {
-        return Ok(sold);
+        return Ok(Sold::default());
     }
+    let settings = settings::shared(&mut *conn, tenant).await?;
+    read(conn, tenant, &settings.active_business_models, items).await
+}
+
+/// Read what the lines of a cart buy and refuse every line that differs from its published offer.
+async fn read(
+    conn: &mut PgConnection,
+    tenant: &str,
+    active: &[BusinessModelRef],
+    items: &[Item],
+) -> Result<Sold> {
+    let mut sold = Sold::default();
     let defs = list_model_definitions(&mut *conn, tenant).await?;
     let ids: Vec<String> = items.iter().map(|item| item.id.clone()).collect();
     let numbers = veyndo_catalog::store::references::numbers(&mut *conn, tenant, &ids).await?;
@@ -531,7 +558,7 @@ pub(super) async fn read(conn: &mut PgConnection, tenant: &str, items: &[Item]) 
         let offer = match sold.offers.iter().position(|offer| offer.id == id) {
             Some(known) => known,
             None => {
-                let found = on_sale(&mut *conn, tenant, &defs, &id).await?;
+                let found = on_sale(&mut *conn, tenant, (&defs, active), &id).await?;
                 sold.offers.push(found.ok_or_else(unknown)?);
                 sold.offers.len() - 1
             }
@@ -586,8 +613,9 @@ pub(crate) async fn check(a: &App, tenant: &str, stored: &[Item], items: &[Item]
     if added.is_empty() {
         return Ok(());
     }
+    let (settings, _) = shop_settings(&a.core, tenant).await?;
     let mut tx = a.core.db.begin().await?;
-    let sold = read(&mut tx, tenant, &added).await?;
+    let sold = read(&mut tx, tenant, &settings.active_business_models, &added).await?;
     sold.composition(items)?;
     Ok(tx.commit().await?)
 }

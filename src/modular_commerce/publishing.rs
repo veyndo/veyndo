@@ -1,13 +1,14 @@
 //! Publishing business models: the apps a merchant binds to one, the immutable stored version with the digest the server computes, and the portable bundle another shop imports. `docs/model-digests.md` states the digest rule.
 use super::plans::{ShopCapabilities, wire};
 use super::published::{is_built_in, portable, published_definitions, registry_of};
+use super::sold::Sales;
 use super::{
-    App, BusinessModelProfile, CompileModelReq, HandoverExportReq, Json, KernelModelDef,
-    KernelModelLock, KernelObligationNode, KernelObligationState, KernelOfferVersion,
-    PgKernelStore, RequestContext, Result, State, Value, bad, build_custom_profile_from_stored,
-    build_custom_profile_version, canonical_sha256, compiled_profile, composition_obligations,
-    conflict, internal, json, load_builtin_profile, map_kernel_err, merchant, order_store,
-    relations, sale,
+    App, BusinessModelProfile, BusinessModelRef, CompileModelReq, HandoverExportReq, Json,
+    KernelModelDef, KernelModelLock, KernelObligationNode, KernelObligationState,
+    KernelOfferVersion, PgKernelStore, RequestContext, Result, State, Value, bad,
+    build_custom_profile_from_stored, build_custom_profile_version, canonical_sha256,
+    compiled_profile, composition_obligations, conflict, internal, json, load_builtin_profile,
+    map_kernel_err, merchant, order_store, published_model, relations, sale,
 };
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -18,6 +19,7 @@ use veyndo_host::composition::{CompiledModel, ModelDefinition, ModelRegistry, Pa
 use veyndo_host::plan::digest;
 use veyndo_host::resolved_plan::{AppBinding, BOUND_APPS, bound_apps, parse_bindings};
 use veyndo_kernel::store::OfferTerms;
+use veyndo_shop::store::settings;
 
 /// An app to bind to a model. Without a version the binding follows the installed one.
 #[derive(Deserialize)]
@@ -187,7 +189,7 @@ fn admit_terms(definitions: &[ModelDefinition]) -> Result<()> {
 /// Stores every definition under its own digest. A version that is already published with other content,
 /// by this shop or as a built-in model, refuses the whole transaction. Every publication takes the rows
 /// in the same order, so two that share parts wait for each other and both succeed.
-async fn store_definitions(
+pub(super) async fn store_definitions(
     tx: &mut sqlx::PgConnection,
     t: &str,
     registry: &ModelRegistry,
@@ -223,9 +225,9 @@ async fn store_definitions(
     Ok(())
 }
 
-/// Publishes a compiled model with the offer that sells it, so that an agreement can bind it. A new version of a model on
-/// sale is the next version of its offer; the same version again keeps the prices and the state its offer has by now.
-async fn publish_offer(
+/// Publishes a compiled model, so that an agreement can bind it, and puts it on sale unless the shop sells another version.
+/// Each version of a composition has an offer of its own.
+async fn publish_model(
     tx: &mut sqlx::PgConnection,
     t: &str,
     compiled: &CompiledModel,
@@ -234,40 +236,86 @@ async fn publish_offer(
     veyndo_orders::ports::kernel()?
         .store_model_lock(&mut *tx, t, &lock)
         .await?;
-    let id = sale::offer_id(if lock.is_composition() {
+    let versions = versions_of(&mut *tx, t, &lock).await?;
+    if !lock.is_composition() {
+        let settings = settings::shared(&mut *tx, t).await?;
+        let stored = order_store::list_model_definitions(&mut *tx, t).await?;
+        let sales = Sales::new(&settings.active_business_models, &versions);
+        if !sales.takes_over(&stored, &lock.model_id, &lock.version) {
+            return Ok(());
+        }
+    }
+    put_on_sale(tx, t, &lock, &versions).await
+}
+
+/// The name of the offer that sells a lock.
+fn offer_name(lock: &KernelModelLock) -> String {
+    sale::offer_id(if lock.is_composition() {
         &lock.id
     } else {
         &lock.model_id
-    });
-    let versions = PgKernelStore::offer_versions_in_conn(&mut *tx, t, &id)
-        .await
-        .map_err(map_kernel_err)?;
-    if versions.iter().any(|offer| offer.model_lock_id == lock.id) {
-        return Ok(());
-    }
-    let parameters = lock.definition.parameters.clone();
-    if !versions.is_empty() {
-        let terms = OfferTerms {
-            model_lock_id: &lock.id,
-            parameters,
-        };
-        return PgKernelStore::publish_next_offer_in_conn(tx, t, &id, None, terms)
-            .await
-            .map(drop)
-            .map_err(map_kernel_err);
-    }
-    let first = KernelOfferVersion {
-        tenant: t.to_string(),
-        id,
-        model_lock_id: lock.id.clone(),
-        offer_version: 1,
-        digest: lock.digest.clone(),
-        parameters,
-        active: true,
-    };
-    PgKernelStore::publish_offer_in_conn(tx, &first)
+    })
+}
+
+async fn versions_of(
+    tx: &mut sqlx::PgConnection,
+    t: &str,
+    lock: &KernelModelLock,
+) -> Result<Vec<KernelOfferVersion>> {
+    PgKernelStore::offer_versions_in_conn(tx, t, &offer_name(lock))
         .await
         .map_err(map_kernel_err)
+}
+
+/// Lets the offer of a model sell this version of it, with the prices and terms it last had for that version. An offer that
+/// sells the version already keeps its state, also when it was withdrawn.
+async fn put_on_sale(
+    tx: &mut sqlx::PgConnection,
+    t: &str,
+    lock: &KernelModelLock,
+    versions: &[KernelOfferVersion],
+) -> Result<()> {
+    let Some(last) = versions.last() else {
+        let first = KernelOfferVersion {
+            tenant: t.to_string(),
+            id: offer_name(lock),
+            model_lock_id: lock.id.clone(),
+            offer_version: 1,
+            digest: lock.digest.clone(),
+            parameters: lock.definition.parameters.clone(),
+            active: true,
+        };
+        return PgKernelStore::publish_offer_in_conn(tx, &first)
+            .await
+            .map_err(map_kernel_err);
+    };
+    let sold = versions.iter().find(|offer| offer.active).unwrap_or(last);
+    if sold.model_lock_id == lock.id {
+        return Ok(());
+    }
+    let before = (versions.iter().rev()).find(|offer| offer.model_lock_id == lock.id);
+    let parameters = before.map_or(&lock.definition.parameters, |offer| &offer.parameters);
+    let terms = OfferTerms {
+        model_lock_id: &lock.id,
+        parameters: parameters.clone(),
+    };
+    PgKernelStore::publish_next_offer_in_conn(tx, t, &sold.id, None, terms)
+        .await
+        .map(drop)
+        .map_err(map_kernel_err)
+}
+
+/// A stored definition as it compiles today. None when its digest is another one, as for a model that was compiled as part
+/// of another one.
+fn as_published(
+    stored: &[order_store::StoredModelDefinition],
+    row: &order_store::StoredModelDefinition,
+) -> Result<Option<CompiledModel>> {
+    let compiled = registry_of(&published_definitions(stored)?)?
+        .compile(&row.model_id, &format!("={}", row.version));
+    Ok(compiled
+        .ok()
+        .filter(|compiled| compiled.digest == row.compiled_digest))
 }
 
 /// Publish a definition the shop keeps without a lock, so that an agreement on it takes over the prices it states. A
@@ -284,25 +332,57 @@ pub(super) async fn publish_stored_model(
         Err(missing) if missing.code == "validation_error" => {}
         Err(failed) => return Err(map_kernel_err(failed)),
     }
-    let compiled = registry_of(&published_definitions(stored)?)?
-        .compile(&row.model_id, &format!("={}", row.version));
     let composed = row.definition.pointer("/values/composedOf").is_some();
-    match compiled {
-        Ok(compiled) if compiled.digest == row.compiled_digest => {
-            let newest = stored.iter().find(|def| def.model_id == row.model_id);
-            // What is on sale is the newest version of a model; an older one only serves the agreement that names it.
-            if composed || newest.is_some_and(|def| def.version == row.version) {
-                return publish_offer(tx, t, &compiled).await;
-            }
-            veyndo_orders::ports::kernel()?
-                .store_model_lock(tx, t, &kernel_lock(&compiled)?)
-                .await
-        }
-        _ if composed => Err(conflict(
+    match as_published(stored, row)? {
+        Some(compiled) => publish_model(tx, t, &compiled).await,
+        None if composed => Err(conflict(
             "the stored composition does not match its digest; publish it as a new version",
         )),
-        _ => Ok(()),
+        None => Ok(()),
     }
+}
+
+/// Puts the versions on sale that the settings name now. Refuses one the shop has not published in exactly this version.
+pub(crate) async fn activate_models(
+    tx: &mut sqlx::PgConnection,
+    t: &str,
+    models: &[BusinessModelRef],
+) -> Result<()> {
+    let stored = order_store::list_model_definitions(&mut *tx, t).await?;
+    for model in models {
+        if !published_model(&stored, model).is_some_and(|(_, p)| p.version == model.version) {
+            return Err(conflict(&format!(
+                "Business model {}@{} is not published in this shop",
+                model.id, model.version
+            )));
+        }
+        let own = (stored.iter())
+            .find(|row| (&row.model_id, &row.version) == (&model.id, &model.version));
+        let compiled = own.map_or(Ok(None), |row| as_published(&stored, row))?;
+        let Some(compiled) = compiled else {
+            let id = sale::offer_id(&model.id);
+            let offers = PgKernelStore::offer_versions_in_conn(&mut *tx, t, &id)
+                .await
+                .map_err(map_kernel_err)?;
+            if offers.is_empty() {
+                continue;
+            }
+            return Err(conflict(&format!(
+                "Business model {}@{} cannot replace the version the shop sells; publish it as a version of its own first",
+                model.id, model.version
+            )));
+        };
+        let lock = kernel_lock(&compiled)?;
+        if lock.is_composition() {
+            continue;
+        }
+        veyndo_orders::ports::kernel()?
+            .store_model_lock(&mut *tx, t, &lock)
+            .await?;
+        let versions = versions_of(&mut *tx, t, &lock).await?;
+        put_on_sale(&mut *tx, t, &lock, &versions).await?;
+    }
+    Ok(())
 }
 
 /// Compiles, resolves and publishes business models. A preview returns the plan a person reviews; its
@@ -366,8 +446,10 @@ pub(super) async fn exec_compile_models(
         return Err(conflict("offer or surface changed; preview again"));
     }
     let mut tx = a.core.db.begin().await?;
+    // The settings first, as a release takes them, so that the two wait for each other.
+    settings::shared(&mut tx, t).await?;
     store_definitions(&mut tx, t, &registry, &req.definitions).await?;
-    publish_offer(&mut tx, t, &compiled).await?;
+    publish_model(&mut tx, t, &compiled).await?;
     tx.commit().await?;
     let mut published = wire(&compiled)?;
     if let Some(fields) = published.as_object_mut() {
@@ -587,9 +669,10 @@ pub(super) async fn handover_import_http(
         .freeze(crate::project::host_catalog())
         .map_err(bad)?;
     let mut tx = a.core.db.begin().await?;
+    settings::shared(&mut tx, &t).await?;
     store_definitions(&mut tx, &t, &registry, &import.definitions).await?;
     for model in &offered {
-        publish_offer(&mut tx, &t, model).await?;
+        publish_model(&mut tx, &t, model).await?;
     }
     tx.commit().await?;
     let storefront = plan.surface(veyndo_host::tasks::SurfaceChannel::Storefront);

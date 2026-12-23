@@ -289,7 +289,7 @@ pub(crate) async fn bind_checkout_obligations(
         return Ok(());
     }
     let lines = opening::line_kinds(&parsed.obligations);
-    let sold = sale::read(&mut *tx, tenant, items).await?;
+    let sold = sale::order(&mut *tx, tenant, items).await?;
     let (model_lock, offer) = match sold.composition(items)? {
         // The published offer a composition was sold as is the one its agreement is quoted on.
         Some((offer, lock)) => (lock.clone(), Some((offer.id.clone(), offer.version))),

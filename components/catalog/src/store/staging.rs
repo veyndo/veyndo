@@ -30,32 +30,30 @@ pub async fn products(c: &mut sqlx::PgConnection, t: &str) -> Result<Vec<Value>>
     Ok(sqlx::query_scalar!(r#"SELECT to_jsonb(p)-'tenant'-'stock'-'revision'-'content_revision' AS "data!" FROM products p WHERE tenant=$1 ORDER BY id FOR UPDATE"#, t).fetch_all(&mut *c).await?)
 }
 
-/// One product as a document without tenant, stock and revision clocks, locked.
-pub async fn product(c: &mut sqlx::PgConnection, t: &str, id: &str) -> Result<Value> {
-    Ok(sqlx::query_scalar!(r#"SELECT to_jsonb(p)-'tenant'-'stock'-'revision'-'content_revision' AS "value!" FROM products p WHERE tenant=$1 AND id=$2 FOR UPDATE"#, t, id).fetch_one(&mut *c).await?)
+/// One translation of a product.
+pub struct Translation {
+    pub product_id: String,
+    pub language_id: String,
+    pub name: Option<String>,
+    pub description: Option<String>,
 }
 
-/// A product's translations as `(language, name, description)`, locked.
-pub async fn translations(
-    c: &mut sqlx::PgConnection,
-    t: &str,
-    id: &str,
-) -> Result<Vec<(String, Option<String>, Option<String>)>> {
-    Ok(sqlx::query!(r#"SELECT language_id,name AS "name?",description AS "description?" FROM product_translations WHERE tenant=$1 AND product_id=$2 ORDER BY language_id FOR UPDATE"#, t, id).fetch_all(&mut *c).await?.into_iter().map(|r| (r.language_id, r.name, r.description)).collect())
+/// The translations of every product, locked.
+pub async fn translations(c: &mut sqlx::PgConnection, t: &str) -> Result<Vec<Translation>> {
+    Ok(sqlx::query_as!(Translation, r#"SELECT product_id,language_id,name AS "name?",description AS "description?" FROM product_translations WHERE tenant=$1 ORDER BY product_id,language_id FOR UPDATE"#, t).fetch_all(&mut *c).await?)
 }
 
-/// A product's category IDs.
-pub async fn category_ids(c: &mut sqlx::PgConnection, t: &str, id: &str) -> Result<Vec<String>> {
-    Ok(sqlx::query_scalar!("SELECT category_id FROM product_categories WHERE tenant=$1 AND product_id=$2 ORDER BY category_id", t, id).fetch_all(&mut *c).await?)
+/// The categories of every product as `(product, category)`.
+pub async fn category_ids(c: &mut sqlx::PgConnection, t: &str) -> Result<Vec<(String, String)>> {
+    Ok(sqlx::query!("SELECT product_id,category_id FROM product_categories WHERE tenant=$1 ORDER BY product_id,category_id", t).fetch_all(&mut *c).await?.into_iter().map(|r| (r.product_id, r.category_id)).collect())
 }
 
-/// A product's channel visibility as `(channel, visible)`.
+/// The channel visibility of every product as `(product, channel, visible)`.
 pub async fn channel_visibility(
     c: &mut sqlx::PgConnection,
     t: &str,
-    id: &str,
-) -> Result<Vec<(String, bool)>> {
-    Ok(sqlx::query!("SELECT channel_id,visible FROM product_channel_visibility WHERE tenant=$1 AND product_id=$2 ORDER BY channel_id", t, id).fetch_all(&mut *c).await?.into_iter().map(|r| (r.channel_id, r.visible)).collect())
+) -> Result<Vec<(String, String, bool)>> {
+    Ok(sqlx::query!("SELECT product_id,channel_id,visible FROM product_channel_visibility WHERE tenant=$1 ORDER BY product_id,channel_id", t).fetch_all(&mut *c).await?.into_iter().map(|r| (r.product_id, r.channel_id, r.visible)).collect())
 }
 
 /// Inserts a product with zero inventory unless it already exists.
