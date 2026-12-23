@@ -389,6 +389,27 @@ def limits_first(shop, neighbour, model):
     passed('partial refunds lower the margin, and its limit stops the run although both agent lanes are busy and 200 other experiments are due')
 
 
+def finished_with_its_event(shop):
+    """A run ends together with the event that tells so: while the event cannot be written, the run stays open."""
+    ended = "kind='intelligence.experiment.changed' AND data->>'operation'='knowledge.experiment.finish'"
+    experiment = created(shop, automation={'finish': True, 'apply': False})
+    started(shop, experiment)
+    shop.sql("""CREATE SEQUENCE refused_events;
+        CREATE FUNCTION refuse_event() RETURNS trigger LANGUAGE plpgsql AS $refuse$ BEGIN
+            PERFORM nextval('refused_events'); RAISE EXCEPTION 'no event'; END $refuse$;
+        CREATE TRIGGER refuse_event BEFORE INSERT ON outbox FOR EACH ROW
+            WHEN (NEW.kind='intelligence.experiment.changed' AND NEW.data->>'operation'='knowledge.experiment.finish') EXECUTE FUNCTION refuse_event();
+        UPDATE intelligence_experiments SET started_at=now()-interval '2 days',ends_at=now()-interval '1 day' WHERE tenant=:'shop' AND id=:'experiment';""", experiment=experiment)
+    try:
+        until(lambda: shop.sql('SELECT is_called FROM refused_events;') == 't', 'the worker ends the run', 60)
+        assert row(shop, experiment)['state'] == 'running'
+    finally:
+        shop.sql('DROP TRIGGER refuse_event ON outbox; DROP FUNCTION refuse_event(); DROP SEQUENCE refused_events;')
+    until(lambda: row(shop, experiment)['state'] == 'completed', 'the next round ends it', 60)
+    assert shop.sql(f"SELECT count(*) FROM outbox WHERE tenant=:'shop' AND {ended} AND data->>'id'=:'experiment';", experiment=experiment) == '1'
+    passed('the worker ends a run together with its event, or not at all')
+
+
 def another_layout(shop, model):
     """A goal compares the shop's layout with another one, never with itself."""
     goal_id = stated(shop, goal('Another layout', 20_000, 10_000))
@@ -592,6 +613,7 @@ def main():
         if wanted('rules'):
             mandates(Shop(BASE, provider, 'mandates'))
             stated_once(Shop(BASE, provider, 'once'), server, model)
+            finished_with_its_event(Shop(BASE, provider, 'finish'))
             neighbour = Shop(BASE, provider, 'layouts')
             another_layout(neighbour, model)
             limits_first(Shop(BASE, provider, 'margin'), neighbour, model)

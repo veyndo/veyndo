@@ -3973,8 +3973,8 @@
     },
     "components/intelligence/src/service/experiment_watch.rs": {
       "status": "unproved",
-      "sha256": "51a88c2b17c173d6b22174e4624148c974927f76bf6de86a5f130bde1e7699ab",
-      "review": "Agent review: the shown layout, the start and publication of an experiment, the paging of its worker, the id of a goal and the lock on a new principal are asynchronous SQL adapters outside the proved subset; no extracted pure rule changed."
+      "sha256": "c50d5b44f7b02b53de8193526a287f9c29a0e744b567d92826c7db0993fbcce5",
+      "review": "Agent review: the end of a run and its event now share one transaction in an asynchronous SQL adapter outside the proved subset; no extracted pure rule changed."
     },
     "components/intelligence/src/service/experiments.rs": {
       "status": "unproved",
@@ -12952,7 +12952,7 @@
     },
     "src/project/catalog.json": {
       "sha256": "0087fac771ddb73a78907c8f405ee96b062d1f6e3af95a19e5db454f5f580da1",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls; Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof"
+      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls; Agent review, not a human one: none of the changed sources binds a proved rule or changes the arguments of one. Goods are taken from and given back to the kernel by orders only, the comparison of stock also finds what an order gave back, open holds of a principal are counted under a lock, times lie within the years 1970 to 9999, access uses count for each unit bought, and agent protocols keep the offers of a cart. These rules are covered by unit tests and scripts/published_offers.py, not by a proof; Agent review: the end of a run and its event now share one transaction in an asynchronous SQL adapter outside the proved subset; no extracted pure rule changed."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
