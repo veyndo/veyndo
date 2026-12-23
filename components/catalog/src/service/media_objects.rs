@@ -3,7 +3,9 @@
 //! PostgreSQL keeps the bytes as the authoritative copy; an object is a content-addressed copy that
 //! is written on upload and, for older files, on first delivery. Every access check runs in Core
 //! before the redirect; when the object store fails, Core streams the bytes as before.
-use crate::domain::object_signature::{Credentials, encode, payload_hash, presign_get, sign_put};
+use crate::domain::object_signature::{
+    Credentials, encode, payload_hash, presign_get, sign_delete, sign_put,
+};
 use crate::store::{assets, page_media};
 use crate::types::asset::FileObject;
 use axum::http::{HeaderValue, StatusCode, header};
@@ -151,6 +153,25 @@ impl ObjectStore {
         Ok(())
     }
 
+    /// Removes one object; an object that is not there is removed already.
+    async fn remove(&self, key: &str) -> Result<()> {
+        let path = self.path(key);
+        let mut request = self.http.delete(format!(
+            "{}://{}{}",
+            self.scheme,
+            self.host,
+            encode(&path, true)
+        ));
+        for (name, value) in sign_delete(&self.credentials(), &self.host, &path, &amz_date(now())) {
+            request = request.header(name, value);
+        }
+        let status = request.send().await.map_err(|_| unavailable())?.status();
+        if status.is_success() || status == reqwest::StatusCode::NOT_FOUND {
+            return Ok(());
+        }
+        Err(unavailable())
+    }
+
     /// The CDN URL of a public object.
     pub fn public_url(&self, key: &str) -> String {
         format!("{}/{}", self.public_base, encode(key, true))
@@ -225,6 +246,19 @@ pub async fn page_image_url(
         page_media::set_object_key(a, tenant, id, &image.digest, &key).await?;
     }
     Ok(store.public_url(&key))
+}
+
+/// Removes the copies of every file of a shop that leaves; returns how many there were.
+pub async fn forget_shop(a: &State, tenant: &str) -> Result<usize> {
+    let Some(store) = configured() else {
+        return Ok(0);
+    };
+    let mut keys = assets::object_keys(a, tenant).await?;
+    keys.extend(page_media::object_keys(a, tenant).await?);
+    for key in &keys {
+        store.remove(key).await?;
+    }
+    Ok(keys.len())
 }
 
 /// Copies a newly stored file; a failure is retried on its first delivery.

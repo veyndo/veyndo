@@ -47,27 +47,27 @@ async fn run(a: &Platform) -> Result<bool> {
     let Some(c) = subs::claim(&mut tx, lease).await? else {
         return Ok(false);
     };
-    let data: Option<Value> =
+    let event: Option<(i64, Value)> =
         veyndo_core::store::outbox_reads::traced(&mut tx, &c.tenant, &[c.event_id])
             .await?
             .into_iter()
             .next()
-            .map(|e| e.data);
+            .map(|e| (e.known_as, e.data));
     let admitted = c.active && admitted(&mut tx, &c.tenant, &c.created_by, &c.kind).await?;
     tx.commit().await?;
-    let (state, error, delay) = match (data, admitted) {
+    let (state, error, delay) = match (event, admitted) {
         (None, _) => ("skipped", Some("Event no longer retained".to_owned()), 0),
         (_, false) => (
             "skipped",
             Some("Subscription inactive or its creator lacks the rights for this event".to_owned()),
             0,
         ),
-        (Some(data), true) => {
+        (Some((event_id, data)), true) => {
             let envelope = json!({
                 "apiVersion": "1", "tenant": c.tenant, "app": SERVICE,
                 "subscriptionId": c.subscription_id, "revision": c.revision,
-                "eventId": c.event_id, "kind": c.kind, "data": data,
-                "idempotencyKey": format!("{}:{SERVICE}:{}:{}", c.tenant, c.subscription_id, c.event_id),
+                "eventId": event_id, "kind": c.kind, "data": data,
+                "idempotencyKey": format!("{}:{SERVICE}:{}:{}", c.tenant, c.subscription_id, event_id),
             });
             match service_call::platform_call(a, &c.tenant, SERVICE, "events", &envelope).await {
                 Ok(_) => ("handed_off", None, 0),

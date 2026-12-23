@@ -8,6 +8,8 @@ import { useCurrencyText } from "../../../../../frontend/src/shared/i18n/currenc
 import { useCrmText } from "../../../../../frontend/src/shared/i18n/crm-i18n";
 import LegalSettings from "../legal/LegalSettings";
 import { useLegalText } from "../../../../../frontend/src/shared/i18n/legal-i18n";
+import { useMoveText } from "../../../../../frontend/src/shared/i18n/move-i18n";
+import MoveSettings from "./MoveSettings";
 import CustomerGroupsSettings from "./CustomerGroupsSettings";
 import { lazy, Suspense, useState } from "react";
 import { useCustomerText } from "../../../../../frontend/src/shared/i18n/customer-i18n";
@@ -32,7 +34,8 @@ type Area =
   | "languages"
   | "currencies"
   | "customerGroups"
-  | "legal";
+  | "legal"
+  | "move";
 const B2BSettings = import.meta.env.VEYNDO_WITHOUT_B2B
   ? null
   : lazy(() => import("./B2BSettings"));
@@ -45,6 +48,7 @@ export default function SettingsWorkspace({
   onB2B,
   onChannels,
   onApps,
+  onDownload,
 }: {
   request: RequestFn;
   rights: string[];
@@ -54,6 +58,8 @@ export default function SettingsWorkspace({
   onB2B?: () => void;
   onChannels?: () => void;
   onApps?: () => void;
+  /** Loads a file with the credentials of this session; without it the shop cannot be moved from here. */
+  onDownload?: (path: string) => Promise<void>;
 }) {
   const { n } = useAdminCreationText();
   const [query, setQuery] = useState("");
@@ -66,6 +72,7 @@ export default function SettingsWorkspace({
   const { c: ct } = useCurrencyText();
   const { r } = useCrmText();
   const { l } = useLegalText();
+  const { m } = useMoveText();
   const [requestedArea, setArea] = useState<Area>(() => {
     const requested = new URLSearchParams(location.search).get("settings");
     return [
@@ -79,6 +86,7 @@ export default function SettingsWorkspace({
       "currencies",
       "customerGroups",
       "legal",
+      "move",
     ].includes(requested ?? "")
       ? (requested as Area)
       : "masterData";
@@ -93,7 +101,10 @@ export default function SettingsWorkspace({
     !!access.data &&
     !access.data.disabledModules?.includes("b2b");
   const area =
-    requestedArea === "b2b" && !purchasing ? "masterData" : requestedArea;
+    (requestedArea === "b2b" && !purchasing) ||
+    (requestedArea === "move" && !onDownload)
+      ? "masterData"
+      : requestedArea;
   const [dirty, setDirty] = useState(false);
   const [pending, setPending] = useState<(() => void) | null>(null);
   const navigate = (action: () => void) => {
@@ -151,9 +162,15 @@ export default function SettingsWorkspace({
       icon: "card",
     },
     { id: "legal", label: l("title"), hint: l("hint"), icon: "lock" },
+    { id: "move", label: m("title"), hint: m("hint"), icon: "truck" },
   ];
   const groups = [
-    { label: n("basics"), ids: ["masterData", "legal"] },
+    {
+      label: n("basics"),
+      ids: onDownload
+        ? ["masterData", "legal", "move"]
+        : ["masterData", "legal"],
+    },
     {
       label: n("markets"),
       ids: ["languages", "countries", "currencies", "taxes"],
@@ -166,7 +183,13 @@ export default function SettingsWorkspace({
   ];
   const selectArea = (next: Area) => {
     if (area === next) return;
-    const independent = ["masterData", "customerGroups", "legal", "b2b"];
+    const independent = [
+      "masterData",
+      "customerGroups",
+      "legal",
+      "b2b",
+      "move",
+    ];
     if (!independent.includes(area) && !independent.includes(next))
       setArea(next);
     else navigate(() => setArea(next));
@@ -330,6 +353,10 @@ export default function SettingsWorkspace({
               canWrite={rights.includes("settings.write")}
               onDirty={setDirty}
             />
+          ) : area === "move" ? (
+            onDownload && (
+              <MoveSettings request={request} onDownload={onDownload} />
+            )
           ) : area === "customerGroups" ? (
             <CustomerGroupsSettings
               request={request}

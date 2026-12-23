@@ -272,7 +272,12 @@ def subscriptions(fixture):
     assert outbox('subscription.created', 'subscriptionId', s['id']) == 1
     print('PASS a paid signup with off-session consent records the consent, the saved method and an active subscription')
 
+    # A shop that moved here charges nobody until its provider account is connected again.
+    sql("UPDATE payment_provider_accounts SET data=data||'{\"awaitingReconnect\":true}' WHERE tenant='workshop';")
     renew(s['id'])
+    time.sleep(5)
+    assert cycle(s['id'], 2) == '' and subscription_of(ch)[0]['status'] == 'active'
+    sql("UPDATE payment_provider_accounts SET data=data-'awaitingReconnect' WHERE tenant='workshop';")
     paid_cycle = until(lambda: cycle(s['id'], 2).startswith('paid|') and cycle(s['id'], 2), 'renewal paid')
     renewal = paid_cycle.split('|')[1]
     create = next(c for c in fixture.calls if c.get('attemptId') == renewal and c['operation'] == 'create')

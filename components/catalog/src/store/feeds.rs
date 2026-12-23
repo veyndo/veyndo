@@ -170,7 +170,7 @@ pub async fn take_dirty(tx: &mut PgConnection, tenant: &str, limit: i64) -> Resu
 /// A feed that is due for a rebuild step: `(tenant, id)`.
 pub async fn next_building(a: &State) -> Result<Option<(String, String)>> {
     Ok(sqlx::query!(
-        "SELECT tenant,id FROM product_feeds WHERE status='building' ORDER BY updated_at LIMIT 1"
+        "SELECT tenant,id FROM product_feeds WHERE status='building' AND public.veyndo_shop_open(tenant) ORDER BY updated_at LIMIT 1"
     )
     .fetch_optional(&a.db)
     .await?
@@ -403,7 +403,7 @@ pub async fn tombstone(
 /// A feed that has valid items whose mapped row is not current, and is not waiting for a retry.
 pub async fn next_unmapped(a: &State) -> Result<Option<(String, String, String)>> {
     Ok(sqlx::query!(
-        "SELECT f.tenant,f.id,f.surface FROM product_feeds f WHERE f.enabled AND (f.retry_at IS NULL OR f.retry_at<now())
+        "SELECT f.tenant,f.id,f.surface FROM product_feeds f WHERE f.enabled AND public.veyndo_shop_open(f.tenant) AND (f.retry_at IS NULL OR f.retry_at<now())
           AND EXISTS (SELECT 1 FROM product_feed_items i WHERE i.tenant=f.tenant AND i.feed_id=f.id AND i.valid AND NOT i.deleted AND i.mapped_hash IS DISTINCT FROM i.hash)
          ORDER BY f.updated_at LIMIT 1"
     )
@@ -536,7 +536,7 @@ pub async fn next_push(a: &State) -> Result<Option<(String, String, String, bool
         r#"SELECT tenant,id,surface,
   (last_full_at IS NULL OR last_full_at < now()-make_interval(hours=>coalesce((config->'schedule'->>'fullHours')::int,24))) AS "full!"
  FROM product_feeds
- WHERE enabled AND status='ready' AND coalesce((config->'schedule'->>'push')::boolean,false) AND (retry_at IS NULL OR retry_at<now())
+ WHERE enabled AND public.veyndo_shop_open(tenant) AND status='ready' AND coalesce((config->'schedule'->>'push')::boolean,false) AND (retry_at IS NULL OR retry_at<now())
    AND (last_delta_at IS NULL OR last_delta_at < now()-make_interval(mins=>coalesce((config->'schedule'->>'deltaMinutes')::int,15))
         OR last_full_at IS NULL OR last_full_at < now()-make_interval(hours=>coalesce((config->'schedule'->>'fullHours')::int,24)))
  ORDER BY last_delta_at NULLS FIRST LIMIT 1"#
@@ -573,7 +573,7 @@ pub async fn purge_tombstones(a: &State, tenant: &str, feed: &str) -> Result<()>
 /// A push feed whose diagnostics are older than `minutes`.
 pub async fn next_diagnostics(a: &State, minutes: i32) -> Result<Option<(String, String)>> {
     Ok(sqlx::query!(
-        "SELECT tenant,id FROM product_feeds WHERE enabled AND pushed_seq>0 AND (retry_at IS NULL OR retry_at<now())
+        "SELECT tenant,id FROM product_feeds WHERE enabled AND public.veyndo_shop_open(tenant) AND pushed_seq>0 AND (retry_at IS NULL OR retry_at<now())
           AND (last_diagnostics_at IS NULL OR last_diagnostics_at<now()-make_interval(mins=>$1)) ORDER BY last_diagnostics_at NULLS FIRST LIMIT 1",
         minutes
     )

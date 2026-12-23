@@ -144,6 +144,7 @@
     "schema_baseline",
     "managed_install",
     "schema_upgrade",
+    "shop_move",
     "query_plans",
     "store_isolation",
     "kernel_order_lifecycle",

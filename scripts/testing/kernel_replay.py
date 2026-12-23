@@ -63,6 +63,11 @@ FROM kernel_meter_readings m WHERE m.tenant = :'shop';
 """
 
 
+# A price rule without a schema of its units holds the JSON value null, which a record made from JSON turns into no value.
+LOOSER = {'kernel_evaluator_registry': "ALTER TABLE rebuilt_kernel_evaluator_registry ALTER COLUMN unit_schema DROP NOT NULL;\n"}
+EVALUATORS = "UPDATE rebuilt_kernel_evaluator_registry SET unit_schema = 'null'::jsonb WHERE unit_schema IS NULL;"
+
+
 def compare(table):
     """Rows in the table, rows rebuilt, and rows that exist on one side only."""
     return (
@@ -83,12 +88,13 @@ def rebuild(tenant):
     for kind, table in ENTITIES.items():
         sql.append(
             f"CREATE TEMP TABLE rebuilt_{table} (LIKE {table}) ON COMMIT DROP;\n"
+            f"{LOOSER.get(table, '')}"
             f"INSERT INTO rebuilt_{table} SELECT (jsonb_populate_record(NULL::{table}, h.fields)).* FROM ("
             f"SELECT jsonb_object_agg(f.key, f.value ORDER BY e.seq) AS fields FROM kernel_state_events e "
             f"CROSS JOIN LATERAL jsonb_each(e.payload) f WHERE e.tenant = :'shop' AND e.entity_kind = '{kind}' "
             f"GROUP BY e.entity_id) h;"
         )
-    sql += [MANDATES, OBLIGATIONS, ACCOUNTS, READINGS]
+    sql += [EVALUATORS, MANDATES, OBLIGATIONS, ACCOUNTS, READINGS]
     sql += [compare(table) for table in [*ENTITIES.values(), "kernel_meter_readings"]]
     # Money: every transaction balances per unit.
     sql.append(

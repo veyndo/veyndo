@@ -39,7 +39,7 @@ pub async fn deliver_once(a: &Platform) -> Result<bool> {
     tx.commit().await?;
     let mut items = vec![];
     for event in &rows {
-        let id = event.id;
+        let id = event.known_as;
         let kind = &event.kind;
         let data = event.data.clone();
         if event_projection::eligible(&m, kind, &data) {

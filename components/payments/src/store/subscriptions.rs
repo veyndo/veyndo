@@ -330,7 +330,8 @@ pub async fn lock_of_order(
     .await?)
 }
 
-/// Claims one subscription whose period ended (or whose pause ends) and that has no open cycle.
+/// Claims one subscription whose period ended (or whose pause ends) and that has no open cycle. One of a shop that moved here waits
+/// until the provider account of its payment method is connected again, so no charge fails and no customer is reminded meanwhile.
 pub async fn lock_due(tx: &mut PgConnection) -> Result<Option<Locked>> {
     Ok(sqlx::query_as!(
         Locked,
@@ -338,6 +339,8 @@ pub async fn lock_due(tx: &mut PgConnection) -> Result<Option<Locked>> {
            FROM payment_subscriptions s
            WHERE ((s.status IN ('active','trialing') AND s.current_period_end <= now()) OR (s.status='paused' AND s.resume_at <= now()))
              AND NOT EXISTS(SELECT 1 FROM payment_subscription_cycles c WHERE c.tenant=s.tenant AND c.subscription_id=s.id AND c.status IN ('pending','charging','retrying','action_required'))
+             AND public.veyndo_shop_open(s.tenant)
+             AND NOT EXISTS(SELECT 1 FROM payment_instruments i JOIN payment_provider_accounts a ON a.tenant=i.tenant AND a.app=i.provider AND a.account_ref=i.account_ref WHERE i.tenant=s.tenant AND i.id=s.instrument_id AND a.data ? 'awaitingReconnect')
            ORDER BY s.current_period_end LIMIT 1 FOR UPDATE OF s SKIP LOCKED"#
     )
     .fetch_optional(tx)
@@ -422,9 +425,9 @@ pub async fn lock_open(tx: &mut PgConnection) -> Result<Option<Open>> {
         Open,
         r#"SELECT c.tenant,c.subscription_id,c.sequence,to_jsonb(c.period_start)#>>'{}' AS "period_start!",to_jsonb(c.period_end)#>>'{}' AS "period_end!",c.status,c.order_id,c.attempt_id,c.attempts,p.state AS "attempt_state?",p.provider_context AS "attempt_context?",p.approval_url AS "approval_url?",(c.status='retrying' AND c.next_retry_at<=now()) AS "due!"
            FROM payment_subscription_cycles c LEFT JOIN payment_attempts p ON p.tenant=c.tenant AND p.id=c.attempt_id
-           WHERE (c.status='charging' AND (p.state IN ('captured','authorized','partially_captured','partially_refunded','refunded','cancelled','expired') OR (p.state='ready' AND p.provider_context->>'authenticationRequired'='true')))
+           WHERE public.veyndo_shop_open(c.tenant) AND ((c.status='charging' AND (p.state IN ('captured','authorized','partially_captured','partially_refunded','refunded','cancelled','expired') OR (p.state='ready' AND p.provider_context->>'authenticationRequired'='true')))
               OR (c.status='action_required' AND p.state IN ('captured','authorized','partially_captured','partially_refunded','refunded','cancelled','expired'))
-              OR (c.status='retrying' AND c.next_retry_at<=now())
+              OR (c.status='retrying' AND c.next_retry_at<=now() AND NOT EXISTS(SELECT 1 FROM payment_subscriptions s JOIN payment_instruments i ON i.tenant=s.tenant AND i.id=s.instrument_id JOIN payment_provider_accounts a ON a.tenant=i.tenant AND a.app=i.provider AND a.account_ref=i.account_ref WHERE s.tenant=c.tenant AND s.id=c.subscription_id AND a.data ? 'awaitingReconnect')))
            ORDER BY c.updated_at LIMIT 1 FOR UPDATE OF c SKIP LOCKED"#
     )
     .fetch_optional(tx)

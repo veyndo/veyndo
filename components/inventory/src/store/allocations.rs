@@ -339,7 +339,7 @@ pub async fn resources_with_ended_holds(
 ) -> Result<Vec<(String, String)>> {
     Ok(sqlx::query!(
         r#"SELECT DISTINCT tenant, resource_key FROM capacity_allocations
-           WHERE state <> 'released' AND order_id IS NULL AND expires_at <= now()
+           WHERE state <> 'released' AND order_id IS NULL AND expires_at <= now() AND public.veyndo_shop_open(tenant)
            ORDER BY tenant, resource_key LIMIT $1"#,
         limit
     )

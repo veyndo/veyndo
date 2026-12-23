@@ -75,6 +75,7 @@ mod project;
 mod proposal_apply;
 mod proposal_routes;
 mod provision;
+mod relocation;
 mod routes;
 mod runtime_config;
 mod sandbox_cache;

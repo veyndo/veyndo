@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE shop_moves SET state=$5,error=$6,lease=NULL,lease_until=NULL,available_at=now(),attempts=0,updated_at=now() WHERE tenant=$1 AND id=$2 AND direction=$3 AND state=$4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5a455bd6d03b16065759385c3d13132c5cea594847368461d3037860fcebcc5c"
+}

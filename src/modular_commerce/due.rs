@@ -48,6 +48,10 @@ async fn pass(a: &App, step: Step, last: &mut String) -> Result<bool> {
             break;
         };
         last.clone_from(&shop);
+        // A shop on its way to another installation keeps its open periods and late steps for the target.
+        if !may_work(a, &shop).await? {
+            continue;
+        }
         let scope = Scope::Tenant(shop.clone());
         let done: Pin<Box<dyn Future<Output = Result<bool>> + Send + '_>> = match step {
             Step::ClosePeriod => Box::pin(scoped(scope, close_period(a, &shop))),
@@ -60,6 +64,11 @@ async fn pass(a: &App, step: Step, last: &mut String) -> Result<bool> {
         }
     }
     Ok(worked)
+}
+
+async fn may_work(a: &App, shop: &str) -> Result<bool> {
+    let asked = veyndo_core::store::tenants::takes_work(&a.core.db, shop);
+    scoped(Scope::System, asked).await
 }
 
 /// The next shop in name order after the last one with work for a step; behind the last one it starts again at the first.

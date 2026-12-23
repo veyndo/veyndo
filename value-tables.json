@@ -508,6 +508,8 @@
       "read_context_versions",
       "resource_leases",
       "shop_environments",
+      "shop_move_parts",
+      "shop_moves",
       "tenant_ai_usage",
       "tenant_rate_limits",
       "tenant_resource_limits",

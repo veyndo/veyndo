@@ -4,7 +4,8 @@
 the public HTTP and MCP APIs with your own credential through the generated Rust SDK
 (`sdks/rust`, crate `veyndo-sdk`), so every command has exactly the rights, tenant checks,
 quotas and approvals the same call has from Studio or your own code. It has no database
-access and no operator authority.
+access. The commands for an operator ([move a shop](#move-a-shop)) work only for an account the server
+admits to its platform console.
 
 **Server and client are two programs.** The server binary built from the repository root is
 also called `veyndo` (`target/*/veyndo`, `/app/veyndo` in the production image) and carries
@@ -225,6 +226,57 @@ snippets reference `$VEYNDO_API_KEY` instead of containing a key; give MCP clien
 integration key, because a personal session expires after 12 hours. The Claude Desktop
 snippet starts `veyndo mcp serve`, a stdio bridge that forwards each JSON-RPC line to the
 server with the stored credential, so no secret goes into the client's configuration.
+
+## Move a shop
+
+A shop leaves one installation and goes on at another with everything it owes. What happens in each step, and what stays
+behind, is described in [managed hosting](managed-hosting.md#moving-a-running-shop-to-another-installation). Sign in at
+both servers with a personal account; `VEYNDO_CONFIG_DIR` keeps the two credentials apart on one computer.
+
+The operator of the target reads the key of that installation:
+
+```bash
+veyndo move key
+```
+
+The owner freezes the shop at the source, loads the archive and notes its fingerprint:
+
+```bash
+veyndo move start --to KEY --keep-days 30
+```
+
+```bash
+veyndo move download shop.veyndo-move
+```
+
+The operator of the target takes the file in. The command waits for the check and prints the arrival code:
+
+```bash
+veyndo move receive shop.veyndo-move --digest FINGERPRINT --owner owner@example.com
+```
+
+The owner lets go at the source with that code and gets the opening code:
+
+```bash
+veyndo move confirm ARRIVAL-CODE
+```
+
+The operator opens the shop at the target:
+
+```bash
+veyndo move open SHOP OPENING-CODE
+```
+
+| Command | Who | What |
+| --- | --- | --- |
+| `move status` | Owner, both sides | The state, the end of the locked copy, and at the target what still has to be connected |
+| `move cancel` | Owner, source | Takes the move back until `move confirm` |
+| `move pages` | Owner, target | Builds the generated pages from their source |
+| `move list` | Operator, both sides | Every shop that arrives or leaves |
+| `move discard SHOP` | Operator, target | Removes an arrived shop that was not opened, after its ID was typed again |
+
+`move start` asks for the code of the second factor without echo when `--code` is left out. A refused archive ends with
+exit code 6 or 7 and names the table, the row or the balance that does not fit.
 
 ## Output and exit codes
 

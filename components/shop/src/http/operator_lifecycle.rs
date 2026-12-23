@@ -1,5 +1,6 @@
 //! Audited, reversible shop lifecycle; preserved commerce records and the current revision prevent accidental overwrites.
 use super::operator::actor;
+use crate::service::availability::LEAVING;
 use crate::store::operator_control;
 use axum::Json;
 use axum::extract::{Path, State};
@@ -59,6 +60,11 @@ pub async fn change(
         return Err(conflict("Shop status changed; reload before editing"));
     }
     let before = &row.status;
+    if LEAVING.contains(&before.as_str()) || before == "arriving" {
+        return Err(conflict(
+            "The shop is moving to another installation; its owner takes the move back, or it ends here",
+        ));
+    }
     operator_control::set_status(&mut tx, &id, target).await?;
     operator_control::audit(
         &mut tx,

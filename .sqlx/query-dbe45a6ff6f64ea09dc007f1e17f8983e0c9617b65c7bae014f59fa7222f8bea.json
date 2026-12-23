@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM shop_moves WHERE tenant=$1 AND id=$2 AND direction='in' AND state IN ('receiving','refused')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dbe45a6ff6f64ea09dc007f1e17f8983e0c9617b65c7bae014f59fa7222f8bea"
+}

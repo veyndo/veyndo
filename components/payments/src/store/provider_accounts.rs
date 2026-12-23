@@ -71,6 +71,18 @@ pub async fn refresh(
     Ok(())
 }
 
+/// Marks every account of a shop that has just arrived from another installation: until the merchant connects an account
+/// again, which replaces `data`, no payment is sent through it and none is given up.
+pub async fn await_reconnection(conn: &mut PgConnection, tenant: &str) -> Result<()> {
+    sqlx::query!(
+        r#"UPDATE payment_provider_accounts SET ready=false,data=data||'{"awaitingReconnect":true}'::jsonb WHERE tenant=$1"#,
+        tenant
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
 /// An installed package with a payment provider contract.
 pub struct ProviderPackage {
     pub id: String,

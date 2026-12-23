@@ -57,6 +57,8 @@ pub async fn data(conn: &mut PgConnection, t: &str, id: i64) -> Result<Value> {
 /// An event with the trace that produced it.
 pub struct Traced {
     pub id: i64,
+    /// The number receivers outside know the event by; it stays when the shop moves to another installation.
+    pub known_as: i64,
     pub kind: String,
     pub data: Value,
     pub trace_id: String,
@@ -66,7 +68,7 @@ pub struct Traced {
 pub async fn traced(conn: &mut PgConnection, t: &str, ids: &[i64]) -> Result<Vec<Traced>> {
     Ok(sqlx::query_as!(
         Traced,
-        "SELECT id,kind,data,trace_id FROM outbox WHERE tenant=$1 AND id=ANY($2) ORDER BY id",
+        r#"SELECT id,coalesce(first_id,id) AS "known_as!",kind,data,trace_id FROM outbox WHERE tenant=$1 AND id=ANY($2) ORDER BY id"#,
         t,
         ids
     )

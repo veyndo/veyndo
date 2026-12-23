@@ -145,7 +145,7 @@ pub async fn claim_quality_run(
         SET state = 'failed', lease_owner = NULL, lease_until = NULL, updated_at = now(),
             error = 'the quality runner stopped before it finished; the run was given up'
         WHERE step_cursor IN ('awaiting_build', 'awaiting_browser_qa') AND attempts >= $1
-          AND (state = 'queued' OR (state = 'running' AND lease_until <= now()))
+          AND (state = 'queued' OR (state = 'running' AND lease_until <= now())) AND public.veyndo_shop_open(tenant)
         "#,
         MAX_ATTEMPTS
     )
@@ -162,7 +162,7 @@ pub async fn claim_quality_run(
             FROM public.glass_build_runs
             WHERE step_cursor IN ('awaiting_build', 'awaiting_browser_qa')
               AND (state = 'queued' OR (state = 'running' AND lease_until <= now()))
-              AND ($2::text IS NULL OR tenant = $2)
+              AND ($2::text IS NULL OR tenant = $2) AND public.veyndo_shop_open(tenant)
             ORDER BY created_at, id
             LIMIT 1
             FOR UPDATE SKIP LOCKED

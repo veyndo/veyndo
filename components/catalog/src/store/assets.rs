@@ -125,6 +125,16 @@ pub async fn content(a: &State, tenant: &str, id: &str, digest: &str) -> Result<
     .await?)
 }
 
+/// The object copies of a shop's files.
+pub async fn object_keys(a: &State, tenant: &str) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT DISTINCT object_key AS "key!" FROM product_assets WHERE tenant=$1 AND object_key IS NOT NULL ORDER BY 1"#,
+        tenant
+    )
+    .fetch_all(&a.db)
+    .await?)
+}
+
 /// Records the object copy of a file whose content still has `digest`.
 pub async fn set_object_key(
     a: &State,

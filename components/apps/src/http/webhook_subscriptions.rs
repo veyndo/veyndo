@@ -2,6 +2,7 @@
 use crate::ports::Platform;
 use crate::service::service_call::platform_call;
 use crate::service::webhook_dispatch::{SERVICE, required_rights};
+use crate::store::job_creators;
 use crate::store::webhook_subscriptions::{self as subs, Change, New, Subscription};
 use axum::Json;
 use axum::extract::{Path, Query, State as Shared};
@@ -197,6 +198,7 @@ pub async fn create(
                 events: &events,
                 active: false,
                 fingerprint: None,
+                creator: None,
             },
         )
         .await?;
@@ -240,6 +242,7 @@ pub async fn update(
             events: &events,
             active: input.active,
             fingerprint: None,
+            creator: None,
         },
     )
     .await?
@@ -301,7 +304,7 @@ pub async fn rotate(
 ) -> Result<Json<Value>> {
     let t = merchant(&h)?;
     live(&h)?;
-    member(&h)?;
+    let user = member(&h)?;
     if input.grace_seconds > 604_800 {
         return Err(bad("Grace period must be at most 7 days"));
     }
@@ -313,6 +316,18 @@ pub async fn rotate(
     let s = subs::get(&mut tx, &t, &id)
         .await?
         .ok_or(Error(StatusCode::NOT_FOUND, "Webhook not found".into()))?;
+    // Events go out under the rights of the creator. When that person is no member of this shop, for example after it moved here, whoever sets the new secret answers for it.
+    let creator = if job_creators::membership(&mut tx, &t, &s.created_by)
+        .await?
+        .is_none()
+    {
+        let events: Vec<String> =
+            serde_json::from_value(s.events.clone()).map_err(|_| bad("Invalid stored events"))?;
+        kinds(&h, &events)?;
+        Some(user)
+    } else {
+        None
+    };
     let next = subs::update(
         &mut tx,
         &t,
@@ -324,6 +339,7 @@ pub async fn rotate(
             events: &s.events,
             active: s.active,
             fingerprint: Some(&fingerprint(&secret)),
+            creator: creator.as_deref(),
         },
     )
     .await?

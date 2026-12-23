@@ -96,25 +96,150 @@ checks do not certify every route, paid provider, load, restore or failover.
 
 ## Growing into database islands
 
-Start with one island and measure per-shop query latency, database CPU/IO, connection pressure, working-set size and queue lag. Add a second island when sustained load justifies it. Do not create one database per trial shop. Use a small control database directory `shop_id -> island_id, epoch, state` and keep identity/membership/control audit outside island data. The current Core targets one database with separate migration/runtime credentials; an island directory/router and automated relocation controller are design work, not implemented functionality.
+Start with one island and measure per-shop query latency, database CPU/IO, connection pressure, working-set size and queue lag. Add a second island when sustained load justifies it. Do not create one database per trial shop. Use a small control database directory `shop_id -> island_id, epoch, state` and keep identity/membership/control audit outside island data. The current Core targets one database with separate migration/runtime credentials; an island directory/router and a controller that moves shops by itself are design work. A person can [move a shop](#moving-a-running-shop-to-another-installation).
 
 Each island contains an independently sized Managed PostgreSQL and a bounded Core connection pool. Stateless HTTP replicas and durable workers can scale separately. Total pools must stay below the database's connection budget; add a verified pooler before aggressive HTTP autoscaling. An island controller admits shops based on observed capacity and promotes large shops to dedicated islands. Budget limits, minimum residency and hysteresis prevent oscillating migrations. Scaling the current $45 test budget above one Core replica requires revising the budget.
 
-### Concrete initial relocation protocol
+## Moving a running shop to another installation
 
-1. Provision the target island at the same schema version; run migrations once and verify readiness. Create a transfer record with source/target/tenant/epoch and an idempotency key. Only one transfer per tenant may run.
-2. Fence **all** source writes for that tenant at the database/transaction layer, including checkout, payments, webhooks, imports and every worker; drain admitted operations. New mutating requests receive a retryable maintenance response. Durably buffer inbound provider events in the control plane. An application-only host redirect is insufficient fencing.
-3. Export a consistent PostgreSQL snapshot of the tenant plus its scoped shared app models/records/indexes/references, binary assets, source vectors, jobs/outbox/receipts and settings. Maintain a schema-derived tenant-table manifest and foreign-key closure; fail on an unclassified tenant-bearing table. Preserve stable UUIDs. Global `bigserial` IDs and their references must use a collision-safe mapping or an allocated target ID range; resetting a sequence alone does not prevent collisions.
-4. Restore into a staging transaction with target writes fenced. Verify per-table row counts, content digests, foreign keys, order/invoice totals, stock, permissions, pending jobs and receipt identities. Identity/control records are references to the central directory, not copied account ownership. Explicitly move payment/account settings and encrypted app credentials using the same configured encryption authority or re-encryption; do not print secrets in exports/logs.
-5. Keep the same tenant ID and embedding model. Shared Qdrant points remain usable because index identity is independent of the PostgreSQL island; rehydrate from the target. If the index is also moved, rebuild from persisted PostgreSQL embeddings and verify queued synchronization without paying for new embeddings.
-6. Atomically compare-and-swap the directory from `(source, old epoch)` to `(target, new epoch)`. Target writes require the new epoch and source writes stay fenced. Invalidate router caches; require workers to re-resolve ownership before commit. Resume target traffic and replay buffered events through preserved idempotency receipts.
-7. Observe actual checkout/order/worker results. Keep the source snapshot fenced for a retention window. Rollback before target writes is simple; after target writes it requires a reverse synchronized transfer. Never reopen a stale source as writable. Retire it only after backup/restore and transfer acceptance.
+A shop leaves one installation and goes on at another with everything it owes: open payments, deposits, partner payouts,
+usage that is not billed yet, booked times and the history behind them. The two installations need no connection to each
+other and share no key. People carry one file and three short texts between them.
 
-For a first real relocation, a short per-shop write pause is the smallest reliable approach. A later online copy adds snapshot + WAL change capture, catch-up and the same fenced cutover. CDC alone does not implement multi-writer conflict resolution or move the complete tenant: shared app records, projections, assets, jobs and current identities must follow the same ownership fence.
+Three people act: the **owner** of the shop, the **operator** of the target, and the operator of the source, who has
+nothing to do. The owner uses *Settings → Move the shop* in Studio or `veyndo move …`; the operator of the target uses
+*Platform → Moving shops* or the same commands ([command line](cli.md#move-a-shop)).
+
+| Step | Who | What |
+| --- | --- | --- |
+| 1 | Operator of the target | Reads the key of the installation (`veyndo move key`) and gives it to the owner. |
+| 2 | Owner, source | Starts the move with that key and a code of the second factor. The shop freezes and is packed. |
+| 3 | Owner, source | Loads the archive and reads its fingerprint. Both go to the operator of the target, the fingerprint on another way than the file. |
+| 4 | Operator of the target | Takes the archive in and names the owner's account there. The target checks everything and shows an **arrival code**. The shop stays closed. |
+| 5 | Owner, source | Enters the arrival code. From here the source is locked for good and shows an **opening code**. |
+| 6 | Operator of the target | Opens the shop with the opening code. |
+| 7 | Owner, target | Works through the list of what stayed behind, then points the address and the webhooks to the target. |
+
+Until step 5 the owner can take the move back. The shop then opens again at the source, exactly as it was. The two codes
+replace a connection between the installations: the target cannot open before the source has let go, and the source does
+not let go before the target holds the shop.
+
+### Freezing
+
+The status of the shop is the switch. `leaving` starts no new work and waits for what workers hold; `moving` refuses every
+write in the database itself, whoever sends it. A trigger on each table of the shop checks the status, and the freeze waits
+until every transaction that began earlier has ended, so a write either got its answer and is in the archive, or it was
+refused. Writing requests get `503` with `Retry-After`; reading goes on.
+
+### What moves and what stays
+
+[`move-tables.json`](../move-tables.json) puts every table of the database into one of three classes, with a reason:
+it **moves**, it **stays** (queues, leases, sessions, caches and what is encrypted with a key of the installation), or it
+is **global**. `scripts/structure.py` fails for a table without a class. At run time an unknown table stops the start of a
+move and an arrival by name.
+
+IDs and numbers stay as they are, because agreements, invoices and providers refer to them. An ID or number the target
+already knows stops the arrival by name. Only counters that all shops of an installation share get new values, such as the
+number of an event; `outbox.first_id` keeps the first one, so a receiver recognises an event that is delivered again.
+
+These stay with the installation or with a provider. The target lists each one under *What stayed behind* and marks it
+when it is there again:
+
+- **Provider accounts and saved payment methods.** The account stays with the payment provider and is connected again.
+  Until then the target sends nothing to that provider: a payment without an outcome waits, a due subscription charges
+  nobody and no payment is given up. A subscription goes on with the saved method when the same account is connected.
+- **Secrets of apps and connectors, webhook secrets, integration keys and OAuth clients.** They are encrypted with the
+  key of the source or give access to it.
+- **People.** The owner gets an account at the target; everybody else is invited again. A mandate somebody held at the
+  source is given to their new account.
+- **Generated pages.** Their source moves. The target builds them, and each page goes live after its browser check there.
+- **Addresses, test environments and the arrangement of Studio.**
+
+### What the target checks before it opens
+
+The arrival is one database transaction. It ends with the shop closed, or with nothing of the shop at all and a message
+that names the place:
+
+1. every piece of the file, so one changed byte names the piece and its position;
+2. every row against a running hash, so a changed, missing or moved row names the table and the row;
+3. the same release: the first migration that only one side has is named;
+4. every table read back out of the target, with its row count and digest;
+5. balances, open obligations, holds, bookings, payouts, payments without a result and unbilled usage, item by item
+   against the statement of the source;
+6. the history of the kernel, which has to rebuild every one of its rows;
+7. the fingerprint the owner read at the source. It also stops an archive that somebody wrote anew and that agrees with itself.
+
+Sending the same archive again changes nothing. `scripts/compare_moved_books.py` compares the two databases with plain
+SQL and without any code of Veyndo, between step 4 and step 6:
+
+```bash
+BOOKS_SOURCE=postgres://… BOOKS_TARGET=postgres://… python3 scripts/compare_moved_books.py SHOP
+```
+
+### What was begun goes on once
+
+Payment requests move with their request keys and the references of the provider. A payment whose outcome nobody knows is
+**asked for** at the target and never sent again. A payout whose answer was lost is announced again under the same key, so
+the receiver recognises it. A due payout, an open usage period and a rental that is still out go on at the target. The
+source refuses all of it from the moment it is frozen.
+
+### Switch the address and the webhooks
+
+Do this after step 6 and in this order:
+
+1. Connect the provider at the target and enter the webhook address of the target at the provider.
+2. Point the domain of the shop to the target. Shoppers and agents now reach the target.
+3. Remove the old webhook endpoint at the provider once its queue is empty.
+
+A webhook that still reaches the source is refused with `503`, which makes a provider send it again. Do not switch the
+endpoint before the shop has arrived: a service that does not know a payment ignores its messages, and the provider then
+considers them delivered. A message that is lost all the same does no harm to a payment, because the target asks
+the provider for every open one. When the time of the locked copy is over the source no longer knows the shop, so finish
+the switch before that.
+
+### The locked copy
+
+The source keeps the shop readable and locked for the days chosen in step 2 (30 without a choice, at most 365). It is
+there for questions, not for a return: a shop that has let go never opens again at the source. Afterwards the source
+deletes every row of the shop and its test environments, the files and the search vectors, then counts again. The record
+of the move keeps the number of rows each table held, the time, and that none is left. The same record is in the journal
+of the operator (`shop.move_deleted`).
+
+### The archive
+
+`veyndo-shop-move/1` can be read without Veyndo; `scripts/testing/move_archive.py` does it in Python.
+
+- The first line is JSON in the clear: `format`, `shop`, `move`, `targetKey`, `ephemeralKey`.
+- Then come pieces: four bytes with the length, whose top bit marks the last piece, and up to 1 MiB of text sealed with
+  AES-256-GCM. The nonce is the number of the piece (8 bytes), three zero bytes and one byte that is 1 for the last piece.
+  The associated data is the SHA-256 of the first line.
+- The key comes from X25519 between a key made for this archive and the key of the target, through HKDF-SHA256 with both
+  public keys as salt and `veyndo-shop-move/1` as info. The target derives its secret key from `PLATFORM_SECRET_KEY`, so
+  an archive cannot be opened after that key was replaced.
+- The text has one line for the manifest (`M`), and for each table its name (`T`), its rows in a stable order (`R`, with the
+  running hash, the renumbered columns and the row as JSON) and its row count with the last hash (`E`).
+
+### Limits
+
+- Both installations run the same release while the shop moves.
+- The shop takes no order between step 2 and step 6. The time depends on its size and on the people; the archive is
+  made and checked row by row, so measure a large shop with a copy first.
+- Accounts a payment platform opened for the shop under its own contract (such as Express accounts) belong to that
+  platform. The merchant opens an account with the platform of the target, and saved methods move only if the provider
+  transfers them.
+- The transaction numbers in the change history of a row are those of the source.
+- `python3 scripts/verify_integration.py --only shop_move` proves the whole way with two installations, a synthetic
+  provider and changed archives. It does not replace a move between two real hosts by somebody who did not build this.
+
+### Islands of one operator
+
+Several databases of one operator can use the same way: a shop moves from one island to the other. A directory that
+routes an address to its island, and a controller that decides when to move, do not exist yet. A move without a pause
+would need a snapshot with change capture and the same handover at the end.
 
 ## Importing an existing shop
 
-Keep this separate from island relocation. Importing products, customers and content
+This is another task than [moving a shop](#moving-a-running-shop-to-another-installation) between two installations. Importing products, customers and content
 from another platform (Shopware 6, Shopify, WooCommerce, PrestaShop, Magento or CSV) is
 the job of the [Migration Assistant](agentic-migration.md): guided source inspection,
 reviewed private intake, current-target comparison and resumable plans. Import into a

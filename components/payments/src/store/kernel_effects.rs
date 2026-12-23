@@ -18,7 +18,7 @@ pub async fn ended<'e>(
            AND j.id=encode(sha256(convert_to(e.tenant||':'||$2||encode(sha256(convert_to(e.idempotency_key,'UTF8')),'hex'),'UTF8')),'hex')
            WHERE e.state IN ('dispatched','awaiting_reconciliation','unknown') AND e.adapter_id=$1
            AND (j.state IN ('succeeded','failed') OR j.id IS NULL AND e.updated_at<now()-interval '5 minutes')
-           AND e.last_error IS DISTINCT FROM $3
+           AND e.last_error IS DISTINCT FROM $3 AND public.veyndo_shop_open(e.tenant)
            ORDER BY e.updated_at LIMIT 1"#,
         adapter,
         KEY,

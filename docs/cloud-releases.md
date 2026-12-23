@@ -230,7 +230,8 @@ They do not measure external TLS/CDN, storefront rendering, SaaS signup, vector
 index capacity, paid embeddings/LLM calls or real payment traffic. Shared CPU and
 short samples vary; report per-round values and errors, not an extrapolated shop
 limit. The tenant fixtures exercise distribution in the current single island;
-no automatic island allocator or shop relocation controller is implemented yet.
+no automatic island allocator or relocation controller is implemented yet. People can
+[move a shop](managed-hosting.md#moving-a-running-shop-to-another-installation).
 
 Common translated terms use ordered, deduplicated candidate IDs before loading
 full product rows. Effective field fallback, channel/category filters and cursor
