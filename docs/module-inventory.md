@@ -4368,7 +4368,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/connected_contracts/sources.py](../scripts/testing/connected_contracts/sources.py) | Private Gmail/GA4 import, native graph/MCP/model consumption, refresh and disconnect cleanup. |
 | [scripts/testing/connected_contracts/wire.py](../scripts/testing/connected_contracts/wire.py) | Synthetic Google, Gmail, Slack and model HTTP responses, including retry and history failures. |
 | [scripts/testing/consistency_boundaries.py](../scripts/testing/consistency_boundaries.py) | Real transport/permission regressions for knowledge publication and automation discovery. |
-| [scripts/testing/contract_precheck.py](../scripts/testing/contract_precheck.py) | Compiled contract pre-check: build the server, compare every generated contract with its registry and run the project tests. |
+| [scripts/testing/contract_precheck.py](../scripts/testing/contract_precheck.py) | Compiled contract pre-check: build the server and the host programs, compare every generated contract with its registry and run the project tests. |
 | [scripts/testing/copilot_navigation.py](../scripts/testing/copilot_navigation.py) | Native planner presentation cannot navigate outside the current tenant or bypass domain rights. |
 | [scripts/testing/counter_offers.py](../scripts/testing/counter_offers.py) | A cashier sells a published offer at the counter: the register's own catalogue names its products, a time is held for the open sale, and the whole offer becomes one order on one agreement of the version on sale. |
 | [scripts/testing/coverage_env.py](../scripts/testing/coverage_env.py) | Convert trusted cargo-llvm-cov environment output to GitHub's environment-file syntax. |
