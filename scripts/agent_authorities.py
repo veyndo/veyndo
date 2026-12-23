@@ -131,6 +131,16 @@ try:
     assert call(base,'/api/agent/runs/'+queued['taskId'],h=headers(active))['agentId']==active['id']
     call(base,'/api/agent/runs/'+queued['taskId'],h=headers(sibling),expected=403)
     call(base,'/api/agent/runs/'+queued['taskId'],h=headers(legacy),expected=403)
+    # The agent may halt and continue the work it started itself, as it may cancel it; nobody else's.
+    run_path='/api/agent/runs/'+queued['taskId']
+    def order(command,k,expected=200):
+        revision=call(base,run_path,h=headers(active))['revision']
+        return call(base,run_path+'/'+command,{'revision':revision,'approve':True},headers(k),expected)
+    for command in ('pause','resume'):order(command,sibling,403)
+    assert order('pause',active)['state']=='paused' and call(base,run_path,h=headers(active))['state']=='paused'
+    order('resume',sibling,403)
+    assert order('resume',active)['state']=='queued'
+    passed('An agent identity pauses and resumes the run it started; a sibling identity cannot')
     replay_body={'requestId':uuid.uuid4().hex,'instruction':'Same request ID belongs to each agent independently'}
     first=call(base,'/api/agent/runs',replay_body,headers(active))
     second=call(base,'/api/agent/runs',replay_body,headers(sibling))

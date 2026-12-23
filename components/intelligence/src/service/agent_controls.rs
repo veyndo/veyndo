@@ -3,7 +3,6 @@ use crate::store::agent_controls as store;
 use crate::types::events::AgentsControlled;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use veyndo_app_model::declarations::identifier;
 use veyndo_cognition::inference::budget::Authority;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::model_contract::validate_native;
@@ -11,6 +10,15 @@ use veyndo_core::shop_scope::{header, tenant};
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict};
 use veyndo_identity::{allowed, merchant};
 use veyndo_kernel::verified_kernel;
+
+/// Whether a path pauses, cancels or resumes one run. The run itself decides whose it is.
+fn controls_a_run(path: &str) -> bool {
+    path.strip_prefix("/api/agent/runs/")
+        .and_then(|rest| rest.split_once('/'))
+        .is_some_and(|(run, action)| {
+            uuid::Uuid::try_parse(run).is_ok() && ["pause", "cancel", "resume"].contains(&action)
+        })
+}
 
 /// The conversation owner of a caller: the agent key, else the user.
 pub fn conversation_actor(h: &RequestContext) -> Option<String> {
@@ -71,10 +79,7 @@ pub fn model_authority(h: &RequestContext) -> Authority {
 /// Admits a request made with a budgeted agent key: planning only, and only while the key and shop agents are live.
 pub async fn admit_key(a: &State, h: &RequestContext, path: &str, method: &str) -> Result<()> {
     if let Some(id) = &h.principal.agent_key {
-        let run_control = path
-            .strip_prefix("/api/agent/runs/")
-            .and_then(|s| s.rsplit_once('/'))
-            .is_some_and(|(id, action)| identifier(id) && ["cancel", "resume"].contains(&action));
+        let run_control = controls_a_run(path);
         let planning_post = method == "POST"
             && (run_control
                 || [
@@ -163,6 +168,28 @@ pub async fn invoke(a: &State, h: &RequestContext, name: &str, v: &Value) -> Res
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_key_controls_the_runs_and_nothing_below_or_beside_them() {
+        // A run is named by a random id: it may begin with a digit as well as with a letter.
+        for run in [
+            "846883ee3c7a4fe99a2fb91a4c91ea55",
+            "f46883ee3c7a4fe99a2fb91a4c91ea55",
+        ] {
+            for action in ["pause", "cancel", "resume"] {
+                assert!(controls_a_run(&format!("/api/agent/runs/{run}/{action}")));
+            }
+            for other in ["develop", "explanation", "pause/now", ""] {
+                assert!(!controls_a_run(&format!("/api/agent/runs/{run}/{other}")));
+            }
+        }
+        for path in [
+            "/api/agent/runs/pause",
+            "/api/agent/runs/not a run/pause",
+            "/api/agent/control",
+        ] {
+            assert!(!controls_a_run(path), "{path}");
+        }
+    }
     #[test]
     fn controls_have_closed_schemas() {
         assert!(schema("merchant.agents.status").is_some());
