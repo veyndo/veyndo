@@ -71,6 +71,9 @@ export default function FlowTopology({
             path += ` V ${(at = { x: at.x, y: y + step.height }).y}`;
           }
           bend(end.x + center, end.y);
+          // The answer stands on the side the line does not turn to.
+          const right = (through.length ? corner(through[0]) : end).x + center;
+          const before = right > leave.x;
           return (
             <g
               key={`${from}-${to}-${branch}`}
@@ -85,9 +88,9 @@ export default function FlowTopology({
               />
               {branch !== "next" && (
                 <text
-                  x={leave.x + (branch === "yes" ? -8 : 8)}
+                  x={leave.x + (before ? -8 : 8)}
                   y={leave.y + 15}
-                  textAnchor={branch === "yes" ? "end" : "start"}
+                  textAnchor={before ? "end" : "start"}
                 >
                   {a(branch)}
                 </text>

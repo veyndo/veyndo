@@ -141,9 +141,8 @@ export default function SupplyReorder({
       {!canWrite && <p role="status">{t("readOnly")}</p>}
       {settings && (
         <fieldset disabled={!canWrite || state.busy || busy}>
-          <label className="supply-ceiling">
-            {t("ceiling", { currency })}
-            <input
+          <Field label={t("ceiling", { currency })} hint={t("ceilingHint")}>
+            <TextInput
               type="number"
               min={0}
               step={1 / 10 ** scale}
@@ -162,8 +161,7 @@ export default function SupplyReorder({
                 })
               }
             />
-            <small>{t("ceilingHint")}</small>
-          </label>
+          </Field>
           {supply.links.map((link, index) => {
             const change = (patch: Partial<Link>) =>
               update({
@@ -175,15 +173,14 @@ export default function SupplyReorder({
             return (
               <div className="supply-link" key={index}>
                 {fields.map(([field, word]) => (
-                  <label key={field}>
-                    {t(word)}
-                    <input
+                  <Field key={field} label={t(word)}>
+                    <TextInput
                       required
                       maxLength={160}
                       value={link[field]}
                       onChange={(e) => change({ [field]: e.target.value })}
                     />
-                  </label>
+                  </Field>
                 ))}
                 <Field label={t("point")}>
                   <TextInput
