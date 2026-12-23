@@ -6973,8 +6973,8 @@
     },
     "components/studio/src/store/catalog_imports.rs": {
       "status": "unproved",
-      "sha256": "24259c640233ca2b90409d33102c3e3196936589a048b8559d7948f5dcc48997",
-      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
+      "sha256": "c0ca28b76abd2527736c4611fb8d22704df8663005a55dc6cd313d01fbf7e705",
+      "review": "Agent review: no proved rule is bound here. Moving an import to its next stage also resets its count of failed attempts and its reason; the admitted states, the lease and the tenant condition of the statement are unchanged"
     },
     "components/studio/src/store/customer_directory.rs": {
       "status": "unproved",
@@ -13393,8 +13393,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "89768141dac9113c426ca4b24020b948130d53e3e63c4d0dd5345eb67008e7c3",
-      "review": "Agent review: the bindings of the proved rules are unchanged. A budgeted agent key also pauses the runs it may cancel and resume; a paid register sale delivers its goods and completes through the same admitted steps, guards and revisions; the older Stripe package stays approved by its digest; queue claims lease one job each; every worker job has one role; reads at a supplier shop and in a sandbox run in the scope of the shop they belong to"
+      "sha256": "5de11c8198c74442ca9a864c6aeb22e93023fea0244acf9fa88ca75fe75eaa04",
+      "review": "Agent review: no proved rule is bound here. Moving an import to its next stage also resets its count of failed attempts and its reason; the admitted states, the lease and the tenant condition of the statement are unchanged"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
