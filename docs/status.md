@@ -10,7 +10,7 @@ Updated 23 December 2026.
 ## In short
 
 - **You can run it.** One shop describes its business, sells it, runs it in Studio and
-  portals, tries changes in a sandbox and moves to another installation. The table
+  portals, tries changes in a sandbox, moves to another installation or hands its business over as signed files. The table
   [by area](#status-by-area) names the limit of each part.
 - **It was tested on one machine.** 184 of 186 registered suites passed. The complete CI run on
   GitHub, a load test over several hosts and tests against real providers have not happened for this state.
@@ -29,7 +29,8 @@ Run on macOS with PostgreSQL 17 and Qdrant in containers, on 22 and 23 December 
 | Rust tests | 2,168 passed, 13 ignored; Clippy without warnings |
 | Frontend tests | 1,917 passed in 279 files; type check, build, localization and architecture checks passed |
 | Two server replicas with separate database logins for shops and system | The HTTP suites passed |
-| Upgrade of a database from the previous release | Rows kept, same schema as a fresh installation |
+| Upgrade of a database from the previous release | Rows kept, same schema as a fresh installation. The previous release sold a small shop during the whole upgrade: no request was lost, the longest waited about two seconds |
+| A business as signed files | Packed on one installation, taken over, released and sold on a second one. A changed file, a missing decision or an unknown key stops it |
 | Move of a running shop between two installations | Every row, balance and obligation compared; a changed byte or missing row stops it |
 | A simulated year | Two runs with the same start value gave the same result |
 | Combinations of business models | All 8,191 combinations of 13 profiles compile; 66 pairs and 220 triples of 12 profiles were bound, retired and settled inside the host, without a provider |
@@ -48,21 +49,20 @@ The two suites without a result:
 
 ### In the software
 
-- **A business as a signed package.** Starting a complete business on a foreign server from one signed file is begun, but not
-  part of this branch. Moving a shop with its data works.
-- **Improvements of the origin and one step back.** Taking over what the author of a copied capability improved, and
-  taking back a whole release in one step, have not been started. An experiment, a run of an agent and a single version
-  can be taken back.
+- **Relations between the parts of an offer.** A model can state eight kinds. A shop carries out two of them: one part waits for
+  another, or both run in parallel. It refuses to publish the other six (shared billing, shared resource, common period, joint
+  reversal, condition and alternative) and says so. This is being built.
+- **Improvements of the origin and one step back.** A business taken over as [signed files](business-package.md) cannot take over a later version of
+  its publisher yet, and a whole release cannot be taken back in one step. An experiment, a run of an agent and a single version
+  can be taken back. This is being built.
+- **Pages made with Glass** are not part of a business package.
 - **Renewed subscriptions and access.** A renewal creates and charges its order. It does not extend an access right by itself.
 - **Stock.** The product row decides whether goods are available. The kernel keeps its own books beside it and compares.
-- **Known faults**, seen while the pictures of this handbook were taken:
-  - [Reorder proposals](trade-network.md) between two shops are refused when the server demands a database scope for
-    every query, as hosted installations do.
-  - When several shops import a catalogue at the same moment, one import can wait up to five minutes. The warning about failed
-    imports in **Shop health** never appears, because no import gets that state.
-  - App Studio can keep showing that it saves a draft after you open a version again.
-  - The figure for payouts due to partners also counts the share of the shop itself.
-  - Several Studio screens show IDs or raw field names where a name belongs, and some buttons and fields sit too close together.
+- **Known faults:**
+  - A purchase and a save of the same product at the same moment can end one of the two with an error. Sending it again works.
+  - A new installation that leaves out company buying stops while it sets up its database.
+  - A completed register sale can be paid back, but goods that come back have to be added to the stock at the product.
+  - Some Studio screens still show the ID of a product or a person where a name belongs.
 - **Local models.** In the [last documented run](agent-evaluation.md#latest-local-real-model-run) `qwen3.6:35b` gave the expected verdict for
   four of six needs. The server checks every verdict against what exists; that does not make a weak model choose well.
 
@@ -71,8 +71,8 @@ The two suites without a result:
 - **The complete CI run on GitHub.** The required checks for pull requests pass. The complete run has not been started for this state.
 - **Public images.** On 23 December 2026 the images of the one-command start could not be loaded without signing in. Until they
   are public, [build the three images first](first-tour.md#options-and-limits).
-- **Migrations under load.** The migration job applies 43 new files. It sets no lock timeout, so a file can wait
-  for a long transaction; [read this first](current-release.md#what-operators-must-know).
+- **Migrations of a large database.** The migration job applies 48 new files and gives way to the release that serves. This was tested
+  with a small shop; how long the files work on a large one was not measured. [Read this first](current-release.md#what-operators-must-know).
 - **Load over a real network.** [Measurements](capacity.md) come from one machine. The run that sells one product very fast misses its
   error limit at the default concurrency of a shop.
 
@@ -88,7 +88,7 @@ The two suites without a result:
 | Area | Guide | What works | Known limits |
 | --- | --- | --- | --- |
 | Business models | [Modular business models](modular-business-models.md) | 13 profiles, combinations, versions, published offers, release from a sandbox | Stock is decided by the product row |
-| Agreements and authority | [Mandates, budgets and approvals](kernel-authority.md) | One agreement per order, amendments, ceilings, approval by another person, replay of the history | Agreements of earlier releases need one amendment before their next period closes |
+| Agreements and authority | [Mandates, budgets and approvals](kernel-authority.md) | One agreement per order, amendments, ceilings for people, personal agents and company units, approval by another person, replay of the history | Agreements of earlier releases need one amendment before their next period closes |
 | Checkout and orders | [Checkout](checkout.md), [merchant operations](merchant-operations.md) | Sale, rental, access, booking and usage in one order; withdrawals and returns by piece | One payment transaction per order |
 | Payments | [Payments](payments.md), [subscriptions](subscriptions.md), [provider API](payment-provider-api.md) | Capture, refunds, unclear results, disputes, payouts | Tested against local fixtures, not certified with a provider |
 | Portals | [B2B](b2b-commerce.md), [POS](pos.md), [features](features.md) | Shop, company portal and counter sell the published offers; customers, partners and staff see the records they may see | No live register, EDI network or seller account is certified |
@@ -99,7 +99,7 @@ The two suites without a result:
 | Knowledge and agents | [AI workspace](agentic-workspace.md), [how the intelligence layer works](cognitive-commerce.md) | One entrance for every need, saved runs with pause, stop and taking back | Quality depends on the model you connect |
 | Goals and experiments | [Knowledge workspace](knowledge-workspace.md#goals-and-experiments) | Limits, a budget and one of three results: improved, taken back or not provable | Needs real visitors who consent |
 | Simulation | [Customer scenarios](customer-scenarios.md) | Customers, businesses with several roles, one offer through a year | A year plays an offer that lends one thing; assumptions about demand are inputs, not forecasts |
-| Installation and moving | [Deployment](deployment.md), [managed hosting](managed-hosting.md) | One command starts every part; a running shop moves with its data | The images are not public yet; provider accounts, secrets and people are connected again after a move; no automatic backup, restore or failover |
+| Installation and moving | [Deployment](deployment.md), [managed hosting](managed-hosting.md), [business packages](business-package.md) | One command starts every part; a running shop moves with its data; a business leaves and arrives as signed files | The images are not public yet; provider accounts, secrets and people are connected again after a move; no automatic backup, restore or failover |
 | APIs | [API v1](reference/api-v1.md), [SDKs](sdks.md), [GraphQL](graphql.md), [onX](onx.md) | REST, GraphQL, MCP, UCP, ACP and generated clients | GraphQL has no subscriptions or persisted queries |
 | Security | [Security](security.md), [tenant isolation](tenant-isolation.md) | Forced row security, separate logins, signed scope | Database administrators keep system authority; nobody outside the project has reviewed it |
 

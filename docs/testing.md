@@ -19,7 +19,7 @@ lines of each file say what it proves. All of them use synthetic shops and local
 | Catalogue, media and languages | `catalog_management`, `catalog_import`, `category_tree_scale`, `storefront_listing`, `storefront_urls`, `product_models`, `product_feeds`, `translations`, `image_jobs`, `media_objects`, `fashion_demo`, `grid_directory` |
 | Cart, checkout and settings | `commerce`, `scalability`, `checkout_handoff`, `checkout_review`, `checkout_failures`, `currencies`, `international_commerce`, `settings_scopes`, `channel_management`, `company_settings`, `legal_privacy` |
 | Orders, customers and companies | `merchant_operations`, `merchant_reports`, `order_projections`, `shipment_workflows`, `shipping_contract`, `customer_accounts`, `crm_history`, `admin_creation`, `marketing_accounts`, `pos`, `b2b`, `b2b_ucp` |
-| Payments and risk | `payments`, `payment_providers`, `payment_merchant`, `stripe_payments`, `agent_payments`, `risk` |
+| Payments, limits and risk | `payments`, `payment_providers`, `payment_merchant`, `stripe_payments`, `agent_payments`, `spending_limits`, `risk` |
 | Business models and agreements | `modular_commerce_p03`, `modular_commerce_surfaces_and_release`, `published_offers`, `agreed_terms`, `mandate_authority`, `kernel_order_lifecycle`, `due_work`, `owed_flows`, `testing/model_algebra`, `testing/kernel_invariants`, `testing/eis_contract_suite`, `testing/recovery_and_release` |
 | Rules and flows | `automation`, `automation_lifecycle` |
 | Studio, sandboxes and releases | `studio`, `staging`, `business_release`, `saved_views`, `saved_view_sentences`, `visual_workspace`, `site_commands`, `document_merge` |

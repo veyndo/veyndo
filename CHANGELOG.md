@@ -1,5 +1,75 @@
 # Changelog
 
+## A business as signed files · 23 December 2026
+
+- A shop packs its models, offers, prices, apps, flows, rules, promotions and pages as readable JSON files, one per part. The
+  files live in a Git repository and leave no customer, order, stock or credential. In *Staging & releases → Business as
+  files*, with `veyndo package export`, or over MCP with `merchant.package.preview` and `merchant.package.export`. See
+  [business packages](docs/business-package.md).
+- The publisher signs the folder on their own machine with `veyndo --sign-package`. The server never sees the private key.
+- Another installation reviews every permission, price, text and address and states the values of its own shop. Then the
+  business arrives in a private sandbox, flows switched off and products without stock, and is released like any change.
+- The shop keeps where the business came from. Exported unchanged, it gives exactly the files that came.
+- Routes under `/api/business-packages`. Migration `components/studio/migrations/0043-business-origins.sql`. The suites
+  `business_package` and `business_package_screens` prove the way between two installations.
+
+## Limits of agents and company units are counted once · 23 December 2026
+
+- What a customer allows a personal agent and what a purchasing unit may spend are mandates of the kernel with a period.
+  The check, the cart, the account and Studio read the same count, also when several purchases run at once.
+- An order that is cancelled, runs out of time to pay or is withdrawn as a whole gives its amount back once.
+- When an agent buys for a unit, both limits hold; the refusal names the one that is too low.
+
+Breaking for API clients:
+
+- Only a person approves the purchase of a colleague. An agent can ask for it.
+
+See [limits for purchases](docs/kernel-authority.md#limits-for-purchases). Migrations
+`components/core/migrations/0046-purchase-limits.sql`, `components/b2b/migrations/0046-unit-budgets.sql` and
+`components/customers/migrations/0046-agent-link-limits.sql`; suite `spending_limits`.
+
+## Offers have names, and a cart is checked as a whole · 23 December 2026
+
+- An offer has a name and a short description in each content language of the shop. They belong to the version of the offer:
+  another name is the next version, and orders, contracts, rentals and access rights keep the name the buyer read. See
+  [the name of an offer](docs/modular-business-models.md#the-name-of-an-offer).
+- The cart that results from a change is checked on every way into it: shop, company order, quick order, register, GraphQL,
+  MCP, UCP and ACP. For an offer that is ordered on its own the shop starts a second order; the first cart waits.
+- Two parts of a model that run in parallel can no longer wait for each other, not even through a third part.
+- `POST /api/merchant/commerce/models/relations/validate` returns `carriedOut` and `reason` for each relation, and Studio
+  shows them.
+
+Breaking for API clients:
+
+- A line beside an offer of several models answers `409` when it is added, not only when the cart is ordered.
+
+## The upgrade gives way to the shop that sells · 23 December 2026
+
+- The setup job waits at most two seconds for a lock, lets the requests pass and tries again.
+  `BOOTSTRAP_LOCK_SECONDS` limits the time it may lose. Then it ends with one sentence that names what stood in front, and
+  the next run goes on from there. See [forward migrations](docs/rust-services.md#forward-migrations).
+- Each migration grants its new tables in its own transaction, so the release that still serves reaches them at once.
+- The suite `schema_upgrade_load` upgrades a database while the previous release sells.
+
+## Repairs and a clearer interface · 23 December 2026
+
+- Reorder proposals between two shops work when the server demands a database scope for every query.
+- Catalogue imports of several shops no longer wait for each other. An import that cannot succeed ends as `failed` with
+  its reason (`components/studio/migrations/0042-import-attempts.sql`).
+- A sale that is paid at the register is handed over at once and completed unless it still owes something else.
+- The figure for payouts due to partners leaves out the share of the shop.
+- A mandate can name the start of an experiment and the publication of its result.
+- Stripe package 1.1.0 covers card payments at the register, disputes, payouts and agent payments.
+- Every server answers `GET /v1/openapi.json`. `veyndo app new`, `app validate --offline` and `agent eval` need no server.
+- Studio names fields, values and people in words where it showed raw names. Lists, forms, the flow diagram, the register and
+  the storefront header were laid out again for desk and phone. The suites `studio_layout` and `storefront_appearance`
+  measure them.
+- A shopper who chose no language sees the shop in the first enabled language of the browser.
+
+Breaking for API clients:
+
+- `PUT /api/platform/shops/{id}/quotas` needs a `reason`.
+
 ## The handbook shows the present product · 23 December 2026
 
 - README, architecture, status, release notes and the guides describe this state of the code. New drawings show the way

@@ -88,6 +88,7 @@ explains how the handbook is built and which pages are generated.
 | --- | --- |
 | The app contract | [App platform](app-platform.md) |
 | Offer an app, flow or model to other shops, or take one over | [Shared capabilities](shared-capabilities.md) |
+| A business as files for another installation: pack, sign, take over, refusals | [Business packages](business-package.md) |
 | Building with Studio; workshops | [App Studio](app-studio.md), [App Studio workspace](app-studio-workspace.md), [app tutorials](app-tutorials/README.md) |
 | App data, extensions and lifecycles | [App data storage](app-data-storage.md), [core extensions](app-core-extensions.md), [native lifecycles](app-native-lifecycles.md), [assistants](app-assistants.md) |
 | Independent app services | [Runtime](app-runtime-service.md), [data reads](app-data-service.md), [writes](app-data-writes.md), [settings](app-settings-service.md), [installation](app-package-installation-service.md), [jobs](app-job-supervision-service.md) |

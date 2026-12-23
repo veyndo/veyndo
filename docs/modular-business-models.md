@@ -33,20 +33,20 @@ A profile is a model that ships with Veyndo. Twelve are declared in [`crates/hos
 | B2B contract | `b2b-contract` | Deliver goods under a framework agreement | Once, and by milestone |
 | Negotiated deal / Quote | `negotiated-deal` | Agree a quote | Once |
 | Multi-party marketplace | `marketplace` | Deliver goods and divide the payment | Once |
-| Combined business model (Hardware + Sub + Usage + Splits) | `combined-messdienst` | Lend a device, reserve the installation, meter usage, grant access to a portal | Once, by usage and monthly |
+| Combined business model (device, installation, usage and access) | `combined-messdienst` | Lend a device, reserve the installation, meter usage, grant access to a portal | Once, by usage and monthly |
 
-`combined-messdienst` shows how one contract holds four different lines. Its name in Studio also mentions splits, but it divides no payment. Your own combinations are built the same way.
+`combined-messdienst` shows how one contract holds four different lines. Your own combinations are built the same way.
 
 ## Publish one offer from several models in Studio
 
 Open **Business Models → Combine business models**.
 
 1. Select the models, for example rental, usage billing, booking and digital access.
-2. For each service, access or rental line enter the **Storefront price product ID**: the product that supplies the price. A physical line can use the product the shopper selects instead.
+2. For each service, access or rental line enter the **Product that sets the price (ID or number)**: the product that supplies the price. A physical line can use the product the shopper selects instead.
 3. Set the **Capacity pool** on each line that takes a time. The same pool shares one reservation; separate pools book a vehicle and a technician independently.
-4. For a metered line enter the **Usage tariff** and choose the **Billing period**: closed by the shop daily, weekly, monthly, quarterly or yearly, or by you.
+4. For a metered line enter the **Usage tariff** in the currency of the shop and choose the **Billing period**: closed by the shop daily, weekly, monthly, quarterly or yearly, or by you.
 5. If one part has to wait for another, choose it under *… starts after*. Select the [apps that belong to the model](#bind-an-app-to-a-model).
-6. Enter a **Model ID** such as `fleet-contract` and a **Version** such as `1.0.0`, then choose **Generate and review**. Expand the four channel summaries to see the tasks and operations.
+6. Give the offer a [name](#the-name-of-an-offer) in the languages of your shop. Enter a **Model ID** such as `fleet-contract` and a **Version** such as `1.0.0`, then choose **Generate and review**. Expand the four channel summaries to see the tasks and operations.
 7. **Publish combined offer** makes the version available in this workspace. **Shop design** uses it to suggest sections.
 
 ![Form that combines a rental with a booked time: price products, capacity pools, order of the parts and the ID of the new model](assets/screens/compose-offer.jpg)

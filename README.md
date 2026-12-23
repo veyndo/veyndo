@@ -23,7 +23,7 @@ Veyndo is a commerce platform for businesses that do more than sell goods from s
 | **Build what is missing** | [App Studio](docs/app-studio.md) turns a description into an app or a checkout rule. You and a coding agent edit the same version, and five reviews come before a release. |
 | **Try before it counts** | Change model, pages, apps and flows in a [private sandbox](docs/workbench.md) and publish them together. Let [simulated customers, whole businesses or a year](docs/customer-scenarios.md) run on it first. |
 | **Limit people and agents** | [Mandates](docs/kernel-authority.md) say who may bind how much and who has to approve. [One switch](docs/agent-authority-controls.md#stop-the-shops-merchant-agents) stops the agents that work for your shop; buyers go on shopping. |
-| **Own it** | Start every part with [one command](docs/first-tour.md) from images you build yourself, without an account at a vendor. [Move a running shop](docs/managed-hosting.md#moving-a-running-shop-to-another-installation) with its orders, deposits and open payments. |
+| **Own it** | Start every part with [one command](docs/first-tour.md) from images you build yourself, without an account at a vendor. [Pack your business](docs/business-package.md) as signed files for another installation, or [move a running shop](docs/managed-hosting.md#moving-a-running-shop-to-another-installation) with its orders, deposits and open payments. |
 
 <table>
 <tr>

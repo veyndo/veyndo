@@ -10,6 +10,9 @@ A shop publishes a business model, sells it, runs it, tries a change to it and t
 ### Sell what you published
 
 - **Published offers.** Checkout sells the version of an offer that is on sale, at its price. A cart line that differs is refused with a reason.
+  An offer has a [name](modular-business-models.md#the-name-of-an-offer) in each
+  language of the shop, and orders and contracts keep the name the buyer read. One that combines several models is ordered on its own;
+  beside other goods the shop starts a second order for it.
   Each order becomes one agreement that keeps its own model, price, tax and due dates.
   [What a shop sells](modular-business-models.md#what-a-shop-sells)
 - **Several kinds of promise.** Delivery, rental with deposit, access, time slots, metered usage and services are steps of the
@@ -30,7 +33,8 @@ A shop publishes a business model, sells it, runs it, tries a change to it and t
 - **What is due happens by itself.** A worker closes the billing periods of agreements that state an interval, and marks late obligations. Flows react to both.
   [Rules and flows](automation.md)
 - **Who may bind what.** Mandates limit amounts, need a second person above a threshold and count parallel actions correctly.
-  [Mandates, budgets and approvals](kernel-authority.md)
+  The limit a customer gives a personal agent and the budget of a company unit are such mandates too. Only a person approves the
+  purchase of a colleague. [Mandates, budgets and approvals](kernel-authority.md)
 
 ### Change it without breaking it
 
@@ -56,6 +60,9 @@ A shop publishes a business model, sells it, runs it, tries a change to it and t
 
 - **One command.** The complete installation starts with one command and without a model provider. Until its images are public,
   build them first. [First tour](first-tour.md)
+- **Take a business along as files.** A shop packs its models, offers, apps, flows, rules and pages as signed, readable files without
+  any customer. Another installation reviews every permission, price and address, takes it over into a sandbox and releases it there.
+  [Business packages](business-package.md)
 - **Move a running shop.** It leaves with orders, open payments, deposits and usage. The target compares every row before it opens.
   [How a shop moves](managed-hosting.md#moving-a-running-shop-to-another-installation)
 - **Erase a person.** Customers and guests can be erased while orders and balances stay verifiable.
@@ -75,6 +82,7 @@ This release contains breaking changes. The changelog names them under each head
 | Closing a billing period names the agreement and the period only; the tariff comes from the agreement | [Agreements carry their own terms](../CHANGELOG.md#agreements-carry-their-own-terms--22-december-2026) |
 | Payments, parcels, rentals and access rights of an order are settled through the order, not through the agreement | [Steps of an order](../CHANGELOG.md#steps-of-an-order-follow-its-records--22-december-2026) |
 | A payment notice to `/commerce/ops/psp/webhook` names the `effectId` and an `externalRef` the payment records know | [Unclear payments](../CHANGELOG.md#returns-refunds-unclear-payments-and-erasure--22-december-2026) |
+| A cart that would hold an offer of several models beside anything else is refused with `409` on every way into it | [Names of offers](../CHANGELOG.md#offers-have-names-and-a-cart-is-checked-as-a-whole--23-december-2026) |
 | A version made in App Studio needs five reviews before it goes live; `POST /api/developer/generate` answers with an `outcome` | [App Studio](../CHANGELOG.md#app-studio-writes-rules-and-five-reviews-release-a-version--22-december-2026) |
 | `POST /api/merchant/commerce/optimization/evaluate` is gone; `automation.apply` needs a goal | [Goals](../CHANGELOG.md#goals-with-limits-a-budget-and-one-honest-result--22-december-2026) |
 
@@ -83,11 +91,16 @@ This release contains breaking changes. The changelog names them under each head
 - **Only databases from the baselines onward.** A database set up from the component baselines (production since
   27 November) is upgraded by `BOOTSTRAP_MODE=migrate`. A database of the incremental release before them is refused;
   there is no upgrade path from it. [Forward migrations](rust-services.md#forward-migrations)
-- **Migrate first, then replace every process.** The previous release keeps serving during the job. Keep the time in which both serve
-  short: the previous release does not understand named inputs in a rule or flow that this release saved.
-- **43 new migrations.** No applied file changed. Five build their indexes in separate steps, each other file is one
-  transaction. At the end the job adds a trigger to each table that moves with a shop. It sets no lock timeout, so it can wait for a
-  long transaction. This was not tested under load; plan a quiet hour.
+- **Migrate first, then replace every process.** The previous release keeps serving during the job. Replace it right after the job: it goes
+  on selling, but its workers for events and tasks can stand still for up to 30 minutes once the job has added columns to their tables.
+  Nothing is lost, the new release handles what waited. The previous release also does not understand named inputs in a rule or flow that
+  this release saved.
+- **48 new migrations.** No applied file changed. Seven run in separate steps, each other file is one transaction. At the end the job
+  adds a trigger to each table that moves with a shop. The job gives way to the release that serves: it waits at most two seconds for a
+  lock, then lets the requests pass and tries again. `BOOTSTRAP_LOCK_SECONDS` (default 900) is the time it may lose to that. When it is
+  used up, the job ends with code 1 and one sentence that names the migration, the table and the session in front; what is finished stays
+  recorded, and starting the job again goes on from there. Tested with a small shop that sold the whole time; the time the migrations need
+  on a large database was not measured.
 - **Compose needs more keys.** Run `python3 scripts/prepare_host.py --add-missing-keys` before the start. It adds what is missing of
   `PLATFORM_SECRET_KEY`, `GLASS_QA_SIGNING_KEY`, `CONNECTOR_GATEWAY_TOKEN` and `CONNECTOR_SECRET_KEY` and changes no existing key.
   Compose sets `INSTALLATION=complete`: the server then refuses to start without the settings it needs.
@@ -114,7 +127,12 @@ This release contains breaking changes. The changelog names them under each head
   [rules for quotes](../CHANGELOG.md#access-rules-of-the-commerce-kernel-api--22-december-2026) have changed.
 - **Your own payment service** gets the question `reconcile` about a single operation.
   [Provider contract](payment-provider-api.md#answer-for-an-operation-nobody-heard-about)
-- **Kernel server.** `veyndo-kernel` on its own applies eight new migrations when it starts. On an address other than the
+- **Six worker roles.** With separate processes run each of the six [worker roles](capacity.md#separate-worker-role). Price jobs and exchange
+  rates run in `translation-worker`; a role that is missing leaves its jobs undone.
+- **Stripe package 1.1.0.** It adds card payments at the register, disputes, payouts and agent payments. Add an entry `stripe` `1.1.0` with
+  the same values to `PAYMENT_SERVICES` before a shop installs it, and keep the one for `1.0.0` while shops or open payments use it.
+- **Changing the limits of a shop** needs a reason: `PUT /api/platform/shops/{id}/quotas` answers `400` without one.
+- **Kernel server.** `veyndo-kernel` on its own applies nine new migrations when it starts. On an address other than the
   loopback it starts only with `KERNEL_ACCESS_TOKEN`.
 - **Unchanged:** a separate migration owner, a non-owner `NOBYPASSRLS` runtime login, `DATABASE_RUNTIME_URL` and
   `DB_RLS_REQUIRED=true`. [Deploy safely](production-architecture.md#deploy-safely)

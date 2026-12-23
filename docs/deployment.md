@@ -71,7 +71,13 @@ Setup applies the checksummed component baselines and forward migrations
 setup or the upgrade without workers; `serve` requires every migration it ships to be
 recorded. Run the migration-only job, then `veyndo --provision`, then start
 `serve` replicas; forward migrations are expand/contract, so the previous release keeps
-serving meanwhile ([forward migrations](rust-services.md#forward-migrations)). Setup
+serving meanwhile ([forward migrations](rust-services.md#forward-migrations)). The job
+never stands in the queue of a table for more than two seconds at a time.
+`BOOTSTRAP_LOCK_SECONDS` (1 to 86400, default 900) limits the time it may lose to locks
+altogether; when it is used up, the job prints one sentence that begins with `Setup stopped.`
+and exits with code 1. End the session it names, or wait for it, and start the job again.
+Its log names the state and age of every session it waits for if the migration owner has
+`pg_read_all_stats`. Setup
 refuses a database of the pre-baseline incremental release
 ([release notes](current-release.md#what-operators-must-know)).
 
@@ -107,7 +113,8 @@ the runtime group (when it exists) and the connector login (`DB_CONNECTOR_LOGIN`
 the default when it exists) receive the current tables, and an existing authority
 configuration is re-applied so the tenant login reaches tables a release adds. It
 never activates a staged authority. Set `DB_RUNTIME_ROLE` and `DB_CONNECTOR_LOGIN` on
-the migration job when your names differ from the defaults.
+the migration job when your names differ from the defaults. Each migration also grants its
+new tables in its own transaction, so the release that still serves reaches them at once.
 
 Ollama is an operator-controlled private service. Compose does not download a
 model or reserve a GPU. Optional OpenAI/Anthropic credentials stay in Rust.

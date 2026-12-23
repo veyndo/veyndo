@@ -29,7 +29,7 @@ What is accepted, what runs on the hosted pilot and what is still open is in
 | Processes | Saved rules, coupons, campaigns, graphical branches, durable delays and app actions | [Rules and flows](#rules-campaigns-and-flow-builder) |
 | Experiences | Shop design, sales channels, inherited settings, Storyfront checkout transfer and hosted private frontends | [Channels](#sales-channels-and-connected-experiences) |
 | Extensions | Bundled apps, visual App Studio, checkout rules, five reviews, shared capabilities, SDK surfaces, services, webhooks and schedules | [Apps](#apps-and-app-studio) |
-| Control | Team rights, scoped API keys, private stages, selected releases and their contents, moving a shop, shop administration and diagnostics | [Workspace](#workspace-access-and-releases) · [Platform](#veyndo-platform) |
+| Control | Team rights, scoped API keys, private stages, selected releases and their contents, a business as files, moving a shop, shop administration and diagnostics | [Workspace](#workspace-access-and-releases) · [Platform](#veyndo-platform) |
 | European operation | Consent gates, channel legal documents, sector facts, guarded checkout, withdrawals, durable consumer requests and erasure | [European operation](european-operation.md) |
 | Foundation | Shared HTTP, GraphQL, MCP and UCP operations, transactional storage, independent workers and bounded verification | [Core](#shared-apis-storage-and-verification) |
 
@@ -41,8 +41,16 @@ A business model combines commitments: deliver goods, lend a device, book a time
 grant access, provide a service, agree individual terms or divide a payment among partners.
 **Business Models → Combine business models** publishes one offer from several of them.
 **Active business models** chooses what your shop works with. **Offers** shows the version on
-sale and lets you revise it, end its sale or sell it again; an order keeps the terms of the
-version it was made on. [Modular business models](modular-business-models.md).
+sale and lets you name it in the languages of your shop, revise it, end its sale or sell it
+again; an order keeps the name and the terms of the version it was made on.
+[Modular business models](modular-business-models.md).
+
+### Your business as files
+
+**Staging & releases → Business as files** packs models, offers, apps, flows, rules and pages as
+readable files without any customer, for a Git repository or another installation. You sign them
+on your own machine. Who takes the business over decides on every permission, price and address,
+tries it in a sandbox and releases it. [Business packages](business-package.md).
 
 ### A sidebar that follows your business
 
@@ -61,7 +69,8 @@ a step asks for confirmation and runs only on the revision you saw. The order pa
 ### Mandates and budgets
 
 **Mandates & budgets** states what a person or an agent may do, how much money they may bind,
-until when, and from which amount another person has to approve.
+until when, and from which amount another person has to approve. The limit a customer gives a
+personal agent and the budget of a company unit are counted in the same place.
 [Mandates, budgets and approvals](kernel-authority.md).
 
 ### Saved views from a sentence
