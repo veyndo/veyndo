@@ -213,13 +213,33 @@ async function handle(work) {
   say({ event: "measured", tenant: current.tenant, runId: current.runId, digest: answer.artifactDigest, passed: answer.passed, auditId: answer.auditId, findings: answer.findings });
 }
 
+/**
+ * Tells the server that this runner still works on a job until the returned function is called. The first report comes
+ * before the work: a build in a local container stops everything else here, for less time than one report holds the job.
+ */
+async function reportAlive(work) {
+  const renew = () => send(`/api/developer/runner/${work.id}/renew`, work.tenant, { lease: work.lease, runnerId });
+  try {
+    const { leaseSeconds } = await renew();
+    // A report that fails is followed by others in time; the result is refused if the job is gone by then.
+    const timer = setInterval(() => renew().catch(() => {}), (leaseSeconds * 1000) / 4);
+    return () => clearInterval(timer);
+  } catch (error) {
+    // Without a report, as with a server that does not know the call, the job stays here for its whole first lease.
+    if (error.status !== 404) say({ event: "waiting", runId: work.id, error: String(error.message ?? error).slice(0, 400) });
+    return () => {};
+  }
+}
+
 /** Takes one job of App Studio from its lease to the stored result. */
 async function handleApp(work) {
+  const done = await reportAlive(work);
   // What cannot be done here is told at once, so nobody waits for a lease to run out.
   const outcome = await doAppWork(work, { base, chromium, browserPath }).then(
     (result) => ({ result }),
     (error) => ({ failure: String(error.message ?? error) }),
   );
+  done();
   const answer = await send(`/api/developer/runner/${work.id}/result`, work.tenant, { lease: work.lease, runnerId, ...outcome });
   say({ event: work.kind, tenant: work.tenant, runId: work.id, state: answer.state, reason: answer.reason ?? null });
 }

@@ -223,6 +223,10 @@ The runner does one piece of work at a time. A build waits in the queue as long 
 something else, of this shop or another one. When no runner held any work for 30 seconds, the build ends and
 says what to start; the program stays in the queue. Once a runner took the program it has two minutes.
 
+While it works, the runner tells the server every 30 seconds that it does. When it stops for good, for example
+because its machine went down, the job goes to the next runner two minutes after the last report. A runner that
+sends no reports, like one of an earlier version, keeps a job for 15 minutes. After three attempts a job is given up.
+
 ## Five reviews before a release
 
 A version made in App Studio goes live only when five separate reviews of exactly

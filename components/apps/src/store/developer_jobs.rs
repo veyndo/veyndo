@@ -7,6 +7,9 @@ use veyndo_core::{Result, conflict, uid};
 
 /// How often a job may be leased before it counts as failed.
 const MAX_ATTEMPTS: i32 = 3;
+/// How long a runner that reports itself alive keeps its job after each report. One that never does keeps the lease of
+/// `claim`, because nothing tells whether it still works.
+pub const RENEWED_SECONDS: i32 = 120;
 
 /// What the runner is asked to do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -170,6 +173,28 @@ pub async fn held(conn: &mut PgConnection, t: &str, id: &str, lease: &str) -> Re
     .fetch_optional(conn)
     .await?
     .ok_or_else(|| conflict("This job is not leased to the runner"))
+}
+
+/// Notes that the runner still works on its job. From the first report on, the job goes to another runner soon after the
+/// reports end; a lease that ran out or belongs to somebody else is refused.
+pub async fn renew(conn: &mut PgConnection, t: &str, id: &str, lease: &str) -> Result<()> {
+    let renewed = sqlx::query!(
+        r#"
+        UPDATE public.developer_jobs
+        SET lease_until = now() + make_interval(secs => $4::int4), updated_at = now()
+        WHERE tenant = $1 AND id = $2 AND state = 'running' AND lease_owner = $3 AND lease_until > now()
+        "#,
+        t,
+        id,
+        lease,
+        RENEWED_SECONDS
+    )
+    .execute(conn)
+    .await?;
+    if renewed.rows_affected() == 0 {
+        return Err(conflict("This job is not leased to the runner"));
+    }
+    Ok(())
 }
 
 /// Stores the measured result with the runner that signed it.
