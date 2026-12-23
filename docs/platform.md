@@ -7,7 +7,7 @@ session is independent of the merchant studio's browser session.
 
 ![Overview of the operator console with shops, orders, customers, recorded order value and API activity](assets/screens/operator-overview.jpg)
 
-*Ten shops with 34 orders in 30 days. Their payments are simulated, so the confirmed captures stay at zero.*
+*The shops of one installation with their orders of 30 days. Their payments are simulated, so the confirmed captures stay at zero.*
 
 ## What the numbers mean
 

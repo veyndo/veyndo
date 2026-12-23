@@ -93,7 +93,7 @@ Taking a whole shop to another installation is a [move](managed-hosting.md#movin
 
 ![Comparison of a sandbox with the live shop: a new price per engine hour, and two open agreements that keep the old version](assets/screens/release-comparison.jpg)
 
-*The changes of a sandbox, each with its old and new value. The price per engine hour rises from 950 to 1100 cents; two open agreements keep the old version.*
+*The changes of a sandbox, each with its old and new value. The price per engine hour rises from €9.50 to €11.00; two open agreements keep the old version.*
 
 ## Product knowledge and intelligence
 

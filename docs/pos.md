@@ -115,7 +115,7 @@ as it does for a parcel: **Ship the parcels** and **Confirm the delivery**.
 
 ![The order of a register sale in Studio with status, item, paid cash payment and collection](assets/screens/register-order.jpg)
 
-*A register sale in Studio: paid in cash, without a customer, with the collection still open.*
+*A register sale in Studio: completed, paid in cash and handed over, without a customer.*
 
 ### Sell a published offer at the counter
 

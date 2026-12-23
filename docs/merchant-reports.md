@@ -38,11 +38,11 @@ opens the matching list in **Your business**.
 | Returns due | Rented items due back within a day, those already overdue and how many are out |
 | Usage not billed yet | Units of open billing periods, per unit of measure |
 | Active access rights | Tickets, licences and memberships that are valid now |
-| Payouts due to partners | Open shares per currency, the share of the shop included, and whether a payout provider is connected |
+| Payouts due to partners | Open shares of partners per currency, without the share of the shop itself, and whether a payout provider is connected |
 
 ![Overview with three figures of the business models: returns due, usage not billed yet and payouts due](assets/screens/business-figures.jpg)
 
-*A hire business with three returns due, two of them overdue, usage in three open billing periods and four open shares.*
+*A hire business with three returns due, two of them overdue, usage in three open billing periods and two open shares of partners.*
 
 Your rights decide which figures you see; the page names the ones it leaves out. The figures are read by
 `GET /api/merchant/reports/business` and are separate from the reports below, which rest on

@@ -24,7 +24,7 @@ sample were moved back in time, so that the tables cover several days.
 
 ![Platform view with every live shop, its status, size, requests and response time](assets/screens/operator-shop-status.jpg)
 
-*Four shops are within the objectives. Six have fewer than 20 requests and get no judgement.*
+*Shops within the objectives, slower ones marked as degraded, and shops with fewer than 20 requests, which get no judgement.*
 
 `GET /api/platform/operations?hours=&sort=&light=&limit=` lists every live shop with products,
 categories, orders, measured calls, server error share (5xx) and mean/max server time for the
@@ -69,7 +69,7 @@ that p95 itself was exceeded.
 
 ![Capacity page with processes, replicas, database size, growth, requests per day and the largest tables](assets/screens/operator-capacity.jpg)
 
-*Two of 16 processes run, one of them serves HTTP. The page states that the autoscaling state and the cost are not known.*
+*Size and growth of the database, the requests per day and the largest tables. The page states that the autoscaling state and the cost are not known.*
 
 `GET /api/platform/capacity?days=` shows live process leases and replicas, database size, and
 daily persisted requests. The first HTTP replica samples database size and replica count once
@@ -139,7 +139,7 @@ with the reason and **Quotas changed** with the values only.
 
 ![Shop health in Studio with requests, server errors, response time, warnings and requests per hour](assets/screens/shop-health.jpg)
 
-*Nord Atelier is within the objectives: no server errors, no warnings. The three failures of the storefront are 4xx answers.*
+*Nord Atelier is within the objectives: no server errors, no warnings. The failures of the storefront are 4xx answers.*
 
 Studio → **Shop health** shows the merchant's own shop for the last 24 hours or 7 days:
 

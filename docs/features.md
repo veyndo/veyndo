@@ -699,7 +699,7 @@ Metrics distinguish recorded gross order value, simulation and confirmed capture
 
 ![Overview of the operator console with shops, orders, customers, recorded order value and API activity](assets/screens/operator-overview.jpg)
 
-*Ten shops with 34 orders in 30 days. All orders were paid with simulated payments, so confirmed captures stay at zero.*
+*The shops of one installation with their orders of 30 days. All orders were paid with simulated payments, so confirmed captures stay at zero.*
 
 ### Shop creation, addresses and inherited AI
 
