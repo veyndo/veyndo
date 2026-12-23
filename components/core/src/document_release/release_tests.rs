@@ -25,6 +25,7 @@ fn own() -> Own {
         ]
         .map(|(name, value)| (name.to_owned(), value.to_owned()))
         .into(),
+        ..Own::default()
     }
 }
 fn open(release: &Release) -> Vec<(&str, Reason)> {
@@ -348,17 +349,23 @@ fn an_input_in_the_place_of_a_text_is_no_text() {
 
 #[test]
 fn a_model_leaves_with_its_terms_decided_and_without_the_products_of_the_shop() {
-    let line = json!({"lineId":"access","commitment":"meter_usage","charge":"usage","resourceType":"meter","requiresSlot":false,
+    let line = json!({"lineId":"access","commitment":"meter_usage","charge":"usage","resourceType":"meter","resourceKey":"heat","requiresSlot":false,
         "tariff":{"unit":"kwh","unitPriceMinor":32,"currency":"EUR"}});
+    // Only a line that takes a time books a pool of the shop; the others name what the model itself grants or counts.
+    let window = json!({"lineId":"room","commitment":"reserve_window","charge":"once","resourceType":"capacity_window","resourceKey":"boiler-room","requiresSlot":true});
     let document = json!({"root":{"id":"heat_service","version":"1.0.0"},"definitions":[{"id":"heat_service","version":"1.0.0",
         "parameters":{"commitments":{"valueType":"array","required":true},"priceProducts":{"valueType":"object","required":true}},
-        "values":{"commitments":[line],"priceProducts":{"usage:access":"heat-meter-1"}},
+        "values":{"commitments":[line,window],"priceProducts":{"usage:access":"heat-meter-1"}},
         "entries":[{"kind":"capability","entryId":"c0","capability":"kernel.usage","version":"^1.0.0"}],"exports":[]}]});
     let found = release(Kind::Model, &document, &[], &own());
     let values = "/definitions/0/values";
     assert_eq!(
         open(&found),
         [
+            (
+                format!("{values}/commitments/1/resourceKey").as_str(),
+                Reason::ShopValue
+            ),
             (
                 format!("{values}/priceProducts/usage:access").as_str(),
                 Reason::ShopValue
@@ -433,4 +440,122 @@ fn a_document_serves_the_shops_whose_main_language_all_its_texts_have() {
     document["entities"] = json!([]);
     assert_eq!(languages(&document), None);
     assert!(serves(None, "it-IT"));
+}
+
+/// A product, a promotion and a page as the snapshot of a shop has them.
+fn sale() -> [(Kind, Value); 3] {
+    [
+        (
+            Kind::Product,
+            json!({"id":"device-10023","name":"Bagger, ein Tag","description":"Mietpreis je Tag","product_number":"ORD-10023","parent_id":null,
+                "active":true,"price_decimal":119.0,"price":119.0,"tax_rate_decimal":19.0,"category":"objects","categoryIds":["tools-1"],
+                "advanced_prices":[{"rule_id":"loyal","quantity_start":3,"quantity_end":null,"discount":0.1}],
+                "media":[{"url":"/store-api/assets/a?shop=x"}],"translations":[{"locale":"en","name":"Excavator, one day","description":null}],
+                "extra":{"taxClassId":"standard","seo":{"en":{"slug":"excavator"}}}}),
+        ),
+        (
+            Kind::Promotion,
+            json!({"name":{"en":"Two at once"},"active":true,"code":"TWO","kind":"percentage","amount":10.0,"exclusive":false,"priority":1,
+                "maxUses":null,"start":null,"end":null,"rule":{"type":"andContainer","children":[{"type":"ruleReference","ruleId":"loyal"},
+                {"type":"customerGroup","values":["b2b_gold"],"operator":"="}]}}),
+        ),
+        (
+            Kind::Page,
+            json!({"id":"rent","channel":"*","slug":"rent","title":"Rent","kind":"page","status":"published","starts_at":null,"author":"user-1",
+                "seo":{"description":{"en":"Rent a device"}},"theme":{"accent":"#112233"},"content":{"blocks":[
+                {"id":"b1","kind":"image","image":"/store-api/assets/b?shop=x","text":{"en":"Pick a day"},"products":["device-10023","lamp-7"],
+                 "link":{"kind":"url","target":"https://partner.test/x","label":{"en":"More"}}},
+                {"id":"b2","kind":"part","part":{"id":"product-card","version":1,"config":{"productId":"lamp-7","priceKind":"net"}}}]}}),
+        ),
+    ]
+}
+
+#[test]
+fn records_that_leave_together_keep_their_ids_and_the_others_become_inputs() {
+    let mut own = own();
+    own.records.insert("device-10023".into(), "product".into());
+    let carried = |ids: &[&str]| ids.iter().map(|id| (*id).to_owned()).collect();
+    own.carried = [
+        (
+            "product".to_owned(),
+            carried(&["device-10023", "ORD-10023"]),
+        ),
+        ("rule".to_owned(), carried(&["loyal"])),
+    ]
+    .into();
+    let first = sale().map(|(kind, document)| release(kind, &document, &[], &own));
+    let unnamed: Vec<_> = first.iter().flat_map(|r| r.unnamed.clone()).collect();
+    assert_eq!(
+        unnamed,
+        [
+            ("customerGroup", "b2b_gold"),
+            ("address", "/store-api/assets/b?shop=x"),
+            ("address", "https://partner.test/x"),
+            ("product", "lamp-7"),
+        ]
+        .map(|(kind, value)| (kind.to_owned(), value.to_owned()))
+    );
+    own.assigned = unnamed
+        .into_iter()
+        .enumerate()
+        .map(|(at, key)| (key, format!("value_{at}")))
+        .collect();
+    let [product, promotion, page] =
+        sale().map(|(kind, document)| release(kind, &document, &[], &own));
+    for (left, kind) in [(&product, "terms"), (&promotion, "terms"), (&page, "text")] {
+        assert!(left.leaving.iter().any(|field| field.class == kind));
+        assert!(
+            left.open()
+                .all(|f| matches!(f.reason, Reason::Terms | Reason::FreeText))
+        );
+        assert!(left.unnamed.is_empty());
+    }
+    assert!(product.stays.contains(&"/media".to_owned()));
+    assert_eq!(product.document["product_number"], "ORD-10023");
+    assert_eq!(product.document.get("category"), None);
+    assert_eq!(
+        promotion
+            .document
+            .pointer("/rule/children/1/values/0")
+            .unwrap(),
+        "input:customerGroup:value_0"
+    );
+    let block = &page.document["content"]["blocks"][0];
+    assert_eq!(block["image"], "input:address:value_1");
+    assert_eq!(block["link"]["target"], "input:address:value_2");
+    assert_eq!(
+        block["products"],
+        json!(["device-10023", "input:product:value_3"])
+    );
+    assert_eq!(page.document.get("author"), None);
+    assert_eq!(page.inputs.len(), 3);
+    // Whoever receives the documents reads them with the same list and finds nothing that has to stay.
+    let theirs = Own {
+        carried: own.carried,
+        ..Own::default()
+    };
+    for (kind, left) in [
+        (Kind::Product, product),
+        (Kind::Promotion, promotion),
+        (Kind::Page, page),
+    ] {
+        let read = release(kind, &left.document, &[], &theirs);
+        assert_eq!(
+            (&read.document, &read.inputs),
+            (&left.document, &left.inputs)
+        );
+        assert!(read.stays.is_empty() && read.unnamed.is_empty());
+    }
+}
+
+#[test]
+fn a_field_that_is_not_on_the_list_of_a_product_or_page_stops_it() {
+    for (kind, mut document) in sale() {
+        document["stock"] = json!(4);
+        let found = release(kind, &document, &[], &own());
+        assert!(
+            open(&found).contains(&("/stock", Reason::UnknownField)),
+            "{kind:?}"
+        );
+    }
 }

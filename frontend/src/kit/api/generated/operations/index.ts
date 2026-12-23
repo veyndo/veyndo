@@ -24,6 +24,7 @@ import type { Inputs20 } from "./inputs-20";
 import type { Inputs21 } from "./inputs-21";
 import type { Inputs22 } from "./inputs-22";
 import type { Inputs23 } from "./inputs-23";
+import type { Inputs24 } from "./inputs-24";
 export type OperationInputs = Inputs0 &
   Inputs1 &
   Inputs2 &
@@ -47,7 +48,8 @@ export type OperationInputs = Inputs0 &
   Inputs20 &
   Inputs21 &
   Inputs22 &
-  Inputs23;
+  Inputs23 &
+  Inputs24;
 export type OperationName = keyof OperationInputs;
 export type OperationCall<N extends OperationName> = {
   name: N;
@@ -1753,6 +1755,34 @@ export interface OperationOutputs {
     document?: JsonValue;
     id?: string;
     items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.package.preview": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.package.export": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.package.review": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.package.import": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
     revision?: number;
     status?: string;
   } & Record<string, JsonValue>;

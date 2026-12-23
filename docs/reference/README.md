@@ -33,7 +33,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Pos](pos.md) | 2 | 20 | 0 |
 | [Apps](apps.md) | 106 | 9 | 1 |
 | [Intelligence](intelligence.md) | 68 | 58 | 0 |
-| [Studio](studio.md) | 51 | 22 | 0 |
+| [Studio](studio.md) | 56 | 26 | 0 |
 | [Protocols](protocols.md) | 26 | 3 | 1 |
 | [Host](host.md) | 74 | 22 | 4 |
 
@@ -280,6 +280,10 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`merchant.order.review`](orders.md#tool-merchant-order-review) | orders | merchant | yes | medium | no |
 | [`merchant.order.transition`](orders.md#tool-merchant-order-transition) | orders | merchant | yes | high | yes |
 | [`merchant.orders`](orders.md#tool-merchant-orders) | orders | merchant | no | medium | no |
+| [`merchant.package.export`](studio.md#tool-merchant-package-export) | studio | merchant | no | low | no |
+| [`merchant.package.import`](studio.md#tool-merchant-package-import) | studio | merchant | yes | medium | no |
+| [`merchant.package.preview`](studio.md#tool-merchant-package-preview) | studio | merchant | no | low | no |
+| [`merchant.package.review`](studio.md#tool-merchant-package-review) | studio | merchant | no | low | no |
 | [`merchant.payment`](payments.md#tool-merchant-payment) | payments | merchant | yes | high | yes |
 | [`merchant.payment.details`](payments.md#tool-merchant-payment-details) | payments | merchant | no | low | no |
 | [`merchant.payment.instructions`](payments.md#tool-merchant-payment-instructions) | payments | merchant | no | medium | no |

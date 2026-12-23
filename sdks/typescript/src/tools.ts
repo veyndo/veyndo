@@ -6148,6 +6148,119 @@ export interface StudioWorkspaceViewDeleteOutput {
   [key: string]: unknown;
 }
 
+/** Input of `merchant.package.preview`. */
+export interface MerchantPackagePreviewInputBusinessCard {
+  "description"?: { [key: string]: string };
+  "license": string;
+  "title": { [key: string]: string };
+}
+
+/** Input of `merchant.package.preview`. */
+export interface MerchantPackagePreviewInputBusiness {
+  "card"?: MerchantPackagePreviewInputBusinessCard;
+  /** The decisions about single places by unit key, each with the pointer and reason of a finding. */
+  "decisions"?: { [key: string]: Array<JsonValue> };
+  "name": string;
+  "publisher": string;
+  "together"?: Array<"freeText" | "terms">;
+  "version"?: string;
+  "with"?: Array<string>;
+  "without"?: Array<string>;
+}
+
+/** Input of `merchant.package.preview`. */
+export interface MerchantPackagePreviewInput {
+  "business": MerchantPackagePreviewInputBusiness;
+}
+
+/** Output of `merchant.package.preview`. */
+export interface MerchantPackagePreviewOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.package.export`. */
+export interface MerchantPackageExportInputBusinessCard {
+  "description"?: { [key: string]: string };
+  "license": string;
+  "title": { [key: string]: string };
+}
+
+/** Input of `merchant.package.export`. */
+export interface MerchantPackageExportInputBusiness {
+  "card"?: MerchantPackageExportInputBusinessCard;
+  /** The decisions about single places by unit key, each with the pointer and reason of a finding. */
+  "decisions"?: { [key: string]: Array<JsonValue> };
+  "name": string;
+  "publisher": string;
+  "together"?: Array<"freeText" | "terms">;
+  "version"?: string;
+  "with"?: Array<string>;
+  "without"?: Array<string>;
+}
+
+/** Input of `merchant.package.export`. */
+export interface MerchantPackageExportInput {
+  "approve": boolean;
+  "business": MerchantPackageExportInputBusiness;
+  "digest": string;
+}
+
+/** Output of `merchant.package.export`. */
+export interface MerchantPackageExportOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.package.review`. */
+export interface MerchantPackageReviewInput {
+  /** The files of the package by their path inside it. */
+  "files": { [key: string]: string };
+  /** The private environment. */
+  "id": string;
+}
+
+/** Output of `merchant.package.review`. */
+export interface MerchantPackageReviewOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.package.import`. */
+export interface MerchantPackageImportInput {
+  "approve": boolean;
+  /** The ids of the permissions, prices and addresses that were approved. */
+  "approved"?: Array<string>;
+  "digest": string;
+  /** The files of the package by their path inside it. */
+  "files": { [key: string]: string };
+  /** The private environment. */
+  "id": string;
+  "inputs"?: { [key: string]: string };
+}
+
+/** Output of `merchant.package.import`. */
+export interface MerchantPackageImportOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
 /** Input of `merchant.import.inspect`. */
 export interface MerchantImportInspectInputOptions {
   "acknowledgedWarnings"?: Array<string>;
@@ -7234,6 +7347,10 @@ export interface ToolInputs {
   "studio.workspace.view.preview": StudioWorkspaceViewPreviewInput;
   "studio.workspace.view.save": StudioWorkspaceViewSaveInput;
   "studio.workspace.view.delete": StudioWorkspaceViewDeleteInput;
+  "merchant.package.preview": MerchantPackagePreviewInput;
+  "merchant.package.export": MerchantPackageExportInput;
+  "merchant.package.review": MerchantPackageReviewInput;
+  "merchant.package.import": MerchantPackageImportInput;
   "merchant.import.inspect": MerchantImportInspectInput;
   "merchant.import.record": MerchantImportRecordInput;
   "merchant.operations.list": MerchantOperationsListInput;
@@ -7526,6 +7643,10 @@ export interface ToolOutputs {
   "studio.workspace.view.preview": StudioWorkspaceViewPreviewOutput;
   "studio.workspace.view.save": StudioWorkspaceViewSaveOutput;
   "studio.workspace.view.delete": StudioWorkspaceViewDeleteOutput;
+  "merchant.package.preview": MerchantPackagePreviewOutput;
+  "merchant.package.export": MerchantPackageExportOutput;
+  "merchant.package.review": MerchantPackageReviewOutput;
+  "merchant.package.import": MerchantPackageImportOutput;
   "merchant.import.inspect": MerchantImportInspectOutput;
   "merchant.import.record": MerchantImportRecordOutput;
   "merchant.operations.list": MerchantOperationsListOutput;
@@ -7820,6 +7941,10 @@ export const toolCatalog = {
   "studio.workspace.view.preview": { component: "studio", readOnly: false, description: "Read what a view definition would show, without saving it" },
   "studio.workspace.view.save": { component: "studio", readOnly: false, description: "Save a view of a list for the person, or share it with a role" },
   "studio.workspace.view.delete": { component: "studio", readOnly: false, description: "Remove a saved view" },
+  "merchant.package.preview": { component: "studio", readOnly: false, description: "Read what would leave this shop when its business is packed for another installation: every unit with the fields that wait for a decision, the inputs the other shop states and what stays" },
+  "merchant.package.export": { component: "studio", readOnly: false, description: "Pack the business of this shop as readable files after the preview with this digest was approved; the publisher signs them outside the server" },
+  "merchant.package.review": { component: "studio", readOnly: false, description: "Check a signed business package against a private environment: every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing" },
+  "merchant.package.import": { component: "studio", readOnly: false, description: "Import a reviewed business package into a private environment with the approved permissions, prices and addresses; the live shop changes only with a release" },
   "merchant.import.inspect": { component: "studio", readOnly: true, description: "Read current mapped target fields and report missing/changed imports without writing" },
   "merchant.import.record": { component: "studio", readOnly: false, description: "Explicitly import a source record through current domain permissions; historical orders have no purchase effects" },
   "merchant.operations.list": { component: "protocols", readOnly: true, description: "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions" },

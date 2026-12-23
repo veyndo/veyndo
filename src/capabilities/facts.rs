@@ -1761,6 +1761,38 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .when(&[C::PersonalSession]),
     ),
     (
+        "merchant.package.preview",
+        F::read(Audience::Merchant, &["environments.manage"])
+            .on(&[E::App, E::Automation, E::Product, E::Site])
+            .money(),
+    ),
+    (
+        "merchant.package.export",
+        F::read(Audience::Merchant, &["environments.manage"])
+            .on(&[E::App, E::Automation, E::Product, E::Site])
+            .money()
+            .requires(&["merchant.package.preview"]),
+    ),
+    (
+        "merchant.package.review",
+        F::read(Audience::Merchant, &["environments.manage"])
+            .on(&[E::App, E::Automation, E::Product, E::Site])
+            .money(),
+    ),
+    (
+        "merchant.package.import",
+        F::write(
+            Audience::Merchant,
+            &["environments.manage"],
+            Reversibility::Reversible,
+            Risk::Medium,
+        )
+        .on(&[E::App, E::Automation, E::Product, E::Site])
+        .money()
+        .requires(&["merchant.package.review"])
+        .when(&[C::Sandbox]),
+    ),
+    (
         "merchant.import.inspect",
         F::read(Audience::Merchant, &["apps.manage"]).on(&[
             E::Import,

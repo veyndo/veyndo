@@ -73,7 +73,8 @@ function Place({
   );
 }
 
-function Group({
+/** The places held back for one reason, with a decision for each and one for all of them. */
+export function ReasonGroup({
   reason,
   findings,
   names,
@@ -159,7 +160,7 @@ export default function LeavingFields({
         </Notice>
       )}
       {byReason(offer.findings).map(([reason, findings]) => (
-        <Group
+        <ReasonGroup
           key={reason}
           reason={reason}
           findings={findings}

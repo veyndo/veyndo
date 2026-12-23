@@ -1,4 +1,5 @@
 //! Fixed publishable units: product content/translations, settings, experience, page experiments and app packages.
+use super::origins;
 use crate::store::staging_clone::scope_app_records;
 use crate::store::staging_snapshot as db;
 use crate::store::{
@@ -99,6 +100,7 @@ pub async fn snapshot(
         data.unwrap_or_else(|| json!(default_machine())),
     );
     documents::snapshot(tx, t, &mut result).await?;
+    origins::snapshot(tx, t, &mut result).await?;
     // What a simulated business listed, offered or opened stays in the sandbox. An offer names the model it sells.
     result.retain(|key, _| !key.split(':').any(is_simulated_record));
     Ok(Value::Object(result))

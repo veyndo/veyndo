@@ -6993,6 +6993,128 @@ class StudioWorkspaceViewDeleteOutput:
 
 
 @dataclass
+class MerchantPackagePreviewInputBusinessCard:
+    """Part of the `MerchantPackagePreviewInputBusinessCard` tool contract."""
+    license: str = field(metadata={"json": "license"})
+    title: dict[str, str] = field(metadata={"json": "title"})
+    description: Optional[dict[str, str]] = field(default=None, metadata={"json": "description"})
+
+
+@dataclass
+class MerchantPackagePreviewInputBusiness:
+    """Part of the `MerchantPackagePreviewInputBusiness` tool contract."""
+    name: str = field(metadata={"json": "name"})
+    publisher: str = field(metadata={"json": "publisher"})
+    card: Optional[MerchantPackagePreviewInputBusinessCard] = field(default=None, metadata={"json": "card"})
+    decisions: Optional[dict[str, list[Any]]] = field(default=None, metadata={"json": "decisions"})
+    together: Optional[list[Literal["freeText", "terms"]]] = field(default=None, metadata={"json": "together"})
+    version: Optional[str] = field(default=None, metadata={"json": "version"})
+    with_: Optional[list[str]] = field(default=None, metadata={"json": "with"})
+    without: Optional[list[str]] = field(default=None, metadata={"json": "without"})
+
+
+@dataclass
+class MerchantPackagePreviewInput:
+    """Input of the `merchant.package.preview` tool contract."""
+    TOOL: ClassVar[str] = "merchant.package.preview"
+    business: MerchantPackagePreviewInputBusiness = field(metadata={"json": "business"})
+
+
+@dataclass
+class MerchantPackagePreviewOutput:
+    """Part of the `MerchantPackagePreviewOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class MerchantPackageExportInputBusinessCard:
+    """Part of the `MerchantPackageExportInputBusinessCard` tool contract."""
+    license: str = field(metadata={"json": "license"})
+    title: dict[str, str] = field(metadata={"json": "title"})
+    description: Optional[dict[str, str]] = field(default=None, metadata={"json": "description"})
+
+
+@dataclass
+class MerchantPackageExportInputBusiness:
+    """Part of the `MerchantPackageExportInputBusiness` tool contract."""
+    name: str = field(metadata={"json": "name"})
+    publisher: str = field(metadata={"json": "publisher"})
+    card: Optional[MerchantPackageExportInputBusinessCard] = field(default=None, metadata={"json": "card"})
+    decisions: Optional[dict[str, list[Any]]] = field(default=None, metadata={"json": "decisions"})
+    together: Optional[list[Literal["freeText", "terms"]]] = field(default=None, metadata={"json": "together"})
+    version: Optional[str] = field(default=None, metadata={"json": "version"})
+    with_: Optional[list[str]] = field(default=None, metadata={"json": "with"})
+    without: Optional[list[str]] = field(default=None, metadata={"json": "without"})
+
+
+@dataclass
+class MerchantPackageExportInput:
+    """Input of the `merchant.package.export` tool contract."""
+    TOOL: ClassVar[str] = "merchant.package.export"
+    approve: bool = field(metadata={"json": "approve"})
+    business: MerchantPackageExportInputBusiness = field(metadata={"json": "business"})
+    digest: str = field(metadata={"json": "digest"})
+
+
+@dataclass
+class MerchantPackageExportOutput:
+    """Part of the `MerchantPackageExportOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class MerchantPackageReviewInput:
+    """Input of the `merchant.package.review` tool contract."""
+    TOOL: ClassVar[str] = "merchant.package.review"
+    files: dict[str, str] = field(metadata={"json": "files"})
+    id: str = field(metadata={"json": "id"})
+
+
+@dataclass
+class MerchantPackageReviewOutput:
+    """Part of the `MerchantPackageReviewOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class MerchantPackageImportInput:
+    """Input of the `merchant.package.import` tool contract."""
+    TOOL: ClassVar[str] = "merchant.package.import"
+    approve: bool = field(metadata={"json": "approve"})
+    digest: str = field(metadata={"json": "digest"})
+    files: dict[str, str] = field(metadata={"json": "files"})
+    id: str = field(metadata={"json": "id"})
+    approved: Optional[list[str]] = field(default=None, metadata={"json": "approved"})
+    inputs: Optional[dict[str, str]] = field(default=None, metadata={"json": "inputs"})
+
+
+@dataclass
+class MerchantPackageImportOutput:
+    """Part of the `MerchantPackageImportOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantImportInspectInputOptions:
     """Part of the `MerchantImportInspectInputOptions` tool contract."""
     acknowledged_warnings: Optional[list[str]] = field(default=None, metadata={"json": "acknowledgedWarnings"})
@@ -8192,6 +8314,10 @@ TOOLS: dict[str, dict[str, Any]] = {
     "studio.workspace.view.preview": {"component": "studio", "read_only": False, "input": StudioWorkspaceViewPreviewInput, "description": "Read what a view definition would show, without saving it"},
     "studio.workspace.view.save": {"component": "studio", "read_only": False, "input": StudioWorkspaceViewSaveInput, "description": "Save a view of a list for the person, or share it with a role"},
     "studio.workspace.view.delete": {"component": "studio", "read_only": False, "input": StudioWorkspaceViewDeleteInput, "description": "Remove a saved view"},
+    "merchant.package.preview": {"component": "studio", "read_only": False, "input": MerchantPackagePreviewInput, "description": "Read what would leave this shop when its business is packed for another installation: every unit with the fields that wait for a decision, the inputs the other shop states and what stays"},
+    "merchant.package.export": {"component": "studio", "read_only": False, "input": MerchantPackageExportInput, "description": "Pack the business of this shop as readable files after the preview with this digest was approved; the publisher signs them outside the server"},
+    "merchant.package.review": {"component": "studio", "read_only": False, "input": MerchantPackageReviewInput, "description": "Check a signed business package against a private environment: every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing"},
+    "merchant.package.import": {"component": "studio", "read_only": False, "input": MerchantPackageImportInput, "description": "Import a reviewed business package into a private environment with the approved permissions, prices and addresses; the live shop changes only with a release"},
     "merchant.import.inspect": {"component": "studio", "read_only": True, "input": MerchantImportInspectInput, "description": "Read current mapped target fields and report missing/changed imports without writing"},
     "merchant.import.record": {"component": "studio", "read_only": False, "input": MerchantImportRecordInput, "description": "Explicitly import a source record through current domain permissions; historical orders have no purchase effects"},
     "merchant.operations.list": {"component": "protocols", "read_only": True, "input": MerchantOperationsListInput, "description": "List the operations you may call now with typed permission, cost, reversibility, risk, data, side effects and preconditions"},

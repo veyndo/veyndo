@@ -294,7 +294,8 @@ fn selection(changes: &[Value], keys: &[String]) -> Outcome<Vec<Value>> {
         .collect()
 }
 
-fn confirm(question: &str) -> Outcome<bool> {
+/// Asks the person at the terminal.
+pub fn confirm(question: &str) -> Outcome<bool> {
     if !std::io::stdin().is_terminal() {
         return Err(Failure::usage(
             "Confirmation needs a terminal; review the diff and pass --yes",

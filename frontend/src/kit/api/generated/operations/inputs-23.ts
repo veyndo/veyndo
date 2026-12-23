@@ -2,6 +2,34 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs23 {
+  "commerce.eis.inspect_action_space": { agreementId?: string | null };
+  "commerce.eis.read_ledger_statement": {
+    accountId?: string | null;
+    agreementId?: string | null;
+  };
+  "commerce.eis.reserve_allocation": {
+    poolId: string;
+    quantity: number;
+    slotEndSecs?: number | null;
+    slotStartSecs?: number | null;
+    ttlSeconds: number;
+  };
+  "commerce.eis.request_quote": {
+    offerId: string;
+    offerVersion: number;
+    ttlSeconds?: number | null;
+    valuationInput: {
+      context?: JsonValue;
+      currency: string;
+      quantity: number;
+      selectionKey: string;
+      taxBps: number;
+      timeEpochSecs?: number;
+      unitMinor: number;
+      usageUnits: number;
+    } & Record<string, JsonValue>;
+    valuationPortId?: string | null;
+  };
   "commerce.eis.commit_agreement": {
     allocationIds?: Array<string>;
     approvalDigest?: string | null;
@@ -54,31 +82,4 @@ export interface Inputs23 {
     ttlSeconds?: number | null;
   };
   "commerce.eis.reconcile_effect": { effectId: string };
-  "merchant.project.resolve": {
-    desired: {
-      capabilities: Array<{ id: string; provider?: string; version: string }>;
-      format: 1;
-    };
-    expectedLockSha256?: string;
-    previous?: {
-      capabilities: Array<{ id: string; provider?: string; version: string }>;
-      format: 1;
-    };
-  };
-  "merchant.operations.list": {
-    includeUnavailable?: boolean;
-    names?: Array<string>;
-  };
-  "merchant.operations.check": {
-    steps: Array<{ arguments?: JsonValue; name: string }>;
-  };
-  "merchant.operations.index": {
-    availability?: "native" | "active" | "inactive" | "installable" | "shared";
-    kind?: "native" | "local" | "app";
-    limit?: number;
-    module?: string;
-    need?: string;
-    offset?: number;
-    operation?: string;
-  };
 }

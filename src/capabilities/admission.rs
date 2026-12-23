@@ -1,7 +1,7 @@
 //! MCP discovery applies current merchant permissions through the same capability owners as invocation.
 use crate::{
-    agent, agent_runs, assets, auth, commerce, currencies, history, legal, marketing, operations,
-    studio,
+    agent, agent_runs, assets, auth, business_packages, commerce, currencies, history, legal,
+    marketing, operations, studio,
 };
 use veyndo_core::request_context::RequestContext;
 use veyndo_intelligence::service::development::DEVELOP;
@@ -65,6 +65,9 @@ pub(super) fn visible(h: &RequestContext, name: &str) -> bool {
         return merchant(h).is_ok() && auth::allowed(h, "pos.use");
     }
     if let Some(permission) = crate::modular_commerce::permission(n) {
+        return merchant(h).is_ok() && auth::allowed(h, permission);
+    }
+    if let Some(permission) = business_packages::permission(n) {
         return merchant(h).is_ok() && auth::allowed(h, permission);
     }
     if let Some(permission) = currencies::permission(n) {

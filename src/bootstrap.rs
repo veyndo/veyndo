@@ -250,6 +250,10 @@ pub(crate) fn entry() {
         apps::sign_package();
         return;
     }
+    if env::args().nth(1).as_deref() == Some("--sign-package") {
+        crate::business_packages::sign();
+        return;
+    }
     if env::args().nth(1).as_deref() == Some("--app-digest") {
         apps::print_digest();
         return;

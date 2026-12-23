@@ -5,6 +5,8 @@ import ssl
 import subprocess
 import threading
 
+from .installation import Installation
+
 
 class HttpsFront:
     """Listens on a free loopback port and passes every byte on to `address`, which may be named later."""
@@ -39,3 +41,12 @@ class HttpsFront:
 
     def close(self):
         self.loop.call_soon_threadsafe(self.loop.stop)
+
+
+def public(name, key, folder, **settings):
+    """An installation behind HTTPS; a browser gets a session at its public address only."""
+    front = HttpsFront(folder)
+    host = Installation(name, key, COMMERCE_PUBLIC_ORIGIN=front.origin, **settings)
+    address = host.env['BIND_ADDR'].split(':')
+    front.address, host.front = (address[0], int(address[1])), front
+    return host

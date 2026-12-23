@@ -15,7 +15,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 from testing.business_records import Shop
-from testing.https_front import HttpsFront
+from testing.https_front import public
 from testing.installation import Installation
 from testing.moving_business import second_factor
 from testing.runtime import ROOT, artifact_path, browser_driver
@@ -27,15 +27,6 @@ PASSWORD = 'Synthetic-screens-password-2026!'
 
 def account(host, workspace, email):
     return host.call('/api/auth/register', {'workspaceId': workspace, 'workspaceName': workspace, 'name': 'Synthetic Owner', 'email': email, 'password': PASSWORD})
-
-
-def public(name, key, folder, **settings):
-    """An installation behind HTTPS; a browser gets a session at its public address only."""
-    front = HttpsFront(folder)
-    host = Installation(name, key, COMMERCE_PUBLIC_ORIGIN=front.origin, **settings)
-    address = host.env['BIND_ADDR'].split(':')
-    front.address, host.front = (address[0], int(address[1])), front
-    return host
 
 
 def main():

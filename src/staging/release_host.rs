@@ -13,6 +13,7 @@ use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_core::request_context::RequestContext;
 use veyndo_studio::ports::{ReleaseHost, ReleasePath, SoldBefore};
+use veyndo_studio::service::staging::{ORIGIN, origin_units};
 
 /// The server lends release work its app and flow owners.
 pub(crate) struct Releases<'a>(pub(crate) &'a App);
@@ -90,13 +91,23 @@ impl ReleaseHost for Releases<'_> {
         actual: &'a Value,
     ) -> PortFuture<'a, BTreeMap<String, Value>> {
         Box::pin(async move {
-            Ok(
+            let mut found: BTreeMap<String, Value> =
                 release_units::consequences(conn, tenant, changed, (current, actual))
                     .await?
                     .into_iter()
                     .map(|(key, found)| (key, json!(found)))
-                    .collect(),
-            )
+                    .collect();
+            // Where a business came from is true of the live shop only together with what came.
+            for key in changed.iter().filter(|key| key.starts_with(ORIGIN)) {
+                let units = current.get(key).map(origin_units).unwrap_or_default();
+                let needs: Vec<_> = units
+                    .into_iter()
+                    .map(|unit| unit.key)
+                    .filter(|unit| changed.contains(unit))
+                    .collect();
+                found.insert(key.clone(), json!({"agreements": [], "needs": needs}));
+            }
+            Ok(found)
         })
     }
     fn requirements<'a>(

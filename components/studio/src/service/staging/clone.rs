@@ -1,5 +1,6 @@
 //! Clone only catalog/configuration into a private tenant; customer/order/payment state is excluded.
 use super::live;
+use super::origins;
 use super::snapshot::{Tx, snapshot};
 use crate::ports::ReleaseHost;
 use crate::store::staging_clone as clone;
@@ -11,6 +12,7 @@ use veyndo_app_platform::domain::core_extensions::configuration;
 use veyndo_app_platform::domain::entity_access::entity_access;
 use veyndo_app_platform::store::records::{get as get_record, rows as record_rows};
 use veyndo_core::document::{lenient, view};
+use veyndo_core::shop_scope::header;
 use veyndo_core::store::history_context::context;
 use veyndo_core::{RequestContext, Result, bad, hash, uid};
 use veyndo_identity::permit;
@@ -140,6 +142,8 @@ async fn create_inner<H: ReleaseHost>(
     clone::insert_defaults(&mut tx, &id, wat, &hash(wat)).await?;
     clone::copy_channel_configuration(&mut tx, &t, &id).await?;
     documents::clone_sources(&mut tx, &t, &id).await?;
+    let actor = header(&h, "x-rac-user").unwrap_or("unknown");
+    origins::copy(&mut tx, &t, &id, actor).await?;
     // Sandbox baseline is the actual sanitized clone, so disabled integrations aren't release changes.
     let stagebase = snapshot(host, &mut tx, &id).await?;
     let livebase = snapshot(host, &mut tx, &t).await?;

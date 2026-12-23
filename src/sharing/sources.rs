@@ -164,6 +164,6 @@ pub(super) async fn read(a: &App, t: &str, kind: Kind, id: &str, version: &str) 
             let (digest, document) = found.ok_or_else(unavailable)?;
             Ok(source(Some(id.to_owned()), digest, document))
         }
-        Kind::Card => Err(bad("Offer an app version, a flow or a business model")),
+        _ => Err(bad("Offer an app version, a flow or a business model")),
     }
 }

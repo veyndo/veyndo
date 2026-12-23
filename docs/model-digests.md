@@ -31,6 +31,7 @@ Python writes some very small and very large numbers differently. [`scripts/test
 | Resolved plan | The plan with an empty `digest` field | [`resolved_plan.rs`](../crates/host/src/resolved_plan.rs) |
 | Handover bundle | The bundle without its `digest` field | `bundle_digest` in [`autonomous.rs`](../crates/host/src/autonomous.rs) |
 | Release unit | The value of one part of a shop, see [Release manifests](#release-manifests) | [`manifest.rs`](../components/studio/src/service/staging/manifest.rs) |
+| Business package | `business.json`, see [Business packages](#business-packages) | [`business_package.rs`](../crates/host/src/business_package.rs) |
 | Release manifest | The complete manifest | [`manifest.rs`](../components/studio/src/service/staging/manifest.rs) |
 | Variant of a [simulated year](customer-scenarios.md#run-an-offer-through-a-year) | The units of the sandbox by key, products without `created_at` | [`agent_host.rs`](../src/agent_host.rs) |
 | Result of a simulated year | `calendar`, `seed`, the values of the `assumptions` in the order of the sheet and one object per booking without the ID of its order | [`run.rs`](../components/intelligence/src/service/scenarios/year/run.rs) |
@@ -57,6 +58,10 @@ An export hands over what is published. A caller can name the model by its id or
 ## Checking a bundle yourself
 
 `scripts/testing/model_plans.py` implements this page in Python, independently of the server. The suite `modular_commerce_surfaces_and_release` compares both on every run and imports a version with one changed parameter and a correctly computed digest.
+
+## Business packages
+
+A [business package](business-package.md) uses the same rule. The digest of a unit covers its released document, not the row of the shop, so it differs from the digest of the same unit in a release manifest. The digest of the package is that of its `business.json`, which names the digest of every unit. It is computed in [`business_package.rs`](../crates/host/src/business_package.rs).
 
 ## Release manifests
 
@@ -85,8 +90,10 @@ The content of a unit is stored once per digest, as the exact text the digest is
 | `model:{id}@{version}` | `id`, `version`, `digest`, the stored `definition` and the `lock` that agreements are made on. A model that only occurs inside others has no lock. |
 | `offer:{id}` | The newest version of an offer: `id`, `version`, `modelLockId`, `digest`, `parameters`, `active` |
 | `pool:{resourceKey}` | `resourceKey`, `totalCapacity`, `unit` |
+| `price-rule:{name}@{version}` | A price rule the shop registered itself: `name`, `version`, `digest`, the program as text in `source`, `unitSchema`, and `active`, which says whether it takes new quotes. The rules of an app belong to the unit of the app, and those of the host to `software`. |
+| `business:{publisher}/{name}` | A business the shop took over from a [signed package](business-package.md): `publisher`, `name`, `version`, `digest`, the signed `head` and the `signature`. It is released together with every unit of its head that the sandbox has and the live shop lacks; otherwise the answer is `409` with `/release/origin/{unit}`. |
 
-Which version of a model a shop sells is part of the unit `settings`, in `activeBusinessModels`. Stock, orders, customers, agreements and bookings are never units. A price rule that a merchant registered as a program is not a unit either: a model priced by one can be released only when the live shop has the rule.
+Which version of a model a shop sells is part of the unit `settings`, in `activeBusinessModels`. Stock, orders, customers, agreements and bookings are never units. A model that is priced by a price rule can be released when the live shop has the rule or the same release brings it. A version of a price rule never gets another program: such a release is refused with `409` and `/release/code/{name}@{version}`.
 
 ### Named inputs
 

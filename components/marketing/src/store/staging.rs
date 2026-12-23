@@ -17,6 +17,12 @@ pub async fn units(
     })
 }
 
+/// The release units of the rules and flows every shop is created with, as far as this shop never changed them.
+pub async fn untouched(c: &mut sqlx::PgConnection, t: &str) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(r#"SELECT 'rule:'||id AS "key!" FROM commerce_rules WHERE tenant=$1 AND revision=1 AND id IN ('default_all_orders','default_business_customers','default_cart_100')
+        UNION ALL SELECT 'flow:'||id FROM commerce_flows WHERE tenant=$1 AND revision=1 AND id IN ('default_order_received','default_payment_received')"#, t).fetch_all(&mut *c).await?)
+}
+
 /// Inserts or replaces a rule.
 pub async fn upsert_rule(
     c: &mut sqlx::PgConnection,

@@ -31,10 +31,16 @@ const reasons: Record<string, readonly string[]> = {
     "{name} necesita una app o una conexión que la tienda en vivo no tiene. Selecciona también la app o conecta antes su servicio. No se publicó nada.",
   ],
   rule: [
-    "{name} is priced by a rule the live shop does not have. Add the rule to the live shop first. Nothing was published.",
-    "Den Preis von {name} berechnet eine Regel, die der Live-Shop nicht hat. Lege die Regel zuerst im Live-Shop an. Es wurde nichts veröffentlicht.",
-    "Le prix de {name} vient d’une règle que la boutique en ligne n’a pas. Ajoutez d’abord la règle à la boutique en ligne. Rien n’a été publié.",
-    "El precio de {name} lo calcula una regla que la tienda en vivo no tiene. Añade antes la regla a la tienda en vivo. No se publicó nada.",
+    "{name} is priced by a price rule that is neither live nor part of this release. Select the price rule too. Nothing was published.",
+    "Den Preis von {name} berechnet eine Preisregel, die weder live noch Teil dieser Veröffentlichung ist. Wähle die Preisregel auch aus. Es wurde nichts veröffentlicht.",
+    "Le prix de {name} vient d’une règle de prix qui n’est ni en ligne ni dans cette publication. Sélectionnez aussi la règle de prix. Rien n’a été publié.",
+    "El precio de {name} lo calcula una regla de precio que no está en vivo ni forma parte de esta publicación. Selecciona también la regla de precio. No se publicó nada.",
+  ],
+  code: [
+    "The live shop has the price rule {name} with another program. Give the changed rule a new version. Nothing was published.",
+    "Der Live-Shop hat die Preisregel {name} mit einem anderen Programm. Gib der geänderten Regel eine neue Version. Es wurde nichts veröffentlicht.",
+    "La boutique en ligne a la règle de prix {name} avec un autre programme. Donnez une nouvelle version à la règle modifiée. Rien n’a été publié.",
+    "La tienda en vivo tiene la regla de precio {name} con otro programa. Da una versión nueva a la regla cambiada. No se publicó nada.",
   ],
   product: [
     "{name} takes its price from a product that is neither live nor part of this release. Select the product too. Nothing was published.",
@@ -47,6 +53,12 @@ const reasons: Record<string, readonly string[]> = {
     "Die Einstellungen des Live-Shops verkaufen {name}, und ein Angebot dieser Veröffentlichung verkauft eine andere Version. Veröffentliche auch die Einstellungen. Es wurde nichts veröffentlicht.",
     "Les paramètres de la boutique en ligne vendent {name}, et une offre de cette publication vend une autre version. Publiez aussi les paramètres. Rien n’a été publié.",
     "Los ajustes de la tienda en vivo venden {name}, y una oferta de esta publicación vende otra versión. Publica también los ajustes. No se publicó nada.",
+  ],
+  origin: [
+    "{name} belongs to the business whose origin you release, and is neither live nor part of this release. Select it too. Nothing was published.",
+    "{name} gehört zu dem Geschäft, dessen Herkunft du veröffentlichst, und ist weder live noch Teil dieser Veröffentlichung. Wähle es auch aus. Es wurde nichts veröffentlicht.",
+    "{name} fait partie de l’activité dont vous publiez l’origine et n’est ni en ligne ni dans cette publication. Sélectionnez-le aussi. Rien n’a été publié.",
+    "{name} pertenece al negocio cuyo origen publicas y no está en vivo ni forma parte de esta publicación. Selecciónalo también. No se publicó nada.",
   ],
   size: [
     "This release has more changes than one release publishes ({name}). Release the catalogue in parts and what belongs together in one release.",

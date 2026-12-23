@@ -64,6 +64,24 @@ const kinds = {
     "Canal de vente",
     "Canal de venta",
   ],
+  "price-rule": [
+    "Price rule",
+    "Preisregel",
+    "Règle de prix",
+    "Regla de precio",
+  ],
+  business: [
+    "Imported business",
+    "Übernommenes Geschäft",
+    "Activité reprise",
+    "Negocio adoptado",
+  ],
+  input: [
+    "Value of this shop",
+    "Wert dieses Shops",
+    "Valeur de cette boutique",
+    "Valor de esta tienda",
+  ],
   product: ["Product", "Produkt", "Produit", "Producto"],
   category: ["Category", "Kategorie", "Catégorie", "Categoría"],
   asset: [

@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   Field,
   Select,
+  Stack,
   TextInput,
 } from "../../../../../../frontend/src/kit/ui";
 import { useDebouncedValue } from "../../../../../../frontend/src/kit/query";
@@ -22,6 +23,8 @@ const SETTINGS: Record<
   paymentMethod: "payments",
   taxRate: "taxes",
 };
+/** Kinds whose value is written out instead of naming a record. */
+const WRITTEN = ["mail", "text", "webhook"];
 
 function Choice({
   label,
@@ -112,41 +115,43 @@ export default function InputValues({
   return (
     <fieldset>
       <legend>{t("inputs")}</legend>
-      {Object.entries(inputs).map(([name, kind]) => {
-        const common = {
-          label: `${input(kind)} (${name})`,
-          value: values[name] ?? "",
-          onChange: (value: string) => onChange({ ...values, [name]: value }),
-        };
-        const part = SETTINGS[kind];
-        if (part)
+      <Stack gap="4">
+        {Object.entries(inputs).map(([name, kind]) => {
+          const common = {
+            label: `${input(kind)} (${name})`,
+            value: values[name] ?? "",
+            onChange: (value: string) => onChange({ ...values, [name]: value }),
+          };
+          const part = SETTINGS[kind];
+          if (part)
+            return (
+              <Choice
+                key={name}
+                {...common}
+                known={(settings.data?.data[part] as Known[] | undefined) ?? []}
+              />
+            );
+          if (kind === "product")
+            return <Product key={name} {...common} request={request} />;
           return (
-            <Choice
+            <Field
               key={name}
-              {...common}
-              known={(settings.data?.data[part] as Known[] | undefined) ?? []}
-            />
-          );
-        if (kind === "product")
-          return <Product key={name} {...common} request={request} />;
-        return (
-          <Field
-            key={name}
-            label={common.label}
-            hint={["mail", "text"].includes(kind) ? undefined : t("inputHint")}
-            required
-          >
-            <TextInput
+              label={common.label}
+              hint={WRITTEN.includes(kind) ? undefined : t("inputHint")}
               required
-              type={kind === "mail" ? "email" : "text"}
-              multiple={kind === "mail"}
-              maxLength={200}
-              value={common.value}
-              onChange={(event) => common.onChange(event.target.value)}
-            />
-          </Field>
-        );
-      })}
+            >
+              <TextInput
+                required
+                type={kind === "mail" ? "email" : "text"}
+                multiple={kind === "mail"}
+                maxLength={200}
+                value={common.value}
+                onChange={(event) => common.onChange(event.target.value)}
+              />
+            </Field>
+          );
+        })}
+      </Stack>
     </fieldset>
   );
 }

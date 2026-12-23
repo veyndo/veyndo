@@ -429,6 +429,11 @@ ALTER TABLE ONLY public.business_model_definitions
 
 ALTER TABLE ONLY public.business_model_definitions FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.business_origins
+    ADD CONSTRAINT business_origins_pkey PRIMARY KEY (tenant, publisher, name);
+
+ALTER TABLE ONLY public.business_origins FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.capacity_allocations
     ADD CONSTRAINT capacity_allocations_pkey PRIMARY KEY (tenant, id);
 
@@ -2568,6 +2573,8 @@ ALTER TABLE public.bulk_exports ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.business_model_agreements ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.business_model_definitions ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.business_origins ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.capacity_allocations ENABLE ROW LEVEL SECURITY;
 
@@ -5862,6 +5869,8 @@ CREATE POLICY authenticated_scope ON public.business_model_agreements AS RESTRIC
 
 CREATE POLICY authenticated_scope ON public.business_model_definitions AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.business_origins AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.capacity_allocations AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.capacity_pools AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -6359,6 +6368,8 @@ CREATE POLICY core_tenant_scope ON public.bulk_exports USING (((current_setting(
 CREATE POLICY core_tenant_scope ON public.business_model_agreements USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.business_model_definitions USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.business_origins USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.capacity_allocations USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -7458,6 +7469,19 @@ CREATE TABLE public.business_model_definitions (
     compiled_digest text NOT NULL,
     definition jsonb NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE public.business_origins (
+    tenant text NOT NULL,
+    publisher text NOT NULL,
+    name text NOT NULL,
+    version text NOT NULL,
+    digest text NOT NULL,
+    head text NOT NULL,
+    signature jsonb NOT NULL,
+    actor text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT business_origins_digest_check CHECK ((digest = encode(sha256(convert_to(head, 'UTF8'::name)), 'hex'::text)))
 );
 
 CREATE TABLE public.capacity_allocations (
@@ -10465,6 +10489,8 @@ CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.business
 
 CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.business_model_definitions FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
 
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.business_origins FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
 CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.capacity_allocations FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
 
 CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.capacity_pools FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
@@ -11208,6 +11234,9 @@ COPY public.business_model_agreements (tenant, agreement_id, model_id, model_ver
 
 
 COPY public.business_model_definitions (tenant, model_id, version, compiled_digest, definition, created_at) FROM stdin;
+
+
+COPY public.business_origins (tenant, publisher, name, version, digest, head, signature, actor, created_at) FROM stdin;
 
 
 COPY public.capacity_allocations (tenant, id, resource_key, order_id, starts_at, ends_at, quantity, state, created_at, cart_id, visitor, expires_at) FROM stdin;

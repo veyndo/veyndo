@@ -632,6 +632,7 @@
     "studio": [
       "bulk_export_chunks",
       "bulk_exports",
+      "business_origins",
       "catalog_import_rows",
       "catalog_imports",
       "entity_history",

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT 'rule:'||id AS \"key!\" FROM commerce_rules WHERE tenant=$1 AND revision=1 AND id IN ('default_all_orders','default_business_customers','default_cart_100')\n        UNION ALL SELECT 'flow:'||id FROM commerce_flows WHERE tenant=$1 AND revision=1 AND id IN ('default_order_received','default_payment_received')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "893d05d3bd716bd575619333e4f203840bdd6a107738f8ecf81d270d8589e04e"
+}

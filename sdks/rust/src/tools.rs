@@ -13589,6 +13589,221 @@ impl Tool for StudioWorkspaceViewDeleteInput {
     type Output = StudioWorkspaceViewDeleteOutput;
 }
 
+/// Part of the `merchant.package.preview` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantPackagePreviewInputBusinessCard {
+    #[serde(
+        rename = "description",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub description: Option<BTreeMap<String, String>>,
+    #[serde(rename = "license")]
+    pub license: String,
+    #[serde(rename = "title")]
+    pub title: BTreeMap<String, String>,
+}
+
+/// Part of the `merchant.package.preview` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantPackagePreviewInputBusiness {
+    #[serde(rename = "card", default, skip_serializing_if = "Option::is_none")]
+    pub card: Option<MerchantPackagePreviewInputBusinessCard>,
+    /// The decisions about single places by unit key, each with the pointer and reason of a finding.
+    #[serde(rename = "decisions", default, skip_serializing_if = "Option::is_none")]
+    pub decisions: Option<BTreeMap<String, Vec<Value>>>,
+    #[serde(rename = "name")]
+    pub name: String,
+    #[serde(rename = "publisher")]
+    pub publisher: String,
+    #[serde(rename = "together", default, skip_serializing_if = "Option::is_none")]
+    pub together: Option<Vec<String>>,
+    #[serde(rename = "version", default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+    #[serde(rename = "with", default, skip_serializing_if = "Option::is_none")]
+    pub with_: Option<Vec<String>>,
+    #[serde(rename = "without", default, skip_serializing_if = "Option::is_none")]
+    pub without: Option<Vec<String>>,
+}
+
+/// Input of `merchant.package.preview`: Read what would leave this shop when its business is packed for another installation: every unit with the fields that wait for a decision, the inputs the other shop states and what stays
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantPackagePreviewInput {
+    #[serde(rename = "business")]
+    pub business: MerchantPackagePreviewInputBusiness,
+}
+
+/// Part of the `merchant.package.preview` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantPackagePreviewOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for MerchantPackagePreviewInput {
+    const NAME: &'static str = "merchant.package.preview";
+    type Output = MerchantPackagePreviewOutput;
+}
+
+/// Part of the `merchant.package.export` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantPackageExportInputBusinessCard {
+    #[serde(
+        rename = "description",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub description: Option<BTreeMap<String, String>>,
+    #[serde(rename = "license")]
+    pub license: String,
+    #[serde(rename = "title")]
+    pub title: BTreeMap<String, String>,
+}
+
+/// Part of the `merchant.package.export` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantPackageExportInputBusiness {
+    #[serde(rename = "card", default, skip_serializing_if = "Option::is_none")]
+    pub card: Option<MerchantPackageExportInputBusinessCard>,
+    /// The decisions about single places by unit key, each with the pointer and reason of a finding.
+    #[serde(rename = "decisions", default, skip_serializing_if = "Option::is_none")]
+    pub decisions: Option<BTreeMap<String, Vec<Value>>>,
+    #[serde(rename = "name")]
+    pub name: String,
+    #[serde(rename = "publisher")]
+    pub publisher: String,
+    #[serde(rename = "together", default, skip_serializing_if = "Option::is_none")]
+    pub together: Option<Vec<String>>,
+    #[serde(rename = "version", default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+    #[serde(rename = "with", default, skip_serializing_if = "Option::is_none")]
+    pub with_: Option<Vec<String>>,
+    #[serde(rename = "without", default, skip_serializing_if = "Option::is_none")]
+    pub without: Option<Vec<String>>,
+}
+
+/// Input of `merchant.package.export`: Pack the business of this shop as readable files after the preview with this digest was approved; the publisher signs them outside the server
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantPackageExportInput {
+    #[serde(rename = "approve")]
+    pub approve: bool,
+    #[serde(rename = "business")]
+    pub business: MerchantPackageExportInputBusiness,
+    #[serde(rename = "digest")]
+    pub digest: String,
+}
+
+/// Part of the `merchant.package.export` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantPackageExportOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for MerchantPackageExportInput {
+    const NAME: &'static str = "merchant.package.export";
+    type Output = MerchantPackageExportOutput;
+}
+
+/// Input of `merchant.package.review`: Check a signed business package against a private environment: every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantPackageReviewInput {
+    /// The files of the package by their path inside it.
+    #[serde(rename = "files")]
+    pub files: BTreeMap<String, String>,
+    /// The private environment.
+    #[serde(rename = "id")]
+    pub id: String,
+}
+
+/// Part of the `merchant.package.review` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantPackageReviewOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for MerchantPackageReviewInput {
+    const NAME: &'static str = "merchant.package.review";
+    type Output = MerchantPackageReviewOutput;
+}
+
+/// Input of `merchant.package.import`: Import a reviewed business package into a private environment with the approved permissions, prices and addresses; the live shop changes only with a release
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantPackageImportInput {
+    #[serde(rename = "approve")]
+    pub approve: bool,
+    /// The ids of the permissions, prices and addresses that were approved.
+    #[serde(rename = "approved", default, skip_serializing_if = "Option::is_none")]
+    pub approved: Option<Vec<String>>,
+    #[serde(rename = "digest")]
+    pub digest: String,
+    /// The files of the package by their path inside it.
+    #[serde(rename = "files")]
+    pub files: BTreeMap<String, String>,
+    /// The private environment.
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "inputs", default, skip_serializing_if = "Option::is_none")]
+    pub inputs: Option<BTreeMap<String, String>>,
+}
+
+/// Part of the `merchant.package.import` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantPackageImportOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for MerchantPackageImportInput {
+    const NAME: &'static str = "merchant.package.import";
+    type Output = MerchantPackageImportOutput;
+}
+
 /// Part of the `merchant.import.inspect` contract.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantImportInspectInputOptions {
@@ -15546,6 +15761,10 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("studio.workspace.view.preview", "studio", false),
     ("studio.workspace.view.save", "studio", false),
     ("studio.workspace.view.delete", "studio", false),
+    ("merchant.package.preview", "studio", false),
+    ("merchant.package.export", "studio", false),
+    ("merchant.package.review", "studio", false),
+    ("merchant.package.import", "studio", false),
     ("merchant.import.inspect", "studio", true),
     ("merchant.import.record", "studio", false),
     ("merchant.operations.list", "protocols", true),

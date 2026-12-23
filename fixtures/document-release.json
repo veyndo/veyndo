@@ -1,5 +1,5 @@
 {
-  "comment": "The fields of a document that may leave the shop that owns it, for offers to other shops of this installation (components/core/src/document_release.rs). A field that is not listed stops the publication and is named. Classes: fixed = part of the definition, a number, a flag or a name of the document itself; label = a short name; text = free text, code = the text of a program, data = values of any form, terms = a price, address = a web address or asset: each needs a decision; component = the compiled result of a program that is released as text; record:<kind> = belongs to one shop and leaves only as a named input of that kind; stays = never leaves and is left out. \"*\" is a member with any name, \"@name\" another shape, a list has the shape of its members, and \"$of\" adds members by the value of the member \"$case\" names (\"$other\" for any other value).",
+  "comment": "The fields of a document that may leave the shop that owns it: in an offer to other shops of this installation and in a signed business package for another installation (components/core/src/document_release.rs). A field that is not listed stops the publication and is named. Classes: fixed = part of the definition, a number, a flag or a name of the document itself; label = a short name; text = free text, code = the text of a program, data = values of any form, terms = a price, address = a web address or asset: each needs a decision; component = the compiled result of a program that is released as text; record:<kind> = belongs to one shop and leaves only as a named input of that kind; stays = never leaves and is left out. \"*\" is a member with any name, \"@name\" another shape, a list has the shape of its members, and \"$of\" adds members by the value of the member \"$case\" names (\"$other\" for any other value).",
   "shapes": {
     "amount": {
       "minor": "fixed",
@@ -420,9 +420,48 @@
       "period": "fixed",
       "timing": "fixed",
       "resourceType": "fixed",
-      "resourceKey": "record:resource",
+      "$case": "resourceType",
+      "$of": {
+        "capacity_window": {
+          "resourceKey": "record:resource"
+        }
+      },
+      "$other": {
+        "resourceKey": "fixed"
+      },
       "requiresSlot": "fixed",
       "tariff": "terms"
+    },
+    "terms": {
+      "allocationMode": "fixed",
+      "fulfilmentMode": "fixed",
+      "deliveryMode": "fixed",
+      "derivedFrom": "fixed",
+      "multiProviderSplits": "fixed",
+      "quoteVersioning": "fixed",
+      "organizationProcurement": "fixed",
+      "entitlementScope": "fixed",
+      "commitments": [
+        "@line"
+      ],
+      "resourceKey": "record:resource",
+      "priceProducts": {
+        "*": "record:product"
+      },
+      "boundApps": [
+        {
+          "app": "fixed",
+          "version": "fixed"
+        }
+      ],
+      "composedOf": {
+        "*": {
+          "version": "fixed",
+          "parameters": "@parameters"
+        }
+      },
+      "compiledDigest": "fixed",
+      "*": "terms"
     },
     "parameters": {
       "allocationMode": "fixed",
@@ -453,6 +492,345 @@
         }
       },
       "compiledDigest": "fixed"
+    },
+    "definition": {
+      "id": "fixed",
+      "version": "fixed",
+      "parameters": {
+        "*": {
+          "valueType": "fixed",
+          "unit": "fixed",
+          "required": "fixed",
+          "default": "data"
+        }
+      },
+      "values": "@parameters",
+      "entries": [
+        {
+          "kind": "fixed",
+          "entryId": "fixed",
+          "capability": "fixed",
+          "version": "fixed",
+          "unit": "fixed",
+          "instanceId": "fixed",
+          "modelId": "fixed",
+          "bindings": "@parameters"
+        }
+      ],
+      "exports": "fixed"
+    },
+    "node": {
+      "type": "fixed",
+      "text": "text",
+      "attrs": {
+        "level": "fixed",
+        "start": "fixed",
+        "src": "address",
+        "alt": "text",
+        "title": "text",
+        "width": "fixed",
+        "height": "fixed",
+        "language": "fixed"
+      },
+      "content": [
+        "@node"
+      ],
+      "marks": [
+        {
+          "type": "fixed",
+          "attrs": {
+            "href": "address",
+            "target": "fixed",
+            "rel": "fixed",
+            "class": "fixed"
+          }
+        }
+      ]
+    },
+    "rich": {
+      "type": "fixed",
+      "text": "text",
+      "url": "address",
+      "doc": "@node"
+    },
+    "link": {
+      "kind": "fixed",
+      "label": "label",
+      "$case": "kind",
+      "$of": {
+        "product": {
+          "target": "record:product"
+        },
+        "category": {
+          "target": "record:category"
+        },
+        "page": {
+          "target": "fixed"
+        },
+        "url": {
+          "target": "address"
+        }
+      }
+    },
+    "frame": {
+      "opacity": "fixed",
+      "x": "fixed",
+      "y": "fixed",
+      "scale": "fixed",
+      "rotate": "fixed",
+      "blur": "fixed"
+    },
+    "style": {
+      "padding": "fixed",
+      "columns": "fixed",
+      "align": "fixed",
+      "width": "fixed",
+      "ratio": "fixed",
+      "focalX": "fixed",
+      "focalY": "fixed",
+      "motion": "fixed",
+      "tone": "fixed",
+      "hidden": "fixed",
+      "scroll": {
+        "start": "fixed",
+        "end": "fixed",
+        "from": "@frame",
+        "to": "@frame"
+      }
+    },
+    "part": {
+      "id": "fixed",
+      "version": "fixed",
+      "$case": "id",
+      "$of": {
+        "product-card": {
+          "config": {
+            "productId": "record:product",
+            "priceKind": "fixed"
+          }
+        },
+        "product-summary": {
+          "config": {
+            "productId": "record:product"
+          }
+        },
+        "offer-bundle": {
+          "config": {
+            "modelId": "fixed",
+            "productId": "record:product"
+          }
+        },
+        "capacity-slot": {
+          "config": {
+            "modelId": "fixed",
+            "lineId": "fixed",
+            "resourceKey": "record:resource"
+          }
+        },
+        "entitlement-list": {
+          "config": {
+            "holderLabel": "label"
+          }
+        },
+        "usage-meter": {
+          "config": {
+            "modelId": "fixed",
+            "periodKey": "fixed"
+          }
+        },
+        "cinema-hero": {
+          "config": {
+            "headline": "label",
+            "subline": "text",
+            "image": "address",
+            "video": "address",
+            "poster": "address",
+            "overlay": "fixed",
+            "height": "fixed",
+            "align": "fixed",
+            "cta": "@link"
+          }
+        },
+        "cinema-scroll-story": {
+          "config": {
+            "steps": [
+              {
+                "title": "label",
+                "body": "text",
+                "image": "address"
+              }
+            ],
+            "side": "fixed"
+          }
+        },
+        "cinema-parallax": {
+          "config": {
+            "headline": "label",
+            "layers": [
+              {
+                "image": "address",
+                "depth": "fixed"
+              }
+            ]
+          }
+        },
+        "cinema-text-reveal": {
+          "config": {
+            "text": "text",
+            "unit": "fixed",
+            "size": "fixed"
+          }
+        },
+        "cinema-sequence": {
+          "config": {
+            "frames": [
+              "address"
+            ],
+            "caption": "text"
+          }
+        },
+        "cinema-lookbook": {
+          "config": {
+            "image": "address",
+            "headline": "label",
+            "hotspots": [
+              {
+                "productId": "record:product",
+                "x": "fixed",
+                "y": "fixed"
+              }
+            ]
+          }
+        },
+        "cinema-slider": {
+          "config": {
+            "slides": [
+              {
+                "image": "address",
+                "headline": "label",
+                "link": "@link"
+              }
+            ],
+            "autoplay": "fixed",
+            "interval": "fixed"
+          }
+        },
+        "cinema-split": {
+          "config": {
+            "image": "address",
+            "headline": "label",
+            "body": "text",
+            "side": "fixed",
+            "cta": "@link"
+          }
+        },
+        "cinema-marquee": {
+          "config": {
+            "items": [
+              "label"
+            ],
+            "speed": "fixed"
+          }
+        },
+        "cinema-countdown": {
+          "config": {
+            "headline": "label",
+            "endsAt": "fixed",
+            "tone": "fixed",
+            "cta": "@link"
+          }
+        },
+        "cinema-quote": {
+          "config": {
+            "quote": "text",
+            "author": "text",
+            "source": "text"
+          }
+        },
+        "cinema-spotlight": {
+          "config": {
+            "productId": "record:product",
+            "category": "label",
+            "headline": "label",
+            "body": "text",
+            "image": "address"
+          }
+        },
+        "cinema-stage": {
+          "config": {
+            "rows": "fixed",
+            "items": [
+              {
+                "kind": "fixed",
+                "x": "fixed",
+                "y": "fixed",
+                "w": "fixed",
+                "h": "fixed",
+                "text": "text",
+                "image": "address",
+                "link": "@link",
+                "element": {
+                  "app": "fixed",
+                  "surface": "fixed"
+                },
+                "tone": "fixed",
+                "size": "fixed",
+                "motion": "fixed",
+                "delay": "fixed"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "block": {
+      "id": "fixed",
+      "kind": "fixed",
+      "text": "text",
+      "rich": {
+        "*": [
+          "@rich"
+        ]
+      },
+      "image": "address",
+      "caption": "text",
+      "imageAlt": "text",
+      "products": "record:product",
+      "productMode": "fixed",
+      "fields": [
+        {
+          "id": "fixed",
+          "kind": "fixed",
+          "required": "fixed",
+          "label": "label"
+        }
+      ],
+      "extension": {
+        "app": "fixed",
+        "surface": "fixed"
+      },
+      "part": "@part",
+      "style": {
+        "base": "@style",
+        "tablet": "@style",
+        "mobile": "@style"
+      },
+      "link": "@link",
+      "global": "fixed",
+      "cells": [
+        {
+          "id": "fixed",
+          "span": {
+            "base": "fixed",
+            "tablet": "fixed",
+            "mobile": "fixed"
+          },
+          "blocks": [
+            "@block"
+          ]
+        }
+      ],
+      "protected": "fixed"
     }
   },
   "card": {
@@ -835,35 +1213,208 @@
   "model": {
     "root": {
       "id": "fixed",
-      "version": "fixed"
+      "version": "fixed",
+      "digest": "fixed"
     },
     "definitions": [
-      {
-        "id": "fixed",
-        "version": "fixed",
-        "parameters": {
-          "*": {
-            "valueType": "fixed",
-            "unit": "fixed",
-            "required": "fixed",
-            "default": "data"
-          }
-        },
-        "values": "@parameters",
-        "entries": [
-          {
-            "kind": "fixed",
-            "entryId": "fixed",
-            "capability": "fixed",
-            "version": "fixed",
-            "unit": "fixed",
-            "instanceId": "fixed",
-            "modelId": "fixed",
-            "bindings": "@parameters"
-          }
-        ],
-        "exports": "fixed"
-      }
+      "@definition"
     ]
+  },
+  "offer": {
+    "id": "fixed",
+    "version": "fixed",
+    "modelLockId": "fixed",
+    "digest": "fixed",
+    "parameters": "@terms",
+    "active": "fixed"
+  },
+  "pool": {
+    "resourceKey": "fixed",
+    "totalCapacity": "fixed",
+    "unit": "fixed"
+  },
+  "priceRule": {
+    "name": "fixed",
+    "version": "fixed",
+    "digest": "fixed",
+    "source": "code",
+    "unitSchema": {
+      "*": "data"
+    },
+    "active": "fixed"
+  },
+  "rule": {
+    "name": "label",
+    "condition": "@condition",
+    "active": "fixed"
+  },
+  "promotion": {
+    "sourceImport": "stays",
+    "name": "label",
+    "active": "fixed",
+    "code": "label",
+    "kind": "fixed",
+    "amount": "terms",
+    "rule": "@condition",
+    "exclusive": "fixed",
+    "priority": "fixed",
+    "maxUses": "fixed",
+    "start": "fixed",
+    "end": "fixed"
+  },
+  "product": {
+    "id": "fixed",
+    "name": "label",
+    "description": "text",
+    "product_number": "fixed",
+    "parent_id": "record:product",
+    "active": "fixed",
+    "price_decimal": "terms",
+    "tax_rate_decimal": "terms",
+    "list_price_decimal": "terms",
+    "regulation_price_decimal": "terms",
+    "reference_price": {
+      "purchase_unit": "fixed",
+      "reference_unit": "fixed",
+      "unit_name": "label"
+    },
+    "advanced_prices": [
+      {
+        "rule_id": "record:rule",
+        "quantity_start": "fixed",
+        "quantity_end": "fixed",
+        "discount": "terms"
+      }
+    ],
+    "min_purchase": "fixed",
+    "purchase_steps": "fixed",
+    "max_purchase": "fixed",
+    "delivery_days": "fixed",
+    "options": {
+      "*": "label"
+    },
+    "properties": {
+      "*": "label"
+    },
+    "translations": [
+      {
+        "locale": "fixed",
+        "name": "label",
+        "description": "text"
+      }
+    ],
+    "extra": {
+      "currencyPrices": {
+        "*": "terms"
+      },
+      "priceCurrency": "fixed",
+      "seo": {
+        "*": {
+          "title": "label",
+          "description": "text",
+          "slug": "fixed"
+        }
+      },
+      "specifications": {
+        "*": {
+          "*": "label"
+        }
+      },
+      "shippingFree": "fixed",
+      "digital": "fixed",
+      "richDescription": {
+        "*": [
+          "@rich"
+        ]
+      },
+      "optionValues": {
+        "*": {
+          "*": "label"
+        }
+      },
+      "taxClassId": "stays",
+      "crossSelling": "stays",
+      "identity": "stays",
+      "compliance": "stays",
+      "automation": "stays",
+      "demo": "stays"
+    },
+    "price": "stays",
+    "tax_rate": "stays",
+    "list_price": "stays",
+    "regulation_price": "stays",
+    "category": "stays",
+    "categoryIds": "stays",
+    "channelVisibility": "stays",
+    "media": "stays",
+    "custom": "stays",
+    "created_at": "stays"
+  },
+  "page": {
+    "id": "fixed",
+    "channel": "record:salesChannel",
+    "slug": "fixed",
+    "title": "label",
+    "kind": "fixed",
+    "status": "fixed",
+    "starts_at": "fixed",
+    "author": "stays",
+    "category": "label",
+    "seo": {
+      "description": "text"
+    },
+    "content": {
+      "blocks": [
+        "@block"
+      ]
+    },
+    "theme": {
+      "accent": "fixed",
+      "background": "fixed",
+      "foreground": "fixed",
+      "font": "fixed",
+      "radius": "fixed",
+      "spacing": "fixed",
+      "columns": "fixed",
+      "motion": "fixed",
+      "brand": {
+        "version": "fixed",
+        "source": "fixed",
+        "palette": {
+          "*": "fixed"
+        },
+        "colors": {
+          "*": "fixed"
+        },
+        "fonts": {
+          "*": "fixed"
+        },
+        "radius": "fixed",
+        "density": "fixed"
+      },
+      "chrome": {
+        "announcement": "label",
+        "navigation": [
+          "@link"
+        ],
+        "footer": "text"
+      }
+    }
+  },
+  "surface": {
+    "surface": "fixed",
+    "model": "fixed",
+    "direction": "fixed",
+    "brandName": "label",
+    "locale": "fixed",
+    "files": {
+      "*": "code"
+    },
+    "regions": {
+      "*": {
+        "kind": "fixed",
+        "content": "code"
+      }
+    }
   }
 }

@@ -12,6 +12,8 @@ pub fn kind(key: &str) -> &str {
         "model" => "business model",
         "offer" => "offer",
         "pool" => "capacity pool",
+        "price-rule" => "price rule",
+        "business" => "imported business",
         "settings" => "shop settings",
         "settings-channel" => "channel settings",
         "company" => "company",

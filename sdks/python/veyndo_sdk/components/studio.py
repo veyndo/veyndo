@@ -18,6 +18,11 @@ class StudioApi:
         """`DELETE /api/studio/views/{id}`. Permission `read`."""
         return self._transport.request("DELETE", "/api/studio/views/{id}", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_business_packages(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/business-packages`. Permission `environments.read`."""
+        return self._transport.request("GET", "/api/business-packages", {}, body=body, query=query, headers=headers)
+
     def get_environments(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/environments`. Permission `environments.read`."""
@@ -128,10 +133,30 @@ class StudioApi:
         """`GET /api/studio/workspace`. Permission `read`."""
         return self._transport.request("GET", "/api/studio/workspace", {}, body=body, query=query, headers=headers)
 
+    def post_business_packages_export(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/business-packages/export`. Permission `environments.manage`."""
+        return self._transport.request("POST", "/api/business-packages/export", {}, body=body, query=query, headers=headers)
+
+    def post_business_packages_preview(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/business-packages/preview`. Permission `environments.manage`."""
+        return self._transport.request("POST", "/api/business-packages/preview", {}, body=body, query=query, headers=headers)
+
     def post_environments(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/environments`. Permission `environments.manage`."""
         return self._transport.request("POST", "/api/environments", {}, body=body, query=query, headers=headers)
+
+    def post_environments_by_id_package(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/environments/{id}/package`. Permission `environments.manage`."""
+        return self._transport.request("POST", "/api/environments/{id}/package", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_environments_by_id_package_review(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/environments/{id}/package/review`. Permission `environments.manage`."""
+        return self._transport.request("POST", "/api/environments/{id}/package/review", {"id": id}, body=body, query=query, headers=headers)
 
     def post_environments_by_id_release(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

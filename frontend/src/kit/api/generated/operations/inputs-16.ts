@@ -2,6 +2,39 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs16 {
+  "merchant.catalog.context": JsonValue;
+  "merchant.catalog.prepare": {
+    count: number;
+    inference?: {
+      model?: string | null;
+      provider?: "platform" | "ollama" | "openai" | "anthropic";
+    } | null;
+    mode: "csv" | "url" | "demo" | "shopify_csv" | "shop_mcp";
+    shopDomain?: string;
+    source: string;
+  };
+  "merchant.catalog.save": {
+    approve: boolean;
+    currency: string;
+    demo: boolean;
+    draft: {
+      description: string;
+      imageUrl?: string;
+      name: string;
+      price: number;
+      productNumber?: string;
+      source?: {
+        externalId: string;
+        provider: "shopify_csv" | "shop_mcp";
+        url?: string;
+      };
+    };
+    id: string;
+    mainLocale: string;
+    settingsRevision: number;
+    taxRate: number;
+  };
+  "pos.customers": { barcode?: string; channelId: string; query?: string };
   "pos.customer": {
     cartToken: string;
     channelId: string;
@@ -27,23 +60,4 @@ export interface Inputs16 {
     query?: string;
   };
   "pos.context": { channelId: string };
-  "pos.detail": {
-    after?: string;
-    cartToken?: string;
-    channelId: string;
-    productId: string;
-  };
-  "pos.currency": {
-    cartToken: string;
-    channelId: string;
-    currency: string;
-    revision: number;
-  };
-  "pos.coupons": {
-    cartToken: string;
-    channelId: string;
-    codes: Array<string>;
-    revision: number;
-  };
-  "pos.create": { channelId: string };
 }
