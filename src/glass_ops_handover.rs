@@ -1,4 +1,4 @@
-//! Secret-free portable handover of a business: signed export of models, offers, evaluators, pools and experiences,
+//! Portable handover of a business without the fields that are named like a secret: signed export of models, offers, evaluators, pools and experiences,
 //! and the import that rebuilds the experiences for the receiving shop.
 use crate::foundation::{App, merchant};
 use crate::glass_ops::{enforce_operator_role, glass_signing_secret};
