@@ -325,8 +325,8 @@ const BUILT_IN: &[(&str, &str)] = &[(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use base64::{Engine as _, engine::general_purpose::STANDARD};
     use crate::domain::approval;
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
     use ring::signature::KeyPair;
     use serde_json::json;
     use veyndo_app_model::distribution::Distribution;

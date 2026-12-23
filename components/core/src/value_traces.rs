@@ -46,6 +46,10 @@ static HOST: LazyLock<Regex> = LazyLock::new(|| {
 static MAIL: LazyLock<Regex> = LazyLock::new(|| {
     pattern(r"[\p{L}0-9._%+-]+(?:@|\s?[(\[]\s?at\s?[)\]]\s?)[\p{L}0-9-]+(?:\.[\p{L}0-9-]+)+")
 });
+/// What follows the sign of a mail address in the name of an interface: a version such as `1.0.0`.
+static VERSION: LazyLock<Regex> = LazyLock::new(|| pattern(r"@\d+\.\d+\.\d+(?:-[\w.-]+)?$"));
+/// An instruction of a program in the text form of WebAssembly, which ends like a host name.
+static INSTRUCTION: LazyLock<Regex> = LazyLock::new(|| pattern(r"^[if](?:32|64)\.store$"));
 static PHONE: LazyLock<Regex> = LazyLock::new(|| {
     pattern(
         r"(?:^|[^\w.+-])((?:\+|00)[1-9][\d\s()/.-]{6,}\d|\(?0[1-9]\d{1,4}\)?[\s/-]{1,3}\d[\d\s-]{3,}\d|0[1-9]\d{7,10})(?:$|[^\w])",
@@ -142,13 +146,21 @@ pub fn traces(text: &str, prose: bool) -> Vec<Trace> {
         IBAN.find_iter(text).any(|found| iban(found.as_str()))
             || prose && CARD.find_iter(text).any(|found| card(found.as_str()))
     };
+    let mail = |text: &str| {
+        let mut found = MAIL.find_iter(text);
+        found.any(|address| !VERSION.is_match(address.as_str()))
+    };
     // A mail address names a host as well; it is one trace, not two.
-    let web =
-        |text: &str| ADDRESS.is_match(text) || prose && HOST.is_match(&MAIL.replace_all(text, " "));
+    let host = |text: &str| {
+        let text = MAIL.replace_all(text, " ");
+        let mut found = HOST.find_iter(&text);
+        found.any(|host| !INSTRUCTION.is_match(host.as_str()))
+    };
+    let web = |text: &str| ADDRESS.is_match(text) || prose && host(text);
     let mut found = vec![];
     for (trace, there) in [
         (Trace::Secret, secrets(text).next().is_some()),
-        (Trace::Mail, MAIL.is_match(text)),
+        (Trace::Mail, mail(text)),
         (Trace::Account, account(text)),
         (Trace::Phone, prose && phone(text)),
         (Trace::Web, web(text)),
@@ -183,6 +195,8 @@ mod tests {
             ("Card 4111 1111 1111 1111", Trace::Account),
             ("See https://collect.acme.test/x", Trace::Web),
             ("See www.acme.test", Trace::Web),
+            ("i32.store writes to depot.store", Trace::Web),
+            ("Write to root@192.168.0.17", Trace::Mail),
             ("See intranet.acme.de for details", Trace::Web),
             ("key sk_live_0123456789abcdef", Trace::Secret),
             ("ghp_0123456789abcdefghij0123", Trace::Secret),
@@ -231,6 +245,8 @@ mod tests {
             "2026 4815 4711 1002",
             "Deliver from 01012027 on",
             "rac_orders",
+            "(export \"veyndo:kernel/evaluator@1.0.0\")",
+            "(i32.store (local.get $at) (i64.const 1))",
         ] {
             assert_eq!(traces(text, true), [], "{text}");
         }

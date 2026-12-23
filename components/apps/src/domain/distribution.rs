@@ -1,31 +1,64 @@
 //! Signed publisher namespaces and tenant-local dependency/version gates, and the one check of a publisher signature that app packages, their contracts and business packages share. Operator service access still requires its separate exact digest pin.
 use crate::domain::model_contract;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
+use serde::Deserialize;
 use serde_json::Value;
 use veyndo_app_model::distribution as shared;
 use veyndo_app_model::manifest::Manifest;
+use veyndo_core::document::view;
 use veyndo_core::{Error, Result, StatusCode, bad};
 
 /// The exact bytes a publisher signs for a package.
 pub fn message(m: &Manifest) -> Vec<u8> {
     veyndo_app_model::manifest::signature_message(m).expect("Signed package")
 }
-/// Checks a signature with the key the operator registered for this publisher. An entry is the public key itself, or an
-/// object with `key` and `revoked` that keeps the name of a key nobody may use any more.
+/// What the operator registered under the name of a key: the public key itself, or an object with `key` and `revoked`
+/// that keeps the name of a key nobody may use any more.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Registered {
+    Unknown,
+    Revoked,
+    Public(String),
+}
+impl Registered {
+    pub fn of(keys: &Value, (publisher, key_id): (&str, &str)) -> Self {
+        #[derive(Default, Deserialize)]
+        #[serde(default)]
+        struct Entry {
+            key: Option<String>,
+            revoked: bool,
+        }
+        let entry = keys.get(publisher).and_then(|keys| keys.get(key_id));
+        let public = match entry {
+            Some(Value::String(public)) => Some(public.clone()),
+            Some(entry) => {
+                let entry: Entry = view(entry);
+                if entry.revoked {
+                    return Self::Revoked;
+                }
+                entry.key
+            }
+            None => None,
+        };
+        public.map_or(Self::Unknown, Self::Public)
+    }
+}
+/// Checks a signature with the key the operator registered for this publisher.
 pub fn signed_by(
     keys: &Value,
-    (publisher, key_id): (&str, &str),
+    key: (&str, &str),
     message: &[u8],
     signature: &str,
     differs: &str,
 ) -> Result<()> {
     let forbidden = |detail: &str| Error(StatusCode::FORBIDDEN, detail.into());
-    let entry = &keys[publisher][key_id];
-    if entry["revoked"].as_bool() == Some(true) {
-        return Err(forbidden("The operator revoked this publisher key"));
-    }
-    let public = entry.as_str().or_else(|| entry["key"].as_str());
-    let public = public.ok_or_else(|| forbidden("Publisher key is not registered by the operator"))?;
+    let public = match Registered::of(keys, key) {
+        Registered::Public(public) => public,
+        Registered::Revoked => return Err(forbidden("The operator revoked this publisher key")),
+        Registered::Unknown => {
+            return Err(forbidden("Publisher key is not registered by the operator"));
+        }
+    };
     let key = STANDARD
         .decode(public)
         .map_err(|_| bad("Invalid registered publisher public key"))?;
@@ -140,7 +173,17 @@ mod tests {
             "The operator revoked this publisher key"
         );
         assert!(check(json!({"revoked":false}), b"statement").is_err());
-        assert!(signed_by(&json!({}), ("fixture", "first"), b"statement", &signature, "").is_err());
+        assert!(check(json!({"key":public,"revoked":"yes"}), b"statement").is_err());
+        assert!(
+            signed_by(
+                &json!({}),
+                ("fixture", "first"),
+                b"statement",
+                &signature,
+                ""
+            )
+            .is_err()
+        );
     }
     #[test]
     fn an_unsigned_package_cannot_use_a_registered_publisher_namespace() {

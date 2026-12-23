@@ -420,9 +420,48 @@
       "period": "fixed",
       "timing": "fixed",
       "resourceType": "fixed",
-      "resourceKey": "record:resource",
+      "$case": "resourceType",
+      "$of": {
+        "capacity_window": {
+          "resourceKey": "record:resource"
+        }
+      },
+      "$other": {
+        "resourceKey": "fixed"
+      },
       "requiresSlot": "fixed",
       "tariff": "terms"
+    },
+    "terms": {
+      "allocationMode": "fixed",
+      "fulfilmentMode": "fixed",
+      "deliveryMode": "fixed",
+      "derivedFrom": "fixed",
+      "multiProviderSplits": "fixed",
+      "quoteVersioning": "fixed",
+      "organizationProcurement": "fixed",
+      "entitlementScope": "fixed",
+      "commitments": [
+        "@line"
+      ],
+      "resourceKey": "record:resource",
+      "priceProducts": {
+        "*": "record:product"
+      },
+      "boundApps": [
+        {
+          "app": "fixed",
+          "version": "fixed"
+        }
+      ],
+      "composedOf": {
+        "*": {
+          "version": "fixed",
+          "parameters": "@parameters"
+        }
+      },
+      "compiledDigest": "fixed",
+      "*": "terms"
     },
     "parameters": {
       "allocationMode": "fixed",
@@ -1186,9 +1225,7 @@
     "version": "fixed",
     "modelLockId": "fixed",
     "digest": "fixed",
-    "parameters": {
-      "*": "terms"
-    },
+    "parameters": "@terms",
     "active": "fixed"
   },
   "pool": {
@@ -1203,7 +1240,8 @@
     "source": "code",
     "unitSchema": {
       "*": "data"
-    }
+    },
+    "active": "fixed"
   },
   "rule": {
     "name": "label",
@@ -1260,7 +1298,7 @@
     },
     "translations": [
       {
-        "language_id": "fixed",
+        "locale": "fixed",
         "name": "label",
         "description": "text"
       }
@@ -1378,17 +1416,5 @@
         "content": "code"
       }
     }
-  },
-  "scenario": {
-    "id": "fixed",
-    "title": "label",
-    "business": "fixed",
-    "roles": "fixed",
-    "decision": "fixed",
-    "seed": "fixed",
-    "stepLimit": "fixed",
-    "seconds": "fixed",
-    "aiCallLimit": "fixed",
-    "instruction": "text"
   }
 }

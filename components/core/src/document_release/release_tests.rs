@@ -349,17 +349,23 @@ fn an_input_in_the_place_of_a_text_is_no_text() {
 
 #[test]
 fn a_model_leaves_with_its_terms_decided_and_without_the_products_of_the_shop() {
-    let line = json!({"lineId":"access","commitment":"meter_usage","charge":"usage","resourceType":"meter","requiresSlot":false,
+    let line = json!({"lineId":"access","commitment":"meter_usage","charge":"usage","resourceType":"meter","resourceKey":"heat","requiresSlot":false,
         "tariff":{"unit":"kwh","unitPriceMinor":32,"currency":"EUR"}});
+    // Only a line that takes a time books a pool of the shop; the others name what the model itself grants or counts.
+    let window = json!({"lineId":"room","commitment":"reserve_window","charge":"once","resourceType":"capacity_window","resourceKey":"boiler-room","requiresSlot":true});
     let document = json!({"root":{"id":"heat_service","version":"1.0.0"},"definitions":[{"id":"heat_service","version":"1.0.0",
         "parameters":{"commitments":{"valueType":"array","required":true},"priceProducts":{"valueType":"object","required":true}},
-        "values":{"commitments":[line],"priceProducts":{"usage:access":"heat-meter-1"}},
+        "values":{"commitments":[line,window],"priceProducts":{"usage:access":"heat-meter-1"}},
         "entries":[{"kind":"capability","entryId":"c0","capability":"kernel.usage","version":"^1.0.0"}],"exports":[]}]});
     let found = release(Kind::Model, &document, &[], &own());
     let values = "/definitions/0/values";
     assert_eq!(
         open(&found),
         [
+            (
+                format!("{values}/commitments/1/resourceKey").as_str(),
+                Reason::ShopValue
+            ),
             (
                 format!("{values}/priceProducts/usage:access").as_str(),
                 Reason::ShopValue
@@ -444,7 +450,7 @@ fn sale() -> [(Kind, Value); 3] {
             json!({"id":"device-10023","name":"Bagger, ein Tag","description":"Mietpreis je Tag","product_number":"ORD-10023","parent_id":null,
                 "active":true,"price_decimal":119.0,"price":119.0,"tax_rate_decimal":19.0,"category":"objects","categoryIds":["tools-1"],
                 "advanced_prices":[{"rule_id":"loyal","quantity_start":3,"quantity_end":null,"discount":0.1}],
-                "media":[{"url":"/store-api/assets/a?shop=x"}],"translations":[{"language_id":"en","name":"Excavator, one day","description":null}],
+                "media":[{"url":"/store-api/assets/a?shop=x"}],"translations":[{"locale":"en","name":"Excavator, one day","description":null}],
                 "extra":{"taxClassId":"standard","seo":{"en":{"slug":"excavator"}}}}),
         ),
         (

@@ -96,7 +96,6 @@ pub(super) struct Lists {
     product: Node,
     page: Node,
     surface: Node,
-    scenario: Node,
 }
 pub(super) static LISTS: LazyLock<Lists> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../../../fixtures/document-release.json"))
@@ -118,7 +117,6 @@ impl Lists {
             Kind::Product => &self.product,
             Kind::Page => &self.page,
             Kind::Surface => &self.surface,
-            Kind::Scenario => &self.scenario,
             Kind::Card => &self.card,
         }
     }

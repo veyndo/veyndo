@@ -19,7 +19,7 @@ pub const BYTES: usize = 32 * 1024 * 1024;
 /// Stands in a file for a text of several lines, one entry per line.
 const LINES: &str = "$lines";
 /// The kinds of units with the start of their keys and their folder. The longest start comes first.
-const KINDS: [(&str, &str, &str); 12] = [
+const KINDS: [(&str, &str, &str); 11] = [
     ("page", "appdata:site_builder:pages:", "pages"),
     ("app", "app:", "apps"),
     ("flow", "flow:", "flows"),
@@ -30,14 +30,14 @@ const KINDS: [(&str, &str, &str); 12] = [
     ("product", "product:", "products"),
     ("promotion", "promotion:", "promotions"),
     ("rule", "rule:", "rules"),
-    ("scenario", "scenario:", "scenarios"),
     ("surface", "surface:", "surfaces"),
 ];
 
 /// The files of a package by their path inside it.
 pub type Files = BTreeMap<String, String>;
 
-/// Something a business needs and does not bring, in exactly this version. An app also states its digest.
+/// Something a business needs and does not bring: an app in exactly this version and digest, a capability in the range of
+/// versions a model of the business accepts.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Needed {
@@ -69,6 +69,11 @@ pub struct Unit {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Head {
     pub format: u32,
+    /// Whoever signs it. The name and the version are the publisher's own; the next version of a business keeps both the
+    /// publisher and the name.
+    pub publisher: String,
+    pub name: String,
+    pub version: String,
     /// Title, description and licence.
     pub card: Value,
     /// The version and source commit of the server that packed it.
@@ -108,6 +113,8 @@ pub enum Fault {
     Layout,
     /// The content is not the one the head or the signature states.
     Digest,
+    /// Signed by somebody else than the publisher the head names.
+    Publisher,
     /// Another shape of packages than this software reads.
     Format,
     /// More files or bytes than one package may have.
@@ -120,6 +127,7 @@ impl Fault {
             Self::Unknown => "unknown",
             Self::Layout => "layout",
             Self::Digest => "digest",
+            Self::Publisher => "publisher",
             Self::Format => "format",
             Self::Size => "size",
         }
@@ -144,6 +152,18 @@ pub struct Package {
     pub head: Head,
     /// The value of every unit by key.
     pub units: BTreeMap<String, Value>,
+}
+
+/// Whether a package can be called this: publisher and name in small letters, digits, `-` and `_`, the version as
+/// `1.0.0`.
+pub fn named(publisher: &str, name: &str, version: &str) -> bool {
+    let word = |text: &str| {
+        let fits = |c: u8| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'-' | b'_');
+        (1..=64).contains(&text.len())
+            && text.as_bytes()[0].is_ascii_alphanumeric()
+            && text.bytes().all(fits)
+    };
+    word(publisher) && word(name) && version.len() <= 64 && semver::Version::parse(version).is_ok()
 }
 
 /// The kind of a unit and what its key names; `None` for a unit that is no part of a package.
@@ -286,6 +306,9 @@ impl Package {
             return Err(problem(Fault::Format, HEAD));
         }
         let head: Head = read(HEAD, text(HEAD)?)?;
+        if !named(&head.publisher, &head.name, &head.version) {
+            return Err(problem(Fault::Layout, HEAD));
+        }
         let mut units = BTreeMap::new();
         let mut known = BTreeSet::from([HEAD, SIGNATURE]);
         let mut last = "";
@@ -319,6 +342,12 @@ impl Package {
             .is_some_and(|s| s.digest != package.digest())
         {
             return Err(problem(Fault::Digest, SIGNATURE));
+        }
+        if signature
+            .as_ref()
+            .is_some_and(|s| s.publisher != package.head.publisher)
+        {
+            return Err(problem(Fault::Publisher, SIGNATURE));
         }
         Ok((package, signature))
     }
@@ -366,6 +395,9 @@ mod tests {
         ];
         let head = Head {
             format: 0,
+            publisher: "studio".into(),
+            name: "fleet".into(),
+            version: "1.0.0".into(),
             card: json!({"title":"Fleet","description":"","license":"MIT"}),
             software: json!({"version":"1.0.0"}),
             main_locale: "de".into(),
@@ -453,10 +485,37 @@ mod tests {
         };
         let mut files = package.files();
         files.insert(SIGNATURE.into(), signature_file(&signature));
-        assert_eq!(Package::read(&files).unwrap().1, Some(signature));
+        assert_eq!(Package::read(&files).unwrap().1.as_ref(), Some(&signature));
+        let other = Signature {
+            publisher: "somebody".into(),
+            ..signature
+        };
+        let mut passed_on = files.clone();
+        passed_on.insert(SIGNATURE.into(), signature_file(&other));
+        assert_eq!(refused(&passed_on), (Fault::Publisher, SIGNATURE.into()));
         let head = files[HEAD].replace("\"EUR\"", "\"USD\"");
         files.insert(HEAD.into(), head);
         assert_eq!(refused(&files), (Fault::Digest, SIGNATURE.into()));
+    }
+
+    #[test]
+    fn a_business_has_a_plain_name_and_a_version() {
+        assert!(named("studio", "fleet-2_a", "1.0.0-beta.1"));
+        for (publisher, name, version) in [
+            ("Studio", "fleet", "1.0.0"),
+            ("studio", "../fleet", "1.0.0"),
+            ("studio", "", "1.0.0"),
+            ("studio", "-fleet", "1.0.0"),
+            ("studio", "fleet", "1.0"),
+        ] {
+            assert!(
+                !named(publisher, name, version),
+                "{publisher} {name} {version}"
+            );
+        }
+        let mut other = package();
+        other.head.name = "Fleet".into();
+        assert_eq!(refused(&other.files()), (Fault::Layout, HEAD.into()));
     }
 
     #[test]

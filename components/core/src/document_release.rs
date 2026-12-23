@@ -42,11 +42,10 @@ pub enum Kind {
     Product,
     Page,
     Surface,
-    Scenario,
     Card,
 }
 impl Kind {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 12] = [
         Self::App,
         Self::Flow,
         Self::Model,
@@ -58,7 +57,6 @@ impl Kind {
         Self::Product,
         Self::Page,
         Self::Surface,
-        Self::Scenario,
         Self::Card,
     ];
     pub fn name(self) -> &'static str {
@@ -74,7 +72,6 @@ impl Kind {
             Self::Product => "product",
             Self::Page => "page",
             Self::Surface => "surface",
-            Self::Scenario => "scenario",
             Self::Card => "card",
         }
     }
@@ -237,6 +234,9 @@ pub struct Release {
     /// Values that can become an input and have neither a name nor a decision, by kind and value.
     #[serde(skip)]
     pub unnamed: BTreeSet<(String, String)>,
+    /// What the document said in the place of each input: a value of this shop, or the input it named already.
+    #[serde(skip)]
+    pub meaning: BTreeMap<String, String>,
 }
 impl Release {
     /// The places without a decision that lets the document leave.
@@ -400,14 +400,14 @@ fn slug(text: &str) -> String {
 }
 /// Whether the name of an input tells the value it has in this shop. A name made from an id does: `group_gold` for the
 /// group `gold`, also when a long id was cut.
-fn tells(name: &str, value: &str) -> bool {
+pub fn tells(name: &str, value: &str) -> bool {
     const CUT: usize = 12;
     let (name, value) = (slug(name), slug(value));
     let rest = name.split_once('_').map_or("", |(_, rest)| rest);
     !value.is_empty() && (name.contains(&value) || rest.len() >= CUT && value.starts_with(rest))
 }
 /// The input a text stands for: its kind and its name.
-fn input(text: &str) -> Option<(&str, &str)> {
+pub fn input(text: &str) -> Option<(&str, &str)> {
     text.strip_prefix(INPUT)?
         .split_once(':')
         .filter(|(kind, name)| {
@@ -440,8 +440,7 @@ struct Walk<'a> {
     kind: Kind,
     own: &'a Own,
     decisions: HashMap<(&'a str, Reason), &'a Choice>,
-    /// What each input stands for in this document. One name never covers two values.
-    meaning: HashMap<String, String>,
+    /// `meaning` in it says what each input stands for. One name never covers two values.
     out: Release,
 }
 impl Walk<'_> {
@@ -457,11 +456,11 @@ impl Walk<'_> {
                 .shop
                 .iter()
                 .any(|shop| slug(name).contains(&slug(shop)));
-        let free = self.meaning.get(name).is_none_or(|known| known == text);
+        let free = self.out.meaning.get(name).is_none_or(|known| known == text);
         // The other shop reads the document without the values of this one, so a decision counts by itself.
         let decided = self.decisions.contains_key(&(pointer, Reason::ShopValue));
         if !telling && free && !decided {
-            self.meaning.insert(name.to_owned(), text.to_owned());
+            self.out.meaning.insert(name.to_owned(), text.to_owned());
             self.out.inputs.insert(name.to_owned(), kind.to_owned());
             return Some(text.to_owned());
         }
@@ -524,7 +523,11 @@ impl Walk<'_> {
                 Choice::Release => reason.releasable(),
                 Choice::Input { name } => {
                     let taken = self.out.inputs.get(name);
-                    let same = self.meaning.get(name).is_none_or(|known| known == value);
+                    let same = self
+                        .out
+                        .meaning
+                        .get(name)
+                        .is_none_or(|known| known == value);
                     input.as_ref().is_some_and(|kind| {
                         self::input(&format!("{INPUT}{kind}:{name}")).is_some()
                             && taken.is_none_or(|other| other == kind)
@@ -543,7 +546,7 @@ impl Walk<'_> {
             name.map(|name| Choice::Input { name })
         });
         if let (Some(Choice::Input { name }), Some(kind)) = (&choice, &input) {
-            self.meaning.insert(name.clone(), value.to_owned());
+            self.out.meaning.insert(name.clone(), value.to_owned());
             self.out.inputs.insert(name.clone(), kind.clone());
         }
         // Another reason at the same place must not repeat the credential either.
@@ -568,15 +571,18 @@ impl Walk<'_> {
         if input(text).is_some() {
             return;
         }
+        let carried = |id: &str| self.own.carried.values().any(|ids| ids.contains(id));
         for trace in value_traces::traces(text, prose) {
-            self.hold(pointer, trace.into(), text, None);
+            // The id of a record that leaves as well is as random as any other and names nothing here.
+            if trace != Trace::Random || !carried(text) {
+                self.hold(pointer, trace.into(), text, None);
+            }
         }
         if runs(text).iter().any(|run| self.own.names.contains(run)) {
             self.hold(pointer, Reason::Person, text, None);
         }
         let telling =
             |id: &str| prose || id.len() >= 8 && id.contains(|c: char| c.is_ascii_digit());
-        let carried = |id: &str| self.own.carried.values().any(|ids| ids.contains(id));
         let record = |id: &String| telling(id) && self.own.records.contains_key(id) && !carried(id);
         if identifiers(text).iter().any(record) {
             self.hold(pointer, Reason::OwnRecord, text, None);
@@ -782,7 +788,8 @@ impl Walk<'_> {
     }
 }
 
-fn child(pointer: &str, name: &str) -> String {
+/// The pointer of a member.
+pub fn child(pointer: &str, name: &str) -> String {
     format!("{pointer}/{}", name.replace('~', "~0").replace('/', "~1"))
 }
 /// Whether a value has parts with names of their own.
@@ -814,7 +821,6 @@ pub fn release(kind: Kind, document: &Value, decisions: &[Decision], own: &Own) 
             .iter()
             .map(|d| ((d.pointer.as_str(), d.reason), &d.choice))
             .collect(),
-        meaning: HashMap::new(),
         out: Release::default(),
     };
     let document = walk.walk(LISTS.of(kind), "", document, None);
