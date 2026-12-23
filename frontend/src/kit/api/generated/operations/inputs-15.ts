@@ -3,6 +3,49 @@
 import type { JsonValue } from "./value";
 export interface Inputs15 {
   "studio.workspace.view.delete": { id: string; revision: number };
+  "merchant.package.preview": {
+    business: {
+      card?: {
+        description?: Record<string, string>;
+        license: string;
+        title: Record<string, string>;
+      };
+      decisions?: Record<string, Array<JsonValue>>;
+      name: string;
+      publisher: string;
+      together?: Array<"freeText" | "terms">;
+      version?: string;
+      with?: Array<string>;
+      without?: Array<string>;
+    };
+  };
+  "merchant.package.export": {
+    approve: boolean;
+    business: {
+      card?: {
+        description?: Record<string, string>;
+        license: string;
+        title: Record<string, string>;
+      };
+      decisions?: Record<string, Array<JsonValue>>;
+      name: string;
+      publisher: string;
+      together?: Array<"freeText" | "terms">;
+      version?: string;
+      with?: Array<string>;
+      without?: Array<string>;
+    };
+    digest: string;
+  };
+  "merchant.package.review": { files: Record<string, string>; id: string };
+  "merchant.package.import": {
+    approve: boolean;
+    approved?: Array<string>;
+    digest: string;
+    files: Record<string, string>;
+    id: string;
+    inputs?: Record<string, string>;
+  };
   "merchant.import.inspect": {
     details?: boolean;
     options: {
@@ -95,37 +138,4 @@ export interface Inputs15 {
     terms: boolean;
     totalMinor: string;
   };
-  "merchant.catalog.context": JsonValue;
-  "merchant.catalog.prepare": {
-    count: number;
-    inference?: {
-      model?: string | null;
-      provider?: "platform" | "ollama" | "openai" | "anthropic";
-    } | null;
-    mode: "csv" | "url" | "demo" | "shopify_csv" | "shop_mcp";
-    shopDomain?: string;
-    source: string;
-  };
-  "merchant.catalog.save": {
-    approve: boolean;
-    currency: string;
-    demo: boolean;
-    draft: {
-      description: string;
-      imageUrl?: string;
-      name: string;
-      price: number;
-      productNumber?: string;
-      source?: {
-        externalId: string;
-        provider: "shopify_csv" | "shop_mcp";
-        url?: string;
-      };
-    };
-    id: string;
-    mainLocale: string;
-    settingsRevision: number;
-    taxRate: number;
-  };
-  "pos.customers": { barcode?: string; channelId: string; query?: string };
 }

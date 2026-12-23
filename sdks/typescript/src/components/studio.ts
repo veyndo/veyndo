@@ -12,6 +12,10 @@ export class StudioApi {
   deleteStudioViewsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("DELETE", "/api/studio/views/{id}", params, options);
   }
+  /** `GET /api/business-packages` · permission `environments.read` */
+  getBusinessPackages(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/business-packages", {}, options);
+  }
   /** `GET /api/environments` · permission `environments.read` */
   getEnvironments(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/environments", {}, options);
@@ -100,9 +104,25 @@ export class StudioApi {
   getStudioWorkspace(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/studio/workspace", {}, options);
   }
+  /** `POST /api/business-packages/export` · permission `environments.manage` */
+  postBusinessPackagesExport(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/business-packages/export", {}, options);
+  }
+  /** `POST /api/business-packages/preview` · permission `environments.manage` */
+  postBusinessPackagesPreview(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/business-packages/preview", {}, options);
+  }
   /** `POST /api/environments` · permission `environments.manage` */
   postEnvironments(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/environments", {}, options);
+  }
+  /** `POST /api/environments/{id}/package` · permission `environments.manage` */
+  postEnvironmentsByIdPackage(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/environments/{id}/package", params, options);
+  }
+  /** `POST /api/environments/{id}/package/review` · permission `environments.manage` */
+  postEnvironmentsByIdPackageReview(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/environments/{id}/package/review", params, options);
   }
   /** `POST /api/environments/{id}/release` · permission `environments.manage` */
   postEnvironmentsByIdRelease(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {

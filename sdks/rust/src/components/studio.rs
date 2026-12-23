@@ -26,6 +26,12 @@ impl StudioApi<'_> {
             )
             .await
     }
+    /// `GET /api/business-packages` · permission `environments.read`
+    pub async fn get_business_packages(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/business-packages", &[], options)
+            .await
+    }
     /// `GET /api/environments` · permission `environments.read`
     pub async fn get_environments(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -246,10 +252,58 @@ impl StudioApi<'_> {
             .request(Method::GET, "/api/studio/workspace", &[], options)
             .await
     }
+    /// `POST /api/business-packages/export` · permission `environments.manage`
+    pub async fn post_business_packages_export(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/business-packages/export", &[], options)
+            .await
+    }
+    /// `POST /api/business-packages/preview` · permission `environments.manage`
+    pub async fn post_business_packages_preview(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/business-packages/preview", &[], options)
+            .await
+    }
     /// `POST /api/environments` · permission `environments.manage`
     pub async fn post_environments(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/api/environments", &[], options)
+            .await
+    }
+    /// `POST /api/environments/{id}/package` · permission `environments.manage`
+    pub async fn post_environments_by_id_package(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/environments/{id}/package",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/environments/{id}/package/review` · permission `environments.manage`
+    pub async fn post_environments_by_id_package_review(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/environments/{id}/package/review",
+                &[("id", id)],
+                options,
+            )
             .await
     }
     /// `POST /api/environments/{id}/release` · permission `environments.manage`

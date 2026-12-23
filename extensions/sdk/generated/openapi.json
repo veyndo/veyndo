@@ -12946,6 +12946,428 @@
                         "additionalProperties": false,
                         "properties": {
                           "name": {
+                            "const": "merchant.package.preview"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "business": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "card": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "description": {
+                                        "additionalProperties": {
+                                          "maxLength": 160,
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "license": {
+                                        "maxLength": 60,
+                                        "type": "string"
+                                      },
+                                      "title": {
+                                        "additionalProperties": {
+                                          "maxLength": 160,
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      }
+                                    },
+                                    "required": [
+                                      "title",
+                                      "license"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "decisions": {
+                                    "additionalProperties": {
+                                      "items": {
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "description": "The decisions about single places by unit key, each with the pointer and reason of a finding.",
+                                    "type": "object"
+                                  },
+                                  "name": {
+                                    "maxLength": 64,
+                                    "type": "string"
+                                  },
+                                  "publisher": {
+                                    "maxLength": 64,
+                                    "type": "string"
+                                  },
+                                  "together": {
+                                    "items": {
+                                      "enum": [
+                                        "freeText",
+                                        "terms"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "maxItems": 2,
+                                    "type": "array"
+                                  },
+                                  "version": {
+                                    "maxLength": 64,
+                                    "type": "string"
+                                  },
+                                  "with": {
+                                    "items": {
+                                      "maxLength": 200,
+                                      "type": "string"
+                                    },
+                                    "maxItems": 2000,
+                                    "type": "array"
+                                  },
+                                  "without": {
+                                    "items": {
+                                      "maxLength": 200,
+                                      "type": "string"
+                                    },
+                                    "maxItems": 2000,
+                                    "type": "array"
+                                  }
+                                },
+                                "required": [
+                                  "publisher",
+                                  "name"
+                                ],
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "business"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "merchant.package.export"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "approve": {
+                                "type": "boolean"
+                              },
+                              "business": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "card": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "description": {
+                                        "additionalProperties": {
+                                          "maxLength": 160,
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "license": {
+                                        "maxLength": 60,
+                                        "type": "string"
+                                      },
+                                      "title": {
+                                        "additionalProperties": {
+                                          "maxLength": 160,
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      }
+                                    },
+                                    "required": [
+                                      "title",
+                                      "license"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "decisions": {
+                                    "additionalProperties": {
+                                      "items": {
+                                        "type": "object"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "description": "The decisions about single places by unit key, each with the pointer and reason of a finding.",
+                                    "type": "object"
+                                  },
+                                  "name": {
+                                    "maxLength": 64,
+                                    "type": "string"
+                                  },
+                                  "publisher": {
+                                    "maxLength": 64,
+                                    "type": "string"
+                                  },
+                                  "together": {
+                                    "items": {
+                                      "enum": [
+                                        "freeText",
+                                        "terms"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "maxItems": 2,
+                                    "type": "array"
+                                  },
+                                  "version": {
+                                    "maxLength": 64,
+                                    "type": "string"
+                                  },
+                                  "with": {
+                                    "items": {
+                                      "maxLength": 200,
+                                      "type": "string"
+                                    },
+                                    "maxItems": 2000,
+                                    "type": "array"
+                                  },
+                                  "without": {
+                                    "items": {
+                                      "maxLength": 200,
+                                      "type": "string"
+                                    },
+                                    "maxItems": 2000,
+                                    "type": "array"
+                                  }
+                                },
+                                "required": [
+                                  "publisher",
+                                  "name"
+                                ],
+                                "type": "object"
+                              },
+                              "digest": {
+                                "maxLength": 64,
+                                "minLength": 64,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "business",
+                              "digest",
+                              "approve"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "merchant.package.review"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "files": {
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "description": "The files of the package by their path inside it.",
+                                "type": "object"
+                              },
+                              "id": {
+                                "description": "The private environment.",
+                                "maxLength": 100,
+                                "minLength": 1,
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "files"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "const": "merchant.package.import"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "approve": {
+                                "type": "boolean"
+                              },
+                              "approved": {
+                                "description": "The ids of the permissions, prices and addresses that were approved.",
+                                "items": {
+                                  "maxLength": 64,
+                                  "minLength": 64,
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "digest": {
+                                "maxLength": 64,
+                                "minLength": 64,
+                                "type": "string"
+                              },
+                              "files": {
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "description": "The files of the package by their path inside it.",
+                                "type": "object"
+                              },
+                              "id": {
+                                "description": "The private environment.",
+                                "maxLength": 100,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "inputs": {
+                                "additionalProperties": {
+                                  "maxLength": 1000,
+                                  "type": "string"
+                                },
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "files",
+                              "digest",
+                              "approve"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
                             "const": "merchant.import.inspect"
                           },
                           "arguments": {
@@ -28374,6 +28796,90 @@
               },
               "items": {
                 "type": "array"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.package.preview": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.package.export": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.package.review": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "merchant.package.import": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
               },
               "revision": {
                 "minimum": 0,

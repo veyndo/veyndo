@@ -18928,6 +18928,518 @@
     },
     {
       "cost": "free",
+      "description": "Read what would leave this shop when its business is packed for another installation: every unit with the fields that wait for a decision, the inputs the other shop states and what stays",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "app",
+            "automation",
+            "product",
+            "site"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "environments.manage"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "business": {
+            "additionalProperties": false,
+            "properties": {
+              "card": {
+                "additionalProperties": false,
+                "properties": {
+                  "description": {
+                    "additionalProperties": {
+                      "maxLength": 160,
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "license": {
+                    "maxLength": 60,
+                    "type": "string"
+                  },
+                  "title": {
+                    "additionalProperties": {
+                      "maxLength": 160,
+                      "type": "string"
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "title",
+                  "license"
+                ],
+                "type": "object"
+              },
+              "decisions": {
+                "additionalProperties": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "description": "The decisions about single places by unit key, each with the pointer and reason of a finding.",
+                "type": "object"
+              },
+              "name": {
+                "maxLength": 64,
+                "type": "string"
+              },
+              "publisher": {
+                "maxLength": 64,
+                "type": "string"
+              },
+              "together": {
+                "items": {
+                  "enum": [
+                    "freeText",
+                    "terms"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 2,
+                "type": "array"
+              },
+              "version": {
+                "maxLength": 64,
+                "type": "string"
+              },
+              "with": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              "without": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 2000,
+                "type": "array"
+              }
+            },
+            "required": [
+              "publisher",
+              "name"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "business"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.package.preview",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "Pack the business of this shop as readable files after the preview with this digest was approved; the publisher signs them outside the server",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "app",
+            "automation",
+            "product",
+            "site"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "environments.manage"
+        ],
+        "requires": [
+          "merchant.package.preview"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "business": {
+            "additionalProperties": false,
+            "properties": {
+              "card": {
+                "additionalProperties": false,
+                "properties": {
+                  "description": {
+                    "additionalProperties": {
+                      "maxLength": 160,
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "license": {
+                    "maxLength": 60,
+                    "type": "string"
+                  },
+                  "title": {
+                    "additionalProperties": {
+                      "maxLength": 160,
+                      "type": "string"
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "title",
+                  "license"
+                ],
+                "type": "object"
+              },
+              "decisions": {
+                "additionalProperties": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "description": "The decisions about single places by unit key, each with the pointer and reason of a finding.",
+                "type": "object"
+              },
+              "name": {
+                "maxLength": 64,
+                "type": "string"
+              },
+              "publisher": {
+                "maxLength": 64,
+                "type": "string"
+              },
+              "together": {
+                "items": {
+                  "enum": [
+                    "freeText",
+                    "terms"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 2,
+                "type": "array"
+              },
+              "version": {
+                "maxLength": 64,
+                "type": "string"
+              },
+              "with": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              "without": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 2000,
+                "type": "array"
+              }
+            },
+            "required": [
+              "publisher",
+              "name"
+            ],
+            "type": "object"
+          },
+          "digest": {
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "business",
+          "digest",
+          "approve"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.package.export",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": true,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
+      "description": "Check a signed business package against a private environment: every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "app",
+            "automation",
+            "product",
+            "site"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "environments.manage"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "files": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The files of the package by their path inside it.",
+            "type": "object"
+          },
+          "id": {
+            "description": "The private environment.",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "files"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.package.review",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "standard",
+      "description": "Import a reviewed business package into a private environment with the approved permissions, prices and addresses; the live shop changes only with a release",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "sandbox"
+        ],
+        "data": {
+          "entities": [
+            "app",
+            "automation",
+            "product",
+            "site"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "environments.manage"
+        ],
+        "requires": [
+          "merchant.package.review"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "approved": {
+            "description": "The ids of the permissions, prices and addresses that were approved.",
+            "items": {
+              "maxLength": 64,
+              "minLength": 64,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "digest": {
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
+          },
+          "files": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The files of the package by their path inside it.",
+            "type": "object"
+          },
+          "id": {
+            "description": "The private environment.",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "inputs": {
+            "additionalProperties": {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "files",
+          "digest",
+          "approve"
+        ],
+        "type": "object"
+      },
+      "name": "merchant.package.import",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": false,
+        "explicitApproval": true,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": false
+    },
+    {
+      "cost": "free",
       "description": "Read current mapped target fields and report missing/changed imports without writing",
       "facts": {
         "audience": "merchant",
