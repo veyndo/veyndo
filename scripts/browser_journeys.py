@@ -104,7 +104,7 @@ AUTHORED = {a['prompt']: a['answer'] for a in json.loads(
     (ROOT / 'fixtures/app-hooks/recorded/bulk_euro.json').read_text())['answers']}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
             'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'tariff', 'simulator', 'years', 'catalogai', 'needs', 'sharing', 'reusing', 'operator', 'operations',
-            'imports', 'tree', 'offers', 'metered', 'embedded', 'portals', 'surfaces', 'designed', 'patterns', 'records', 'views', 'mandates', 'usage', 'flows', 'deployed')
+            'imports', 'tree', 'offers', 'metered', 'embedded', 'portals', 'surfaces', 'designed', 'patterns', 'records', 'views', 'mandates', 'usage', 'flows', 'second', 'deployed')
 # The business each navigation journey runs: the built-in profiles it consists of.
 BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
               'nav-energy': ['usage-billing'], 'nav-marketplace': ['marketplace'],
@@ -628,6 +628,16 @@ def company(shop, name, label, employee, permissions):
                                   'data': {'active': True, 'permissions': permissions}}, owner)
 
 
+def course_day(shop):
+    """An offer on the marketplace page that is ordered on its own: a book a partner delivers and access to the course. And a
+    customer who has an account."""
+    records, sale = business_records.Shop(call, shop['id'], {'workspace': shop['id'], 'token': shop['token']}), published_sale
+    book, fee, access = (records.product(label) for label in ('Kursbuch', 'Vermittlung', 'Kurszugang'))
+    sale.publish(records.call, records.owner, 'kurstag', [sale.shared_part(book, fee), sale.part(sale.ACCESS, access)],
+                 texts={'en': {'name': 'Course day'}, 'de': {'name': 'Kurstag'}})
+    return {'shopper': account(shop, 'shopper')}
+
+
 def workshop_day(shop):
     """One offer that sells a tool box, rents a lift, bills its power and is carried out with a partner; a register, a website of
     somebody else, a customer, a buying company, the partner company and a company that has nothing to do with it."""
@@ -786,6 +796,7 @@ try:
     prepare('simulated-year', lambda: rented_out(shops['years']))
     shops['metered']['customer'] = prepare('offer-values', lambda: metered_offer(shops['metered']))
     shops['embedded']['page'] = prepare('embedded-offer', lambda: embedded_offer(shops['embedded']))
+    prepare('second-order', lambda: shops['second'].update(course_day(shops['second'])))
     prepare('one-business', lambda: shops['portals'].update(workshop_day(shops['portals'])))
     prepare('portal-surfaces', lambda: shops['surfaces'].update(every_surface(shops['surfaces'])))
     prepare('surface-design', lambda: shops['designed'].update(designed_surfaces(shops['designed'])))

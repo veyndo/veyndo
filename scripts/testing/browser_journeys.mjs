@@ -3786,6 +3786,57 @@ await journey("one-business", "de-DE", async (page) => {
   });
 });
 
+// 31. An offer of several parts is ordered on its own. The shopper has a coat in the cart, starts a second order for the offer
+//     and signs in: both carts belong to the account, and after the sign-out no token of this browser opens either.
+await journey("second-order", "de-DE", async (page) => {
+  const shop = shops.second;
+  const carts = () =>
+    stored(
+      shop,
+      "SELECT coalesce(data->>'customer_id','-'), jsonb_array_length(data->'items'), token FROM carts WHERE tenant=:'shop' AND status='open' AND jsonb_array_length(data->'items')>0 ORDER BY 2;",
+    );
+  await page.goto(`${base}/products/coat?shop=${shop.id}`);
+  await declineOptionalTracking(page);
+  await page.getByRole("button", { name: "In den Warenkorb" }).click();
+  const checkout = page.getByRole("dialog", { name: "Zur Kasse" });
+  await checkout.getByText("249,00 €").first().waitFor();
+
+  await page.goto("about:blank");
+  await page.goto(`${base}/?shop=${shop.id}#marketplace`);
+  const market = page.getByRole("region", { name: "Marktplatz" });
+  await market.getByText("Kurstag").first().waitFor();
+  await market.getByRole("button", { name: "In den Warenkorb", exact: true }).click();
+  const question = page.getByRole("dialog", { name: "Das braucht eine eigene Bestellung" });
+  await question.getByRole("button", { name: "Zweite Bestellung beginnen" }).click();
+  const waiting = "Du hast noch einen Warenkorb: 1 Artikel · 249,00 €";
+  await checkout.getByText("Kurstag – Kursbuch").first().waitFor();
+  await checkout.getByText(waiting).waitFor();
+  const guest = carts();
+  assert.deepEqual(guest.map(([owner, lines]) => [owner, lines]), [["-", "1"], ["-", "3"]]);
+
+  // The account takes both carts, and the one that waits is still offered after the page was loaded again.
+  const account = await openAccount(page, shop, shop.shopper);
+  const own = carts();
+  assert.deepEqual(own.map(([owner, lines]) => [owner, lines]), [[shop.shopper.id, "1"], [shop.shopper.id, "3"]]);
+  assert.ok(own.every(([, , token]) => !guest.some(([, , before]) => before === token)), "Every cart got another token");
+  await account.getByRole("button", { name: "Schließen" }).first().click();
+  await page.getByRole("button", { name: /^Warenkorb/ }).first().click();
+  await checkout.getByText(waiting).waitFor();
+  await checkout.getByRole("button", { name: "Mit diesem Warenkorb weitermachen" }).click();
+  await checkout.getByText(/Du hast noch einen Warenkorb: 3 Artikel/).waitFor();
+  await checkout.getByText("249,00 €").first().waitFor();
+
+  await page.goto("about:blank");
+  await page.goto(`${base}/?shop=${shop.id}`);
+  await page.getByRole("button", { name: "Mein Konto" }).click();
+  await page.getByRole("dialog", { name: "Mein Konto" }).getByRole("button", { name: "Abmelden" }).click();
+  const left = await eventually(page, carts, (rows) => rows.every(([owner]) => owner === "-"), "A cart still leads to the customer");
+  assert.ok(left.every(([, , token]) => !own.some(([, , before]) => before === token)), "No cart opens under its earlier token");
+  await page.getByRole("dialog", { name: "Mein Konto" }).getByRole("button", { name: "Anmelden" }).first().waitFor();
+  const kept = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.endsWith(":waiting")));
+  assert.deepEqual(kept, []);
+});
+
 const axeSource = process.env.AXE_PATH && readFileSync(process.env.AXE_PATH, "utf8");
 /** What a phone does not show, what axe refuses and what the keyboard cannot reach in `part` of the page. */
 async function surfaceProblems(page, part) {
@@ -3877,7 +3928,7 @@ async function tabTo(page, target, label) {
   throw new Error(`Tab never reaches ${label}`);
 }
 
-// 31. Every surface on a phone, in four languages: nothing runs off the screen or scrolls sideways, axe finds nothing and Tab
+// 32. Every surface on a phone, in four languages: nothing runs off the screen or scrolls sideways, axe finds nothing and Tab
 //     reaches every control. Then the whole purchase at the counter and in the shop with the keyboard alone.
 await journey("portal-surfaces", "de-DE", async (shopper) => {
   const shop = shops.surfaces;
@@ -3992,7 +4043,7 @@ await journey("portal-surfaces", "de-DE", async (shopper) => {
   assert.equal(orders(), before + 2);
 });
 
-// 32. The designer opens every surface of the business as a page: its built-in controls and the records its offers leave behind.
+// 33. The designer opens every surface of the business as a page: its built-in controls and the records its offers leave behind.
 //     A person words the partner portal while the design of an AI waits; both reach the partner after the release.
 await journey("surface-design", "de-DE", async (page) => {
   const shop = shops.designed;
@@ -4088,7 +4139,7 @@ await journey("surface-design", "de-DE", async (page) => {
   });
 });
 
-// 33. The interface patterns a business calls for in the Studio: prices, free rooms per day, bookings and usage are the
+// 34. The interface patterns a business calls for in the Studio: prices, free rooms per day, bookings and usage are the
 //     stored ones, and a pattern without records says so.
 await journey("interface-patterns", "de-DE", async (page) => {
   const shop = shops.patterns;
