@@ -15,13 +15,17 @@
   gap: 16px;
   padding-block: 12px;
 }
+/* An entry of the header is never broken; without room for all of them the navigation gets a row of its own (StorefrontHeaderView). */
 .shop-nav > *,
+.shop-nav-menu-panel > *,
+.shop-nav-settings > *,
 .shop-nav nav > * {
-  min-width: 0;
+  flex: none;
+  white-space: nowrap;
 }
 .shop-nav select {
-  width: 160px;
   max-width: 160px;
+  text-overflow: ellipsis;
   font-size: 14px;
   border-radius: 30px;
 }
@@ -33,6 +37,9 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+}
+.shop-nav nav button {
+  padding-inline: 0;
 }
 .shop-brand {
   font-size: 28px;
@@ -194,19 +201,18 @@
 .shop :focus-visible {
   outline-color: var(--shop-focus);
 }
-@media (max-width: 1200px) {
-  .shop-nav {
-    flex-wrap: wrap;
-    gap: 8px 16px;
-  }
-  .shop-nav nav {
-    order: 5;
-    flex-basis: 100%;
-    justify-content: center;
-    flex-wrap: wrap;
-    border-top: 1px solid var(--line);
-    padding-top: 8px;
-  }
+/* Without weight of its own, so the compact header of narrow screens keeps its layout. */
+.shop-nav:where([data-stacked]) {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.shop-nav:where([data-stacked]) nav {
+  order: 5;
+  flex: 0 0 100%;
+  justify-content: center;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
 }
 @media (max-width: 760px) {
   .shop-nav {
