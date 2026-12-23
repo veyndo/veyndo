@@ -223,6 +223,11 @@ async fn add_line(
     amend(conn, tenant, agreement, delta, key).await
 }
 
+/// The key of the fact that ties a record of an order to the promise it stands for.
+pub(super) fn claim_of(order: &str, record: &str) -> String {
+    format!("order:{order}:line:{record}")
+}
+
 /// The obligation that stands for a record: the first step of its line, or the one obligation of a composed line.
 async fn claim(
     conn: &mut PgConnection,
@@ -232,7 +237,7 @@ async fn claim(
     kind: LineKind,
     record: OrderRecord<'_>,
 ) -> Result<Option<Obligation>> {
-    let key = format!("order:{}:line:{}", order_of(agreement), record.id);
+    let key = claim_of(order_of(agreement), record.id);
     let claimed = PgKernelStore::find_attestation_in_conn(&mut *conn, tenant, &key)
         .await
         .map_err(kernel_error)?;
@@ -300,7 +305,7 @@ pub(super) async fn stand_for(
     line: &Obligation,
     record: &str,
 ) -> Result<()> {
-    let key = format!("order:{}:line:{record}", order_of(agreement));
+    let key = claim_of(order_of(agreement), record);
     let sold = Some(line.1.node_key.as_str());
     tie(conn, tenant, agreement, line, record, sold, key).await
 }

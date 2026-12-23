@@ -36,6 +36,7 @@ mod parties;
 pub mod party_names;
 mod releases;
 mod replay;
+pub mod standing;
 mod stock;
 mod terms;
 use crate::replay::EntityKind as Kind;

@@ -503,6 +503,7 @@ fn the_reference_business_and_what_only_looks_like_a_contradiction_pass() {
     assert_eq!(found.later, ["check"]);
     let withdrawn = ["access", "meter"].map(|part| Implied {
         part: part.into(),
+        from: "rental".into(),
         effect: "withdrawn",
         when: "'rental' is withdrawn before it starts".into(),
     });

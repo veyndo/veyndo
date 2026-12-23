@@ -101,6 +101,12 @@ const steps = {
     "Enregistrer un remboursement",
     "Registrar reembolso",
   ],
+  endPart: [
+    "End this part",
+    "Diesen Teil beenden",
+    "Mettre fin à cette partie",
+    "Finalizar esta parte",
+  ],
   settle: [
     "Mark as done",
     "Als erledigt bestätigen",
@@ -242,6 +248,12 @@ const effects = {
     "Erfasst Geld, das zu dieser Rechnung zurückging, einmal je Beleg. Die Anteile der Partner sinken mit.",
     "Enregistre l’argent rendu sur cette facture, une fois par justificatif. Les parts des partenaires diminuent d’autant.",
     "Registra el dinero devuelto de esta factura, una vez por justificante. Las partes de los socios bajan en proporción.",
+  ],
+  endPart: [
+    "Takes this part out of the order for good, with what the offer says belongs to it.",
+    "Nimmt diesen Teil endgültig aus der Bestellung, mit allem, was laut Angebot dazugehört.",
+    "Retire définitivement cette partie de la commande, avec ce que l’offre y rattache.",
+    "Saca esta parte del pedido de forma definitiva, con lo que la oferta vincula a ella.",
   ],
   settle: [
     "You state that this was done. It is recorded in the agreement and cannot be undone.",
@@ -563,6 +575,20 @@ const dutyStates = {
   cancelled: ["Cancelled", "Entfallen", "Annulé", "Cancelado"],
 } as const satisfies Words;
 
+/** How a part of an offer stands in an order. */
+const partStates = {
+  waiting: [
+    "Not started",
+    "Noch nicht begonnen",
+    "Pas commencé",
+    "Sin empezar",
+  ],
+  running: ["Running", "Läuft", "En cours", "En curso"],
+  fulfilled: ["Done", "Erledigt", "Fait", "Hecho"],
+  ended: ["Ended", "Beendet", "Terminé", "Finalizado"],
+  withdrawn: ["Withdrawn", "Zurückgenommen", "Annulé", "Retirado"],
+} as const satisfies Words;
+
 const parties = {
   merchant: ["Your shop", "Dein Shop", "Votre boutique", "Tu tienda"],
   buyer: ["Customer", "Kunde", "Client", "Cliente"],
@@ -598,6 +624,97 @@ const words = {
     "Nächste Schritte",
     "Étapes suivantes",
     "Siguientes pasos",
+  ],
+  parts: [
+    "Parts of the offer",
+    "Teile des Angebots",
+    "Parties de l’offre",
+    "Partes de la oferta",
+  ],
+  part: ["Part", "Teil", "Partie", "Parte"],
+  partSince: [
+    "since {date}",
+    "seit {date}",
+    "depuis le {date}",
+    "desde el {date}",
+  ],
+  partSinceWith: [
+    "since {date}, with {part}",
+    "seit {date}, mit {part}",
+    "depuis le {date}, avec {part}",
+    "desde el {date}, con {part}",
+  ],
+  readingEnd: [
+    "Working out what this changes …",
+    "Folgen werden berechnet …",
+    "Calcul des conséquences …",
+    "Calculando qué cambia …",
+  ],
+  notEnded: [
+    "This part cannot be ended now",
+    "Dieser Teil lässt sich gerade nicht beenden",
+    "Cette partie ne peut pas être terminée maintenant",
+    "Esta parte no se puede finalizar ahora",
+  ],
+  partIsOut: [
+    "The customer still has what this part lent. Take it back first.",
+    "Der Kunde hat noch, was mit diesem Teil verliehen wurde. Nimm es zuerst zurück.",
+    "Le client a encore ce que cette partie prête. Récupérez-le d’abord.",
+    "El cliente todavía tiene lo que esta parte presta. Recíbelo primero.",
+  ],
+  endUnpaid: [
+    "The order is not paid yet. Collect the payment in full or cancel the order.",
+    "Die Bestellung ist noch nicht bezahlt. Ziehe die Zahlung vollständig ein oder storniere die Bestellung.",
+    "La commande n’est pas encore payée. Encaissez-la entièrement ou annulez la commande.",
+    "El pedido aún no está pagado. Cobra el pago completo o cancela el pedido.",
+  ],
+  partGoes: [
+    "{part} is withdrawn; its price is {amount}.",
+    "{part} wird zurückgenommen; der Preis beträgt {amount}.",
+    "{part} est annulé ; son prix est de {amount}.",
+    "{part} se retira; su precio es de {amount}.",
+  ],
+  partStops: [
+    "{part} ends now; what was paid for it stays paid.",
+    "{part} endet jetzt; was dafür bezahlt wurde, bleibt bezahlt.",
+    "{part} prend fin maintenant ; ce qui a été payé reste payé.",
+    "{part} termina ahora; lo pagado por ello sigue pagado.",
+  ],
+  partBecause: [
+    "It belongs to {part}.",
+    "Gehört zu {part}.",
+    "Rattaché à {part}.",
+    "Pertenece a {part}.",
+  ],
+  endRefund: [
+    "You owe the customer {amount}. Refund it in the payment of the order.",
+    "Du schuldest dem Kunden {amount}. Erstatte den Betrag in der Zahlung der Bestellung.",
+    "Vous devez {amount} au client. Remboursez-le dans le paiement de la commande.",
+    "Debes {amount} al cliente. Reembólsalo en el pago del pedido.",
+  ],
+  endNoRefund: [
+    "No money goes back.",
+    "Es geht kein Geld zurück.",
+    "Aucun remboursement.",
+    "No se devuelve dinero.",
+  ],
+  endCredit: [
+    "The customer has {amount} less to pay.",
+    "Der Kunde muss {amount} weniger zahlen.",
+    "Le client doit {amount} de moins.",
+    "El cliente paga {amount} menos.",
+  ],
+  endComing: [
+    "Goods the customer already has are due back.",
+    "Ware, die der Kunde schon hat, muss zurückkommen.",
+    "Les articles que le client a déjà doivent revenir.",
+    "La mercancía que el cliente ya tiene debe volver.",
+  ],
+  endWhole: [
+    "Nothing is left of the order afterwards, so it is cancelled.",
+    "Danach ist von der Bestellung nichts übrig, sie wird storniert.",
+    "Il ne reste ensuite rien de la commande ; elle est annulée.",
+    "Después no queda nada del pedido y se cancela.",
   ],
   noStep: ["None", "Keine", "Aucune", "Ninguno"],
   about: [
@@ -881,6 +998,7 @@ export function useRecordText() {
     fieldName: (name: string) => named(fields, name),
     dutyName: (type: string) => named(duties, type),
     dutyState: (state: string) => named(dutyStates, state),
+    partState: (state: string) => named(partStates, state),
     partyName: (party: string) => named(parties, party),
     roleName: (role: string) => named(roles, role),
     riskName: (risk: string) => named(risks, risk),

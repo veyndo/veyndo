@@ -343,6 +343,14 @@ describe("records", () => {
       "released",
     ]);
     expect(rows[0]!.orderState).toBe("Neu");
+    // The share of a bill of metered use names the time it is for.
+    const [use] = recordRows(
+      "payouts",
+      { ...records, shares: [{ ...share, periodKey: "2027-03" }] },
+      models,
+      "de-DE",
+    );
+    expect(use!.title).toBe(`${rows[0]!.title}, 2027-03`);
     expect(rows[2]!.amounts).toMatchObject([
       { kind: "share", amount: 70 },
       { kind: "refunded", amount: 10 },
@@ -586,18 +594,28 @@ describe("counter", () => {
     return { sell, command };
   };
 
-  it("holds the time for the open sale and adds the whole offer", async () => {
+  it("holds a time per booking for the open sale and adds the whole offer", async () => {
     models = [rental];
     const { sell, command } = counter();
-    fireEvent.change(await screen.findByLabelText("Start"), {
-      target: { value: "2027-03-01T09:00" },
-    });
-    fireEvent.change(screen.getByLabelText("End"), {
-      target: { value: "2027-03-01T17:00" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Reserve window" }));
-    await screen.findByText(/is reserved for you\./);
+    const book = async (from: string, to: string) => {
+      fireEvent.change(await screen.findByLabelText("Start"), {
+        target: { value: `2027-03-01T${from}` },
+      });
+      fireEvent.change(screen.getByLabelText("End"), {
+        target: { value: `2027-03-01T${to}` },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Reserve window" }));
+      await screen.findByText(new RegExp(`${from}.*is reserved for you\\.`));
+    };
+    await book("09:00", "17:00");
+    // The appointment and the loan are two bookings; one reservation does not stand for both.
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+    await screen.findByText("Select a time window before adding this offer.");
+    expect(sell).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Rental" }));
+    await book("18:00", "19:00");
     expect(sent("/api/merchant/commerce/capacity/reserve")).toMatchObject([
+      { resourceKey: "lift", quantity: 1, cartId: "cart-1" },
       { resourceKey: "lift", quantity: 1, cartId: "cart-1" },
     ]);
     fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));

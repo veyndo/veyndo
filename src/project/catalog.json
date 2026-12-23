@@ -1424,7 +1424,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "3c7757ef91c7ad821c544ff6569f9721b377bcb57b9000129307611345229de8",
+    "sourceHash": "18cdee803efe346d3749dbbf20c72d1b435090a653892ded5633a1432dba3a32",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2047,7 +2047,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "d1f2eedb0f6ac2308b5a17a24dd968b8f5c1aff39c8b72dba877cbe20a42fddb",
+    "sourceHash": "b49b2d959457bfa1171d86f38650b2905311ada6e5ee631b9407ccb7e99e2d1a",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3911,7 +3911,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "c555f61cb9318d3cedd4cf36fca1cdd29be9d2f64e4af28253278964ca69ee4d",
+    "sourceHash": "5340e87310cbfebb4b1418fed9bfee6ed271ad85b15c97be6cd237a31cb6914c",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"

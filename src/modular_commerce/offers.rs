@@ -285,6 +285,14 @@ pub(super) fn first_reading(member: Member<'_>, subscription: &str, event: &str)
         .list()
 }
 
+/// Ending one part of an order. Whether more goes with it, and which money, the operation says before it acts.
+pub(super) fn end_part(member: Member<'_>, order: &str, part: &str, revision: u64) -> Vec<Offer> {
+    let arguments = json!({"orderId": order, "part": part, "revision": revision});
+    Offers::new(member)
+        .add("endPart", "commerce.parts.end", &arguments, Vec::new())
+        .list()
+}
+
 /// The merchant states that something nothing else in the shop records was done.
 pub(super) fn settle(
     member: Member<'_>,

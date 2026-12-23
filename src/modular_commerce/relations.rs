@@ -446,6 +446,8 @@ pub(crate) struct Judged {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Implied {
     part: String,
+    /// The part whose beginning or end has this effect.
+    from: String,
     effect: &'static str,
     when: String,
 }
@@ -1129,6 +1131,7 @@ fn implied(parts: &Parts, graph: &RelationGraph) -> Vec<Implied> {
         if one.temporal_anchor == Some(TemporalAnchor::AfterStart) {
             found.push(Implied {
                 part: to.clone(),
+                from: from.clone(),
                 effect: "withdrawn",
                 when: format!("'{from}' is withdrawn before it starts"),
             });
@@ -1147,6 +1150,7 @@ fn implied(parts: &Parts, graph: &RelationGraph) -> Vec<Implied> {
         {
             found.push(Implied {
                 part: to.clone(),
+                from: from.clone(),
                 effect: "stays",
                 when: format!("the time of '{from}' runs out or its access is taken back by hand"),
             });

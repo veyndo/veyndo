@@ -123,6 +123,7 @@
     "due_work",
     "owed_flows",
     "composed_relations",
+    "composed_business",
     "identity_broker",
     "production_foundations",
     "signed_runtime",

@@ -3,6 +3,7 @@ import { useId, useState, type ReactNode } from "react";
 import {
   capacitySlot,
   entitlementList,
+  momentText,
   money,
   offerBundle,
   storefrontText,
@@ -26,6 +27,7 @@ import {
   useCapacity,
   useOfferModels,
   useOfferShop,
+  type BuyerEntitlement,
   type Offer,
 } from "./offer-session";
 
@@ -473,6 +475,38 @@ function BuyerSection({
   );
 }
 
+/** What a buyer reads beside the state of a right: what comes first, or since when it is over. */
+function standing(
+  right: BuyerEntitlement,
+  now: number,
+  locale: string,
+  t: Text,
+): { state: "ended" | BuyerEntitlement["state"]; note?: string } {
+  const day = (seconds: number) => momentText(locale, seconds);
+  const { state, endedAt, endedWith: part, validFrom } = right;
+  if (state === "revoked" && endedAt)
+    return part
+      ? { state: "ended", note: t("endedWith", { date: day(endedAt), part }) }
+      : { state, note: t("endedOn", { date: day(endedAt) }) };
+  if (state === "active" && validFrom && validFrom > now)
+    return {
+      state: "pending",
+      note: t("startsOn", { date: day(validFrom) }),
+    };
+  const parts = (handover: boolean) =>
+    (right.waitsFor ?? []).flatMap((one) =>
+      one.handover === handover && one.title ? [one.title] : [],
+    );
+  const [received, done] = [parts(true), parts(false)];
+  const note = [
+    received.length && t("startsOnHandover", { parts: received.join(", ") }),
+    done.length && t("startsAfter", { parts: done.join(", ") }),
+  ]
+    .filter(Boolean)
+    .join(". ");
+  return { state, ...(note && { note }) };
+}
+
 /** The signed-in customer's own access rights. */
 export function EntitlementPanel({
   locale,
@@ -494,7 +528,7 @@ export function EntitlementPanel({
         entitlements={data.entitlements.slice(0, 50).map((e) => ({
           id: e.id,
           subjectLabel: e.title ?? subjectName(e.subjectId),
-          state: e.state,
+          ...standing(e, data.now ?? Date.now() / 1000, locale, t),
           usedCount: e.usedCount,
           maxUses: e.maxUses ?? undefined,
         }))}

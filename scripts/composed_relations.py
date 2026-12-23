@@ -48,8 +48,8 @@ HOURS = {'unit': 'reading', 'baseMinor': 2000, 'includedUnits': 10, 'minorPerUni
 DAY = 86400
 
 
-def metered(product):
-    return {**part(USAGE, product, tariff=HOURS), 'billingPeriods': {'usage-meter': 'day'}}
+def metered(product, period='day'):
+    return {**part(USAGE, product, tariff=HOURS), 'billingPeriods': {'usage-meter': period}}
 
 
 def pool(shop, resource, amount):
@@ -89,11 +89,13 @@ def facts(shop, order):
     return counted
 
 
-def proven(shop):
-    """The books are even and the state of every agreement follows from its facts and changes alone."""
+def proven(shop, copied=()):
+    """The books are even and the state of every agreement follows from its facts and changes alone. A sandbox got the offers `copied` with
+    the shop and has no history of them."""
     uneven = sql(f"SELECT count(*) FROM (SELECT transaction_id FROM kernel_ledger_entries WHERE tenant='{shop.tenant}' "
                  "GROUP BY transaction_id, unit HAVING sum(debit_minor) <> sum(credit_minor)) t")
-    assert uneven == '0' and not differences(rebuild(shop.tenant)), (uneven, differences(rebuild(shop.tenant)))
+    found = {name: row for name, row in differences(rebuild(shop.tenant)).items() if not set(row['different']) <= set(copied) or not copied}
+    assert uneven == '0' and not found, (uneven, found)
 
 
 def compose(shop, model, parts, relations, expected=200, **more):

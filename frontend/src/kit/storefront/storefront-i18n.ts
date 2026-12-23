@@ -262,6 +262,37 @@ const words = {
   pendingState: ["Pending", "Ausstehend", "En attente", "Pendiente"],
   revokedState: ["Revoked", "Widerrufen", "Révoqué", "Revocado"],
   expiredState: ["Expired", "Abgelaufen", "Expiré", "Caducado"],
+  endedState: ["Ended", "Beendet", "Terminé", "Finalizado"],
+  startsOnHandover: [
+    "Starts when you receive {parts}",
+    "Beginnt, wenn du {parts} bekommst",
+    "Commence quand vous recevez {parts}",
+    "Empieza cuando recibes {parts}",
+  ],
+  startsAfter: [
+    "Starts after {parts}",
+    "Beginnt nach {parts}",
+    "Commence après {parts}",
+    "Empieza después de {parts}",
+  ],
+  startsOn: [
+    "Starts on {date}",
+    "Beginnt am {date}",
+    "Commence le {date}",
+    "Empieza el {date}",
+  ],
+  endedOn: [
+    "Ended on {date}",
+    "Beendet am {date}",
+    "Terminé le {date}",
+    "Finalizó el {date}",
+  ],
+  endedWith: [
+    "Ended on {date} together with {part}",
+    "Beendet am {date} zusammen mit {part}",
+    "Terminé le {date} avec {part}",
+    "Finalizó el {date} junto con {part}",
+  ],
   commerceFlowTitle: [
     "Your steps",
     "Deine Schritte",

@@ -117,14 +117,14 @@ class Shop:
     def rules(self):
         return {(e['portId'], e['version'], e['artifactDigest']) for e in request(EIS + 'evaluators', headers=self.auth)['evaluators']}
 
-    def product(self, price):
+    def product(self, price, name='Meter plan'):
         sku = str(uuid.uuid4())
         request('/api/merchant/products', {
             'id': sku, 'revision': 0,
             'catalog': {'active': True, 'parentId': None, 'productNumber': f'T-{sku[:8]}', 'options': {}, 'categoryIds': []},
             'commerce': {'price': price, 'taxRate': 19, 'stock': 50, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None, 'deliveryDays': 2,
                          'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
-            'extra': {}, 'translations': {'en': {'name': 'Meter plan', 'description': 'Reading service'}}}, self.auth)
+            'extra': {}, 'translations': {'en': {'name': name, 'description': 'Reading service'}}}, self.auth)
         return sku
 
     def buy(self, items, label, account=None, **chosen):

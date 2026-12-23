@@ -225,6 +225,7 @@ export const routeSources = {
   "GET /api/merchant/commerce": "src/routes.rs",
   "PUT /api/merchant/commerce": "src/routes.rs",
   "POST /api/merchant/commerce/agreements": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/agreements/end-part": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/agreements/retire-check":
     "src/modular_commerce.rs",
   "POST /api/merchant/commerce/agreements/settle": "src/modular_commerce.rs",
@@ -320,6 +321,7 @@ export const routeSources = {
   "GET /api/merchant/commerce/tasks/{profile}/{channel}":
     "src/modular_commerce.rs",
   "GET /api/merchant/commerce/tools/discover": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/usage/payments": "src/modular_commerce.rs",
   "GET /api/merchant/commerce/usage/units": "src/modular_commerce.rs",
   "GET /api/merchant/currencies/price-jobs": "src/currencies/routes.rs",
   "POST /api/merchant/currencies/price-jobs": "src/currencies/routes.rs",

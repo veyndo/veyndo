@@ -49,6 +49,12 @@ export type BuyerEntitlement = {
   /** What the buyer read on the order line that grants the right. */
   title?: string;
   state: "pending" | "active" | "suspended" | "revoked" | "expired";
+  /** While it is pending: the parts of the offer whose handover or end comes first. */
+  waitsFor?: { title?: string; handover: boolean }[];
+  /** Once it is over: since when, and the part it ended with. */
+  endedAt?: number;
+  endedWith?: string;
+  validFrom?: number | null;
   validUntil: number | null;
   maxUses: number | null;
   usedCount: number;
@@ -105,6 +111,8 @@ export type BuyerAgreement = {
 export type PartnerShare = {
   orderNumber: string;
   orderedAt: number;
+  /** The billed period of use the share is of; none for a share of the price. */
+  periodKey?: string;
   orderState: string | null;
   role: string;
   shareMinor: number;

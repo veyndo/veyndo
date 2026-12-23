@@ -303,7 +303,7 @@ async fn read(
     };
     let entitlements = rights(&mut tx, tenant, &owner, &filter).await?;
     let entitlements = granted(&mut tx, tenant, entitlements, |right| {
-        (&right.order_id, &right.id)
+        [&right.order_id, &right.id, &right.state]
     })
     .await?;
     let usage = usage(&mut tx, tenant, &owner).await?;

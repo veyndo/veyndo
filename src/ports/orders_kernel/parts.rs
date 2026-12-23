@@ -3,15 +3,16 @@
 //! The state decides, not the fact that brought it: every effect is written once under a key of its own, so a call that was
 //! lost is made up by the next fact, and a second worker finds nothing left to do.
 use super::facts::{
-    Obligation, Written, amend, claimed_records, count_open, is_open, note, obligations, stand_for,
+    Obligation, Written, amend, claim_of, claimed_records, count_open, is_open, note, obligations,
+    stand_for,
 };
 use super::{buyer, capacity, ensure_merchant, kernel_error};
 use crate::modular_commerce::relations::{self, PARTS, RELATIONS};
 use crate::modular_commerce::sale::SoldOnce;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use veyndo_core::document::{lenient, view};
 use veyndo_core::{Result, bad, conflict, economic_time};
 use veyndo_host::model_relations::{ModelRelation, OpenParts, RelationGraph, RelationKind};
@@ -24,6 +25,7 @@ use veyndo_orders::domain::access_unlock::unlocks;
 use veyndo_orders::domain::entitlements::right_of_line;
 use veyndo_orders::domain::kernel_steps::{
     ACCESS_GRANTED, LineKind, RENTAL_DAMAGED, RENTAL_HANDED_OVER, RENTAL_RETURNED, USAGE_BILLED,
+    is_start_of_loan,
 };
 use veyndo_orders::domain::returns::{Quantity, SoldLine, sold_lines};
 use veyndo_orders::domain::shown_facts::over;
@@ -532,6 +534,15 @@ impl State {
             })
     }
 
+    /// Whether the buyer can use a part right now: its access was granted, or its use is measured and billed.
+    fn is_open_to_use(&self, part: &str) -> bool {
+        self.lines(part).any(|(kind, (id, node))| match kind {
+            LineKind::Access => self.saw(id, ACCESS_GRANTED),
+            LineKind::Usage => node.state == ObligationState::Ready,
+            _ => false,
+        })
+    }
+
     /// Whether the buyer has something a part lent.
     fn is_out(&self, part: &str) -> bool {
         (self
@@ -680,6 +691,126 @@ pub(super) async fn end_all(
     free_unused(&mut *conn, tenant, agreement).await?;
     // What is over can be what a part waited for that comes only then.
     follow(conn, tenant, agreement).await.map(drop)
+}
+
+/// How one part of an order stands.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct PartStanding {
+    pub(crate) part: String,
+    /// The promises and steps of the part in the agreement.
+    pub(crate) lines: Vec<String>,
+    /// `waiting`, `running`, `fulfilled`, `ended` or `withdrawn`.
+    pub(crate) state: &'static str,
+    /// When the part ended.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    since: Option<String>,
+    /// The part it ended with.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) because: Option<String>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Because {
+    because: Option<String>,
+}
+
+/// The parts an order was sold with, or got later, as they stand; none for an offer without parts.
+pub(crate) async fn standing(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+) -> Result<Vec<PartStanding>> {
+    let Some(agreed) = composed(&mut *conn, tenant, agreement).await? else {
+        return Ok(Vec::new());
+    };
+    let state = State::read(&mut *conn, tenant, agreement).await?;
+    let measured = !PgKernelStore::metered_subjects_in_conn(conn, tenant, &agreement.id)
+        .await
+        .map_err(kernel_error)?
+        .is_empty();
+    let stands = |part: &String| {
+        let own: Vec<&Obligation> = (state.nodes.iter())
+            .filter(|(_, node)| relations::is_in(&node.node_key, part))
+            .collect();
+        // A part that comes only with a fact is not there before it.
+        let first = own.first()?;
+        let end = |event: &str| {
+            (state.facts.iter()).find(|stored| {
+                stored.attestation.obligation_id == first.0
+                    && stored.attestation.attestation_type == event
+            })
+        };
+        let withdrawn = end(PART_WITHDRAWN);
+        let over = withdrawn.or_else(|| end(PART_ENDED));
+        let done = |line: &&Obligation| line.1.state == ObligationState::Satisfied;
+        Some(PartStanding {
+            part: part.clone(),
+            lines: own.iter().map(|(_, node)| node.node_key.clone()).collect(),
+            state: if withdrawn.is_some() {
+                "withdrawn"
+            } else if over.is_some() {
+                "ended"
+            } else if state.is_open_to_use(part) {
+                // Granted access is done for the agreement, not for the buyer.
+                "running"
+            } else if own.iter().all(done) {
+                "fulfilled"
+            } else if state.has_begun(part, measured) {
+                "running"
+            } else {
+                "waiting"
+            },
+            since: over.map(|stored| stored.recorded_at.clone()),
+            because: over.and_then(|stored| view::<Because>(&stored.attestation.evidence).because),
+        })
+    };
+    Ok(agreed.parts.iter().filter_map(stands).collect())
+}
+
+/// What a buyer reads about an access right beside its state.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct RightStanding {
+    /// The parts whose step comes first, each with whether its handover is enough.
+    pub(crate) waits_for: Vec<(String, bool)>,
+    pub(crate) ended_at: Option<i64>,
+    /// The part the right ended with.
+    pub(crate) ended_with: Option<String>,
+}
+
+/// What rights wait for or ended with, by their IDs. `rights` names each right with its order.
+pub(crate) async fn standing_of_rights(
+    conn: &mut PgConnection,
+    tenant: &str,
+    rights: &[(&str, &str)],
+) -> Result<BTreeMap<String, RightStanding>> {
+    let claims: BTreeMap<String, &str> = (rights.iter())
+        .map(|(order, right)| (claim_of(order, right), *right))
+        .collect();
+    let keys: Vec<String> = claims.keys().cloned().collect();
+    let ends = [PART_ENDED, PART_WITHDRAWN, "access.revoke"].map(str::to_owned);
+    let found = PgKernelStore::standing_of_claims_in_conn(conn, tenant, &keys, &ends)
+        .await
+        .map_err(kernel_error)?;
+    let before = |step: &String| Some((step.split_once(':')?.0.to_owned(), is_start_of_loan(step)));
+    Ok((found.into_iter())
+        .filter_map(|one| {
+            let right = *claims.get(&one.claim)?;
+            let mut waits_for: Vec<(String, bool)> = Vec::new();
+            for step in one.waits_for.iter().filter_map(before) {
+                if !waits_for.contains(&step) {
+                    waits_for.push(step);
+                }
+            }
+            let standing = RightStanding {
+                waits_for,
+                ended_at: one.ended_at,
+                ended_with: one.because,
+            };
+            Some((right.to_owned(), standing))
+        })
+        .collect())
 }
 
 /// Whether the part an obligation belongs to was withdrawn.

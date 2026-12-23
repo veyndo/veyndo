@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CommerceFlow,
@@ -22,7 +23,9 @@ import {
 import { tariffText } from "../../src/shared/commerce/OfferPanels";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import ModularCommerceManager from "../../../components/orders/ui/admin/modular/ModularCommerceManager";
+import ModelRelations from "../../../components/orders/ui/admin/modular/ModelRelations";
 import RelationStates from "../../../components/orders/ui/admin/modular/RelationStates";
+import { useRelationText } from "../../../components/orders/ui/admin/modular/relation-i18n";
 import {
   buildOfferCartItems,
   parseCustomTimeWindow,
@@ -1042,17 +1045,15 @@ it("states which part of a composition starts after another and drops it with th
   );
   const goods = await screen.findByRole("checkbox", { name: /Deliver/ });
   fireEvent.click(goods);
-  expect(screen.queryByRole("group", { name: /starts after/ })).toBeNull();
+  // One part alone belongs to nothing.
+  expect(screen.queryByRole("button", { name: "Add a relation" })).toBeNull();
   fireEvent.click(screen.getByRole("checkbox", { name: /Grant access/ }));
-  const course = within(
-    screen.getByRole("group", { name: "course starts after" }),
-  );
-  fireEvent.click(course.getByLabelText("goods"));
-  // The other direction would be a circle.
-  const other = within(
-    screen.getByRole("group", { name: "goods starts after" }),
-  ).getByLabelText<HTMLInputElement>("course");
-  expect(other.disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Add a relation" }));
+  expect(
+    screen.getByRole("group", {
+      name: "course starts after goods is fulfilled",
+    }),
+  ).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText(/Model ID/i), {
     target: { value: "bundle" },
   });
@@ -1074,38 +1075,249 @@ it("states which part of a composition starts after another and drops it with th
   await sent([]);
 });
 
-describe("what this shop does with each relation", () => {
-  const KINDS = [
-    "depends_on",
-    "parallel",
-    "alternative",
-    "conditional",
-    "shared_resource",
-    "shared_settlement",
-    "compensates_with",
-    "temporal_coupling",
+describe("how the parts of a model belong together", () => {
+  const PARTS = [
+    { id: "rental", label: "Digger" },
+    { id: "access", label: "Manual" },
+    { id: "check", label: "Inspection" },
   ];
-  /** A shop that carries out only these kinds and refuses `wrong` relations in its own words. */
-  const shop = (carried: string[], wrong?: string) =>
-    vi.fn(async (_path: string, body: any) => {
-      const { relations } = body.graph;
-      if (wrong && relations.length)
-        throw Object.assign(new Error("Check your entries"), {
-          status: 400,
-          diagnostic: wrong,
-        });
-      const judged = (kind: string) => ({
-        kind,
-        carriedOut: carried.includes(kind),
-      });
-      return {
-        relations: relations.map((r: any) => ({ ...r, ...judged(r.kind) })),
-        kinds: KINDS.map(judged),
+  type Answer = {
+    relations?: object[];
+    reasons?: object[];
+    implied?: object[];
+  };
+  /** The editor with the relations it holds and what the shop last said about them. */
+  function Editor({ answer, start }: { answer?: Answer; start: object[] }) {
+    const [relations, setRelations] = useState(start as never[]);
+    return (
+      <LocaleProvider>
+        <output>{JSON.stringify(relations)}</output>
+        <ModelRelations
+          parts={PARTS}
+          relations={relations}
+          resources={["digger-pool"]}
+          judgement={answer as never}
+          disabled={false}
+          request={vi.fn(async () => ({ companies: [] })) as never}
+          onChange={setRelations as never}
+        />
+      </LocaleProvider>
+    );
+  }
+  const states = () =>
+    JSON.parse(document.querySelector("output")!.textContent!);
+  const choose = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const pair = { from: "rental", to: "access" };
+  afterEach(() => localStorage.setItem("rac-locale", "en-GB"));
+
+  it("states each kind with its own fields and nothing else", () => {
+    render(<Editor start={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add a relation" }));
+    expect(states()).toEqual([{ kind: "depends_on", ...pair }]);
+    choose("Relation", "temporal_coupling");
+    expect(states()).toEqual([
+      {
+        kind: "temporal_coupling",
+        ...pair,
+        temporalAnchor: "after_start",
+        offsetSecs: 0,
+      },
+    ]);
+    choose("Time between", "3");
+    choose("Unit of time", "days");
+    expect(states()[0].offsetSecs).toBe(3 * 86_400);
+    expect(
+      screen.getByRole("group", {
+        name: "Manual starts 3 days after Digger starts",
+      }),
+    ).toBeInTheDocument();
+    choose("Moment", "before_end");
+    expect(states()[0].temporalAnchor).toBe("before_end");
+    choose("Relation", "shared_resource");
+    expect(states()).toEqual([
+      { kind: "shared_resource", ...pair, resourceKey: "digger-pool" },
+    ]);
+    choose("Relation", "conditional");
+    choose("Condition", "damaged");
+    choose("Second part", "check");
+    expect(states()).toEqual([
+      {
+        kind: "conditional",
+        from: "rental",
+        to: "check",
+        condition: "damaged",
+      },
+    ]);
+    // Naming the other part changes places; a part never relates to itself.
+    choose("First part", "check");
+    expect(states()[0]).toMatchObject({ from: "check", to: "rental" });
+    choose("Relation", "compensates_with");
+    choose("What happens then", "cascade");
+    expect(states()).toEqual([
+      {
+        kind: "compensates_with",
+        from: "check",
+        to: "rental",
+        compensationPolicy: "cascade",
+      },
+    ]);
+  });
+
+  it("keeps the shares on one statement of the group and moves them when it goes", () => {
+    const paid = { kind: "shared_settlement", settlementGroup: "order" };
+    render(
+      <Editor
+        start={[
+          { ...paid, ...pair },
+          { ...paid, from: "rental", to: "check" },
+        ]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add another share" }));
+    choose("Partner", "service-partner");
+    choose("Share in percent", "12,5");
+    const share = {
+      partyId: "service-partner",
+      role: "service",
+      shareBps: 1250,
+    };
+    expect(states().map((one: any) => one.shares)).toEqual([
+      [share],
+      undefined,
+    ]);
+    expect(screen.getAllByRole("group")[1]).toHaveAccessibleName(
+      "Digger and Manual are paid as one amount. service-partner receives 12.5% of what was really paid",
+    );
+    choose("Share in percent", "much");
+    expect(states()[0].shares[0].shareBps).toBe(0);
+    choose("Share in percent", "15");
+    fireEvent.click(screen.getAllByRole("button", { name: /^Remove: / })[0]!);
+    expect(states()).toEqual([
+      {
+        ...paid,
+        from: "rental",
+        to: "check",
+        shares: [{ ...share, shareBps: 1500 }],
+      },
+    ]);
+  });
+
+  it("puts the reason of the shop beside the relation it is about, in the language of the reader", () => {
+    const answer = {
+      relations: [{ carriedOut: true }, { carriedOut: false }],
+      reasons: [
+        {
+          index: 1,
+          code: "needs_cascade",
+          from: "rental",
+          to: "check",
+          reason: "'check' is delivered once",
+        },
+        { code: "nested", from: "check", to: "check", reason: "nested" },
+      ],
+    };
+    localStorage.setItem("rac-locale", "de-DE");
+    render(
+      <Editor
+        answer={answer}
+        start={[
+          { kind: "depends_on", ...pair },
+          {
+            kind: "compensates_with",
+            from: "rental",
+            to: "check",
+            compensationPolicy: "terminate",
+          },
+        ]}
+      />,
+    );
+    const [fine, wrong] = [
+      screen.getByRole("group", {
+        name: "Manual beginnt, wenn Digger erfüllt ist",
+      }),
+      screen.getByRole("group", { name: "Inspection endet mit Digger" }),
+    ];
+    expect(fine).toHaveTextContent("Wird in diesem Shop ausgeführt");
+    expect(fine).not.toHaveTextContent("Nicht möglich");
+    expect(wrong).toHaveTextContent(
+      "Nicht möglichInspection wird einmal geleistet; lege fest, dass der Preis zurückgeht",
+    );
+    // What concerns no single relation stands below all of them.
+    expect(screen.getByText(/hat eigene Beziehungen/)).toBeInTheDocument();
+  });
+
+  it("words every kind, field value and refusal in four languages", () => {
+    const kinds = [
+      "depends_on",
+      "parallel",
+      "alternative",
+      "conditional",
+      "shared_resource",
+      "shared_settlement",
+      "compensates_with",
+      "temporal_coupling",
+    ];
+    const codes =
+      "circle ends_before_start cannot_keep chain_open parallel_waits choice_only choice_incomplete later_priced later_kind later_only unknown_condition no_such_fact not_booked one_loan one_window second_group outside_group split_twice invalid_shares needs_cascade no_start no_agreed_end offset_access_only offset_negative second_moment second_policy renews same_product nested missing_field unknown_part".split(
+        " ",
+      );
+    const seen = new Map<string, Set<string>>();
+    function Words() {
+      const { kindName, conditionName, choiceName, refusal } =
+        useRelationText();
+      const say = (code: string) =>
+        refusal(
+          { code, from: "rental", to: "access", reason: "ENGLISH" },
+          (part) => part,
+          "pool",
+        );
+      const all = {
+        ...Object.fromEntries(
+          kinds.map((kind) => [kind, kindName(kind as never)]),
+        ),
+        ...Object.fromEntries(
+          ["started", "returned", "damaged", "fulfilled"].map((one) => [
+            one,
+            conditionName(one),
+          ]),
+        ),
+        ...Object.fromEntries(
+          [
+            "terminate",
+            "cascade",
+            "keep",
+            "after_start",
+            "after_completion",
+            "before_end",
+          ].map((one) => [one, choiceName(one)]),
+        ),
+        ...Object.fromEntries(codes.map((code) => [`code ${code}`, say(code)])),
       };
-    });
-  const show = (request: unknown, relations: object[], locale = "en-GB") => {
-    localStorage.setItem("rac-locale", locale);
-    return render(
+      for (const [key, text] of Object.entries(all)) {
+        expect(text, key).not.toMatch(/[{}_]|ENGLISH/);
+        seen.set(key, (seen.get(key) ?? new Set()).add(text));
+      }
+      expect(say("a_code_of_a_later_release")).toBe("ENGLISH");
+      return null;
+    }
+    for (const locale of ["en-GB", "de-DE", "fr-FR", "es-ES"]) {
+      localStorage.setItem("rac-locale", locale);
+      const shown = render(
+        <LocaleProvider>
+          <Words />
+        </LocaleProvider>,
+      );
+      shown.unmount();
+    }
+    for (const [key, texts] of seen)
+      expect([key, texts.size]).toEqual([key, 4]);
+  });
+});
+
+describe("the relations of a published model", () => {
+  const show = (request: unknown, relations: object[]) =>
+    render(
       <LocaleProvider>
         <RelationStates
           request={request as never}
@@ -1114,55 +1326,63 @@ describe("what this shop does with each relation", () => {
         />
       </LocaleProvider>,
     );
-  };
   const rows = () =>
-    screen.getAllByRole("listitem", { hidden: true }).map((row) => {
-      const [words, state] = row.children;
-      return [words.textContent, state.getAttribute("data-tone")];
-    });
-  afterEach(() => localStorage.setItem("rac-locale", "en-GB"));
+    screen.getAllByRole("listitem").map((row) => row.textContent);
+  const stated = [
+    { kind: "depends_on", from: "a", to: "b" },
+    { kind: "conditional", from: "a", to: "c", condition: "damaged" },
+  ];
 
-  it("shows the answer of the server, whatever it is", async () => {
-    const stated = [
-      { kind: "depends_on", from: "a", to: "b" },
-      { kind: "conditional", from: "a", to: "c" },
-    ];
-    const first = show(shop(["depends_on"]), stated);
-    await waitFor(() => expect(rows()).toHaveLength(10));
-    expect(rows().slice(0, 3)).toEqual([
-      ["B starts after A", "positive"],
-      ["C joins A only under a condition", "warning"],
-      ["B starts after A", "positive"],
-    ]);
-    expect(rows().filter(([, tone]) => tone === "positive")).toHaveLength(2);
-    first.unmount();
-    // A later release that carries out more says so itself.
-    show(shop(KINDS), stated);
-    await waitFor(() => expect(rows()).toHaveLength(10));
-    expect(rows().every(([, tone]) => tone === "positive")).toBe(true);
+  it("shows the answer of the shop, whatever it is", async () => {
+    show(
+      vi.fn(async (_path: string, body: any) => ({
+        relations: body.graph.relations.map((one: any) => ({
+          carriedOut: one.kind === "depends_on" ? true : null,
+        })),
+        implied: [
+          { part: "b", from: "a", effect: "withdrawn" },
+          { part: "b", from: "a", effect: "an effect of a later release" },
+        ],
+      })),
+      stated,
+    );
+    await waitFor(() =>
+      expect(rows()).toEqual([
+        "B starts after A is fulfilledCarried out by this shop",
+        "C is added when A is damagedUnknown until the part is sold here",
+        "B is withdrawn as well if A is withdrawn before it starts.",
+      ]),
+    );
   });
 
-  it("names the reason a model cannot be published with the chosen relations", async () => {
-    const circle = "ordering cycle detected among a, b, c";
-    show(shop(KINDS, circle), [{ kind: "depends_on", from: "a", to: "b" }]);
-    expect(await screen.findByText(circle)).toBeInTheDocument();
+  it("names the reasons of a refusal, and says so when the shop gave no judgement", async () => {
+    const refused = show(
+      vi.fn(async () => {
+        throw Object.assign(new Error("Check your entries"), {
+          status: 400,
+          reasons: [
+            { index: 0, code: "circle", from: "a", to: "b", reason: "circle" },
+          ],
+        });
+      }),
+      stated,
+    );
     expect(
-      screen.getByText("A model cannot be published with these relations"),
+      await screen.findByText("B would wait for A, which cannot come first"),
     ).toBeInTheDocument();
-  });
-
-  it("words every kind in four languages", async () => {
-    const seen = new Set<string>();
-    for (const locale of ["en-GB", "de-DE", "fr-FR", "es-ES"]) {
-      const shown = show(shop([]), [], locale);
-      await waitFor(() => expect(rows()).toHaveLength(KINDS.length));
-      for (const [words] of rows()) {
-        expect(words).not.toMatch(/[{}_]/);
-        seen.add(words!);
-      }
-      shown.unmount();
-    }
-    expect(seen.size).toBe(4 * KINDS.length);
+    refused.unmount();
+    show(
+      vi.fn(async () => {
+        throw Object.assign(new Error("Try again"), {
+          status: 503,
+          diagnostic: "busy",
+        });
+      }),
+      stated,
+    );
+    expect(
+      await screen.findByText("The relations could not be checked: busy"),
+    ).toBeInTheDocument();
   });
 });
 

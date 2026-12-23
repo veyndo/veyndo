@@ -201,6 +201,8 @@ const routes: Record<string, ApiRoutePath> = {
   "commerce.splits.release": "/api/merchant/commerce/splits/release",
   "commerce.splits.refund": "/api/merchant/commerce/splits/refund",
   "commerce.agreements.settle": "/api/merchant/commerce/agreements/settle",
+  "commerce.parts.end": "/api/merchant/commerce/agreements/end-part",
+  "commerce.usage.payment.record": "/api/merchant/commerce/usage/payments",
 };
 export const offerRoute = (offer: Offer): ApiRoutePath | undefined =>
   routes[offer.operation];

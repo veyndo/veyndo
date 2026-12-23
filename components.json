@@ -421,6 +421,7 @@
         "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (usage_periods/periods.sql)",
         "kernel_agreement_terms": "read: whether an agreement states a tariff decides if its period can be billed, inside the same paged statement (usage_periods/periods.sql)",
         "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (usage_periods/periods.sql)",
+        "kernel_ledger_accounts": "read: what a buyer has paid of a bill stands on an account of the ledger, shown inside the same paged statement (usage_periods/periods.sql)",
         "kernel_state_events": "read: whether the shop or a member closed a period, inside the same paged statement (usage_periods/periods.sql)",
         "payment_subscriptions": "read: a metered period names its subscription, and the subscription names the order whose agreement carries the model (usage_periods/periods.sql)"
       },
@@ -739,11 +740,12 @@
         "capacity_allocations": "read: a rental is due back when the window held for it ends; the list filters by that moment in the paged statement (record_lists/rentals.sql)",
         "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (record_lists/rentals.sql, record_lists/entitlements.sql)",
         "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/rentals.sql, record_lists/entitlements.sql)",
+        "kernel_attestations": "read: a rental whose part of the offer was withdrawn is over, which only the fact on its agreement says, inside the one paged statement (record_lists/rentals.sql)",
         "kernel_billing_schedule": "read: how many billing periods are over and still open, for the health of the shop (deadlines.rs)",
         "kernel_meter_readings": "read: usage an agreement has not been billed for, for rules and flows (owed_facts.rs)",
         "kernel_obligations": "read: the agreement list names the obligations that can be settled now next to each agreement (record_lists/agreements.sql)",
-        "kernel_state_events": "read: how many billing periods of an agreement are closed, for rules and flows (owed_facts.rs)",
         "kernel_quotes": "read: the deposit of a rental is in the currency the order was quoted in (record_lists/rentals.sql)",
+        "kernel_state_events": "read: how many billing periods of an agreement are closed, for rules and flows (owed_facts.rs)",
         "order_downloads": "read: reads download grants to project an order for the buyer (downloads.rs)",
         "product_assets": "read: reads product asset metadata in the same statement as product rows (downloads.rs)",
         "sales_channels": "read: reads the sales channel document (kind, activity, catalogue scope) to admit the request channel inside the same statement (company.rs, company_logos.rs)"
@@ -859,6 +861,7 @@
         "customers": "read: the merchant subscription list shows each subscriber's email next to the subscription in one statement (subscriptions.rs)",
         "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (split_list/splits.sql)",
         "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (split_list/splits.sql)",
+        "kernel_attestations": "read: the payments of a billed period name the split that divides them, so an order finds the splits of its periods (split_list.rs)",
         "kernel_outbox_effects": "read: a kernel effect that moves money ends with its payment job, so the payment worker looks for open effects whose job has ended (kernel_effects.rs); the kernel store writes the result",
         "products": "read: subscription plans are keyed by product; a plan edit checks the product exists and plan and subscription lists show its name (subscriptions.rs)",
         "sales_channels": "read: method discovery reads whether the request channel is a POS register, inside the same provider registry statement, so card-terminal methods stay off storefronts (provider_registry.rs)"

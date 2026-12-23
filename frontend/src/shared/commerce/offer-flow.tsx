@@ -3,12 +3,14 @@ import { useState } from "react";
 import {
   actionText,
   CommerceFlow,
+  commitmentText,
   storefrontText,
   type StorefrontTaskBundle,
 } from "../../kit/storefront";
 import { useQuery } from "../../kit/query";
 import { Button, Notice } from "../../kit/ui";
 import { buyerVerb, useBuyerActions } from "./buyer-actions";
+import type { BookedTime } from "./offer-model";
 import {
   addOffer,
   CapacityPanel,
@@ -162,12 +164,34 @@ export function useOfferFlow(
   };
 }
 
-/** What is sold with a booked time. */
-const productNames = (offer: Offer, lines: string[]) =>
-  offer.lines
-    .filter((line) => lines.includes(line.lineId))
-    .flatMap((line) => offer.productOf(line)?.name ?? [])
-    .join(", ") || undefined;
+/** The names of booked times. Two times of one pool are told apart by the products they are sold as, or by what is booked. */
+function timeNames(
+  offer: Offer,
+  t: ReturnType<typeof storefrontText>,
+): string[] {
+  const { times } = offer;
+  const linesOf = (time: BookedTime) =>
+    offer.lines.filter((line) => time.lines.includes(line.lineId));
+  const products = times.map((time) =>
+    linesOf(time)
+      .flatMap((line) => offer.productOf(line)?.name ?? [])
+      .join(", "),
+  );
+  return times.map((time, index) => {
+    const others = times.flatMap((one, at) =>
+      at !== index && one.resource === time.resource ? [at] : [],
+    );
+    if (!others.length) return time.resource;
+    const own = products[index]!;
+    return own && others.every((at) => products[at] !== own)
+      ? own
+      : linesOf(time)
+          .map((line) =>
+            commitmentText(t, line.commitment as "loan_and_return"),
+          )
+          .join(", ");
+  });
+}
 
 /** Everything a shopper sees and does with one published offer. */
 export function OfferFlow({
@@ -195,19 +219,14 @@ export function OfferFlow({
       <OfferPanel offer={offer} locale={locale} onProduct={flow.setProductId} />
       {offer.times.length > 1 && (
         <section aria-label={t("reserveSlot")}>
-          {offer.times.map(({ key, resource, lines }) => (
+          {offer.times.map(({ key }, index) => (
             <Button
               type="button"
               key={key}
               tone={time?.key === key ? "primary" : "secondary"}
               onClick={() => flow.pickTime(key)}
             >
-              {/* Two times of one pool are told apart by what is booked. */}
-              {offer.times.some(
-                (one) => one.key !== key && one.resource === resource,
-              )
-                ? (productNames(offer, lines) ?? resource)
-                : resource}{" "}
+              {timeNames(offer, t)[index]}{" "}
               {offer.windowOf(key)?.id && offer.windowOf(key)?.slot.label}
             </Button>
           ))}

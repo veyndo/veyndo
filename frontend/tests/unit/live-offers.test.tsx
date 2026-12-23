@@ -223,13 +223,16 @@ let shop: {
   space: Record<string, unknown>[];
   /** The operations the offer declares for shoppers. */
   steps: string[];
+  /** The access rights of the signed-in customer, where a test needs others. */
+  rights?: BuyerCommerce["entitlements"];
   execute: (body: Record<string, any>) => unknown;
 };
 const calls: [string, any][] = [];
 const request = vi.fn(async (path: string, body?: any): Promise<any> => {
   calls.push([path, body]);
   if (path === "/store-api/commerce/models") return { models };
-  if (path === "/store-api/account/commerce") return records;
+  if (path === "/store-api/account/commerce")
+    return shop.rights ? { ...records, entitlements: shop.rights } : records;
   if (path.startsWith("/store-api/commerce/tasks/"))
     return {
       blocks: shop.steps.map((operation, slotIndex) => ({
@@ -824,6 +827,53 @@ describe("placed offer sections", () => {
     expect(screen.getByText(/€12\.80/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Reserve|Select/ }));
     await screen.findByText("Monday 09:00 is reserved for you.");
+  });
+
+  it("say what an access right waits for and since when it is over", async () => {
+    const right = (id: string, more: object) => ({
+      ...records.entitlements[0]!,
+      id,
+      subjectId: id,
+      ...more,
+    });
+    const day = 1_803_900_000;
+    shop.rights = [
+      right("lent", {
+        state: "pending",
+        waitsFor: [
+          { title: "Digger", handover: true },
+          { title: "Briefing", handover: false },
+        ],
+      }),
+      right("nameless", {
+        state: "pending",
+        waitsFor: [{ title: null, handover: true }],
+      }),
+      right("taken", { state: "revoked", endedAt: day }),
+      right("along", { state: "revoked", endedAt: day, endedWith: "Digger" }),
+      right("soon", { validFrom: 4_000_000_000 }),
+      right("open", { validFrom: 1_700_000_000 }),
+    ];
+    published(sections.slice(2, 3));
+    const row = async (name: string) =>
+      (await screen.findByText(name)).closest("li")!;
+    const lent = await row("lent");
+    expect(lent).toHaveTextContent("Pending");
+    expect(lent).toHaveTextContent(
+      /Starts when you receive Digger.*Starts after Briefing/,
+    );
+    expect((await row("nameless")).querySelectorAll("small")).toHaveLength(1);
+    expect(await row("taken")).toHaveTextContent(
+      /Ended on \d+ \w+ 2027.*Revoked/,
+    );
+    // What ended as the offer said it would was not taken back from anybody.
+    const along = await row("along");
+    expect(along).toHaveTextContent(/Ended on .* together with Digger/);
+    expect(along).not.toHaveTextContent("Revoked");
+    const soon = await row("soon");
+    expect(soon).toHaveTextContent(/Starts on .*2096/);
+    expect(soon).not.toHaveTextContent("Active");
+    expect(await row("open")).not.toHaveTextContent("Starts");
   });
 
   it("ask guests to sign in and never request records for them", async () => {

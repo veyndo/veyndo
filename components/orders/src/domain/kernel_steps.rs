@@ -244,11 +244,18 @@ impl LineKind {
     }
 }
 
+const STARTED: &str = ":hand_over";
+
+/// Whether an obligation is the start of a lent line, by its name.
+pub fn is_start_of_loan(name: &str) -> bool {
+    name.ends_with(STARTED)
+}
+
 /// The step that says a lent line has started. A composed offer binds one obligation for the whole loan, which is done when
 /// the loan is closed; a part that waits for its start waits for this one.
 pub fn start_of_loan(line: &str) -> ObligationNode {
     let mut start = step(
-        &format!("{line}:hand_over"),
+        &format!("{line}{STARTED}"),
         HAND_OVER_RENTAL,
         MERCHANT,
         line,

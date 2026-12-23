@@ -80,6 +80,7 @@ async fn validate_relations_http(
         "valid": true,
         "publishable": judged.publishable,
         "relations": judged.relations,
+        "reasons": judged.refusals,
         "implied": judged.implied,
         "choices": judged.choices,
         "later": judged.later,

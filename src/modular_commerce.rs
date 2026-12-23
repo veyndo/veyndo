@@ -1596,7 +1596,7 @@ async fn list_holder_entitlements(
     let rows = eis_access::entitlements(&a, &h, &holder).await?;
     let mut tx = a.core.db.begin_read_snapshot().await?;
     let rows = sold_names::granted(&mut tx, &tenant(&h)?, rows, |right| {
-        (&right.order_id, &right.id)
+        [&right.order_id, &right.id, &right.state]
     })
     .await?;
     tx.commit().await?;

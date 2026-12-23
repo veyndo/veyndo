@@ -2,33 +2,38 @@
 use super::listing::{ActiveModels, Kind, ModelName, Row, SplitRow, member, metered, split_row};
 use super::offer_texts::Reader;
 use super::offers::{self, Member, NewRecord, Offer, Offers};
-use super::sold_names::SoldNames;
+use super::sold_names::{SoldNames, part_title};
 use super::{is_open, map_kernel_err, open_count, settlement_revision};
 use crate::foundation::{App, merchant};
 use crate::ports::orders_kernel::facts::claimed_records;
-use crate::ports::orders_kernel::parts::window_of;
+use crate::ports::orders_kernel::parts::{PartStanding, standing, window_of};
 use axum::Json;
 use axum::extract::{Path, State};
 use serde::Serialize;
 use sqlx::PgConnection;
 use std::collections::BTreeMap;
+use veyndo_core::document::view;
 use veyndo_core::record_page::RecordFilter;
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::header;
 use veyndo_core::{Error, Result, StatusCode, economic_time, uid};
 use veyndo_inventory::store::record_lists::{ReservationRecord, reservations};
-use veyndo_kernel::binding::AgreementProjection;
+use veyndo_kernel::binding::{Agreement, AgreementProjection};
 use veyndo_kernel::obligation_dag::{ObligationNode, ObligationState};
 use veyndo_kernel::store::PgKernelStore;
+use veyndo_orders::domain::entitlements::right_of_line;
 use veyndo_orders::domain::kernel_steps::{
     ACCEPT_QUOTE, ACCEPT_SERVICE, FULFIL_EXTENSION, HAND_OVER_RENTAL, LineKind, PERFORM_SERVICE,
     PROVIDE_CAPACITY, RETURN_RENTAL, SETTLE_DEPOSIT, line_of,
 };
+use veyndo_orders::domain::shown_facts::over;
 use veyndo_orders::ports::{mirror_of, order_of};
 use veyndo_orders::store::commerce_models::get_agreement;
 use veyndo_orders::store::deadlines::{Moments, moments};
+use veyndo_orders::store::offer_names::lines_in_orders;
 use veyndo_orders::store::payment_ledger::find_order_document;
 use veyndo_orders::store::record_lists::{EntitlementRecord, RentalRecord, entitlements, rentals};
+use veyndo_orders::types::order_document::OrderControl;
 use veyndo_payments::service::payout_provider;
 use veyndo_payments::store::split_list::splits;
 use veyndo_pricing::store::usage_periods::PeriodRecord;
@@ -75,9 +80,67 @@ pub(super) struct Duties {
     model: Option<ModelName>,
     open: usize,
     obligations: Vec<Duty>,
+    /// The parts of the offer the order was sold as; none for an offer without parts.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    parts: Vec<Part>,
     create: Vec<Offer>,
     /// Kinds of records the member's rights leave out.
     withheld: Vec<&'static str>,
+}
+
+/// A part of the offer with what the member can do about it as a whole.
+#[derive(Serialize)]
+struct Part {
+    #[serde(flatten)]
+    stands: PartStanding,
+    /// What the buyer read; the parts a fact adds later were never in a cart.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    title: Option<String>,
+    actions: Vec<Offer>,
+}
+
+/// The parts of an order, each to be ended while it is still agreed and the order goes on.
+async fn parts_of(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+    (records, may): (&Records, Member<'_>),
+) -> Result<Vec<Part>> {
+    let order = order_of(agreement);
+    let found = standing(&mut *conn, tenant, agreement).await?;
+    if found.is_empty() {
+        return Ok(Vec::new());
+    }
+    let lines = lines_in_orders(&mut *conn, tenant, &[order.to_owned()]).await?;
+    let document = find_order_document(conn, tenant, order).await?;
+    let goes_on = document.as_ref().is_some_and(|order| !over(order));
+    let revision = document.map_or(1, |order| {
+        view::<OrderControl>(&order).revision.as_u64().unwrap_or(1)
+    });
+    // Access that ran out by itself is over without a fact in the agreement.
+    let ran_out = |line: &String| {
+        let right = records.access.get(&right_of_line(order, line));
+        right.is_some_and(|right| right.state == "expired")
+    };
+    Ok((found.into_iter())
+        .map(|mut stands| {
+            if stands.state == "running" && stands.lines.iter().all(ran_out) {
+                stands.state = "fulfilled";
+            }
+            let title = part_title(&lines, order, &stands.part);
+            let agreed = !matches!(stands.state, "ended" | "withdrawn");
+            let actions = if agreed && goes_on && title.is_some() {
+                offers::end_part(may, order, &stands.part, revision)
+            } else {
+                Vec::new()
+            };
+            Part {
+                stands,
+                title,
+                actions,
+            }
+        })
+        .collect())
 }
 
 /// The records of the order as the member may read them.
@@ -365,6 +428,7 @@ async fn read(
             model: None,
             open: 0,
             obligations: Vec::new(),
+            parts: Vec::new(),
             create: Vec::new(),
             withheld,
         });
@@ -384,7 +448,7 @@ async fn read(
     let active = ActiveModels::read(&mut *conn, tenant, &settings.active_business_models).await?;
     let moments = moments(&mut *conn, tenant, &agreement.id).await?;
     let now = economic_time::seconds(&mut *conn, tenant).await?;
-    let records = Records::read(conn, tenant, order, &active, h).await?;
+    let records = Records::read(&mut *conn, tenant, order, &active, h).await?;
     let may = member(h);
     let steps = Steps {
         member: &may,
@@ -406,8 +470,9 @@ async fn read(
     };
     let names = SoldNames::of_orders(&mut *conn, tenant, &[order.to_string()])
         .await?
-        .with_agreements(conn, tenant, &key, reader)
+        .with_agreements(&mut *conn, tenant, &key, reader)
         .await?;
+    let parts = parts_of(conn, tenant, agreement, (&records, &may)).await?;
     let open = open_count(&projection.obligations);
     let create = if open == 0 {
         Vec::new()
@@ -420,6 +485,7 @@ async fn read(
         model: names.titled(order, active.model_name(Some(&agreement.model_lock_id))),
         open,
         obligations: duties(&projection, &moments, &records, &steps),
+        parts,
         create,
         withheld,
     })
