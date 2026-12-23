@@ -1,5 +1,6 @@
 //! Pages of rentals, access rights and agreements with the exact number of matches, filtered by the model their order follows.
 use crate::domain::access_unlock;
+use crate::domain::shown_facts::over;
 use serde::Serialize;
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -25,6 +26,16 @@ pub struct RentalRecord {
     #[serde(skip)]
     pub model_lock: Option<String>,
     pub currency: Option<String>,
+    /// What decides whether the order of a reserved rental is over.
+    #[serde(skip)]
+    pub order: Option<Value>,
+}
+
+impl RentalRecord {
+    /// Whether the order of the rental gives out nothing any more.
+    pub fn is_over(&self) -> bool {
+        self.order.as_ref().is_some_and(over)
+    }
 }
 
 /// An access right; one whose time is over reads as `expired`.
@@ -44,9 +55,9 @@ pub struct EntitlementRecord {
     pub created_at: i64,
     #[serde(skip)]
     pub model_lock: Option<String>,
-    /// State, payment and amount of the order a waiting right belongs to.
+    /// State, payment, amount and withdrawals of the order the right belongs to.
     #[serde(skip)]
-    pub awaited: Option<Value>,
+    pub order: Option<Value>,
 }
 
 impl EntitlementRecord {
@@ -55,9 +66,14 @@ impl EntitlementRecord {
     pub fn unlocked(&self) -> bool {
         self.state != "pending"
             || self
-                .awaited
+                .order
                 .as_ref()
                 .map_or(self.model_lock.is_some(), access_unlock::unlocks)
+    }
+
+    /// Whether the order of the right gives out nothing any more.
+    pub fn is_over(&self) -> bool {
+        self.order.as_ref().is_some_and(over)
     }
 }
 

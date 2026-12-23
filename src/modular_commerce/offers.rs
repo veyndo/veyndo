@@ -142,7 +142,7 @@ impl<'a> Offers<'a> {
 pub(super) fn rental(member: Member<'_>, row: &RentalRecord) -> Vec<Offer> {
     let mut offers = Offers::new(member);
     for step in RENTAL_STEPS {
-        if rental_after(&row.state, step).is_none() {
+        if rental_after(&row.state, step).is_none() || (step == "handover" && row.is_over()) {
             continue;
         }
         let fields = match step {
@@ -172,7 +172,12 @@ pub(super) fn entitlement(member: Member<'_>, row: &EntitlementRecord) -> Vec<Of
         let usable = has_use_left(row.used_count, row.max_uses)
             && is_valid_at(row.valid_from, row.valid_until, now);
         let locked = matches!(step, "activate" | "renew") && !row.unlocked();
-        if access_after(&row.state, step).is_none() || locked || (step == "redeem" && !usable) {
+        let ended = matches!(step, "activate" | "redeem") && row.is_over();
+        if access_after(&row.state, step).is_none()
+            || locked
+            || ended
+            || (step == "redeem" && !usable)
+        {
             continue;
         }
         let fields = if step == "renew" {

@@ -10,6 +10,7 @@ use veyndo_core::shop_scope::header;
 use veyndo_core::store::history_context::context;
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, hash, uid};
 use veyndo_identity::permit;
+use veyndo_marketing::domain::inputs::lasting;
 use veyndo_orders::store::company::lock as lock_company;
 
 /// The shape of the manifest document; a change of its shape raises it.
@@ -67,7 +68,8 @@ pub fn kind(key: &str) -> &str {
     key.split(':').next().unwrap_or(key)
 }
 
-/// The units of a snapshot by key, each with the text its digest is taken of.
+/// The units of a snapshot by key, each with the text its digest is taken of. The records stay for good, so an input
+/// says of an address or a text only whether the shop has one.
 fn units(
     snapshot: &Value,
     canonical: impl Fn(&Value) -> String,
@@ -76,18 +78,21 @@ fn units(
         .as_object()
         .ok_or_else(|| bad("Invalid snapshot"))?;
     let read: BTreeMap<_, _> = read.iter().collect();
-    Ok(read
-        .into_iter()
+    read.into_iter()
         .map(|(key, value)| {
-            let text = canonical(value);
+            let text = if kind(key) == "input" {
+                canonical(&lasting(value)?)
+            } else {
+                canonical(value)
+            };
             let unit = Unit {
                 key: key.clone(),
                 kind: kind(key).to_owned(),
                 digest: hash(&text),
             };
-            (unit, text)
+            Ok((unit, text))
         })
-        .unzip())
+        .collect()
 }
 
 /// A manifest in the history of the shop.

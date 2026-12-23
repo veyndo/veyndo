@@ -1,6 +1,6 @@
 //! Named inputs: a flow or a rule writes `input:<kind>:<name>` where a value belongs to one shop only, and every shop keeps the value of its own under that name.
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use veyndo_app_model::declarations::identifier;
 use veyndo_automation::rules::definition;
@@ -72,6 +72,11 @@ impl InputKind {
             Self::Webhook => "webhook",
             Self::Text => "text",
         }
+    }
+
+    /// Whether a value of this kind can name a person. The others name a record of the shop.
+    const fn names_people(self) -> bool {
+        matches!(self, Self::Mail | Self::Webhook | Self::Text)
     }
 
     fn named(name: &str) -> Option<Self> {
@@ -161,6 +166,17 @@ impl Input {
             _ => Ok(input),
         }
     }
+}
+
+/// An input as a record states it that nobody can change later. Such a record could not forget a person, so of a value
+/// that can name one it only says that there is one.
+pub fn lasting(data: &Value) -> Result<Value> {
+    let input = Input::read(data)?;
+    Ok(if input.kind.names_people() {
+        json!({"kind": input.kind, "valued": input.value.is_some()})
+    } else {
+        data.clone()
+    })
 }
 
 /// The inputs of a shop by name.
@@ -558,8 +574,8 @@ pub fn agree(named: &BTreeMap<String, InputKind>, inputs: &Inputs) -> Result<()>
 mod tests {
     //! Which values of a definition become named inputs, how they are named, and what a shop without a value gets.
     use super::{
-        Input, InputKind, Inputs, agree, filled, name_literals, named, resolve, without_address,
-        without_value,
+        Input, InputKind, Inputs, agree, filled, lasting, name_literals, named, resolve,
+        without_address, without_value,
     };
     use crate::types::flow::Flow;
     use serde_json::{Value, json};
@@ -803,6 +819,22 @@ mod tests {
                 "{value}"
             );
         }
+    }
+
+    #[test]
+    fn a_lasting_record_names_records_of_the_shop_and_no_people() {
+        let group = json!({"kind": "customerGroup", "value": "b2b"});
+        assert_eq!(lasting(&group).unwrap(), group);
+        for (kind, value) in [
+            ("mail", "anna@shop.test"),
+            ("webhook", "https://hooks.test/?to=anna%40shop.test"),
+            ("text", "Ask Anna"),
+        ] {
+            let kept = lasting(&json!({"kind": kind, "value": value})).unwrap();
+            assert_eq!(kept, json!({"kind": kind, "valued": true}));
+        }
+        let empty = lasting(&json!({"kind": "mail", "value": null})).unwrap();
+        assert_eq!(empty, json!({"kind": "mail", "valued": false}));
     }
 
     #[test]

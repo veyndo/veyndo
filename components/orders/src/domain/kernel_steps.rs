@@ -19,6 +19,10 @@ pub const RESERVE_RENTAL: &str = "veyndo:rental:reserve";
 pub const HOLD_DEPOSIT: &str = "veyndo:rental:deposit.hold";
 pub const HAND_OVER_RENTAL: &str = "veyndo:rental:handover";
 pub const RETURN_RENTAL: &str = "veyndo:rental:return";
+/// The facts that a rented thing left and that it is back. A composed model has one obligation for the whole rental, so
+/// only they tell where the thing is.
+pub const RENTAL_HANDED_OVER: &str = "rental.handed_over";
+pub const RENTAL_RETURNED: &str = "rental.returned";
 pub const SETTLE_DEPOSIT: &str = "veyndo:rental:deposit.settle";
 pub const METER_USAGE: &str = "veyndo:usage:meter";
 pub const BILL_USAGE: &str = "veyndo:usage:bill";

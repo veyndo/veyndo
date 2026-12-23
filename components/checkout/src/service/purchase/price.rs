@@ -1,4 +1,6 @@
-//! The authoritative quote: an unlocked product snapshot with its content clocks and channel admission, contract prices, locked settings, taxes, promotions, app hooks, the cashier discount and a fail-fast stock check; the product locks come last, in `commit`.
+//! The authoritative quote: an unlocked product snapshot with its content clocks and channel admission, a fail-fast stock check, locked settings, contract prices, taxes, promotions, app hooks and the cashier discount; the product locks come last, in `commit`.
+//!
+//! The settings are locked before anything of a product, its translations included. A release and a recording of the shop keep the same order.
 use super::{Locked, Priced};
 use crate::domain::cart_quote::quote;
 use crate::domain::quote_view::{digital, quote_view};
@@ -85,6 +87,9 @@ pub(super) async fn run<'a, P: Purchase>(
     check_stock(&items, |id| {
         rows.iter().find(|p| p.id == id).map(|p| i64::from(p.stock))
     })?;
+    // Configuration cannot change between this price calculation and order commit.
+    let (config, settings_revision) =
+        scoped_locked(tx, &c.tenant, &c.data.sales_channel, &validate_condition).await?;
     let mut ps = product_snapshot(
         tx,
         c,
@@ -97,9 +102,6 @@ pub(super) async fn run<'a, P: Purchase>(
     if let Some(port) = procurement::for_cart(c, Some(h))? {
         port.prices(tx, c, &mut ps).await?;
     }
-    // Configuration cannot change between this price calculation and order commit.
-    let (config, settings_revision) =
-        scoped_locked(tx, &c.tenant, &c.data.sales_channel, &validate_condition).await?;
     if c.data.admin_actor.is_some() {
         check_customer(tx, c).await?;
     }

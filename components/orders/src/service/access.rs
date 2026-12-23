@@ -2,6 +2,7 @@
 //! transaction that brings what it waited for.
 use crate::domain::access_unlock::unlocks;
 use crate::domain::kernel_steps::{GRANT_ACCESS, LINE_CLAIMED};
+use crate::domain::shown_facts::over;
 use crate::ports::{OrderFact, OrderRecord, kernel};
 use crate::store::commerce_models::{activate_waiting, lock_waiting_access};
 use crate::store::payment_ledger::find_order_document;
@@ -46,8 +47,18 @@ fn follows_a_part(agreement: &AgreementProjection, step: &ObligationNode) -> boo
 }
 
 /// Start the rights of an order that is paid now. A right whose part of the model still waits for an earlier one stays
-/// a promise. The caller holds the order.
+/// a promise, and money that arrives after the end of an order starts nothing: it goes back. The caller holds the order.
 pub async fn unlock(conn: &mut PgConnection, tenant: &str, order: &str) -> Result<()> {
+    if lock_waiting_access(&mut *conn, tenant, order)
+        .await?
+        .is_empty()
+    {
+        return Ok(());
+    }
+    let document = find_order_document(&mut *conn, tenant, order).await?;
+    if document.is_some_and(|document| over(&document)) {
+        return Ok(());
+    }
     start(conn, tenant, order, |agreement, right| {
         step_of(agreement, right).is_none_or(|step| step.state != ObligationState::Pending)
     })

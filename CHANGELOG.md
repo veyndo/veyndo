@@ -20,6 +20,8 @@ New:
   ([release manifests](docs/model-digests.md#release-manifests)). `POST /api/releases` records it at any time,
   `GET /api/releases/{id}` reads it, and `scripts/release_manifest.py` checks it against the database.
 - `veyndo sandbox diff`, `contents` and `record` show the same on the command line.
+- A manifest states of a named input of the kind `mail`, `webhook` or `text` only whether it has a value
+  ([named inputs](docs/model-digests.md#named-inputs)).
 - Migrations `components/studio/migrations/0033-release-manifests.sql` and
   `components/core/migrations/0033-agreements-by-model.sql` add two tables and an index.
 
@@ -96,6 +98,9 @@ Breaking for API clients. These rules now hold:
   whole signup order ends its subscription, the downloads of a withdrawn article are locked, and a wholly withdrawn order
   hands over no loan, takes no new promise and has its access rights revoked. A withdrawal waits while a
   provider can still collect money for the order, and accepting it again for other pieces is a 409.
+- An order ends as a whole only after what it lent is back (`409 returnFirst`). The deposit of a rental that never left
+  is released with it. Access that waited for withdrawn goods starts once the buyer owes nothing, and an order without
+  goods is completed without a parcel.
 - A refund settles its part of what is owed and leaves the rest open with its amount. Refunds from Veyndo, from the
   provider's dashboard, by hand (`kind: "payment"`, `state: "refunded"`, `amountMinor`) and a lost dispute lead to the
   same books.

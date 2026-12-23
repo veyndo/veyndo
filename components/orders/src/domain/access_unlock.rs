@@ -1,4 +1,6 @@
 //! Whether what an order sold may be used already: its payment arrived, or the shop sells to this buyer on credit.
+use super::returns::returned_minor;
+use super::shown_facts::{over, shown};
 use serde::Deserialize;
 use serde_json::Value;
 use veyndo_core::document::{lenient, view};
@@ -43,32 +45,42 @@ fn ended(order: &Order) -> bool {
     ["cancelled", "expired", "payment_review"].contains(&order.state.as_str().unwrap_or(""))
 }
 
-fn is_paid(order: &Order) -> bool {
+/// Whether the payment of the order arrived and nothing took it back. A part of it that came before a refund is not the
+/// payment.
+pub fn paid(document: &Value) -> bool {
+    let order: Order = view(document);
     let state = order.payment.state.as_str().unwrap_or("");
+    let shown = shown(document);
+    let arrived = match state {
+        "paid" | "captured" => true,
+        "partially_refunded" => shown.captured_minor >= shown.due_minor,
+        _ => false,
+    };
     verified_kernel::download_admissible(
-        ended(order),
-        ["paid", "captured", "partially_refunded"].contains(&state),
-        order.payment.provider == "simulated" && order.payment.state == "authorized",
+        ended(&order),
+        arrived,
+        order.payment.provider == "simulated" && state == "authorized",
     )
 }
 
-/// Whether the payment of the order arrived and nothing took it back.
-pub fn paid(order: &Value) -> bool {
-    is_paid(&view(order))
+/// Whether the shop holds the price of what withdrawals left to the buyer. An order that costs nothing is one of these;
+/// a refund without a withdrawal leaves the whole price.
+fn holds_the_rest(document: &Value, order: &Order) -> bool {
+    let minor = &order.money.minor;
+    let price = minor.as_i64().or_else(|| minor.as_str()?.parse().ok());
+    let shown = shown(document);
+    price.is_some_and(|price| {
+        shown.captured_minor - shown.refunded_minor >= price - returned_minor(document)
+    })
 }
 
-/// Whether access rights of the order are active: it is paid, costs nothing, or the shop sells to this company on invoice.
-pub fn unlocks(order: &Value) -> bool {
-    let order: Order = view(order);
-    let free = order
-        .money
-        .minor
-        .as_i64()
-        .or_else(|| order.money.minor.as_str()?.parse().ok())
-        == Some(0);
+/// Whether access rights of the order are active: it is paid, costs nothing any more, or the shop sells to this company
+/// on invoice.
+pub fn unlocks(document: &Value) -> bool {
+    let order: Order = view(document);
     let on_credit =
         order.payment.method.mode == "manual" && order.payment.method.business_only == true;
-    is_paid(&order) || (!ended(&order) && (free || on_credit))
+    !over(document) && (paid(document) || on_credit || holds_the_rest(document, &order))
 }
 
 #[cfg(test)]
@@ -101,6 +113,42 @@ mod tests {
             json!({"provider": "simulated", "state": "authorized"}),
         );
         assert!(unlocks(&simulated));
+    }
+
+    #[test]
+    fn a_part_of_the_price_is_no_payment() {
+        let part = |refunded: i64| {
+            json!({"state": "placed", "money": {"minor": 5000}, "payment": {"provider": "cards",
+                "state": if refunded > 0 { "partially_refunded" } else { "partially_captured" },
+                "capturedMinor": 2000, "refundedMinor": refunded}})
+        };
+        for refunded in [0, 100] {
+            assert!(!paid(&part(refunded)) && !unlocks(&part(refunded)));
+        }
+    }
+
+    #[test]
+    fn a_withdrawal_leaves_only_its_rest_to_be_paid() {
+        let order = |payment: Value, entry: Value| json!({"state": "placed", "money": {"minor": 5000}, "payment": payment, "returns": [entry]});
+        let part = json!({"provider": "cards", "state": "partially_captured", "capturedMinor": 2500, "refundedMinor": 0});
+        let waived = json!({"id": "w", "state": "received", "creditMinor": 2500});
+        assert!(unlocks(&order(part.clone(), waived)));
+        assert!(!unlocks(&order(
+            part,
+            json!({"id": "w", "state": "received", "creditMinor": 2000})
+        )));
+        // The price of the withdrawn goods went back. Without a withdrawal the whole price did.
+        let back = json!({"provider": "cards", "state": "refunded", "capturedMinor": 5000, "refundedMinor": 5000});
+        let free_rest = order(
+            back.clone(),
+            json!({"id": "w", "state": "received", "refundMinor": 5000}),
+        );
+        assert!(unlocks(&free_rest));
+        assert!(!unlocks(&order(back.clone(), json!({"id": "w"}))));
+        assert!(!unlocks(&order(
+            back,
+            json!({"id": "w", "state": "received", "whole": true, "refundMinor": 5000})
+        )));
     }
 
     #[test]

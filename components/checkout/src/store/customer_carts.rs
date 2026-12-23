@@ -30,7 +30,8 @@ pub async fn bind(conn: &mut PgConnection, id: &str, data: &Value, token: &str) 
     Ok(())
 }
 
-/// Locks every cart of an account, or every guest cart of an address, in one order for every caller.
+/// Locks every cart of an account, or the carts of an address that may still become an order of a guest, in one order for
+/// every caller. An order that exists already comes before its cart, as in every change of an order.
 pub async fn hold(
     conn: &mut PgConnection,
     t: &str,
@@ -38,7 +39,7 @@ pub async fn hold(
     email: &str,
 ) -> Result<()> {
     sqlx::query_scalar!(
-        r#"SELECT id AS "id!" FROM carts WHERE tenant=$1 AND ($2::text IS NOT NULL AND (data->>'customer_id'=$2 OR data->>'email'=$3) OR $2::text IS NULL AND data->>'customer_id' IS NULL AND lower(data->>'email')=$3) ORDER BY id FOR UPDATE"#,
+        r#"SELECT id AS "id!" FROM carts WHERE tenant=$1 AND ($2::text IS NOT NULL AND (data->>'customer_id'=$2 OR data->>'email'=$3) OR $2::text IS NULL AND status='open' AND data->>'customer_id' IS NULL AND lower(data->>'email')=$3) ORDER BY id FOR UPDATE"#,
         t,
         customer,
         email

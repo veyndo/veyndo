@@ -82,6 +82,10 @@ The content of a unit is stored once per digest, as the exact text the digest is
 
 Which version of a model a shop sells is part of the unit `settings`, in `activeBusinessModels`. Stock, orders, customers, agreements and bookings are never units. A price rule that a merchant registered as a program is not a unit either: a model priced by one can be released only when the live shop has the rule.
 
+### Named inputs
+
+The unit `input:{name}` is the stored input with its `kind` and `value`. Manifests cannot be changed, so they could not forget a person whose address an input held. For the kinds `mail`, `webhook` and `text` the unit therefore is `kind` and `valued`, which says whether the shop has a value. Another address is no change of the unit; the history of the input shows it until the person is erased.
+
 ### Checking a manifest yourself
 
 ```bash

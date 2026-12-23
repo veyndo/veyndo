@@ -1,8 +1,11 @@
 -- One page of rentals, newest first, with the resource and window each was agreed for and the model and currency of its order.
+-- One that was not handed over yet comes with what its order says about its state and its withdrawals.
 SELECT r.id, r.order_id, coalesce(w.resource_key,r.resource_key) AS "resource_key!", r.allocation_id, r.state, r.deposit_minor, r.deposit_captured_minor, r.revision,
        extract(epoch FROM r.created_at)::bigint AS "created_at!", coalesce(r.starts_at,w.starts_at) AS "starts_at?",
        coalesce(r.ends_at,w.ends_at) AS "due_at?",
-       o.model_lock_id AS "model_lock?", o.currency AS "currency?"
+       o.model_lock_id AS "model_lock?", o.currency AS "currency?",
+       CASE WHEN r.state='reserved' THEN (SELECT jsonb_build_object('state',s.data->'state','returns',s.data->'returns')
+         FROM orders s WHERE s.tenant=r.tenant AND s.id=r.order_id) END AS "order?"
 FROM order_rentals r
 LEFT JOIN capacity_allocations w ON w.tenant=r.tenant AND w.id=r.allocation_id
 LEFT JOIN LATERAL (

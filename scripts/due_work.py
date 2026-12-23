@@ -12,7 +12,7 @@ import uuid
 
 import agreed_terms as base
 from agreed_terms import SUFFIX, check, metered_plan, request, sql
-from owed_flows import items, move, owed, publish
+from owed_flows import items, move, owed, publish, withdraw
 from testing.database import psql, target
 from testing.kernel_replay import differences, rebuild
 from testing.late_service import late_service
@@ -293,6 +293,21 @@ def verify_owed_only(shop):
     planned = json.loads(sql(f"SELECT coalesce(jsonb_agg(agreement_id), '[]') FROM kernel_billing_schedule WHERE tenant='{shop.tenant}'"))
     assert kernel_id(shop, unused) not in planned, planned
     check('An order cancelled without usage is billed nothing and has no further period; usage measured before the cancellation is billed')
+
+    # The withdrawn order runs on until its money is back.
+    unused, used = (shop.buy([line], label)['id'] for label in ('left', 'left-used'))
+    shop.measure(used, day(0), 1500)
+    for order in (unused, used):
+        move(shop, order, 'payment', 'paid')
+        withdraw(shop, order)
+        assert request(f'/api/merchant/orders/{order}', headers=shop.auth)['state'] == 'placed'
+        owe(shop, order, 0)
+    work_off(shop, 'The day of the withdrawal was not worked off')
+    bills = {order: closes(shop).get((kernel_id(shop, order), day(0))) for order in (unused, used)}
+    assert bills == {unused: None, used: [(WORKER, 2900 + 2 * 500)]}, bills
+    planned = json.loads(sql(f"SELECT coalesce(jsonb_agg(agreement_id), '[]') FROM kernel_billing_schedule WHERE tenant='{shop.tenant}'"))
+    assert kernel_id(shop, unused) not in planned, planned
+    check('An order whose whole contract was withdrawn costs nothing it did not use and has no further period, also while its money is still out')
 
     goods, meter = shop.product(25.0), shop.product(10.0)
     parts = [{'id': 'physical-goods', 'version': '1.0.0', 'products': {'goods-delivery': goods}},

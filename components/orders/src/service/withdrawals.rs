@@ -119,10 +119,12 @@ async fn accept(
     if entry.refund_minor > 0 || !entry.coming.is_empty() {
         return_steps::open(&mut *tx, tenant, id, (&entry, &currency), evidence).await?;
     }
+    // A step that settles below can start access, which depends on what the stored order says about its withdrawals.
+    record(tx, h, tenant, &mut order, &entry).await?;
     if !ended && !entry.whole {
         lifecycle::parcels_settled(&mut *tx, tenant, id, &order, &entry.id).await?;
     }
-    record(tx, h, tenant, &mut order, &entry).await
+    Ok(())
 }
 
 /// Waives what the buyer has not paid of the withdrawn goods yet; what was paid goes back. A withdrawal of everything

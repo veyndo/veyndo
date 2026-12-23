@@ -288,6 +288,23 @@ def verify_manifest(shop, stage, done):
     check('The live shop is recorded on request, once per state')
 
 
+def verify_named_values(shop):
+    """The record of a shop keeps the names its flows and rules use, and no address behind them."""
+    values = {'crew': ('customerGroup', 'b2b'), 'desk': ('mail', 'someone@example.test'), 'hook': ('webhook', 'https://hooks.example.test/?to=someone%40example.test'), 'later': ('mail', None)}
+    for name, (kind, value) in values.items():
+        req(f'/api/automation/inputs/{name}', {'revision': 0, 'data': {'kind': kind, 'value': value}}, shop.owner, method='PUT')
+    recorded = req('/api/releases', {}, shop.owner)
+    found = {unit['key']: unit['value'] for unit in req(f"/api/releases/{recorded['id']}", headers=shop.owner)['units'] if unit['change']}
+    assert found == {'input:crew': {'kind': 'customerGroup', 'value': 'b2b'}, 'input:desk': {'kind': 'mail', 'valued': True},
+                     'input:hook': {'kind': 'webhook', 'valued': True}, 'input:later': {'kind': 'mail', 'valued': False}}, found
+    verify(shop)
+    req('/api/automation/inputs/later', {'revision': 1, 'data': {'kind': 'mail', 'value': 'nobody@example.test'}}, shop.owner, method='PUT')
+    verify(shop, differs=['input:later'])
+    assert req('/api/releases', {}, shop.owner)['written']
+    verify(shop)
+    check('A record of the shop names the values of its flows and rules, and says of an address only that there is one')
+
+
 class Altered(release_manifest.Database):
     """The database with one byte of one stored unit changed."""
 
@@ -726,6 +743,37 @@ def verify_waiting_order(shop):
     check('An order that arrives while another version goes on sale waits for it and is refused when its version was replaced')
 
 
+def verify_order_during_recording(shop):
+    """An order and a recording of the shop take the settings before the products, so neither stops the other."""
+    waiting = shop.cart('2.0.0')
+    with ThreadPoolExecutor(3) as pool:
+        # A row of the catalogue holds the recording up after it has locked the settings.
+        held = pool.submit(sql, f"BEGIN; SELECT count(*) FROM (SELECT 1 FROM products WHERE tenant='{shop.id}' FOR UPDATE) held; SELECT pg_sleep(3); COMMIT;")
+        until("wait_event='PgSleep'")
+        recorded = pool.submit(req, '/api/releases', {}, shop.owner)
+        until("wait_event_type='Lock'")
+        ordered = pool.submit(shop.place, waiting, f'recorded-{SUFFIX}')
+        until("wait_event_type='Lock' AND query LIKE '%FROM commerce_settings%FOR SHARE%'")
+        assert not held.done(), 'the order did not meet the recording'
+        assert recorded.result()['id'] and ordered.result()
+        held.result()
+    check('An order that arrives while the shop is recorded waits for the recording, and both succeed')
+
+
+def verify_sandbox_during_recording(shop):
+    """A new sandbox takes the company data before the list of sandboxes, as a release and a recording do."""
+    lock = lambda space: f"hashtextextended('{shop.id}',{space})"
+    with ThreadPoolExecutor(2) as pool:
+        held = pool.submit(sql, f"BEGIN; SELECT pg_advisory_xact_lock({lock(731)}); SELECT pg_sleep(2); COMMIT;")
+        until("wait_event='PgSleep'")
+        made = pool.submit(req, '/api/environments', {'name': 'Beside'}, shop.owner)
+        until("wait_event_type='Lock' AND query LIKE '%pg_advisory_xact_lock%'")
+        assert sql(f"SELECT pg_try_advisory_xact_lock({lock(16)})") == 't', 'a sandbox that waits for the company data keeps a release waiting'
+        assert not held.done() and made.result()['id']
+        held.result()
+    check('A sandbox can be made while the shop is recorded or released')
+
+
 def verify_rights(shop):
     """Reading and releasing the business model takes the rights of its native screens."""
     stage = Sandbox(shop, 'Rights')
@@ -754,6 +802,7 @@ def main():
     orders.append(verify_refusal(shop, stage))
     done = verify_release(shop, stage, orders)
     verify_manifest(shop, stage, done)
+    verify_named_values(shop)
     verify_one_byte(shop)
     verify_pool(shop)
     verify_apps(shop)
@@ -764,6 +813,8 @@ def main():
     verify_release_while_indexing()
     verify_earlier_sandbox(shop)
     verify_waiting_order(shop)
+    verify_order_during_recording(shop)
+    verify_sandbox_during_recording(shop)
     verify_rights(shop)
     req('/api/releases', {}, shop.owner)
     assert verify(shop)['manifests'] >= 7

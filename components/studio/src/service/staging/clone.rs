@@ -123,12 +123,13 @@ async fn create_inner<H: ReleaseHost>(
     let id = format!("stage-{}", &uid()[..20]);
     let mut tx = a.db.begin().await?;
     context(&mut tx, &h, "staging.clone").await?;
+    // The same order in which a release takes these locks.
+    lock_company(&mut tx, &t).await?;
     clone::lock_environments(&mut tx, &t).await?;
     let count = clone::environment_count(&mut tx, &t).await?;
     if count >= 10 {
         return Err(bad("Maximum 10 private environments per shop"));
     }
-    lock_company(&mut tx, &t).await?;
     let base = snapshot(host, &mut tx, &t).await?;
     clone::insert_environment(&mut tx, &t, &id, name, &base).await?;
     clone::copy_catalog(&mut tx, &t, &id).await?;
