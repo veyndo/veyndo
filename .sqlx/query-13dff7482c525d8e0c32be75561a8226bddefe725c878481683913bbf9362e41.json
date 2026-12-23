@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,unit_id,buyer_id,state,revision,data FROM b2b_quotes WHERE tenant=$1 ORDER BY created_at DESC LIMIT 100",
+  "query": "SELECT id,unit_id,buyer_id,state,revision,data FROM b2b_quotes WHERE tenant=$1 AND ($2::text IS NULL OR id=$2) ORDER BY created_at DESC LIMIT 100",
   "describe": {
     "columns": [
       {
@@ -72,6 +72,7 @@
     ],
     "parameters": {
       "Left": [
+        "Text",
         "Text"
       ]
     },
@@ -84,5 +85,5 @@
       false
     ]
   },
-  "hash": "c946cabb85aa637714dc19cbf785a7611eb9a0ea7ed1dce123008bd9709367d3"
+  "hash": "13dff7482c525d8e0c32be75561a8226bddefe725c878481683913bbf9362e41"
 }

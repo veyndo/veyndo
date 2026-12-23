@@ -697,7 +697,7 @@
       "GET /ucp/2026-10-13/b2b-negotiation.json",
       "POST /ucp/v1/checkout-sessions/{id}/b2b/{operation}"
     ],
-    "sourceHash": "f0e9bbf66297b64353757c327cf8ae2c2b1efb987e00f053d7cc9d2e1c7434b3",
+    "sourceHash": "a47f7080023478d39f5d449c975f08e4d409e53767d5ca25ba388dcdf904d4fc",
     "studio": [
       "components/b2b/ui/admin/b2b/studio-extension.ts"
     ],
@@ -1331,7 +1331,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "e2bed37233fdf90a0acc8f4a468a8c9a252315921a8c18f2cebc57b6065bd3d5",
+    "sourceHash": "17f7f50c39a5effdb3297b1fbde2728a56b06a07fba9c7ccd097a540e5d9b314",
     "studio": [],
     "surfaces": [
       "storefront"
@@ -1381,7 +1381,7 @@
   },
   "core": {
     "bindings": {},
-    "contractHash": "d6efe3e8ca7e8298a70eb91d158ce0134d4b1bd3ca02e2b3c974d96f14e8072b",
+    "contractHash": "c06d8a36d86fc16e32b2ac5a3623dc62ef1db6ef2e50780d218433481305b786",
     "events": [],
     "id": "runtime.transactions",
     "migrations": [
@@ -1397,12 +1397,12 @@
       "components/core/migrations/0025-kernel-state-events.sql",
       "components/core/migrations/0026-kernel-agreement-terms.sql",
       "components/core/migrations/0027-mandate-authority.sql",
-      "components/core/migrations/0036-kernel-agreement-names.sql"
+      "components/core/migrations/0036-agreement-names-and-terms-history.sql"
     ],
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "13d14d1b852d683e891fa7a2afb06290197703b9235d5aee6c800e8b9f9eb64e",
+    "sourceHash": "72fe95d24dc6489f1ee8a31ce9f32ad52758616a0185d6931e59238a054e23de",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2004,7 +2004,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "e693a0a8fb3632879fdb1c028cdd78a8b7d8da63098fc7d20270eb35b91cebf1",
+    "sourceHash": "e4617314a183c0ddbfc73f3a0e446f6dcda0e24dfefb189616aa68a5273268c2",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3091,7 +3091,7 @@
       "POST /api/merchant/supply/approve",
       "POST /api/merchant/supply/proposal"
     ],
-    "sourceHash": "7bc3813c21f0a2d1663ecc4cb04e344ed5bfaf48d47e6f56ac20c48cf3558d0e",
+    "sourceHash": "39f723be03f4d01c723c1b0aa6706c26dd8077e9206ac77c37b41f808ff3ed4b",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3646,7 +3646,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "575a4c64f51bf9a4ce18a670ec658a6c62c0209dd979836aa26b1eab4025f411",
+    "sourceHash": "4714615c4a3502e35d6cde242b90a9a429f11c58663ae12e276a8a2ae736d8cd",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -3931,7 +3931,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "c1cb684d24e22640718c2a5ac26031666092b215f5ebbb03c1eb3acd6f1859a6",
+    "sourceHash": "f8addcdd5a4f6f9dec27c1f23a1895dce9d25c90134cbe5841831604305f8d3a",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
@@ -4780,7 +4780,7 @@
       "GET /store-api/privacy/consent",
       "PUT /store-api/privacy/consent"
     ],
-    "sourceHash": "0126b1e1b673fecd5e2414833de4ab1a67e9330fbc9efb35fe9e8c004b9ce73f",
+    "sourceHash": "3ac6d6e261f12c48a9b7c936c7e0ebf7ceda4f0c798e72aeaab037bcd6190164",
     "studio": [
       "components/shop/ui/admin/settings/studio-extension.ts"
     ],
