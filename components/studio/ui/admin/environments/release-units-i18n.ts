@@ -82,6 +82,12 @@ const kinds = {
     "Valeur de cette boutique",
     "Valor de esta tienda",
   ],
+  sells: [
+    "What the shop sells",
+    "Was der Shop verkauft",
+    "Ce que vend la boutique",
+    "Lo que vende la tienda",
+  ],
   product: ["Product", "Produkt", "Produit", "Producto"],
   category: ["Category", "Kategorie", "Catégorie", "Categoría"],
   asset: [

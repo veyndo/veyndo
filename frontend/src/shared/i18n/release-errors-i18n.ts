@@ -60,6 +60,12 @@ const reasons: Record<string, readonly string[]> = {
     "{name} fait partie de l’activité dont vous publiez l’origine et n’est ni en ligne ni dans cette publication. Sélectionnez-le aussi. Rien n’a été publié.",
     "{name} pertenece al negocio cuyo origen publicas y no está en vivo ni forma parte de esta publicación. Selecciónalo también. No se publicó nada.",
   ],
+  business: [
+    "The sandbox changed {name}, which belongs to the business whose origin you release. Select it too. Nothing was published.",
+    "Die Sandbox hat {name} geändert, und das gehört zu dem Geschäft, dessen Herkunft du veröffentlichst. Wähle es auch aus. Es wurde nichts veröffentlicht.",
+    "L’espace de test a modifié {name}, qui fait partie de l’activité dont vous publiez l’origine. Sélectionnez-le aussi. Rien n’a été publié.",
+    "El entorno de pruebas cambió {name}, que pertenece al negocio cuyo origen publicas. Selecciónalo también. No se publicó nada.",
+  ],
   unit: [
     "{name} does not fit the live shop as it is now. Leave it out or correct it first. Nothing was changed.",
     "{name} passt nicht zum Live-Shop, wie er jetzt ist. Lass es weg oder berichtige es zuerst. Es wurde nichts geändert.",

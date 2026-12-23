@@ -14,6 +14,7 @@ import { responseError } from "../../src/shared/i18n/errors-i18n";
 import { packageError } from "../../src/shared/i18n/package-errors-i18n";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import BusinessPackages from "../../../components/studio/ui/admin/environments/package/BusinessPackages";
+import type { Part } from "../../../components/studio/ui/admin/environments/package/package-model";
 import { packageFiles } from "../../../components/studio/ui/admin/environments/package/package-files";
 import {
   unzip,
@@ -143,6 +144,11 @@ it("explains every reason of the server in four languages", () => {
     // The reasons that hold a single place share one sentence.
     .filter((reason) => reason !== "unknownField");
   const more = ["key", "revoked", "signature", "app", "capability", "model"];
+  // What the version before says about the one that arrives.
+  const follows = [...source.matchAll(/\("([a-z]+)", business, detail\)/g)];
+  expect(follows).toHaveLength(3);
+  more.push(...follows.map(([, reason]) => reason!));
+  more.push("sameNumber", "slug", "number");
   const faults = readFileSync(
     resolve("../crates/host/src/business_package.rs"),
     "utf8",
@@ -200,8 +206,17 @@ const review = {
   languages: ["en-GB"],
   currency: "EUR",
   requires: { apps: [], capabilities: [] },
-  inputs: [{ name: "mail", kind: "mail", suggested: null }],
-  units: [{ key: "flow:ring", title: { "en-GB": "Ring" }, state: "new" }],
+  inputs: [
+    {
+      name: "mail",
+      kind: "mail",
+      suggested: null as string | null,
+      settled: false,
+    },
+  ],
+  units: [
+    { key: "flow:ring", title: { "en-GB": "Ring" }, state: "new" },
+  ] as Part[],
   asks: [
     {
       id: "a",
@@ -220,6 +235,52 @@ const review = {
   ],
   against: [] as { reason: string; name: string; detail: string }[],
   replayed: false,
+  upgrade: {
+    ...{ from: null as string | null, to: "1.0.0", digest: "e".repeat(64) },
+    counts: { new: 1 } as Record<string, number>,
+  },
+  shop: { mainLocale: "en-GB", currency: "EUR", languages: { en: "en-GB" } },
+};
+/** The amount of a promotion both sides changed, before a person decided it. */
+const amount = (accepted: boolean) => ({
+  ...{ key: "promotion:first", kind: "promotion", id: "first" },
+  ...{ revision: 0, started: 0, protected: [], open: !accepted },
+  conflicts: [
+    {
+      ...{ pointer: "/amount", kind: "changed", terms: true, accepted },
+      ...{ human: 7, ai: 6 },
+    },
+  ],
+});
+const promotion = (state: string, accepted = false) =>
+  ({
+    ...{ key: "promotion:first", title: { "en-GB": "First day" }, state },
+    merge: amount(accepted),
+  }) as Part;
+/** The next version meets a shop that changed a page and an amount itself. */
+const upgrade = {
+  ...{ ...review, version: "2.0.0", asks: [] },
+  inputs: [
+    {
+      name: "mail",
+      kind: "mail",
+      suggested: "own@example.test",
+      settled: true,
+    },
+  ],
+  units: [
+    promotion("waits"),
+    {
+      ...{ key: "rule:big", title: { "en-GB": "Big order" }, state: "taken" },
+      ...{ before: { name: "Big order" }, after: { name: "Large order" } },
+    },
+    { key: "flow:ring", title: { "en-GB": "Ring" }, state: "kept" },
+    { key: "flow:old", title: { "en-GB": "Old bell" }, state: "dropped" },
+  ] as Part[],
+  upgrade: {
+    ...{ from: "1.0.0", to: "2.0.0", digest: "f".repeat(64) },
+    counts: { waits: 1, taken: 1, kept: 1, dropped: 1 },
+  },
 };
 
 describe("the screen", () => {
@@ -291,12 +352,14 @@ describe("the screen", () => {
     expect(saved).toHaveBeenCalledOnce();
   });
 
-  const choose = async (found: typeof review) => {
-    const request = vi.fn(async (path: string) =>
+  const choose = async (found: typeof review, answers = [found]) => {
+    const request = vi.fn(async (path: string, _body?: unknown) =>
       path === "/api/business-packages"
         ? packages
         : path.endsWith("/review")
-          ? found
+          ? answers.length > 1
+            ? answers.shift()
+            : answers[0]
           : {
               environment: "test",
               written: ["flow:ring"],
@@ -344,8 +407,113 @@ describe("the screen", () => {
         approve: true,
         approved: ["a", "b"],
         inputs: { mail: "office@example.test" },
+        upgrade: review.upgrade.digest,
+        decisions: {},
+        keep: [],
       },
     ]);
+  });
+
+  it("asks for the one place both sides changed and sends the choice with the review and the import", async () => {
+    const answers = [
+      upgrade,
+      {
+        ...upgrade,
+        units: [promotion("taken", true), ...upgrade.units.slice(1)],
+        asks: [{ ...review.asks[0]!, unit: "rule:big" }],
+        upgrade: { ...upgrade.upgrade, digest: "0".repeat(64) },
+      },
+    ];
+    const request = await choose(upgrade, answers);
+    expect(
+      screen.getByRole("heading", {
+        name: "day: from version 1.0.0 to 2.0.0",
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "Taken over: 1. Your version stays: 1. Waiting for you: 1.",
+      ),
+    ).toBeVisible();
+    const group = (name: string) => screen.getByRole("region", { name });
+    expect(within(group("Your version stays")).getByText("Ring")).toBeVisible();
+    const left = "No longer part of the origin; stays in your shop";
+    expect(within(group(left)).getByText("Old bell")).toBeVisible();
+    // The shop answered this input before, so nobody is asked again.
+    expect(screen.getByText(/keeps the values it stated.*mail/)).toBeVisible();
+    expect(
+      screen.queryByRole("group", { name: "Values of your shop" }),
+    ).toBeNull();
+    const importing = { name: "Import into the sandbox" };
+    expect(screen.queryByRole("button", importing)).toBeNull();
+    const waiting = within(group("Waits for you"));
+    expect(
+      waiting.getByText(/^Prices, taxes and terms are never/),
+    ).toBeVisible();
+    fireEvent.click(waiting.getByRole("radio", { name: /Origin/ }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Check with these choices" }),
+    );
+    const take = await screen.findByRole("button", importing);
+    const choices = {
+      decisions: {
+        "promotion:first": { revision: 0, decisions: { "/amount": "ai" } },
+      },
+      keep: [],
+    };
+    expect(request.mock.calls.at(-1)).toEqual([
+      "/api/environments/test/package/review",
+      { files, ...choices },
+    ]);
+    // What came with the choice is approved for itself.
+    expect(take).toBeDisabled();
+    fireEvent.click(screen.getByLabelText(/^I approve these permissions/));
+    fireEvent.click(take);
+    await screen.findByText(/^The business is in the sandbox/);
+    expect(request.mock.calls.at(-1)).toEqual([
+      "/api/environments/test/package",
+      {
+        ...{ files, digest, approve: true, approved: ["a"], inputs: {} },
+        ...{ upgrade: "0".repeat(64), ...choices },
+      },
+    ]);
+  });
+
+  it("leaves a part as it is, and offers no other side where only the own version can stay", async () => {
+    const sold = (version: string) => ({ version, offers: [] });
+    const model = {
+      ...{ key: "sells:day", title: null, state: "waits" },
+      ...{ reason: "sameNumber", mentions: ["rule:big"] },
+      merge: {
+        ...{ ...amount(false), key: "sells:day", kind: "whole", id: "day" },
+        conflicts: [
+          {
+            ...{ ...amount(false).conflicts[0]!, pointer: "" },
+            ...{ human: sold("2.0.0"), ai: sold("2.0.0") },
+          },
+        ],
+      },
+    } as unknown as Part;
+    const units = [model, ...upgrade.units.slice(1)];
+    const request = await choose({ ...upgrade, units });
+    const waiting = within(
+      screen.getByRole("region", { name: "Waits for you" }),
+    );
+    expect(waiting.getByText(/^Both sides have a version 2.0.0/)).toBeVisible();
+    expect(waiting.getByText(/speak of it: Large order$/)).toBeVisible();
+    expect(waiting.queryAllByRole("radio")).toEqual([]);
+    expect(
+      screen.getByRole("button", { name: "Import into the sandbox" }),
+    ).toBeDisabled();
+    fireEvent.click(
+      waiting.getByRole("button", { name: /^Leave this as it is/ }),
+    );
+    await waitFor(() =>
+      expect(request.mock.calls.at(-1)).toEqual([
+        "/api/environments/test/package/review",
+        { files, decisions: {}, keep: ["sells:day"] },
+      ]),
+    );
   });
 
   it("names the programs of an app and the presets of a model among the prices", async () => {

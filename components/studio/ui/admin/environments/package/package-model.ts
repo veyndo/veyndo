@@ -3,6 +3,11 @@ import type {
   Decision,
   Finding,
 } from "../../../../../apps/ui/admin/developer/sharing/sharing-model";
+import type {
+  Decisions,
+  Met,
+} from "../../../../../../frontend/src/shared/merge/merge";
+import type { ShopTerms } from "../useValueText";
 
 export type Texts = Record<string, string>;
 export type Card = { title: Texts; description?: Texts; license: string };
@@ -76,6 +81,37 @@ export type Ask = {
   pointer: string;
   value: unknown;
 };
+/** What becomes of a part of the package, what needs a person first. */
+export const STATES = [
+  "waits",
+  "refused",
+  "taken",
+  "merged",
+  "new",
+  "kept",
+  "dropped",
+  "gone",
+  "same",
+] as const;
+export type State = (typeof STATES)[number];
+export type Part = {
+  key: string;
+  title: unknown;
+  state: State;
+  /** Both sides published other content under one version. */
+  reason?: "sameNumber";
+  merge?: Met;
+  /** Parts that arrive and speak of a model that still waits. */
+  mentions?: string[];
+  before?: unknown;
+  after?: unknown;
+  /** The reader may not see what the shop has here. */
+  hidden?: boolean;
+};
+/** What a person decides where the shop has parts already; the import repeats what the review was asked with. */
+export type Choices = { decisions: Decisions; keep: string[] };
+/** A model as one side sells it. */
+export type Sold = { version: string; offers?: unknown[] };
 export type Review = Known & {
   keyId: string;
   card: Card;
@@ -83,11 +119,24 @@ export type Review = Known & {
   languages: string[];
   currency: string;
   requires: Requires;
-  inputs: { name: string; kind: string; suggested: string | null }[];
-  units: { key: string; title: unknown; state: "new" | "same" }[];
+  inputs: {
+    name: string;
+    kind: string;
+    suggested: string | null;
+    /** The shop stated this value with an earlier version. */
+    settled: boolean;
+  }[];
+  units: Part[];
   asks: Ask[];
   against: { reason: string; name: string; detail: string }[];
   replayed: boolean;
+  upgrade: {
+    from: string | null;
+    to: string;
+    digest: string;
+    counts: Partial<Record<State, number>>;
+  };
+  shop: ShopTerms;
 };
 export type Imported = {
   environment: string;
@@ -98,6 +147,17 @@ export type Imported = {
 };
 
 export const ASKS: AskKind[] = ["permission", "price", "address"];
+
+const PLAIN = new Set<State>(["new", "same", "refused"]);
+/** Whether the package meets something the shop has already. */
+export const meets = ({ upgrade, units }: Review) =>
+  !!upgrade.from || units.some(({ state }) => !PLAIN.has(state));
+
+/** The parts with places a person decides here. What both sides published under one version can only stay. */
+export const decided = (units: Part[]): Met[] =>
+  units.flatMap(({ key, merge, reason }) =>
+    merge && !reason ? [{ ...merge, key }] : [],
+  );
 
 /** The asks of one kind, with the unit they stand in. */
 export function asksOf(review: Review, kind: AskKind): [string, Ask[]][] {
