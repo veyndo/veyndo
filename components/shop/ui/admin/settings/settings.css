@@ -41,7 +41,8 @@
   color: var(--muted);
   border-radius: 12px;
 }
-.studio .settings-navigation button > span {
+.studio .settings-navigation button > span,
+.studio .settings-panel-header > div {
   flex: 1;
   min-width: 0;
 }
@@ -85,10 +86,6 @@
   gap: 14px;
   padding: 26px 28px;
   border-bottom: 1px solid var(--border);
-}
-.studio .settings-panel-header > div {
-  flex: 1;
-  min-width: 0;
 }
 .studio .settings-panel-header p {
   color: var(--muted);

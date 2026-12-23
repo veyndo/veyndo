@@ -320,32 +320,34 @@ export default function ShopHealthRoute() {
                   })}
                 </Notice>
               )}
-              <table className="report-table">
-                <thead>
-                  <tr>
-                    <th>{h("surface")}</th>
-                    <th>{h("perSecond")}</th>
-                    <th>{h("burst")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(["store", "admin", "mcp"] as const).map((s) => (
-                    <tr key={s}>
-                      <th scope="row">
-                        {h(
-                          s === "store"
-                            ? "surfaceStore"
-                            : s === "admin"
-                              ? "surfaceAdmin"
-                              : "surfaceMcp",
-                        )}
-                      </th>
-                      <td>{number(data.rateLimits.effective[s].rate)}</td>
-                      <td>{number(data.rateLimits.effective[s].burst)}</td>
+              <div className="report-table-wrap">
+                <table className="report-table shop-health-limits">
+                  <thead>
+                    <tr>
+                      <th>{h("surface")}</th>
+                      <th>{h("perSecond")}</th>
+                      <th>{h("burst")}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {(["store", "admin", "mcp"] as const).map((s) => (
+                      <tr key={s}>
+                        <th scope="row">
+                          {h(
+                            s === "store"
+                              ? "surfaceStore"
+                              : s === "admin"
+                                ? "surfaceAdmin"
+                                : "surfaceMcp",
+                          )}
+                        </th>
+                        <td>{number(data.rateLimits.effective[s].rate)}</td>
+                        <td>{number(data.rateLimits.effective[s].burst)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </Card>
             <Card title={h("ai")} style={tile}>
               <p>

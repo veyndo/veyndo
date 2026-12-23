@@ -106,7 +106,7 @@ export default function OrderPaymentDelivery({
                         item.referencedId === p.id || item.id === p.id,
                     )?.label ?? p.id}
                   </span>
-                  <strong>× {p.quantity}</strong>
+                  <strong>{`×\u00a0${p.quantity}`}</strong>
                 </li>
               ))}
             </ul>

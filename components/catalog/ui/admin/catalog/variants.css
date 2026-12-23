@@ -47,7 +47,8 @@
   border-top: 1px solid var(--border);
   padding-top: 18px;
 }
-.variant-option-names h3 {
+.variant-option-names h3,
+.variant-family-title {
   margin: 0;
   font-size: 15px;
 }
@@ -72,10 +73,6 @@
   margin: 0 auto;
   line-height: 1.6;
   color: var(--muted);
-}
-.variant-family-title {
-  margin: 0;
-  font-size: 15px;
 }
 .variant-family-title span {
   font-weight: 400;

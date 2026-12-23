@@ -57,7 +57,6 @@
 .history-comparison table {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed;
 }
 .history-comparison th,
 .history-comparison td {
@@ -65,9 +64,9 @@
   vertical-align: top;
   padding: 12px;
   border-bottom: 1px solid var(--studio-border, var(--vy-color-border));
-  overflow-wrap: anywhere;
 }
 .history-comparison td {
+  overflow-wrap: anywhere;
   font-size: 13px;
   line-height: 1.6;
   white-space: pre-wrap;
