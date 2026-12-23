@@ -24,6 +24,10 @@ names customers it finds in a text, and the right to change what you offer. Only
 6. **Approve.** The offer is bound to a digest over the document, the card and all decisions. If anything
    changed since you looked, the offer answers `409`.
 
+![The check before a flow is offered: held places with a decision each and the fields that leave the shop](assets/screens/shared-capability-offer.jpg)
+
+*Three places of this flow are held. The name of the shop may leave; the customer group and the sentence still wait for a decision, so nothing can be offered yet.*
+
 A version has one running offer. The same offer again answers with it. Another card or other decisions about a version that
 is on offer answer `409`: withdraw the running offer first, then offer the version again.
 
@@ -67,14 +71,24 @@ meaning, so the question may be in another language than the offer. The planner 
 the verdict `reuse` ([one entrance for every need](durable-agent-runs.md#one-entrance-for-every-need)), and
 App Studio names the offer instead of building it again.
 
-Open the offer, read its complete definition, choose a private environment, fill the named inputs and select
-**Take over** (right `developer.manage`; a model also needs `settings.write`). What arrives:
+![The system index answers a need with an app that can be installed and a flow another shop offers](assets/screens/system-index-need.jpg)
 
-| Kind | In your private environment | Then |
+*Under **Developers → System**, the offer of another shop stands below what this shop has or can install. **Look at it** opens it.*
+
+Open the offer, read its complete definition, choose a sandbox, fill the named inputs and select
+**Take over** (right `developer.manage`; a model also needs `settings.write`).
+
+![The flow of another shop with version, licence and fingerprint before it is taken over](assets/screens/shared-capability-take-over.jpg)
+
+*An offered flow with its version, licence, languages and fingerprint. The copy goes into the sandbox App workshop.*
+
+What arrives:
+
+| Kind | In your sandbox | Then |
 | --- | --- | --- |
 | App | the same definition with the same digest as a new version in App Studio, without any review; a program is built again from its text for your shop | your five reviews, sandbox, release |
 | Flow | a flow that is switched off, with your values as named inputs of the environment | your test, then release the flow and its inputs |
-| Model | the model with your products and resources, published there under its name | your test, then use in the live shop |
+| Model | the model with your products and resources, published there under its name | your test, then [release it with its offer](modular-business-models.md#release-a-model-from-a-sandbox) |
 
 A record keeps the chosen name of the publisher, version, digest and licence. A value of a known kind, such as a
 product or a customer group, has to exist in the environment. Other values are listed for you to check.
@@ -143,7 +157,6 @@ Neither looks at the values of the fields it carries. Read an exported file befo
 - There are no updates: a new version is a new offer. A shop that has the app installed is not shown another version of
   it and is told only of a withdrawal.
 - A search looks at the newest 1000 offers of the installation. An older one stays open under its address.
-- A taken-over model reaches the live shop with the means for models; the release of a sandbox does not carry it.
 
 The suite `capability_reuse` runs two shops over HTTP, PostgreSQL and Qdrant. `testing/app_hook_programs` takes a
 program over, and the journey `shared-capability` walks through both Studios in Chromium.

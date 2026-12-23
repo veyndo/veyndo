@@ -1,1 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 660" role="img" aria-labelledby="title description"><title id="title">Checkout is a transaction, payment is a protocol</title><desc id="description">A browser return or a model response is never proof that money was received.</desc><defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#71849d"/></marker></defs><rect width="1140" height="660" rx="24" fill="#f4f7fc"/><style>text{font-family:Inter,system-ui,sans-serif}.title{font-size:29px;font-weight:700;fill:#172b48}.sub{font-size:15px;fill:#60738c}.head{font-size:19px;font-weight:650;fill:#172b48}.line{font-size:14px;fill:#516781}.tag{font-size:12px;fill:#2163d8;font-weight:650}</style><text x="40" y="52" class="title">Checkout is a transaction, payment is a protocol</text><text x="40" y="82" class="sub">A browser return or a model response is never proof that money was received.</text><path d="M570 215 L285 260" stroke="#71849d" stroke-width="2" fill="none" marker-end="url(#arrow)"/><path d="M540 335 L600 335" stroke="#71849d" stroke-width="2" fill="none" marker-end="url(#arrow)"/><path d="M285 410 L285 470" stroke="#71849d" stroke-width="2" fill="none" marker-end="url(#arrow)"/><path d="M850 410 L850 470" stroke="#71849d" stroke-width="2" fill="none" marker-end="url(#arrow)"/><rect x="40" y="120" width="1060" height="95" rx="15" fill="white" stroke="#d9e3f1"/><rect x="40" y="120" width="5" height="95" rx="2" fill="#2867ff"/><text x="62" y="153" class="head">1. Customer reviews the server quote</text><text x="62" y="181" class="line">Cart capability + revision + reviewed total; final address, delivery and payment selection</text><rect x="40" y="260" width="500" height="150" rx="15" fill="white" stroke="#d9e3f1"/><rect x="40" y="260" width="5" height="150" rx="2" fill="#2867ff"/><text x="62" y="293" class="head">2. Atomic order commit</text><text x="62" y="321" class="line">Lock cart, settings and product rows</text><text x="62" y="344" class="line">Calculate existing Shopware-compatible quote</text><text x="62" y="367" class="line">Persist exact EUR Money + order + allocation + outbox</text><text x="62" y="390" class="line">Deduct stock once; idempotent replay returns the order</text><rect x="600" y="260" width="500" height="150" rx="15" fill="white" stroke="#d9e3f1"/><rect x="600" y="260" width="5" height="150" rx="2" fill="#8761db"/><text x="622" y="293" class="head">3. Durable payment job</text><text x="622" y="321" class="line">Freeze provider version, account, currency and environment</text><text x="622" y="344" class="line">Claim lease → external request → fenced receipt</text><text x="622" y="367" class="line">Amount / identity / signature checks + state machine</text><text x="622" y="390" class="line">Lost reply becomes uncertain; reconcile before releasing</text><rect x="40" y="470" width="500" height="130" rx="15" fill="white" stroke="#d9e3f1"/><rect x="40" y="470" width="5" height="130" rx="2" fill="#149b87"/><text x="62" y="503" class="head">Manual or simulated cancellation</text><text x="62" y="531" class="line">Guard order/payment/delivery state</text><text x="62" y="554" class="line">Release persisted allocation quantity once</text><text x="62" y="577" class="line">Edited JSON cannot manufacture restocked inventory</text><rect x="600" y="470" width="500" height="130" rx="15" fill="white" stroke="#d9e3f1"/><rect x="600" y="470" width="5" height="130" rx="2" fill="#149b87"/><text x="622" y="503" class="head">Captured / refunded / late capture</text><text x="622" y="531" class="line">Verified receipt owns the monetary transition</text><text x="622" y="554" class="line">Void confirmed authorization before stock release</text><text x="622" y="577" class="line">Late capture goes to payment review; refund is explicit</text><text x="40" y="635" class="sub">Veyndo · executable boundaries first · private integrations stay separate</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="838" viewBox="0 0 1000 838" role="img" aria-labelledby="title description"><title id="title">Checkout is one transaction, payment is a protocol</title><desc id="description">A browser return or a model answer is never proof that money arrived.</desc><defs><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0L0,6L6,3z" fill="#7d8fa6"/></marker><marker id="g" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0L0,6L6,3z" fill="#0f7a5a"/></marker></defs><style>text{font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}.t{font-size:28px;font-weight:700;fill:#14273f}.s{font-size:17px;fill:#4c6079}.h{font-size:19px;font-weight:650;fill:#14273f}.l{font-size:16px;fill:#40546d}.n{font-size:15px;font-weight:650}</style><rect width="1000" height="838" rx="22" fill="#f5f8fc"/><text x="36" y="52" class="t">Checkout is one transaction, payment is a protocol</text><text x="36" y="84" class="s">A browser return or a model answer is never proof that money arrived.</text>
+<path d="M500 198V224" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M263 357V383" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M737 357V383" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M184 516V542" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M500 516V542" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M816 516V542" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M184 675V701" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M500 675V701" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M816 675V701" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<rect x="36" y="116" width="928" height="79" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<circle cx="69" cy="143" r="14" fill="#2563d9"/><text x="69" y="148" class="n" fill="#fff" text-anchor="middle">1</text>
+<text x="92" y="149" class="h">The buyer reviews the total</text>
+<text x="56" y="176" class="l">Cart, revision and reviewed amount. Address, delivery and payment method are chosen.</text>
+<rect x="36" y="229" width="928" height="125" rx="14" fill="#e8f6f1" stroke="#a5d8c6" stroke-width="1.5"/>
+<circle cx="69" cy="256" r="14" fill="#0f7a5a"/><text x="69" y="261" class="n" fill="#fff" text-anchor="middle">2</text>
+<text x="92" y="262" class="h">One transaction</text>
+<text x="56" y="289" class="l">Locks cart, settings, products and booked times, then calculates the exact amount again.</text>
+<text x="56" y="312" class="l">Writes order, agreement, stock, capacity and event together, or nothing.</text>
+<text x="56" y="335" class="l">The same idempotency key returns the same order.</text>
+<rect x="36" y="388" width="454" height="125" rx="14" fill="#fff6e6" stroke="#ecd19b" stroke-width="1.5"/>
+<circle cx="69" cy="415" r="14" fill="#9a6200"/><text x="69" y="420" class="n" fill="#fff" text-anchor="middle">3</text>
+<text x="92" y="421" class="h">Payment with a provider</text>
+<text x="56" y="448" class="l">Provider, account, currency and amount are</text>
+<text x="56" y="471" class="l">fixed. A worker takes a lease, calls the</text>
+<text x="56" y="494" class="l">provider and checks the receipt.</text>
+<rect x="510" y="388" width="454" height="125" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<text x="530" y="421" class="h">Payment the shop confirms</text>
+<text x="530" y="448" class="l">Invoice or cash. The method or the company</text>
+<text x="530" y="471" class="l">can state a payment term. The order shows</text>
+<text x="530" y="494" class="l">the last day to pay.</text>
+<rect x="36" y="547" width="296" height="125" rx="14" fill="#e8f6f1" stroke="#a5d8c6" stroke-width="1.5"/>
+<text x="56" y="580" class="h">Confirmed</text>
+<text x="56" y="607" class="l">The step is settled and the</text>
+<text x="56" y="630" class="l">ledger posted. Access starts</text>
+<text x="56" y="653" class="l">once nothing is owed.</text>
+<rect x="352" y="547" width="296" height="125" rx="14" fill="#fff6e6" stroke="#ecd19b" stroke-width="1.5"/>
+<text x="372" y="580" class="h">Unclear</text>
+<text x="372" y="607" class="l">Never sent a second time.</text>
+<text x="372" y="630" class="l">The worker asks the provider,</text>
+<text x="372" y="653" class="l">then a person decides.</text>
+<rect x="668" y="547" width="296" height="125" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<text x="688" y="580" class="h">Ended without money</text>
+<text x="688" y="607" class="l">Stock and booked times are</text>
+<text x="688" y="630" class="l">free again, once. Money that</text>
+<text x="688" y="653" class="l">arrives late is reviewed.</text>
+<rect x="36" y="706" width="928" height="102" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<text x="56" y="739" class="h">Afterwards</text>
+<text x="56" y="766" class="l">Parcels, returns, refunds and disputes end in the same books. An order is complete</text>
+<text x="56" y="789" class="l">when no obligation is open, and cancelled only after what it lent is back.</text>
+</svg>

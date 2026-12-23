@@ -29,7 +29,7 @@ next requests. `cartSetItems` and `checkoutSelect` take the cart `revision` you 
 `x-customer-token` from `POST /store-api/account/login`; sign-in itself stays a REST route because
 it carries its own throttling.
 
-For merchant tools, create an integration key in Studio under **Developer → API & integrations**
+For merchant tools, create an integration key in Studio under **Developers → API & integrations**
 with the permissions the tool needs (for example `catalog.read` and `orders.read`), keep it on your
 server, and send it to `/api/graphql`. A field outside the key's permissions returns `null` with a
 `PERMISSION_DENIED` error; the other fields of the same query still answer.

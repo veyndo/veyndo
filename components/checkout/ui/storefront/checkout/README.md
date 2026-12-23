@@ -16,7 +16,11 @@ One-page customer identity, authoritative quote review and provider handoff.
 - `checkout-order.ts`: tenant/channel/cart transport, current customer session, reviewed revision/cents and replay key. The shared `customer-session.ts` owner supplies the same identity used by all Store API requests; current B2B grants are rechecked by the server.
 - `independent-checkout.ts`: opt-in signed-in test purchases through the separate service, with exact native cart revision, amount and legal review. The storefront still displays the original Commerce receipt.
 - `PaymentSession.tsx`: verified status, bounded polling, provider return and recovery.
-- `../styles/checkout.css`: responsive checkout layout and touch/focus states.
+- `EmbeddedPayment.tsx`: provider frame with a short-lived token; its messages only start a server check.
+- `PaymentInstructions.tsx`: recipient details of a payment the buyer makes themselves.
+- `SavedPaymentNotice.tsx`: progress of saving a payment method, apart from the payment itself.
+- `embedded-checkout.ts`, `payment-return.ts`: the order handed to an embedding storefront and the attempt a buyer returns with.
+- `frontend/src/storefront/styles/checkout.css`: responsive checkout layout and touch/focus states.
 
 [Checkout contract and proof boundary](../../../../../docs/checkout.md).
 Run frontend build, tests, architecture/localization and coverage checks.

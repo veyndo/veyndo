@@ -2,22 +2,23 @@
 
 A visual workbench over the **same versioned Manifest** consumed by the Rust runtime, HTTP APIs and coding-agent imports. The browser compiles data bindings into existing authorized actions; the Rust server validates every installed package independently.
 
-- `DeveloperView.tsx`: workspace, tab navigation, one content-language scope and sandbox selection.
+- `DeveloperWorkspace.tsx`: the tabs **Developers** offers: app, API, components, system and shared work; App Studio keeps its state while switching.
+- `DeveloperView.tsx`: App Studio with its sections, one content-language scope and sandbox selection.
 - `app-model.ts`: pure schema edits, action binding, dependency cleanup and bounded undo/redo.
 - `AppCanvas.tsx`: accessible click-to-add/select/order/remove components.
 - `AppInspector.tsx`: app/view/block properties with inherited translations.
 - `AppDataEditor.tsx`: typed managed data fields and public-read settings.
 - `AppConnections.tsx`: HTTP routes, AI grounding/tools and Flow Builder opt-in.
-- `AppAgentPanel.tsx`: current-manifest prompting, Codex/Claude task export, authoritative schema download and agent JSON round-trip.
+- `AppCanvasAgent.tsx`, `AppAgentPanel.tsx`: the agent dock beside the canvas; current-manifest prompting, Codex/Claude task export, authoritative schema download and agent JSON round-trip.
 - `useAppStudio.ts`: immutable build lifecycle and exact saved-snapshot checks.
 - `useAppProposal.ts`: origin of the open draft, proposals merged with a person's edits, conflict choices and merging again.
 - `app-proposal.ts`, `AppProposalReview.tsx`, `AppSourceDiff.tsx`: complete comparison of two definitions and changed source lines; open decisions and readable values come from `frontend/src/shared/merge`.
 - `AppExampleBench.tsx`, `useExampleRun.ts`, `AppCommerceExamples.tsx`, `AppConfigurationExamples.tsx`, `AppExampleInputs.tsx`, `app-examples.ts`: test bench that edits situations and runs the draft in its real module through `POST /api/developer/examples`. A result counts only for the draft it was made from.
 - `AppConfigurationModule.tsx`, `app-configuration.ts`: product configuration with library model, inputs, default record and module source.
 - `app-import.ts`: reads pasted or downloaded definitions, also packages without a visual interface.
-- `AppVersions.tsx`: version inspection, digest-approved staging and selective package release.
+- `AppVersions.tsx`: version inspection, installation of an approved digest in a sandbox and selective package release.
 - `AppServiceStatus.tsx`, `AppServiceTest.tsx`, `service-input.ts`: digest to pin and approval on each side for a service app, and a real call of the version installed in the sandbox through the app gateway.
-- `SandboxPreview.tsx`: authoritative installed-registry resolution, including rejection of a stale preview version.
+- `useAppPreview.ts`, `SandboxPreview.tsx`: personal F5 preview and authoritative installed-registry resolution, including rejection of a stale preview version.
 
 The actual renderer is in `shared/apps/native/`, shared by the sandbox preview and released admin/storefront views. Freely executable app services retain the isolated iframe/service path; the native builder does not execute scripts or start a shell.
 
@@ -28,7 +29,11 @@ Run frontend build, tests, coverage, localization and architecture checks. See [
 - `AppAssistant.tsx`, `assistant-model.ts`: nine guided types compiled into the shared versioned contract.
 - `AppFieldOptions.tsx`, `AppContextBinding.tsx`: owned core references, translated choices and host context.
 - `AppActionAccess.tsx`: independent team scopes and MCP flags.
-- `AppAutomation.tsx`: declared service events, UTC cron and signed ingress.
+- `AppAutomation.tsx`, `AppEvents.tsx`: declared service events, UTC cron, signed ingress and event subscriptions.
+- `AppWorkflowEditor.tsx`, `AppNativeLifecycles.tsx`: allowed status changes of app records, and steps an app adds to orders and quote requests.
+- `CoreExtensionBinding.tsx`, `AppModelDiagram.tsx`, `AppSchemaMigrations.tsx`: fields on native objects, model relations and versioned migration plans.
+- `AppOntology.tsx`, `AppPayments.tsx`, `AppMenuEditor.tsx`: knowledge graph mapping, payment contract, menus and placements.
+- `WebhookSubscriptions.tsx`, `OnxPartners.tsx`: merchant webhooks without an app and onX partner connections.
 - `AppViewTabs.tsx`: view navigation and creation.
 - `SandboxContextPicker.tsx`: bounded selection of real sandbox products/customers/orders.
 
@@ -40,7 +45,7 @@ Run frontend build, tests, coverage, localization and architecture checks. See [
 
 `AppSettingsEditor` edits setting declarations only. Installed values use `admin/apps/AppSettings` and the existing encrypted app-secret owner. Settings do not enter templates, agent task exports or public native payloads. Their revisions/audit metadata describe credential rotation; they are live-only and are not configuration rollback/release units.
 
-`AppLogicTopology` projects the existing bounded UI AST into the shared Flow Builder topology. It never persists or executes a second flow. `AppFlowNavigation` opens the native Flow Builder; native app saves already produce its `app.record.changed` event. `AppAgentDrawer` opens the shared `AppAgentPanel` on demand from every editing section. The native modal handles focus/Escape and keeps an unfinished prompt mounted while closed. The canvas stays in place; full task/import/provider controls use the same Manifest. The toolbox uses small illustrated rows (default 180 px; adjustable 148–280 px).
+`AppLogicTopology` projects the existing bounded UI AST into the shared Flow Builder topology. It never persists or executes a second flow. `AppFlowNavigation` opens the native Flow Builder; native app saves already produce its `app.record.changed` event. `AppCanvasAgent` docks the shared `AppAgentPanel` beside the canvas in Design; opening it from another section switches to Design (`DeveloperView`); `useAppAgentEntry` keeps the prompt that opened it. Task, import and provider controls use the same Manifest. The toolbox uses small illustrated rows (default 180 px; adjustable 148–280 px).
 
 [Illustrated workbench and exact runtime/security boundaries](../../../../../docs/app-studio-workspace.md).
 
@@ -71,7 +76,7 @@ Run frontend build, tests, coverage, localization and architecture checks. See [
 
 ## Styles
 
-Handwritten area styles moved from `admin/styles` (unchanged rules; rebuilding on `kit/ui` follows).
+Handwritten styles of this area:
 
 - [`app-creation.css`](app-creation.css): Grouped illustrated placements, compact language context and a responsive private-draft summary.
 - [`app-studio.css`](app-studio.css): App Studio: restrained light canvas, compact control density and responsive palette/inspector workspaces.

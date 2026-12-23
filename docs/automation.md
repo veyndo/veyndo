@@ -1,16 +1,18 @@
 # Rules and flows
 
-Rules and Flows are Veyndo's own automation, evaluated by the vendored `crates/automation` crate and orchestrated by the `marketing` component. The catalogue of condition types was originally derived from shopware/core 6.7.14.2; Shopware compatibility is not a goal, and no PHP code runs or is compared.
+Rules and Flows are Veyndo's own automation, evaluated by the `crates/automation` crate and orchestrated by the `marketing` component. The catalogue of condition types was derived from shopware/core 6.7.14.2; Shopware compatibility is not a goal, and no PHP code runs or is compared.
 
 ## What is connected
 
-The Studio rule editor exposes source-named conditions with localized labels and typed parameters. The Flow workspace has a connected diagram and editable conditions, true/false branches, consecutive actions, persistent delays and stop nodes. Installed app actions use the same schema/permission gateway as HTTP and MCP. AI nodes create reviewable proposals through the existing inference provider selection; they do not apply a model response automatically.
+The Studio rule editor exposes source-named conditions with localized labels and typed parameters. The Flow workspace has a connected diagram and editable conditions, true/false branches, consecutive actions, persistent delays and stop nodes. Installed app actions use the same schema/permission gateway as HTTP and MCP. AI nodes create reviewable proposals with the shop's AI provider; they do not apply a model response automatically.
 
 Rules consume server-owned cart, product, selected-address, customer-history and order facts. Product rule metadata is edited by an authorized merchant and is inherited by variants. Purchase prices and all internal rule metadata are excluded from public product serialization. Rule preview returns a Boolean and no side effects, rather than the private facts. Missing required scope is an error, including underneath NOT.
 
 Saved rules can be referenced with `{"type":"ruleReference","ruleId":"eligible"}`. Only referenced IDs are fetched using tenant-bound indexed batch reads, with 100 referenced rules and depth eight as bounds. Reference limits apply independently to each matching flow; unrelated events and inactive flows are not loaded. Event jobs freeze their definitions and revisions. Missing/disabled references fail explicitly; recursive references cannot run indefinitely. Current actor membership and granular permissions are still checked when each delayed action executes.
 
-![Current native Flow canvas draft; this graph was not saved or enabled](assets/product-tour-20261102/flow-canvas.jpg)
+![Flow canvas with six steps: tag, condition with two branches, notes and a delay](assets/screens/flow-canvas.jpg)
+
+*This flow tags an order, asks a saved rule whether a partner boutique ordered and leaves an internal note in each branch. After the note of the No branch come a delay and one more note. Below the diagram every step has its own card.*
 
 ## What an order still owes
 
@@ -96,18 +98,15 @@ Signup provisioning runs the shared database function `seed_shop_automation`
 Sandbox creation copies the current merchant definitions rather than reseeding them.
 
 The main channel can be renamed, translated and assigned catalog/navigation content.
-It inherits the shop languages (including existing regional-language fallback) and shared company/checkout basis; additional
+It inherits the shop languages (with the regional-language fallback) and the shared company/checkout basis; additional
 channels can choose their own languages and sparse settings overrides. The main
 channel cannot be deleted, but can be paused or made private with a personal
 merchant preview. See [channel admission and domains](channel-management.md).
-Storefront reads now use its persisted
-catalog configuration instead of bypassing it as an invisible code special case.
 
 Commerce invariants remain in Rust: stock reservations, price/tax calculations,
 payment authority and admissible order transitions. Flows orchestrate merchant
 processes through those guarded APIs. The starter business/cart rules are reusable
-conditions, not a claim that all legacy price/availability rules were converted into
-configurable flows. Campaign start/end, priority, exclusivity and stable saved-rule
+conditions. Campaign start/end, priority, exclusivity and stable saved-rule
 references are editable in Studio. No automatic commercial offer is seeded.
 
 Rules, campaigns, flows and additional channels expose the same revision-bound
@@ -120,8 +119,8 @@ than destroy these links. The server rechecks dependencies and revisions inside
 the delete transaction; tenant-scoped foreign keys also prevent checkout/customer
 writes from racing a channel deletion. Flow projection takes shared definition
 locks so already queued work cannot be lost in that race. Completed flow jobs and
-existing orders survive deletion of an otherwise unused definition. History records
-the deletion; the current history UI does not restore a deleted definition.
+orders survive deletion of an otherwise unused definition. History records
+the deletion; Studio does not restore a deleted definition from it.
 
 `automation_lifecycle` follows a real checkout into the starter flow and tests own/
 foreign tenants, stale deletes, rule references, main-channel protection and the
@@ -131,11 +130,11 @@ lists and failures that remain visible. These checks are not whole-core coverage
 
 ## Source inventory and limits
 
-The vendored catalogue was reflected from **114 concrete production Rule subclasses and 16 Core FlowAction names** of the original source. The reflection and comparison scripts are gone; the catalogue is now maintained as Veyndo's own.
+The catalogue holds **114 condition types and 16 action names** of the original source and is maintained as Veyndo's own.
 
-`reference/automation-native.json` explicitly binds **108 of the 114** classes to native scope implementations. `crates/automation/reference/automation-registry.json` combines those bindings with the original configuration metadata. Registered scope support is not complete behavioral equivalence: every catalog row keeps `behavioralParity:false`, and the complete-catalog flag stays false.
+`reference/automation-native.json` explicitly binds **108 of the 114** types to native scope implementations. `crates/automation/reference/automation-registry.json` combines those bindings with the original configuration metadata. Registered scope support is not complete behavioral equivalence: every catalog row keeps `behavioralParity:false`, and the complete-catalog flag stays false.
 
-These six source names remain disabled, with a visible explanation in the editor:
+These six source names are disabled, with a visible explanation in the editor:
 
 | Source condition | Missing connection |
 |---|---|
@@ -146,17 +145,14 @@ These six source names remain disabled, with a visible explanation in the editor
 | `simple` | Internal source helper, not an end-user Rule Builder feature |
 | `unknown_condition` | Unknown source conditions are rejected instead of silently granted |
 
-Further limits: native IDs need an explicit UUID migration map; arbitrary source constraints have not all been ported; original nested promotion/group scopes and every non-product line subtype are not yet proven equivalent; supplier/date/list-price/other imported product fields need correct native data. Source-named order rules require a real order event and fail during cart-only preview. Calendar behavior is compared for the included fixtures; the entire source time-zone/date matrix is not certified.
+Further limits: native IDs need an explicit UUID migration map; arbitrary source constraints have not all been ported; original nested promotion/group scopes and every non-product line subtype are not proven equivalent; supplier/date/list-price/other imported product fields need correct native data. Source-named order rules require a real order event and fail during cart-only preview. Calendar behavior is compared for the included fixtures; the entire source time-zone/date matrix is not certified.
 
 ## Native action contract
 
-Saved rules can also be compared with an unsaved visual draft on existing frozen
-`order.placed` Flow inputs. This read-only comparison uses the original interpreter,
-current compound read permissions and bounded tenant-owned snapshots. It reports
-unavailable inputs separately and never runs actions or recalculates checkout.
-See [compare a rule with recorded order inputs](rule-history-comparison.md).
+A saved rule can be compared with an unsaved draft on recorded orders, without running
+an action. See [compare a rule with recorded order inputs](rule-history-comparison.md).
 
-The sixteen original Core action names are registered, plus `note`, `ai_proposal` and `app_action`. They dispatch actual domain operations rather than descriptive placeholders. A direct Flow can also use `work_proposal` to prepare a fresh review from completed native work; this action is not a graphical pipeline node.
+The sixteen original Core action names are registered, plus `note`, `ai_proposal` and `app_action`. They dispatch actual domain operations. A direct Flow can also use `work_proposal` to prepare a fresh review from completed native work; this action is not a graphical pipeline node.
 
 ### Repeat completed work
 
@@ -179,19 +175,19 @@ workspace cap are enforced transactionally across workers.
 | Set customer/order/customer-group custom field | `field` and typed JSON `value`; tenant-owned JSONB storage; configured group identities retain their explicit price basis |
 | Set affiliate/campaign codes | Customer or order attribution metadata; immutable original customer identity remains intact |
 | Change customer group/status | `groupId`/`customerGroupId` must match a configured tenant group, or Boolean `active`; sessions and open-cart authority revoked |
-| Set order state | `kind: order/payment/delivery`, `state`; uses the existing revision/state machine and emits its real transition events; provider/payment/terminal guards stay active |
+| Set order state | `kind: order/payment/delivery`, `state`; uses the order state machine with its revision and emits its real transition events; provider/payment/terminal guards stay active |
 | Generate document | `kind: invoice/delivery_note`; real immutable numbered PDF, centrally configured seller details; arbitrary source document-type UUIDs need mapping |
 | Grant download access | Boolean `value`: grant or revoke entitlements for ordered download assets; existing download/payment guards still apply |
-| Send email | Installed Email Delivery app with `templateId: order_confirmation`; SMTP/Resend/SendGrid delivery gateway; arbitrary original mail templates/recipient/attachment configuration is not yet implemented |
+| Send email | Installed Email Delivery app with `templateId: order_confirmation`; SMTP/Resend/SendGrid delivery gateway; the action takes no other template, recipient or attachment. [Email delivery](email-delivery.md) |
 | Stop flow | Stops the current graph without visiting subsequent nodes |
 
-Source `force_transition`, original multi-state arrays, arbitrary customer-group UUIDs, custom document renderers, paid extension action sets and the complete Shopware FlowSequence import/export format are not claimed compatible. Native graph JSON is the current interchange format. Preserve the source original and use explicit identity/configuration mappings rather than guess them.
+Source `force_transition`, original multi-state arrays, arbitrary customer-group UUIDs, custom document renderers, paid extension action sets and the complete Shopware FlowSequence import/export format are not claimed compatible. Native graph JSON is the interchange format. Preserve the source original and use explicit identity/configuration mappings rather than guess them.
 
 ## Durable execution
 
 The event outbox projects matching flows to `flow_jobs`. A malformed stored flow, oversized reference set or missing rule scope becomes its own failed job and does not poison other flows or the commerce event. Each action gets a stable `flow:<job>:<node>` key and a `flow_steps` receipt before execution. Local tag/field effects and the local activity receipt commit together. Replaying a confirmed step uses its stored result.
 
-A delay stores the next cursor, trace and `available_at` in PostgreSQL and releases its worker. Another worker can continue when it is due. Membership is rechecked at continuation. The worker renews its lease between nodes. An interrupted unconfirmed action is reported as uncertain; external effects are not blindly repeated. This is not an exactly-once guarantee over arbitrary third-party systems. Existing native transition events may start other flows; arbitrary cycles between separate flow definitions still need a global recursion policy.
+A delay stores the next cursor, trace and `available_at` in PostgreSQL and releases its worker. Another worker can continue when it is due. Membership is rechecked at continuation. The worker renews its lease between nodes. An interrupted unconfirmed action is reported as uncertain; external effects are not blindly repeated. This is not an exactly-once guarantee over arbitrary third-party systems. Native transition events may start other flows; there is no global guard against a cycle between separate flow definitions.
 
 The native event catalog includes product create/update, order/payment/delivery,
 package/document, POS, B2B, source/claim/experiment, consent and consumer-request
@@ -212,7 +208,7 @@ permissions. Customer/tag actions emit the events supported by Core.
 | Delete unused configuration | `DELETE /api/automation/{kind}/{id}` with `revision` | `automation.delete` (`kind`, `id`, `revision`) |
 | Side-effect-free cart rule preview | `POST /api/automation/rules/preview` | `automation.preview` (`condition`) |
 | Original condition normalization | `POST /api/automation/import-condition` | `automation.import` (`condition`) |
-| Rule entity metadata | `PUT /api/automation/entities/{products,customers,orders}/{id}` | Use the authenticated HTTP route; no separate metadata MCP tool yet |
+| Rule entity metadata | `PUT /api/automation/entities/{products,customers,orders}/{id}` | HTTP only |
 
 ### Definitions an AI proposes
 
@@ -228,13 +224,12 @@ part of it, a person decides about the whole, even if the values mean the same i
 notation. A direct save (`PUT` or `automation.save`) with an old `revision` is refused
 with `409`, as is a proposal whose starting version is unknown.
 
-The two catalog routes expose the fields about agreements with their kind and operators in `fieldKinds`, and `flowCatalogVersion` alongside the existing
-`events` and `actions` arrays. The version describes the built-in identifiers.
+The two catalog routes expose the `events` and `actions`, the fields about agreements with their kind and operators in `fieldKinds`, the input kinds in `inputKinds`, and `flowCatalogVersion` (3), the version of the built-in identifiers.
 
 Rules/flows/promotions reads and previews require `automation.read`; writes,
 deletes and condition import require `automation.manage`. Channel reads/writes use
 `channels.read` / `channels.manage`. Shared tools admit the applicable domain and
-recheck the actual kind in native handlers. Legacy settings grants still imply
+recheck the actual kind in native handlers. The settings grants imply
 these rights. Each Flow action checks its specific domain permissions. Preview
 uses the ordinary cart context. HTTP/MCP discovery and invocation are covered by
 narrow-grant regressions in the [test suites](testing.md).
@@ -265,4 +260,4 @@ Graphs are acyclic, contain 1..100 reachable nodes and allow delays up to thirty
 
 `python3 scripts/verify_integration.py --only automation` creates a disposable PostgreSQL database and checks the real checkout-to-flow path without provider traffic, including actual tag addition/removal, typed customer fields, attribution codes, customer/group status changes and session revocation. The Studio refreshes execution summaries every three seconds while the automation workspace is open, showing persisted branch decisions and scheduled continuation without reloading all configurations. Tenant/recent-job, ready-time, expired-lease and customer-history indexes bound the common database access paths. Frontend tests exercise graph connections/deletion, incomplete JSON editing, four languages and source payload round-trips.
 
-Two production guards, exact XOR hit count and the thirty-day delay boundary, are extracted to Lean with precise properties and rejected negative mutations. SQL, async jobs, time parsing, third-party actions and the whole rule interpreter remain outside that proof boundary. Neither the tests nor these partial proofs establish bug-free whole-core behavior or 100% source coverage.
+Two production guards, exact XOR hit count and the thirty-day delay boundary, are extracted to Lean with precise properties and rejected negative mutations. SQL, async jobs, time parsing, third-party actions and the whole rule interpreter are outside that [proof boundary](formal-verification.md).

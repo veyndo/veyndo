@@ -143,7 +143,7 @@ The command needs `frontend/node_modules` (for axe-core) and a current
 
 ## Where to look
 
-- Studio: **Developer → Components** shows the live gallery in the Studio language,
+- Studio: **Developers → Components** shows the live gallery in the Studio language,
   with sample languages switchable.
 - Handbook: the [component gallery](component-gallery.md) with each contract and
   static renders.

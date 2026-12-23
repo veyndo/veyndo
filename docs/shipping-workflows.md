@@ -1,8 +1,9 @@
 # Shipping, partial packages and direct carriers
 
 An order has one authoritative price, payment and inventory snapshot. Its physical
-items can now be allocated to several packages without charging shipping twice or
-decrementing stock again. Digital items never join a physical package.
+items can be allocated to several packages without charging shipping twice or
+decrementing stock again. Digital items never join a physical package. An order without goods,
+for example one of access, a rental or a booked time only, needs no package.
 
 ```mermaid
 flowchart LR
@@ -33,6 +34,8 @@ have zero additional customer charge. The order quote, currency, taxes, payment
 and inventory allocations stay unchanged. This is operational fulfillment, not
 a repricing operation. Each package follows the existing open → shipped → delivered
 state machine; completing an order still requires all its packages to be delivered.
+A package whose goods are withdrawn before it leaves becomes `withdrawn` and can no longer be
+sent ([withdrawals](merchant-operations.md#withdrawals-returns-and-refunds)).
 
 `POST /api/merchant/orders/ORDER_ID/deliveries/split` and MCP
 `merchant.delivery.split` share these inputs:
@@ -61,7 +64,7 @@ also disable dispatch in that same server-derived action catalogue.
 
 ## Provider-neutral shipping app contract
 
-No shipping provider is selected or bundled by this release. App Studio's
+No shipping provider is selected or bundled. App Studio's
 [shipping example](../extensions/apps/assistant-examples/shipping.json) declares the
 shared contract; an external app implements its chosen carrier. Carrier protocols,
 credentials, provider limits, signed booking receipts, recovery and UI belong to

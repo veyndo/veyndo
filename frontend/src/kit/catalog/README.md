@@ -34,12 +34,14 @@ what passed. Each refusal shows a localized notice in its place. See
 - [`validate.ts`](validate.ts): Validation against the catalog and the admission; JSON Pointer bindings to admitted data.
 - [`CatalogView.tsx`](CatalogView.tsx): The renderer with per-node error boundaries and localized fallbacks.
 - [`catalog-i18n.ts`](catalog-i18n.ts): Fallback, gallery and sample text in English, German, French and Spanish.
-- [`Gallery.tsx`](Gallery.tsx): The living gallery shown in Studio (Developer → Components).
+- [`Gallery.tsx`](Gallery.tsx): The living gallery shown in Studio (Developers → Components).
 - [`element.tsx`](element.tsx): `<veyndo-document>`, the storefront surface's web element; actions arrive as `veyndo:action` events.
 - [`mcp-view.tsx`](mcp-view.tsx): The MCP App view's document support (`_meta["ai.veyndo/ui"]`) on the mcp-app surface.
 - [`mcp-entry.ts`](mcp-entry.ts): The MCP App view bundle entry (`dist/mcp/storefront-parts.js`).
 - [`standalone-styles.ts`](standalone-styles.ts): Injects token, ui, part and document styles for standalone entries.
 - [`catalog.css`](catalog.css): Document and gallery styles; design tokens only.
+- [`ci-info-disabled.ts`](ci-info-disabled.ts): Browser stand-in for `ci-info`, which OpenUI's opt-in Node telemetry imports; bundles never read `process`.
+- [`gallery-entry.tsx`](gallery-entry.tsx): Build entry of the standalone gallery (`dist/gallery/gallery.js`): renders the gallery in the language named by `?lang=`.
 
 ## Surfaces
 

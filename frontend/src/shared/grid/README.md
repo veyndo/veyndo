@@ -14,5 +14,8 @@ Every new entity directory uses this shell; supply explicit allowed columns and
 server-backed filter/sort keys. Permission-restricted columns must not be supplied
 or fetched. Agents propose the same typed criteria as manual controls; no model SQL,
 new customer truth, privileged browser token or mutation endpoint is introduced.
+`extension-columns.tsx` and `ExtensionFilter.tsx` add the columns and exact filters of installed apps,
+`preferences.ts` keeps the layout, `pinned-view.ts` and `workspace-view.ts` hand a view to a personal
+workspace, `useGridAccess.ts` hides what the role may not use.
 Interface vocabulary lives in `grid-i18n.ts` in EN/DE/FR/ES. Domain labels and content
 inheritance remain with their existing owners.

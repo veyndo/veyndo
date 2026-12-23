@@ -17,6 +17,7 @@ Each file starts with its responsibility. See [the source inventory](../../../..
 
 - [`GoogleAddressSearch.tsx`](GoogleAddressSearch.tsx): explicitly activated optional Places widget with stale-reply and destination guards.
 - [`google-address.ts`](google-address.ts): lazy provider loader and international address mapping.
+- [`CustomerPicker.tsx`](CustomerPicker.tsx): Debounced, bounded native customer search with cancellation fencing and explicit selection.
 
 ## Verification
 

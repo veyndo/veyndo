@@ -12,6 +12,9 @@ Files and their individual responsibilities are listed in [the generated source 
 - [`agent-control-i18n.ts`](agent-control-i18n.ts), [`integration-keys-i18n.ts`](integration-keys-i18n.ts), [`integration-keys.css`](integration-keys.css): Their vocabulary and styles, also used by the developer agent controls.
 - [`PersonalAccountForm.tsx`](PersonalAccountForm.tsx): PersonalAccountForm: focused account-form view with explicit typed inputs and callbacks.
 - [`UsersManager.tsx`](UsersManager.tsx): Users Manager: Personal accounts, memberships, roles, invitations and scoped developer access..
+- [`OAuthClients.tsx`](OAuthClients.tsx): OAuth 2.0 client credentials: create a scoped machine client (secret shown once), rotate its secret with a one-hour overlap and revoke it.
+- [`RolesManager.tsx`](RolesManager.tsx): Tenant role editor uses the canonical roles API, shared translation editor, audit and dependency confirmation.
+- [`permission-labels.ts`](permission-labels.ts): Shared readable labels and exact permission identifiers for Studio, app actions and API keys.
 
 ## Studio registration
 

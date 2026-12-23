@@ -1,5 +1,5 @@
 //! Live side of Glass experiences (artifacts, atomic CAS promote and rollback, the served frame), the signed PSP
-//! webhook, PII-free OTel traces, and read-replica lag routing. Builds are in `glass_ops_build`.
+//! webhook, traces of kernel calls kept in memory without personal data, and read-replica lag routing. Builds are in `glass_ops_build`.
 use crate::foundation::{App, merchant};
 use crate::glass_ops_quality as quality;
 use axum::Json;

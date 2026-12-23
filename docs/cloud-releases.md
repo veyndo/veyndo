@@ -1,11 +1,11 @@
 # Northflank releases and private performance tests
 
-The product and source namespace are VEYNDO. Keep the existing Northflank resource IDs and private DNS names when moving the source repository. The Git push trigger uses [`veyndo/veyndo`](https://github.com/veyndo/veyndo) and matches `main`.
+The product and source namespace are Veyndo. Keep the existing Northflank resource IDs and private DNS names when moving the source repository. The Git push trigger uses [`veyndo/veyndo`](https://github.com/veyndo/veyndo) and matches `main`.
 
 The `vendune-main-release` Northflank workflow listens to pushes to `main` only.
 GitHub branch protection requires `verify`, an up-to-date branch and pull
-requests; enforcement applies to administrators as well. Since 29 October,
-ordinary PR/main `verify` runs short structure/governance checks. Complete tests
+requests; enforcement applies to administrators as well. On pull requests and
+`main`, `verify` runs short structure/governance checks. Complete tests
 and coverage run daily at 02:17 UTC or on manual dispatch; a quick green check
 is not a new full-suite acceptance. See [verification cadence](testing.md#daily-full-verification-and-short-per-change-checks).
 The workflow queues releases, builds the exact triggering SHA, waits for a
@@ -60,9 +60,8 @@ the separate [purchase recovery tests](evidence/composed-release-rehearsal-2026-
 The command only reads metadata. It keeps environment values, container names
 and raw logs out of its output.
 
-Checkout and Knowledge were pinned in Northflank to their already running
-builds on 10 November. Pinning uses an explicit build ID. The Northflank API
-accepts either a build ID or a commit selector for this operation.
+Pin a service to an explicit build ID. The Northflank API accepts either a build
+ID or a commit selector for this operation.
 [Deployment API](https://northflank.com/docs/v1/api/project/services/update-service-deployment).
 
 When changing any component, update the lock from its selected build and
@@ -147,21 +146,13 @@ python3 scripts/composition_release.py --lock /tmp/veyndo-candidate.json \
 
 Once the rollout and affected purchase tests pass, promote the candidate
 through a reviewed lock update. The existing Git-triggered Northflank workflow
-does not invoke these two checks automatically yet. Automatic admission,
+does not invoke these two checks automatically. Automatic admission,
 promotion and an explicit record of a failed post-migration rollout remain
 deployment work. The candidate check does not claim database rollback or
 atomicity across independently changing service configurations.
 
-For Core `efe8928f`, the actual successful build `makeshift-shade-6829` was
-prepared against the previous eight live artifacts before migration. The
-same candidate file passed the eight-service and source/schema comparison
-after rollout. The public embedded demo purchase and return also passed.
-[Hosted Cart acceptance](status.md#hosted-pilot-earlier-release).
-
-For Experience `643010e5`, `--prepare-component` checked build
-`honest-holiday-8885` against the previous eight hosted artifacts and the
-unchanged storage schema before rollout. Its candidate retains Core `efe8928f`
-and all other peers. [Original stock refresh](status.md#hosted-pilot-earlier-release).
+Both commands have prepared and checked candidates of the
+[hosted pilot](status.md#hosted-pilot-earlier-release), which runs an earlier release.
 
 After a repository transfer, check the workflow trigger and the build service
 separately. If the trigger still points to the previous owner, update its
@@ -186,19 +177,17 @@ without manual SQL; a missing grant fails the job before Core is deployed. A fre
 database additionally needs one `veyndo --provision` run
 ([provisioning](deployment.md#provision-roles-and-database-authority)); no release
 needs hand-written SQL. Migration ledger/checksums and the database
-migration lock remain authoritative. The existing maintenance job now starts with
-a bounded health check against its configured `QDRANT_URL` (5-second connect,
-10-second request, two retries), then `exec /app/veyndo`. This follows two observed
-initial network timeouts; a later retry and the unchanged native namespace/database
-checks succeeded. The guard is fail-closed and uses no new endpoint, credential
-or service. [20 October rollout evidence](evidence/agentic-workspace-2026-10-20.md#final-shared-renderer-rollout).
+migration lock remain authoritative. The maintenance job starts with a bounded health
+check against its configured `QDRANT_URL` (5-second connect, 10-second request, two
+retries), then runs `exec /app/veyndo`; when the check fails, the job stops.
+[20 October rollout evidence](evidence/agentic-workspace-2026-10-20.md#final-shared-renderer-rollout).
 Do not edit a released migration: add a new one. Use expand/contract schema changes while the previous version is serving.
 A database backup is not automatic rollback: restore is an operator decision,
 and backward-incompatible changes require a staged rollout. Release backups are
 additional to the daily seven-day retention schedule; manage their retention as
 catalog size grows.
 
-On 17 October the persisted daily schedule was verified as **Snapshot at 00:00 UTC, seven-day retention**. The old failing daily dump schedule was removed after explicit approval; backup history and databases were retained. The main-release workflow also uses Snapshot and waits for completion. A successful snapshot does not replace an isolated restore test.
+The daily schedule is **Snapshot at 00:00 UTC, seven-day retention** (verified on 17 October 2026). The main-release workflow also uses Snapshot and waits for completion. A successful snapshot does not replace an isolated restore test.
 
 The [29 October local recovery exercise](evidence/restore-drill-2026-10-29.md)
 restored an actual custom PostgreSQL dump into a separate database, matched all
@@ -230,7 +219,7 @@ They do not measure external TLS/CDN, storefront rendering, SaaS signup, vector
 index capacity, paid embeddings/LLM calls or real payment traffic. Shared CPU and
 short samples vary; report per-round values and errors, not an extrapolated shop
 limit. The tenant fixtures exercise distribution in the current single island;
-no automatic island allocator or relocation controller is implemented yet. People can
+no automatic island allocator or relocation controller is implemented. People can
 [move a shop](managed-hosting.md#moving-a-running-shop-to-another-installation).
 
 Common translated terms use ordered, deduplicated candidate IDs before loading

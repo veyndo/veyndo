@@ -1,9 +1,10 @@
 # Connected commerce apps: Google Analytics, Gmail and Slack
 
 These are separate provider apps. The Rust core owns the permission/schema gateway,
-private evidence storage, event outbox and durable flows. Provider OAuth, API calls,
-token refresh, mailbox cursors and delivery jobs live in
-`extensions/services/connectors/src/`. No Google/Slack SDK or credential belongs in the
+private evidence storage, event outbox and durable flows. Provider API calls live in
+`extensions/apps/{google-analytics,gmail,slack}/src/`; the shared
+OAuth, token refresh, source exports and delivery jobs live in
+`extensions/services/connector-runtime/src/`, and `extensions/services/connectors/src/` hosts them. No Google/Slack SDK or credential belongs in the
 Rust commerce domain or browser.
 
 ## Merchant experience
@@ -35,8 +36,9 @@ completed/failed state, rather than a success message before the provider respon
   `{totalPrice}` and `{event}`. Mention markup is escaped. This app only posts after
   an explicit merchant setting, action or authorized saved flow.
 
-Imports are explicit merchant actions in this version. The Rust worker polls completed
-exports automatically, but it does not silently schedule mailbox/report downloads.
+An import starts with an explicit merchant action or with a saved flow that calls the app's
+`sync` action. The Rust worker polls completed exports automatically, but it does not
+silently schedule mailbox/report downloads.
 
 ## Private knowledge and actual AI consumer
 
@@ -78,7 +80,7 @@ CONNECTED_APPS=1 scripts/dev.sh
 ```
 
 The launcher creates private encryption and gateway keys under ignored `.run/` and
-writes `.run/connector-services.json`. Preserve that encryption key with backups; losing
+writes `.run/connector-services.json` with entries for the provider apps except `webhooks`. Preserve that encryption key with backups; losing
 it requires reconnecting accounts. The core merges this map with existing `APP_SERVICES`.
 Provider keys are server-side only. Add these to the ignored local `.env`:
 
@@ -99,7 +101,7 @@ may require reconnecting another integration using the same Google OAuth project
 
 `scripts/try.sh` and `deploy/compose.yaml` start this independent Rust service with
 the installation. Configuration, OAuth tokens, source exports and jobs use the shared
-PostgreSQL database (`extensions/services/connectors/migrations/0001-baseline.sql`),
+PostgreSQL database (`extensions/services/connectors/migrations/`),
 encrypted with a persistent 32-byte URL-safe Base64 `CONNECTOR_SECRET_KEY`.
 Set a random 32+ character `CONNECTOR_GATEWAY_TOKEN` and `CONNECTOR_DATABASE_URL`.
 Caddy serves the callback at `https://YOUR_COMMERCE_DOMAIN/connected-apps/oauth/callback`.
@@ -116,8 +118,8 @@ leases. Mailbox imports have separate workers from notifications. Expired leases
 [the runtime architecture, quotas and schema](rust-services.md).
 
 The Slack implementation supports the ordinary non-rotating bot token setup. Slack
-rotating refresh tokens, Gmail attachment ingestion, unbounded mailbox backfills and
-scheduled provider sync are not implemented in this version.
+rotating refresh tokens, Gmail attachment ingestion and unbounded mailbox backfills
+are not implemented.
 
 ## Events and visual rules/flows
 
@@ -125,7 +127,7 @@ The graphical builder edits the real bounded condition AST: nested AND/OR/NOT gr
 original numeric/UUID/string operators and server-owned customer/cart/event facts.
 Original Shopware condition payloads can be imported through
 `POST /api/automation/import-condition`; unknown conditions fail explicitly. Native
-entity IDs must be mapped from original Shopware UUIDs during migration. The importer
+entity IDs must be mapped from original Shopware UUIDs first. The importer
 never guesses country/customer-group/payment IDs.
 
 `GET /api/automation/catalog` exposes available conditions, fields, events and installed
@@ -147,9 +149,9 @@ with `{app,action,arguments}`. The gateway injects only
 schema-declared `requestKey`, `event`, `kind` and translated `template` fields. Current
 team rights, app activation and staging restrictions are checked again at execution.
 
-The current executable production inventory is
-`crates/automation/reference/automation-registry.json`: 114 concrete source rule classes, with 108
-native scope bindings, and 16 Core action names. The graphical builder supports
+The inventory of source conditions is
+`crates/automation/reference/automation-registry.json`: 114 condition types, 108 of them with
+native scope bindings, and 16 action names. The graphical builder supports
 branches, sequences, saved references, durable delays and typed domain/app
 nodes. Complete source behavior, original trigger coverage, configuration/UUID
 mapping and FlowSequence interchange remain incomplete. [Automation details](automation.md) and the
@@ -193,8 +195,8 @@ script. Page/product views, actual bag additions and authoritative checkout tran
 produce events after consent; purchases are recorded by the native checkout.
 
 Storyfront view/bag events use its public product IDs; checkout events use the native
-SKU IDs from the reviewed cart. Their identifiers can differ after slug normalization;
-this release does not reconcile those identifiers in GA reports. The initial connector
+SKU IDs from the reviewed cart. Their identifiers can differ after slug normalization
+and are not reconciled in GA reports. The companion connector
 uses the `default` sales channel. Native storefronts support per-channel measurement
 IDs. There is no cross-domain identity stitching or automatic consent transfer between
 Storyfront and the native checkout.

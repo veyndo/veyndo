@@ -8,17 +8,19 @@ frontend and `https://app.veyndo.ai/` use relative, same-origin API requests; th
 prepared Vercel deployment forwards the same paths to the Rust origin.
 
 ```text
-Storefront → Store API ─┐
-Studio     → Admin API ├→ authentication / tenant + channel context → native domain operations → PostgreSQL + outbox
-Agents     → MCP / UCP ┤                                                                    → workers / graph projections
-Apps       → actions ──┘
+Storefront → Store API ──────────┐
+Studio     → Admin API          ├→ authentication / tenant + channel context → native domain operations → PostgreSQL + outbox
+Clients    → API v1 / GraphQL   ┤                                                                    → workers / graph projections
+Agents     → MCP / UCP          ┤
+Apps       → actions ───────────┘
 ```
 
 Studio requests use `Authorization: Bearer <personal session>`, `x-tenant` and
 `x-commerce-locale`. External Admin API and MCP clients may also use scoped
 integration keys; these do not replace Studio login. Customer account requests
 additionally use `x-customer-token`; cart requests use `sw-context-token`,
-`x-tenant`, `sw-sales-channel-id` and the selected locale. The headers select a
+`x-tenant`, `sw-sales-channel-id` and the selected locale. [API v1](api-style.md#headers-and-aliases)
+has its own names for these headers. The headers select a
 context; they do not grant access. Authentication resolves active membership,
 scopes and object ownership on the server. Customers cannot access another
 customer's addresses or orders by changing IDs. Sales channels share a tenant;
@@ -38,7 +40,7 @@ selected entity and staging context stay in memory. Signing in with the same
 account and current shop membership resumes the page; logging into a different
 account cannot reveal the previous editor. **Leave Studio** discards its private
 in-memory state and returns to login. Reloading the page also loses in-memory
-drafts, as before. Failed writes are **not automatically replayed**.
+drafts. Failed writes are **not automatically replayed**.
 
 Visible sessions are checked every minute and when browser focus/visibility
 returns. A server 401 triggers the dialog immediately on the next authenticated
@@ -47,7 +49,11 @@ external provider does not invalidate the merchant session. This frontend
 boundary improves navigation; server-side tenant, ownership and permission
 checks remain the security boundary for API and MCP clients.
 
-## Developer → API & integrations
+## Developers → API & integrations
+
+The page holds the integration keys, [OAuth clients](oauth-clients.md),
+[webhooks](webhooks.md), [bulk exports](bulk-exports.md), [custom types](custom-fields.md),
+[onX partners](onx.md), the [limits of agents](agent-authority-controls.md) and the API explorer.
 
 Create a named integration key with explicit scopes. Choose **1–90 days from creation**,
 or explicitly **No expiry** as a currently authorized personal shop administrator
@@ -61,11 +67,11 @@ The plaintext key is shown once, masked in the UI, and only held in component
 memory. Store it in your integration's secret manager. Scheduled future start
 dates and refresh-token rotation are not implemented.
 
-The explorer lists **323 static HTTP method/path pairs** (reviewed 15 October 2026) with their Rust source
+The explorer lists every static HTTP method and path of the server with its Rust source
 module. `scripts/api_catalogue.py` regenerates this list from `.route`
 declarations; the mandatory CI structure check rejects drift. Installed app `apiRoutes` are
-loaded separately for the current shop. This is not a complete OpenAPI schema;
-request/response schemas remain in the domain contracts and app manifests.
+loaded separately for the current shop. The explorer shows no request or response
+schemas; those are in the [API reference](reference/README.md) and the app manifests.
 Select a GET endpoint, fill its parameters and run it against the current shop.
 Browser MCP validates `COMMERCE_PUBLIC_ORIGIN` (HTTPS) or the explicitly bound
 loopback origin; caller Host headers cannot expand that allowlist.
@@ -130,12 +136,15 @@ the same supported channel history API.
 ## Fresh shops and standard apps
 
 An ordinary new independent shop has no externally connected apps. Its **Apps** workspace
-opens discovery immediately and displays the bundled integrations (engraving,
-PayPal, Shopware Payments, Storyfront, Google Analytics, Gmail, Slack and email).
+opens discovery immediately and displays the bundled integrations: payment
+(PayPal, Shopware Payments, Stripe), mail and messages (email, Gmail, Slack, Klaviyo),
+product feeds (Google Merchant Center, Meta, OpenAI), and among others Storyfront,
+Google Analytics, HubSpot, Contentful, Algolia and Vercel
+([app library](app-library.md)).
 Install opens the app's configuration. Availability is distinct from installation
 and a working external connection; payment/mail credentials and authorizations
-must be configured separately. Existing empty shops benefit without a seed-data
-migration or automatic activation of paid/external services. Experience onboarding
+must be configured separately. No paid or external service is activated
+automatically. Experience onboarding
 is different: connecting a Storyfront frontend installs its integration manifest
 atomically, with no merchant reinstall. [Managed app ownership](channel-management.md#storyfront-app-ownership-for-experience-shops).
 

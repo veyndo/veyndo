@@ -2,18 +2,15 @@
 
 The package owns its Manifest and `src/` implementation: Orders v2 wire calls,
 account/admission mapping, receipt interpretation and webhook signature verification. The payment core
-retains its shared attempt ledger, reservations, jobs, receipt policies and remote
+owns the shared attempt ledger, reservations, jobs, receipt policies and the remote
 provider contract. The package is the `veyndo-paypal` crate: the server calls
 its adapter, receipt and webhook functions, and receipts reach the order ledger
 only through the payments `Host` port.
 
-**Execution boundary:** this legacy adapter is still host-native to preserve
-already configured PayPal attempts and the existing webhook route. Folder ownership
-is not a sandbox. New providers use the generic remote payment contract and a
-separate approved service; private Shopware Payments remains in its private repo.
-Do not mark this compatibility bridge as a sandboxed third-party Rust runtime.
-A complete remote cutover needs a migration of existing attempts and provider
-configuration, plus signature/reconciliation compatibility.
+**Execution boundary:** this adapter runs inside the commerce process, for the configured
+PayPal attempts and their webhook route. Its folder is not a sandbox. Every other provider
+uses the generic [remote payment contract](../../../docs/payment-provider-api.md) and a
+separate approved service; the Shopware Payments connector is in its own private repository.
 
 Refunds carry the core's request key as `custom_id`. The order PayPal returns lists every refund, so a reconcile
 books refunds made at PayPal itself and answers the core's question about a refund whose result nobody heard.

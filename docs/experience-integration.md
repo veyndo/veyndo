@@ -17,7 +17,9 @@ provider credentials belong in this public repository.
 
 ## Identity and inference
 
-`POST /api/identity/exchange` accepts an HMAC-SHA256 assertion signed with the runtime-only `IDENTITY_BROKER_KEY` (at least 64 characters). `IDENTITY_BROKER_ISSUER` must match its `iss`. Claims include `aud=veyndo-identity`, `verified=true`, `sub`, `email`, `name`, `iat`, `exp`, a random 64-hex nonce, `workspaceId`, `workspaceName` and `demoCatalog`. Sign the exact path, a newline and the base64url JSON payload. Lifetime is at most 60 seconds; PostgreSQL consumes the nonce once across replicas and restarts. Only an active owner may reconnect an existing shop. Email changes require explicit recovery. Default fashion fixtures are copied only when requested.
+`POST /api/identity/exchange` accepts an HMAC-SHA256 assertion signed with the runtime-only `IDENTITY_BROKER_KEY` (at least 64 characters). `IDENTITY_BROKER_ISSUER` must match its `iss`. Claims include `aud=veyndo-identity`, `verified=true`, `sub`, `email`, `name`, `iat`, `exp`, a random 64-hex nonce, `workspaceId`, `workspaceName` and `demoCatalog`. Sign the exact path, a newline and the base64url JSON payload. Lifetime is at most 60 seconds; PostgreSQL consumes the nonce once across replicas and restarts. Only an active owner may reconnect an existing shop. Email changes require explicit recovery. An account with a second factor answers with its challenge first unless the claims carry an already verified personal session. Default fashion fixtures are copied only when requested.
+
+Two more routes use the same assertion: `POST /api/identity/recovery` lists the active workspaces of a verified email together with its credential revision, and `POST /api/identity/session` opens the personal session of an existing account. Neither creates a shop.
 
 This key delegates **verified-email identity authority**; its holder can link the corresponding merchant account. Store it only in the trusted service and Core runtime. It is not a browser API key. The deployment is opt-in and disabled without configuration; it does not weaken normal API authentication.
 
@@ -29,7 +31,7 @@ This key delegates **verified-email identity authority**; its holder can link th
 
 ## Storefront binding
 
-Authenticated `GET/PUT /api/settings/frontends` reads or binds `{alias, channel, experienceAlias?, appId?, revision?}` within the caller tenant. An active channel is required. Aliases and shop IDs share one advisory-lock namespace, preventing concurrent collisions. Reserved platform names cannot be allocated.
+Authenticated `GET/PUT /api/settings/frontends` reads or binds `{alias, channel, experienceAlias?, appId?, revision?}` within the caller tenant; `DELETE /api/settings/frontends/{alias}` removes a binding. An active channel is required. Aliases and shop IDs share one advisory-lock namespace, preventing concurrent collisions. Reserved platform names cannot be allocated.
 
 `HOSTED_FRONTEND_ORIGIN` is an operator-only HTTPS origin (loopback is permitted locally). `HOSTED_FRONTEND_KEY` authenticates Core-to-frontend requests. `SHOP_DOMAIN_SUFFIX` supplies wildcard shop addresses; the hosting layer separately routes the exact Experience host to the private service. Hostname resolution derives tenant and channel from PostgreSQL, rejects conflicting headers and never trusts an arbitrary browser tenant. Paused shops and disabled channels are unavailable.
 
@@ -54,7 +56,7 @@ imports products, generates an experience, spends on models or changes publicati
 
 The list is scoped by authenticated workspace and `settings.read`; the real
 `identity_broker` PostgreSQL/HTTP suite checks own/foreign/anonymous access. UI
-regressions retain rolling-upgrade support for existing mounts without an installed app, loading/failure/retry,
+regressions cover mounts without an installed app, loading/failure/retry,
 late responses after switching workspace, editor URL safety and localized actions.
 
 Only public assets/pages, allowlisted `/experience-api/context` and `/experience-api/shops/...`, and the reserved public frontend namespace `/api/v1/...` reach a mounted frontend. The latter is delegated only on an operator-bound shop hostname, after the same identity, shop availability, sales-channel privacy/preview and resource-admission checks. Unmounted hostnames and the Studio origin retain the unknown-API denial. Registered Core routes retain their permission and handler; ambiguous/encoded paths are rejected. Private previews can read these endpoints but cannot POST checkout or other effects.
@@ -64,8 +66,8 @@ Core admin, Store API, MCP, UCP and private service routes stay separate. The pr
 ### Checkout transfer from an external experience
 
 The original renderer submits SKU/quantity intent to the existing Core cart and
-single-use handoff APIs. `checkoutPath` now points to
-`/checkout?shop=<tenant>&channel=<channel>#checkout/<ticket>` on the configured
+single-use handoff APIs. `checkoutPath` points to
+`/checkout?shop=<tenant>&channel=<channel>&language=<locale>#checkout/<ticket>` on the configured
 shared Commerce origin. This dedicated Core HTML entry remains there during cart
 consumption, payment and receipt; it must not canonicalize to the mounted shop's
 renderer. The browser removes the ticket after consumption and persists only the
@@ -79,15 +81,15 @@ not evidence of a successful live provider payment.
 
 | Modules | Responsibility |
 |---|---|
-| `auth/broker.rs`, `broker_inference.rs` | Signature admission, durable replay, owned provisioning, global structured inference |
-| `auth/handoff.rs`, `frontend/src/admin/shell/useStudioAccess.ts` | One-use personal Studio login |
-| `shop_domains.rs`, `shop_domains/frontends.rs` | Authoritative domain scope, guarded registration, public proxy |
+| `components/identity/src/{store,http}/broker.rs`, `src/auth/broker.rs`, `src/auth/broker_inference.rs` | Signature admission, durable replay, owned provisioning, global structured inference |
+| `components/identity/src/http/handoff.rs`, `frontend/src/admin/shell/useStudioAccess.ts` | One-use personal Studio login |
+| `src/shop_domains.rs`, `src/shop_domains/frontends.rs` | Authoritative domain scope, guarded registration, public proxy |
 | `components/catalog/src/store/product_edit.rs` | Validated stable import IDs, duplicate conflict and normal revision-bound product saves |
 | `components/identity/migrations/0001-baseline.sql`, `components/shop/migrations/0001-baseline.sql` | Identity, nonce, handoff, hosted frontend and daily inference persistence |
 | `hosted_frontends` in `components/shop/migrations/0001-baseline.sql`, `src/apps/hosted.rs` | Idempotent Experience integration ownership and dependency checks |
 | `scripts/identity_broker.py` | Real HTTP/PostgreSQL signatures, foreign ownership, empty/fashion provisioning, handoff, mounts, paused shop and restart regressions |
 
-Hermetic provider tests and these integration checks do not demonstrate Google/Apple production OAuth or actual email delivery. The [8 October release review](current-release.md) separately records the observed public deployment, owned app/domain connection and retained editor; it makes no live-provider acceptance claim. New adapters remain explicitly unproved in the formal inventory; existing extracted policies retain their checks.
+Hermetic provider tests and these integration checks do not demonstrate Google/Apple production OAuth or actual email delivery. What runs in public is in [current status](status.md#hosted-pilot-earlier-release). These adapters are listed as unproved in the formal inventory; the extracted policies keep their checks.
 
 ## Merchant password enrollment and email-link recovery
 
@@ -100,11 +102,12 @@ workspace button to enrollment instead of attempting a handoff.
 `POST /api/identity/credentials` accepts only the existing operator-configured broker's
 route-bound HMAC assertion, verified email, subject, audience, expiry and one-use nonce.
 The asserted identity must already link to that exact canonical email/account and an
-active owner membership in the requested shop. It does not create users, link a new
+active membership in the requested shop; the member's role stays as it is. It does not create users, link a new
 identity, assign roles or trust browser-supplied email/shop claims.
 
-- `set-password`: explicit enrollment/recovery; native Argon2 hashing and the existing
-  12–128-byte password validator. A canonical-account lock serializes credential changes.
+- `set-password`: explicit enrollment/recovery; native Argon2 hashing and the
+  12–128-byte password validator. Once a password exists, the claims must carry the current
+  credential revision, so an older recovery link is refused. A canonical-account lock serializes credential changes.
   Password replacement marks enrollment complete and revokes old merchant sessions and
   unused Studio handoffs before issuing a new personal session.
 - `verify-password`: verifies the existing hash and leaves it unchanged. No email-link
@@ -124,12 +127,12 @@ silently resets an existing hash. Email-code/OAuth authentication remains suppor
 the private Experience workspace. The broker is trusted account-recovery authority;
 protect its key as carefully as platform credentials.
 
-`src/auth/broker_credentials.rs`, `broker.rs`, `sessions.rs`, `handoff.rs`, the public
-route allowlist and the schema baseline share this behavior. `scripts/identity_broker.py`
+The identity component (`components/identity/src/`: `http/broker.rs`, `store/broker.rs`,
+`store/sessions.rs`, `store/handoffs.rs`) owns this behavior. `scripts/identity_broker.py`
 exercises real PostgreSQL/HTTP setup, ordinary password login, wrong-password refusal,
 foreign identity/shop denial, signature/replay rejection, session/handoff invalidation
 and preservation of chosen credentials across further broker exchanges. These SQL and
-network adapters remain **unproved**; no new whole-account Lean guarantee is claimed.
+network adapters are **unproved**; there is no Lean guarantee for the whole account flow.
 
 ### Automatic Storyfront installation
 
@@ -186,13 +189,7 @@ fingerprint rejects changed catalogue facts under an existing idempotency key.
 Changing preview inputs invalidates acceptance; switching accounts clears private
 approvals. Empty and fixed-sample shops do not require AI to create.
 
-**Verification, 14 October 2026:** the real native wizard, job worker and Rust Core
-were exercised locally with a synthetic verified account and a local model fixture.
-Three reviewed products reached PostgreSQL and the standard storefront; an edited
-name and EUR price were preserved. A second browser run captured two entries from
-the public Commodore example and imported the family/edition with 16 gallery media
-references; explicit local EUR prices and stocks were preserved. Source images were
-materialized through native tenant-owned media APIs; videos remain external opt-in. Automated coverage additionally checks bounded
-source counts, foreign snapshot denial, changed-request conflicts and resume after
-an interrupted second import. The actual hosted option is browser checked after
-release. These tests do not certify a paid image provider or external email delivery.
+The private service has its own tests for the wizard, the job worker and the native
+import: edited names and EUR prices are preserved, source counts are bounded, foreign
+snapshots and changed requests are refused, and an interrupted import resumes. Videos of
+a source shop stay external and opt-in. These tests do not certify a paid image provider or external email delivery.

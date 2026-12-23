@@ -62,7 +62,7 @@ own database and uses HTTP for the three Commerce operations. Core requires
 no new schema or synchronous dependency on that process. If a response goes
 missing, recover the receipt or retry the exact reviewed purchase with the
 same session. A new session can represent a different purchase.
-See the [Northflank rollout and public purchase results](status.md#hosted-pilot-earlier-release).
+Purchases on the hosted earlier release are recorded in the [current status](status.md#hosted-pilot-earlier-release).
 
 ## How native and embedded checkout share one order
 
@@ -135,22 +135,22 @@ before an order was written.
 
 ![External reference storefront showing the reviewed 25 EUR total](assets/checkout/reference-storefront-review-20261108.webp)
 
+*The review step of the example storefront, in German: one table lamp for 25 EUR and the button that confirms the test purchase.*
+
 The sample uses a single synthetic buyer and one disposable cart on loopback.
 The [Checkout repository setup guide](https://github.com/veyndo/checkout/pull/2)
 is available to repository collaborators. Public shop and Storyfront buyers
 continue to use the integrated commerce paths.
 
-The existing Veyndo composition also passed local purchase, capture and refund
-with PayPal and Shopware Payments fixtures. Under concurrent catalogue reads,
-both paths completed 192 quote requests without errors. The local p95 was
-43.7 ms through Core and 47.3 ms through Checkout. This run used local
-PostgreSQL, synthetic identities and the same cart and quote on both paths.
-[Measurement method](evidence/checkout-composition-performance-2026-11-08.md).
+The Veyndo composition also passes local purchase, capture and refund
+with PayPal and Shopware Payments fixtures. In a local comparison with concurrent
+catalogue reads the separate process added a few milliseconds to a quote.
+[Measurement and method](evidence/checkout-composition-performance-2026-11-08.md).
 
 ### Combine checkout and an installed MCP App
 
 The public [Connected Shop example](https://github.com/veyndo/sdk/tree/main/examples/connected-shop)
-starts a separate Node host. It uses the SDK 0.4.6 catalog client to display
+starts a separate Node host. It uses the SDK catalog client to display
 a Core product family and the MCP client to load its filterable guide.
 The Checkout client previews and applies the chosen basket. The shopper reviews
 Core's total and delivery before confirming through the Store API relay
@@ -163,7 +163,7 @@ product. Each reduced stock once. On mobile the Core response was discarded
 after successful confirmation. The host recovered the same receipt, and
 reload preserved it. A forged product from the iframe and a confirmation
 from an unrelated browser origin were rejected.
-[Browser verification with SDK 0.4.6](status.md#hosted-pilot-earlier-release).
+[Recorded hosted runs](status.md#hosted-pilot-earlier-release).
 
 ## UI and agent integration
 
@@ -211,16 +211,11 @@ receipt still requires the current buyer identity.
 | Fresh approval after the cart changed | One order, one stock allocation, one completed Flow and a customer-visible invoice. Repeated confirmation returned the original receipt. |
 | Customer logged out after purchase | The old customer session could no longer read the receipt. |
 
-The local acceptance used separate Rust processes, signed PostgreSQL access and
-a synthetic shop. It also exercised a lost confirmation response and capture
-and refund with local PayPal and Shopware Payments fixtures. The public
-Storyfront smoke test separately opened the native checkout in 806 ms and read
-the original open cart in 16 ms. Provider acceptance for the new hosted pair is
-tracked under [CHK-08](commerce-components.md#checkout-independent-service-and-ui).
-
-In a paired local comparison with concurrent catalog reads, both paths completed
-192 quotes without errors. The p95 was 45.6 ms for native Core and 46.9 ms through
-the separate Checkout process. [Measurement method](evidence/checkout-composition-performance-2026-11-08.md).
+The local acceptance uses separate Rust processes, signed PostgreSQL access and
+a synthetic shop. It also exercises a lost confirmation response and capture
+and refund with local PayPal and Shopware Payments fixtures. Provider acceptance
+for a hosted pair is tracked in the
+[component plan](commerce-components.md#checkout-independent-service-and-ui).
 
 ## Pause and resume Checkout confirmation
 
@@ -253,11 +248,8 @@ tracks the hosted routing switch and rehearsal against the configured provider.
 The local handoff test exercises the Core transfer and purchase API. The
 external browser example separately verifies return to an empty cart.
 
-In the same local run, both paths completed 192 quotes alongside catalog
-reads with zero errors. The p95 was 48.8 ms for native Core and 48.2 ms
-through Checkout. During a separate Checkout stop, 32 native quotes and
-32 catalog reads also completed without errors. These timings describe
-the local fixture.
+While Checkout is stopped, native quotes and catalog reads continue without
+errors. [Measurement method](evidence/checkout-composition-performance-2026-11-08.md).
 
 ## Required acceptance
 
@@ -342,8 +334,8 @@ neither the grant nor the private service address.
 
 ### Review a cart change from the SDK
 
-Install [SDK 0.4.6](https://github.com/veyndo/sdk/releases/tag/v0.4.6) to
-use the Store API cart from `@veyndo/sdk/checkout`. Call `cart.create` once
+Install the [SDK](https://github.com/veyndo/sdk/releases) in version 0.4.25 or later for all
+calls on this page. The Store API cart comes from `@veyndo/sdk/checkout`. Call `cart.create` once
 and use the returned token to read the same cart or add line items. To
 replace its contents, pass the complete proposed basket and the current
 revision to `cart.preview`.
@@ -374,7 +366,7 @@ Use the returned cart and total to start the checkout session below.
 
 ### Build the checkout address form with the SDK
 
-SDK 0.4.22 adds `checkout.addressOptions(access)`. Use it to load localized
+Use `checkout.addressOptions(access)` to load localized
 countries and regions for the current sales channel, together with the
 shipping and payment candidates. The country and region lists include the
 shop's own geography definitions. Use the displayed label in the picker and
@@ -414,8 +406,8 @@ from the returned cart.
 
 ### Apply a coupon or switch the cart currency
 
-SDK 0.4.19 exposes `checkout.cart.setCoupons({ codes, revision }, access)`
-and `checkout.cart.setCurrency({ currency, revision }, access)`. Each call
+Call `checkout.cart.setCoupons({ codes, revision }, access)`
+or `checkout.cart.setCurrency({ currency, revision }, access)`. Each call
 returns a new server-priced cart. Use `availableCurrencies` to populate the
 picker, `discounts` to show promotions that actually applied, and
 `price.totalMinor` and `price.currency` to show the new total. An empty
@@ -428,7 +420,7 @@ quote and ask the buyer to confirm that amount.
 
 ### Show checkout documents and record acknowledgement
 
-SDK 0.4.21 exposes `checkout.legalPolicy()` for the current sales channel's
+Call `checkout.legalPolicy()` for the current sales channel's
 public documents. Show the applicable text in the buyer's language and keep
 its `policyVersion` with the displayed quote. The cart's `legal` flags show
 whether strict checkout is enabled and whether Core requires a separate
@@ -443,7 +435,7 @@ again. Core stores the accepted version with the order.
 
 ### Use the Checkout relay from the SDK
 
-With SDK 0.4.17, `checkout.prepare(cart, { requestKey, customerToken })`
+`checkout.prepare(cart, { requestKey, customerToken })`
 builds the draft session, the confirmation fields and the original receipt
 lookup from the signed-in buyer's reviewed cart. Show the buyer the current
 cart before calling `checkout.confirm` with explicit approval. If the
@@ -451,9 +443,7 @@ confirmation response is lost, use the returned receipt lookup.
 [SDK recipe](https://github.com/veyndo/sdk/blob/main/docs/integration-recipes.md#use-the-checkout-relay) ·
 [Connected Shop example](https://github.com/veyndo/sdk/tree/main/examples/connected-shop).
 
-
-Install the [SDK 0.4.6 archive](https://github.com/veyndo/sdk/releases/tag/v0.4.6)
-to use `@veyndo/sdk/checkout`. The client uses the two relay routes above and
+The client uses the two relay routes above and
 Core's original receipt lookup. Start with an admitted shop, a current buyer
 and a cart whose `checkoutService.transport` is `same-origin`.
 
@@ -495,8 +485,8 @@ shows a full review and confirmation flow in an external host.
 
 ### Read the payment status after returning
 
-When confirmation or recovery includes a `paymentAttemptId`, SDK 0.4.23
-can read the attempt with `checkout.payment.status(attemptId, access)`.
+When confirmation or recovery includes a `paymentAttemptId`,
+read the attempt with `checkout.payment.status(attemptId, access)`.
 Keep the original cart token across the provider return. The receipt lookup
 uses the buyer and session, while the payment belongs to that specific cart.
 
@@ -511,7 +501,7 @@ existing receipt lookup.
 
 ### Place an invoice order with the SDK
 
-SDK 0.4.25 can submit a native order with
+Submit a native order with
 `checkout.place(reviewedCart, { requestKey, confirmed: true }, access)`.
 After the buyer approves the review, the SDK passes the cart revision,
 exact total, currency and request key to Commerce Core. If the response is
@@ -567,84 +557,57 @@ decrement, the original receipt after reload and an empty bag.
 
 ## Storyfront composition and hosted rollout
 
-On 9 November, local Chromium used the Storyfront checkout controller and cart
-persistence from `a57ed0e` in a fixture page with separate HTTPS origins for
-Storyfront, Core and Checkout. The fixture transport used Storyfront's Commerce
+The local browser test runs the Storyfront checkout controller and cart
+persistence in a fixture page with separate HTTPS origins for
+Storyfront, Core and Checkout. The fixture transport uses Storyfront's Commerce
 client against real Core and Checkout processes with separate PostgreSQL
-databases. The original checkout form accepted a signed-in buyer inside its
-iframe and used simulated payment. Core kept the order and stock transaction.
+databases. The original checkout form accepts a signed-in buyer inside its
+iframe and uses simulated payment. Core keeps the order and stock transaction.
 
 | Case | Result |
 | --- | --- |
-| Desktop, normal return | `RAC-bca1a7a5` confirmed. The parent closed the iframe and the empty bag survived reload. |
-| Mobile, response and iframe completion message dropped | `RAC-c913056e` recovered from Core. Both confirmation attempts returned the same order. The parent verified the receipt and the empty bag survived reload. |
+| Desktop, normal return | The order is confirmed. The parent closes the iframe and the empty bag survives a reload. |
+| Mobile, response and iframe completion message dropped | The order is recovered from Core. Both confirmation attempts return the same order, the parent verifies the receipt and the empty bag survives a reload. |
 
-Each case produced one order, one stock decrement and one `order.placed`
-event. The fixture ran the Storyfront checkout path without starting the full
+Each case produces one order, one stock decrement and one `order.placed`
+event. The fixture runs the Storyfront checkout path without starting the full
 Experience deployment.
 
-Northflank deployed Experience image `guided-eggs-5114` from `465f0a9`
-with original Storyfront `a57ed0e`. The persistent volume required the
-previous replica to stop before the new one became ready. The public health
-endpoint temporarily returned 503 during that handover. The new replica
-reported `storyfront-native` and passed readiness with zero restarts.
+On the hosted earlier release, closing the native checkout iframe before the order
+left the item in the original bag, and a simulated purchase returned to Storyfront
+with an empty bag after a full reload. With the iframe's completion message
+discarded, Storyfront recovered the receipt from Core and sent no second order request.
 
-In the public Lumen test shop, closing the native checkout iframe before
-placing the order left the demo lamp in the original bag. Reopening loaded
-the same item. The simulated purchase `RAC-2d6858a4` for EUR 59.90 returned
-to Storyfront, and the bag was still empty after a full reload. This test used
-the existing Core checkout. A fresh Chromium session then discarded the
-iframe's completion message on purpose during simulated order
-`RAC-e2a6e476`. Storyfront recovered the receipt from Core on return, sent no
-second order request and retained the empty bag after reload. The local
-response-loss and provider fixture results remain separate from hosted
-independent Checkout and PayPal acceptance.
-
-Northflank runs Checkout image `puffy-soup-2325` from `eaa34f2` with one
-ready private replica on port 8810. The dedicated database and login passed
-the scope and permission checks in the
-[Checkout service guide](https://github.com/veyndo/checkout/tree/main/service).
-The runtime cannot read the signing key. The maintenance job's temporary
-administrator connection and access to Checkout's runtime secrets were removed
-after installation. The HTTP `/ready` probe verifies the service can establish
-a signed database scope.
+A hosted Checkout service runs as a private replica with its own database and login, as the
+[Checkout service guide](https://github.com/veyndo/checkout/tree/main/service) describes.
+The runtime cannot read the signing key. The HTTP `/ready` probe verifies that the service can
+establish a signed database scope.
 
 ### Hosted Lumen pilot, 10 November 2026
 
-Northflank runs one ready private Checkout replica. Core relays signed-in
-consumer checkouts using demo payment and the configured PayPal Sandbox method for
-`lumen-story-lab-15-o-98aa4751fa`. Both runtimes inherit
-`CHECKOUT_INTROSPECTION_TOKEN` from one restricted group. Core inherits
-`CHECKOUT_IDENTITY_KEY` from its own group. The Checkout service has no
-local override for the shared credential.
+This is a record of the hosted [earlier release](status.md#hosted-pilot-earlier-release).
+Core relayed signed-in consumer checkouts of the Lumen demo shop to one private Checkout
+replica, with demo payment and the configured PayPal Sandbox method. Both runtimes read
+`CHECKOUT_INTROSPECTION_TOKEN` from one restricted group; only Core held `CHECKOUT_IDENTITY_KEY`.
 
 | Hosted check | Observed result |
 | --- | --- |
 | Lumen without buyer authentication | HTTP 401 from the independent create route. |
 | Shop outside the allowlist | HTTP 503 from the independent create route. |
-| Original Storyfront iframe | Independent create and confirm both returned HTTP 200. Order `RAC-694ba533` cost EUR 59.90 with demo payment. The bag stayed empty on return and after a full reload. Stock moved from four to three. |
-| Native Store API | A second demo purchase and its repeated confirmation returned the same order ID. Stock moved from three to two. The completed cart retained its receipt line item. |
+| Original Storyfront iframe | Independent create and confirm both returned HTTP 200. The bag stayed empty on return and after a full reload. Stock moved once. |
+| Native Store API | A second demo purchase and its repeated confirmation returned the same order ID. Stock moved once. The completed cart retained its receipt line item. |
 
-The native browser and original Storyfront iframe also completed Shopware
-Payments PayPal purchases with the actual provider Sandbox. Each capture was
-EUR 59.90. Both browsers used same-origin independent create and confirm.
-The native cart was empty on return. The Storyfront bag stayed empty after
-return and a full reload. The order and capture events reached their
-default Flows in production. Those Flows wrote notes for both orders.
+The native browser and the original Storyfront iframe also completed Shopware
+Payments PayPal purchases with the actual provider Sandbox, both through the
+same-origin independent create and confirm. The carts were empty on return. The order
+and capture events reached their default Flows, which wrote notes for both orders.
+Studio refunded both orders in PayPal Sandbox, and each original payment showed
+`refunded`. An invoice Flow created the invoice of a separate demo order automatically.
 
-Studio refunded the original native order `RAC-a31ce698` and the original
-Storyfront order `RAC-2e7cfc2a`. Each EUR 59.90 refund completed in PayPal
-Sandbox and its original payment showed `refunded`. A separate native demo
-payment created order `RAC-7048dee8`. Its order Flow generated invoice
-`INV-00000001` automatically. A repeated confirmation returned the same
-order and stock moved once, from one to zero.
-
-The two Sandbox orders use reserved `example.test` buyer addresses. The
-Email Delivery app is installed in Lumen and sending is disabled pending
-sender and transport configuration. Hosted verification still needs one
+Email sending was disabled in that shop. Hosted verification still needs one
 paid order with a matching Flow, invoice, Connector receipt and message
 in a reachable mailbox. Production concurrency has its own load check.
-[Implementation plan](commerce-components.md#checkout-independent-service-and-ui).
+[Component plan](commerce-components.md#checkout-independent-service-and-ui).
 
 ### Recover a busy browser checkout
 
@@ -717,15 +680,15 @@ and the disposable Core merchant token as `CHECKOUT_TEST_BROWSER_MERCHANT_TOKEN`
 when running `scripts/testing/checkout_browser_route.mjs`. The browser serves
 the test frame from the loopback fixture and blocks navigation to PayPal.
 
-On 9 November Chromium completed approval, capture and full refund on desktop
-and mobile with the original attempt. The mobile run lost the confirmation
-response. A separate local run used Storyfront's checkout controller and
+Chromium completes approval, capture and full refund on desktop
+and mobile with the original attempt. The mobile run loses the confirmation
+response. A separate local run uses Storyfront's checkout controller and
 recovery client with that same fixture. Closing the iframe during payment
-preserved the bag and reopened the original order. After verified payment,
-the bag stayed empty across reload. Dropping both the confirmation response
-and the browser message still produced one order and one stock decrement.
-The hosted Lumen pilot then completed both the native and original Storyfront
+preserves the bag and reopens the original order. After verified payment,
+the bag stays empty across a reload. Dropping both the confirmation response
+and the browser message still produces one order and one stock decrement.
+The hosted earlier release completed both the native and original Storyfront
 browser purchases with PayPal Sandbox, including return, empty carts after
 reload and refunds. The hosted paid-order path through invoice and external mail
-delivery remains open. [Hosted evidence](status.md#hosted-pilot-earlier-release) ·
+delivery is open. [Hosted evidence](status.md#hosted-pilot-earlier-release) ·
 [Acceptance order](commerce-components.md#release-acceptance-order).

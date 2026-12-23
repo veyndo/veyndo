@@ -22,7 +22,7 @@ name, salutation/title, company, VAT IDs, phone, birthday, preferred payment
 method, language/sales-channel provenance, login timestamps, address defaults
 and derived order count/amount/last-order date. Price groups and account status
 are merchant-owned. Standard read fields are exposed in the customer detail;
-`profile` keeps backward compatibility with the early prototype.
+`profile` holds the contact record.
 
 Addresses include recipient, first/last name, company/department, VAT ID,
 street/house number, postal code (`zipcode` accepted as input alias), city,
@@ -47,7 +47,7 @@ Customer requests use `x-tenant` and `x-customer-token`. Cart requests additiona
 use the capability `sw-context-token`; address-ID selection needs both the owning
 customer session and its authenticated cart. **Entering an email grants no
 customer identity.** Account orders, PDFs and downloads require the immutable
-customer ID recorded at purchase, through `accounts::ORDER_ACCOUNT_SCOPE`.
+customer ID recorded at purchase.
 Matching email alone does not assign either new or historical guest orders.
 Legacy pre-snapshot records remain unassigned to accounts; there is no automatic
 claim/backfill from an unverified contact email. Qualified CRM staff still see
@@ -65,9 +65,6 @@ separate delivery address when wanted. Financial/manual methods require those
 fields server-side. The explicit simulated demo method retains compatibility
 with minimal historical headless fixtures. Registrations without addresses are
 allowed; the buyer supplies them before the visible storefront checkout.
-
-The explicit synthetic `buyer@example.test` fixture now has an example address.
-This does not insert invented addresses into real registered accounts.
 
 ### Use the signed-in browser with the SDK
 
@@ -251,8 +248,8 @@ client for files up to 20 MiB.
 ## Merchant API and MCP
 
 The CRM supports bounded customer search, detail, contact/group/status changes,
-address books and own associated order history. Address routes are:
-`/api/merchant/customers/{email}/addresses[/{id}]`. MCP exposes the same code as
+address books and own associated order history. Address routes are
+`/api/merchant/customers/{email}/addresses` and `…/addresses/{id}`. MCP exposes the same code as
 `merchant.customer.addresses`, `merchant.customer.address.save` and
 `merchant.customer.address.delete`; `id` is the customer's email, `addressId`
 is needed for updating/deleting and `revision` fences existing address writes.
@@ -260,10 +257,12 @@ is needed for updating/deleting and `revision` fences existing address writes.
 Orders have a bounded chronological cursor list, immutable customer/billing/
 shipping/quote snapshots, standard totals/line-item/address/transaction read
 fields, editable operational state, tracking per delivery, append-only notes,
-flow effects and generated documents. The prototype has one native payment
-transaction and currency-scaled immutable quotes; [multiple currencies](currencies.md)
+flow effects and generated documents. An order has one payment and an immutable quote in
+one currency; [multiple currencies](currencies.md)
 are selected by shop/channel context and retained by orders, payments and invoices.
-Multiple partial transactions on one order are not implemented.
+The payment can be [captured and refunded in parts](payments.md#capture-and-refund). An order also shows
+**What is still owed** by each side, from its
+[agreement](modular-business-models.md#agreements-and-their-terms).
 
 Order detail returns `workflow.actions` with translated labels, eligibility and
 reasons. The UI executes an eligible action once and updates directly from the
@@ -321,10 +320,9 @@ A committed transition produces one outbox event: `order.state_changed`,
 an immutable event snapshot, so rapid subsequent transitions do not change the
 meaning of an earlier event. Note flows append a visible order activity exactly
 once. AI-proposal flows still produce reviewed proposals rather than auto-applying
-LLM changes. The native graphical pipeline now supports conditions, true/false
-branches, consecutive domain/app actions, durable delays and stop nodes. Source
-FlowSequence interchange and every original trigger/configuration remain
-incomplete; [automation.md](automation.md) lists the exact action contracts.
+LLM changes. A flow has conditions, true/false
+branches, consecutive domain/app actions, durable delays and stop nodes;
+[automation.md](automation.md) lists the exact action contracts.
 The [playground](playground.md) exercises both branches and generated invoices.
 
 ## Central settings, apps and documents
@@ -352,8 +350,8 @@ order details; app installation is separate from a global payment ledger.
 
 ## Rights and files
 
-Fifteen fine scopes cover catalog, customers, orders, documents, payments,
-settings, team, apps and knowledge. Explicit member scopes replace role defaults;
+Fine scopes cover catalog, customers, orders, companies, documents, payments,
+channels, automation, environments, settings, team, apps and knowledge. Explicit member scopes replace role defaults;
 request-time checks re-evaluate active membership and integration-key scope.
 Delegation cannot grant rights the actor lacks, including role-default resets
 and invitations after an inviter's authority is revoked. Owners keep ownership
@@ -365,8 +363,8 @@ Sessions and invitations can be revoked individually.
 Product attachments/private digital downloads are immutable uploaded bytes
 with MIME/magic checks and digest-fenced publication. Paid owning orders pin
 published download IDs; a later publication withdrawal does not alter the
-purchase. Full refunds revoke access; partial refunds currently retain all
-files (there is no per-line refund allocation). Mixed carts only deliver
+purchase. Full refunds revoke access; partial refunds retain all
+files (there is no per-line refund allocation). An accepted withdrawal of an article locks its file. Mixed carts only deliver
 physical positions; all-digital carts have no delivery or shipping cost.
 Four-language rich descriptions render typed text/headings/lists/images/video
 without arbitrary HTML/script execution. Binary assets can be privately staged
@@ -439,8 +437,8 @@ Real HTTP regressions include anonymous, other-customer and foreign-shop order/r
 access; mismatched order/receipt IDs; immutable PDF equality; unsafe tracking rejection
 without a revision mutation; and the latest delivery state returned to the customer.
 Selected extracted Lean policies still cover only their documented production decisions,
-not these complete async/SQL/UI paths. Email changes, password-recovery email workflows
-and carrier push integrations are separate future capabilities.
+not these complete async/SQL/UI paths. Shoppers cannot change their email address or recover
+a forgotten password themselves.
 
 ## Guest buyers in the merchant customer directory
 
@@ -463,6 +461,6 @@ orders cannot supply an identifiable directory contact and remain in order manag
 The shared MCP operations `merchant.customers` / `merchant.customer` use these same
 permission-aware handlers. `components/studio/src/store/customer_directory.sql` owns the paged projection;
 `components/studio/src/store/customer_directory.rs` owns guest contact filtering. The schema baseline indexes guest
-email/latest-order lookup. Account ownership stays in `accounts/` and is unchanged.
+email/latest-order lookup. Account ownership stays in `components/customers`.
 The `customer_accounts` real PostgreSQL suite checks search, pagination, deduplication,
 existing guest purchases, account enrollment after purchase and foreign-tenant denial.

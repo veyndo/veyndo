@@ -12,10 +12,11 @@ contradictory declaration and a test proves the permissions match admission.
 registry; `surfaces.rs` declares the UCP capabilities and the operations behind them,
 from which UCP discovery and the buyer allowlist are generated.
 
-`schema.rs` owns native input descriptions; `contract.rs` describes native and app
-tools consistently. `dispatch.rs` selects the existing domain owner; it does not
+`schema.rs` owns native input descriptions, `outputs.rs` shared result contracts; `catalog.rs` joins native
+operations with those of the shop's memory. Native and app tools share one description
+([`tool_contract.rs`](../../components/core/src/tool_contract.rs)). `dispatch.rs` selects the existing domain owner; it does not
 implement another business service. See [the operation registry](../../docs/business-capabilities.md#the-operation-registry-underneath)
-for the implemented boundary and remaining typed-contract work.
+for the boundary and its limits.
 
 Domain selection returns a boxed future synchronously before polling the child.
 Do not rebuild one asynchronous match that embeds every domain future: debug and

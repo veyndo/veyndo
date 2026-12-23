@@ -24,23 +24,26 @@ retries a chunk safely.
 
 ## Import centre
 
-![Import centre with a prepared import and its rejected row](assets/operations-20261204/import-centre-prepared.png)
+![Import centre with an import that is ready to publish and its three rejected rows with the reasons](assets/screens/import-centre.jpg)
 
-Studio → **Import centre** (`catalog.read`) runs this flow in the browser:
+*A checked import before publication: 21 of 24 rows are valid, the three rejected ones are listed with their reason.*
+
+Studio → **Import centre** (`catalog.read`) runs this flow in the browser. A CSV file, a product page
+or a description goes through the [assistant's catalogue setup](merchant-catalogue-setup.md) instead.
 
 - **Upload**: a JSON array or NDJSON file of product documents, sent in chunks of 1,000 rows.
   If the upload stops, choosing the same file again resumes after `rows.total`.
 - **Progress**: uploaded, valid, rejected and published rows. The list refreshes every two
   seconds while a job is running.
-- **Rejected rows**: paged with their messages, and downloadable as CSV. Cells that start with
+- **Rejected rows**: paged with their messages; **Download error rows (CSV)** saves them. Cells that start with
   `=`, `+`, `-`, `@`, a tab or a carriage return get a leading `'`, so a spreadsheet does not run
   them as formulas.
-- **Publish** and **Cancel** ask for confirmation. Without `catalog.write` the page is read-only.
+- **Publish valid rows** and **Cancel import** ask for confirmation. Without `catalog.write` the page is read-only.
 
 Each shop has a row limit, by default 2,000,000. The operator sets it per shop in the console
 ([shop controls](operations-console.md#shop-controls)). An upload beyond the limit is refused
-with 413, and `GET /api/merchant/catalog-imports` reports it as `rowLimit`. Scheduled imports
-and exports are not available; export jobs belong to their own module.
+with 413, and `GET /api/merchant/catalog-imports` reports it as `rowLimit`. Imports and exports
+cannot be scheduled. Exporting products, customers and orders is described in [bulk exports](bulk-exports.md).
 
 ## Validation and publication
 
@@ -69,4 +72,4 @@ import never blocks another shop.
 Imports only create products. Changing existing products stays with the product editor, which
 checks revisions and never writes an untouched stock quantity.
 
-Measured on dataset L locally (release build, constrained database): 1,000,000 rows in 28 minutes, see [benchmark datasets](benchmark-datasets.md#history-and-storage-after-r3).
+Measured on dataset L locally (release build, constrained database): 1,000,000 rows in 28 minutes, see [benchmark datasets](benchmark-datasets.md#history-and-storage-with-compact-rows).

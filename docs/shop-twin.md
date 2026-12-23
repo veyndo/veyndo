@@ -5,9 +5,9 @@ rules, taxes, shipping and checkout. Fictional customers and scripted attackers
 buy in the copy. Your live shop, its stock and its customers are not involved,
 and you do not have to migrate anything first.
 
-![Shop twin readiness in Studio](assets/roadmap/shop-twin-studio.jpg)
+![Shop twin panel of a private copy: ready to test, customer tests still open](assets/screens/shop-twin-ready.jpg)
 
-*Local Studio, synthetic shop, 18 November 2026.*
+*The panel says what the copy still needs. This one is ready to test; only the customer tests are open.*
 
 ## Build the twin
 
@@ -16,15 +16,14 @@ and you do not have to migrate anything first.
 
    | Your shop today | Path | Guide |
    | --- | --- | --- |
-   | Shopify | Upload the product export CSV | [Shop imports](agentic-commerce.md) |
-   | Shopware 6, WooCommerce, PrestaShop | Migration Assistant with the twin as private target | [Bring an existing shop](agentic-migration.md) |
+   | Shopify | Upload the product export CSV, or the Migration Assistant | [Shop imports](agentic-commerce.md) |
+   | Shopware 5, WooCommerce, PrestaShop, Magento 2; Shopware 6 with products only | Migration Assistant with the twin as private target | [Bring an existing shop](agentic-migration.md) |
    | Anything with a spreadsheet | Generic CSV with name, description, price, product number, image | [Shop imports](agentic-commerce.md) |
    | Already on Veyndo | Nothing to import; the sandbox starts as a copy of your shop | [Sandboxes](workbench.md) |
 
-3. Open **Shop knowledge → Customer simulator** with the sandbox selected. The
-   **Shop twin** panel shows five steps and what is still missing.
-
-![Twin after a CSV import: test stock set, attack test passed](assets/roadmap/shop-twin-import.jpg)
+3. Open **Shop intelligence → Customer simulator** with the sandbox selected. The
+   **Shop twin** panel shows five steps and what is still missing. After a CSV import and
+   a test stock the copy is ready to test ([picture](assets/screens/shop-twin-import.jpg)).
 
 ## Read the five steps
 
@@ -36,7 +35,9 @@ and you do not have to migrate anything first.
 | **Customer tests** | You saved at least one customer test in this copy | Describe a goal below the panel and start |
 | **Attack test** | The last saved attack test refused every attack and the configuration is unchanged since | Run the attacks below the customer profiles |
 
-![A copy without stock is reported as not ready](assets/roadmap/shop-twin-open.jpg)
+![A copy without stock is reported as not ready](assets/screens/shop-twin-no-stock.jpg)
+
+*Without stock the copy is not ready yet. The step **Test stock** offers both ways to set it.*
 
 Imported products start with **zero stock**. That is deliberate: Veyndo does not
 invent inventory. The twin therefore says "No item has stock" instead of letting
@@ -156,7 +157,6 @@ kept. A stock change, or a proposal whose product content changed, is refused wi
 the clock that changed (`/revision` or `/contentRevision`) and its current value.
 Ask the agent again to get a fresh, simulated proposal.
 
-The simulation is stored in the proposal evidence of the existing `tasks` row
-(`simulation`, version 1). It needs no schema change and no separate twin
-database. `merchant.run.status` returns it; `merchant.run.explain` returns it with
+The simulation is stored with the proposal in its `tasks` row (`simulation`,
+version 1). `merchant.run.status` returns it; `merchant.run.explain` returns it with
 the explanation.

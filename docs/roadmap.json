@@ -200,7 +200,7 @@
         "fr": "Une page générée liste chaque règle prouvée par machine avec ses propriétés et ses appelants, la part de fichiers non prouvés et l’état du chemin de l’argent. Elle est reconstruite à partir du manifeste de preuves et vérifiée à chaque modification.",
         "es": "Una página generada lista cada regla demostrada por máquina con sus propiedades y llamadores, la proporción de archivos sin demostrar y el estado de la ruta del dinero. Se reconstruye desde el manifiesto de pruebas y se comprueba en cada cambio."
       },
-      "buildsOn": "63 extracted Lean policies, proof manifest, differential checks against original PHP",
+      "buildsOn": "Rules translated from the production Rust source to Lean, proof manifest, comparison of each rule with the compiled server",
       "guide": "docs/proof-coverage.md",
       "evidence": "docs/evidence/proof-coverage-2026-11-18.md"
     },

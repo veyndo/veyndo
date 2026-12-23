@@ -6,7 +6,9 @@ scope selector chooses the shared company basis or a configured sales channel.
 Storefront and headless channels use the same resolver. Separate SaaS tenants
 never inherit from each other.
 
-![Current company editor with synthetic identity and address fields](assets/product-tour-20261102/company.jpg)
+![Company details in the settings: legal name, logo upload and the address in separate fields](assets/screens/company-details.jpg)
+
+*Company details of a fictional shop. Documents and the legal page of the storefront use these fields.*
 
 ## Identity and address
 
@@ -17,9 +19,9 @@ country catalogue, including custom countries and regions. A company's country
 need not be enabled as a delivery destination. Structured addresses require a
 city and valid country; a subdivision must belong to that country.
 
-Legacy `address` remains readable and is preserved verbatim until a structured
+An unstructured `address` is preserved verbatim until a structured
 street is supplied. The server then derives `address` from the individual fields
-for compatibility and document printing. It never guesses how to split an old
+for document printing. It never guesses how to split an old
 address. House numbers and postal codes are strings, preserving `12A`, leading
 zeroes and international postal formats.
 
@@ -38,8 +40,7 @@ one to six capital letters or digits, shared by every sales channel (a channel
 override is rejected). Empty or missing means the prefix derived from the live
 shop ID: its letters and digits, upper-cased, at most six (`ux-accept` →
 `UXACCE`); the master-data read returns it as `defaultOrderNumberPrefix`. An order
-number is the prefix, a dash and the first eight characters of the order ID, as
-before, and is frozen in the order snapshot, so invoices, delivery notes and order
+number is the prefix, a dash and the first eight characters of the order ID, and is frozen in the order snapshot, so invoices, delivery notes and order
 emails print the number the order was placed with. Changing the prefix renumbers
 nothing. Checkout and recorded marketplace orders read the same setting; the Gmail
 app recognises any such number in support mail.
@@ -73,8 +74,6 @@ also override `name`, address and register details. Tax, shipping and payment
 configuration has its own shared basis and sparse channel overrides; see
 [settings scopes](settings-media.md#shared-basis-and-sales-channel-settings). Company
 identity overrides do not silently change tax calculation or provider accounts.
-Other domains should adopt explicitly typed override contracts and connect their
-actual consumers; a generic JSON settings bag is insufficient for those rules.
 
 ## HTTP and MCP contracts
 
@@ -158,9 +157,7 @@ customer account and staging suites continue to run. Rust unit tests exercise
 address inheritance and decoded image admission.
 
 The existing Lean policy suite, source review locks and negative mutation checks
-remain mandatory. These new JSON/SQL/image/UI adapters are explicitly unproved;
+remain mandatory. The JSON/SQL/image/UI adapters are explicitly unproved;
 green tests and reviewed hashes do not certify legal compliance or the whole core.
 
-## Channel settings and media workspaces (2026-10-05)
-
-See [the settings/media guide](settings-media.md) for the current single-language editor, field-level checkout overrides, dependency-safe method removal, gallery and optional private image jobs. These are native prototype extensions; they do not establish current tax law, paid-provider quality or whole-system formal certification.
+Checkout settings per channel, method removal and product media are described in [settings and media](settings-media.md).

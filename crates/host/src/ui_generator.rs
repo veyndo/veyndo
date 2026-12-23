@@ -1,4 +1,4 @@
-//! Semantic task contracts (UI1), domain-agnostic interaction library (UI2), full 4-surface app generator (UI3), and manual-preserving incremental adaptation (UI7).
+//! Semantic task contracts, the domain-agnostic interaction library, the app generator for four surfaces, and incremental adaptation that keeps manual edits.
 use crate::Check;
 use crate::capability_contract::CapabilityContract;
 use crate::tasks::{SurfaceChannel, SurfaceRevision};

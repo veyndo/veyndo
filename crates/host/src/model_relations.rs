@@ -1,4 +1,4 @@
-//! Formal 8-kind lifecycle relations between composed models (K1), exhaustive 12-model combinatorial matrix harness (K2), and live 3-generation migration simulation (K3).
+//! Eight kinds of lifecycle relations between composed models, the harness that compiles every combination of the profiles, and a simulated migration over three model generations.
 use crate::Check;
 use crate::agreement::{AgreementBinding, AgreementLedger};
 use crate::composition::{

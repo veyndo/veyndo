@@ -92,8 +92,8 @@ Read `docs/app-studio-workspace.md` before changing these paths. Multiple app
 placements compile through `assistant-placements.ts` into the existing Manifest;
 all native mounts (including checkout.content/checkout.summary) use the shared
 registry and current action authorization. Do not add a second slot or UI executor.
-`AppAgentDrawer` reuses the shared composer/proposal import and leaves the selected
-canvas intact. Toolbox width and thumbnails are presentation only. UI event
+`AppCanvasAgent`, docked in Design, reuses the shared composer/proposal import and leaves the
+selected canvas intact. Toolbox width and thumbnails are presentation only. UI event
 previews project the bounded AST into `FlowTopology`; the native Flow owner still
 executes outbox events. Never persist a separate flow graph for button actions.
 

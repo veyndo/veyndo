@@ -22,10 +22,10 @@ flowchart LR
 
 ## Managed writes and retained history
 
-The [optional write profile](app-data-writes.md) now adds approved package-bound
+The [optional write profile](app-data-writes.md) adds approved package-bound
 record changes and historical reads through HTTP, MCP and the existing SDK. It
 requires a deliberate schema/privilege upgrade and keeps native resource policies
-with their actual owners. The default reader setup below remains unchanged.
+with their actual owners. The default is the reader setup below.
 
 ## The developer journey
 
@@ -74,22 +74,19 @@ settings. The package and its records come from the same snapshot. Current
 membership and permissions are checked again on the next request; disabling a
 package takes effect for the next request as well.
 
-Veyndo keeps its existing installer, task-local identity, privileged provisioning,
+Veyndo keeps its own installer, task-local identity, privileged provisioning,
 pools, transaction owner and full object/privacy checks. Its native record pages
-now call the same preparation and projection module, and its pool uses the same
-original signing implementation. The historical native SQL migration is unchanged;
-component-source verification also compares the shared SQL verifier with its
-native source.
+call the same preparation and projection module, and its pool uses the same
+signing implementation. Component-source verification compares the shared SQL
+verifier with its native source.
 
 ## Delivery scope
 
 The default profile supplies the independent **read service and reader schema**.
-The optional portable [write/history profile](app-data-writes.md) is now available.
-Encrypted [settings](app-settings-service.md) and portable
-[package review/install](app-package-installation-service.md) also have explicit
-profiles. Full native-resource/jobs/restore/release hosting and automatic data
-cutover remain open. The
-complete standalone App lifecycle and marketplace durable host remain on the
+[Writes and history](app-data-writes.md), encrypted [settings](app-settings-service.md),
+portable [package review and installation](app-package-installation-service.md) and
+[job supervision](app-job-supervision-service.md) are explicit profiles. Hosting of native
+resources, job execution, restore and releases and an automatic data cutover are open on the
 [component task list](commerce-components.md). Models extending or referencing
 native product, customer, order or company objects are denied until their actual
 authorized resolver is connected. Extra token scopes do not bypass that check.

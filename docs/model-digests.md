@@ -70,7 +70,11 @@ Every release from a private sandbox records what the live shop consists of afte
 | `requires` | `capabilities` and `apps` that the models on sale need, each with its version |
 | `units` | Every unit of the shop, sorted by key, with `key`, `kind` and `digest` |
 
-The manifest covers the whole shop, not only what was released. The first release also records the shop as it was before. If somebody changed the live shop directly since the last manifest, that state gets a manifest of its own, so the history has no gap. `POST /api/releases` records the live shop at any time; it writes nothing when nothing changed. `GET /api/releases/{id}` returns a manifest with the content of its units and what changed since its parent.
+The manifest covers the whole shop, not only what was released. The first release also records the shop as it was before. If somebody changed the live shop directly since the last manifest, that state gets a manifest of its own, so the history has no gap. `POST /api/releases` records the live shop at any time; it writes nothing when nothing changed. `GET /api/releases/{id}` returns a manifest with the content of its units and what changed since its parent. In Studio, **Show contents** under **Staging & releases → Release history** opens it.
+
+![Release history with the contents of one release: a new version of the power tariff as model and offer, and changed shop settings](assets/screens/release-contents.jpg)
+
+*One release with the software version, the capabilities the models on sale need and what it changed: a power tariff as model and offer, and the settings of the shop.*
 
 The content of a unit is stored once per digest, as the exact text the digest is computed from. PostgreSQL refuses a text that does not match its digest.
 

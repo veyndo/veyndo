@@ -1,11 +1,13 @@
 # Email delivery: SMTP, Resend and SendGrid
 
 Install **Email Delivery** in **VEYNDO Studio → Apps**, open its detail page,
-and choose SMTP, Resend or SendGrid. The workspace and order-confirmation templates
+and choose SMTP, Resend or SendGrid. The workspace and the mail templates
 support English, German, French and Spanish. Gmail remains a separate read-only
 support-mail import app. Email Delivery is a transactional mail service of its own.
 
-![Current Email Delivery app configuration; no provider connected and no message sent](assets/product-tour-20261102/email.jpg)
+![Email Delivery app with SMTP sender, test mode and the choice of automatic mails](assets/screens/email-delivery-app.jpg)
+
+*Example values for an SMTP server. Delivery is enabled in test mode, so no mail leaves the shop.*
 
 ## Quick setup
 
@@ -72,8 +74,7 @@ per-tenant connector limits do not increase that account-wide allowance.
 The private Experience onboarding service and this Rust Email Delivery app have
 separate configuration and deployment boundaries:
 
-- **Experience:** runtime-only `MAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`,
-  `SMTP_REQUIRE_TLS`, `SMTP_USER`, and `SMTP_PASSWORD` configure signup codes and
+- **Experience:** its own runtime-only sender and SMTP settings send signup codes and
   access-link mail. Production credentials belong in the hosting secret store,
   never in browser bundles, image layers, repository files or build arguments.
 - **Commerce apps and flows:** deploy the Rust connector with its restricted
@@ -81,23 +82,10 @@ separate configuration and deployment boundaries:
   tenant's sender and transport through the authenticated app gateway. Experience's
   SMTP settings do not implicitly configure every shop's order notifications.
 
-As of 2026-10-07, `mail.veyndo.ai` is authenticated at Brevo and its sender
-`VEYNDO <hello@mail.veyndo.ai>` is verified. The existing `veyndo-experience`
-Northflank service has its SMTP configuration in a runtime secret file and has
-been restarted. A single signup-code request through the public Experience page
-was confirmed `Sent` and `Delivered` by Brevo at 08:43 CEST that day. Inbox
-placement and completed onboarding were not part of that email-only check.
-The independent `veyndo-connectors` Rust service is also deployed on Northflank
-with a private port, a restricted PostgreSQL role and forced tenant RLS on its six
-connector tables. Its health endpoint and rejection of unauthenticated calls were
-checked in the hosting network. Brevo credentials are encrypted in the test shop's
-connector configuration; test mode is enabled and automatic notifications are off.
-A synthetic queue check does not establish real checkout/flow email delivery.
-
-The core reaches this private service through an operator-owned `APP_SERVICES`
-mapping and the exact origin allowlist described in [Rust services](rust-services.md).
+The core reaches the connector through `CONNECTOR_SERVICE_URL` and the server-only
+`CONNECTOR_GATEWAY_TOKEN`; see [Rust services](rust-services.md).
 No connector URL, gateway token or SMTP password is supplied by storefront clients.
-Other shops retain disabled defaults until their operator configures delivery.
+Other shops keep the disabled defaults until their delivery is configured.
 
 ## API, apps and MCP
 
@@ -113,6 +101,8 @@ to the separately deployed Rust service, never accepts a browser-supplied servic
 | `preview_order` | Render an order confirmation without queuing or sending |
 | `send` | Queue `{requestKey, message, dryRun?}` |
 | `send_order` | Queue `{requestKey, event, locale?, dryRun?}` from an order snapshot |
+| `preview_payment_instructions` | Render [invoice payment details](#invoice-recipient-details) without queuing or sending |
+| `send_payment_instructions` | Queue invoice payment details for the order's recipient |
 
 Example `POST /api/apps/email/actions/send`:
 
@@ -134,7 +124,7 @@ Example `POST /api/apps/email/actions/send`:
 include BCC addresses in the message headers. Text and HTML alternatives are
 supported. Bodies, subjects, configuration and total request size are bounded.
 The app validates headers and addresses; arbitrary executable templates are rejected.
-Attachments and internationalized mailbox addresses are not implemented yet.
+Attachments and internationalized mailbox addresses are not supported.
 
 MCP exposes `app.email.status`, `app.email.configure`, `app.email.preview_order`,
 `app.email.send`, `app.email.send_order`, `app.email.preview_payment_instructions`
@@ -166,9 +156,8 @@ Missing customer email fails visibly; a guest email never grants account identit
 Flows snapshot the order customer, number, total and currency. Later account edits
 cannot reroute an already queued mail. Templates support `{firstName}`, `{orderNumber}`,
 `{totalPrice}` and `{currency}`. HTML variable values are escaped. The native preview
-shows text without running template HTML/scripts. Per-customer language selection
-and sales-channel-specific sender profiles are future work; default and explicit
-four-language selection work now.
+shows text without running template HTML/scripts. There is no language preference per
+customer and no sender profile per sales channel.
 
 ### Invoice and confirmation after payment
 
@@ -204,8 +193,8 @@ message payloads and delivery receipts. Queue submission returns without waiting
 an SMTP conversation. Multiple processes use fair tenant admission, `SKIP LOCKED`
 claims and 120-second lease tokens. Worker operations are bounded to 60 seconds;
 SMTP/HTTP delivery has an 8-second total timeout. Recovery marks only expired leases
-uncertain and never automatically re-sends them. The old single-writer SQLite runtime
-has been replaced; [migration and architecture](rust-services.md) describe the transition.
+uncertain and never automatically re-sends them. See [Rust services](rust-services.md)
+for the queue and storage.
 
 Operator limits apply independently per tenant/app: by default 10,000 new jobs per UTC
 day, 1,000 queued/running jobs, 120 dispatches per minute and two in-flight jobs.
@@ -233,19 +222,19 @@ configuration or disabling delivery fences pending old-revision jobs. A request
 already accepted by a provider cannot be recalled. Sandbox service calls are blocked,
 including dry-run service calls; previews belong to the live app's test mode.
 No bounce/delivery webhooks, unsubscribe/suppression management, campaign editor,
-automatic invitation dispatch or attachment/PDF sending are claimed in this version.
+automatic invitation dispatch or attachment/PDF sending is included.
 
 ## Source map and verification
 
 - `extensions/apps/email/manifest.json`: published API/MCP/event/flow contract.
 - `extensions/apps/email/src/config.rs`: compiler-typed settings/credentials plus runtime validation.
-- `extensions/apps/email/src/templates.rs`: bounded envelopes and EN/DE/FR/ES order/consumer rendering.
+- `extensions/apps/email/src/templates.rs`, `payment_templates.rs`: bounded envelopes and EN/DE/FR/ES order, consumer and payment rendering.
 - `extensions/apps/email/src/email.rs`: published app actions/events and Resend/SendGrid delivery.
 - `extensions/apps/email/src/smtp.rs`: pinned SMTP/STARTTLS/TLS, verified certificates and MIME.
 - `extensions/services/connector-runtime/src/{store,crypto,queue}.rs` and `extensions/services/connectors/src/worker.rs`: encrypted PostgreSQL persistence, quotas and fenced workers.
 - `src/bin/connectors.rs`: independent standard-service process.
 - `extensions/apps/email/studio/EmailPanel.tsx`, `email-i18n.ts`: native multilingual app workspace.
-- `src/marketing/flows.rs`: durable order-customer snapshot for the existing app flow adapter.
+- `src/marketing/app_flows.rs`: hands the durable order snapshot of a flow job to the app action.
 
 `python3 scripts/email_tests.py` keeps the archived Python implementation as a differential
 reference and runs the actual Rust/PostgreSQL checkout/flow/SMTP consumer.
@@ -259,34 +248,24 @@ and removes its own database through the local Docker PostgreSQL container; over
 `DB_CONTAINER` if needed. CI runs the registered suites, including the actual Rust multi-process path. No real account, external email
 or paid provider call is used. Provider/network code is outside the Lean proof boundary.
 
-## Browser sign-in
-
-The shop query parameter selects a workspace, not an authenticated session. Chrome
-and the Codex browser have independent Studio sign-ins. The header now says
-**Sign in to Studio** when personal access is missing; the footer separately checks
-public server health. Sign in through **Team & Access** with a member account.
-The current session token stays in sessionStorage, so a new browser/profile needs
-its own sign-in. Email access never bypasses this boundary.
-
 ## Consumer-request receipts
 
-Built-in Email Delivery 1.1.0 subscribes to six `consumer.*.requested` events and renders bounded EN/DE/FR/ES acknowledgements with immutable declaration reference and receipt time. `notifyConsumerRequests` controls these transactional messages. Delivery must be enabled and configured; dry-run does not send email. Existing 1.0.0 installed manifests need an explicit update. See [European operation](european-operation.md) for privacy, review and legal boundaries.
+Email Delivery subscribes to six `consumer.*.requested` events and renders bounded EN/DE/FR/ES acknowledgements with immutable declaration reference and receipt time. `notifyConsumerRequests` controls these transactional messages; it is on by default. Delivery must be enabled and configured; dry-run does not send email. When a guest asks for erasure, the mail carries the confirmation link that proves the address. See [European operation](european-operation.md) for privacy, review and legal boundaries.
 
 ## Invoice recipient details
 
-Email Delivery 1.3.0 adds an independent **Invoice payment details** template and
+Email Delivery has its own **Invoice payment details** template and a
 **Send invoice payment details automatically** setting, disabled by default.
 The provider-confirmed `payment.instructions.available` event supplies the
 recipient and reference, even while monetary capture remains pending. The template
 variable `{paymentInstructions}` uses exact native minor units and an explicit
 currency scale. Simulation messages say not to transfer money. Message previews
-never enqueue delivery; the existing test queue, encryption and delivery history
-remain the same.
+never enqueue delivery; test mode, encryption and delivery history work as for other mails.
 
-This package upgrade requests explicit `payments.instructions.read` and the exact
+The package asks for `payments.instructions.read` and the exact
 event subscription. Approval and the private preview/send actions require current
-payment, order and customer-data rights. Existing 1.2.0 packages retain their
-original permissions. A Flow can use `send_payment_instructions` instead of the
+payment, order and customer-data rights. An installed 1.2.0 package keeps its
+original permissions until the update is approved. A Flow can use `send_payment_instructions` instead of the
 automatic subscription. Do not configure both for the same intended notification.
 The Flow reloads the original order's recipient at execution rather than storing
 bank data in its job definition. [Invoice integration and local acceptance](payments.md#invoice-payment-and-recipient-details).

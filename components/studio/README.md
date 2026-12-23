@@ -2,7 +2,9 @@
 
 Merchant workspace services: product, order and customer editors, grid plans,
 reviewed work and proposals, imports and migration, history and restoration,
-reports, the translation worker and private sandbox shops (clone, diff, release).
+reports, bulk exports, the translation worker, saved views ([`saved_views.rs`](src/store/saved_views.rs)),
+private sandbox shops (clone, diff, release) and the manifest of every release
+([`manifest.rs`](src/service/staging/manifest.rs)).
 Module ownership is listed in [the source map](../../docs/source-map.md); the
 component boundary and its declared foreign tables are in `components.json`.
 

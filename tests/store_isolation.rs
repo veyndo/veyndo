@@ -588,10 +588,10 @@ async fn component_stores_keep_shops_apart() {
     pricing_and_shop(&f).await;
     println!("PASS pricing, shop: price jobs, operator limits and settings");
     customers_and_payments(&f).await;
-    println!("PASS customers, payments: sessions and customers");
+    println!("PASS customers: sessions, and the customer a payment is read for");
     carts_orders_and_reads(&f).await;
     println!(
-        "PASS checkout, b2b, customers, shop, marketing, orders, identity, intelligence: carts, orders, roles, settings and exposures"
+        "PASS checkout, customers, shop, marketing, orders, identity, intelligence: carts, orders, roles, settings and exposures"
     );
 }
 

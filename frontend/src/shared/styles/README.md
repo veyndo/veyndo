@@ -12,6 +12,7 @@ Each file starts with its responsibility. See [the source inventory](../../../..
 - [`customers.css`](customers.css): Shared light account/address workspace, responsive and keyboard-accessible.
 - [`native-app.css`](native-app.css): Native app layouts share commerce design tokens; tables/forms remain bounded and responsive.
 - [`workbench.css`](workbench.css): Merchant workbench uses the studio's light-blue design tokens and responsive review panels.
+- [`currencies.css`](currencies.css): Currency cards use the Studio form grid, keyboard targets and responsive layouts.
 
 ## Verification
 

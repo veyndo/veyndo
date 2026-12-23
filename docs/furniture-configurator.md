@@ -5,24 +5,11 @@ rule with native company approval, checkout and reusable order lists. Its busine
 code and Manifest live in `extensions/apps/furniture-configurator/`. It adds no
 physical database table and no second cart, price calculator or approval queue.
 
-**Public acceptance, 21 October:** a buyer configured Walnut Select, 260 × 80 cm,
-saved the selection and bought after a separate account's approval: EUR 78
-surcharge and EUR 427 total. Updating the same material to Walnut Select Plus
-changed the saved-list reorder to EUR 98 surcharge and EUR 447 total, requiring
-fresh approval. The original order retained its old configuration and price;
-return/reload retained empty carts. The initial check combined browser purchases
-with native API approval. After the combined release, a separately signed-in buyer
-and approver completed the entire path in the browser: `RAC-34c09fc1`, EUR 447.
-Approval inbox and reopened customer/company orders display their frozen material,
-dimensions and surcharge. See the
-[exact public steps and screenshots](evidence/furniture-browser-2026-10-21.md#public-two-account-browser-acceptance-after-the-combined-release)
-and [current release](status.md).
-
-The [earlier hosted app workflow](evidence/platform-hardening-hosted-2026-10-16.md)
-covers pattern creation, private material writes, immutable version, reviewed
-sandbox install and selected publication. All these purchasing tests use synthetic
-customers and simulated payment. Real settlement and the wider
-[business-capability programme](app-platform.md) remain separate.
+In a two-account purchase, a buyer configures a table, a separate approver releases the
+cart, and a later reorder is calculated with the current material surcharge while the
+first order keeps its old price. A dated
+[browser walkthrough](evidence/furniture-browser-2026-10-21.md#public-two-account-browser-acceptance-after-the-combined-release)
+shows every step. All purchasing tests use synthetic customers and simulated payment.
 
 ## Build and try it
 
@@ -39,12 +26,11 @@ choices. Older snapshots use their saved input values without fetching a newer
 package. Reordering resolves current rules and creates a fresh summary.
 
 1. Open **Developers → New app → Configurable furniture**. This clones the
-   app-owned pattern to an editable, namespaced Manifest. Review Business goal,
-   assumptions, material model, actions and frozen examples. The contextual agent
-   exports/imports the same definition; it does not receive provider secrets.
-2. Create a private environment, save an immutable version and stage it through
-   the ordinary consent/digest review. The material table and form use the existing
-   native App Studio renderer. Add materials and their EUR-cent surcharges.
+   app-owned pattern to an editable, namespaced Manifest. Review the goal,
+   requirements and examples under **App idea**, then the material model and the actions.
+2. Choose **Save new version** and install it in a sandbox under **Versions & releases**.
+   Select the sandbox in the top bar, open the app and add materials with their EUR-cent
+   surcharges.
 3. Test the product configurator. Select a material and enter integer dimensions
    in centimetres. The library loads bounded server pages and resolves an existing
    selected material by ID. Inputs and prices are validated again on the server.
@@ -68,8 +54,9 @@ language work without creating short-code duplicates or copying inherited text
 into new translations. Read-only controls remain disabled. A failed purchase-
 history page request keeps the current page and its navigation position.
 
-Sandbox testing excludes real orders/provider effects. The existing staging review
-selects app package and material records separately. A live purchasing approval,
+A sandbox places no real orders and reaches no provider. The version goes live through
+the [release steps](app-tutorials/README.md#the-same-release-steps-for-every-workshop);
+package and material records are published separately. A live purchasing approval,
 customer, order or spending record is never published from a sandbox.
 
 ## Actual local browser views
@@ -78,8 +65,7 @@ customer, order or spending record is never published from a sandbox.
 
 [Dated workflow evidence: Local simulated order confirmation for EUR 517](https://github.com/sthamann/veyndo/blob/4b4a658058a2210d9d935f40da81ea57efee262c/docs/screenshots/veyndo-furniture-order.jpg)
 
-These captures use synthetic local data and simulated payment. They do not show
-public deployment or an actual provider settlement. The standard product image
+Both pictures use synthetic data and simulated payment. The standard product image
 and specifications remain catalogue data; this pattern does not generate a 3D
 render or rewrite product specifications from selected dimensions.
 
@@ -113,7 +99,7 @@ recalculated under the new version. Its previous completed order remains unchang
 
 ## Shared contracts and rights
 
-Pattern version `1.0.1` adds the material library to the app's native AI context
+Pattern version `1.0.1` includes the material library in the app's native AI context
 and namespaced graph. The same authorized API/MCP list supplies current material
 names and EUR-cent surcharges, with tenant, package version and record revision.
 It creates no second knowledge store and does not turn a surcharge into a complete
@@ -125,9 +111,7 @@ the existing material records; installed shops are never silently upgraded.
   boolean or printable string fields and their existing field validation. An
   optional public library record supplies the fee. The guest accepts only declared
   integer/boolean arguments; it has no filesystem, network, clocks or host imports.
-- Existing engraving/message contracts retain their serialization and length
-  argument. Structured contributions may declare an ISO source currency. Existing
-  contracts without it keep their legacy pricing behavior.
+- Contributions may declare an ISO source currency; the engine converts the amount.
 - Public form, HTTP action and `app.<app-id>.configure` MCP action use the same
   owner. Current cart capability, channel, company membership, CAS and terminal
   guards apply. MCP opt-out blocks discovery/direct MCP calls without disabling
@@ -143,15 +127,14 @@ the existing material records; installed shops are never silently upgraded.
 - Selections are bounded; libraries and purchase histories use keyset pages.
   Fixed shared storage and bounded reads do not establish large-fleet throughput.
 
-## Acceptance and remaining work
+## What the tests cover and what is missing
 
 The registered `business_capability` suite exercises actual material records,
 structured field/ABI rejection, MCP configuration and opt-out, wrong-channel and
 foreign-buyer denial, Flow completion, independent approval, native stock/order,
 private input-only lists, UCP quote consistency, changed-material checkout denial,
 current-price reorder, failed frozen examples, selected package release and old
-order immutability. Existing app/component/B2B, currency, POS, manual-order and
-checkout regressions remain required.
+order immutability.
 
 The workflow source lives with the app at
 `extensions/apps/furniture-configurator/tests/workflow.py`; the registered host
@@ -161,9 +144,7 @@ graph projections, and a completed second purchase after rule/material changes.
 An old approval cannot authorize that reorder. A separate approver must approve
 the new cart; replay creates neither a second order nor another stock deduction.
 The first order keeps its original price, presentation and package snapshot.
-These additional checks are local until new hosted evidence is recorded.
 
-The full concept additionally requires general core-object extensions, native
-order/offer lifecycle extensions, historical whole-business replay, source build
-hosting, Crater compatibility operations and operated Enterprise cells. This app is a connected implementation case, not
-acceptance of those separate capabilities.
+The app uses neither [fields on native objects](app-core-extensions.md) nor
+[app-owned order steps](app-native-lifecycles.md); add them when production needs its own
+data or a review step. A replay of past orders against a changed rule does not exist.

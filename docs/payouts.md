@@ -5,7 +5,11 @@ Veyndo reads those payouts, the account balances and the fee breakdown of every
 transaction from any provider that declares the `payouts` capability, and exports them
 for accounting. These are **observations**: reading never changes the payment ledger,
 an order or a balance in Veyndo. The provider contract is in
-[the payment provider API](payment-provider-api.md#payouts-balances-and-fees).
+[the payment provider API](payment-provider-api.md#payouts-balances-and-fees). None of the bundled
+provider packages declares `payouts`, so the view stays empty until a package that does is connected.
+
+What a shop owes the partners of a divided payment is a different list: **Traders & payouts** in the
+[business models](modular-business-models.md#work-with-the-records-of-your-business).
 
 ## Payouts view
 

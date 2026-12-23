@@ -197,7 +197,7 @@ schemes and the account-linking metadata URLs.
 | ChatGPT client ID metadata documents (CIMD) | The authorization server registers clients in Studio; `client_id_metadata_document_supported` is `false`. |
 | Dynamic client registration | Not offered; register the agent in Studio. |
 | ChatGPT Wallet / in-chat payment | OpenAI describes it as still in progress. Purchases use the shop's checkout or `continue_url`. |
-| Poppy sign-in (`auth`, private_key_jwt delegations) | Poppy agents authenticate with private_key_jwt client assertions, which this authorization server does not accept yet; Poppy's own sign-in is not announced. |
+| Poppy sign-in (`auth`, private_key_jwt delegations) | Poppy agents authenticate with private_key_jwt client assertions, which this authorization server does not accept; Poppy's own sign-in is not announced. |
 | UCP `dev.ucp.common.ask` | Public at ucp.dev (2026-08-25), but Poppy 1.0 defines only `openapi` and `mcp` API entries, so it would not add a Poppy entry. Not implemented. |
 | Regional stock by postal code | Not modeled; availability is per delivery country. |
 | Walmart Agent Gateway compatibility | Walmart's protocol is not public; this gateway follows the published OAuth, MCP and Web Bot Auth standards. |

@@ -1,4 +1,4 @@
-//! Independent Rust standard-app service; no provider code executes in commerce request workers.
+//! Rust service that hosts the standard apps apart from the commerce server.
 //! `connectors --health` ends with success only while the service in the same container answers.
 use veyndo_connectors::StartError;
 

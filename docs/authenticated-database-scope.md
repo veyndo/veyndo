@@ -50,8 +50,8 @@ IDs without allowing arbitrary global writes. Native inference resolves platform
 credentials through its trusted owner; credentials never become tenant API data.
 
 Connector tables retain their independent service role and queue owner. Core's
-tenant login has no connector-table grants. This change does not authorize apps
-to issue SQL or claim containment of arbitrary native service code.
+tenant login has no connector-table grants. Signed scope does not authorize apps
+to issue SQL and does not contain arbitrary native service code.
 
 PostgreSQL explains the relevant boundaries in its [row security guide](https://www.postgresql.org/docs/17/ddl-rowsecurity.html),
 [restrictive-policy reference](https://www.postgresql.org/docs/17/sql-createpolicy.html)
@@ -85,9 +85,9 @@ and [secure function guidance](https://www.postgresql.org/docs/17/sql-createfunc
    `DATABASE_URL` to the serving container. Use `DB_SCOPE_STAGED=true` only during
    this coordinated rollout. The two pools share `DB_POOL_MAX` (minimum 4), rather
    than doubling the process/fleet connection budget.
-5. Verify every replica and worker uses the new code and connections. Upgrade
-   the connector to its gateway/FK-based admission with no Core-table reads first;
-   Storyfront and Experience keep separate service roles and call commerce APIs.
+5. Verify that every replica and worker uses the current code and connections. The
+   connector, Storyfront and Experience keep separate service roles and call commerce
+   APIs instead of reading commerce tables.
    Review actual database consumers, not only HTTP health. Then run
    `veyndo --database-authority activate` through the migration job and remove
    `DB_SCOPE_STAGED`. Startup rejects missing enforcement, role escalation,
@@ -95,14 +95,9 @@ and [secure function guidance](https://www.postgresql.org/docs/17/sql-createfunc
    A staged deployment is not yet the enforced security boundary.
 
 The CLI's `status` command returns enforcement state and role names, never keys.
-New security-sensitive production access uses the normal explicit provisioning
-approval; local fixture success is not evidence that production was switched.
-
-The hosted cutover on 15 October is now complete: native status reports
-`enforced=true`, the staged exception is disabled, Core passed its strict restart,
-and the connector's obsolete Core-table read grant is absent. A new simulated
-purchase, Studio session reload/order read and a saved read-only agent task passed.
-See the [dated evidence and explicit test limits](evidence/database-enforcement-2026-10-15.json).
+Local fixture success is not evidence that an installation was switched: check its own status.
+The hosted installation reported `enforced=true` on 15 October 2026
+([dated evidence and explicit test limits](evidence/database-enforcement-2026-10-15.json)).
 
 ## Rotation and verification
 
@@ -112,9 +107,9 @@ key has a ten-minute verification overlap. A failed refresh cannot remove row
 security: signatures eventually expire and access fails closed. Stored signing bytes are
 zeroized on replacement/drop and excluded from debug output. This key is specific
 to database scope; provider encryption and browser authentication have separate
-owners and are not implied repaired by it.
+owners and keys.
 
-`signed_runtime` repeats the existing two-replica production-foundation flow with
+`signed_runtime` repeats the two-replica production-foundation flow with
 actual separate logins, restart, order/inventory, native documents, current rights,
 outbox and app/schema/staging paths. Its SQL adversary connects as the tenant
 login, rather than using `SET ROLE` on a migration session. It checks forged tenant
@@ -128,6 +123,5 @@ the direct system connection. No pool is configured to force a privileged user.
 The canonical HTTP suite registry is also repeated against the signed runtime.
 Fixtures owning another fresh database (offline setup and document providers)
 retain their isolated bootstrap; translations run as their separate provider fixture.
-Existing pure Lean policies
-remain unchanged; PostgreSQL, transport, signature integration and deployment
-remain tested implementation, not a whole-system formal proof.
+PostgreSQL, transport, signature integration and deployment are tested implementation,
+not a whole-system formal proof.

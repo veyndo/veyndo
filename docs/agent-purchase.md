@@ -85,8 +85,8 @@ mcp -H "sw-context-token: $CART" --data '{"jsonrpc":"2.0","id":5,"method":"tools
 ```
 
 The quote is calculated by Commerce Core, not by the agent. It contains the
-line items with unit price, tax and the stock the core sees. On 17 November
-2026 the demo lamp returned 59.90 EUR including 9.56 EUR tax at 19 %.
+line items with unit price, tax and the stock the core sees, for example
+59.90 EUR including 9.56 EUR tax at 19 %.
 
 ### Optional: get the quote signed
 
@@ -129,7 +129,7 @@ Each of these fails with a structured error instead of a wrong order.
 | A cart call without the cart token | `authentication_required`: customer context required |
 | `cart.replace` with an old `revision` | The write is rejected. Read the cart again and retry with its current revision. |
 | A merchant tool over the public connection | The tool is not listed for an anonymous shopper. |
-| Ordering stock that is not there | Checkout checks the current stock when the order is placed. On 17 November 2026 both demo products showed stock 0. |
+| Ordering stock that is not there | Checkout checks the current stock when the order is placed. |
 
 ## Why this matters
 
@@ -157,7 +157,9 @@ built for agents.
 ## What was checked
 
 Steps 1 to 4 were run against the public Lumen demo on 17 November 2026,
-including the cart token, the quote and the missing-token error. Steps 5 and 6
+including the cart token, the quote and the missing-token error. The demo runs an
+earlier release than this guide describes. Steps 5 and 6
 and the other refusals follow the published tool schemas and guides and were
-not executed for this guide. The hosted status of checkout, payments and mail
-delivery is recorded on the [status page](status.md).
+not executed against the demo. The demo products may be out of stock; then the order in
+step 6 is refused. The hosted status of checkout, payments and mail
+delivery is on the [status page](status.md).

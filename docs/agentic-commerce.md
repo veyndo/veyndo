@@ -15,11 +15,20 @@ at a supplier's checkout.
 | A platform to pass the buyer's consent choices | UCP buyer consent | [Explicit buyer consent](#explicit-buyer-consent) |
 | An agent inside the shopper's browser to use your storefront | WebMCP tools | [Browser agents](#browser-agents-share-the-actual-cart-commands) |
 | Products from another shop or a supplier in your catalog | Reviewed imports | [Merchant entry](#merchant-entry) |
+| A shopping surface (Google, Meta, OpenAI) to show your products | Product feeds | [Product feeds](product-feeds.md) |
+| An OMS, a warehouse or another channel to exchange orders with you | onX over MCP | [onX](onx.md) |
+| A shopper's own assistant to act in their account | Account linking | [Personal agents](personal-agents.md) |
 
-All paths end in the same native cart and checkout. The
-[current status](status.md) and the
-[18 October public acceptance](evidence/agentic-commerce-hosted-2026-10-18.md)
-record which of them ran on the hosted shop.
+Every purchase path ends in the same native cart and checkout. The
+[status page](status.md#hosted-pilot-earlier-release) says what ran on the hosted shop,
+which runs an earlier release.
+
+**Agent commerce** in Studio names the ways an agent reaches the shop, says which of them are
+connected and counts the calls of the storefront, of MCP and of UCP.
+
+![Agent commerce in Studio: connections for ChatGPT, Claude and MCP, the counted API calls and the UCP order path](assets/screens/agent-commerce.jpg)
+
+*A local shop: the MCP bridge is ready, and no ChatGPT or Claude account is connected.*
 
 ## Merchant entry
 
@@ -33,6 +42,11 @@ approval as unverified. Reading readiness needs `catalog.read`. Importing
 products also needs `catalog.write` and access to a private environment.
 Changing the channel never grants a right.
 
+![AI channels and imports: cart transfer and buyer consent are implemented, Poppy is published at the shop's domain, signed offers are active](assets/screens/signed-offers.jpg)
+
+*The three cards at the top of the screen: Google Universal Cart, [Poppy](#poppy-discovery) and
+[signed offers](#signed-offers). The cards for imports follow below. The domain is an example.*
+
 ### Import products
 
 1. Choose a source from the table below.
@@ -44,8 +58,8 @@ Changing the channel never grants a right.
 | --- | --- | --- |
 | Shopify export | Upload the product CSV; priced variant rows become editable Veyndo drafts, with parent title, description and image inheritance | Up to 50 variants per review. Variants become separate native products. CSV prices are interpreted in the selected Veyndo base currency; verify them explicitly. No invented exchange rate, supplier stock or continuous sync |
 | Supplier catalogue | Search the public Shop MCP catalogue, optionally limit by shop domain | Read-only `search_catalog`; up to 10 selected featured variants. Supplier currency must match Veyndo’s base currency. No supplier login, cart, wallet or purchase calls |
-| Generic CSV | Upload the native name/description/price/product-number/image format | Existing deterministic import, no model required |
-| Shop URL / product description | Use the existing bounded AI preparation | Requires configured inference and `assistant.use`; external text is untrusted |
+| Generic CSV | Upload the native name/description/price/product-number/image format | Deterministic import, no model required |
+| Shop URL / product description | A model extracts or writes drafts ([sources](merchant-catalogue-setup.md)) | Requires configured inference and `assistant.use`; external text is untrusted |
 
 Imported products start with **zero stock**. Before you publish, check that you
 may use the supplier's text and images and sell the products. The recorded
@@ -58,7 +72,7 @@ repeating an approval does not create duplicates.
 
 Provider-specific parsers and network code live in
 [`extensions/apps/catalog-import/`](../extensions/apps/catalog-import/README.md).
-They use the existing shared egress admission and pinned public HTTPS client.
+They use the shared egress admission and pinned public HTTPS client.
 Private DNS, credentials in URLs, redirects, oversize responses, unsupported
 currency and unsuccessful responses fail before a draft is accepted.
 No per-app or per-shop database table is created.
@@ -77,12 +91,12 @@ buyer finishes in your normal checkout.
    authority.
 4. The response contains the native totals, an expiry and a canonical
    `continue_url`.
-5. The buyer opens that link and completes the order in the existing checkout
+5. The buyer opens that link and completes the order in the shop's checkout
    and payment lifecycle.
 
 What protects the handoff:
 
-- The continuation uses the existing ten-minute, single-use handoff in a URL
+- The continuation is a ten-minute, single-use handoff in a URL
   **fragment**, not a bearer in the query string.
 - Consuming it rotates the cart capability. Consumption by another tenant and
   replay both fail.
@@ -110,14 +124,11 @@ Protocol, is how a personal agent finds out what it may do at a business. The
 agent fetches one file from the shop's domain before anything else. Veyndo
 publishes that file for every shop that has its own domain.
 
-![Poppy and signed offers in Studio](assets/roadmap/poppy-studio.jpg)
-
-*Local Studio, synthetic shop, 18 November 2026.*
-
 **For merchants.** Open **Sales channels → AI channels & imports**. The **Poppy**
-card shows whether the file is published and its address. There is nothing to
-switch on. If shops on your installation have no own domain, the card says so:
-Poppy requires the file on the shop's own host.
+card shows whether the file is published and its address
+([picture](#merchant-entry)). There is nothing to switch on. If shops on your
+installation have no own domain, the card says so: Poppy requires the file on the
+shop's own host.
 
 **What is published.** `https://SHOP.DOMAIN/.well-known/poppy.json`:
 
@@ -167,12 +178,11 @@ Poppy requires for non-protocol extensions; a Personal Agent may ignore it. See
 
 | Part of Poppy | Why it is missing |
 | --- | --- |
-| Poppy sign-in (`auth`, sessions, delegations) | Poppy agents authenticate with private_key_jwt client assertions and session JWTs, which Veyndo's agent authorization server does not accept yet. Account linking for registered agents is announced in the extension instead. |
+| Poppy sign-in (`auth`, sessions, delegations) | Poppy agents authenticate with private_key_jwt client assertions and session JWTs, which Veyndo's agent authorization server does not accept. Account linking for registered agents is announced in the extension instead. |
 | A `ucp` entry | Poppy 1.0 defines only `openapi` and `mcp` API entries. UCP's `dev.ucp.common.ask` is public (ucp.dev 2026-08-25) but would not add a Poppy entry; it is not implemented. |
 | Browser sessions and tasks | Not implemented. |
 
-A shop with a UCP profile is still reachable over UCP as before; it is just not
-announced through Poppy.
+A shop with a UCP profile is reachable over UCP; Poppy does not announce it.
 
 ## Signed offers
 
@@ -180,15 +190,11 @@ A buying agent does not have to trust the price it is shown. It can ask the shop
 for the cart's quote **with a signature** and check that signature with the
 shop's public key, without calling the shop again.
 
-![Signed offers in Studio](assets/roadmap/signed-offers-studio.jpg)
-
-*Local Studio, synthetic shop, 18 November 2026.*
-
 **For merchants.** Open **Sales channels → AI channels & imports**. The **Signed
 offers** card shows whether offers are signed on this installation, the key
-identifier and how long an offer is valid. There is nothing to switch on per
-shop; signing needs the operator's signing key (`FACT_SIGNING_SEED` or the
-platform secret).
+identifier, how long an offer is valid and the addresses for agents
+([picture](#merchant-entry)). There is nothing to switch on per shop; signing needs
+the operator's signing key (`FACT_SIGNING_SEED` or the platform secret).
 
 **For agents.** With the cart token in `sw-context-token`:
 
@@ -273,19 +279,16 @@ leave ordinary shopping available. These tools are not exposed to other origins.
 See [Chrome’s current imperative API](https://developer.chrome.com/docs/ai/webmcp/imperative-api).
 
 The registered add action validates IDs and quantities before creating a cart.
-Search and cart results mark merchant content as untrusted. Twelve targeted command
-and hook tests cover registration, empty and completed carts, concurrent changes,
+Search and cart results mark merchant content as untrusted. Frontend tests
+cover registration, empty and completed carts, concurrent changes,
 cancellation, shop switching, private previews and ordinary shopping without the
-experimental API. All five tools were also discovered and called in the in-app browser against a
-local native Rust/PostgreSQL shop: search, add, quantity change, cart read and
-checkout review. Negative quantities and unknown products were rejected. See the
-[actual browser evidence](evidence/connected-commerce-2026-10-30.md#browser-agent-cart-entry).
-Public deployment is recorded on the [status page](status.md).
+experimental API. A [dated browser record](evidence/connected-commerce-2026-10-30.md#browser-agent-cart-entry)
+shows all five tools called against a local shop.
 
 ## Agent proposals and app diagnostics
 
-Shop design still uses the app-owned, versioned page model and actual storefront
-renderer. Each agent proposal now shows added/removed/repositioned blocks, changed
+Shop design uses the versioned page model and the actual storefront
+renderer. Each agent proposal shows added/removed/repositioned blocks, changed
 theme fields and form/app counts, with desktop/mobile preview entry points. These
 are structural differences, not a claim that visual quality, accessibility or
 app behavior was automatically accepted. Test forms, links and app components in
@@ -293,15 +296,11 @@ the sandbox before selected publication.
 
 **App Studio → Versions & releases** shows declared placements, required installed
 settings, models, explicitly enabled agent tools and business-example counts.
-Each opens its existing editor. The shared assistant can prepare concrete success,
+Each opens its editor. The assistant can prepare concrete success,
 denial, retry and rollback tests. Counts do not claim that a test ran or a required
-secret was entered; installed secrets retain their existing live-only encrypted owner.
-
-![Current agent-commerce connection workspace](assets/product-tour-20261102/agent-commerce.jpg)
+secret was entered.
 
 ## Verification and external gates
-
-[Local acceptance and scope](evidence/agentic-commerce-local-2026-10-18.md).
 
 The registered `agentic_commerce`, `checkout_handoff`, `b2b_ucp`, `catalog_management`
 and `legal_privacy` suites exercise real Rust/HTTP/PostgreSQL paths. Frontend tests

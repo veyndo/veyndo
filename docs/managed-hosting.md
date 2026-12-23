@@ -2,11 +2,11 @@
 
 ## Current implementation and test boundary
 
-The Core now installs on ordinary PostgreSQL 17. `pg_trgm` remains a standard PostgreSQL extension. AGE and pgvector are not needed for fresh installs. Tenant-scoped SQL relations replace the graph adapter; canonical commerce and relationship updates remain in one PostgreSQL transaction. Qdrant v1.16.3 is a private, rebuildable search service. PostgreSQL stores source content, model identity, digest and vectors; a durable queue synchronizes Qdrant and removes deleted points. Query results are filtered by tenant/model and hydrated through current PostgreSQL rows. A failed search/index service retains queued changes and lexical search remains available. This is eventual index consistency, not an atomic cross-database transaction.
+The Core installs on ordinary PostgreSQL 17 with the standard extensions `pgcrypto` and `pg_trgm`. Relationships are tenant-scoped SQL tables, so commerce and relationship updates share one PostgreSQL transaction. Qdrant v1.16.3 is a private, rebuildable search service. PostgreSQL stores source content, model identity, digest and vectors; a durable queue synchronizes Qdrant and removes deleted points. Query results are filtered by tenant/model and hydrated through current PostgreSQL rows. A failed search/index service retains queued changes and lexical search remains available. This is eventual index consistency, not an atomic cross-database transaction.
 
 A collection is isolated by object kind and embedding model hash; points use deterministic tenant/kind/object UUIDs. A payload index identifies tenants. One SQL query hydrates the bounded product candidate set. Public document retrieval additionally checks publication status, product scope and source digest. Synthetic embeddings test these boundaries, not semantic quality.
 
-Fresh installations need neither AGE nor pgvector; there is no conversion of an earlier AGE/pgvector database, because this release replaces earlier installations ([release notes](current-release.md#what-operators-must-know)).
+AGE and pgvector are not needed. A database of the earlier AGE/pgvector installation is refused, not converted ([release notes](current-release.md#what-operators-must-know)).
 
 ## Northflank test topology
 
@@ -23,7 +23,7 @@ team template `veyndo-staging`. The template source is
 [`deploy/northflank/staging.template.json`](../deploy/northflank/staging.template.json);
 paste it into the template's code editor and run it. It creates its own PostgreSQL 17
 addon, a private Qdrant with a 6 GB volume, `staging-core` (built from `main` with
-`deploy/Dockerfile`) and three manual jobs:
+`deploy/Dockerfile`) and three manual jobs for setup:
 
 | Job | Runs |
 | --- | --- |
@@ -31,11 +31,16 @@ addon, a private Qdrant with a 6 GB volume, `staging-core` (built from `main` wi
 | `staging-migrate` | `BOOTSTRAP_MODE=migrate` on the owner connection. |
 | `staging-setup` | `veyndo --provision` with the system and tenant logins; set `PLATFORM_ADMIN_EMAIL`/`PLATFORM_ADMIN_PASSWORD` for this job only for the first operator, then remove the password. |
 
-Run them in that order after the first build. Secrets never appear in the template:
+Run them in that order after the first build. Two more jobs belong to load tests:
+`staging-dataset` [seeds a dataset shop](benchmark-datasets.md) and `staging-load`
+[runs the load harness](benchmarks.md). The template has no connector service, page builder
+or page verifier, so staging covers neither app deliveries nor a new generated page.
+
+Secrets never appear in the template:
 `argumentOverrides` generate the login passwords, `PLATFORM_SECRET_KEY` and
 `FACT_SIGNING_SEED` with `fn.randomSecret`, and the group `staging-shared` carries them.
 The owner URI and admin login are linked only into the restricted group `staging-owner`
-(the three jobs), never into Core. Core composes its connection URLs from these values
+(the setup jobs and `staging-dataset`), never into Core. Core composes its connection URLs from these values
 with Northflank runtime `${VAR}` references; the template writes those references through
 `fn.replaceAll` and `fn.fromBase64` so the template engine does not evaluate them.
 
@@ -104,15 +109,16 @@ Each island contains an independently sized Managed PostgreSQL and a bounded Cor
 
 A shop leaves one installation and goes on at another with everything it owes: open payments, deposits, partner payouts,
 usage that is not billed yet, booked times and the history behind them. The two installations need no connection to each
-other and share no key. People carry one file and three short texts between them.
+other, and each keeps its own `PLATFORM_SECRET_KEY`. People carry one file and four short texts between them: the key of
+the target, the fingerprint of the file and two codes.
 
 Three people act: the **owner** of the shop, the **operator** of the target, and the operator of the source, who has
 nothing to do. The owner uses *Settings → Move the shop* in Studio or `veyndo move …`; the operator of the target uses
-*Platform → Moving shops* or the same commands ([command line](cli.md#move-a-shop)).
+*Moving shops* in the [operator console](platform.md#moving-shops) or the same commands ([command line](cli.md#move-a-shop)).
 
 | Step | Who | What |
 | --- | --- | --- |
-| 1 | Operator of the target | Reads the key of the installation (`veyndo move key`) and gives it to the owner. |
+| 1 | Operator of the target | Reads the key of the installation (*Moving shops* or `veyndo move key`) and gives it to the owner. |
 | 2 | Owner, source | Starts the move with that key and a code of the second factor. The shop freezes and is packed. |
 | 3 | Owner, source | Loads the archive and reads its fingerprint. Both go to the operator of the target, the fingerprint on another way than the file. |
 | 4 | Operator of the target | Takes the archive in and names the owner's account there. The target checks everything and shows an **arrival code**. The shop stays closed. |
@@ -120,9 +126,17 @@ nothing to do. The owner uses *Settings → Move the shop* in Studio or `veyndo 
 | 6 | Operator of the target | Opens the shop with the opening code. |
 | 7 | Owner, target | Works through the list of what stayed behind, then points the address and the webhooks to the target. |
 
+![Settings page on which the owner starts to move the shop to another installation](assets/screens/shop-move-start.jpg)
+
+*Step 2: the key of the target, the days the locked copy stays, and a code of the second factor. **Freeze and pack** starts the move.*
+
 Until step 5 the owner can take the move back. The shop then opens again at the source, exactly as it was. The two codes
 replace a connection between the installations: the target cannot open before the source has let go, and the source does
 not let go before the target holds the shop.
+
+![The packed shop with the fingerprint of its archive and the field for the arrival code](assets/screens/shop-move-ready.jpg)
+
+*Steps 3 and 5 at the source: load the archive, read its fingerprint, and hand the shop over with the arrival code. **Take the move back** opens the shop here again.*
 
 ### Freezing
 
@@ -156,7 +170,15 @@ when it is there again:
 - **Addresses, test environments, saved views and the arrangement of Studio.**
 - **Offers to other shops.** What the shop took over from others stays with it; what it offered is offered again at the target.
 
+![List of what stayed behind after a shop has moved to a new installation](assets/screens/shop-move-left-behind.jpg)
+
+*Step 7 at the target: an integration key and a person are still to do.*
+
 ### What the target checks before it opens
+
+![Page on which the operator takes a shop in from another installation](assets/screens/operator-moving-shops.jpg)
+
+*Steps 1, 4 and 6 at the target: the key of the installation, the form for the archive, and an arrived shop with its arrival code, its counted balances and obligations, and the field for the opening code.*
 
 The arrival is one database transaction. It ends with the shop closed, or with nothing of the shop at all and a message
 that names the place:
@@ -254,7 +276,7 @@ implemented.
 
 ## AI execution
 
-Qdrant searches; it does not generate embeddings or run language models. Existing model adapters call operator-configured Ollama or external OpenAI/Anthropic endpoints. The current embedding contract is an Ollama-compatible `/api/embed` endpoint returning 1024 finite dimensions. No model/GPU is hosted in the $40.80 infrastructure estimate, and live model credentials have not been verified by the synthetic transport tests.
+Qdrant searches; it does not generate embeddings or run language models. Existing model adapters call operator-configured Ollama or external OpenAI/Anthropic endpoints. The embedding endpoint is Ollama-compatible (`/api/embed`) or, with `EMBEDDING_PROTOCOL=openai`, OpenAI-compatible (`/embeddings`), and the dimensions follow the chosen model (1 to 8192). The infrastructure estimate above contains no model or GPU, and the synthetic transport tests do not verify live model credentials.
 
 Run embeddings and batch enrichment as durable background jobs with tenant quotas, bounded concurrency, cancellation and retry limits. Pin model identity; model changes create a separate collection and trigger controlled reindexing. Merchant AI uses canonical data + approved source documents, prepares changes and executes only through existing authorization/approval transactions. Keep private app evidence outside public retrieval. Start with external inference usage billing; introduce a separate GPU inference service only after measured usage justifies its persistent cost. Do not put an unbounded inference server inside the small Core replica.
 

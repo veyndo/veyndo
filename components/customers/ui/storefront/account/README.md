@@ -1,7 +1,7 @@
 # Customer account workspace
 
-The native dialog gives shoppers seven connected views: overview, orders, addresses,
-downloads, personal details, security and company purchasing. Sign-in and account
+The native dialog gives shoppers connected views: overview, orders, addresses,
+downloads, personal details, security, linked agents, company purchasing and the partner view. Sign-in and account
 creation use distinct forms. The customer session is independent of Studio
 credentials and scoped to the shop. Hosted browser sessions use the native HttpOnly
 ledger; no newly issued bearer token is persisted in browser storage.
@@ -26,6 +26,12 @@ current native employee grants.
 | `AccountProfile.tsx`     | Contact/preferences and password rotation                                |
 | `AccountCommerce.tsx`    | Rentals, bookings, rights, usage and contracts of the published business |
 | `CompanyPortal.tsx`      | Company purchasing, offers for the unit and the company's records        |
+| `CompanyPurchasing.tsx`  | Company context, approvals and the cart of the current employee          |
+| `CompanyLists.tsx`       | Owned and shared order lists                                             |
+| `CompanyOrders.tsx`      | Orders of the unit, with the right to see them                           |
+| `CompanyQuotes.tsx`      | Offers negotiated for a cart                                             |
+| `CustomerSubscriptions.tsx` | Pause, resume and cancel a subscription                               |
+| `AgentLinks.tsx`, `useAgentLinks.ts` | Consent, spending limits, waiting purchases and revocation of agents |
 | `PartnerPortal.tsx`      | Shares and payouts of a company the shop divides payments with           |
 | `useCompanies.ts`        | The companies and rights of the signed-in person                         |
 | `account-polish.css`     | Brand-aware orientation panel and small-screen interaction refinements   |

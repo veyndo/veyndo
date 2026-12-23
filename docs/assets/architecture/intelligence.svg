@@ -1,1 +1,58 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 680" role="img" aria-labelledby="title description"><title id="title">Shop memory is evidence, not automatic model training</title><desc id="description">Data and observations improve grounded context; deterministic commerce remains authoritative.</desc><defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#71849d"/></marker></defs><rect width="1140" height="680" rx="24" fill="#f4f7fc"/><style>text{font-family:Inter,system-ui,sans-serif}.title{font-size:29px;font-weight:700;fill:#172b48}.sub{font-size:15px;fill:#60738c}.head{font-size:19px;font-weight:650;fill:#172b48}.line{font-size:14px;fill:#516781}.tag{font-size:12px;fill:#2163d8;font-weight:650}</style><text x="40" y="52" class="title">Shop memory is evidence, not automatic model training</text><text x="40" y="82" class="sub">Data and observations improve grounded context; deterministic commerce remains authoritative.</text><path d="M200 255 L380 315" stroke="#71849d" stroke-width="2" fill="none" marker-end="url(#arrow)"/><path d="M570 255 L570 315" stroke="#71849d" stroke-width="2" fill="none" marker-end="url(#arrow)"/><path d="M940 255 L760 315" stroke="#71849d" stroke-width="2" fill="none" marker-end="url(#arrow)"/><path d="M380 425 L290 490" stroke="#71849d" stroke-width="2" fill="none" marker-end="url(#arrow)"/><path d="M540 550 L600 550" stroke="#71849d" stroke-width="2" fill="none" marker-end="url(#arrow)"/><rect x="40" y="120" width="320" height="135" rx="15" fill="white" stroke="#d9e3f1"/><rect x="40" y="120" width="5" height="135" rx="2" fill="#2867ff"/><text x="62" y="153" class="head">Products + knowledge</text><text x="62" y="181" class="line">Product fields and attachments</text><text x="62" y="204" class="line">Uploaded documents / connected data</text><text x="62" y="227" class="line">Tenant, provenance, publication rights</text><rect x="410" y="120" width="320" height="135" rx="15" fill="white" stroke="#d9e3f1"/><rect x="410" y="120" width="5" height="135" rx="2" fill="#2867ff"/><text x="432" y="153" class="head">Committed commerce events</text><text x="432" y="181" class="line">Placed orders / confirmed capture</text><text x="432" y="204" class="line">Event receipts deduplicate effects</text><text x="432" y="227" class="line">Simulated activity stays labelled</text><rect x="780" y="120" width="320" height="135" rx="15" fill="white" stroke="#d9e3f1"/><rect x="780" y="120" width="5" height="135" rx="2" fill="#2867ff"/><text x="802" y="153" class="head">Customer behavior</text><text x="802" y="181" class="line">Consented session exposures</text><text x="802" y="204" class="line">Rewarded purchase observations</text><text x="802" y="227" class="line">No demonstrated causal uplift</text><rect x="160" y="315" width="820" height="110" rx="15" fill="white" stroke="#d9e3f1"/><rect x="160" y="315" width="5" height="110" rx="2" fill="#149b87"/><text x="182" y="348" class="head">Transactional graph + separately indexed retrieval</text><text x="182" y="376" class="line">PostgreSQL stores relations, evidence and hypotheses; Qdrant finds candidate documents</text><text x="182" y="399" class="line">Tenant/model filters + current database hydration; vector search alone cannot grant access</text><rect x="40" y="490" width="500" height="125" rx="15" fill="white" stroke="#d9e3f1"/><rect x="40" y="490" width="5" height="125" rx="2" fill="#8761db"/><text x="62" y="523" class="head">Grounded assistant / product questions</text><text x="62" y="551" class="line">Bounded shop context → selected model provider</text><text x="62" y="574" class="line">Ollama / OpenAI / Anthropic configuration</text><text x="62" y="597" class="line">Responses and proposed changes require validation</text><rect x="600" y="490" width="500" height="125" rx="15" fill="white" stroke="#d9e3f1"/><rect x="600" y="490" width="5" height="125" rx="2" fill="#2867ff"/><text x="622" y="523" class="head">Merchant-reviewed action</text><text x="622" y="551" class="line">Expected revision + rights + deterministic operation</text><text x="622" y="574" class="line">Rules / flows / apps consume the committed result</text><text x="622" y="597" class="line">Model weights are not trained by these events</text><text x="40" y="655" class="sub">Veyndo · executable boundaries first · private integrations stay separate</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="838" viewBox="0 0 1000 838" role="img" aria-labelledby="title description"><title id="title">What the shop knows, and what a model may do with it</title><desc id="description">Stored evidence improves answers. A model proposes, the core decides.</desc><defs><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0L0,6L6,3z" fill="#7d8fa6"/></marker><marker id="g" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0L0,6L6,3z" fill="#0f7a5a"/></marker></defs><style>text{font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}.t{font-size:28px;font-weight:700;fill:#14273f}.s{font-size:17px;fill:#4c6079}.h{font-size:19px;font-weight:650;fill:#14273f}.l{font-size:16px;fill:#40546d}.n{font-size:15px;font-weight:650}</style><rect width="1000" height="838" rx="22" fill="#f5f8fc"/><text x="36" y="52" class="t">What the shop knows, and what a model may do with it</text><text x="36" y="84" class="s">Stored evidence improves answers. A model proposes, the core decides.</text>
+<path d="M184 244V270" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M500 244V270" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M816 244V270" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M500 380V406" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M184 516V542" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M500 516V542" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M816 516V542" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M184 675V701" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M500 675V701" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M816 675V701" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<rect x="36" y="116" width="296" height="125" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<text x="56" y="149" class="h">Sources of the merchant</text>
+<text x="56" y="176" class="l">Products and files, uploaded</text>
+<text x="56" y="199" class="l">documents and connected</text>
+<text x="56" y="222" class="l">data, reviewed for release</text>
+<rect x="352" y="116" width="296" height="125" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<text x="372" y="149" class="h">The shop itself</text>
+<text x="372" y="176" class="l">Published models, installed</text>
+<text x="372" y="199" class="l">apps, finished tests, failed</text>
+<text x="372" y="222" class="l">runs and rejected builds</text>
+<rect x="668" y="116" width="296" height="125" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<text x="688" y="149" class="h">What happened</text>
+<text x="688" y="176" class="l">Placed and paid orders,</text>
+<text x="688" y="199" class="l">visits with consent.</text>
+<text x="688" y="222" class="l">Simulations stay marked.</text>
+<rect x="36" y="275" width="928" height="102" rx="14" fill="#e8f6f1" stroke="#a5d8c6" stroke-width="1.5"/>
+<circle cx="69" cy="302" r="14" fill="#0f7a5a"/><text x="69" y="307" class="n" fill="#fff" text-anchor="middle">1</text>
+<text x="92" y="308" class="h">Knowledge in four areas</text>
+<text x="56" y="335" class="l">Business, business models, software and experience. Texts, relations and evidence in PostgreSQL,</text>
+<text x="56" y="358" class="l">a search index in Qdrant. Every hit is read again with the rights of the person who asks.</text>
+<rect x="36" y="411" width="928" height="102" rx="14" fill="#e9f1ff" stroke="#aac5f3" stroke-width="1.5"/>
+<circle cx="69" cy="438" r="14" fill="#1d4fb8"/><text x="69" y="443" class="n" fill="#fff" text-anchor="middle">2</text>
+<text x="92" y="444" class="h">One entrance for every need</text>
+<text x="56" y="471" class="l">The planner checks what the shop already has and answers: use, combine, install, take over, build or refuse.</text>
+<text x="56" y="494" class="l">Each run is saved, counts against the daily limit and can be paused, continued or stopped.</text>
+<rect x="36" y="547" width="296" height="125" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<circle cx="69" cy="574" r="14" fill="#2563d9"/><text x="69" y="579" class="n" fill="#fff" text-anchor="middle">3</text>
+<text x="92" y="580" class="h">Change a record</text>
+<text x="56" y="607" class="l">A proposal names its revision.</text>
+<text x="56" y="630" class="l">A person approves it, or a</text>
+<text x="56" y="653" class="l">limit they set before.</text>
+<rect x="352" y="547" width="296" height="125" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<text x="372" y="580" class="h">Build an app</text>
+<text x="372" y="607" class="l">Examples come first. Five</text>
+<text x="372" y="630" class="l">reviews check exactly the</text>
+<text x="372" y="653" class="l">version that goes live.</text>
+<rect x="668" y="547" width="296" height="125" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<text x="688" y="580" class="h">Try an improvement</text>
+<text x="688" y="607" class="l">Goal, limits and budget.</text>
+<text x="688" y="630" class="l">A broken limit restores</text>
+<text x="688" y="653" class="l">the old layout.</text>
+<rect x="36" y="706" width="928" height="102" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<circle cx="69" cy="733" r="14" fill="#2563d9"/><text x="69" y="738" class="n" fill="#fff" text-anchor="middle">4</text>
+<text x="92" y="739" class="h">The normal operation runs</text>
+<text x="56" y="766" class="l">Rights, price, stock and state are checked by the core as for everybody else.</text>
+<text x="56" y="789" class="l">The result is stored as experience. No model weights are trained.</text>
+</svg>

@@ -22,7 +22,10 @@ App business logic/assets remain in the app package, never in these host files.
 for the open sale and adds the whole offer with `replace {add}`; prices of its products come from
 this register's catalogue. The page document `layout-counter` arranges offers and goods.
 
-No offline settlement, terminal driver, fiscal hardware/certification or shift
+`RegisterTerminal` pairs card readers and collects or cancels the payment of the current sale on one,
+through a payment provider that declares the `terminal` capability.
+
+No offline settlement, fiscal hardware/certification or shift
 cash-book is implied. This register requires the server for every committed sale.
 
 `Register.tsx` composes the sale. `useCashierFocus` owns URL focus/fullscreen controls;

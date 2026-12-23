@@ -1,4 +1,4 @@
-//! Free generative frontend compilation (UI4), targeted edits of single regions (UI5), and hash-bound visual QA verification (UI6), with `glass` as the single artifact and audit owner.
+//! Free generative frontend compilation, targeted edits of single regions and hash-bound visual QA verification, with `glass` as the single artifact and audit owner.
 use crate::Check;
 use crate::glass::{
     ExperienceGenerationInput, GeneratedExperienceBundle, LockedRegionEntry,

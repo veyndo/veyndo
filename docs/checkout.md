@@ -8,8 +8,11 @@ promotions, delivery and total from the Rust cart calculator.
 **Review order** saves the selection and displays the server quote. **Place order**
 is a separate explicit action. A cart change invalidates the review; unsaved
 address edits survive quantity/coupon updates. Native form validation, visible
-errors, pending-state locks and small-screen layout cover the browser path.
-This is implemented behavior, not a measured conversion advantage over Shopify.
+errors, pending-state locks and small-screen layout cover the browser path. No
+conversion rate has been measured.
+
+A cart can also hold the offer of a [business model](modular-business-models.md#what-a-shop-sells):
+goods, access, a reserved time and a rental are then ordered together or not at all.
 
 | You want | Section |
 | --- | --- |
@@ -44,7 +47,7 @@ already have [recorded PayPal Sandbox wallet and refund tests](shopware-payments
 ## API contract
 
 `POST /store-api/checkout/order` can bind its review using both
-`x-commerce-cart-revision` and `x-commerce-total-minor` (integer cents). VEYNDO's
+`x-commerce-cart-revision` and `x-commerce-total-minor` (integer cents). The Veyndo
 storefront always sends the pair with the cart token and stable cart-specific
 idempotency key. Partial, malformed, negative, stale or changed reviews fail
 before order/inventory writes. Already committed replay returns the original
@@ -89,7 +92,7 @@ its original attribution for reconciliation and refunds.
 
 A payment method that the shop confirms itself (mode **manual**, for example
 bank transfer or invoice) can state a term of 1 to 365 days under **Settings →
-Payment**. A company can have a term of its own under **B2B**: it replaces the
+Payment method**. A company can have a term of its own under **B2B**: it replaces the
 days of methods that have a term, 0 means due with the order, and empty means
 the term of the shop. A payment that happens at once has no term.
 
@@ -145,14 +148,10 @@ address button. Only address components are requested; contact/apartment details
 preserved. House numbers, postal towns, ZIP suffixes and US state codes are mapped.
 Unsupported destinations, provider failure and stale replies retain the manual editor;
 all applied fields stay editable. No browser key means no provider UI or network call.
-The current test deployment has no configured Google browser key, so external Google
-responses were tested with synthetic replies, not a live paid Google lookup.
+The tests answer in place of Google; no live lookup is part of them.
 
 `frontend/tests/unit/checkout-experience.test.tsx` covers address mapping, explicit
 activation, unsupported destinations, provider failure, stale replies and receipt data.
-The actual local browser path created simulated order RAC-74ab58ea (249 EUR), reloaded
-its receipt and checked a 390px viewport without horizontal overflow. Screenshots and
-browser checks are development evidence, not a conversion-rate claim or live payment.
 
 ## Additional payment methods
 

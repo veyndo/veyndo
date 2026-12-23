@@ -1,12 +1,8 @@
 # Component repositories and release acceptance
 
-This page replaces the November extraction plan that used to live here. That plan
-moved domains out of one server crate into separate repositories and services, task by
-task (CORE-, CHK-, KNOW-, APP-, CON-, SYS- and others). The work now follows the
-[component plan](plans/2026-11-19-component-architecture.md): 22 components inside the
-monorepo, each generated into its own mirror repository. The former task list with its
-dated evidence is in the Git history of this file; the evidence pages it linked stay in
-[`docs/evidence/`](evidence/).
+Veyndo consists of 22 components inside one repository. This page separates them from the
+services that run on their own, and lists what a service and a complete release have to show
+before they are accepted. Dated runs are kept in [`docs/evidence/`](evidence/).
 
 - How the components are built and connected: [component architecture](architecture.md).
 - Who owns which file and table: [source map](source-map.md).
@@ -14,15 +10,15 @@ dated evidence is in the Git history of this file; the evidence pages it linked 
 
 ## Two kinds of separation
 
-**Components inside the commerce server.** The 22 components share one process and one
-PostgreSQL transaction. That is deliberate: an order, its stock movement and its outbox
-event commit together, and no network call may split that commit. Each component is
-still a crate of its own with its own schema baseline, ports and tests, and
-`scripts/component_mirrors.py` generates a standalone repository for each of the 19
-components that have a crate. `components.release.json` names the target repositories
-(for example `veyndo/catalog`, `veyndo/checkout`, `veyndo/app-platform`) and the commit
-the mirrors were generated from. Publishing the mirrors to those repositories is not done
-yet. [Component mirrors](component-mirrors.md).
+**Components inside the commerce server.** All 22 components except `connectors` share one
+process and one PostgreSQL transaction. That is deliberate: an order, its stock movement
+and its outbox event commit together, and no network call may split that commit. 19
+components are crates of their own with their own tests; they declare ports for what they
+need from others and migrations where they keep tables. `scripts/component_mirrors.py`
+generates a standalone repository for each of them. `components.release.json` names the
+target repositories (for example `veyndo/catalog`, `veyndo/checkout`, `veyndo/app-platform`)
+and the commit the mirrors were generated from. The mirrors are not published to those repositories.
+[Component mirrors](component-mirrors.md).
 
 **Versions and contracts.** Every component, including `host`, `protocols` and
 `connectors`, has an OpenAPI 3.1 contract in `contracts/http/<component>.openapi.json`
@@ -64,31 +60,31 @@ Open before the hosted pilot is accepted as a complete release:
    independent Checkout.
 2. Measure callback capacity against the configured provider Sandbox before broadening the
    pilot.
-3. Accept the component-architecture release on a fresh installation: all registered
-   suites on one fresh build, the two-replica purchase and cancellation regression, the
-   hot-path benchmark against the starting point and the production image contents (plan
-   items 5.5 and 5.6).
+3. Accept the release on a fresh installation: all registered suites on one fresh build,
+   the two-replica purchase and cancellation regression, a benchmark of the hot path and
+   the contents of the production image.
 
-Done earlier and recorded with evidence: PayPal Sandbox captures matched to refunds, a
+Recorded with evidence: PayPal Sandbox captures matched to refunds, a
 delivered catalogue update read back from Knowledge, scoped Automation keys revoked over
 HTTP and MCP, five separate workloads on Northflank with signed database scope, matched
 load comparisons of native and independent confirmation, and the Connected Shop example.
 [Composed release rehearsal](evidence/composed-release-rehearsal-2026-11-10.md).
 
-The component-architecture release replaced the pre-baseline installations without
-upgrade or data import. Databases set up from its baselines are upgraded by expand/contract
-forward migrations ([forward migrations](rust-services.md#forward-migrations)).
+A database set up from the component baselines is upgraded by expand/contract
+[forward migrations](rust-services.md#forward-migrations). A database from before the
+baselines is refused.
 
 ## CORE: modular transactional commerce
 
-The former CORE-02 to CORE-08 tasks (explicit ports instead of broad dependencies, one-way
-dependencies, catalog, customer, cart, inventory, order and configuration contracts) are
-carried out as the components `catalog`, `customers`, `checkout`, `inventory`, `orders`,
-`payments`, `pricing`, `shipping` and `shop`. The transport-free contracts they shared
-are described in the [source map](source-map.md#commerce-domain-owners). A standalone
-build of each is the component mirror (former CORE-09). The purchase, refund and product
-edit journeys now run in the browser (`browser_journeys`); the embedded Storyfront purchase
-stays with the release acceptance above (former CORE-10).
+Catalogue, customers, carts, stock, orders, payments, prices, shipping and shop settings are
+the components `catalog`, `customers`, `checkout`, `inventory`, `orders`, `payments`,
+`pricing`, `shipping` and `shop`. They depend on each other in one direction and reach the
+rest of the server through ports. The [source map](source-map.md#commerce-domain-owners)
+names the owner of each contract. Agreements, mandates, offers and the double-entry ledger belong
+to the commerce kernel in `core`
+([owners](source-map.md#business-models-agreements-and-their-owners)). The purchase, refund and
+product edit journeys run in the browser (`browser_journeys`); the embedded Storyfront purchase
+is part of the release acceptance above.
 
 ## CHECKOUT: independent service and UI
 
@@ -136,9 +132,8 @@ A separately run service is accepted when it:
 - has unit, contract and real-storage integration tests, and an honest compatibility
   matrix with local, CI and hosted evidence recorded separately.
 
-Backup and restore stay required. Schema migration between releases and rolling
-compatibility are not, by the decision of 25 November 2026: a release sets up a new
-database.
+Backup and restore are required. A schema change of a service that holds data is a forward
+migration that works while the previous release still serves.
 
 ## Complete-product release acceptance
 

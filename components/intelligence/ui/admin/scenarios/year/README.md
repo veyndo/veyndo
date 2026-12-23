@@ -17,5 +17,7 @@ and stops a run; `YearForm` holds its settings; `YearReport` shows the result.
 - `year-i18n.ts` has a word for every figure, assumption, unit, source, outcome
   and reason in EN, DE, FR and ES. A unit test reads the server's own names and
   fails when one has no word. Days are shown in UTC, as the sandbox counts them.
+- `year-types.ts` holds what the server answers; `year-format.ts` writes amounts, days
+  and moments.
 - The server decides about rights, bounds and the earliest day. The form only
   spares a person a request that would be refused.

@@ -39,7 +39,7 @@ The exact proof boundary and extension procedure are documented in
 - Add real own/foreign-shop regressions for new object entry points. Confirm
   denied mutations leave victim state unchanged; UUIDs are not authorization.
 - Customer account orders, receipts and downloads require the immutable native
-  order-customer ID binding. Reuse `accounts::ORDER_ACCOUNT_SCOPE`; never infer
+  order-customer ID binding. Reuse `store::account_orders::{owned, of_account}` of `components/orders`; never infer
   historical account ownership from a matching unverified contact email. Legacy
   unbound orders remain CRM records; paid guest files retain exact original cart
   capability checks. Do not backfill financial identities by email during signup.

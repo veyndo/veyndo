@@ -9,7 +9,7 @@ admits to its platform console.
 
 **Server and client are two programs.** The server binary built from the repository root is
 also called `veyndo` (`target/*/veyndo`, `/app/veyndo` in the production image) and carries
-the operator flags `--provision`, `--bootstrap-operator`, `--database-authority`,
+operator flags such as `--provision`, `--bootstrap-operator`, `--database-authority`,
 `--operation-contracts` and `--sign-app`. The client lives in `sdks/cli` (crate `veyndo-cli`)
 in its own Cargo workspace with its own target directory, so the two executables never
 overwrite each other, and no production image contains the client.
@@ -22,9 +22,9 @@ From a repository checkout:
 cargo install --locked --path sdks/cli
 ```
 
-Release builds for macOS and Linux (x86_64 and arm64) are attached to `cli-v*` GitHub
-releases by [the CLI release workflow](../.github/workflows/cli-release.yml); each archive
-holds the binary, the license and bash/zsh/fish completions.
+[The CLI release workflow](../.github/workflows/cli-release.yml) builds macOS and Linux
+archives (x86_64 and arm64) for a `cli-v*` tag and attaches them with their SHA-256 to a draft
+GitHub release; each archive holds the binary, the license and bash/zsh/fish completions.
 
 Shell completions:
 
@@ -45,12 +45,13 @@ veyndo --server https://shop.example.com login --with-key --shop my-shop
 ```
 
 The first sign-in names your server; there is no built-in one. It is stored with the
-credential, so later commands do not need `--server`.
+credential, so later commands do not need `--server`. Every command except `completions` needs
+a named server, also those that only work on local files.
 
 | Way | What it stores | Notes |
 | --- | --- | --- |
 | `--email` | A personal session (12 hours) | Password and authenticator or recovery code are prompted without echo; `--password-stdin` reads the password from stdin. Needed for `shop list`, `shop create` and anything that requires a personal session. |
-| `--with-key` | An integration key | Create it in **Developer → API & integrations** with the scopes you need. The key is read from stdin or a hidden prompt, never from an argument. A key belongs to one shop, so `--shop` is required. |
+| `--with-key` | An integration key | Create it in **Developers → API & integrations** with the scopes you need. The key is read from stdin or a hidden prompt, never from an argument. A key belongs to one shop, so `--shop` is required. |
 | `VEYNDO_API_KEY` + `VEYNDO_SHOP` | Nothing | For CI. The environment key takes precedence over a stored credential. |
 
 The server offers no browser device sign-in yet; when it does, `login` will use it. The
@@ -93,9 +94,14 @@ veyndo products get <product-id> --json
 veyndo orders list --state open
 ```
 
-Lists follow the server's cursor pages until `--limit`. Tables show a summary; `--json` prints
-the server's records unchanged, so scripts can use `jq`. `--sandbox <id>` reads a sandbox
-instead of the live shop.
+```bash
+veyndo orders get <order-id>
+```
+
+Lists follow the server's cursor pages until `--limit` (50 without it) and take `--search`. Tables
+show a summary; `--json` prints the server's records unchanged, so scripts can use `jq`.
+`products list` and `products get` read a sandbox instead of the live shop with `--sandbox <id>`;
+the order commands read the live shop.
 
 ### Import a CSV
 
@@ -126,9 +132,9 @@ veyndo sandbox diff <sandbox>
 veyndo sandbox release <sandbox>
 ```
 
-`diff` names each change by its kind and name. For a changed business model or offer it states
-how many agreements stay open on the version that is replaced, and which changes can only be
-released together.
+`diff` names each change by its kind and name. For a changed business model, offer, resource pool
+or setting it lists the values that differ, for a model or offer also how many agreements stay open
+on the version that is replaced, and which changes can only be released together.
 
 `release` lists the changes and asks for confirmation; `--yes` approves without the prompt
 (required without a terminal). Without `--key` it releases every change that does not
@@ -186,6 +192,38 @@ publish the app.
 `app logs` reads the metadata-only activity log (`GET /api/apps/<app>/activity`): recent
 calls with status and duration, and event deliveries with their state. It never shows
 payloads. `--follow` polls every three seconds.
+
+## Business models
+
+```bash
+veyndo model plan combined-messdienst storefront
+```
+
+```bash
+veyndo model compile my-model.json
+```
+
+| Command | What it does | Right |
+| --- | --- | --- |
+| `model plan <profile> [channel]` | The tasks of a published model for `storefront` (default), `admin`, `agent` or `embed` | `settings.read` |
+| `model discover [query]` | The operations that fit a goal and that the credential may call | `apps.read` |
+| `model compile <file>` | Checks and publishes a definition (`{"rootId","versionReq","definitions"}`) and prints its digest. Its offer [goes on sale](modular-business-models.md#what-a-shop-sells), unless the settings name another version or a newer one is sold | `settings.write` |
+| `model release-status` | The number of templates, operations and modules of the server; with `--json` also what it reports about its own checks | `settings.read` |
+| `eis verbs` | The kernel verbs and their input schemas | `settings.read` |
+| `eis action-space` | What an actor may do, for the shop or one agreement, and why the rest is blocked | `orders.read` |
+| `eis exec <verb>`, `eis discover-exec <selector>` | Runs one verb and prints its receipt; `eis exec --query-only` reads | `orders.write`, reads `orders.read` |
+| `eis register-wasm`, `eis setup --file` | Registers a price evaluator; creates principals, mandates, pools and offers from a file | `settings.write` |
+
+The arguments of a verb come from `--args-json`, for `eis exec` also from `--args-file`; the `eis` commands always print JSON. Pass
+`--idempotency-key` when you may have to repeat a write. A mandate that needs another person's
+approval stops the call as in every other channel. [Business models](modular-business-models.md)
+explains models and offers, [mandates and approvals](kernel-authority.md) the limits.
+
+`veyndo handover export --out <file>` and `veyndo handover import --file <file>` carry models,
+offers and generated pages in [an older format](shared-capabilities.md#two-older-formats-for-moving-a-business)
+that gets no new features. It removes fields by their name and does not look at values, so read the
+file before you pass it on. To move a shop with its orders and balances, use
+[`veyndo move`](#move-a-shop).
 
 ## Agents
 
@@ -249,7 +287,8 @@ veyndo move start --to KEY --keep-days 30
 veyndo move download shop.veyndo-move
 ```
 
-The operator of the target takes the file in. The command waits for the check and prints the arrival code:
+The operator of the target takes the file in. The command waits for the check and prints the arrival code
+(`move start` waits for its archive in the same way; `--no-wait` returns at once):
 
 ```bash
 veyndo move receive shop.veyndo-move --digest FINGERPRINT --owner owner@example.com
@@ -273,9 +312,10 @@ veyndo move open SHOP OPENING-CODE
 | `move cancel` | Owner, source | Takes the move back until `move confirm` |
 | `move pages` | Owner, target | Builds the generated pages from their source |
 | `move list` | Operator, both sides | Every shop that arrives or leaves |
-| `move discard SHOP` | Operator, target | Removes an arrived shop that was not opened, after its ID was typed again |
+| `move discard SHOP` | Operator, target | Removes an arrived shop that was not opened, after its ID was typed again or with `--yes` |
 
-`move start` asks for the code of the second factor without echo when `--code` is left out. A refused archive ends with
+`move start` asks for the code of the second factor without echo when `--code` is left out; `--keep-days` takes 1 to 365
+and is 30 without it. A refused archive ends with
 exit code 6 or 7 and names the table, the row or the balance that does not fit.
 
 ## Output and exit codes
@@ -287,14 +327,14 @@ line per entry with `app logs --follow`).
 | --- | --- |
 | 0 | Success |
 | 1 | Unexpected failure (server internal error, undecodable response, cancelled release) |
-| 2 | Wrong command line, or a confirmation that needs a terminal |
+| 2 | Wrong command line, no server named, or a confirmation that needs a terminal |
 | 3 | Not signed in, or the credential expired or was revoked |
 | 4 | Permission denied for this shop or operation |
 | 5 | Shop, sandbox, product, order or app not found |
 | 6 | Invalid input: file, CSV, plan, manifest or argument value refused |
 | 7 | Conflict with newer state; review again and retry |
 | 8 | Server unreachable, busy, rate limited or over quota |
-| 10 | A check reported findings (`app validate`, `ops check`, `agent eval`) |
+| 10 | A check reported findings (`app validate`, `app deploy`, `ops check`, `agent eval`), or `sandbox release` found nothing free of conflicts |
 
 ## Server address
 
@@ -328,6 +368,8 @@ cargo build --manifest-path sdks/cli/Cargo.toml
 ```bash
 python3 scripts/verify_integration.py --container veyndo-postgres-1 --only cli_client
 ```
+
+The suites `shop_move` and `shop_move_screens` prove the shop move between two installations.
 
 `scripts/testing/workspace_boundaries.py` also checks the client's own manifest: its only
 local dependency is `veyndo-sdk`, and its external crates are a reviewed list.

@@ -5,11 +5,9 @@ a product in private and publish only that change. No model, API key or
 veyndo.ai account is needed. All data is synthetic and payments are simulated.
 
 Prefer to watch first? The [1:56 overview film](assets/showcase/product-films-20261102/veyndo-ai-commerce.mp4)
-shows the agent workspace, visual design and app platform, with
+shows the agent workspace, visual design and app platform in an earlier interface, with
 [English captions](assets/showcase/product-films-20261102/veyndo-ai-commerce.en.vtt)
 and no sound. [All product films](video-tours.md).
-
-[![Veyndo Commerce product workspace](assets/showcase/product-films-20261102/veyndo-workspace.jpg)](video-tours.md)
 
 ## 1. Start the shop
 
@@ -58,10 +56,15 @@ agents and the SDK use.
 
 ## 5. Review and publish one change
 
-1. Open **Review changes**.
+1. Open **Staging & releases** and choose **Review changes**.
 2. Select only that product change and compare it with the live baseline.
-3. Publish the selected change.
+3. Choose **Publish selected changes**.
 4. Return to the live product and check the description.
+
+![Sequence: changed product text in a sandbox, one change selected, contents of the release](assets/screens/selective-release.gif)
+
+*A changed product text in a private sandbox, this one change selected out of five, and the release
+that lists it.*
 
 Publishing content keeps the live stock. If someone edits the live product at
 the same time, you get a conflict to resolve. Nothing is overwritten silently.

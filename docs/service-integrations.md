@@ -2,14 +2,14 @@
 
 Veyndo remains the commerce owner. External services supply frontend hosting,
 content, CRM, marketing, notifications or search. Shop migrations run **toward
-Veyndo**, into a reviewed private preview. The ten routes below are a practical
+Veyndo**, into a reviewed private preview. The routes below are a practical
 selection, not a market-share ranking or a claim of provider certification.
 
-**Implementation branch, 20 October 2026:** provider fixtures and native tests are
-separate from public activation. No external provider account, Vercel project,
-Nexus tenant or paid service is created by installing these packages. The deployed
+Installing a package creates no external provider account, Vercel project,
+Nexus tenant or paid service. The
 operator must configure the Rust connector service and each merchant must supply
-its provider credential. See [current status](status.md).
+its provider credential. The checks use local provider fixtures, not real accounts.
+See [current status](status.md).
 
 ## Choose an integration
 
@@ -21,8 +21,8 @@ There is no synthetic “connected” badge based only on a catalogue entry.
 | --- | --- | --- |
 | Vercel | Stateless Store API client, public-route rewrite example, encrypted Deploy Hook and queued deployment request | No Vercel Marketplace listing, project provisioning, deployment-completion polling or custom frontend account UI |
 | Shopware Nexus | HTTP-action recipe calling Veyndo's scoped native API; native catalogue-read/key-denial regression | Nexus Early Access; no invented custom-node/marketplace API or imported Nexus workflow format |
-| Shopware 6 | Admin OAuth, explicit currency/language resolution, bounded product pages, translated product/variant projection and native private import | Other direct domains, CMS conversion and complete channel/tax-rule migration are not implemented for this new source |
-| Shopify | Existing versioned inward migration adapter and native reviewed imports | Domain-specific limits remain in the [Migration Assistant](agentic-migration.md); this change does not add an outbound Shopify mirror |
+| Shopware 6 | Admin OAuth, explicit currency/language resolution, bounded product pages, translated product/variant projection and native private import | Other direct domains, CMS conversion and complete channel/tax-rule migration are not implemented for this source |
+| Shopify | Existing versioned inward migration adapter and native reviewed imports | Domain-specific limits remain in the [Migration Assistant](agentic-migration.md); there is no outbound Shopify mirror |
 | WooCommerce | Existing versioned inward migration adapter, including reviewed variants and supported native domains | Same inward direction and existing review/cutover limits |
 | Klaviyo | Explicit profile/metric event ingestion with stable event identity | Acceptance is not downstream completion; no marketing subscription or consent inference |
 | HubSpot | One explicitly supplied contact upsert by email with first/last name | No automatic whole-CRM sync or arbitrary CRM properties |
@@ -43,7 +43,7 @@ There is no synthetic “connected” badge based only on a catalogue entry.
 5. Enter only the intended data and run the operation. Refresh **Recent jobs**.
    For recurring work, use the existing Flow Builder app-action contract.
 
-All five new action sets use `apps.manage`. HubSpot/Klaviyo additionally require
+The Vercel, Klaviyo, HubSpot, Contentful and Algolia actions use `apps.manage`. HubSpot/Klaviyo additionally require
 current `customers.pii` for their transfer action; Contentful requires
 `knowledge.write`; Algolia requires `catalog.read`. Read-only Nexus keys cannot
 invoke provider writes. API, MCP and Flow invoke the same registered app actions
@@ -51,8 +51,8 @@ and native package/permission checks. Private sandboxes never reach these
 live services; an operator may configure a separate
 [sandbox service](app-platform.md#service-apps-in-a-sandbox) per app. Package versions/digests use normal app consent; provider connection
 revisions use the existing encrypted connector owner, not a second settings store.
-Connection credentials are operational data, not a sandbox release unit; these
-legacy connector settings do not have the native app-settings history/restore UI.
+Connection credentials are operational data, not a sandbox release unit; connector
+settings do not have the native app-settings history/restore UI.
 
 The durable PostgreSQL queue is shared across replicas: tenant-bound idempotency
 keys, payload fingerprints, leases and quotas. Reusing a key with a changed payload
@@ -110,7 +110,7 @@ Nexus documents external HTTP requests and credential-bearing connections in its
 The current guide identifies Early Access and places custom node development
 later. This integration therefore uses the supported **HTTP request action**.
 
-1. In Veyndo **Developer → API & integrations**, create a named integration key
+1. In Veyndo **Developers → API & integrations**, create a named integration key
    with only `catalog.read` for the initial read test.
 2. Save that key in a Nexus connection, not in workflow output, query parameters
    or public frontend code. Send `Authorization: Bearer <key>` and
@@ -144,7 +144,7 @@ before advancing the page. The selected gross basis and source tax/channel-rule
 warning must be reviewed before native import. Existing sandbox/reconciliation
 and selected release remain the only destination write/publication paths.
 
-The new reader currently projects one selected content locale. It does not claim
+The reader projects one selected content locale. It does not claim
 all source translations, advanced prices, plugin fields, sales-channel visibility
 or source tax-rule equivalence. Stock is recorded as source evidence; imported
 native stock stays zero until the existing explicit stock/cutover process.
@@ -163,13 +163,13 @@ Sources: [Shopware integration APIs](https://developer.shopware.com/docs/guides/
 | Contentful | Content Delivery API token restricted to the intended space/environment | Global/EU delivery, explicit locale, manual offset continuation; configuration/credential changes purge that connector's old knowledge sources. [Delivery API](https://www.contentful.com/developers/docs/references/content-delivery-api/overview/). |
 | Google Merchant Center | Service-account key (JSON) with access to the Merchant Center account; an **API** data source ID | One `productInputs:insert` per item, deletes for removed items, `productStatus.itemLevelIssues` as diagnostics. [Merchant API products](https://developers.google.com/merchant/api/guides/products/overview). |
 | Meta Commerce Manager | System-user access token with `catalog_management` for the catalog | `items_batch` (`PRODUCT_ITEM`, UPDATE/DELETE), returned handles checked with `check_batch_request_status`. [Catalog Batch API](https://developers.facebook.com/docs/marketing-api/catalog/guides/manage-catalog-items/catalog-batch-api). |
-| Algolia | Index-restricted key allowing object writes; keep administrator keys private | Stable `objectID`, name and optional description/url/image/locale only. No prices/stock/PII in this initial projection. Task receipt is accepted, not indexing-complete. [Batch API](https://www.algolia.com/doc/rest-api/search/batch). |
+| Algolia | Index-restricted key allowing object writes; keep administrator keys private | Stable `objectID`, name and optional description/url/image/locale only. No prices, stock or personal data. Task receipt is accepted, not indexing-complete. [Batch API](https://www.algolia.com/doc/rest-api/search/batch). |
 
 Flow arguments follow each installed manifest's typed schema. Provider bodies,
 credentials and recipient data do not become public job receipts. Contentful
 source material remains merchant-private, untrusted source content in existing
-retrieval/evidence. This release adds no per-provider database tables or indexes,
-provider subprocess language, secondary queue or alternate commerce calculator.
+retrieval/evidence. There are no per-provider database tables or indexes,
+no second queue and no alternate commerce calculator.
 
 ## Local acceptance and operation
 
@@ -182,7 +182,7 @@ key or customer data. [Evidence](evidence/service-integrations-2026-10-20.md).
 
 Provider modules live under `extensions/apps/<provider>/src/`; only generic
 transport, encrypted configuration, queue and dispatch live in the shared
-connector host. Operator `APP_SERVICES` entries use the existing private service
-URL `/<app-id>` and server-only gateway token. The local connector launcher includes
-all five new IDs. Update existing deployments deliberately; no automatic public
-activation is performed by the catalogue UI.
+connector host. Commerce reaches every one of these apps through `CONNECTOR_SERVICE_URL` and
+the server-only gateway token; an operator `APP_SERVICES` entry replaces the one of the same
+app ([operator setup](connected-apps.md#operator-setup)). The catalogue UI activates nothing
+by itself.

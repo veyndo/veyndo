@@ -1,30 +1,28 @@
 # SaaS scalability: bounded work, independent cells, measured economics
 
-The first delivery stage is implemented: bounded catalog/detail/overview reads,
-server-side localized filtering, cart-sized edit/preview reads, batched diagnostic
-counters, versioned setup and a pure HTTP process role. A real local database with
+Catalog, detail and overview reads are bounded, filtering is localized on the server, cart
+edits and previews read only their own products, diagnostic counters are batched, setup is
+versioned and HTTP can run as its own process role. A real local database with
 **1,000,000 synthetic root products and 1,000,000 German translations** is used for
 [the reproducible measurement](benchmarks.md). This demonstrates the measured
 requests on one local database; thousands of tenants, production capacity and the
-fleet load targets below remain proposed work. Later bounded private cloud
-workloads are described in [cloud releases](cloud-releases.md); these do not
-establish sustained fleet capacity.
+fleet load targets below remain proposed work. The bounded private cloud workloads in
+[cloud releases](cloud-releases.md) do not establish sustained fleet capacity.
 
-The following sections distinguish delivered work from the remaining roadmap.
+The following sections say what is delivered and what remains.
 
-**Read-context update:** [version-checked settings/language caches](read-performance.md)
-now reduce repeated SQL in HTTP, MCP and Studio, preserve cross-replica freshness,
-and expose configurable connection budgets. Browser in-flight request sharing and
-fingerprinted asset caching, gzip/Brotli delivery, native zero-SQL assets, a fresh
-request admission snapshot, immutable settings handles, batched inventory and
-consolidated overview facts are also delivered. The overview uses at most three
-read branches; its order counts and revenue now come from
+**Shared read path:** [version-checked settings/language caches](read-performance.md)
+reduce repeated SQL in HTTP, MCP and Studio and preserve cross-replica freshness;
+connection budgets are configurable. The browser shares identical requests in flight,
+assets are fingerprinted, compressed and served without SQL, and every request reads one
+fresh admission snapshot. The overview uses at most three read branches; its order counts
+and revenue come from
 [incremental order totals](read-side-scaling.md#2-incremental-projections) instead of
 aggregating the order history. An optional [read replica](read-side-scaling.md#1-read-replica)
 serves explicitly marked public catalog reads and merchant reports within a lag bound, and
 media can be [served from object storage and a CDN](read-side-scaling.md#3-media-from-object-storage).
-Public catalog response caches and measured fleet capacity remain following stages, with
-separate capacity measurements required.
+Anonymous catalog reads are answered from the
+[public response cache](public-response-cache.md). Measured fleet capacity is still missing.
 
 The three workloads need different solutions:
 
@@ -39,14 +37,14 @@ parallelize writes to the same inventory record.
 
 ## 1. Remove work proportional to the whole shop
 
-The [catalog endpoint](../src/catalog_routes.rs) now returns a default page of 50
+The [catalog endpoint](../src/catalog_routes.rs) returns a default page of 50
 root products, with an enforced maximum of 100 and a product-ID cursor. Search
 and category filters run on the server before pagination, including field-level
 language fallback. Search candidates use trigram indexes; common and rare search
 terms receive custom query plans and application connections disable PostgreSQL
 JIT compilation for this short OLTP workload.
 
-[Product detail](../src/commerce/detail.rs) reads the selected SKU, parent and a
+[Product detail](../components/checkout/src/http/product_detail.rs) reads the selected SKU, parent and a
 bounded variant page; deep-linked variants and family-wide reviews are retained.
 Cart edits, cart reads and individual price previews fetch their referenced SKUs.
 [Merchant overview](../src/studio.rs) limits product rows and explicitly identifies
@@ -54,7 +52,7 @@ page-scoped stock indicators. Storefront paging and variant loading use the same
 server contract. The response `total` is null when an exact whole-catalog count
 would require extra work; clients use `hasMore` and `nextCursor`.
 
-**Listing projection (R2):** list, category and search reads now select, sort, filter and count
+**Listing projection:** list, category and search reads select, sort, filter and count
 facets from the [storefront listing projection](storefront-listing.md), one row per root product
 and content-language chain maintained from committed writes; the live queries remain the fallback
 and the read-your-writes path.
@@ -74,16 +72,16 @@ existing correctness checks.
 
 ## 2. Make HTTP capacity independent of background work
 
-[Bootstrap](../src/bootstrap.rs) now separates `BOOTSTRAP_MODE=migrate` (setup and
+[Bootstrap](../src/bootstrap.rs) separates `BOOTSTRAP_MODE=migrate` (setup and
 exit) from `serve` (check readiness and serve, without DDL or seed scans). `auto`
 preserves simple local development. A checksum ledger and serialized setup job
 apply schema changes once; the demo graph seed covers only the 12 fixed demo roots.
 Only the two demo policies are compiled eagerly. The existing policy path loads
 other tenants lazily and checks persisted policy changes.
 
-[Process roles](../src/workers.rs) now keep `http` separate from the memory/outbox,
-payment and app workers. Run the memory worker explicitly for projections and
-app-event production. The default `all` remains useful locally. Diagnostic
+[Process roles](../src/workers.rs) keep `http` separate from
+[six worker roles](capacity.md#separate-worker-role). Run the memory worker explicitly for
+projections and app-event production. The default `all` remains useful locally. Diagnostic
 channel counters use one bounded buffer (1,024 tenant/channel keys), one bulk
 write per second and a one-second write timeout. They can be dropped on failure
 or buffer overflow; orders and payment events remain durable. Counters still
@@ -98,10 +96,10 @@ prevents indefinite duplicate payload growth while keeping referenced evidence.
 [Security and database configuration](security.md).
 
 **Remaining:** complete token/spend quotas, cell placement, sustained competing
-load measurements, online large-schema upgrades and independently isolated
-compiler processes. The initial 014 migration builds indexes transactionally;
-plan its window on an existing large database. Hardened query/admission costs
-must be measured; older benchmarks cannot establish current fleet capacity.
+load measurements and independently isolated compiler processes. Schema changes are
+[forward migrations](rust-services.md#forward-migrations) that work while the previous
+release serves; an index build on a large table still needs its own window. Query and
+admission costs must be measured; older benchmarks cannot establish current fleet capacity.
 
 Acceptance: cold HTTP startup does not traverse catalog data; a bulk import or
 slow app cannot consume all serving connections, CPU or inference slots.
@@ -119,9 +117,9 @@ does not invalidate otherwise unchanged descriptions and media. Public stock
 indications may be bounded-stale; checkout always validates current price,
 eligibility and available inventory against the authoritative writer.
 
-Delivered so far: the in-process public response cache with `ETag`, `s-maxage`,
-`stale-while-revalidate` and surrogate keys ([public response cache](public-response-cache.md));
-the edge cache itself is a pending owner decision.
+Delivered: the in-process public response cache with `ETag`, `s-maxage`,
+`stale-while-revalidate` and surrogate keys ([public response cache](public-response-cache.md)).
+No edge cache is set up; the operator decides about it.
 
 Use an object store and CDN for media rather than pushing large assets through
 the commerce process (delivered behind `MEDIA_STORAGE=object`, see
@@ -139,8 +137,11 @@ database lookup for every request.
 Small tenants share cells. Large catalogs and high-traffic shops can receive
 dedicated cells. Each cell has measured capacity limits and operational headroom;
 add cells when those limits are approached. A cell failure must not consume the
-resources of unrelated cells. Tenant moves need a tested copy/catch-up protocol,
-single-writer fencing, a routing-version cutover and rollback behavior.
+resources of unrelated cells. A person can already
+[move one shop](managed-hosting.md#moving-a-running-shop-to-another-installation) to
+another database: the source freezes, the target checks everything and only one side ever
+writes. A move without a pause needs a copy/catch-up protocol and a routing-version cutover,
+and a controller that decides about moves does not exist.
 
 This follows the fault-isolation principle described in
 [AWS's cell architecture guidance](https://docs.aws.amazon.com/wellarchitected/latest/reducing-scope-of-impact-with-cell-based-architecture/reducing-scope-of-impact-with-cell-based-architecture.html).
@@ -151,12 +152,12 @@ These sources support the architecture pattern, not a claim of equal capacity.
 
 ## 5. Protect checkout correctness while removing contention
 
-[Checkout](../src/order_checkout.rs) already has cart/product locks, scoped
+[Checkout](../components/checkout/src/service/purchase) has cart/product locks, scoped
 idempotency and a durable outbox. [Payment workers](../src/payments/worker.rs)
-already use leases, generation checks and external calls outside their claim
+use leases, generation checks and external calls outside their claim
 transaction. Preserve these foundations.
 
-**Delivered (R3, short purchase transaction):** the purchase prices an unlocked product
+**Short purchase transaction:** the purchase prices an unlocked product
 snapshot and records each product's and parent's `content_revision`. A sold-out SKU is refused
 before any lock. The product row locks come last: one statement locks the products in id order
 and reads stock, content clock and channel visibility; the purchase then proves that no content
@@ -164,10 +165,10 @@ changed since pricing (otherwise 409 "review again"), allocates and takes the st
 The lock therefore covers only the stock statements and the commit instead of the whole
 pricing, app-hook, order and payment preparation. The rest of the transaction waits at most
 3 s for a held lock (`lock_timeout`); a hot SKU then answers 503 "retry" with the same
-idempotency key instead of parking every pooled connection behind one row. The experiment
-reward counter (`policy.purchases`) is no longer a hot row in the purchase: checkout records
-which order rewarded the exposure and the cognition outbox lane counts it exactly once. App
-compilation, provider calls and other slow work were already outside the transaction.
+idempotency key instead of parking every pooled connection behind one row. Checkout does not
+update the experiment reward counter (`policy.purchases`): it records which order rewarded the
+exposure, and the cognition outbox lane counts it exactly once. App
+compilation, provider calls and other slow work stay outside the transaction.
 All payment methods persist order allocations; release uses those quantities once, and
 verified payment states have central transition admission. The `checkout_failures` suite kills
 the server mid-purchase, drops every database connection during a race and lets an outbox lane
@@ -188,15 +189,13 @@ effects under retries, worker crashes, reservation expiration and failover.
 
 ## 6. Make large imports and AI incremental
 
-[Reindex](../src/agent.rs) reads at most 101 root products, rejects more than
-100 and embeds products sequentially. The bounded guard avoids materializing a
-million-product catalog, but does not implement million-product AI indexing. Replace this with streaming batches,
-resumable jobs and per-tenant budgets. Bulk imports need staging, validation,
-bounded database batches and a versioned publication step. Rebuild only changed
-documents and model versions; avoid redundant embeddings for identical variant
-descriptions within their authorized scope.
+[Reindex](../components/intelligence/src/service/indexing.rs) queues durable jobs, and the
+memory worker embeds them in bounded batches. No measurement covers a million products.
+[Catalogue imports](catalog-imports.md) stage and validate their rows and publish them in
+bounded batches. Rebuild only changed documents and model versions; avoid redundant
+embeddings for identical variant descriptions within their authorized scope.
 
-[Semantic retrieval](../components/intelligence/src/knowledge.rs) now uses private Qdrant with
+[Semantic retrieval](../components/intelligence/src/knowledge.rs) uses private Qdrant with
 tenant/model filtering and authoritative PostgreSQL hydration. Source vectors
 and durable synchronization remain in PostgreSQL. [Managed hosting](managed-hosting.md)
 describes this delivered boundary. At scale,
@@ -210,7 +209,7 @@ experiment with a relevance acceptance criterion, not a free capacity claim.
 AI conversations and recommendations need bounded retrieval contexts and durable
 cancellable jobs; model calls must not monopolize serving database connections.
 
-The outbox keeps `SKIP LOCKED` scheduling. **Delivered:** fair scheduling per shop and lane
+The outbox keeps `SKIP LOCKED` scheduling: fair scheduling per shop and lane
 (round-robin `served_order`, at most 50 events per pass), exponential retry backoff per lane
 (2 s up to 300 s), quarantine after the eighth attempt, explicit replay by the merchant or an
 audited operator, and backlog metrics per lane (`/api/platform/outbox`, also as Prometheus
@@ -221,11 +220,11 @@ only when measured requirements exceed this design.
 ## 7. Add the SaaS operating contract
 
 Derive a trusted tenant context from verified membership or domain routing.
-Enforce it in queries, caches, search, jobs and storage. Core FORCE RLS and
-connection-bound scope are now implemented, with non-owner two-replica regression
-and strict startup checks. Direct/session pooling is required; transaction poolers
-need a different transaction-local integration. The schema baseline has 22 composite
-tenant foreign keys and adversarial tests. Deployment must actually use the separate
+Enforce it in queries, caches, search, jobs and storage. Core has FORCE RLS and
+connection-bound scope, with a non-owner two-replica regression and strict startup checks.
+Session pooling and [transaction pooling](security.md) are supported; the notification
+listener always needs a direct connection. Composite tenant foreign keys and adversarial
+tests back the scope. Deployment must actually use the separate
 restricted login; policy installation alone does not establish containment. See
 [tenant isolation](tenant-isolation.md) and the [current production architecture](production-architecture.md).
 
@@ -272,13 +271,12 @@ must use an authorized test setup and disclose what cannot be measured externall
 
 ## Recommended delivery sequence
 
-1. Delivered: bound catalog/detail and overview product rows, batch per-read
-   counters, isolate HTTP startup, and measure a synthetic million-product catalog.
-   Historical dashboard read models are delivered; interference tests are still needed.
-2. Delivered for decoded settings/languages: authoritative version invalidation;
-   next add public projection caches, short inventory transactions, tenant quotas
-   and incremental import/search pipelines. Measure cell capacity and economics.
-3. Operate two to four cells, test tenant movement, failures and restoration.
+1. Delivered: bounded catalog, detail and overview reads, batched counters, isolated HTTP
+   startup, dashboard read models and a measured synthetic million-product catalog.
+2. Delivered: version invalidation for settings and languages, the public response cache,
+   short inventory transactions, per-shop limits and staged imports. Still needed:
+   interference tests, cell capacity and economics.
+3. Operate two to four cells, test moves between them, failures and restoration.
    Only then scale the documented fleet toward the many-shop and surge targets.
 
 The potential advantage is efficient, predictable execution of complex commerce

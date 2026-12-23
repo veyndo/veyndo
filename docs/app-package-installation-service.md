@@ -128,5 +128,6 @@ individual Apps.
 endpoint, MCP and SDK, including two shops, revocation, approval errors, competing
 installs, additive upgrades, late rollback, immutable versions, quota boundaries
 and restart. Native Veyndo keeps its full resource-aware installation and sandbox
-publication path; this independent profile does not yet host jobs, restore,
-transport-secret rotation or native release orchestration.
+publication path. This independent profile hosts no restore, transport-secret rotation or
+native release orchestration; [job supervision](app-job-supervision-service.md) is a
+separate profile.

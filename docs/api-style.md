@@ -82,12 +82,14 @@ Every list answers with the same shape:
 ```
 
 - `limit` takes `1` up to the route's maximum (shown in the reference). Without it,
-  the owner's default applies.
+  the owner's default applies. `page.limit` appears where the owner or the request
+  names a limit.
 - `cursor` takes the previous page's `nextCursor`. A cursor is opaque: do not
   parse it or build one.
 - `nextCursor` is `null` and `hasMore` is `false` on the last page.
 - A list may declare extra top-level members next to `data` and `page`, for
-  example `revision` on customer groups. These are listed in the reference.
+  example `facets` on storefront products and `availableLocales` on customer groups.
+  These are listed in the reference.
 
 ## Query syntax
 
@@ -102,10 +104,11 @@ Every list answers with the same shape:
 Each route declares which filters, sort fields and expansions it accepts. Those
 lists are in the reference. An unknown parameter, an unknown filter, sort field
 or operator, a repeated parameter or a value of the wrong type is refused with
-`400`, and the pointer names the parameter: `/query/filter[price][gte]`.
+`400`, and the pointer names the parameter: `/query/filter[price][gte]`. `sort` takes
+one field, and `[in]` takes 1 to 100 values.
 
 `fields` keeps only the listed top-level members of each item (or of the single
-resource). The answer is still the full owner answer reduced afterwards, so
+resource), and always its `id`. The answer is still the full owner answer reduced afterwards, so
 selection saves bandwidth, not server work.
 
 ## Errors: Problem JSON
@@ -140,11 +143,11 @@ Every failure is `application/problem+json` (RFC 9457):
   the mandate, verb, subject, amount, unit and `approvalDigest` of the one action
   they approve, its `state` and when the request expires. See
   [mandates, budgets and approvals](kernel-authority.md).
-- `documents` lists, on a merge
-  conflict, every document a proposal and a person changed at the same place, with
-  both values; the same request with `merge` carries the person's decisions.
 - `errors` keeps every problem the owner reported, in the envelope the older paths
-  use (`code` is the status as text). The first one leads the document.
+  use (`code` is the status as text). The first one leads the document. Two members
+  appear only on these entries: `reasons` states why a conflict stands, and `documents`
+  lists, on a merge conflict, every document a proposal and a person changed at the same
+  place, with both values.
 - Retry only when `retryable` is `true`. `429` and `503` also send `Retry-After`
   where the owner knows it.
 
@@ -161,6 +164,10 @@ refused with `400` and the pointer `/headers/Idempotency-Key`.
 | same key while the first request still runs | `409` `conflict`, `retryable: true` |
 | same key, different request | `422` `validation_error` |
 | answer `5xx`, `401`, `403`, `408`, `409`, `425` or `429` | not kept; the key is free again |
+| request body above 2 MiB | `413`, before the write runs |
+| answer above 512 KiB | the write ran; the answer is `502` and the key stays used, so read the resource instead of retrying |
+| same key after the shop moved to another installation | `502`, because the kept answer cannot be opened there; read the resource instead of retrying |
+| the installation has no key for encrypting answers | `503`, before the write runs |
 
 Keys are scoped per shop and per credential: per authorization, customer session
 and cart context. Another caller cannot replay or probe your key. Kept answers can
@@ -183,13 +190,17 @@ A resource with a revision answers with a strong ETag of that revision: `ETag: "
 - `If-None-Match: "7"` on a read answers `304 Not Modified` while the revision is
   unchanged.
 - A `PUT` or `DELETE` on such a resource requires `If-Match: "7"`, and so do the
-  POST actions that change it in place (order notes and transitions). Without it the answer is `428 Precondition Required`. Weak or
-  list ETags are refused with `400`.
+  POST actions that depend on one state (cart previews, order notes and transitions).
+  Without it the answer is `428 Precondition Required`. Weak or list ETags are refused
+  with `400`.
 - The adapter passes the If-Match value to the owner as the expected revision. The
   owner's compare-and-set decides. If the resource has changed, the answer is
   `412 Precondition Failed` with the pointer `/headers/If-Match` and the current
   revision where the owner reports it.
-- After a successful write the answer carries the new ETag.
+- After a successful write the answer carries the new ETag where the reference lists one.
+  Addresses, the checkout choice, order notes and order transitions send none: take their
+  next `If-Match` from the `revision` member of the resource, for the checkout choice from
+  the cart's.
 
 A route without a revision check says so in the reference: for example
 `PUT /v1/storefront/account`, which only the customer's own session can write.

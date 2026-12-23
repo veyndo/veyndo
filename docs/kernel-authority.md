@@ -20,6 +20,10 @@ when it holds, from which amount another person approves and who can do that now
 3. Check the change. The dialog shows each changed term before and after, what is used and
    what a new limit leaves. Nothing is saved before you confirm.
 
+![Mandates of three colleagues with allowed actions, budget, used amount and the person who approves larger amounts](assets/screens/mandates.jpg)
+
+*Three mandates in force. Ida Sommer has used €612.00 of €1,500.00, and above €250.00 Lena Fischer approves.*
+
 The same data has an API:
 
 | Route | What it does |
@@ -122,10 +126,10 @@ mandate.
    chooses another time, up to 7 days.
 3. The holder repeats the same action with `approvalDigest`.
 
-In Studio, open **Business models** and look at the mandate approval queue of the
-workspace. It shows the amount and subject of each request, and the button appears
-only for people who may approve it. Over MCP the refusal carries the same object,
-and `eis.inspect_action_space` lists open requests under `approvals`.
+In Studio, open **Business Models** and go to the **Mandate Approval Queue** below the
+panels of the models. It shows the amount and subject of each request, and **Approve once**
+appears only for people who may approve it. Over MCP the refusal carries the same object,
+and `commerce.eis.inspect_action_space` lists open requests under `approvals`.
 A customer sees only their own requests there.
 
 The kernel computes the digest from the shop, mandate, verb, subject, amount and

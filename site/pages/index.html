@@ -33,27 +33,27 @@
     </div>
   </div>
   <div class="vx-browser"><button data-step="-1" aria-label="Previous selection">←</button><span id="vx-position"></span><button data-step="1" aria-label="Next selection">→</button><label><input type="checkbox" id="vx-filter"> Browse compatible only</label><a id="vx-link" href="#prototype">Link to this model ↗</a></div>
-  <p class="vx-note">12 profiles · 4,095 selections · 4,095 compile · 0 parameter conflicts. Each profile appears at most once. Browser previews illustrate tasks and compare runtime parameters (excluding <code>derivedFrom</code> ancestry). <a href="#matrix">What the Rust tests cover ↓</a></p>
-  <div class="vx-links"><a href="#platform">See real screens ↓</a><a href="#model-path">Inside the kernel</a><a href="#latest">Agent experiment</a><a href="#foundation">UI generation &amp; autonomy</a></div>
+  <p class="vx-note">12 profiles · 4,095 selections. Each profile appears at most once. The preview runs in your browser with sample data. <a href="#matrix">What the Rust tests cover ↓</a></p>
+  <div class="vx-links"><a href="#platform">See real screens ↓</a><a href="#model-path">Inside the kernel</a><a href="#latest">Agent experiment</a><a href="#foundation">What works, what is open</a></div>
 </section>
 <section id="matrix" class="vx-block">
-  <p class="vx-label">Composition / Fixed after 3cac04cd</p>
+  <p class="vx-label">Composition</p>
   <h2>Which combinations actually work?</h2>
   <div class="vx-grid">
-    <article><small>4,095 / 4,095 compile</small><h3>Provenance separated from runtime rules</h3><p>Previously <code>derivedFrom</code> ancestry clashed across 3,584 subsets (leaving 511 / 4,095). <code>runtime_parameters()</code> now keeps ancestry separate while genuine business-parameter conflicts still reject explicitly.</p><a href="?models=1280#prototype">Try B2B + marketplace →</a></article>
-    <article><small>286 / 286 pass lifecycle checks</small><h3>Protect open agreements</h3><p>All 66 pairs and 220 triples now pass binding, retirement protection, settlement and retirement with zero invariant violations. Larger bundles have compile checks in this matrix.</p><a href="https://github.com/veyndo/veyndo/blob/main/crates/host/src/model_relations.rs">Inspect the tests ↗</a></article>
-    <article><small>3 generations / 1 business</small><h3>Change the offer mid-flight</h3><p>In a dry run, a sale evolved into sale plus rental, then added metering. Old agreements retained their provider until the last obligation settled. A new offer can coexist with earlier promises.</p><a href="https://github.com/veyndo/veyndo/blob/main/docs/evidence/architecture-v4/p2-model-composition.md">Lifecycle evidence ↗</a></article>
+    <article><small>8,191 of 8,191 compile</small><h3>Every mix of 13 profiles</h3><p>The compiler test builds each combination, own-brand retail included. Parameters that contradict each other are refused by name. A mix that compiles is not yet a business that was played through.</p><a href="https://github.com/veyndo/veyndo/blob/feature/veyndo-v5/src/modular_commerce.rs">Inspect the tests ↗</a></article>
+    <article><small>66 pairs and 220 triples</small><h3>Open agreements are protected</h3><p>These combinations are bound, retired and settled inside the host. A model with an open promise cannot be taken away before the last promise is settled.</p><a href="docs/modular-business-models.html#what-is-checked-and-what-is-not">What is checked →</a></article>
+    <article><small>One release</small><h3>Change the offer mid-flight</h3><p>A new version is tried in a private sandbox and released together with its pages, apps and flows. Orders on the old version keep their price and terms.</p><a href="docs/modular-business-models.html#release-a-model-from-a-sandbox">Release a model →</a></article>
   </div>
-  <details><summary>How eight relationships turn a bundle into a process</summary>
-    <p>In the heat pump test, hardware, installation, financing, maintenance, metering, warranty and installer payment belong to one lifecycle. Choose a dependency or run steps in parallel. Offer alternatives or apply a condition. Share a resource or a settlement. Set a time offset and decide what to reverse or keep after cancellation.</p>
-    <p>The scheduler checks for cycles and contradictions. The <a href="docs/assets/readme/v4-explorer.png">profile selector</a> above explores membership only. Ordering, shared resources and reversals require explicit relations.</p>
+  <details><summary>How relationships turn a bundle into a process</summary>
+    <p>In the heat pump test, hardware, installation, financing, maintenance, metering, warranty and installer payment belong to one lifecycle. The test uses dependencies, parallel steps, alternatives, conditions, shared resources, shared settlement, time offsets and rules for what to reverse or keep after cancellation. An offer you publish in a shop accepts two of these relations: a dependency and parallel parts.</p>
+    <p>The scheduler checks for cycles and contradictions. The <a href="#prototype">profile selector</a> above explores membership only. Ordering, shared resources and reversals require explicit relations.</p>
   </details>
 </section>
 <section class="vx-intro" id="first-round">
   <div>
     <p class="vx-label">Worked example / 01</p>
     <h2>When can an agent say yes?</h2>
-    <p class="vx-copy">A buyer authorizes a single purchase up to $200. Renting speakers with setup fits. Switch on a $25 subscription and the first bill still fits, but future payments need new consent. Open the AI agent view to see the decision.</p>
+    <p class="vx-copy">A buyer authorizes a single purchase up to $200. Renting speakers with setup fits. Switch on a $25 subscription and the first bill is $205, more than the buyer allowed, and the later payments need consent of their own. Open the AI agent view to see the decision.</p>
   </div>
   <div class="vx-sim">
     <div class="vx-bar"><strong>Build an offer</strong><small>Interactive simulation</small></div>
@@ -82,22 +82,22 @@
 </section>
 <section class="vx-block" id="platform">
   <p class="vx-label">Inside the product / 02</p>
-  <h2>See what changes on screen.</h2>
-  <p class="vx-copy">Follow the physical line in the same mixed offer. Switch from sale to rental, then open the profile editor to see where the decision comes from.</p>
+  <h2>One business, four places.</h2>
+  <p class="vx-copy">A hire company sells, lends and bills by use. Follow it from the offer in the shop to the team in Studio. The canvas shows the pages of a second demo shop, a fashion label.</p>
   <div class="vx-gallery" data-comparison>
     <div class="vx-menu">
-      <button data-choice="sale" aria-pressed="false">01 &nbsp; Sell the kit</button>
-      <button data-choice="rental" aria-pressed="true">02 &nbsp; Rent the kit</button>
-      <button data-choice="studio" aria-pressed="false">03 &nbsp; Edit the profile</button>
-      <button data-choice="mobile" aria-pressed="false">04 &nbsp; Mobile checkout</button>
-      <p>V4 React components with sample responses. Select an image to open it at full resolution.</p>
+      <button data-choice="offer" aria-pressed="true">01 &nbsp; The offer in the shop</button>
+      <button data-choice="studio" aria-pressed="false">02 &nbsp; The business in Studio</button>
+      <button data-choice="versions" aria-pressed="false">03 &nbsp; Models and versions</button>
+      <button data-choice="canvas" aria-pressed="false">04 &nbsp; The pages on one canvas</button>
+      <p>Captured in the running application with synthetic data. Select a picture to open it at full resolution.</p>
       <a href="#demo">Watch product tours ↓</a>
     </div>
     <div aria-live="polite">
-      <figure data-screen="sale" hidden><figcaption>A sale calls for delivery. The appointment belongs to a separate service line.</figcaption><a href="docs/assets/readme/v4-sale.png"><img src="docs/assets/readme/v4-sale.png" alt="A sale calls for delivery. The appointment belongs to a separate service line." loading="lazy"></a></figure>
-      <figure data-screen="rental"><figcaption>Rental adds a return obligation. The selected window now applies to the physical kit too.</figcaption><a href="docs/assets/readme/v4-rental.png"><img src="docs/assets/readme/v4-rental.png" alt="Rental adds a return obligation. The selected window now applies to the physical kit too." loading="lazy"></a></figure>
-      <figure data-screen="studio" hidden><figcaption>Studio exposes the parameters that define how the offer behaves.</figcaption><a href="docs/assets/readme/v4-studio.png"><img src="docs/assets/readme/v4-studio.png" alt="Studio exposes the parameters that define how the offer behaves." loading="lazy"></a></figure>
-      <figure data-screen="mobile" hidden><figcaption>The same offer on a narrow screen. Open the full capture to inspect every line.</figcaption><a href="docs/assets/readme/v4-mobile.png"><img src="docs/assets/readme/v4-mobile.png" alt="The same offer on a narrow screen. Open the full capture to inspect every line." loading="lazy"></a></figure>
+      <figure data-screen="offer"><figcaption>One offer holds a room for two hours, a tool case to keep, partner delivery, a lift for a day and metered power.</figcaption><a href="docs/assets/screens/combined-offer.jpg"><img src="docs/assets/screens/combined-offer.jpg" alt="Booking page of the shop with one combined offer: course room, tool case, partner delivery, scissor lift and metered power" loading="lazy"></a></figure>
+      <figure data-screen="studio" hidden><figcaption>The sidebar follows the business: machines, meters and traders instead of a fixed menu.</figcaption><a href="docs/assets/screens/rental-returns.jpg"><img src="docs/assets/screens/rental-returns.jpg" alt="Studio list of rentals with order, status, due date, risk, deposit and the next steps" loading="lazy"></a></figure>
+      <figure data-screen="versions" hidden><figcaption>The shop sees which version of each offer is on sale. A new price makes a new version.</figcaption><a href="docs/assets/screens/offer-versions.jpg"><img src="docs/assets/screens/offer-versions.jpg" alt="Business Models in Studio with the offers, their versions and which of them is on sale" loading="lazy"></a></figure>
+      <figure data-screen="canvas" hidden><figcaption>Home page, product page, category and lookbook side by side in a private sandbox.</figcaption><a href="docs/assets/screens/shop-canvas.jpg"><img src="docs/assets/screens/shop-canvas.jpg" alt="Shop design in a private sandbox with four pages of the shop on one canvas" loading="lazy"></a></figure>
     </div>
   </div>
 </section>
@@ -111,16 +111,16 @@
     <article><small>02 / Discover</small><h3>Find the next action</h3><p>The storefront reads the fulfilment mode. The agent asks which actions are available, what inputs they need and which require approval. Both start from the same model.</p></article>
     <article><small>03 / Execute</small><h3>Keep the promises</h3><p>The Rust kernel checks authority and records obligations and balanced entries in PostgreSQL. Delivery, returns and provider confirmations can happen at different times.</p></article>
   </div>
-  <div class="vx-links"><a href="docs/architecture.html">Explore the architecture</a><a href="docs/assets/readme/v4-architecture.svg">Open diagram ↗</a></div>
+  <div class="vx-links"><a href="docs/architecture.html">Explore the architecture</a><a href="docs/assets/architecture/business.svg">Open diagram ↗</a></div>
 </section>
 <section class="vx-block" id="contracts">
-  <p class="vx-label">V4 / Capability contracts</p>
+  <p class="vx-label">Capability contracts</p>
   <h2>Swap the engine. Keep the controls.</h2>
   <p class="vx-copy">A capability describes its inputs, permissions, states, UI controls and recovery rules. That gives the system enough information to check a replacement before it takes over.</p>
   <div class="vx-grid">
     <article><small>Recursive composition</small><h3>Reuse a whole model</h3><p>Embed a rental twice for two devices. Each keeps its own identifiers. Explicit bindings can share a resource. The compiler rejects mismatched units and missing connections.</p><a href="https://github.com/veyndo/veyndo/blob/main/docs/evidence/architecture-v3/g2-model-algebra.md">Compiler tests ↗</a></article>
     <article><small>Automatic resolution</small><h3>Find dependencies</h3><p>The resolver follows requirements across providers, orders dependencies and checks version ranges. A missing provider, a cycle or a layer violation produces a specific conflict.</p><a href="https://github.com/veyndo/veyndo/blob/main/docs/evidence/architecture-v4/p1-capability-contracts.md">Resolver tests ↗</a></article>
-    <article><small>Five tested pairs</small><h3>Replace a provider</h3><p>Rust and Wasm pricing returned the same amount and UI task specification. A provider demanding an extra permission and dropping recovery support failed the compatibility check.</p><a href="https://github.com/veyndo/veyndo/blob/main/crates/host/src/capability_contract.rs">Read the implementation ↗</a></article>
+    <article><small>Five tested pairs</small><h3>Replace a provider</h3><p>The compatibility check compared the contracts of five pairs. One pair also ran: Rust and Wasm pricing returned the same amount and UI task specification. A contract that demanded an extra permission and dropped recovery support failed.</p><a href="https://github.com/veyndo/veyndo/blob/main/crates/host/src/capability_contract.rs">Read the implementation ↗</a></article>
   </div>
 </section>
 <section class="vx-block vx-proof" id="latest">
@@ -141,13 +141,13 @@
   </div>
 </section>
 <section class="vx-block" id="foundation">
-  <p class="vx-label">The next step / 05</p>
-  <h2>From describing a business<br>to generating its software.</h2>
-  <p class="vx-copy">Imagine asking for a fleet rental business with a booking calendar, a dispatch desk and an agent that rebooks late returns. The goal is to generate all three from the same rules.</p>
+  <p class="vx-label">Where it stands / 05</p>
+  <h2>From describing a business<br>to running its software.</h2>
+  <p class="vx-copy">A hire company needs a booking calendar, a counter, a list of what is due back and an agent that helps. They come from the same published model.</p>
   <div class="vx-grid">
-    <article><small>Working prototype</small><h3>Model-driven decisions</h3><p>A registered contract can produce a UI task specification. Glass browser tests covered fleet and Wasm scenarios with zero catalog products. Existing React screens adapt to profile settings. Agents can discover new actions at runtime. Developers still design the surrounding experience.</p><a href="https://github.com/veyndo/veyndo/blob/main/docs/evidence/architecture-v3/g4-glass.md">See the browser tests ↗</a></article>
-    <article><small>In development</small><h3>Generated interfaces</h3><p>The generator specifies storefront, admin, account and agent from 35 patterns. The merchant workspace fills each pattern with the shop’s own records, from free time windows to ledger entries. An adaptation test adds booking routes while preserving manual edits.</p><a href="https://github.com/veyndo/veyndo/pull/571">Inspect the generator change ↗</a></article>
-    <article><small>Research goal</small><h3>Autonomous development</h3><p>When a capability is missing, an agent could propose a module, test it in isolation and submit it for review. Today, executing a discovered module and writing a new one are separate tasks.</p><a href="https://github.com/veyndo/veyndo/blob/main/docs/plans/agent-commerce/CHECKLIST.md">Follow the roadmap ↗</a></article>
+    <article><small>Works in the prototype</small><h3>The business shapes the software</h3><p>Shop, portals, Studio and agents read the published offer. The sidebar, the steps on an order and the lists follow it. A page built by a model goes live only after a measured build and a browser check of exactly that version.</p><a href="docs/modular-business-models.html">Read the guide →</a></article>
+    <article><small>Works in the prototype</small><h3>Build what is missing</h3><p>A stated need ends with one reasoned answer: use, combine, install, take over, build or refuse. App Studio writes apps and checkout rules. Five reviews of exactly one version come before its release.</p><a href="docs/app-studio.html">Open the App Studio guide →</a></article>
+    <article><small>Still open</small><h3>Proof from outside</h3><p>Real payment providers, businesses nobody in the project knows, a load test over several hosts and an independent review are missing. No work package of the plan is formally accepted.</p><a href="docs/status.html">See the status →</a></article>
   </div>
   <div class="vx-links"><a href="docs/first-tour.html">Run Veyndo locally →</a><a href="docs/platform-overview.html" lang="de">Überblick auf Deutsch</a></div>
 </section>

@@ -27,8 +27,9 @@ own independent settings.
 ## Recorded entities
 
 The shared history panel is present in products, categories, customers, orders,
-company details, checkout settings, rules, flows, promotions, sales channels and
-knowledge sources. Settings and company profiles keep separate base/channel
+company details, checkout settings, roles, rules, flows, promotions, sales channels,
+knowledge sources and B2B companies and units. Named inputs and B2B quotes, lists and
+approvals are recorded as well and read through the API. Settings and company profiles keep separate base/channel
 histories. Entries show timestamp, current known author, request origin and
 reason; exact before/after differences are loaded only on demand. Historical
 values are displayed as text, never executed as HTML.
@@ -43,7 +44,7 @@ writers are explicitly displayed as system/unknown, not a fabricated person.
 
 ### Compact storage
 
-Since `studio/0007-compact-history` a version stores what cannot be derived:
+A version stores only what cannot be derived:
 
 - **Creation**: actor, source, reason and time only. Its after state is the before state of the
   entity's next version, or the live state for the newest version.
@@ -55,18 +56,19 @@ Since `studio/0007-compact-history` a version stores what cannot be derived:
 - **Bulk import**: one history row per product as above, with `batch_id` set to the catalogue
   import job, which is the import's one batch entry (who started and approved it, file, counts).
 
-`entity_history_states` rebuilds before/after documents newest first in one statement, so the
-listing, a single version, the payment timeline and restore read the same documents as before.
-Rows written before the migration keep both full snapshots. The derivation assumes every change
+`entity_history_states` rebuilds before/after documents newest first in one statement for the
+listing, a single version, the payment timeline and restore. The derivation assumes every change
 went through the triggers; a change made with triggers disabled shows up only in the after state
 of the newest version. Measured on dataset L (250,000 products, 1,000,000 variants), see
-[benchmark datasets](benchmark-datasets.md#history-and-storage-after-r3).
+[benchmark datasets](benchmark-datasets.md#history-and-storage-with-compact-rows).
 
-History starts when the migrations are installed. Existing changes cannot be
-reconstructed. App packages keep their separate immutable version/release system;
-this change does not claim automatic history coverage for every database table.
-History has no automatic retention or erasure policy. It is tenant-private and not a
-customer-facing export.
+App packages keep their separate immutable version/release system. Which business model,
+offer, page or app a shop consisted of at a given time is recorded by the
+[contents of a release](model-digests.md#release-manifests), not by this history.
+
+History has no automatic retention period. When a [customer is erased](european-operation.md#erase-a-customer),
+their versions are deleted, and versions of other records name them by account ID instead of email.
+History is tenant-private and not a customer-facing export.
 
 ## Restoration boundary
 
@@ -96,8 +98,9 @@ media ownership and channel inheritance remain authoritative.
 `GET /api/history/{entity}/{id}/{version}` returns exact snapshots.
 `POST /api/history/{entity}/{id}/{version}/restore` accepts
 `{ "approve": true, "revision": 7, "side": "before" }` (`after` also supported).
-Entity names are `product`, `category`, `customer`, `order`, `settings`, `company`,
-`companyChannel`, `checkoutChannel`, `rule`, `flow`, `promotion`, `channel`, `source`, `b2bCompany`, `b2bUnit`, `b2bQuote`, `b2bList`, `b2bApproval`.
+Entity names are `role`, `product`, `category`, `customer`, `order`, `settings`, `company`,
+`companyChannel`, `checkoutChannel`, `rule`, `flow`, `promotion`, `input`, `channel`, `source`,
+`b2bCompany`, `b2bUnit`, `b2bQuote`, `b2bList`, `b2bApproval`.
 Shared settings/company IDs are `base`; customer IDs are URL-encoded emails.
 A history version must match the exact entity and owning tenant.
 

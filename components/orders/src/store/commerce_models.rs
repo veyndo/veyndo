@@ -1,4 +1,4 @@
-//! Transactional PostgreSQL store for business-model definitions, version-pinned agreements, entitlements and rental lifecycles (N05, N06, C01, C02).
+//! Transactional PostgreSQL store for business-model definitions, version-pinned agreements, entitlements and rental lifecycles.
 use crate::domain::record_steps::{
     access_after, has_use_left, is_valid_at, rental_after, time_from_start,
 };

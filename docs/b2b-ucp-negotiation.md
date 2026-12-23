@@ -23,8 +23,9 @@ Its `$defs["dev.ucp.shopping.checkout"]` composes with the official checkout sch
 using `allOf`. This is a selected VEYNDO UCP adapter, not whole-protocol certification.
 The immutable, secret-free schema has a precise public route; its admission exception
 does not include checkout sessions, future schemas or B2B commands.
-Shipping/payment terms still use native checkout selection; delivery contracts,
-credit agreements, autonomous price bargaining and AP2 mandates are not added here.
+Shipping/payment terms still use native checkout selection. The extension adds no delivery
+contracts, credit agreements or autonomous price bargaining; AP2 mandates are an extension of
+their own ([agent payments](agent-payments.md)).
 
 ```mermaid
 sequenceDiagram
@@ -59,8 +60,7 @@ approval. The merchant uses `b2b.manage`; reading the merchant quote inbox addit
 requires `customers.pii`. [Full B2B setup](b2b-commerce.md).
 
 Read `GET /.well-known/ucp` in the intended tenant/channel context. The checkout
-endpoint uses the configured Studio origin, retaining its tenant query; it no longer
-advertises localhost in hosted deployments. Calls retain native `x-tenant`,
+endpoint uses the configured Studio origin, retaining its tenant query. Calls retain native `x-tenant`,
 `sw-sales-channel-id`, `x-customer-token` and `sw-context-token` boundaries.
 A cart token or platform profile alone never signs in a company employee.
 
@@ -77,7 +77,7 @@ Two explicit opt-in transports are supported:
   This vendor-specific shortcut explicitly selects the known published contract.
   It is useful for direct clients and offline/local integration tests; it is **not**
   a replacement for UCP's interoperable platform-profile advertisement. Supplying
-  both headers is rejected. Existing clients with neither retain the checkout slice
+  both headers is rejected. Clients with neither use the checkout alone
   and receive no negotiation capability or extension fields.
 
 Example platform profile fragment:
@@ -124,7 +124,7 @@ Every buyer operation uses:
 | `quote.accept` | Quote `id`, quote `revision`, `cartRevision` — bind the offered prices |
 | `quote.release` | Current `cartRevision` — release the accepted offer |
 | `approval.request` | Current cart `revision` — native purchasing approval request |
-| `checkout.handoff` | Current cart `revision` only — existing ten-minute single-use native checkout transfer |
+| `checkout.handoff` | Current cart `revision` only — ten-minute single-use native checkout transfer |
 
 The response is the same checkout plus `b2b_negotiation`: `checkout_revision`,
 `purchasing`, current-cart `quotes`, optional `quote_limit` and the native command

@@ -85,11 +85,11 @@ service and PostgreSQL. [SDK installation and Node example](https://github.com/v
 
 ## Audit which sources arrived
 
-Knowledge service 0.5.0 can page through imported sources over HTTP and MCP.
+The service pages through imported sources over HTTP and MCP.
 Use `knowledge.products.list` for products and `knowledge.documents.list`
 for private documents. Each operation needs its own read scope. The page
 returns source IDs, revisions, titles, source languages, hashes and
-withdrawal state. It uses the existing tenant and source index on schema 4.
+withdrawal state.
 
 ```js
 const page = await knowledge.products.list({ limit: 25 });
@@ -170,9 +170,8 @@ search can use lexical results while the new vectors arrive.
 
 The local PostgreSQL and Qdrant regression keeps both Core workers running,
 reindexes 150 products, changes a product during the overlap and verifies
-the new revision and working search. A second local run also exercised the
-dimension change and both product and document projections. Provider and
-Northflank rollout acceptance are tracked separately.
+the new revision and working search. Acceptance with a real embedding provider
+and on a hosted installation is open.
 
 ## Synchronize a Veyndo catalog
 
@@ -216,8 +215,8 @@ provider as described in the service README.
 
 ## Rehearse a Knowledge outage on Northflank
 
-The isolated Northflank rehearsal on 10 November ran Core
-`e42fd0fc`, the private App Worker `687bbae8` and Knowledge `874534dd`.
+An isolated rehearsal on Northflank ran the earlier release of Core, the private App
+Worker and Knowledge ([record](evidence/composed-release-rehearsal-2026-11-10.md)).
 The shop used synthetic data. Core and Knowledge had separate PostgreSQL 17
 databases with restricted runtime roles.
 
@@ -230,8 +229,7 @@ the next cart was empty.
 After Knowledge restarted, the worker delivered the queued event. A scoped
 key read revision 2 and verified the current German evidence through HTTP
 and MCP. A mismatched shop was rejected. Both transports rejected the
-reader after revocation, and the two app credentials were revoked too.
-The test services were paused afterward.
+reader after revocation.
 
 ## Keep the shop running during a Knowledge outage
 
@@ -265,4 +263,4 @@ endpoint with the current Knowledge acceptance suite. That phase checks real
 catalog delivery, evidence reads, foreign shop keys and revocation.
 
 Hosted delivery, capacity and switching the product's knowledge consumers to
-this service are tracked separately. [Implementation plan](commerce-components.md#knowledge-first-complete-standalone-ai-component).
+this service are open. [Component plan](commerce-components.md#knowledge-first-complete-standalone-ai-component).

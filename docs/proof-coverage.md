@@ -52,8 +52,8 @@ rounding still has to be argued by tests rather than by the type.
 | **Money path in total** | **154** | **21** | **133** | **15** |
 
 The money path is also checked by tests that are not shown here: the
-differential comparison against the original PHP price calculation and the
-registered HTTP and PostgreSQL suites. [Testing](testing.md) describes them.
+property tests and the registered HTTP and PostgreSQL suites.
+[Testing](testing.md) describes them.
 This page does not show test coverage per file.
 
 ## Every proved rule

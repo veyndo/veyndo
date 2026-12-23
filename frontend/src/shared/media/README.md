@@ -8,6 +8,6 @@ Captions are visible text, separate from accessibility alt text. `merchant.media
 
 `product-media.ts` owns the shared typed image/model distinction and scoped
 model URLs. `ModelViewer.tsx` loads the pinned viewer on demand, with localized
-controls and error recovery. `model-decoder-disabled.ts` excludes an unused
+controls and error recovery; `model-source.ts` loads a private preview without a credential in the URL. `model-decoder-disabled.ts` excludes an unused
 WebAssembly decoder; native admission requires uncompressed embedded GLB.
 `model-i18n.ts` owns interface and accessibility strings.

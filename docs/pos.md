@@ -1,10 +1,5 @@
 # Point of sale
 
-[17 October hosted acceptance](evidence/buyer-pos-hosted-2026-10-17.md) records
-channel creation, parked/resumed carts, preserved cart across rollout, fictional
-cash sales, native invoice/PDF and app-bound guarded completion. No physical
-printer, fiscal certification or real provider settlement is inferred.
-
 POS is a **sales-channel type in the existing VEYNDO commerce system**. A register
 uses the same products, inventory, prices, taxes, currencies, promotions, orders,
 provider ledger and immutable documents as a storefront. It has no second checkout
@@ -12,7 +7,7 @@ or register-specific database. The interface is an authenticated Studio workspac
 
 ## Open a register
 
-1. Open **Sales channels → Create channel** and select **Point of sale**.
+1. Open **Sales channels → Create sales channel** and select **Point of sale**.
 2. Name the location with the shared content-language editor. Choose the location
    country from the enabled country catalogue and select its languages/products.
 3. Choose two to six product columns, optional compact cards and a translated
@@ -20,8 +15,9 @@ or register-specific database. The interface is an authenticated Studio workspac
 4. Save. VEYNDO adds cash and free immediate collection **to this channel's existing
    settings override**, leaving the other channels' payment and delivery settings intact.
 5. Open **Point of sale**, choose the register and search or scan a product number/EAN.
-   **Open register** on the channel opens the dedicated register mode immediately.
-   Product families offer their native variants, including the main variant.
+   The link **Point of sale** on an active channel opens its register mode immediately.
+   Product families [offer their native variants](assets/screens/register-variants.jpg),
+   including the main variant.
 
 Channel inherited settings use the existing currency, tax, payment and company
 editors. The same revision history, pause/resume and dependency-aware deletion apply.
@@ -33,12 +29,13 @@ Current settings rights, revision/conflict checks and history still apply; publi
 a product or app alongside it additionally requires that domain's current write rights.
 POS channels do not expose a public storefront or public Store API/UCP checkout.
 
-![Current focused register with one synthetic product and cash tender controls](assets/product-tour-20261102/pos-focus.jpg)
+![Register with product cards on the left and the current sale with cash received and change on the right](assets/screens/register.jpg)
 
-[View native variant selection](assets/product-tour-20261102/pos-variants.jpg) · [Focused mobile payment view](assets/product-tour-20261102/pos-mobile.jpg)
+*The register in register mode. A customer pays €169.00 with €200.00 in cash; the change is €31.00.*
 
-On smaller screens, **Products / Current sale** switches views while keeping the
-cart and its authoritative total. Product cards and payment controls remain touch-sized.
+On smaller screens, **Products** and **Current sale**
+[switch views](assets/screens/register-phone.jpg) while keeping the cart and its
+authoritative total. Product cards and payment controls remain touch-sized.
 
 ## Cashier mode, customer cards and advice
 
@@ -56,9 +53,9 @@ password/session is issued. Selecting/removing a customer reprices the current s
 Current tenant, cashier, revision and PII permissions are checked. Revoking PII access
 also denies an already selected cart. Customer activity/group/identity is revalidated
 under checkout locks. Cards identify customers; loyalty points, wallets and card issuance
-are not implemented by this slice.
+are not implemented.
 
-**Register discount** supports percentage presets, arbitrary percentages to two decimal
+**Cashier discount** supports percentage presets, arbitrary percentages to two decimal
 places and fixed amounts in the current currency precision. A reason and `payments.manage`
 are required. Percentages are integer basis points; fixed amounts are integer minor units.
 The adjustment applies after configured promotions and app adjustments, through the existing
@@ -67,13 +64,10 @@ value. Reducing goods below a fixed adjustment or changing its currency requires
 and reapplying it. The cart revision, cashier and reason are retained in transactional
 `pos.discount_changed` events. This is not a second promotion or pricing engine.
 
-**Ask VEYNDO** beside the register reuses the existing grounded merchant chat and its
+**Ask Veyndo** beside the register reuses the existing grounded merchant chat and its
 configured provider. The question includes the current item labels, not customer contact
 data. This panel displays advice only: it exposes no apply/payment action. Normal model
-permissions, quotas and provider configuration apply. It does not claim an automatic
-upsell effect or a new model integration.
-
-![Current confirmation of a fictional cash sale with receipt controls](assets/product-tour-20261102/pos-completion.jpg)
+permissions, quotas and provider configuration apply.
 
 ## A sale
 
@@ -98,19 +92,30 @@ Payment-provider choices use the configured shared provider interface and onboar
 For a redirect provider, the register waits for preparation, exposes the authorized
 provider link and offers **Check payment** through the same durable reconciliation
 jobs. Pending/ready is not displayed as paid. A confirmed capture updates the ordinary
-order and emits one POS completion event. No terminal driver is included.
+order and emits one POS completion event. For readers see [card terminals](#card-terminals).
 
-After completion, **Create receipt → Open PDF** uses the ordinary immutable invoice
+After completion, **Create receipt**, then **Open PDF receipt**, uses the ordinary immutable invoice
 owner and numbering. Seller data comes from shared/channel company settings. The
 receipt footer is snapshotted into the order so later edits cannot rewrite it. **Receipt
 printer** reads those same issued invoice lines through an authenticated POS command,
 renders text safely and opens the operating-system print dialog for 58/80 mm layouts.
 Choose an installed printer and its matching paper settings. No cart token or merchant
 credential is included in a print URL. Blocked popups produce an actionable message.
-The local Chrome acceptance reached print preview and cancelled it; it did not send
-paper to a physical receipt printer. Recent
-register sales link to the existing order-management screen, including its normal
-state transitions, cancellation documents and delivery/customer information.
+No recorded run printed on a physical receipt printer.
+
+![Confirmation of a cash sale with total, change, the PDF receipt and the receipt printer](assets/screens/register-sale-recorded.jpg)
+
+*A completed cash sale. Its receipt has been created and can be opened as a PDF or printed.*
+
+Recent register sales link to the existing order-management screen, including its normal
+state transitions, cancellation documents and delivery/customer information. The register
+does not move the order on: it starts as **Received** with an open collection and is
+processed in Studio like any other order. **Still open** names the steps of the collection
+as it does for a parcel: **Ship the parcels** and **Confirm the delivery**.
+
+![The order of a register sale in Studio with status, item, paid cash payment and collection](assets/screens/register-order.jpg)
+
+*A register sale in Studio: paid in cash, without a customer, with the collection still open.*
 
 ### Sell a published offer at the counter
 
@@ -118,15 +123,13 @@ When your shop publishes a business model, the register lists its offers above t
 products. Choose the time where the offer books one, check the price and select **Add to
 cart**. The register holds that time for the open sale and adds every line of the offer
 together, in the prices of this sale. The completed sale is one order with one agreement of
-the version on sale, the same as in the storefront. A rental appears under **Machines and
-reservations**, and an access right starts with the payment.
+the version on sale, the same as in the storefront. A rental appears under
+**Machines & reservations**, and an access right starts with the payment.
 
 An offer is sold whole: the server refuses to complete a sale that contains only some of its lines.
 An offer that combines several models is a sale of its own; sell other goods in the next sale. The
 offer needs all its products in this register's catalogue. A shop without a published offer
 shows only products.
-
-![Current native order created by the fictional register sale](assets/product-tour-20261102/pos-order.jpg)
 
 ## How the pieces connect
 
@@ -153,7 +156,7 @@ flowchart TD
 A POS sale uses immediate **collection**, rather than inventing a parcel shipment.
 Location country is fixed by the register. Live channel state/location is rechecked
 under the same settings/channel lock order before committing. Staging cannot settle
-cash purchases. The current register requires an online server for each completed sale.
+cash purchases. The register requires an online server for each completed sale.
 
 ## HTTP and MCP
 
@@ -203,17 +206,12 @@ for a pre-order discount event. Provider and customer-account suites preserve th
 checkout paths. Frontend tests cover exact discount submission, read-only advice,
 customer-card transport, calculated prices, safe print text and blocked popups.
 
-A local Chrome run selected a customer card, applied a 10% adjustment, completed
-`RAC-9ae55d99` for **60.67 EUR** under the existing customer-group pricing, received
-**39.33 EUR** change from 100 EUR, and issued `INV-00000002`. Print preview displayed
-that invoice; no real provider charge or physical print occurred. Mobile checks and
-captures are maintained with this guide.
-
 The extracted Lean policy checks the actor/currency/reason booleans and adjustment
 bound. It does not prove SQL authorization, percentage calculation, browser behavior,
 provider settlement or fiscal compliance. The real request regressions cover those
-implemented boundaries separately. New cashier domain futures are boxed to prevent
-an MCP worker stack exhaustion observed and fixed during this acceptance.
+implemented boundaries separately. A [hosted run of 17 October
+2026](evidence/buyer-pos-hosted-2026-10-17.md) used fictional cash; it proves no physical
+printer, fiscal certification or provider settlement.
 
 ## Extend the register with apps
 
@@ -249,14 +247,12 @@ confirmed capture and one completion event through a local provider fixture. No 
 provider call or real card charge is made. Frontend regression tests cover exact
 tender precision, cart restore and recovery after a lost completion response.
 
-The local customer/card → 10% adjustment → cash sale → invoice → print-preview acceptance recorded `RAC-9ae55d99` / `INV-00000002` at 60.67 EUR after native business-group repricing. A subsequent English walk-in sale on the final UI recorded `RAC-2688cd17` / `INV-00000003` at 74.90 EUR. Park/resume/reload and the 390px Products/Current sale switch retain the same cart; the mobile document width equals its viewport. At 1024 × 768, the payment button remains inside the visible register; translated/wrapped toolbar heights are measured instead of assumed. All 455 frontend tests in 82 files pass. The extracted POS adjustment predicate has exact authorization/reason/currency/bound properties with compiled Lean conformance; SQL locking, shared tax allocation, UI and printer adapters remain outside that proof.
-
 The production cash-admission predicate has Lean properties for exact admission,
 change conservation and unauthorized denial, with compiled conformance and negative
 mutation checks. This is a scoped proof, not whole-system or fiscal certification.
 
-This first native register has **no offline sale sync, cash-drawer/shift accounting,
-receipt-printer driver, card-terminal SDK or fiscal-hardware certification**. Normal
+The register has **no offline sale sync, cash-drawer/shift accounting,
+receipt-printer driver, own card-terminal SDK or fiscal-hardware certification**. Normal
 PDF documents work; jurisdiction-specific fiscal registration remains separate work.
 
 ### Native PDF character coverage
@@ -269,18 +265,17 @@ bounded Rust PDF extractor; the renderer regression also checks typographic text
 Escaping of parentheses/backslashes, native snapshot ownership and invoice
 idempotency stay unchanged. This is not a general Unicode font renderer: characters
 outside that repertoire retain the explicit `?` fallback, while the immutable
-snapshot retains their original Unicode text. Historical hosted receipts describe
-the exact image they tested; implementation coverage alone does not certify a new
-public deployment or physical receipt printer.
+snapshot retains their original Unicode text.
 
 [Hosted punctuation follow-up](evidence/receipt-pdf-hosted-2026-10-17.md) verifies the actual original invoice after the corrected encoder was deployed; invoice identity, issue time, issuer and amounts are preserved.
 
 ## Card terminals
 
 A register can take card payments on a physical reader when its provider account
-offers a method with the `terminal` capability (for example Stripe Terminal through
-its provider service). The terminal method is offered only on POS channels, never in
-a storefront checkout.
+offers a method with the `terminal` capability. No provider package of this repository
+declares one: the Stripe service implements Stripe Terminal, but the bundled `stripe` package
+does not offer it ([Stripe](stripe.md#sibling-contracts-agent-payments-and-merchant-operations)).
+The terminal method is offered only on POS channels, never in a storefront checkout.
 
 1. Connect the provider account for the POS channel (**Apps → provider → account**, or
    App Studio → Payments) and activate the reader method in the channel's payment
@@ -298,7 +293,7 @@ Refunds and voids use the ordinary payment controls of the order. Readers are st
 reader list refreshes its online status from the provider. HTTP operations on
 `/api/pos/{channel}/{operation}` (`pos.use`): `readers` (`refresh`), `reader_register`
 and `reader_remove` (also `payments.manage`), `terminal_collect` and `terminal_cancel`
-(`cartToken`, `readerId`, `requestKey`). They are not yet MCP tools.
+(`cartToken`, `readerId`, `requestKey`). They are not MCP tools.
 
 The `payment_merchant` suite pairs a fixture reader, completes a terminal sale,
 collects on the reader, captures, refunds and checks the single completion event. A

@@ -126,10 +126,9 @@ access. No model-generated role or tool argument grants authority.
 
 ## Execution and process limits
 
-The shared runtime retains fresh stores, no WASI, no network/filesystem/SQL imports,
+The shared runtime uses fresh stores, no WASI, no network/filesystem/SQL imports,
 WIT ABI checks, fuel/epoch deadlines, memory/table/stack limits and bounded output.
-This adapter admits the current `veyndo:commerce@1.0.0` namespace only. Existing
-native Veyndo namespace compatibility retains its original operator configuration.
+This adapter admits the `veyndo:commerce@1.0.0` namespace only.
 
 Before compilation, input bounds use the shared frozen snapshot validator.
 Limits include 32 KiB source, 8 KiB context, four synthetic app records with at
@@ -157,8 +156,7 @@ docker run --rm -p 127.0.0.1:8798:8798 \
 ```
 
 The runtime image uses UID/GID 10001 and contains the Rust server and TLS roots,
-with no Rust compiler or Python. It opens no database connection. Build caches
-retain Cargo dependencies and compiled targets independently of documentation.
+with no Rust compiler or Python. It opens no database connection.
 
 ```sh
 cargo clippy --locked --manifest-path service/Cargo.toml --all-targets -- -D warnings
@@ -173,11 +171,10 @@ duplicate authorization, strict inputs, money/snapshot/source limits, tool error
 and redaction. A separate cancellation test keeps the actual blocking task alive
 after its waiting request is aborted and proves capacity remains occupied.
 Linux container CI repeats the process fixture against the built non-root image.
-Container builds run daily, manually or when the Docker recipe changes; the
-focused service tests run on component changes. Complete Veyndo tests retain their
-existing daily cadence.
 
-App data lifecycle, supported standalone database provisioning and the full
-installation/control API remain on the [component plan](https://github.com/veyndo/veyndo/blob/main/docs/commerce-components.md).
+This service keeps no app data. Records, settings, installation and job supervision
+without the Core are the work of the [App Data service](app-data-service.md); what is
+still open for a complete standalone app host is on the
+[component plan](commerce-components.md).
 
 [Runtime service acceptance](evidence/app-runtime-service-component-2026-11-06.md).

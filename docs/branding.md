@@ -18,19 +18,20 @@ width. Tenant-owned company logos and merchant shop names are independent.
 
 The [repository header](brand/veyndo-readme.svg) uses the same vector identity
 and the approved subtitle “Commerce that thinks and acts.” README product
-images are unedited captures of the actual prototype.
+images are unedited captures of the running product.
 
 ## Package and deployment naming
 
 The Rust crate and HTTP binary are `veyndo`; Rust imports use `veyndo::`.
-The frontend package is `veyndo-experience`. The application image uses `veyndo`; fresh local database/search containers use
-standard PostgreSQL and Qdrant images. Fresh local installations use Compose project `veyndo` and
+The frontend package is `veyndo-experience`. The application image uses `veyndo`; local database/search containers use
+standard PostgreSQL and Qdrant images. Local installations use Compose project `veyndo` and
 container `veyndo-postgres-1`. Start and worker commands,
 MCP examples, deployment files and CI use these names consistently.
 
 `scripts/dev.sh` detects an older `rust-ai-commerce` Compose project and reuses it;
-an explicit `COMPOSE_PROJECT_NAME` takes precedence. A database created by an earlier
-release is refused at setup, so start a new project for this release. Integration verification propagates its
+an explicit `COMPOSE_PROJECT_NAME` takes precedence. A database from before the schema
+baseline is refused at setup; start a new project then. A later release upgrades a newer database with
+[forward migrations](rust-services.md#forward-migrations). Integration verification propagates its
 selected container to every child suite, so both new and existing instances can
 be checked. To stop an older installation use its actual Compose project name;
 never delete its database volume to perform a rename.
@@ -43,10 +44,6 @@ never delete its database volume to perform a rename.
   headers retain their existing security behavior; renaming them is unnecessary
   and would invalidate sessions or integrations. Client principal headers remain
   untrusted and cannot grant access.
-- The renamed trigger contracts and diagnostic function are part of the component
-  baselines; a release replaces earlier installations, so no ledger compatibility
-  for the old names is kept.
-  No orders, customer records, IDs or audit history are rewritten.
 - Existing Qdrant projections are preserved through additive collection aliases.
   Run the migration-only job with `QDRANT_NAMESPACE_MIGRATE_FROM` set to the
   deployment's actual previous namespace, alongside the existing `QDRANT_URL`
@@ -59,7 +56,7 @@ never delete its database volume to perform a rename.
   so customer/merchant deletion still removes the appropriate tenant's points.
   The existing real PostgreSQL/Qdrant managed-search suite checks this migration
   through the compiled setup job and the normal search/deletion paths.
-- The current WIT package is `veyndo:commerce@1.0.0`. Existing immutable
+- The WIT package is `veyndo:commerce@1.0.0`. Existing immutable
   component packages can retain their approved source and digests: configure
   their actual previous namespace in `COMPONENT_LEGACY_NAMESPACES` during
   cutover. Only explicitly listed v1 namespaces are admitted. They reach the
@@ -67,9 +64,8 @@ never delete its database volume to perform a rename.
   types; memory, tables, fuel, read-call quotas, money and output validation
   remain unchanged. Unknown namespaces/versions are rejected. No installed
   package is rewritten, resigned or granted additional permissions.
-- Git history retains the original dated evidence. Current documentation uses
-  the canonical product name and links. Regenerated media carries its actual
-  new capture source, date and hashes; no old capture is presented as new.
+- Git history retains the original dated evidence. Regenerated media carries its actual
+  capture source, date and hashes; no old capture is presented as new.
 
 `python3 scripts/branding.py` checks package/runtime paths, current public
 identity, shared SVG assets, source ownership and the absence of stale platform
@@ -94,8 +90,7 @@ theme changes only that shop's storefront.
 home page record of the Shop design app (global `*` home or a channel home; channel
 homes override the global one). It is therefore saved, versioned, restored and
 published exactly like other design drafts: private sandbox draft, record history,
-staging diff and the reviewed selective release. No database table or migration was
-added; the page `theme` was already a JSON field. Brand documents are refused on any
+staging diff and the reviewed selective release. Brand documents are refused on any
 other page.
 
 **How it is derived.** Everything that decides the theme is deterministic code in
@@ -130,13 +125,13 @@ the same validator, so a model can at most choose among vetted options.
 **What follows the theme.** `brandVariables` sets the light `--vy-color-*`, font,
 radius and spacing tokens and the `--veyndo-blue-*` aliases on the shop root, so the
 native header, hero, product tiles, product page, cart, checkout, account, legal pages,
-storefront kit parts and native app surfaces in the storefront all read it. The legacy
+storefront kit parts and native app surfaces in the storefront all read it. The separate
 page fields (`accent`, `background`, `foreground`, `font`, `radius`, `spacing`) are set
 from the same document so site sections match. MCP App views in the shopper
 conversation receive the shop's `--vy-*` overrides as host context `styles.variables`;
 the kit view applies only plain `--vy-*` values (`safeThemeVariables`).
 Order emails are plain text and the receipt PDF has no colour hook; they keep using the
-company logo and name and do not read the theme. No new renderer was built for them.
+company logo and name and do not read the theme.
 
 ## Motion language
 
@@ -146,8 +141,8 @@ Motion is a small set of tokens in `kit/tokens/tokens.json` (`motion` and
 after a storefront route change). A shop selects `off`, `subtle` or `expressive` as
 `theme.motion` on its home page; the storefront root then carries `data-motion`.
 
-- Without a selection a shop keeps its earlier behaviour: buttons lift and press as
-  before (the subtle values), and no entrance, reveal, card lift or page transition runs.
+- Without a selection buttons lift and press (the subtle values), and no entrance, reveal,
+  card lift or page transition runs.
 - `off` stills everything, including buttons.
 - `prefers-reduced-motion: reduce` sets every duration and distance to zero for all
   intensities, and the reveal script then marks content shown immediately.

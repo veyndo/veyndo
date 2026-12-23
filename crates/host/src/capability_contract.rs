@@ -1,4 +1,4 @@
-//! Unified machine-readable capability contracts (M1), swappability checks (M2), and automatic dependency resolution (M3) feeding TaskSpec and ProjectSpec without business-model hardcoding.
+//! Unified machine-readable capability contracts, swappability checks and automatic dependency resolution feeding TaskSpec and ProjectSpec without business-model hardcoding.
 use crate::Check;
 use crate::module::CompositionRing;
 use crate::plan::{self, ProjectSpec, Requirement};

@@ -1,104 +1,126 @@
 # Release notes
 
-For the current implementation and acceptance state, use **[Status](status.md)**.
-The latest development milestone is V4 P0. The earlier component release candidate is preserved below for context. Earlier releases are in the
-[changelog](../CHANGELOG.md) and the dated records in [`evidence/`](evidence/).
+These notes describe the V5 development branch. What was tested and what is still open is on the **[status page](status.md)**.
+The [changelog](../CHANGELOG.md) names the changes with their routes and migrations.
 
-## V4 foundation · 21 December 2026
+## One shop describes, sells and runs its business · V5, 23 December 2026
 
-[PR #565](https://github.com/veyndo/veyndo/pull/565) brought three changes to main. Storefront fulfilment follows the profile parameter, agreement reads report their source and differences, and Glass requires a matching browser audit for a new bundle. [P0 evidence](evidence/architecture-v4/p0-foundation.md) lists the targeted checks and remaining failures. [Full acceptance](plans/agent-commerce/CHECKLIST.md) is pending.
+A shop publishes a business model, sells it, runs it, tries a change to it and takes it along. [How the parts fit together](architecture.md).
 
-## Component architecture — release candidate
+### Sell what you published
 
-Branch `refactor/component-architecture`. This is a
-release candidate: it has not gone live, and the acceptance listed under
-[verification](#verification-status) is not complete. The
-[component architecture guide](architecture.md) describes the result; the
-[component plan](plans/2026-11-19-component-architecture.md) is the checklist.
+- **Published offers.** Checkout sells the version of an offer that is on sale, at its price. A cart line that differs is refused with a reason.
+  Each order becomes one agreement that keeps its own model, price, tax and due dates.
+  [What a shop sells](modular-business-models.md#what-a-shop-sells)
+- **Several kinds of promise.** Delivery, rental with deposit, access, time slots, metered usage and services are steps of the
+  order. Paying, delivering or returning settles the steps they belong to; a person confirms a service.
+  [Merchant operations](merchant-operations.md)
+- **Portals.** Customer account, company portal, partner portal, counter and staff view show the same offers and records.
+  Employees of a partner with the right **Partner payouts** see its share. [Companies as partners](b2b-commerce.md#companies-as-partners)
+- **Money that is unclear.** A payment operation without an answer is not sent again. The worker asks the provider, or a person decides under
+  **Payments → Unclear**. [Payments](payments.md)
+- **Returns by piece.** Withdrawals and returns cover single pieces of goods. A refund settles its amount in the same books, wherever
+  it came from.
 
-### What changed
+### Run it in Studio
 
-| Before | Now |
+- **Navigation from your business.** The sidebar and the start page follow the active models and your rights. [Studio interface](studio-interface.md)
+- **Lists from a sentence.** Describe a list, for example the rentals due today. It is stored as data and opens without a model.
+  [Saved views](saved-views.md)
+- **What is due happens by itself.** A worker closes the billing periods of agreements that state an interval, and marks late obligations. Flows react to both.
+  [Rules and flows](automation.md)
+- **Who may bind what.** Mandates limit amounts, need a second person above a threshold and count parallel actions correctly.
+  [Mandates, budgets and approvals](kernel-authority.md)
+
+### Change it without breaking it
+
+- **One release.** Model, offers, pages, apps and flows are tried in a sandbox and go live together or not at all. The release says how many
+  agreements stay on the old version. [Release a model](modular-business-models.md#release-a-model-from-a-sandbox)
+- **People and AI edit the same page.** A proposal is merged with what you changed meanwhile. Where both changed the same place, you decide.
+  [Glass experiences](glass-experiences.md)
+- **Goals with a budget.** An experiment has limits and ends as improved, taken back or not provable.
+  [Goals and experiments](knowledge-workspace.md#goals-and-experiments)
+- **Try a year.** An offer that lends one thing runs through up to 366 days on the clock of a sandbox, on the normal orders and bills.
+  [An offer through a year](customer-scenarios.md#run-an-offer-through-a-year)
+
+### Build what is missing
+
+- **One entrance.** A need ends with one reasoned answer: use, combine, install, take over from another shop, build or refuse.
+  [One entrance for every need](durable-agent-runs.md#one-entrance-for-every-need)
+- **App Studio writes checkout rules.** They are built in a locked container. Five reviews of exactly one version come before its release.
+  [App Studio](app-studio.md)
+- **Shops share what works.** A checked app, flow or model can be offered to the other shops of an installation.
+  [Shared capabilities](shared-capabilities.md)
+
+### Own it
+
+- **One command.** The complete installation starts with one command and without a model provider. Until its images are public,
+  build them first. [First tour](first-tour.md)
+- **Move a running shop.** It leaves with orders, open payments, deposits and usage. The target compares every row before it opens.
+  [How a shop moves](managed-hosting.md#moving-a-running-shop-to-another-installation)
+- **Erase a person.** Customers and guests can be erased while orders and balances stay verifiable.
+  [Customer erasure](european-operation.md#erase-a-customer)
+
+## What API clients must know
+
+This release contains breaking changes. The changelog names them under each heading; these need a look first:
+
+| Change | Read |
 | --- | --- |
-| One root crate `src/` of about 70,000 lines; 528 files imported everything with `use super::*` | 22 components declared in `components.json`; 19 have crates of their own (17 under `components/`, automation and inference under `crates/`); the server composes them and holds the protocol adapters; no glob imports outside the vendored automation crate |
-| 77 component pairs depended on each other; 256 direct accesses to another component's table | No mutual pair (Cargo and `scripts/components.py` refuse one); 47 port traits; 61 remaining foreign table accesses, each with a written reason |
-| 1,719 SQL statements as runtime strings anywhere in the code | SQL only in `store/` modules; 1,267 queries checked at compile time from the committed `.sqlx` cache; 24 dynamic `QueryBuilder` queries remain |
-| About 4,600 untyped `value["key"]` accesses | Typed views and request DTOs; four untyped accesses outside the vendored automation crate; a gate refuses new untyped readers |
-| 110 incremental migration files | One baseline per component plus a cross-cutting foundation, applied in one global order; `schema_baseline` proves the schema equals the last incremental release |
-| Studio and storefront screens in `frontend/src/{admin,storefront}` | Screens in `components/<name>/ui/{admin,storefront}` of 13 components; typed request paths; UI imports follow the component dependencies; design tokens only |
-| Tests per area and one global coverage floor | Property tests, store isolation under forced row security, port contracts, generated HTTP and MCP contract cases, mutation testing of `domain/`, coverage floors per component, browser journeys |
-| 64 proved rules | 74 proved rules with 217 properties; every commerce `domain/` function is bound to a proved rule or listed as unproved with a reason; a Rust/Lean differential suite |
-| | Standalone mirrors of the 19 components with a crate, checked to build and test alone |
+| Cart lines with an `offer` are compared with the published offer; request fields with a price that nobody reads are refused | [A shop sells what it published](../CHANGELOG.md#a-shop-sells-what-it-published--22-december-2026) |
+| `GET /store-api/commerce/models` returns the version on sale, not the highest one; an order of a replaced version answers `409` | [Release from a sandbox](../CHANGELOG.md#business-models-are-released-from-a-sandbox--22-december-2026) |
+| Holding capacity on the storefront needs `sw-context-token`; `paid` in a request starts no access right | [A shop sells what it published](../CHANGELOG.md#a-shop-sells-what-it-published--22-december-2026) |
+| The caller of the kernel routes is who the session, key or cart token proves; naming someone else needs a right. Customers who quote or commit over EIS need a principal and a mandate | [Access rules](../CHANGELOG.md#access-rules-of-the-commerce-kernel-api--22-december-2026) |
+| `accept_amendment` needs the `proposalDigest`; an action above the threshold of a mandate waits for the approval of another person | [Mandates](../CHANGELOG.md#mandates-approvals-and-amendments--22-december-2026) |
+| Closing a billing period names the agreement and the period only; the tariff comes from the agreement | [Agreements carry their own terms](../CHANGELOG.md#agreements-carry-their-own-terms--22-december-2026) |
+| Payments, parcels, rentals and access rights of an order are settled through the order, not through the agreement | [Steps of an order](../CHANGELOG.md#steps-of-an-order-follow-its-records--22-december-2026) |
+| A payment notice to `/commerce/ops/psp/webhook` names the `effectId` and an `externalRef` the payment records know | [Unclear payments](../CHANGELOG.md#returns-refunds-unclear-payments-and-erasure--22-december-2026) |
+| A version made in App Studio needs five reviews before it goes live; `POST /api/developer/generate` answers with an `outcome` | [App Studio](../CHANGELOG.md#app-studio-writes-rules-and-five-reviews-release-a-version--22-december-2026) |
+| `POST /api/merchant/commerce/optimization/evaluate` is gone; `automation.apply` needs a goal | [Goals](../CHANGELOG.md#goals-with-limits-a-budget-and-one-honest-result--22-december-2026) |
 
-### What was removed
+## What operators must know
 
-- The incremental migrations `migrations/001`–`113`, their checksum compatibility checks,
-  the hosted-app backfill and the upgrade replay suites.
-- The connector service's legacy import (`--import-legacy`) and
-  `scripts/migrate_connector_state.py`, which carried state over from the former Python
-  connector. The archived `reference/connectors-python/` stays only as the comparison
-  oracle of the differential tests.
-- Upgrade and cutover procedures in the handbook; they describe the fresh setup instead.
-- `src/prelude.rs`, every `#[path]` attribute in `src/`, unused compatibility re-exports and
-  the old frontend folders with the CSS only they needed.
+- **Only databases from the baselines onward.** A database set up from the component baselines (production since
+  27 November) is upgraded by `BOOTSTRAP_MODE=migrate`. A database of the incremental release before them is refused;
+  there is no upgrade path from it. [Forward migrations](rust-services.md#forward-migrations)
+- **Migrate first, then replace every process.** The previous release keeps serving during the job. Keep the time in which both serve
+  short: the previous release does not understand named inputs in a rule or flow that this release saved.
+- **43 new migrations.** No applied file changed. Five build their indexes in separate steps, each other file is one
+  transaction. At the end the job adds a trigger to each table that moves with a shop. It sets no lock timeout, so it can wait for a
+  long transaction. This was not tested under load; plan a quiet hour.
+- **Compose needs more keys.** Run `python3 scripts/prepare_host.py --add-missing-keys` before the start. It adds what is missing of
+  `PLATFORM_SECRET_KEY`, `GLASS_QA_SIGNING_KEY`, `CONNECTOR_GATEWAY_TOKEN` and `CONNECTOR_SECRET_KEY` and changes no existing key.
+  Compose sets `INSTALLATION=complete`: the server then refuses to start without the settings it needs.
+  [Settings](deployment.md#start-the-backend-and-your-operator-account)
+- **Set the addresses.** No address of our hosted service is a default any more. Set `COMMERCE_PUBLIC_ORIGIN`,
+  `SHOP_DOMAIN_SUFFIX`, `STUDIO_FRAME_ORIGINS`, `EXPERIENCE_ORIGIN`, `DOCUMENTATION_URL` and
+  `IDENTITY_RECOVERY_URL` where you need them. Without them shops have no host of their own, only your own Studio and
+  `HOSTED_FRONTEND_ORIGIN` may show a shop in a frame, and Studio says that the page designer is not configured. Password recovery then needs a shop that
+  sends the [mail](account-security.md#recovery-by-mail). [Addresses](deployment.md#addresses-of-your-installation)
+- **More containers.** The page builder and the page verifier with `GLASS_QA_SIGNING_KEY` build and measure
+  generated pages, checkout rules and app views. Without them no new version of these goes live; live versions stay online.
+  Compose also starts the connector service, which was optional. [Page verifier](glass-experiences.md#the-page-verifier-of-a-complete-installation)
+- **Existing shops keep their old rule until you switch.** New shops write records of value only with an order or
+  agreement behind them. For an existing shop: check, take over, then switch it on.
+  [Records of value](modular-business-models.md#records-on-agreements-only)
+- **Payment terms.** Save `netDays` and `paymentNetDays` only once every process runs this release. The previous one refuses settings
+  with a field it does not know.
+- **Open quotes.** A quote the previous release issued over EIS or MCP cannot be committed; the answer is `409` and the buyer requests a
+  new one.
+- **Blocked times.** A time the shop blocked without an ID of its own, or while both releases served, ends 24 hours after it was made.
+  Check them after the rollout. [Holding a time](modular-business-models.md#holding-a-time)
+- **Metered agreements of earlier releases** need one accepted amendment that fixes the tariff before their next period closes.
+- **Generated pages** of the previous release stay online. Build the storefront ones again, because the
+  [rules for quotes](../CHANGELOG.md#access-rules-of-the-commerce-kernel-api--22-december-2026) have changed.
+- **Your own payment service** gets the question `reconcile` about a single operation.
+  [Provider contract](payment-provider-api.md#answer-for-an-operation-nobody-heard-about)
+- **Kernel server.** `veyndo-kernel` on its own applies eight new migrations when it starts. On an address other than the
+  loopback it starts only with `KERNEL_ACCESS_TOKEN`.
+- **Unchanged:** a separate migration owner, a non-owner `NOBYPASSRLS` runtime login, `DATABASE_RUNTIME_URL` and
+  `DB_RLS_REQUIRED=true`. [Deploy safely](production-architecture.md#deploy-safely)
 
-### What operators must know
+## Earlier releases
 
-- **Upgrades from the baselines onward.** A database set up from the component baselines
-  (production since 27 November) is upgraded by `BOOTSTRAP_MODE=migrate`, which applies the
-  forward migrations it lacks while the previous release still serves
-  ([forward migrations](rust-services.md#forward-migrations)). A database of the
-  pre-baseline incremental release is refused: there is no upgrade path or legacy import
-  from it; set up a new database.
-- The runtime contract is unchanged: a separate migration owner, a non-owner
-  `NOBYPASSRLS` runtime login, `DATABASE_RUNTIME_URL` and `DB_RLS_REQUIRED=true`
-  ([deploy safely](production-architecture.md#deploy-safely)).
-- The connector service waits for its baseline `connectors/0001-baseline`, which the
-  commerce setup applies. Its legacy import flag no longer exists.
-- Demo data comes from `fixtures/demo/`; it is not part of a baseline.
-- The restructuring moves code without intended changes to HTTP, MCP or UCP behaviour; the
-  generated contract cases run against every catalogued route and tool. One deliberate
-  hardening: an order machine snapshot that bypassed validation can no longer move an order
-  into an unlisted state, and an edge out of a terminal state now answers 409
-  "Invalid order transition" instead of 409 "terminalOrder".
-
-### Verification status
-
-Recorded for this release candidate:
-
-- The required structure check: ownership of every source file and table, the dependency
-  direction, the schema order and the falling ratchets.
-- The suites of the areas each round of the restructuring touched, run on a fresh build in
-  that round. The new suites ran when they were added: `schema_baseline`, `store_isolation`
-  and `schema_contracts` ([testing](testing.md#component-test-suite-phase-7)),
-  `formal_differential` with 72 rules and 228,195 cases
-  ([proofs](formal-verification.md)) and `testing/component_mirrors_check`
-  ([mirrors](component-mirrors.md)); the property tests and the mutation run of
-  25 November.
-- A complete run on 23 November passed 143 of 145 suites. The PHP comparisons against
-  Shopware were removed on 26 November: Shopware compatibility is no longer a goal.
-- The money changes (whole minor units on the calculation path, the exact decimal
-  calculator) with the commerce, checkout, payment, currency, B2B, POS and
-  `formal_differential` suites on a fresh build.
-
-Open before the release is accepted:
-
-- All registered suites in one run on a fresh build of the merged branch, the two-replica
-  purchase and cancellation regression and the hot-path benchmark against the starting
-  point (plan item 5.5).
-- The production images checked by their contents and startup path, not only the build
-  (5.6).
-- The first CI run of `browser_journeys` and the first nightly run with the per-component
-  coverage floors.
-- The final dependency report published with these notes.
-
-### Money
-
-Prices, totals and taxes run in whole minor units (`Minor`, `Money`) with exact decimals
-and rationals (`Decimal`, `Ratio`) on the calculation path. The calculator no longer
-reproduces Shopware's binary64 steps: it computes exactly and rounds each amount once,
-half away from zero. On the former comparison population 481 of 40,344 outputs changed
-by one minor unit at ties. Money scaling, rounding, line totals and quote totals are
-proved and bound ([formal verification](formal-verification.md),
-[currencies](currencies.md)). The catalogue product snapshot still stores prices as
-floating-point database columns; they are read into exact decimals at the boundary.
+The component architecture of November, its removed parts and its checks are in the
+[changelog](../CHANGELOG.md#component-architecture-release-candidate); the V4 foundation of 21 December is in its
+[test record](evidence/architecture-v4/p0-foundation.md).

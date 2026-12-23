@@ -127,7 +127,7 @@ against the shopper's limit until checked.
 | `link_approval_required` (HTTP 409) | The shopper must approve the purchase in their account first |
 | `link_order_limit_exceeded`, `link_period_limit_exceeded`, `link_currency_mismatch`, `link_purchase_declined` | The shopper's limits or decision refuse the purchase |
 
-## Limits of this release
+## Limits
 
 - Assistants are registered by the merchant; client ID metadata documents and
   dynamic client registration are not supported.

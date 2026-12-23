@@ -60,6 +60,23 @@ Files and their individual responsibilities are listed in [the generated source 
 - [`variant-family.ts`](variant-family.ts): Cursor-based family lookup for duplicate review, bounded independently of the 50-row creation limit.
 - [`variant-i18n.ts`](variant-i18n.ts): Guided variant creation and editing vocabulary; content still follows shop language inheritance.
 - [`variant-model.ts`](variant-model.ts): Bounded option combinations and metadata-free child payloads shared by the guided variant creator.
+- [`CatalogDirectory.tsx`](CatalogDirectory.tsx): Product columns and native catalog criteria over the shared grid; media/price/content stay domain-owned.
+- [`CatalogIntake.tsx`](CatalogIntake.tsx): Merchant source chooser and explicit staged creation reuse native product, media and environment owners.
+- [`CatalogIntakeReview.tsx`](CatalogIntakeReview.tsx): Editable catalogue review is distinct from native creation and later publication; AI images reuse the product editor's job workflow.
+- [`CatalogIntakeSource.tsx`](CatalogIntakeSource.tsx): Source-specific input remains a compact part of the existing reviewed catalogue intake.
+- [`CatalogPreparation.tsx`](CatalogPreparation.tsx): One paged native projection connects saved content and durable image jobs to their existing editors.
+- [`FeedEditor.tsx`](FeedEditor.tsx): One feed's settings: surface, channel, target country/currency/language, storefront address, rules, mapping, shipping, seller policies, defaults and cadence.
+- [`FeedItems.tsx`](FeedItems.tsx): Item preview of one feed: search, findings filter, localized validation/mapping/surface findings, per-product inclusion, search and checkout switches, and selection for reviewed enrichment.
+- [`FeedReview.tsx`](FeedReview.tsx): Review views of one feed: enrichment suggestions with their evidence to approve or reject, and the latest publication and diagnostics runs.
+- [`FeedsWorkspace.tsx`](FeedsWorkspace.tsx): Feeds & shopping surfaces: the shop's feeds with item counts and last sync, and one feed's settings, item preview, suggestions and runs.
+- [`ProductCurrencyPrices.tsx`](ProductCurrencyPrices.tsx): Exact per-currency decimals live in the same revisioned product draft, including variants.
+- [`ProductEditorActions.tsx`](ProductEditorActions.tsx): Product mutation actions share the workspace write grant; read-only users can still inspect all product tabs.
+- [`ProductEditorExtras.tsx`](ProductEditorExtras.tsx): Permission-filtered extension slots retain the current product context.
+- [`catalog-intake-model.ts`](catalog-intake-model.ts): Review state carries stable native IDs; source changes discard the entire prior proposal, never overwrite existing products.
+- [`feeds-model.ts`](feeds-model.ts): Feed API shapes as the server returns them, and the editor's draft of a new feed.
+- [`product-columns.tsx`](product-columns.tsx): The columns of a product list, shared by the catalogue directory and saved views.
+- [`useCategoryTree.ts`](useCategoryTree.ts): Lazily loaded merchant category tree: one level per expanded category, paged, plus name search and drop placement for moves; never the whole tree.
+- [`useImageJob.ts`](useImageJob.ts): Restore and reconcile native image jobs across request/locale changes; only explicit merchant actions create provider work.
 
 ## Studio registration
 

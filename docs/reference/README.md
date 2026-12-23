@@ -49,7 +49,7 @@ Components without a public surface: core, automation, inference, connectors. Th
 | --- | --- | --- |
 | None (public) | `x-tenant: <shop id>` | The shop ID from Studio or your sandbox |
 | Personal session | `authorization: Bearer <token>` | `POST /api/auth/login` or `/api/auth/register` |
-| Integration key | `authorization: Bearer <key>` | **Developer → API & integrations**, server-side only |
+| Integration key | `authorization: Bearer <key>` | **Developers → API & integrations**, server-side only |
 
 ## Errors
 

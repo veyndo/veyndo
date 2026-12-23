@@ -5008,8 +5008,8 @@
     },
     "components/orders/src/domain/entitlements.rs": {
       "status": "unproved",
-      "sha256": "81ee8e716feb53107dc7a1f815ceaa46c37dc06c663942d5e499db799ce17ae4",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "f28408f5afadc541cd56ff578b0e66376068ac3f82837a4bb27ff16c6c11e5fa",
+      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
     },
     "components/orders/src/domain/import_product.rs": {
       "status": "unproved",
@@ -5108,8 +5108,8 @@
     },
     "components/orders/src/domain/rentals.rs": {
       "status": "unproved",
-      "sha256": "64967b535fe019d351bf8e69404d704054f3ee1f05dd797a0c8c3244e43b00d2",
-      "review": "rustfmt, clippy decomposition without behavior change, and PSP HMAC replay-window hardening (abs_diff <= 300s) verified by workspace clippy, unit tests, and G1-G4 PostgreSQL 17.11 suites"
+      "sha256": "4d165b4d2587b6103b300a90f7007b4619770052912e85c42bd9c83086290246",
+      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
     },
     "components/orders/src/domain/returns.rs": {
       "status": "unproved",
@@ -5243,8 +5243,8 @@
     },
     "components/orders/src/store/commerce_models.rs": {
       "status": "unproved",
-      "sha256": "9ef943097a50ec2dcdc2b04234941daa7dc000d6e71d706f1caa878280555b12",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "e84408e45a69977354ea0a7d54a6bc1c3612b94640419c74ea100ce4e7f3bad4",
+      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
     },
     "components/orders/src/store/company.rs": {
       "status": "unproved",
@@ -5818,8 +5818,8 @@
     },
     "components/payments/src/store/settlement_splits.rs": {
       "status": "unproved",
-      "sha256": "7024e6b046d32909fc59f694d79326e8539efed6aa996daee809f4f3e647ff6f",
-      "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+      "sha256": "a985f2aa7cc0dfed823f6234a2c609447ad98ecb657d804ecea037a1ec451c44",
+      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
     },
     "components/payments/src/store/settlements.rs": {
       "status": "unproved",
@@ -7338,8 +7338,8 @@
     },
     "crates/host/src/capability_contract.rs": {
       "status": "unproved",
-      "sha256": "aa374c92f2a3d772a667930df22835fcf768790f01cb3560358949c7006b67f5",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "sha256": "4b45025c383eb69024e899220640b67ad4db1d08be8d1e57d5fb44e52cfd2a6a",
+      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
     },
     "crates/host/src/composition.rs": {
       "status": "unproved",
@@ -7378,8 +7378,8 @@
     },
     "crates/host/src/glass_studio.rs": {
       "status": "unproved",
-      "sha256": "e41e069db204ccd4472145f3419e13d9315f7901ae7011e86579deacc8f7e9e0",
-      "review": "Glass experiences are built, measured and released through signed browser audits; shopper surfaces offer what a buyer can execute"
+      "sha256": "fc26bba2d744c2d24307c58aeaf0715db30d1f378b78c3b906075817a07a4d25",
+      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
     },
     "crates/host/src/glass_text.rs": {
       "status": "unproved",
@@ -7418,8 +7418,8 @@
     },
     "crates/host/src/model_relations.rs": {
       "status": "unproved",
-      "sha256": "451129e41da3833d342d8b22bb3f68989a0ebc4a0b23b8f9a1d24bf85d9f215f",
-      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
+      "sha256": "d24dae2922e592fd2a82514cca4ef40ddac4523ed512e9724d1b4efef701c092",
+      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
     },
     "crates/host/src/module.rs": {
       "status": "unproved",
@@ -7478,8 +7478,8 @@
     },
     "crates/host/src/ui_generator.rs": {
       "status": "unproved",
-      "sha256": "3330de223254d12450bc63f1c2919f259a33987a737a23def628b80211b703cd",
-      "review": "Agent review of the diff: views of offers, windows, rights and usage for agents, reads of taken places including kernel allocations, admitted calls of an embedded guest cart and the pattern list. None of these files binds a proved rule; no price, stock, checkout or refund decision changed. Schema and proof inputs changed only by regenerated digests."
+      "sha256": "477fa2d24c07d9fa15bd6afd2bb41f107abd5a787daf6f08e174fd491d354367",
+      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
     },
     "crates/kernel/src/algebra.rs": {
       "status": "unproved",
@@ -10428,8 +10428,8 @@
     },
     "src/bin/connectors.rs": {
       "status": "unproved",
-      "sha256": "749e414722b2d6f9d2d6e72b9a401f0b2e45859b9571a294e16e97d6505f6b55",
-      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
+      "sha256": "258f1da4e1a4a8f97b66a8e261b3da13f3f2e90c4d4d3fddb2cf32b35fee6c23",
+      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
     },
     "src/bin/verified_kernel/dispatch/access.rs": {
       "status": "conformance-driver",
@@ -11068,8 +11068,8 @@
     },
     "src/extensibility.rs": {
       "status": "unproved",
-      "sha256": "f6db6d7d7d66f64b1dd42014d2916a0f81ca081fbe9232e3f39d4802da3b86a2",
-      "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
+      "sha256": "0ab5b9b2e15e72adffe77d01858864b69842781142e97113f898760f94293df6",
+      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
     },
     "src/extensions.rs": {
       "status": "unproved",
@@ -11088,8 +11088,8 @@
     },
     "src/glass_ops.rs": {
       "status": "unproved",
-      "sha256": "386681b3d1bcdf823149861fdcd9186ed9833f56b1f12415c35f84aed4d2b8c4",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "7ad4265ebf6cd09d19a6ea6a97ce5a0618d8b7ab9a5cafd840335bb417b6888a",
+      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
     },
     "src/glass_ops_build.rs": {
       "status": "unproved",
@@ -11118,8 +11118,8 @@
     },
     "src/glass_ops_studio.rs": {
       "status": "unproved",
-      "sha256": "708aee6aaac0e4a7d26b9c9ce6d72f1a38f0d5c9e59ea6756b520ad1225cba63",
-      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+      "sha256": "b57af79d3430bf6c5cf5d0cbbfcbf1a90d45023b7582025f0ee9eea5951168fe",
+      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
     },
     "src/graphql/document.rs": {
       "status": "unproved",
@@ -11543,8 +11543,8 @@
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
-      "sha256": "5ca8db5cc66fa2cc391470d10c78eefa5fa33802fc8702aab05d80953257e660",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
+      "sha256": "590a4a7eda689e42fe8571fb8dfbd0556c82648da7d80954e83009d244048b56",
+      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
     },
     "src/onx/inbound.rs": {
       "status": "unproved",
@@ -11878,8 +11878,8 @@
     },
     "src/platform/cache.rs": {
       "status": "unproved",
-      "sha256": "c6a9e54bfe884e94c209d8190db5bcf28bdbcf3daacd62827de46c7259a06328",
-      "review": "R8a operations: operator overview/capacity/statements/quality/cache purge and replay handlers, merchant shop health, status light classification and the statement store; read-only views and audited operator controls, no new commerce invariant"
+      "sha256": "1e107371ee822ffda133eae1b5b14688ec0afeda732e6e9e6ca296d9db6a589a",
+      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
     },
     "src/platform/capacity.rs": {
       "status": "unproved",
@@ -13300,8 +13300,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "5be0cd890bd23c49fd62120ddcfe27cb7131337d666e172fade488d76aa5ace4",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "60c653405ea7be8c49c7047006c1984d3ee9f72480fed0a1e17991b210c0dbd8",
+      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -13332,8 +13332,8 @@
       "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
     },
     "scripts/formal/coverage_page.py": {
-      "sha256": "32e0052d3c63c14a2df6de05cf2100f1858e8ceccd32dc75f02d69e61059904e",
-      "review": "CI: per-change admission validates the proof coverage page (rules, totals, negative controls) instead of comparing the committed copy; coverage_page.py gains --validate (reviewed and approved by the owner on 2026-11-30)"
+      "sha256": "765c16843cdbcb4d3147d274128fba8815e9537236f4feb9a90aec76b7d9da3e",
+      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
     },
     "scripts/formal/domain_inventory.py": {
       "sha256": "83b4e0ff6958bfa3ae9227804dfdb05c489df1bb5922c15a72c19bb05a1afee6",
@@ -13384,8 +13384,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "dea9c34c8009d9114075ad717d52032b493ad6177402dfec07d5f466ba974428",
-      "review": "Read the register row of a release in the system scope, after the shop's own manifest named it"
+      "sha256": "552047c5ad53e9834b81a27d3209df13d5eaf50e91936e2adc8129cae034c37b",
+      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

@@ -1,6 +1,6 @@
 # shared/glass
 
-Model-agnostic Ring-3 components over the 14 universal EIS v1 verbs:
+Interface components for any business model, over the 14 universal EIS v1 verbs:
 
 - `ControlledWorkspaceRenderer.tsx`: deterministic, LLM-free operator surface rendering any model's `ActionSpace`, Obligation DAG, conserved multi-unit Ledger, and Mandate approvals.
 - `PatternSurfaceRenderer.tsx`: lays out the interface patterns the tasks of a business call for. `pattern-catalog.ts` lists the patterns, the records each one reads and the task tokens it answers; a token without a pattern is named on the surface. A unit test compares the list with `UNIVERSAL_PATTERNS` of `crates/host/src/ui_generator.rs` and the tokens with `components.json`.

@@ -41,7 +41,9 @@ VEYNDO_URL=https://your-server.example VEYNDO_SHOP=<shop id> VEYNDO_TOKEN=<perso
 
 In the sandbox, add a care entry to a product, then ask the storefront
 assistant about that product. MCP clients find the tool with `tools/list` on
-the sandbox's `POST /mcp`. [Build your first app](../../docs/build-your-first-app.md).
+the sandbox's `POST /mcp`. [Build your first app](../../docs/build-your-first-app.md) walks
+through it; a live version needs
+[five reviews](../../docs/app-studio.md#five-reviews-before-a-release).
 
-`scripts/deploy-sandbox.mjs` and `tests/manifest.test.mjs` are shared by all
-app templates; keep them unchanged so `veyndo app new` can refresh them.
+`scripts/deploy-sandbox.mjs` and `tests/manifest.test.mjs` are the same in all
+app templates. Inside this repository `scripts/templates.py` checks that they are equal.

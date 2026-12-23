@@ -6,12 +6,14 @@ baseline comparison. Raw JSON includes every measured latency, errors, source an
 binary metadata. These are local synthetic HTTP/PostgreSQL measurements, not
 production capacity or an LLM speed claim. The browser clips are separate feature demonstrations.
 
-The later [read-context optimization](read-performance.md) has its own matched
+The [read-context optimization](read-performance.md) has its own matched
 debug-build comparison and raw report. It does not replace this release-build
 million-product measurement; its six-product improvement percentages have not
 been demonstrated at that scale.
 
-## R1 load harness: open-model runs against SLOs
+<a id="r1-load-harness-open-model-runs-against-slos"></a>
+
+## Load harness: open-model runs against SLOs
 
 `veyndo-load` ([crates/load](../crates/load/src/main.rs)) is a separate Rust client that offers
 load at a **fixed arrival rate**. Each stream schedules its arrivals in advance and
@@ -25,10 +27,10 @@ Everything is a file under [`fixtures/load`](../fixtures/load/slos.json):
 
 | File | Contents |
 | --- | --- |
-| `scenarios/*.json` | What one arrival does: `browse` (product list, category page, detail), `search` (substring search in ID order, half with a category filter), `facets` (`search-facets`: search with facet counts; `category-facets`: a category page with facets sorted by price; both read the [listing projection](storefront-listing.md)), `navigation` (mostly `GET /store-api/navigation?parentId=<dataset category>`, the bounded subtree read the navigation SLO applies to, and sometimes the parameterless root navigation as `navigation-root`), `cart` (create, add, change quantity), `checkout` (create, add, place order with the simulated payment and an `Idempotency-Key`), `merchant` (product and order lists), `import` (replays `/api/merchant/imports` bodies), `hot-sku` (one buyer racing for the hot SKU). |
-| `profiles/*.json` | Rates over time: `normal` (300 reads/s, 5 orders/s, cart edits, merchant lists, parallel import), `campaign` (reads ramp 300 → 3,000/s and orders 5 → 50/s within 2 minutes), `hot-sku` (500 buyers for 100 units within 2 s, with background browsing), `disruption` (normal load plus hooks), `soak` (normal for 4 h), `smoke` (local check), `client-limits` (eight buyers from eight addresses, see [several source addresses](#several-source-addresses)), `listing` (browse, search and faceted reads for 2 minutes) and `production-reads`. |
-| `datasets/*.json` | The shop a run targets, named by the r1 dataset generator (`M`, `L`, `XL`): tenant, product id pattern or sample, categories, search terms, hot SKU and the *name* of the environment variable holding the merchant token. `builtin-demo` describes the local Nord Atelier demo and is refused for any non-local target. |
-| `slos.json` | Origin p95/p99 targets per endpoint: list 50/100 ms, detail 60/120, search and search with facets 120/250, navigation 40/80, cart change 60/120, order placement 150/300, merchant lists 120/250. |
+| `scenarios/*.json` | What one arrival does: `browse` (product list, category page, detail), `search` (substring search in ID order, half with a category filter), `facets` (`search-facets`: search with facet counts; `category-facets`: a category page with facets sorted by price; both read the [listing projection](storefront-listing.md)), `navigation` (mostly `GET /store-api/navigation?parentId=<dataset category>`, the bounded subtree read the navigation SLO applies to, and sometimes the parameterless root navigation as `navigation-root`), `cart` (create, add, change quantity), `checkout` (create, add, place order with the simulated payment and an `Idempotency-Key`), `merchant` (product and order lists and the dashboard overview), `import` (replays `/api/merchant/imports` bodies), `hot-sku` (one buyer racing for the hot SKU). |
+| `profiles/*.json` | Rates over time: `normal` (300 reads/s, 5 orders/s, cart edits, merchant lists, parallel import), `campaign` (reads ramp 300 → 3,000/s and orders 5 → 50/s within 2 minutes), `hot-sku` (500 buyers for 100 units within 2 s, with background browsing), `disruption` (normal load plus hooks), `soak` (normal for 4 h), `smoke` (local check), `client-limits` (eight buyers from eight addresses, see [several source addresses](#several-source-addresses)), `listing` (browse, search and faceted reads for 2 minutes), `merchant-reads` (merchant lists and dashboard for 1 minute) and `production-reads`. |
+| `datasets/*.json` | The shop a run targets, named by the [dataset generator](benchmark-datasets.md) (`M`, `L`, `XL`): tenant, product id pattern or sample, categories, search terms, hot SKU and the *name* of the environment variable holding the merchant token. `builtin-demo` describes the local Nord Atelier demo and is refused for any non-local target. |
+| `slos.json` | Origin p95/p99 targets per endpoint: list 50/100 ms, detail 60/120, search and search with facets 120/250, navigation 40/80, cart change 60/120, order placement 150/300, merchant lists 120/250, merchant overview 150/300. |
 
 `veyndo-load check` validates all of them (also a unit test). A scenario whose
 dataset lacks something (no categories, no merchant token, no import bodies) is
@@ -287,7 +289,7 @@ test.
 
 ### Shorter wait after a refused Checkout request
 
-Core now returns `Retry-After: 1` when local or cluster admission refuses an
+Core returns `Retry-After: 1` when local or cluster admission refuses an
 independent Checkout request before it reaches the Checkout service. The four
 relay slots per shop still reserve Core capacity for callbacks. A lost or
 uncertain confirmation still follows the original receipt recovery path.
@@ -367,6 +369,7 @@ export MERCHANT_TOKEN='choose-a-local-benchmark-merchant-token'
 DB_PORT=15490 docker compose -p rust-commerce-performance up -d --build --wait postgres
 export DATABASE_URL="postgres://commerce:${DB_PASSWORD}@127.0.0.1:15490/commerce"
 export BIND_ADDR=127.0.0.1:8791
+export PUBLIC_RESPONSE_CACHE=false
 cargo build --release --locked
 BOOTSTRAP_MODE=migrate target/release/veyndo
 BOOTSTRAP_MODE=serve PROCESS_ROLE=http target/release/veyndo
@@ -400,7 +403,9 @@ BOOTSTRAP_MODE=serve PROCESS_ROLE=memory-worker target/release/veyndo
 
 The accepted million-product measurement uses these two independent processes.
 The worker consumes real committed events during the checkout workload. Diagnostic
-counter writes remain enabled. No response cache is added to bypass PostgreSQL.
+counter writes remain enabled. The measured binary had no response cache. The server has a
+[public response cache](public-response-cache.md) that is on by default; the setup above
+switches it off, so that every read still reaches PostgreSQL.
 
 ## What is timed and checked
 

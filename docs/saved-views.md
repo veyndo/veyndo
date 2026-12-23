@@ -9,22 +9,27 @@ order and the steps to offer. Opening one calls no model.
 
 **My views → All views** in Studio has both ways:
 
-1. **Describe it.** Type a sentence such as *Every morning: rentals that are due back
-   today and at risk, with the reason and what can be done*. The assistant answers in
-   the conversation with a draft. It shows the list, filters, columns and steps in
-   words, and saves nothing.
-2. **Build it by hand.** Choose the list, then filters, columns, order and steps.
+1. **Describe what you want to see.** Type a sentence such as *Every morning the rentals
+   that are due back today and at risk, with the reason and what can be done* and choose
+   **Ask the assistant for a draft**. The assistant answers in the conversation. The draft
+   shows the list, filters, columns and steps in words, and saves nothing.
+   **Check and save the view** opens it in the editor.
+2. **Build a view by hand.** Choose the list, then filters, columns, order and steps.
 
-Both open the same editor. It has a preview read with your own rights, a name in every
+Both use the same editor. It has a preview read with your own rights, a name in every
 language of the shop, and, for members who may manage the team, the role that sees the
 view. A later change happens in the same editor.
+
+![Editor of a new view, filled from a sentence: handovers and returns that are overdue or needed for the next booking](assets/screens/saved-view-editor.jpg)
+
+*A draft from a sentence: the list **Handovers and returns**, narrowed to what is overdue or needed for the next booking.*
 
 | List | What a view can narrow it by |
 | --- | --- |
 | Orders | state, payment, delivery, day placed, channel, app fields |
 | Customers | group, account or guest, active, app fields |
 | Products | category, active, low stock, search, app fields |
-| Rentals | model, state, day due, at risk (overdue, needed for the next booking, not collected) |
+| Rentals (**Handovers and returns**) | model, state, day due, at risk (overdue, needed for the next booking, not collected) |
 | Reservations | model, state, day due |
 | Access rights, resource pools, metered periods, partner shares, agreements | model, state |
 
@@ -59,6 +64,10 @@ A view belongs to the person who saved it. A member with `team.manage` can share
 with one role; the members of that role see it in their navigation and read it with
 their own rights. The author can take the sharing back or delete the view. Anyone else
 who changes a shared view needs `team.manage`.
+
+![A saved view opened by a colleague at the counter: two rentals due today, with their risk and next steps](assets/screens/saved-view-shared.jpg)
+
+*A shared view in the navigation of a colleague at the counter, with the steps that person may take.*
 
 A view stores no records and no names from them. Its title is free text of the person who
 saves it, so it should name the list and not a customer.

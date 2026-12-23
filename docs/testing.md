@@ -1,5 +1,38 @@
 # Testing, coverage and maintenance contracts
 
+Short checks run on every change, the complete registry once a day and on request. This page
+names every registered suite, says what the larger ones prove and what stays open. Commands
+are under [Repeatable checks](#repeatable-checks).
+
+## Registered suites
+
+[scripts/testing/suites.json](../scripts/testing/suites.json) is the single registry. A suite
+`name` is `scripts/name.py`; the browser contracts are `frontend/tests/<name>.mjs`. The first
+lines of each file say what it proves. All of them use synthetic shops and local fixtures.
+
+| Area | Suites |
+| --- | --- |
+| Schema and installation | `sql_prepare`, `schema_baseline`, `schema_upgrade`, `managed_install`, `platform_setup`, `startup_recovery`, `project_runtime`, `testing/vendor_free_install` |
+| Tenant isolation and database runtime | `tenant_isolation`, `store_isolation`, `production_foundations`, `signed_runtime`, `transaction_pooler`, `signed_pooler`, `outbox_subscribers`, `read_replica`, `query_plans` |
+| Accounts, roles and operators | `users`, `account_security`, `browser_sessions`, `workspace_roles`, `identity_broker`, `platform`, `operations_console` |
+| Interfaces and clients | `integration`, `protocols`, `hosted_api`, `schema_contracts`, `api_v1`, `graphql`, `onx`, `extensibility`, `webhook_delivery`, `sdk_smoke`, `cli_client` |
+| Catalogue, media and languages | `catalog_management`, `catalog_import`, `category_tree_scale`, `storefront_listing`, `storefront_urls`, `product_models`, `product_feeds`, `translations`, `image_jobs`, `media_objects`, `fashion_demo`, `grid_directory` |
+| Cart, checkout and settings | `commerce`, `scalability`, `checkout_handoff`, `checkout_review`, `checkout_failures`, `currencies`, `international_commerce`, `settings_scopes`, `channel_management`, `company_settings`, `legal_privacy` |
+| Orders, customers and companies | `merchant_operations`, `merchant_reports`, `order_projections`, `shipment_workflows`, `shipping_contract`, `customer_accounts`, `crm_history`, `admin_creation`, `marketing_accounts`, `pos`, `b2b`, `b2b_ucp` |
+| Payments and risk | `payments`, `payment_providers`, `payment_merchant`, `stripe_payments`, `agent_payments`, `risk` |
+| Business models and agreements | `modular_commerce_p03`, `modular_commerce_surfaces_and_release`, `published_offers`, `agreed_terms`, `mandate_authority`, `kernel_order_lifecycle`, `due_work`, `owed_flows`, `testing/model_algebra`, `testing/kernel_invariants`, `testing/eis_contract_suite`, `testing/recovery_and_release` |
+| Rules and flows | `automation`, `automation_lifecycle` |
+| Studio, sandboxes and releases | `studio`, `staging`, `business_release`, `saved_views`, `saved_view_sentences`, `visual_workspace`, `site_commands`, `document_merge` |
+| Move of a shop | `shop_move`, `shop_move_screens` |
+| Agents, knowledge and AI | `intelligence`, `providers`, `durable_agents`, `agent_authorities`, `agent_gateway`, `agentic_commerce`, `proposal_simulation`, `need_verdicts`, `capability_reuse`, `knowledge_workspace`, `knowledge_domains`, `managed_search`, `lexical_search`, `developer_documents`, `behavior_intelligence`, `cognitive_experiments`, `agent_evaluation`, `unknown_models_check`, `testing/agent_eval_tests` |
+| Simulated customers and businesses | `agentic_scenarios`, `business_simulator`, `simulated_year` |
+| App platform and App Studio | `apps`, `services`, `extensions`, `business_capability`, `native_lifecycles`, `app_studio`, `app_preview`, `app_generation`, `app_assistants`, `app_consent`, `app_callbacks`, `app_relations`, `app_schema`, `app_core_extensions`, `app_ontology`, `app_shared_storage`, `app_jobs`, `app_components`, `app_assets`, `app_surfaces`, `app_secrets`, `app_events`, `app_export`, `app_distribution`, `app_agent_packages`, `app_capability_contracts`, `app_installation_order`, `ui_documents`, `testing/app_hook_programs`, `testing/app_release_reviews` |
+| Connectors and integrations | `rust_connectors`, `connector_store_tests`, `email_tests`, `connected_apps`, `marketplaces`, `edi`, `erp_handoff`, `migration_assistant` |
+| Caches and capacity | `read_performance`, `public_cache`, `capacity_limits` |
+| Screens and generated pages | `browser_journeys`, `component_gallery`, `testing/glass_browser_suite`, `testing/glass_proposal_suite`; browser contracts `analytics`, `app-sdk`, `locales`, `architecture` |
+| Verification tools | `formal_differential`, `event_contracts`, `branding`, `testing/schema_contracts`, `testing/sdk_contracts_test`, `testing/component_mirrors_check`, `testing/component_releases_test`, `testing/tooling_tests`, `testing/test_ci_scope`, `testing/test_ci_gate`, `testing/test_parallel_check`, `testing/test_integration_partitions`, `testing/test_partition_coverage` |
+| Manual, only when named | `unknown_models`, `simulated_year_full` |
+
 ## Fresh-install schema equality
 
 The registered `schema_baseline` suite (`scripts/schema_baseline.py`) creates its own
@@ -7,10 +40,8 @@ database, runs the built `target/debug/veyndo` in `BOOTSTRAP_MODE=migrate` witho
 data and compares a normalized `pg_dump --schema-only` (every statement, sorted,
 owners left out) plus the rows setup creates with `fixtures/schema/reference.sql`.
 Timestamps, generated UUIDs and the per-database scope key are masked; everything else
-must be identical. The reference is the schema of "baselines + all forward migrations":
-the baselines were proven equal to commit `ce4285d7` (the last release with incremental
-migrations) when they were introduced, and every forward migration regenerates the
-reference with `--write`, so the difference shows up in review.
+must be identical. The reference is the schema of "baselines + all forward migrations";
+every forward migration regenerates it with `--write`, so the difference shows up in review.
 
 ## Upgrade from the previous release
 
@@ -44,8 +75,7 @@ against the containers that `scripts/try.sh` started. The image workflow runs it
 images. Mail is not part of it, because the packaged connector service accepts only public mail
 servers.
 
-Open: the acceptance case with a purchased business package. It needs the package format of
-milestone BIZ2.
+Open: the acceptance case with a purchased business package. There is no package format for it yet.
 
 ## External order batching regression
 
@@ -54,13 +84,9 @@ callback with 1, 20 and 24 lines. Its app-owned
 [`order_localization.py`](../extensions/apps/marketplaces/tests/order_localization.py)
 fixture checks frozen names, exact paid amounts, one native outbox event,
 tenant separation, replay, failed-order rollback and concurrent final-stock
-admission. Italian, short locale, parent/variant and blank-name cases preserve the
-previous result. SQLx statement traces assert one translation query at each size
+admission, with Italian, short locale, parent/variant and blank-name cases. SQLx statement traces assert one translation query at each size
 and zero on replay. A 25-line request remains rejected before persistence.
 
-The regression was run against the preceding binary first: all behavioral checks
-passed, and the new query-count assertion correctly rejected `[1, 20, 24]`.
-The changed binary passes with `[1, 1, 1]`.
 The strict `signed_runtime` suite repeats the real marketplace callback with
 separate restricted system and tenant logins, signed request scope and forced
 RLS. It asserts the same names, stock effects and constant query count.
@@ -68,39 +94,33 @@ RLS. It asserts the same names, stock effects and constant query count.
 
 ## Mail and connected app test ownership
 
-The registered `email_tests`, `rust_connectors` and `connected_apps` suites keep
-their existing names and execution order. Their shared fixtures and scenarios now
-have separate owners:
+The registered `email_tests`, `rust_connectors` and `connected_apps` suites share fixtures and
+scenarios. Each part has one owner:
 
 | Owner | Responsibility |
 | --- | --- |
-| [email_tests.py](../scripts/email_tests.py) | Compose the same nine unittest cases from the mail fixture, protocol contracts and native journey. |
+| [email_tests.py](../scripts/email_tests.py) | Composes the unittest cases from the mail fixture, protocol contracts and native journeys. |
 | [mail_contracts/wire.py](../scripts/testing/mail_contracts/wire.py) and [fixtures.py](../scripts/testing/mail_contracts/fixtures.py) | Disposable SMTP/HTTP servers, synthetic TLS certificates and isolated test settings. `rust_connectors.py` imports these fixtures directly. |
 | [mail_contracts/contracts.py](../scripts/testing/mail_contracts/contracts.py) | Eight archived comparison cases for mail configuration, protocols, secrecy, retries and localized messages. |
-| [mail_contracts/journey.py](../scripts/testing/mail_contracts/journey.py) | Actual Rust checkout, outbox, Flow Builder, app gateway and mail worker delivery to local SMTP, including HTTP/MCP permissions and sandbox denial. |
-| [connected_apps.py](../scripts/connected_apps.py) | Run access, source import, event delivery and disconnect checks in their original order. |
+| [mail_contracts/journey.py](../scripts/testing/mail_contracts/journey.py) | Actual Rust checkout, outbox, Flow Builder, app gateway and mail worker delivery to local SMTP, including HTTP/MCP permissions and sandbox denial, and the same with a separately hosted checkout and connector: recovery, rollback, worker restart, and invoice mail and refund after a capture. |
+| [connected_apps.py](../scripts/connected_apps.py) | Runs access, source import, event delivery and disconnect checks. |
 | [connected_contracts/runtime.py](../scripts/testing/connected_contracts/runtime.py), [wire.py](../scripts/testing/connected_contracts/wire.py) and [client.py](../scripts/testing/connected_contracts/client.py) | Own process/server lifetime, local provider responses and scoped HTTP actions. Restore fixture environment variables after shutdown. |
 | [connected_contracts/access.py](../scripts/testing/connected_contracts/access.py) | OAuth/PKCE, encrypted tenant binding, configuration revisions, channel tracking and access denial. |
 | [connected_contracts/sources.py](../scripts/testing/connected_contracts/sources.py) | Private source import, retrieval/model evidence, token refresh and disconnect cleanup. |
 | [connected_contracts/flows.py](../scripts/testing/connected_contracts/flows.py) | Native order/app events, durable Slack flows, idempotency, retries and uncertain delivery after restart. |
 | [reference_connector.py](../scripts/testing/reference_connector.py) | Explicit test import boundary for the archived connector comparison implementation. |
 
-The extraction preserves every mail test body, all 37 connected app assertions
-and all nine reported scenarios. Before and after the change, the three registered
-suites pass against disposable local PostgreSQL databases and provider fixtures.
-The native connector suite retains its two process, encrypted configuration,
-queue recovery and restricted database role checks. All provider calls stay local.
+All provider calls stay local.
 
-Run the affected suites through the existing registry:
+Run the affected suites through the registry:
 
 ```sh
 python3 scripts/verify_integration.py --only email_tests rust_connectors connected_apps
 ```
 
 `connected_apps` retains the archived connector as a differential fixture beside
-the real Rust commerce process. The separate `rust_connectors` suite and native
-mail journey exercise the shipping Rust service. Production ownership remains
-documented in [Rust services](rust-services.md); no runtime moved into Python.
+the real Rust commerce process. The separate `rust_connectors` suite and the native
+mail journeys exercise the shipping Rust service ([Rust services](rust-services.md)).
 
 ## Prototype feedback loop
 
@@ -110,16 +130,16 @@ request. The handbook build and its link check are described in
 
 ### Daily full verification and short per-change checks
 
-Since 29 October 2026, the prototype runs its complete test suite **once daily
-at 02:17 UTC** on the default branch. **Run workflow** starts the same complete
-suite manually, including on a selected branch when a change needs it. A normal
-push or PR update no longer starts complete frontend coverage, Rust compilation,
-Lean/mutation tests or PostgreSQL/provider integration.
+The complete test suite runs **once daily at 02:17 UTC** on the default branch.
+**Run workflow** starts the same complete suite manually, including on a selected
+branch when a change needs it. A normal push or PR update does not start complete
+frontend coverage, Rust compilation, Lean/mutation tests or PostgreSQL/provider
+integration.
 
 | Trigger | What actually runs |
 | --- | --- |
 | Pull request update or main push | Short source structure, ownership, localization, API/source inventory, reviewed-source, prompt/documentation governance and agent-evaluation format/baseline checks; the [compiled contract check](#compiled-contract-check-for-a-few-source-paths) when the diff can change a generated contract. No full tests or new coverage. |
-| Daily schedule or manual workflow dispatch | Complete frontend tests/coverage, Rust/formal/differential checks, every native integration partition and same-source coverage admission. Existing coverage floors are unchanged. |
+| Daily schedule or manual workflow dispatch | Complete frontend tests/coverage, Rust/formal/differential checks, every native integration partition, the packaged server profiles and same-source coverage admission. |
 | Main publication or manually requested image | Actual image build and its small packaged-runtime smoke checks. These validate the artifact being published; they do not repeat the full suite. |
 
 The required `verify` name stays in place for branch protection. On pushes/PRs,
@@ -167,8 +187,8 @@ wait on nightly tests to continue ordinary prototype work. Run another complete
 suite only for an explicit acceptance request, a broad regression or a concrete
 failure needing that scope. Record whether a result is targeted or complete.
 
-`scripts/testing/ci_scope.py` still classifies actual Git diffs for image admission
-and retains conservative full selection for scheduled/manual verification. Its
+`scripts/testing/ci_scope.py` classifies actual Git diffs for image admission
+and selects the full lane for scheduled/manual verification. Its
 rename, missing-history and sensitive-change controls remain in the daily suite.
 
 ### Image publication scope
@@ -197,10 +217,9 @@ Rust migration health checks still run whenever an image is built.
 ### Complete daily run
 
 After admission, complete frontend verification runs in parallel with the
-Rust/formal/native jobs. The existing required `verify` job waits for all full-run
+Rust/formal/native jobs. The required `verify` job waits for all full-run
 results, checks immutable coverage artifact IDs and rejects incomplete evidence.
-These full jobs are skipped intentionally in the documented quick lane only.
-No full daily scope or coverage floor was removed by changing the cadence.
+These full jobs are skipped only in the quick lane.
 
 Native integration uses three independent CI partitions with separate PostgreSQL,
 Qdrant, files and ports on separate runners. `core` runs the ordinary registry;
@@ -213,6 +232,8 @@ them the acceptance suites of the business kernel and the Glass surface:
 `vendor_free_install`. The single suite registry remains authoritative.
 Partition validation rejects duplicates and missing special suites. A newly
 registered suite automatically enters `core`; it cannot disappear between jobs.
+After its suites each partition starts packaged server profiles on a fresh database with
+`--native-profile`: `core` the plain one, `signed` retail, `pooler` wholesale and full.
 
 The app-generation provider fixture additionally owns a fresh disposable database
 inside its partition. Earlier suites intentionally leave durable tasks for recovery
@@ -226,48 +247,44 @@ run, producer attempt, Rust toolchain, absolute workspace paths, registry digest
 and every raw profile checksum before copying any measurement. It rebuilds the
 matching instrumented objects without rerunning tests. LLVM combines raw Rust
 profiles and coverage.py combines Python measurements; no percentages are averaged
-or manually added. The existing final policy and floors remain unchanged. Corrupt,
+or manually added. Corrupt,
 missing or substituted profiles fail the run. A failed matrix job prevents native
 admission even if the other partitions succeeded.
 
 Local verification remains sequential by default. `--partition core`, `signed` or
 `pooler` selects a complete partition and rejects `--only`, `--existing-database`
-and `--parallel-pooler`. The existing optional `--parallel-pooler` subprocess mode
-is still available locally with its own disposable Qdrant endpoint. Its owned
-process group, mandatory join and failure behavior are unchanged.
+and `--parallel-pooler`. The optional `--parallel-pooler` subprocess mode runs
+`signed_pooler` beside the other suites with its own disposable Qdrant endpoint.
+`--keep-going` runs the remaining suites after a failure and lists every failed suite.
 
 Run the registered `test_integration_partitions`, `test_partition_coverage` and
 `test_parallel_check` tooling tests for complete partition admission, rejected
 coverage substitutions and actual child-process cleanup. Each integration suite
-continues to print its duration.
+prints its duration.
 
 Each job uploads an immutable coverage artifact. The final job downloads the exact
 IDs returned by those jobs, checks the checkout SHA, workflow run and SHA-256 of
-each actual report, then runs the existing combined coverage policy and complete
+each actual report, then runs the combined coverage policy and complete
 source inventory checks. A successful job from an earlier attempt of the same run
 can be reused when retrying failed jobs. Different commits/runs, future attempts,
 missing reports and changed contents are rejected. Artifact names include attempts
 so reruns cannot overwrite earlier evidence. Full HTML reports and integration logs
-remain available beside the final combined summary; coverage floors are unchanged.
+remain available beside the final combined summary.
 
 Run `python3 scripts/testing/test_ci_gate.py` for failed/skipped job and report
 transfer controls. It is also registered in the native tooling suite. Workflow
 syntax is checked with `actionlint .github/workflows/verify.yml`.
 Frontend-only coverage reuses the same policy and source completeness check; it
-does not fabricate fresh Rust/Python measurements or change their full-run floors.
+does not stand in for Rust/Python measurements.
 Full runs retain both native separate-login and pooler/multi-replica regressions.
 Each integration child logs its start and elapsed time, with unbuffered Python
 output, so a slow suite is visible instead of hidden inside one long CI block.
 The exact generated source inventory is checked before compilation or integration
 tests, as well as in the existing structure gate. Missing inventory updates fail
 immediately without waiting for the daily database suites.
-The existing reviewed source/build-input registry is also checked before compiling.
-The later complete formal proof, conformance and mutation checks remain required.
+The reviewed source/build-input registry is also checked before compiling.
 
-This optimizes development feedback. A green fast check is not a new whole-system
-acceptance or evidence of live provider payments. The current prototype can use
-short, coordinated deployment restarts; no zero-downtime fleet migration is required
-for an ordinary UI or documentation release. Existing demo data is still retained.
+A green quick check is no whole-system acceptance and no evidence of live provider payments.
 
 ## Source architecture
 
@@ -283,18 +300,18 @@ for an ordinary UI or documentation release. Existing demo data is still retaine
 - Bundled Email/GA4/Gmail/Slack implementations are Rust crates under
   `extensions/apps/<app>/`; service hosting is in `extensions/services/connectors/` and
   `extensions/services/connector-runtime/`. Python test tooling lives under `scripts/`;
-  the former Python connector is an archived comparison oracle in `reference/`.
+  the archived Python connector in `reference/` is a comparison oracle.
   [The generated inventory](module-inventory.md) covers runtime and tooling sources and
   is checked for drift.
 
-`frontend/tests/architecture.mjs` also inserts deliberately broken synthetic imports,
-a cycle, an oversized file and absent documentation into temporary directories;
-it verifies that the architecture checker actually rejects each defect.
+`frontend/tests/architecture.mjs` inserts deliberately broken imports, a cycle, a raw colour,
+a retired class name, an untyped API path and absent documentation into temporary directories;
+it verifies that the architecture checker rejects each defect.
 
 ## Local Studio development account
 
 Visual checks of Studio need a signed-in merchant. With the local server running
-(`.claude/launch.json` entry `veyndo`, or `./scripts/dev.sh`), run:
+(`./scripts/dev.sh`), run:
 
 ```sh
 python3 scripts/dev_account.py
@@ -340,7 +357,8 @@ back through the API:
 | `business-simulation` | A rental business with four roles is simulated in a sandbox by fixed rules, read by role and in the books; a second run is stopped | The steps on screen equal the recorded ones; the live shop has no order |
 | `simulated-year` | A merchant states assumptions, runs an offer through two weeks of a sandbox's own time, opens a figure and compares the result with a sandbox of one machine | The figure on screen equals the number of records the API returns; more customers are refused with one machine; the live shop has no order |
 | `ai-sample-catalogue` | Onboarding prepares a fictional sample catalogue (local model fixture) and creates it in a sandbox | Sample products in the sandbox only; exactly one model call |
-| `operator-platform-ai` | The operator saves the platform AI settings with OpenAI and Claude disabled; a default provider without a key is refused in the dialog (needs the operator console of PR #524) | Disabled providers saved; the refused default leaves the revision unchanged |
+| `need-verdict` | Two needs are written into the AI workspace (recorded model). One ends with *install* and opens the permission review of that app; the other ends with *build* and builds a version in a chosen private environment, which opens in App Studio | Exactly one build in state `draft`; nothing is staged |
+| `operator-platform-ai` | The operator saves the platform AI settings with OpenAI and Claude disabled; a default provider without a key is refused in the dialog | Disabled providers saved; the refused default leaves the revision unchanged |
 | `operator-operations` | The operator opens the platform overview, performance, capacity and quality views, then purges a shop's list cache after typing a reason and the shop ID | Audit entry `cache.purged` with scope and reason; the activity log lists it |
 | `merchant-shop-health` | The merchant opens Studio's shop health | The AI quota line matches `/api/merchant/health` |
 | `import-centre` | An NDJSON file with one valid and one duplicate row is uploaded, validated and published after confirmation | Product created; job with one published and one rejected row |
@@ -349,6 +367,7 @@ back through the API:
 | `nav-rental`, `nav-energy`, `nav-marketplace`, `nav-hybrid` | The same three roles read the sidebar of a business activated over HTTP, reload, then open its object view (reservations, metered periods, payouts) or are kept out of it by their role | Fixture records (reservation, rated period, split) shown in the view |
 | `business-records` | A clerk who may only read sees an overdue machine without a step and no payout figure. The owner goes from the figure to the list and the order, takes the machine back from the list, closes the rental on the order page and releases one partner's payout | Rental state after each step; which shares are released |
 | `offer-sections` | The designer inserts the sections of a published offer (bookable room and membership) into a sandbox page and shows their live prices; a shopper reserves a time on the released page and adds the offer to the cart | The saved section configurations; one capacity allocation of the chosen window; an action this shop does not offer is named as not available |
+| `flow-on-open-obligation` | A flow built in the Flow Builder starts when an obligation is satisfied and asks whether the delivery is still open. It runs after the payment and after the parcel left, not after the delivery. A customer group in it becomes a named input | The stored definition; two completed runs; the value of the input in this shop |
 | `offer-values` | A customer signs in, reserves a room on a published page with all four offer parts, orders the offer and reads the right and the metered power it brought, before and after the month is billed | Price, free rooms, right, usage and bill on the page equal the rows in PostgreSQL; the order holds the reserved window |
 | `interface-patterns` | The merchant opens the interface patterns that this business calls for in the Studio | Offer price, free rooms on each of 14 days, bookings and billed usage equal the rows in PostgreSQL; two bookings after each other take one room of the day, not two; the requested quote is stored at the published price with the tax it contains; a pattern without records says so |
 | `embedded-offer` | A page of another origin embeds the offer with `<veyndo-commerce-flow>`; a visitor reserves a room and fills the cart there, then buys as a guest in the shop's own checkout | Price and free rooms equal the rows in PostgreSQL; the order has both lines and holds the window reserved on the other page |
@@ -359,24 +378,17 @@ back through the API:
 | `portal-surfaces` | Booking, marketplace, account, company portal, partner portal, embed, counter and staff app open at 375 pixels in English, German, Spanish and French. An offer is bought in the shop and at the counter with the keyboard alone | No sideways scrolling, no axe finding, every control reached with Tab and its focus visible |
 | `surface-design` | The designer opens account, company portal, partner portal, booking, marketplace, counter and staff app as pages. A person adds a heading to the partner portal and rewords it while the design of an AI waits; both are released, and the partner opens the portal | The saved page holds the AI's section, the person's wording and the built-in payouts; the portal shows them in that order |
 
-It starts its own server on a free loopback port, the runner that builds hook programs in the
+The suite starts its own server on a free loopback port, the runner that builds hook programs in the
 locked container and measures app views in Chromium, a local payment-provider fixture
-and a local Ollama-wire model fixture that answers only the sample catalogue, the recorded
-checkout rule and the recorded view (no real model is ever called), and registers one disposable shop per journey. Fixture
+and a local Ollama-wire model fixture that only gives recorded answers (no real model is ever called), and registers one disposable shop per journey. Fixture
 setup (provider order, B2B quote request, POS channel) goes through
 the API; the platform operator and the connected payout provider are written to the test
 database; every step under test goes through the browser. A journey that compares a figure on the
 page with the stored one reads PostgreSQL directly (`stored` in `browser_journeys.mjs`). Journeys are independent:
 a failing journey leaves a screenshot in `artifacts/browser-journeys/screens/`, the
 others still run, and the suite fails at the end with the list of failed journeys.
-`JOURNEY_ONLY=b2b-quote,pos-sale` runs a subset. The 18 journeys before the four operations
-journeys (the first 16 rows of the table plus the two deployed-safe ones) took about 85 seconds locally, of
-which the browser steps took about 70 seconds (measured 30 November 2026 on an Apple-silicon
-laptop with a debug build; `verify_integration.py --only browser_journeys` adds about 20 seconds
-of structure checks). A full run with all 22 has not been timed since. The four operations
-journeys passed on 4 December 2026: operations 2.9 s and shop health 2.1 s without capture; the
-import centre took 30.9 s and the tree 22.4 s with screen capture on, which also waits for network
-idle. The import waits for validation and publication. `JOURNEY_CAPTURE=<dir>` saves the handbook screenshots at named
+`JOURNEY_ONLY=b2b-quote,pos-sale` runs a subset, and each journey prints its duration.
+`JOURNEY_CAPTURE=<dir>` saves the handbook screenshots at named
 checkpoints.
 
 The driver is the pinned `playwright` package from `scripts/testing/requirements.txt`
@@ -415,30 +427,35 @@ intended change. The fast part (every example in four languages, roles, names an
 axe without contrast, every refusal) runs in `npm test`. See
 [the design system](design-system.md#checks).
 
-## Component test suite (phase 7)
+<a id="component-test-suite-phase-7"></a>
 
-Phase 7 of [the component plan](plans/2026-11-19-component-architecture.md#phase-7-test-suite)
-adds test sets beside the per-function domain tests. Each is listed with what it proves.
+## Component test suite
+
+These test sets run beside the unit tests of each domain function. Each is listed with what it proves.
 
 ### Property tests
 
 `proptest` (dev-dependency only; `scripts/testing/workspace_boundaries.py` refuses it as
-a normal or build dependency) generates inputs for 37 properties in
-`components/<name>/tests/properties.rs` and `components/marketing/src/store/promotion_property_tests.rs`.
-Where a Lean property exists the test names it and states the same claim on the compiled
-Rust; the others are open proof obligations of phase 8 tested here first.
+a normal or build dependency) generates inputs for the properties in
+`components/<name>/tests/properties.rs`, `components/payments/tests/merchant_properties.rs`,
+`components/core/src/document_merge/property_tests.rs` and
+`components/marketing/src/store/promotion_property_tests.rs`. Where a Lean property exists the
+test names it and states the same claim on the compiled Rust.
 
 | Crate | Properties |
 | --- | --- |
-| pricing (16) | currency scale bound; decimal text ↔ minor units bijection for every `i64` and scale; parsing refuses a wrong scale; half-away-from-zero rounding against an integer model; scaling error at most half a minor unit; checked addition exact or refused, never across currencies; float wire amounts round-trip in the exact range; negative/non-finite amounts have no minor units; `discount_cap` within base, requested, idempotent, monotone; discount allocation conserves cents, never takes a line below zero or above itself, monotone in the request; `amount_sum` exact or saturating and commutative; net plus tax equals gross; `math_round` idempotent, symmetric, within half a unit; quote totals add up for net and gross quotes; a line price is the rounded unit times the quantity, deterministic, tax within the gross |
-| inventory (5) | `stock_admissible` exact; any sequence of reservations and releases keeps stock non-negative, conserves units, keeps every order within what it ordered, and releasing all restores the opening stock; inventory batches aligned and positive; reorder ceiling; an admitted supplier offer is never above the ceiling |
-| orders (6) | every state reached from `placed` in a valid (app-extended) machine is listed and terminal states have no edge; validation admits only closed reachable machines; terminal orders refuse every action, including fulfilment and payment; the cancellation guard agrees with the blocker; completion needs payment and delivery; manual payments move only pending/authorized to paid |
-| payments (6) | exactly the listed ledger transitions are admitted; no walk returns money to a pre-capture state; captures stay within the authorization and refunds within the capture over any request sequence; provider refund totals; wire amounts round-trip and are never negative |
-| checkout (2) | the cart quote's total is the sum of its line totals (gross) or lines plus tax (net), net plus tax is the gross, the same cart gives the same quote; normalized quantities are on the step grid |
-| marketing (2) | applied promotions stay within their base: no negative total, line or discount and no line rises; an exclusive promotion ends the chain and free shipping changes no amount |
+| pricing | currency scale bound; decimal text ↔ minor units bijection for every `i64` and scale; parsing refuses a wrong scale; half-away-from-zero rounding on the decimal digits, with an error of at most half a minor unit; JSON numbers read as their shortest decimal and write back unchanged; addition, subtraction and line totals exact or refused, never across currencies or scales; `discount_cap` within base, requested, idempotent, monotone; discount allocation conserves cents, never takes a line below zero or above itself, monotone in the request; sums exact or refused; net plus tax equals gross; quote totals add up for net and gross quotes; a line price is the rounded unit times the quantity with one rounded tax, split rates round each share once |
+| inventory | `stock_admissible` exact; any sequence of reservations and releases keeps stock non-negative, conserves units, keeps every order within what it ordered, and releasing all restores the opening stock; inventory batches aligned and positive; reorder ceiling; an admitted supplier offer is never above the ceiling |
+| orders | every state reached from `placed` in a valid (app-extended) machine is listed and terminal states have no edge; validation admits only closed reachable machines; terminal orders refuse every action, including fulfilment and payment; the cancellation guard agrees with the blocker; completion needs payment and delivery; manual payments move only pending/authorized to paid |
+| payments | exactly the listed ledger transitions are admitted; no walk returns money to a pre-capture state; captures stay within the authorization and refunds within the capture over any request sequence; provider refund totals; wire amounts round-trip and are never negative; money held by disputes bounds every refund; a dispute outcome is final; billing periods keep their anchor day; retries of a failed renewal are bounded; the accounting export is exact |
+| core | merging two edited versions of a page, price or document: a conflict appears exactly where both sides changed a place, nothing else is lost, merging again changes nothing, and any order of separate proposals gives the same page |
+| checkout | the cart quote's total is the sum of its line totals (gross) or lines plus tax (net), net plus tax is the gross, the same cart gives the same quote; normalized quantities are on the step grid |
+| marketing | applied promotions stay within their base: no negative total, line or discount and no line rises; an exclusive promotion ends the chain and free shipping changes no amount |
 
-Run them with `cargo test -p <crate> --test properties` (marketing: `cargo test -p
-veyndo-marketing --lib promotion`). The order total's shipping part is added by the
+Run them with `cargo test -p <crate> --test properties` (core and marketing keep theirs in the
+unit tests: `cargo test -p veyndo-core --lib document_merge`, `cargo test -p veyndo-marketing
+--lib promotion`). `crates/kernel/tests/ledger_proptest.rs` draws 10,000 random transaction
+sequences and checks that the kernel ledger conserves every amount. The order total's shipping part is added by the
 checkout service (`service/delivery.rs`), not by a domain function, so the quote property
 covers lines and tax; shipping is covered by the HTTP contract and checkout suites.
 
@@ -454,9 +471,8 @@ production runtime role.
    under shop B the same functions read nothing (`exists`, `queued`, `find`, `valid`,
    cart locks of checkout, B2B, POS and marketing, orders, roles, settings, locale) and
    change nothing (updates affect no row, releases leave the reservation held, every
-   insert for A is refused by row security). Fifteen components' stores take part.
-2. A sweep over every tenant table each component declares in `components.json` (135
-   tables in 16 components): under shop B no row of another shop is visible and an update
+   insert for A is refused by row security).
+2. A sweep over every tenant table each component declares in `components.json`: under shop B no row of another shop is visible and an update
    or delete aimed at a holding shop touches no row; under that shop a row cannot be moved
    to another shop (row security `WITH CHECK`, SQLSTATE 42501, or a table that keeps the
    row as it is). The probe looks at the row afterwards, not at what the command reports.
@@ -465,8 +481,7 @@ production runtime role.
    a table with an open policy is found because its row leaves the shop.
 
 On an isolated run only seeded tables hold rows, so update, delete and move probes are
-meaningful for the tables that report "hold shop rows" (35 of 135 on the 25 November run);
-the visibility probe applies to all. In the complete registry the suite runs after the
+meaningful for the tables that report "hold shop rows"; the visibility probe applies to all. In the complete registry the suite runs after the
 HTTP suites have filled the database.
 
 ### Erasing a person
@@ -525,8 +540,7 @@ Each outbox kind has a published JSON Schema in `contracts/events/`. The schemas
 generated from the typed payloads (`veyndo_core::event!`, see
 [Events](architecture.md#events)). The unit test `events::tests` in the server crate
 fails when a checked-in schema drifts from its type. Each producer's
-`types::events` tests compare the payload with the JSON the code stored before the
-types existed. The tooling suite `event_contracts` (`scripts/event_contracts.py`,
+`types::events` tests pin the exact JSON of the payload. The tooling suite `event_contracts` (`scripts/event_contracts.py`,
 also in the quick `verify` job) compares every published version with
 `contracts/events/published.json`. It refuses removed, renamed or retyped fields,
 newly required fields and dropped guarantees unless a new version is added. It also
@@ -548,19 +562,14 @@ running server on two disposable shops (session-ending routes last):
 
 - HTTP valid: the route with path parameters set to a probe value, the shop's credential
   and, for body methods, `{}`. Invalid: a malformed JSON body for body methods, otherwise
-  an invalid bearer credential. Six POST routes read no body (listed with reasons in
-  `NO_BODY`; the list fails when a route leaves the catalogue) and get the credential case.
+  an invalid bearer credential. The POST routes that read no body are exceptions (listed with reasons in
+  `NO_BODY`; the list fails when a route leaves the catalogue): they get the credential case.
 - MCP valid: the minimal arguments the input schema requires. Invalid: a missing required
   property, an unknown property of a closed schema, or a wrongly typed property.
 - Assertions: no 5xx, except the documented 502/503/504 problem (retryable or
   `provider_unavailable`) of the dependencies the suite leaves offline; a malformed body is
   refused with 4xx; an invalid credential gets 4xx on every `/api/` route; every invalid
   MCP input is refused (JSON-RPC -32602 or a tool error with a 4xx problem).
-
-25 November run: 350 routes (valid: 92 2xx, 251 4xx, 7 offline 503 from the unconfigured
-identity broker, checkout identity and PayPal webhooks; invalid: 348 refused with 4xx), 212 tools (all
-212 invalid inputs refused; of the valid inputs 50 succeed, 160 are refused for unknown
-probe IDs or missing setup, 2 report the offline model service). No unexplained server error.
 
 ### Coverage floors per component
 
@@ -569,38 +578,21 @@ probe IDs or missing setup, 2 report the offline model service). No unexplained 
 line floor per component and scope (`components` in `coverage-policy.json`), beside the
 global floors. A component measured without a floor, a floor with nothing measured, and
 a value below its floor each fail; `--ratchet` raises floors to the measured values and
-never lowers one. `--frontend-only` (every PR) enforces the frontend floors; the full
-report (nightly) enforces both. Tests with negative controls are in
+never lowers one. `--frontend-only` (the frontend job of a full run) enforces the frontend
+floors; the combined report enforces both. Tests with negative controls are in
 `scripts/testing/tooling_tests.py` (`ComponentCoverageFloors`); on the real policy,
 dropping one POS module to zero hits fails the gate.
 
-Floors of 25 November (Rust: workspace unit, property and contract tests instrumented
-with `-C instrument-coverage` and LLVM 23, so the nightly run with the integration suites
-measures more; frontend: vitest over this tree):
-
-| Component | Rust lines | UI lines | | Component | Rust lines | UI lines |
-| --- | --- | --- | --- | --- | --- | --- |
-| apps | 41.70 | 69.53 | | inventory | 70.90 | – |
-| automation | 75.13 | – | | marketing | 47.77 | 66.80 |
-| b2b | 8.02 | 54.25 | | orders | 59.90 | 63.14 |
-| catalog | 47.36 | 83.19 | | payments | 32.85 | 85.27 |
-| checkout | 34.33 | 81.91 | | pos | 28.56 | 46.93 |
-| core | 60.92 | – | | pricing | 81.57 | – |
-| customers | 2.81 | 73.50 | | protocols | 42.34 | – |
-| host | 10.56 | – | | shipping | 75.58 | – |
-| identity | 21.52 | 73.59 | | shop | 52.92 | 61.79 |
-| inference | 59.80 | – | | studio | 21.43 | 74.71 |
-| intelligence | 18.68 | 79.27 | | | | |
-
-Low Rust values (customers, B2B, host) are code reached only through the HTTP suites;
-the nightly measurement covers it, and its first run should be ratcheted.
+The floors themselves are in [`coverage-policy.json`](../scripts/testing/coverage-policy.json).
+Low Rust floors (customers, B2B, host) stand for code that only the HTTP suites reach: the
+floors were set from unit, property and contract tests, and the full run measures more.
 
 ### Mutation testing of `domain/` (on demand)
 
 `scripts/testing/mutation_domain.py` runs `cargo-mutants` (27.1.0, installed with
 `cargo install --locked --root target/tools cargo-mutants`) on `src/domain/**` of pricing,
 inventory, checkout, payments and orders against each crate's own tests, in parallel
-copies of the tree (`--jobs`, default 8; about 20 minutes for all five on 32 cores).
+copies of the tree (`--jobs`, default 8).
 Every surviving mutant must be listed with its reason in
 `scripts/testing/mutation-survivors.json`; an unlisted survivor fails and so does a listed
 one that is now caught. It is too slow for every run and, like the coverage audit, is
@@ -611,22 +603,11 @@ python3 scripts/testing/mutation_domain.py [--crates pricing ...] [--jobs 12]
 python3 scripts/testing/mutation_domain.py --check-only   # evaluate artifacts/mutants again
 ```
 
-Run of 25 November 2026 (1,137 mutants):
-
-| Crate | Mutants | First run: caught / survived | After the new tests: caught / survived | Unviable |
-| --- | --- | --- | --- | --- |
-| pricing | 341 | 227 / 101 | 325 / 3 | 13 |
-| inventory | 51 | 45 / 6 | 51 / 0 | 0 |
-| checkout | 192 | 123 / 67 | 186 / 4 | 2 |
-| payments | 293 | 255 / 35 | 289 / 1 | 3 |
-| orders | 260 | 224 / 34 | 256 / 2 | 2 |
-
-The killing tests are `components/<crate>/tests/domain_mutants.rs` (52 tests). They pin
-what the first run showed untested: inclusive limits of every validator, each clause of
+The killing tests are `components/<crate>/tests/domain_mutants.rs`. They pin inclusive limits of every validator, each clause of
 `||`/`&&` chains on its own, `calculate`'s net input, duplicate tax rates and
 list/regulation/reference prices, exact consumer and business quote amounts with app fees,
 tiers, a 7 % product and a zero-decimal currency, IBAN bounds with valid checksums, and
-order-machine limits. The ten remaining survivors, with reasons in the survivor list:
+order-machine limits. Ten mutants survive, with reasons in the survivor list:
 
 - pricing `math_round` (3): equivalent; the exact-hit correction is redundant because the
   half-unit check after it adds the same unit.
@@ -662,12 +643,10 @@ Local integration creates and removes its own uniquely named synthetic database;
 existing shops remain outside that run. The default database container is
 `veyndo-postgres-1`; override it with `--container`. It uses `DATABASE_URL`
 from the process or the local `.env`. CI uses the same owned disposable database
-path. `--existing-database` remains an explicit local disposable-fixture override. Failures remain failures, and child processes stop
+path. `--existing-database` is an explicit local override for a disposable database. Child processes stop
 before database cleanup. SIGINT flushes optional Rust coverage profiles.
 
-[scripts/testing/suites.json](../scripts/testing/suites.json) is the single
-registry for HTTP suites, local provider and connector suites, browser contracts
-and verification tools. It records the current suite names and execution order.
+The [registry](#registered-suites) records the suite names and their execution order.
 Suites that need SQL access, a dump or a second server find the client tools through
 `scripts/testing/database.py`: `TEST_PSQL` names a native `psql`, otherwise the tools
 run inside `TEST_DB_CONTAINER`, so no PostgreSQL installation is needed on the host.
@@ -724,7 +703,7 @@ selects parts of the suite (`graph`, `limit`, `rules`, `sandbox`, `publish`, `jo
 
 ### Business models nobody here has seen
 
-`unknown_models` is the one **manual** suite: it is registered, but it runs only when it is
+`unknown_models` is a **manual** suite: it is registered, but it runs only when it is
 named, never in the daily run. An author who does not work on this repository writes one JSON
 file per brief and seals the folder. The format is described in
 [scripts/testing/unknown_models.py](../scripts/testing/unknown_models.py); the repository holds
@@ -756,6 +735,20 @@ all of this is true: the briefs are not synthetic, a real model answered as name
 least ten briefs and two impossible ones, the workspace gave a verdict on every need, and every
 brief came out as sealed. `unknown_models_check` tests the runner daily with the two synthetic
 briefs and a recorded model; such a run is never an acceptance.
+
+### Simulated businesses and years
+
+`business_simulator` lets several roles act on a private sandbox, each with its own identity, and
+counts ledger and obligations again from the recorded steps. `simulated_year` runs a rental
+business through virtual time in its short form: `scripts/testing/expected_year.py`, which shares
+no code with the shop, computes from the list of arrivals whom the shop has to refuse, when each
+loan is due and what each month costs, and the run has to agree exactly. The manual suite
+`simulated_year_full` asks the same of 365 days with 500 customers, 120 machines and two variants:
+
+```sh
+cargo build --release --locked --bins
+python3 scripts/verify_integration.py --only simulated_year_full
+```
 
 ## Component regressions
 
@@ -846,13 +839,13 @@ and branches, not only totals. Future changes must add behavior regressions in
 these owning modules and increase coverage; a passing threshold is not completion
 of the 100% objective.
 
-Lean source review locks and mutation checks continue in CI unchanged in scope;
+Lean source review locks run on every change, the proofs and their mutation checks in the full run;
 see [formal verification](formal-verification.md) for precisely what is proved.
 
 The account composition regression exercises both login and registration through
 `CustomerAccount → CustomerSignIn → shopApi`. The simulated transport rejects
 protected profile/address/order reads unless the form persisted the exact
-tenant session key. This reproduces the former React-reserved `key` prop bug;
+tenant session key;
 backend address/customer isolation is separately exercised over real HTTP.
 
 Studio session regressions reproduce a product 401 after a previously loaded
@@ -860,21 +853,19 @@ overview, verify that all private controller state is cleared, and reconnect wit
 a renewed token. Shared merchant calls and focus revalidation exercise the same
 path. Negative cases cover 403/5xx, customer/provider/operator errors, invalid
 login attempts, old-token replies after reauthentication, coalesced reads, hidden
-tabs, overlapping checks and timer/listener cleanup. Browser verification uses
-the existing personal test account; no expiry bypass or new privileges are added.
+tabs, overlapping checks and timer/listener cleanup.
 
 ## Adversarial tenant isolation
 
 The registered `tenant_isolation` HTTP suite uses two synthetic workspaces, real
 merchant/customer sessions, direct MCP/UCP calls, foreign IDs, forged scope
 headers, same-ID app records and revoked one-workspace integration keys. It
-re-reads victim state after denied mutations. The database helper tests all 22
-new composite foreign keys with own/foreign controls, scans tenant foreign keys
+re-reads victim state after denied mutations. The database helper tries foreign and
+own references against composite foreign keys, scans tenant foreign keys
 for missing scoped counterparts, and tests forced app RLS under a restricted
-role including context reset on the same connection. It runs automatically via
-the existing CI integration registry, with zero provider calls.
+role including context reset on the same connection. It makes no provider calls.
 
-[Exact scope and remaining core-RLS boundary](tenant-isolation.md). Grouped
+[Exact scope and limits](tenant-isolation.md). Grouped
 checks are behavioral evidence, not 100% endpoint/authorization coverage.
 
 ## Native project installation
@@ -895,8 +886,7 @@ Registered PostgreSQL suites exercise `app_consent`, `app_callbacks`,
 `app_agent_packages` (tool effects, refused calls, port wiring/version refusal,
 contract tamper refusal, upgrade/rollback with a data migration and Wasm hot swap).
 They observe installed versions and actual records/DDL, denied foreign mutations,
-lease fences, provider signatures, replay and export bytes. Existing apps,
-services, staging, connectors and automation suites verify compatibility.
+lease fences, provider signatures, replay and export bytes.
 
 Two suites start the runner of App Studio. They need Docker with `node:24-bookworm-slim`,
 the packages in `frontend/` and a `TMPDIR` that Docker can mount:
@@ -934,11 +924,8 @@ and Qdrant. Models and embeddings are fixtures that count every request by its p
 
 `python3 scripts/testing/reuse_live.py` asks real local models in four languages. It is no registered suite, because
 its result depends on the model, and its numbers are not evidence of the recorded suite or the other way round.
-On 23 December 2026 `qwen3.6:35b` with `qwen3-embedding:0.6b` gave the answer written down before in 9 of 10 runs, and
-in 9 of 10 again on a later build of the same day. Four needs, one of them in a language no offer has, led both times to
-the right offer in the chat (13 to 24 s) and in App Studio (3 to 5 s) without a request that writes code. Of the two
-needs no offer meets, one ended without an answer each time, first the note about an order and then the bicycle rental:
-the planner named a verdict that does not fit the state of the entries, and the server refused it.
+A need that no offer meets can end without an answer there: when the planner names a verdict that does
+not fit the state of the entries, the server refuses it.
 
 Frontend tests exercise native code-behind, action allowlists, actor draft restore,
 revision conflicts, iframe bundle rejection, controls and package consent. These
@@ -949,4 +936,4 @@ by a mocked successful semantic result. See [the security matrix](app-security.m
 
 ## App ownership checks
 
-Architecture, localization, translation export and frontend coverage include trusted app UI under `extensions/apps/`. The Rust source inventory and verification review ledger include app and service Rust modules. `scripts/testing/plugin_ownership.py` checks canonical package layout and has rejecting controls for leaked core files and escaping symlinks. Provider and checkout integration suites continue to test existing HTTP/MCP/Flow behavior after relocations. This is source ownership and regression coverage, not a proof that every trusted compatibility adapter executes in a sandbox. See [exact boundaries](plugin-ownership.md).
+Architecture, localization, translation export and frontend coverage include trusted app UI under `extensions/apps/`. The Rust source inventory and verification review ledger include app and service Rust modules. `scripts/testing/plugin_ownership.py` checks canonical package layout and has rejecting controls for leaked core files and escaping symlinks. This is source ownership and regression coverage, not a proof that every trusted compatibility adapter executes in a sandbox. See [exact boundaries](plugin-ownership.md).

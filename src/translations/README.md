@@ -1,11 +1,13 @@
 # Durable catalogue translation jobs
 
-`routes.rs` owns authorized creation, paginated reads and resume/cancel. `worker.rs`
-leases and translates one product per step. `fields.rs` extracts/validates only
-human text without changing links or structure. `apply.rs` checks product revisions
-and commits at most 50 drafts under configuration/job/product locks. `mod.rs` wires
-HTTP routes and worker exports. All state is tenant-scoped PostgreSQL data from
-migration 028. HTTP and MCP delegate to the same native handlers.
+This folder registers the routes and lends the worker a model. The owners are:
+
+- [`translation_jobs.rs`](../../components/catalog/src/http/translation_jobs.rs) (catalog): creation, paginated reads, resume and cancel.
+- [`translation_apply.rs`](../../components/catalog/src/service/translation_apply.rs) (catalog): checks product revisions and commits at most 50 drafts per request.
+- [`translation_fields.rs`](../../components/catalog/src/domain/translation_fields.rs) (catalog): takes only human text and leaves links and structure unchanged.
+- [`translation_worker.rs`](../../components/studio/src/service/translation_worker.rs) (studio): leases and translates one product per step.
+
+All state is tenant-scoped PostgreSQL data. HTTP and MCP use the same handlers.
 
 See [international commerce](../../docs/international-commerce.md) for provider
 setup, language inheritance, endpoints, tested failure cases and precise limits.

@@ -24,9 +24,11 @@ flowchart LR
 | `extensions/apps/{google-analytics,gmail,slack}/src/` | Provider actions, settings/OAuth declarations, imports/notifications and Studio field descriptors in the independent connector process |
 | `extensions/apps/google-analytics/storefront/` | Consent-bound GA4 tracking bridge |
 | `extensions/apps/storyfront/studio/` | Public connection-management bridge; original generation/editor implementation remains private |
-| `extensions/services/connectors/src/` | Shared connector authentication, OAuth, encrypted store, queue, workers and transport |
-| `extensions/apps/paypal/` (`veyndo-paypal` crate) | Legacy host-native PayPal compatibility adapter over the payments ledger and its `Host` port; **not sandboxed** |
-| `src/apps/`, shared frontend renderer/SDK | Generic package admission, runtime, storage, references, capabilities and rendering |
+| `extensions/services/connectors/src/` | The connector process: routes, authentication, shared actions, worker and feeds |
+| `extensions/services/connector-runtime/src/` | Encrypted store, PostgreSQL queue, OAuth and egress for all provider crates |
+| `extensions/apps/paypal/` (`veyndo-paypal` crate) | PayPal adapter inside the commerce process over the payments ledger and its `Host` port; **not sandboxed** |
+| `extensions/services/app-storage/` | Manifest model and compiler, installer, record, version and job store, component runtime |
+| `components/apps/`, `src/apps/`, shared frontend renderer/SDK | Generic package admission, rights, references, gateway, reviews and rendering |
 
 Only the connector binary compiles the connector host. The commerce library has
 no connector runtime module. Trusted frontend bridges import the same host React
@@ -44,10 +46,9 @@ selected regressions, not automatic semantic classification of all future code.
 
 A directory alone does not isolate code. Declarative apps use the bounded native
 AST/F5 runtime; Wasm uses shared fuel/memory limits; network apps use the approved
-service gateway. See [security boundaries](app-security.md). The retained PayPal
-compatibility path still runs host-native for existing payment attempts. Moving
-that adapter to a remote service requires a real attempt/configuration migration
-and webhook/reconciliation regression checks, not just relocating a file.
+service gateway. See [security boundaries](app-security.md). The PayPal adapter runs
+inside the commerce process; every other payment provider uses the
+[remote payment contract](payment-provider-api.md).
 
 Cross-system integration tests stay in the verification harness; genuinely
 app-local tests belong in the app package. Shared routing may reference an app

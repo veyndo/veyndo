@@ -28,11 +28,13 @@ agree with the declared owner. Components without routes or tools (core, automat
 inference, connectors) still get a contract, with empty `paths`, so their version can
 follow the rest.
 
-**What is typed and what is not.** The HTTP handlers take and return
-`serde_json::Value` (167 of the 180 `Json<…>` request extractors; nearly every handler returns `Json<Value>`), and the workspace has no `schemars`, so
+**What is typed and what is not.** Most HTTP handlers take and return
+`serde_json::Value`, and the workspace has no `schemars`, so
 HTTP request and response bodies are declared as open JSON. The typed schemas are the
-212 native MCP tools: their input schemas are the ones the server validates before
-executing, and `automation.validate_flow` also declares its output. A typed HTTP body
+native MCP tools ([API reference](reference/README.md)): their input schemas are the ones the
+server validates before executing. Every tool also declares its output, most of them as an
+open object that names the common members. One read route borrows the schemas of the tool that reads the same data
+(`GET /api/apps/system-index` and `merchant.operations.index`). A typed HTTP body
 needs a typed Rust DTO first; the generator will not invent one.
 
 ## The SDKs
@@ -66,7 +68,8 @@ for catalogue, product and customer lists. The helpers take a function from curs
 page so they work for every list route.
 
 A failure is the envelope `{"errors":[{"kind","code","status","detail","retryable",
-"scope"?,"pointer"?,"currentRevision"?}]}` on HTTP, and the same problems inside
+"scope"?,"pointer"?,"currentRevision"?,"approval"?,"documents"?,"reasons"?}]}` on HTTP,
+and the same problems inside
 `structuredContent.errors` of an MCP tool result with `isError: true`; the SDKs raise
 both as the same error type. JSON-RPC protocol errors (for example an unknown tool,
 `-32602`) are a separate type.
@@ -81,6 +84,21 @@ contracts with these method names.
 
 The [`veyndo` command-line client](cli.md) is built on the Rust SDK and talks only to
 these public contracts.
+
+## Kernel verbs and the action space
+
+All three SDKs carry a client for the [business models](modular-business-models.md) a shop
+publishes: `client.eis` in TypeScript and Python, `client.eis()` in Rust. It lists the kernel
+verbs, reads the action space of an actor (what may be done and why the rest is blocked),
+executes or queries one verb and returns its receipt. A write needs an idempotency key and
+passes the same [mandates and approvals](kernel-authority.md) as every other channel.
+`sdks/typescript/examples/modular-app.ts` plans, compiles and runs a model over the MCP tools
+of the same client.
+
+`sdks/headless` is a separate, hand-written browser client (`@veyndo/headless`) for the same
+verbs, with receipts, the caller's session and the display of minor units. The native frontend
+uses it. It calculates no price and refuses fields that would override one. It is source only:
+the generators, the package names and the recorded SDK versions do not cover it.
 
 ## API v1 clients
 

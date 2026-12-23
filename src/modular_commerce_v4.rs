@@ -1,4 +1,4 @@
-//! Live HTTP endpoints exposing V4 capability validation (M1), 8-relation lifecycle scheduling (K1), matrix summary (K2) and spec compilation (AU1).
+//! HTTP endpoints for checking capability contracts, scheduling the eight lifecycle relations, summarizing the combination matrix and compiling a project specification.
 use crate::foundation::{App, merchant};
 use axum::Json;
 use axum::Router;

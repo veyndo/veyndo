@@ -4,7 +4,7 @@ The useful question is what an agent can read, propose and actually change in on
 shop. Veyndo's HTTP, MCP and Studio interfaces reuse native commerce operations.
 Try this workshop only in your own synthetic local shop.
 
-## Prepare the existing connection
+## Prepare the connection
 
 Complete the [first local tour](first-tour.md). Follow the exact
 [client and provider setup](connectors.md) for your installed MCP client. A local
@@ -23,13 +23,18 @@ central model calls, not independent model usage inside an external MCP client.
 1. Ask the connected client to list a small number of products in your shop and
    identify one exact product and revision. Inspect the actual tool result.
 2. Ask it to propose a short, clearly fictional care note for that product. State
-   that it must not apply or publish anything yet.
+   that it must not apply or publish anything.
 3. Inspect the fields, product identity and proposed change. A prose claim that
    something was saved is insufficient: check the tool result and native product.
 4. If you intentionally approve a change, use the documented native action with
    that shop's permitted identity. Verify the saved native record in Studio.
 5. Revoke the relevant right in a separate restricted test identity and repeat
    the operation. A denied change must leave the product unchanged.
+
+![Connections in Shop intelligence: product list on the left, the facts of the Harbor Wool Coat on the right](assets/screens/knowledge-connections.jpg)
+
+*Shop intelligence → Connections shows the stored facts of a product, with its number, price,
+stock and revision. Compare them with the tool result.*
 
 Use only your own synthetic records for the counterexample. Never publish tokens
 or turn another merchant's identifiers into a test target.
@@ -41,12 +46,10 @@ rights, tenant identity and revisions belong to the native operation. Read acces
 does not grant write or publication access. Private sandbox differences and
 publication also require the respective domain rights.
 
-![Current product knowledge and curated catalogue relationships](assets/product-tour-20261102/knowledge-connections.jpg)
-
 Retrieval supplies eligible evidence; it does not train model weights. Sources,
-proposals and actions are distinct steps. See the [intelligence guide](cognitive-commerce.md)
-and the [source map](source-map.md) for actual ownership
-and remaining gaps. This workshop is not complete MCP/UCP conformance or whole-system
+proposals and actions are distinct steps. The [intelligence guide](cognitive-commerce.md#what-is-built-and-what-is-not)
+says what is built and what is not, the [source map](source-map.md) which module owns it.
+This workshop is not complete MCP/UCP conformance or whole-system
 security certification.
 
 [Share a bounded agent use case](https://github.com/sthamann/veyndo/discussions)

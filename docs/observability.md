@@ -52,7 +52,10 @@ whether the replica is draining. In Prometheus text these are
 mean and which values call for action is in [capacity](capacity.md#pool-wait-and-saturation-metrics).
 
 The per-shop channel counters in the operator console (`/api/platform/infrastructure`,
-shop dossier) are a separate, persisted aggregate and are unchanged.
+shop dossier) are a separate, persisted aggregate.
+
+The response also counts the work of the gateway for [personal agents](personal-agents.md):
+checked signatures, key directories, account links, tokens and purchases of this process.
 
 ## Rejection logs (4xx)
 
@@ -65,11 +68,10 @@ http_rejection trace=3f… tenant=acme method=PUT route=/api/company status=400 
 
 - `trace` is the request's `x-request-id` response header, so a merchant's report can be matched to the line.
 - `kind` and `pointer` are the structured error fields the API already returns (`validation_error`, `permission_denied`, …; `request_rejected` for framework rejections such as malformed JSON).
-- `detail` is the error message after redaction: quoted segments become `"…"`, anything containing `@` and tokens longer than 48 characters become `<redacted>`, tokens with four or more digits become `<number>`, control characters are removed and the text is cut at 240 characters. The same rules apply to the pointer. A regression test (`components/core/src/observability/diagnostics/tests.rs`) and the `platform` suite assert that a submitted e-mail address never reaches the log.
+- `detail` is the error message after redaction: quoted segments become `"…"`, anything containing `@` and tokens longer than 48 characters become `<redacted>`, tokens with four or more digits become `<number>`, control characters are removed and the text is cut at 240 characters. The same rules apply to the pointer. The unit tests in `components/core/src/observability/diagnostics.rs` and the `platform` suite assert that a submitted e-mail address never reaches the log.
 - **Rate limit:** at most 120 lines per process per minute and 20 per route template. Suppressed lines are counted in `suppressed=` on the next line and in `veyndo_http_rejection_lines_suppressed_total`.
 
-Server errors (5xx) keep the existing `http_response tenant=… channel=… route=… status=…`
-line. Errors returned inside an MCP tool result (HTTP 200 with `isError`) are not
+Server errors (5xx) write an `http_response tenant=… channel=… route=… status=…` line. Errors returned inside an MCP tool result (HTTP 200 with `isError`) are not
 HTTP rejections and are not logged here.
 
 ## Background event backlog (outbox)
@@ -102,8 +104,8 @@ an event twice.
 `?shop=` limits the quarantine list to one shop. `POST /api/platform/outbox/{shop}/replay` with a
 reason and the typed shop ID replays up to 200 of the shop's quarantined events at once
 (`outbox.replayed_shop` in the audit trail; `more` says whether more are waiting).
-`GET /api/platform/backlogs` reports the age of the oldest due item per lane, flow run and
-unpublished import row. The operator console's views are described in
+`GET /api/platform/backlogs` reports the age of the oldest due item per lane, flow run, app
+delivery and unpublished import row. The operator console's views are described in
 [operations and performance](operations-console.md).
 
 ## Work that has become due
@@ -123,6 +125,7 @@ payments the risk gate still holds without a decision, decisions with a failed s
 risk jobs by state; `?format=prometheus` returns the `veyndo_risk_*` gauges. A failed risk
 source writes `risk_source_failed tenant=… source=… detail="…"` to standard error. Thresholds
 and actions are in [fraud and risk](risk.md#monitoring).
+
 ## Product feeds
 
 `GET /api/platform/feeds` (personal platform-operator session) reports product feed syndication
@@ -141,8 +144,8 @@ statements **of the commerce database** by total and by mean execution time.
 values appear; transaction-control and `SET` statements are excluded.
 
 ```bash
-python3 scripts/slow_queries.py --container veyndo-roadmap-postgres-1   # local
-python3 scripts/slow_queries.py --northflank-cmd                       # prints the CMD override
+python3 scripts/slow_queries.py --container veyndo-postgres-1   # local
+python3 scripts/slow_queries.py --northflank-cmd               # prints the CMD override
 ```
 
 On Northflank, paste the printed command as the per-run CMD override of the job

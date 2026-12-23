@@ -1,69 +1,63 @@
 # Veyndo
 
-> A source-available Rust ecommerce prototype under the Veyndo Sustainable Use License for merchant-approved AI operations,
-> local LLMs and partial MCP/UCP adapters.
+> A source-available commerce prototype in Rust. A shop publishes a business model (sale, rental,
+> subscription, access, time slots, usage, partner shares), and storefront, portals, back office, API and AI agents work from it.
+> Merchants approve what their agents do or set the limits for it. Runs on your own server, also without a model provider.
 
 ## Start
-- [V4 prototype](https://veyndo.github.io/veyndo/#prototype): Combine 12 profiles across four views and compare real storefront captures.
-- [Model compilation and UI scope](https://veyndo.github.io/veyndo/docs/modular-business-models.html)
-- [V4 release status](https://veyndo.github.io/veyndo/docs/status.html)
+- [Start here](https://www.veyndo.ai/docs/start-here.html): The idea, what you can do and what is not ready.
 - [Overview](https://www.veyndo.ai/)
-- [Measured local performance](https://www.veyndo.ai/docs/benchmarks.html)
+- [Modular business models](https://www.veyndo.ai/docs/modular-business-models.html): Thirteen profiles, combining and publishing offers, agreements, billing periods, releases.
+- [Architecture](https://www.veyndo.ai/docs/architecture.html): From an idea to a running business, the economic kernel, 22 components, data and tests.
+- [Status](https://www.veyndo.ai/docs/status.html): What was tested, what is open and the known limits by area.
+- [Release notes](https://www.veyndo.ai/docs/current-release.html): What changed, breaking changes for API clients and what operators must know.
 - [Local quickstart](https://www.veyndo.ai/docs/quickstart.html)
-- [Local MCP bridge](https://www.veyndo.ai/docs/mcp.html)
-
+- [First tour](https://www.veyndo.ai/docs/first-tour.html): One order, one private change and one release on your own machine.
 - [Build your first app in 10 minutes](https://www.veyndo.ai/docs/build-your-first-app.html): Account, private sandbox, template, deploy and Studio.
 - [API reference](https://www.veyndo.ai/docs/reference/README.html): Every HTTP route and MCP tool per component with permissions, typed operation facts and curl, TypeScript, Python and Rust examples generated from contracts/http.
 - [App and storefront templates](https://github.com/veyndo/veyndo/tree/main/templates): product-badge, order-tags, shopper-guide and storefront-starter, each with tests and a private-sandbox deploy.
-- [Legacy connected playground](https://www.veyndo.ai/docs/playground.html): The earlier local furniture walkthrough.
-
-## Current release
-- [Shared order and inventory inputs](https://www.veyndo.ai/docs/status.html#hosted-pilot-earlier-release): Native purchase, shared stock, empty cart and exact hosted component verification.
-- [Product Guide actions](https://www.veyndo.ai/docs/evidence/product-guide-hosted-2026-11-11.html): Cart review in the storefront and a reviewed product proposal in Studio.
+- [Local MCP bridge](https://www.veyndo.ai/docs/connectors.html#claude-desktop--local-mcp-clients)
+- [Measured local performance](https://www.veyndo.ai/docs/benchmarks.html)
 - [German overview](https://www.veyndo.ai/docs/platform-overview.html): Architecture, apps and agents in German.
-- [Component versions in JSON](https://www.veyndo.ai/docs/components.json): Public release tags and the exact hosted pilot composition.
-- [Current status and recorded public journeys](https://www.veyndo.ai/docs/status.html): Canonical current deployment, observed acceptance and remaining work.
-- [Connected public journeys, 29 October](https://www.veyndo.ai/docs/evidence/platform-followups-hosted-2026-10-29.html): Actual model-composed native views, pinned layout, CSV intake, private design revisions, saved customer tests and localized simulated checkout with return/reload/empty basket.
-- [Description-led private apps](https://www.veyndo.ai/docs/evidence/guided-app-2026-10-29.html): Merchant brief to native product relation, private file upload, status, team setting, selected package publication and restoration. Local complete journey and public model generation are recorded separately.
-- [Native app upgrade admission](https://www.veyndo.ai/docs/evidence/app-upgrade-2026-10-29.html): Existing installer checks saved records, explicit migrations, examples and active Flow/payment consumers in a rollback-only review.
-- [Visual shopper selection](https://www.veyndo.ai/docs/ui-experience.html#standard-storefront-and-customer-account): Catalogue-grounded intent produces editable native product cards; variants, app configuration, basket and checkout keep their existing owners.
-- [Private customer scenarios](https://www.veyndo.ai/docs/customer-scenarios.html): One to six fictional shopping agents, exact budgets, native simulated orders and saved before/after observations. This is native API testing, not visual usability or a real-customer conversion forecast.
-- [Catalogue preparation](https://www.veyndo.ai/docs/product-management.html): Paged product language coverage, durable image-job progress and native repair links.
-- [Historical release record](https://www.veyndo.ai/docs/current-release.html): Older dated deployment observations; use the canonical current status above for the running release.
+
+## Run a business
+- [Mandates, budgets and approvals](https://www.veyndo.ai/docs/kernel-authority.html): What a person or an agent may bind, and who has to approve.
+- [Studio interface](https://www.veyndo.ai/docs/studio-interface.html) and [saved views](https://www.veyndo.ai/docs/saved-views.html): Navigation from the business, lists from a sentence.
+- [Merchant operations](https://www.veyndo.ai/docs/merchant-operations.html): Orders, withdrawals, returns, refunds and documents.
+- [Customer scenarios](https://www.veyndo.ai/docs/customer-scenarios.html): Simulated customers, whole businesses and one offer through a year, in a private sandbox. Not a forecast of real customers.
+- [Goals and experiments](https://www.veyndo.ai/docs/knowledge-workspace.html): Limits, a budget and one result: improved, taken back or not provable.
+- [Move a running shop](https://www.veyndo.ai/docs/managed-hosting.html): Take a shop with its orders and open payments to another installation.
 - [Sales channels and domains](https://www.veyndo.ai/docs/channel-management.html)
 - [Currencies and pricing](https://www.veyndo.ai/docs/currencies.html)
-- [Rust app services](https://www.veyndo.ai/docs/rust-services.html)
 
-## App-system implementation status
+## Apps and agents
 - [App platform](https://www.veyndo.ai/docs/app-platform.html): The app contract, its owners and what remains open.
-- [Fixed shared app storage](https://www.veyndo.ai/docs/app-data-storage.html): Four physical tables; no table/index per installation.
-- [Saved agent work](https://www.veyndo.ai/docs/durable-agent-runs.html): Bounded merchant planning, private checkpoints, current rights and explicit uncertain-call continuation.
-- [Business-capability direction](https://www.veyndo.ai/docs/business-capabilities.html): Intent, frozen decision examples and the connected material/dimensions B2B purchase/reorder are implemented. Complete historical repricing, arbitrary-source builds/runtimes and fleet compatibility retain separate gates.
+- [App Studio](https://www.veyndo.ai/docs/app-studio.html): Apps and checkout rules from a description, with five reviews before a release.
+- [Shared capabilities](https://www.veyndo.ai/docs/shared-capabilities.html): Offer a checked app, flow or model to the other shops of an installation.
+- [App data storage](https://www.veyndo.ai/docs/app-data-storage.html): Shared tables; no table or index per installation.
+- [AI workspace](https://www.veyndo.ai/docs/agentic-workspace.html) and [saved agent runs](https://www.veyndo.ai/docs/durable-agent-runs.html): One entrance for every need, with pause, continue, stop and taking back.
+- [Business capabilities](https://www.veyndo.ai/docs/business-capabilities.html): Contracts of capabilities and the index of what a shop can do.
+- [Glass experiences](https://www.veyndo.ai/docs/glass-experiences.html): Pages built by a model, measured before they go live.
+- [Five illustrated app workshops](https://www.veyndo.ai/docs/app-tutorials/README.html): Product advice, private returns, customer fields, review flows and ERP handoff.
+- [Let an agent buy](https://www.veyndo.ai/docs/agent-purchase.html)
 
-- [Connected AI workspace](https://veyndo.ai/docs/agentic-workspace.html): Context, reviewed private multi-step work, complete native app composition, real preview, editable grids and versioned merchant preferences. Implementation and hosted acceptance are documented separately.
-
-## Full HTML documentation
-- [Production architecture](https://www.veyndo.ai/docs/production-architecture.html): Illustrated request, checkout, tenant security, cache, quota and grounded AI paths, with source locations, deployment configuration and explicit proof limits.
+## More documentation
 - [All guides and developer notes](https://www.veyndo.ai/docs/)
-- [Shop knowledge](https://www.veyndo.ai/docs/knowledge-workspace.html)
-- [App Studio](https://www.veyndo.ai/docs/app-studio.html)
-- [Five illustrated app workshops](https://www.veyndo.ai/docs/app-tutorials/README.html): Product advice, private returns, customer fields, UTC review flows and ERP handoff; current English screenshots, agent prompts, rights and staging/release steps.
-
-## Original documentation
-- [Repository](https://github.com/veyndo/veyndo)
+- [Production architecture](https://www.veyndo.ai/docs/production-architecture.html): Request, checkout, tenant security, cache and AI paths with source locations.
 - [Feature overview](https://www.veyndo.ai/docs/features.html)
-- [Security and SaaS boundaries](https://www.veyndo.ai/docs/security.html)
-
-- [Rules and durable flows](https://www.veyndo.ai/docs/automation.html)
-- [Full app contract](https://www.veyndo.ai/docs/app-platform.html)
-- [Measured test coverage](https://www.veyndo.ai/docs/testing.html)
+- [Rules and flows](https://www.veyndo.ai/docs/automation.html)
+- [Rust services](https://www.veyndo.ai/docs/rust-services.html)
+- [Security](https://www.veyndo.ai/docs/security.html)
+- [Testing](https://www.veyndo.ai/docs/testing.html)
+- [Component versions in JSON](https://www.veyndo.ai/docs/components.json)
+- [Repository](https://github.com/veyndo/veyndo)
 
 ## Limits
-Working prototype. The tour uses simulated/manual payments. Configured PayPal Sandbox/Live is supported; dated PayPal Sandbox wallet purchases and refunds are recorded for native and original Storyfront checkout. Live settlement is outside the recorded scope.
-Not a full Shopware replacement or validated production SaaS.
-MCP/UCP are partial bindings. Hosted merchant/password enrollment and the private Experience service exist; OAuth requires explicit provider configuration. Google entry was observed publicly; the Apple account-return acceptance remains open.
-Experience mounts install the public integration package; the original renderer/editor runs in the private Experience service. The 22 October acceptance records original Storyfront embedded simulated purchase, receipt return and bag clearing after both service deployments. This does not establish complete localization or live provider acceptance.
-Live cloud quality, production scale and causal sales uplift are unverified.
+Working prototype, not validated for production. Payments in the local tour are simulated.
+Stripe and PayPal adapters exist; no payment, payout or refund of a combined model has been certified with a real provider.
+MCP, UCP and ACP are partial bindings of their specifications.
+Results of the simulator rest on stated assumptions. An increase in sales has not been shown.
+No review from outside the project, no automatic backup, restore or failover.
 
 ## License
 Own-business storefronts are permitted. Commercial shop platforms, managed hosting,

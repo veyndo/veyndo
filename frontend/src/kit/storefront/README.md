@@ -86,7 +86,7 @@ Prices, stock and totals always come from the server; parts only show them.
   A number the answer does not state is left out, so an offer whose price a product
   decides shows no price here. A control appears only when the shop has a page for
   it: published offers open their page in the shop. The ledger and attestations have no
-  kit part and are not linked. `frontend/tests/unit/business-tool-views.json`
+  kit part and are not linked. `fixtures/business-tool-views.json`
   holds one case per tool for the server test and the view test.
 
 ## Verification

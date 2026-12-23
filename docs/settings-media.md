@@ -1,12 +1,7 @@
 # Settings scopes, safe removal and product media
 
-## Open the current Studio
-
-A tab kept open across an update can retain the previous JavaScript bundle. Reload it.
-The current shell is branded **VEYNDO** and settings show a **Settings scope** selector
-plus **Content language**. The legacy tab title `Atelier · Rust AI Commerce` and
-stacked EN/DE/FR/ES inputs identify an older loaded interface. The explicit
-`?shop=<id>&studio=commerce#merchant` link opens the same current merchant workspace.
+The link `?shop=<id>&studio=commerce#merchant` opens a shop's workspace directly. Reload a tab
+that stayed open across an update; it may still run the previous version.
 
 ## One content language, across the editor
 
@@ -14,18 +9,18 @@ Select an enabled content language once above the settings form. Shipping/paymen
 names and descriptions, tax labels and nested country fields follow it. Rules and
 Flow Builder already use the same shared components. Missing/null text inherits
 the shop's main language. An explicit empty description stays blank. Viewing or
-switching languages never creates stored translations. New interface vocabulary
-ships in EN/DE/ES/FR and the localization gate prohibits new stacked language fields.
+switching languages never creates stored translations. Interface vocabulary
+ships in EN/DE/ES/FR and the localization gate rejects stacked language fields.
 
 ## Shared basis and sales-channel settings
 
 The tenant is the shop/security boundary. Sales channels belong to that tenant and
 share products, customers and inventory. They can have separate catalogs, navigation,
-languages, domains and headless/storefront modes through the existing channel contract.
+languages, domains and headless/storefront modes.
 Independent merchants still use different tenants and memberships.
 
 Company identities, structured legal/contact fields and logos already have field-level
-channel inheritance. The international checkout aggregate now also supports sparse
+channel inheritance. The international checkout aggregate also has sparse
 channel overrides: delivery countries, shipping/payment methods and their translated
 content, tax rates, destination rules and tax labels. Select **All sales channels ·
 shared basis** or a specific channel. Unchanged values continue to follow future basis
@@ -42,8 +37,7 @@ cloning includes the patches; each `settings-channel:<id>` can be released separ
 
 ## Taxes and method administration
 
-The tax editor foregrounds **Destination rules and exceptions** before country fallback
-rates. Each rule combines country, validated state, postcode/list/prefix/range, date
+The tax editor shows **Destination rules** before the fallback rates per country. Each rule combines country, validated state, postcode/list/prefix/range, date
 window, priority and a saved Rule Builder condition. The original deterministic tax
 resolver owns the actual price. See [international commerce](international-commerce.md)
 for precedence, geography sources and the compound-tax/tax-law limitations.
@@ -71,8 +65,7 @@ use the normal tenant-owned immutable asset endpoints; save the product to persi
 its gallery. Successfully uploaded files are retained if a later file fails.
 
 The assistant context preview consumes the product's actual first gallery image.
-An empty gallery shows a clear empty state. ProductArt is no longer used to fabricate
-an illustration for the selected product in that panel.
+An empty gallery shows an empty state, never an invented illustration.
 
 ### Multilingual image captions
 
@@ -125,15 +118,14 @@ same handlers; no bypass implementation exists.
 
 ## Source ownership and regression evidence
 
-- `commerce/settings_patch.rs`: sparse transport differences, ID alignment, explicit nulls.
-- `commerce/settings_scope.rs`: scoped reads/writes and basis serialization.
+- `src/commerce/settings_patch.rs`: sparse transport differences, ID alignment, explicit nulls.
+- `src/commerce/settings_scope.rs`: scoped reads/writes and basis serialization.
 - `components/studio/src/service/staging/{clone,snapshot,release}.rs`: clone/snapshot/selective publication validation.
-- `commerce/method_usage.rs`: dependency reads and authoritative delete guards.
+- `components/shipping/src/service/method_usage.rs`: dependency reads and authoritative delete guards.
 - `components/catalog/src/service/image_jobs.rs` / `crates/cognition/src/images.rs`: durable private review state / bounded provider wire adapter.
-- `admin/settings/CommerceSettings.tsx` / `MethodRemoval.tsx`: scope and single content-language workspace / preflight.
-- `admin/catalog/{ProductMediaWorkspace,MediaDropzone,AiImageStudio}.tsx`: gallery / uploads / reviewed image jobs.
-- `shared/ui/ConfirmDialog.tsx`: one focus-contained modal; `workspace-i18n.ts`: complete UI vocabulary.
-- The schema baseline: channel patches / durable image jobs; no commercial database dependency.
+- `components/shop/ui/admin/settings/CommerceSettings.tsx` / `MethodRemoval.tsx`: scope and single content-language workspace / preflight.
+- `components/catalog/ui/admin/catalog/{ProductMediaWorkspace,MediaDropzone,AiImageStudio}.tsx`: gallery / uploads / reviewed image jobs.
+- `frontend/src/shared/ui/ConfirmDialog.tsx`: one focus-contained modal; `frontend/src/shared/i18n/workspace-i18n.ts`: UI vocabulary.
 
 `settings_scopes.py` exercises real channel prices, immutable orders, method references,
 explicit media fallback, selective publication and MCP/tenant denial. `image_jobs.py`

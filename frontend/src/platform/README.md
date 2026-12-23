@@ -14,6 +14,16 @@ Files and their individual responsibilities are listed in [the generated source 
 - [`PlatformShops.tsx`](PlatformShops.tsx): Searchable shop directory and server-validated provisioning form.
 - [`PlatformSignIn.tsx`](PlatformSignIn.tsx): Personal sign-in verifies the current operator grant before retaining a browser session.
 - [`platform-api.ts`](platform-api.ts): Tenant-independent operator API; credentials stay in the current browser session.
+- [`ConfirmAction.tsx`](ConfirmAction.tsx): Confirmation of a consequential operator action: the shop ID typed again and a reason for the audit trail before the action runs.
+- [`HTTPResponses.tsx`](HTTPResponses.tsx): Exact HTTP outcomes; historical undifferentiated totals never become fabricated success rates.
+- [`PlatformCapacity.tsx`](PlatformCapacity.tsx): Operator capacity view: live processes and HTTP replicas, observed replica range, database size and growth, largest tables, requests per day and the cost per million requests where the deployment states its cost.
+- [`PlatformOperations.tsx`](PlatformOperations.tsx): Operator platform overview: every live shop by size with measured requests, 5xx share and a status light against the objectives, sorted and filtered on the server.
+- [`PlatformPerformance.tsx`](PlatformPerformance.tsx): Operator performance view: route percentiles of the answering replica, slowest shops of the window, slowest SQL statements, public cache hit rate, replica lag, queue ages and the connection budget.
+- [`PlatformProtocol.tsx`](PlatformProtocol.tsx): Operator protocol: the audit trail of control-plane actions, filtered by action and shop on the server, paged by ID, with the recorded details of consequential actions.
+- [`PlatformQuality.tsx`](PlatformQuality.tsx): Operator quality view: deployed commit, nightly verification, production smoke, journeys against production and the latest releases with their smoke result, read from GitHub Actions when configured.
+- [`PlatformShopControls.tsx`](PlatformShopControls.tsx): Operator controls of one shop: rate plan with expiring overrides, AI and import quotas, targeted cache purge, a timed throttle and the release of quarantined events.
+- [`PlatformSidebar.tsx`](PlatformSidebar.tsx): Stable operator navigation, profile and theme switch; on narrow screens a dismissible drawer. Business state remains in the console owner.
+- [`operations-api.ts`](operations-api.ts): Typed operator contracts of the operations views and a loader hook with loading, error and reload states; the server owns every number.
 
 ## Verification
 

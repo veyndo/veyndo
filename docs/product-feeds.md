@@ -5,7 +5,7 @@ Merchant Center, Meta Commerce Manager (the catalog Facebook, Instagram and Meta
 read) or OpenAI's Agentic Commerce product feed (ChatGPT shopping). Veyndo keeps prices, stock
 and checkout; a surface receives a projection of the catalogue, never a second commerce ledger.
 
-Studio: **Catalog → Feeds & shopping surfaces**. API: `/api/merchant/feeds` (rights
+Studio: **Products → Feeds & shopping surfaces**. API: `/api/merchant/feeds` (rights
 `catalog.read` / `catalog.write`). Connecting a surface account happens on the surface app under
 **Apps** (right `apps.manage`).
 
@@ -27,7 +27,7 @@ The app's provider credential stays encrypted in the connector's configuration; 
 
 ### Operator (once per deployment)
 
-Feeds need no new service. The three surface apps run in the existing Rust connector service
+The three surface apps run in the Rust connector service
 (`extensions/services/connectors`, image `extensions/services/connectors/Dockerfile`), next to
 email, Slack and the other standard apps.
 
@@ -36,12 +36,11 @@ email, Slack and the other standard apps.
 | `APP_SERVICES` | Core | Add `google_merchant`, `meta_catalog` and `openai_feed` with the connector's URL (`<connector>/<app>`) and the shared `CONNECTOR_GATEWAY_TOKEN`, exactly as for the other standard apps. The bundled manifests are approved by their built-in digest; no extra pin is needed. |
 | `COMMERCE_PUBLIC_ORIGIN` | Core | The public https origin of Core. Studio shows the signed file URL under it; surfaces fetch it from there. Without it Studio shows only the path. |
 | `PRODUCT_FEEDS_PUBLISH` | Core (memory-worker role) | Default on. `off` stops every call to surface apps (mapping, pushes, diagnostics) while items keep being built and validated — an emergency stop that needs no shop change. |
-| `CONNECTOR_SECRET_KEY`, `CONNECTOR_DATABASE_URL`, `CONNECTOR_GATEWAY_TOKEN` | Connector | Unchanged; provider credentials are encrypted with the existing connector key. |
-| `CONNECTOR_TENANT_DAILY`, `CONNECTOR_TENANT_BACKLOG`, `CONNECTOR_TENANT_PER_MINUTE`, `CONNECTOR_TENANT_CONCURRENCY` | Connector | Unchanged per-shop job quotas; each push call of a feed is one job (at most 20 items). The defaults (10,000 jobs a day, 120 a minute) carry about 200,000 changed items a day per surface. |
+| `CONNECTOR_SECRET_KEY`, `CONNECTOR_DATABASE_URL`, `CONNECTOR_GATEWAY_TOKEN` | Connector | The connector's own settings; it encrypts provider credentials with its key. |
+| `CONNECTOR_TENANT_DAILY`, `CONNECTOR_TENANT_BACKLOG`, `CONNECTOR_TENANT_PER_MINUTE`, `CONNECTOR_TENANT_CONCURRENCY` | Connector | The per-shop job quotas of the connector; each push call of a feed is one job (at most 20 items). The defaults (10,000 jobs a day, 120 a minute) carry about 200,000 changed items a day per surface. |
 
 The feed worker runs with the other projections in the memory-worker role (`PROCESS_ROLE=all`
-or `memory-worker`). No migration besides `catalog/0011-product-feeds` is needed; it only adds
-tables and statement triggers that do nothing for shops without a feed.
+or `memory-worker`). The statement triggers on the catalogue do nothing for shops without a feed.
 
 ### Merchant (per shop)
 
@@ -56,7 +55,7 @@ tables and statement triggers that do nothing for shops without a feed.
    - **Meta Commerce Manager:** *Catalog ID* (Commerce Manager → Catalog → Settings) and a
      *system-user access token* with `catalog_management` and access to that catalog (Business
      settings → System users). Switch *Enable provider operations* on.
-3. **Catalog → Feeds & shopping surfaces → New feed:** choose surface, sales channel, target
+3. **Products → Feeds & shopping surfaces → New feed:** choose surface, sales channel, target
    country, currency, language and the https storefront address; set shipping rates and seller
    facts (privacy policy and terms of service are required for OpenAI checkout). A new feed is
    paused until you switch *Feed active* on.

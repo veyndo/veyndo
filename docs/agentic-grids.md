@@ -1,19 +1,19 @@
 # Ask your lists: agentic grids
 
-See the [connected AI workspace](agentic-workspace.md) for the 20 October context,
-reviewed private execution, complete app composition, real preview, editable list
-handoff and remembered merchant-guidance workflow. [Current status](status.md).
-
-The merchant agent can also compose these same directories into a
-[pinnable working view](agentic-workspace.md#open-a-working-view) with native
-details and private product intake. These are additional entry points to the
-same grids, not model-generated record tables.
-
-Orders, products and customers now share one grid instead of separate fixed lists.
+Orders, products and customers share one grid.
 People and agents use the same native filter/sort contract. The grid never owns
 prices, customer identity, order states or a second database.
 
-![Current native order grid](assets/product-tour-20261102/orders.jpg)
+The merchant agent can also compose these directories into a
+[pinnable working view](agentic-workspace.md#open-a-working-view) with native
+details and private product intake. To keep a list of your own in the navigation, described in a
+sentence or set by hand, use a [saved view](saved-views.md). The record lists of a business model,
+such as rentals, bookings, usage and access rights, use the same grid with exact counts
+([your business in Studio](modular-business-models.md)).
+
+![List of orders with number, customer, status, payment, delivery and total, above it search, filters, columns and Ask your list](assets/screens/orders.jpg)
+
+*The order list of a fictional shop. Rows without a customer are sales at the register.*
 
 ## Use the list
 
@@ -25,7 +25,7 @@ prices, customer identity, order states or a second database.
    and configured groups. Applied filters appear as removable chips.
 3. Click a sortable column to switch ascending/descending order. Pages are sorted
    before the cursor is applied; the browser never sorts only the visible page.
-4. Open **Columns** to hide/show columns, move them with arrows and change density.
+4. Open **Columns** to hide/show columns, move them with arrows and set **Compact rows**.
    Drag a table heading to reposition it. Keyboard and touch users can use the arrows.
    The details action stays available even when the original name/number column is hidden.
 5. Open a record and return to its list. The workspace retains the current criteria
@@ -34,9 +34,11 @@ prices, customer identity, order states or a second database.
 
 Column layout/density is a device preference scoped by origin/shop/sandbox and
 list ID. It contains column IDs only, not records, credentials, business configuration
-or release units. This is deliberately distinct from entity history and staging.
+or release units.
 
-![Current native column visibility and ordering controls](assets/product-tour-20261102/grid-columns.jpg)
+![Order list with the Columns menu open: tick boxes to show columns and arrows to move them](assets/screens/grid-columns.jpg)
+
+*The Columns menu shows, hides and moves columns; Reset view brings the original order back.*
 
 ## Ask your list
 
@@ -64,9 +66,9 @@ and ordinary HTTP/MCP owner are shared across this path.
 Blank planned text filters are rejected instead of being treated as a useful
 search proposal. Manual list APIs retain their existing empty-search behavior.
 
-![Current natural-language grid input with a fictional question; no model request made](assets/product-tour-20261102/grid-agent.jpg)
+![Order list with the field Ask your list and the question Show all orders from Clara Winter](assets/screens/grid-question.jpg)
 
-The inline images show the current grid, column controls and natural-language input in a synthetic shop, captured 2 November 2026. No model request was made for these images. The [earlier loopback-model example](assets/agentic-grid/README.md) retains its original review-path evidence.
+*The button **Create filters** sends the question. The answer is a filter that you check before it applies.*
 
 The customer filter matches text in the immutable order customer snapshot (name/email)
 and legacy contact fields; it does not claim to disambiguate people with identical
@@ -85,7 +87,6 @@ Manual searches go directly from the grid to the native list owner. AI planning
 adds the optional question/review steps; database results return through that
 same authorized API. [Editable Mermaid source](assets/agentic-grid/native-contract.mmd)
 · [Structured diagram](assets/agentic-grid/native-contract.json).
-
 
 `POST /api/merchant/grid/plan` and MCP `merchant.grid.plan` share the same owner.
 Manual execution continues through `/api/merchant/orders`, `/customers`, `/products`
@@ -108,27 +109,27 @@ native navigation. New entity directories must reuse it rather than copying a li
 Bundled controls are translated into EN/DE/FR/ES. Merchant content and app labels keep
 their existing main-language inheritance.
 
-![Current native product grid](assets/product-tour-20261102/products.jpg)
+![Product list in the Studio with picture, category, product number, status, price, stock and number of variants](assets/screens/products.jpg)
 
-![Current native customer grid](assets/product-tour-20261102/customers.jpg)
+![List of customers with name, email, customer number, customer group and company](assets/screens/customers.jpg)
+
+*Products and customers use the same search, filters, columns and paging as the orders above.*
 
 The table scrolls inside its container on narrow screens; it does not expand the
 whole page. Column ordering has keyboard and touch controls, and popovers support
-an explicit close action, Escape and outside clicks. Compare the actual
-[mobile order list](assets/agentic-grid/orders-mobile-en.png),
-[mobile column controls](assets/agentic-grid/mobile-columns-en.png) and
-[dark appearance](assets/agentic-grid/orders-dark-en.png).
+an explicit close action, Escape and outside clicks. In pictures:
+[order list on a phone](assets/screens/grid-orders-phone.jpg),
+[column controls on a phone](assets/screens/grid-columns-phone.jpg) and
+[order list in the dark theme](assets/screens/grid-orders-dark.jpg).
 
 Declarative app table blocks also reuse the column/density/expanded-row shell and
 retain their native inline forms and current app actions. Their existing indexed
-filter/action contracts are preserved: this change does not silently add arbitrary
-full-text search, sorting or model planning to every installed app. Metrics tables,
+filter/action contracts apply: an installed app gets no arbitrary
+full-text search, sorting or model planning from the grid. Metrics tables,
 variant draft editors and document/line-item summaries are not global entity directories.
 
-The SQL owners retain bounded pages and tenant predicates. The default customer
-email path keeps its existing per-branch limits. Non-default sorts can still require
-PostgreSQL to sort eligible rows; this release does not claim a million-row latency
-benchmark or replace the existing database/resource limits.
+The SQL owners retain bounded pages and tenant predicates. Non-default sorts can still require
+PostgreSQL to sort eligible rows; there is no latency benchmark for a million rows.
 
 ## Verification
 

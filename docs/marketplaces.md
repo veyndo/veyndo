@@ -61,7 +61,7 @@ order ledger and receipt implementation.
 1. Under **Sales channels**, create a **Marketplace** channel. Select languages,
    catalogue and inherited currency settings. Keep it active/public for synchronization.
    “Public” here enables the external integration; its Store API is still private.
-2. Install/approve **Marketplace Studio** under **Apps**. Open its details workspace.
+2. Install/approve **Marketplace Studio** under **Apps**. Open **Marketplaces** in the sidebar.
 3. **Connect marketplace**: select the native channel, provider, server credential
    alias, destination, enabled content language and currency. No secrets in these fields.
 4. **Create offer**: select a native product and unique seller SKU. Keep inherited
@@ -149,14 +149,14 @@ Current order import is a reviewed **paid, simple line/tax snapshot**, not a com
 replica of every marketplace's accounting. Refunds, cancellations, shipment/tracking
 write-back, invoicing uploads, FBA/warehouse reservation reconciliation, automatic
 category-schema discovery, tax transformations/deemed-supplier handling, webhook
-verification, OAuth onboarding UI and arbitrary further marketplaces are not yet
+verification, OAuth onboarding UI and arbitrary further marketplaces are not
 implemented. Retrieve/update source changes are reported separately; imported
 snapshots remain immutable. Maximum 24 distinct mapped lines, 10 retrieved orders
 per page, bounded 64 KiB HTTP and 8 KiB source record. Native list UI currently shows
 100 records; large-catalog bulk workflows need further pagination/selection UX.
 
-Synchronization is explicit or triggered by a configured Flow. This version does
-not promise continuous cross-marketplace stock propagation, automatic schedules
+Synchronization is explicit or triggered by a configured Flow. There is
+no promise of continuous cross-marketplace stock propagation, automatic schedules
 or all-seller oversell prevention. Native checkout reserves stock atomically, but
 external marketplace inventory can lag until the next listing synchronization.
 
@@ -180,8 +180,7 @@ success is asserted by those checks. Native extracted Lean guards remain scoped;
 this async/provider integration is explicitly unproved.
 
 Its [native order localization cases](../extensions/apps/marketplaces/tests/order_localization.py)
-measure actual SQLx statement traces for 1, 20 and 24 lines. The former path
-produced 1, 20 and 24 translation reads; the batched path produces 1, 1 and 1.
+measure actual SQLx statement traces for 1, 20 and 24 lines: one translation read each.
 The same cases cover Italian and short-locale fallback, variant/parent precedence,
 NULL, blank and whitespace names, identical product IDs in another shop, unchanged
 stock on a rejected final line and two orders competing for the last unit.

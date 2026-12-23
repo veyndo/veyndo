@@ -6,6 +6,9 @@ provider only charges.** Plans, billing periods, trials, dunning, pause and
 cancellation live in the `payments` component; each renewal is an ordinary Veyndo
 order whose payment is charged off-session through the saved method.
 
+Usage that is metered and billed per period belongs to a business model and its agreement, not
+to a plan: see [billing periods](modular-business-models.md#billing-periods-and-late-obligations).
+
 ## Decision: core-driven schedules, not Stripe Billing
 
 A PSP-side billing engine (Stripe Billing, Adyen subscriptions, …) would own the
@@ -36,7 +39,7 @@ A plan makes a product a subscription. Price and tax stay on the product.
 ## How customers subscribe
 
 At checkout, a signed-in customer selects a method that supports recurring payments,
-ticks **Save this payment method** and then **Also allow the shop to charge this method
+ticks **Save this payment method for my next purchase** and then **Also allow the shop to charge this method
 for my subscription renewals**. Both start unchecked. The checkout is refused when:
 
 * a plan product is bought without that off-session consent or with a method that
@@ -57,7 +60,8 @@ When a period ends, the worker opens the next cycle exactly once
 
 1. It places a renewal order: a copy of the signup order (same lines, prices, taxes,
    shipping costs and addresses) with a new ID and number, a pending payment and
-   `subscription: {id, sequence}`. A completed copy of the signup cart backs it, as for
+   `subscription: {id, sequence}`. The order has an agreement like every other one; it grants no
+   access by itself ([when access starts and ends](modular-business-models.md#when-access-starts-and-ends)). A completed copy of the signup cart backs it, as for
    every order. Stock is reserved like at checkout.
 2. It creates the renewal payment from the signup payment's terms (provider account,
    method, intent) with a funding choice that names the saved method and
@@ -92,7 +96,7 @@ signup (`plan` with `anchorDay`); later plan edits apply to new subscriptions on
 **Trials.** With trial days the subscription starts `trialing` and the first renewal is
 charged when the trial ends. The signup checkout itself is still charged as usual, so a
 free trial is modelled by a free or reduced first product, or a coupon. A setup-only
-payment (saving a method without charging) is not part of the provider contract yet.
+payment (saving a method without charging) is not part of the provider contract.
 
 **Proration: none, explicitly.** A subscription never changes plan or quantity in the
 middle of a period, and cancellation never refunds automatically. A merchant who wants

@@ -14,6 +14,7 @@ drift-checked by the structure gate:
 - [`client.ts`](client.ts): `createApiClient(transport)` with `route(key, {params, query, body})` and `call(operation, arguments)`; operation failures throw `OperationError`.
 - [`routes.ts`](routes.ts): The catalogue as records, path-parameter types, `fillPath` (refuses parameters that could escape their segment), the `ApiPath` type and the `childPath`/`withQuery` builders.
 - [`generated/`](generated/): Generated sources; do not edit.
+- [`headless.ts`](headless.ts): Thin EIS v1 client for host, storefront and embed surfaces: the 14 EIS verbs, action space, receipts, auth headers and the display of minor units. It computes no price or availability and holds no secrets.
 
 ## Catalogued paths
 

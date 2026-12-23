@@ -12,4 +12,5 @@ the shop answered, which records changed and what is left in the books.
   and operations and fails when one has no word.
 - `business-names.ts` turns recorded names such as `order-2/partner` or
   `acct:receivable:order-1:EUR` into text and formats amounts of the run.
-- Layout comes from `kit/ui` and the simulator's existing classes.
+- `business-types.ts` holds what the server answers.
+- Layout comes from `kit/ui` and the classes of the simulator.

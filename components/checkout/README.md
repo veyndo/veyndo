@@ -5,14 +5,17 @@ purchase transaction locks the idempotency key, cart, company unit, products and
 settings, prices the cart, and commits the order, stock, cart and payment attempt
 in one transaction. The order, catalog and shop stores accept that
 connection directly. The server supplies account lookups through `BuyerAccounts`
-and channel admission and tax conditions through `CheckoutPolicy`. Missing
-providers reject the operations that require them. The customer store checks
+and channel admission and tax conditions through `CheckoutPolicy`. App hooks, the cashier,
+the installed payment providers and the fence of an agent run come through `Purchase`.
+Missing providers reject the operations that require them. For lines that name a published
+offer, the server commits the agreement of the order in the same transaction
+([`checkout.rs`](../../src/modular_commerce/checkout.rs)). The customer store checks
 the session, customer, shop status and live environment in one statement under
 the grant's tenant scope.
 
 ## Remaining foreign tables
 
-Cart compaction and restoration use `orders` to retain the completed order copy.
+None. A completed cart keeps a copy of its order; the orders component writes it through the `OrderCarts` port.
 
 ## Open JSON
 

@@ -1,4 +1,4 @@
-//! Standalone digital entitlements and access rights with payment-gated activation, redemption, renewal and revocation (C01).
+//! Standalone digital entitlements and access rights with payment-gated activation, redemption, renewal and revocation.
 use serde::{Deserialize, Serialize};
 use veyndo_core::{Result, bad, conflict};
 use veyndo_pricing::offer::SubjectRef;

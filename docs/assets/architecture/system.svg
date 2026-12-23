@@ -1,1 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 750" role="img" aria-labelledby="title description"><title id="title">One commerce core, several experiences</title><desc id="description">Storefront, Studio, MCP and UCP share the same admitted operations.</desc><defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="#71849d"/></marker></defs><rect width="1140" height="750" rx="24" fill="#f4f7fc"/><style>text{font-family:Inter,system-ui,sans-serif}.title{font-size:29px;font-weight:700;fill:#172b48}.sub{font-size:15px;fill:#60738c}.head{font-size:19px;font-weight:650;fill:#172b48}.line{font-size:14px;fill:#516781}.tag{font-size:12px;fill:#2163d8;font-weight:650}</style><text x="40" y="52" class="title">One commerce core, several experiences</text><text x="40" y="82" class="sub">Storefront, Studio, MCP and UCP share the same admitted operations.</text><path d="M200 225 L430 275" stroke="#71849d" stroke-width="2" fill="none" marker-end="url(#arrow)"/><path d="M570 225 L570 275" stroke="#71849d" stroke-width="2" fill="none" marker-end="url(#arrow)"/><path d="M940 225 L710 275" stroke="#71849d" stroke-width="2" fill="none" marker-end="url(#arrow)"/><path d="M410 380 L280 440" stroke="#71849d" stroke-width="2" fill="none" marker-end="url(#arrow)"/><path d="M730 380 L860 440" stroke="#71849d" stroke-width="2" fill="none" marker-end="url(#arrow)"/><path d="M280 560 L430 610" stroke="#71849d" stroke-width="2" fill="none" marker-end="url(#arrow)"/><path d="M860 560 L710 610" stroke="#71849d" stroke-width="2" fill="none" marker-end="url(#arrow)"/><rect x="40" y="120" width="320" height="105" rx="15" fill="white" stroke="#d9e3f1"/><rect x="40" y="120" width="5" height="105" rx="2" fill="#2867ff"/><text x="62" y="153" class="head">Customer experiences</text><text x="62" y="181" class="line">Storefront / private Storyfront</text><text x="62" y="204" class="line">Catalog, account, cart, checkout</text><rect x="410" y="120" width="320" height="105" rx="15" fill="white" stroke="#d9e3f1"/><rect x="410" y="120" width="5" height="105" rx="2" fill="#2867ff"/><text x="432" y="153" class="head">Merchant + operators</text><text x="432" y="181" class="line">Studio, API clients, MCP tools</text><text x="432" y="204" class="line">Separate platform operator grant</text><rect x="780" y="120" width="320" height="105" rx="15" fill="white" stroke="#d9e3f1"/><rect x="780" y="120" width="5" height="105" rx="2" fill="#8761db"/><text x="802" y="153" class="head">Agentic channels</text><text x="802" y="181" class="line">MCP / UCP adapters</text><text x="802" y="204" class="line">Same permissions and checkout</text><rect x="210" y="275" width="720" height="105" rx="15" fill="white" stroke="#d9e3f1"/><rect x="210" y="275" width="5" height="105" rx="2" fill="#2867ff"/><text x="232" y="308" class="head">Admission → deterministic Rust operations</text><text x="232" y="336" class="line">Membership, customer capability, resource permits, tenant database scope</text><text x="232" y="359" class="line">Pricing · tax · rules/flows · stock · order/payment ledger</text><rect x="40" y="440" width="490" height="120" rx="15" fill="white" stroke="#d9e3f1"/><rect x="40" y="440" width="5" height="120" rx="2" fill="#2867ff"/><text x="62" y="473" class="head">PostgreSQL: authoritative state</text><text x="62" y="501" class="line">Tenant tables + scoped foreign keys + FORCE RLS</text><text x="62" y="524" class="line">Business mutation and outbox event commit together</text><text x="62" y="547" class="line">Migration credential is separate from runtime</text><rect x="610" y="440" width="490" height="120" rx="15" fill="white" stroke="#d9e3f1"/><rect x="610" y="440" width="5" height="120" rx="2" fill="#8761db"/><text x="632" y="473" class="head">Apps + private provider services</text><text x="632" y="501" class="line">Versioned manifest, rights, native views / isolated UI</text><text x="632" y="524" class="line">Leased jobs and verified external receipts</text><text x="632" y="547" class="line">No LLM or remote app writes paid/stock directly</text><rect x="260" y="610" width="620" height="80" rx="15" fill="white" stroke="#d9e3f1"/><rect x="260" y="610" width="5" height="80" rx="2" fill="#149b87"/><text x="282" y="643" class="head">Read models and grounded intelligence</text><text x="282" y="671" class="line">Outbox workers → graph, flows, app events, cache eviction</text><text x="40" y="725" class="sub">Veyndo · executable boundaries first · private integrations stay separate</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="861" viewBox="0 0 1000 861" role="img" aria-labelledby="title description"><title id="title">One commerce core, many ways in</title><desc id="description">People, agents and programs call the same operations with the same permissions.</desc><defs><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0L0,6L6,3z" fill="#7d8fa6"/></marker><marker id="g" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0L0,6L6,3z" fill="#0f7a5a"/></marker></defs><style>text{font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}.t{font-size:28px;font-weight:700;fill:#14273f}.s{font-size:17px;fill:#4c6079}.h{font-size:19px;font-weight:650;fill:#14273f}.l{font-size:16px;fill:#40546d}.n{font-size:15px;font-weight:650}</style><rect width="1000" height="861" rx="22" fill="#f5f8fc"/><text x="36" y="52" class="t">One commerce core, many ways in</text><text x="36" y="84" class="s">People, agents and programs call the same operations with the same permissions.</text>
+<path d="M184 244V270" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M500 244V270" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M816 244V270" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M263 380V406" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M737 380V406" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M263 539V565" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M737 539V565" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M184 675V701" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M500 675V701" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M816 675V701" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<rect x="36" y="116" width="296" height="125" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<text x="56" y="149" class="h">People</text>
+<text x="56" y="176" class="l">Storefront and account</text>
+<text x="56" y="199" class="l">Company, partner, counter</text>
+<text x="56" y="222" class="l">Studio, operator console</text>
+<rect x="352" y="116" width="296" height="125" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<text x="372" y="149" class="h">Agents</text>
+<text x="372" y="176" class="l">MCP, UCP and ACP</text>
+<text x="372" y="199" class="l">Personal agents of shoppers</text>
+<text x="372" y="222" class="l">Planning agents of the shop</text>
+<rect x="668" y="116" width="296" height="125" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<text x="688" y="149" class="h">Programs</text>
+<text x="688" y="176" class="l">HTTP routes and /v1</text>
+<text x="688" y="199" class="l">GraphQL, SDKs, CLI</text>
+<text x="688" y="222" class="l">Webhooks and bulk exports</text>
+<rect x="36" y="275" width="928" height="102" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<circle cx="69" cy="302" r="14" fill="#2563d9"/><text x="69" y="307" class="n" fill="#fff" text-anchor="middle">1</text>
+<text x="92" y="308" class="h">Admission</text>
+<text x="56" y="335" class="l">Who is calling, for which shop, with which right, and is there capacity?</text>
+<text x="56" y="358" class="l">Checkout has its own share, so browsing cannot block it.</text>
+<rect x="36" y="411" width="454" height="125" rx="14" fill="#e9f1ff" stroke="#aac5f3" stroke-width="1.5"/>
+<circle cx="69" cy="438" r="14" fill="#1d4fb8"/><text x="69" y="443" class="n" fill="#fff" text-anchor="middle">2</text>
+<text x="92" y="444" class="h">22 components in Rust</text>
+<text x="56" y="471" class="l">Catalogue, pricing, stock, checkout,</text>
+<text x="56" y="494" class="l">orders, payments, B2B, apps and more.</text>
+<text x="56" y="517" class="l">Every table has exactly one owner.</text>
+<rect x="510" y="411" width="454" height="125" rx="14" fill="#e9f1ff" stroke="#aac5f3" stroke-width="1.5"/>
+<text x="530" y="444" class="h">Economic kernel</text>
+<text x="530" y="471" class="l">Mandate, reservation, price, agreement,</text>
+<text x="530" y="494" class="l">obligation, ledger and external effect.</text>
+<text x="530" y="517" class="l">A replay rebuilds and checks its state.</text>
+<rect x="36" y="570" width="928" height="102" rx="14" fill="#e8f6f1" stroke="#a5d8c6" stroke-width="1.5"/>
+<circle cx="69" cy="597" r="14" fill="#0f7a5a"/><text x="69" y="602" class="n" fill="#fff" text-anchor="middle">3</text>
+<text x="92" y="603" class="h">PostgreSQL decides</text>
+<text x="56" y="630" class="l">The business row, its kernel record and its event are written in one transaction.</text>
+<text x="56" y="653" class="l">Row security separates the shops, also when a query forgets to.</text>
+<rect x="36" y="706" width="296" height="125" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<text x="56" y="739" class="h">Workers and flows</text>
+<text x="56" y="766" class="l">Billing periods, late steps,</text>
+<text x="56" y="789" class="l">payment jobs, projections,</text>
+<text x="56" y="812" class="l">rules and delayed flows</text>
+<rect x="352" y="706" width="296" height="125" rx="14" fill="#fff6e6" stroke="#ecd19b" stroke-width="1.5"/>
+<text x="372" y="739" class="h">App gateway</text>
+<text x="372" y="766" class="l">Connector service, Wasm</text>
+<text x="372" y="789" class="l">programs and hosted apps</text>
+<text x="372" y="812" class="l">with declared permissions</text>
+<rect x="668" y="706" width="296" height="125" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<text x="688" y="739" class="h">Shop knowledge</text>
+<text x="688" y="766" class="l">Relations and evidence</text>
+<text x="688" y="789" class="l">in PostgreSQL, a search</text>
+<text x="688" y="812" class="l">index in Qdrant</text>
+</svg>

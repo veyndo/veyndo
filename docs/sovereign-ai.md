@@ -5,9 +5,10 @@ models you operate yourself. OpenAI and Claude are refused for every shop, and
 so is image generation, which uses a hosted provider. Each shop sees in Studio
 which host every model route uses.
 
-![Sovereign AI mode in Studio](assets/roadmap/sovereign-ai-studio.jpg)
+![Sovereign AI mode is on: chat, search index and search ranking with their self-hosted servers, image generation refused](assets/screens/sovereign-ai.jpg)
 
-*Local Studio, synthetic shop, local Ollama model, 18 November 2026.*
+*The card under AI boundaries: three routes with a self-hosted server, image generation and two
+providers refused, and the mode fixed by the deployment. The server names are examples.*
 
 ## Who switches it on
 
@@ -55,7 +56,7 @@ A change reaches every running replica within five seconds.
 
 ## Check it in Studio
 
-Open **Shop knowledge → AI guardrails**. The card **Sovereign AI mode** shows
+Open **Shop intelligence → AI boundaries**. The card **Sovereign AI mode** shows
 whether the mode is on and, per route, the host and whether it is self-hosted.
 The card only reads; it shows host names, never keys or full addresses.
 

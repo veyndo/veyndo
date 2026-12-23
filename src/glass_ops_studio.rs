@@ -1,4 +1,4 @@
-//! HTTP routes for Glass Studio: custom frontends (UI4) and targeted edits of single regions (UI5).
+//! HTTP routes for Glass Studio: custom frontends and targeted edits of single regions.
 use crate::foundation::{App, merchant};
 use crate::glass_ops::glass_signing_secret;
 use crate::glass_ops_build::{

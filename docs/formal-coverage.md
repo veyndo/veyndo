@@ -7,7 +7,7 @@ Generated from `proof/domain-inventory.json` by `scripts/formal/domain_inventory
 
 `components/core` has no `domain/` module; its functions are infrastructure (store, cache, HTTP limits) and are not counted here. A `domain/` module added to it is checked like the others.
 
-Money runs on whole minor units (`Minor`, `Money`) and exact decimals and rationals (`Decimal`, `Ratio`); since 26 November the calculator no longer reproduces Shopware's binary64 steps: it computes exactly and rounds each amount once, half away from zero, per currency exponent. JSON numbers cross one boundary conversion (`Decimal::from_wire`/`to_wire`). Proved and bound: line totals (`line_total`), rounding of a quotient to the minor unit (`rounded_quotient`, also the calculator's cash-interval rounding in `Rounding::price`), sums (`amount_sum`), net = gross - tax (`net_amount`), discount within its base (`discount_cap`), and the quote-total theorems over any list of lines.
+Money runs on whole minor units (`Minor`, `Money`) and exact decimals and rationals (`Decimal`, `Ratio`); the calculator computes exactly and rounds each amount once, half away from zero, per currency exponent. JSON numbers cross one boundary conversion (`Decimal::from_wire`/`to_wire`). Proved and bound: line totals (`line_total`), rounding of a quotient to the minor unit (`rounded_quotient`, also the calculator's cash-interval rounding in `Rounding::price`), sums (`amount_sum`), net = gross - tax (`net_amount`), discount within its base (`discount_cap`), and the quote-total theorems over any list of lines.
 
 | Component | Functions | Binds a proved rule | Unproved |
 | --- | ---: | ---: | ---: |

@@ -11,7 +11,7 @@ reloadable conflict; unrelated fresh layout changes are retained. Native
 settings, publication, commerce and agent operations keep their existing owners.
 
 `SetupWizard` shows an optional first-run welcome for an unconfigured personal
-workspace in a shop without orders. A stable **Set up your shop** navigation
+workspace in a shop without orders (`SetupEntry.tsx` decides, `SetupWelcome.tsx` shows it). A stable **Set up your shop** navigation
 entry reopens it. The six review areas lead to existing settings, catalogue,
 site-builder, environments, legal and order views. `SetupBanner` keeps a return
 path visible during active live-shop setup. It is not displayed in a sandbox.

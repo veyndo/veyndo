@@ -1,6 +1,6 @@
 # Distribution review and governance proposal
 
-**Status on 22 December 2026.** This is a proposal for a separately reviewed distribution. The [current license](../LICENSE), [contribution process](../CONTRIBUTING.md) and [third party notices](../THIRD_PARTY.md) remain in place. The [October change](https://github.com/veyndo/veyndo/commit/bd740330a0fdecd398a9e4f7b8a9f33fb5857329) replaced the root MIT license with the sustainable use terms. A checkout of the current code does not establish which individual lines were available before that change.
+**Status on 23 December 2026.** This is a proposal for a separately reviewed distribution. The [current license](../LICENSE), [contribution process](../CONTRIBUTING.md) and [third party notices](../THIRD_PARTY.md) remain in place. The [October change](https://github.com/veyndo/veyndo/commit/bd740330a0fdecd398a9e4f7b8a9f33fb5857329) replaced the root MIT license with the sustainable use terms. A checkout of the current code does not establish which individual lines were available before that change.
 
 ## Reproduce the release inventory
 
@@ -38,13 +38,13 @@ The same script answers a second question: which packages of others are in the i
 - **npm packages** come from the module graph of the built interface, the bundled page runtimes and the lock file of the page verifier.
 - **Vendored files** are listed in the [licence policy](../deploy/licenses/policy.json) with their notice. A file with a copyright marker that an image copies and nobody listed stops the check.
 
-| Image | Measured on 22 December 2026 |
+| Image | Recorded in `deploy/notices` on 23 December 2026 |
 | --- | --- |
-| Commerce | 319 crates, 53 npm packages |
+| Commerce | 321 crates, 53 npm packages |
 | Connector service | 277 crates |
 | Migration service | 184 crates |
 | Page verifier | 9 npm packages, Node.js and Chromium from its base image |
-| All together | 378 different packages; 67 more crates of the workspace are not shipped |
+| All together | 380 different packages; 69 more crates of the workspace are not shipped |
 
 Ten licences pass without a further reason: MIT, Apache-2.0 with and without the LLVM exception, two BSD licences, ISC, 0BSD, Zlib, Unicode-3.0 and BSL-1.0. Six packages pass through a named exception with its reason. `MIT OR GPL-3.0` passes through its allowed branch, `MIT AND GPL-3.0` does not. An unknown or missing licence stops the run with the package name.
 
@@ -65,11 +65,11 @@ The tests stop a run with a GPL-3.0 package among the shipped ones, with a remov
 
 ### Open
 
-- **Public images.** Whether everyone can load the images is a setting of the registry that only the owner can change. The job `anonymous` runs after publishing on `main`, fails until all three images are public and names each one. No pull request depends on it.
+- **Public images.** Whether everyone can load the images is a setting of the registry that only the owner can change. The job `anonymous` runs after publishing on `main`, fails until all three images are public and names each one. No pull request depends on it. On 23 December 2026 the registry still asked for a sign-in for all three.
 - **Base images.** Debian, Ubuntu, Node.js and Chromium keep their own notices in the image. The check requires a copyright file for every installed base package. It does not decide the licence of each base package.
-- **Images an operator builds.** The EDI and ERP hand-off services, the benchmark tools and the example apps have Dockerfiles, but no workflow publishes them. They carry no notices of their dependencies yet.
+- **Images an operator builds.** The Marketplaces, EDI and ERP hand-off services, the app storage services, the benchmark tools and Product Lab have Dockerfiles, but no workflow publishes them. They carry no notices of their dependencies.
 - **Owner decisions.** The licence of Veyndo itself, the ownership review below and the use of names and logos.
-- **Runs elsewhere.** The checks above ran on images built locally for arm64. The amd64 build and the published workflow have not run for this state yet.
+- **Published images.** On 23 December 2026 the image workflow built, checked and started the amd64 images on the pull request of this branch. It publishes only from `main`, which does not hold this state.
 
 ## Proposed release decisions
 

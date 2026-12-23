@@ -1,4 +1,4 @@
-//! Transactional PostgreSQL store for multi-provider settlement splits, verified payout releases and proportional refunds (C08, C09).
+//! Transactional PostgreSQL store for multi-provider settlement splits, verified payout releases and proportional refunds.
 use super::split_list::count_splits;
 use crate::domain::payouts::{BeneficiaryShare, SettlementSplit};
 use crate::types::events::PayoutReleased;

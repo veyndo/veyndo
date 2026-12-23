@@ -70,7 +70,7 @@ no shop is set, or its Email app is missing, switched off or in test mode.
 `GET /api/auth/recovery` tells the sign-in page which way exists.
 
 This covers accounts of Studio and the operator console. Customer accounts of a
-storefront have no recovery by mail yet.
+storefront have no recovery by mail; signed-in customers can change their password.
 
 ## Merchant and operator interfaces
 
@@ -99,9 +99,9 @@ that recovery is off when `ACCOUNT_MAIL_SHOP` is unset too. Mail always goes thr
 existing Email app and its delivery queue. Back up the existing native encryption key with PostgreSQL;
 factor secrets use the existing authenticated encryption owner.
 
-Migration **091** adds operational factor/challenge state, email verification,
-credential revisions and handoff-to-parent-session references. These identity
-records use forced system-only RLS and are excluded from shop release/history
+The identity baseline (`components/identity/migrations/0001-baseline.sql`) holds factor and
+challenge state, email verification, credential revisions and handoff-to-parent-session
+references. These identity records use forced system-only RLS and are excluded from shop release/history
 restore. A schema administrator still has trusted system authority. Password,
 authenticator secret and recovery codes must never enter audit history or logs.
 
@@ -128,7 +128,8 @@ authenticator secret and recovery codes must never enter audit history or logs.
 
 ## Source owners and verification
 
-`components/identity/src/{domain/totp,store/mfa,store/sessions,store/handoffs}.rs` and `src/auth/{mfa,handoff,broker_recovery,broker_session,broker_credentials}.rs`
+`components/identity/src/{domain/totp,domain/recovery_token,service/recovery,store/mfa,store/sessions,store/handoffs}.rs`
+and `src/auth/{mfa,handoff,recovery_entry,broker_recovery,broker_session,broker_credentials}.rs`
 share the existing native account and middleware owners. `frontend/src/shared/auth/`
 is the common merchant/operator client. Private forms, continuations, email-code
 entry and current-cookie admission live in the private Experience repository.

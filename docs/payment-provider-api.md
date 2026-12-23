@@ -2,7 +2,7 @@
 
 Payment apps declare their methods in the same versioned manifest edited in App Studio and produced by coding agents. The public core owns tenant/customer authorization, authoritative minor-unit invoices with explicit currency precision, immutable attempts, reservations, durable jobs, refund admission, verified receipts and order events. An isolated provider owns onboarding, provider-specific conversion, credentials and PSP calls. Shopware Payments implementations and partner attribution live exclusively in the private connector repository.
 
-The strict provider wire/grammar is shared by `veyndo-app-model` 0.11.0 and native
+The strict provider wire/grammar is shared by the crate `veyndo-app-model` and native
 Payments. Independent hosts can validate the same complete Manifest and declared
 capabilities. Native account readiness, current rights, minor-unit financial ledger,
 provider execution and receipt checks retain their existing owners.
@@ -10,14 +10,14 @@ provider execution and receipt checks retain their existing owners.
 
 ## Package and account lifecycle
 
-Use `runtime: service`, `category: payment`, `permissions: [payments.provider]` and `paymentProvider: {apiVersion: "1", methods: [...]}`. Each method defines `id`, localized `name`, `currencies`, `countries`, `capabilities`, `intent` and `checkout`. Capabilities include capture, authorize, void, refund, multi_capture, details, instructions, vault, recurring, disputes, payouts and terminal (at most 12 per method). `vault` admits the shared customer-owned saved-method contract described below; `recurring` admits off-session merchant-initiated charges of a saved method by the core [subscription executor](subscriptions.md); `disputes`, `payouts` and `terminal` admit the operations below. `checkout` is `redirect`, `embedded` or `terminal`; a `terminal` method must declare `terminal` (and only it may), and is offered only at POS registers. A declaration never replaces the provider implementation or actual acceptance. Reserved core identities cannot register as external providers.
+Use `runtime: service`, `category: payment`, `permissions: [payments.provider]` and `paymentProvider: {apiVersion: "1", methods: [...]}`. Each method defines `id`, localized `name`, `currencies`, `countries`, `capabilities`, `intent` and `checkout`. Capabilities include capture, authorize, void, refund, multi_capture, details, instructions, vault, recurring, disputes, payouts, terminal and delegated_credential (at most 12 per method). `vault` admits the shared customer-owned saved-method contract described below; `recurring` admits off-session merchant-initiated charges of a saved method by the core [subscription executor](subscriptions.md); `disputes`, `payouts` and `terminal` admit the operations below. `checkout` is `redirect`, `embedded` or `terminal`; a `terminal` method must declare `terminal` (and only it may), and is offered only at POS registers. A declaration never replaces the provider implementation or actual acceptance. Reserved core identities cannot register as external providers.
 
 [The neutral example](../extensions/apps/payment-provider/manifest.json) runs against the local synthetic service in `scripts/payment_providers.py`. It does not implement a PSP. The bundled [Stripe provider](stripe.md) (`extensions/apps/stripe`, hosted by the connector service) uses exactly this boundary: Connect onboarding, PaymentIntents, the Payment Element frame, signed webhook forwarding and the merchant operations below, with no core switch statement and no Stripe secret in the frontend.
 
 1. Install the immutable package through `POST /api/apps`. Its methods enter Settings inactive; installing a package cannot start collecting money.
 2. Configure a private versioned service on the operator's server. Tenant and model input cannot choose its URL or credential.
 3. App Studio → Payments chooses the business country, sales channel and test/live environment. `POST /api/payment-providers/{app}/onboarding` accepts `operation: start|status|disconnect`, channel, optional environment, country, approve and a bounded requestKey. Mutations require `payments.manage` and approval. The provider must echo exact provider/version/tenant/channel/environment identity, opaque accountRef, ready, status and enabled method IDs. Returned URLs require an operator-approved HTTPS origin. No arbitrary provider payload, credentials or company identity is forwarded to the merchant/model.
-4. Activate ready methods in Settings → Payment methods. Checkout discovery hides disconnected/uninstalled methods. Readiness is rechecked transactionally at order creation. A channel-specific connection overrides the default, including an explicitly disconnected override. The account panel opens in the saved channel environment. Inspecting or disconnecting a different environment/account cannot replace the active binding; replacement requires an approved `start`.
+4. Activate ready methods in Settings → Payment method. Checkout discovery hides disconnected/uninstalled methods. Readiness is rechecked transactionally at order creation. A channel-specific connection overrides the default, including an explicitly disconnected override. The account panel opens in the saved channel environment. Inspecting or disconnecting a different environment/account cannot replace the active binding; replacement requires an approved `start`.
 
 `GET /api/payment-providers` lists installed contracts and this tenant's account bindings. Onboarding does not trust a browser-supplied merchant ID. A private service must establish that mapping from verified provider evidence.
 
@@ -133,15 +133,15 @@ checks the original capture and inventory after replaying each approval.
 
 ## Evidence and limits
 
-Real HTTP/PostgreSQL tests cover the neutral provider, existing native PayPal behavior, immutable upgrades, capture/refund/authorization/void, hostile onboarding identities/URLs, receipt reuse, signed callbacks, disconnected discovery, ownership and MCP/app actions. Frontend tests exercise agent/visual manifest round trips and forged iframe messages. A new extracted Lean policy proves the exact stock-release decision; SQL, async execution, provider code, SDKs, browser behavior and the transport remain outside that proof.
+Real HTTP/PostgreSQL tests cover the neutral provider, existing native PayPal behavior, immutable upgrades, capture/refund/authorization/void, hostile onboarding identities/URLs, receipt reuse, signed callbacks, disconnected discovery, ownership and MCP/app actions. Frontend tests exercise agent/visual manifest round trips and forged iframe messages. An extracted Lean policy proves the exact stock-release decision; SQL, async execution, provider code, SDKs, browser behavior and the transport remain outside that proof.
 
-[Shopware Payments acceptance and remaining parity](shopware-payments-acceptance.md) are tracked separately. Private Shopware Payments tests additionally execute its Rust service with the public core, PayPal-shaped local wire responses, source-derived onboarding, hosted subdomain sessions, signed callback delivery, pending refund recovery and private process restart. These are **local synthetic contract tests**, not successful real PSP transactions. Merchant eligibility, partner credentials, wallet domain registration and observed Sandbox/Live outcomes are separate requirements. The public core now supports [multiple currencies](currencies.md), checks declared provider currency support, and exercises EUR/USD/JPY/KWD capture and refund with a local adapter fixture. Private provider support must be validated separately. General subscriptions/vaulting, multi-capture and every original provider management feature are not implied by this interface.
+[Shopware Payments acceptance](shopware-payments-acceptance.md) is tracked separately. Private Shopware Payments tests additionally execute its Rust service with the public core, PayPal-shaped local wire responses, source-derived onboarding, hosted subdomain sessions, signed callback delivery, pending refund recovery and private process restart. These are **local synthetic contract tests**, not successful real PSP transactions. Merchant eligibility, partner credentials, wallet domain registration and observed Sandbox/Live outcomes are separate requirements. The public core supports [multiple currencies](currencies.md), checks declared provider currency support, and exercises EUR/USD/JPY/KWD capture and refund with a local adapter fixture. Private provider support must be validated separately. Saved methods, renewals, multiple captures, disputes, payouts and terminals are optional: a provider offers only what its methods declare.
 
 Installed payment apps expose the same account setup in Apps → app details. The account controls are shared with App Studio, including channel/environment selection, status refresh and confirmed disconnect. Only the visual editor changes a provider draft.
 
 ## Shared Shopware Payments service
 
-The bundled `shopware_payments` package now contains the public, language-neutral
+The bundled `shopware_payments` package contains the public, language-neutral
 provider contract for PayPal, Apple Pay, Google Pay, Venmo, Pay Later, invoice,
 SEPA, Bancontact, EPS, BLIK, iDEAL, MyBank, Przelewy24, card, Swish, Afterpay and
 Klarna. The implementation, upstream source and partner attribution remain in
@@ -324,11 +324,11 @@ A provider timeout remains uncertain until the provider answered the core's ques
 
 ## Provider routes beyond execute
 
-The Stripe provider also implements the account and terminal paths defined by the merchant
-operations contract: `POST /v1/payments/account` (`balances`, `payouts`, `payout`) and
+The Stripe provider service also implements the account and terminal paths: `POST /v1/payments/account` (`balances`, `payouts`, `payout`) and
 `POST /v1/terminal` (`register_reader`, `list_readers`, `remove_reader`, `connection_token`), plus
 the execute operations `dispute_sync`, `dispute_evidence`, `dispute_accept`, `terminal_collect`,
-`terminal_cancel` and `increment_authorization`. Every reply echoes the identity block. A provider
+`terminal_cancel` and `increment_authorization`. The core calls them only for methods that declare the
+capability, and has no command for `increment_authorization`. Every reply echoes the identity block. A provider
 that lacks an operation answers `400`. Forwarded notifications may carry `"topic":"dispute"`.
 See [Stripe payments](stripe.md#sibling-contracts-agent-payments-and-merchant-operations).
 

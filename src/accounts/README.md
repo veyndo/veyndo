@@ -1,13 +1,18 @@
 # src/accounts
 
-This folder owns the Rust modules listed below. Each source begins with its responsibility contract. The crate currently shares internal types/imports through a facade; APIs, MCP and UCP delegate to shared domain operations.
+Customer accounts of the storefront. The customers component owns accounts, sessions and address books; this folder keeps the server side.
 
-- [`address_restore.rs`](../../components/customers/src/store/address_restore.rs): Atomic restoration of the owning customer's address aggregate; geography, references and immutable order snapshots remain guarded.
-- [`address_store.rs`](address_store.rs): Tenant-owned address persistence, optimistic revisions and atomic default assignment.
-- [`contacts.rs`](../../extensions/apps/migration/adapters/contacts.rs): Customer-editable contact fields; identity, price group and privileges remain server-owned.
+The list names the modules with work of their own; those that only register a route or keep a short path to a component are in the source inventory.
+
+- [`browser.rs`](browser.rs): Host-only customer cookies adapt the existing tenant session ledger without granting merchant authority.
 - [`demo.rs`](demo.rs): Public synthetic customer fixture for newly provisioned demo shops; never fills real customer addresses.
 - [`mod.rs`](mod.rs): Independent customer sessions, profile/password management and owning-account order history.
+- [`payment_preference.rs`](payment_preference.rs): Optional last-used payment preference is written after purchase commit, without holding cart/unit/product locks.
 
-The [source inventory](../../docs/module-inventory.md) is checked in CI. [The behavioral map](../../docs/source-map.md) identifies integration suites, and [testing](../../docs/testing.md) describes actual coverage and limits. Every file is limited to 320 lines; `main.rs` to 120.
+Owned by a component:
+
+- [`address_restore.rs`](../../components/customers/src/store/address_restore.rs): Atomic restoration of the owning customer's address aggregate; geography, references and immutable order snapshots remain guarded.
+
+The [source inventory](../../docs/module-inventory.md) is checked in CI. [The source map](../../docs/source-map.md) names the owners, and [testing](../../docs/testing.md) describes actual coverage and limits.
 
 `address_restore.rs` rebuilds the owning customer address book through current geography/ownership checks. Account history excludes credentials. See [entity history](../../docs/entity-history.md).

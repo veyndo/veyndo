@@ -6,6 +6,9 @@ The `Manifest` type is the shared representation edited by App Studio and coding
 - `NativeAppView.tsx`: layout, action allowlist and content-language scope.
 - `NativeDataBlock.tsx`: bounded pages and authorized action requests.
 - `NativeRecordForm.tsx`: typed record editing, optimistic revisions and inherited translations.
+- `NativeRuntime.tsx`, `NativeBlocks.tsx`, `NativeControl.tsx`, `NativeField.tsx`: controls, containers and typed fields from the manifest; `NativeRelationField.tsx` and `NativeAssetField.tsx` pick related records and files.
+- `logic.ts`: bounded interpreter of the declared logic, without `eval`; `record-workflow.ts` projects a workflow into the form.
+- `geometry.ts`, `form-submit.ts`: the twelve-column layout and the fallback submit button.
 
 Both the private sandbox preview and released admin/storefront surfaces use this renderer. The server validates entity/action bindings, rejects public forms and authorizes every action independently. See `docs/app-studio.md` for the contract and limits.
 

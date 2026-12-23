@@ -28,6 +28,9 @@ Files and their individual responsibilities are listed in [the generated source 
 - [`company-types.ts`](company-types.ts): Typed company metadata and sparse per-channel inheritance contract; statutory facts are never auto-translated.
 - [`useCompanyContext.ts`](useCompanyContext.ts): Load enabled content languages, countries and channel choices without overwriting an edited draft on locale refresh.
 - [`useSettingsDraft.ts`](useSettingsDraft.ts): Revisioned settings drafts survive locale refreshes, reject late loads and keep failed saves editable.
+- [`B2BSettings.tsx`](B2BSettings.tsx): B2B controls edit the shared revisioned settings aggregate; no separate policy store or checkout engine.
+- [`CaptureModeSettings.tsx`](CaptureModeSettings.tsx): Capture timing uses the installed provider declaration and the existing versioned settings draft.
+- [`CurrencySettings.tsx`](CurrencySettings.tsx): Shop currency registry and inherited channel availability. Actions use saved revisions and native job APIs.
 
 ## Studio registration
 

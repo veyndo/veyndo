@@ -1,10 +1,10 @@
 # Let agents pay for real
 
-A shopping agent can now pay with a credential it was given, instead of handing
+A shopping agent can pay with a credential it was given, instead of handing
 the buyer over to a browser checkout. Veyndo checks who the agent is, whether
 the credential covers this exact purchase and whether your rules allow it,
-before any payment provider is called. Checkout, prices, stock and the payment
-ledger stay where they were: the protocols below only translate.
+before any payment provider is called. The protocols below only translate: checkout,
+prices, stock and the payment ledger are the same as for every other order.
 
 | You want | Use | Section |
 | --- | --- | --- |
@@ -14,10 +14,9 @@ ledger stay where they were: the protocols below only translate.
 | Limits for agents | Rules in Studio → **Agent payments** | [Merchant rules](#merchant-rules) |
 | To build the provider side | `input.delegatedCredential` in the provider RPC | [Provider contract](#provider-contract) |
 
-**Implementation state (29 November 2026):** implemented and exercised locally
-against the neutral contract-fixture provider (`scripts/agent_payments.py`).
-No real PSP was called; Stripe's side is built separately in the private Stripe
-service. See [what is not covered](#limits).
+**What is tested:** the paths run locally against a neutral contract-fixture
+provider (`scripts/agent_payments.py`). No real PSP is called; Stripe's side
+belongs to the private Stripe service. See [what is not covered](#limits).
 
 ## What an agent purchase is
 
@@ -93,10 +92,12 @@ total, and the provider enforces the token's real usage limits (Stripe does).
 - Errors use ACP's shape: `{"type":"invalid_request","code":"credential_already_used","message":"…"}`.
 - ACP `state` (region) is not stored: native addresses use validated
   subdivision IDs, not free text.
+- ACP and UCP lines name a product and a quantity, never a commercial offer. When
+  the cart holds that product under one offer, an update keeps the offer.
 
 ## UCP payment handlers and AP2 mandates
 
-`/.well-known/ucp` now lists:
+`/.well-known/ucp` lists:
 
 - `payment_handlers`: one entry per installed, connected and enabled provider
   method that declares `delegated_credential`, with ID
@@ -135,8 +136,8 @@ Ed25519; the AP2 0.2 text names ES256–ES512, and UCP notes the question is ope
 Verification of ES256 issuer keys is supported.
 
 Without AP2 a UCP completion may still carry a Shared Payment Token instrument
-(`credential.type: "shared_payment_token"`); without an instrument the existing
-demo completion is unchanged.
+(`credential.type: "shared_payment_token"`). Without either, the completion uses the
+payment method selected in the cart, as any checkout does.
 
 ## Agent identity
 
@@ -237,6 +238,8 @@ refusal codes; Core cancels the attempt and releases stock. See
 - Exercised against the local contract fixture only. Real Stripe Shared Payment
   Tokens, network tokens and AP2 payment mandates need the provider services and
   their own sandbox acceptance; nothing here is a live PSP result.
+- None of the bundled provider apps declares `delegated_credential` yet. Only the example
+  `extensions/apps/payment-provider` does, so a shop needs a payment app of its own for it.
 - Visa's public key directory is not fetched; keys come from Studio or
   `AGENT_IDENTITY_KEYS`. Visa's consumer recognition and payment containers are
   not verified.
@@ -254,5 +257,5 @@ refusal codes; Core cancels the attempt and releases stock. See
 
 ```sh
 cargo test -p veyndo-payments -p veyndo-identity --lib -- mandate delegated agent_policy agent_signature jwk
-python3 scripts/verify_integration.py --container veyndo-roadmap-postgres-1 --only agent_payments
+python3 scripts/verify_integration.py --container veyndo-postgres-1 --only agent_payments
 ```

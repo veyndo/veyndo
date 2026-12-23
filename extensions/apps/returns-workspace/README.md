@@ -10,8 +10,9 @@ There is no parallel domain implementation in the commerce core.
 ## Try safely
 
 Choose this pattern in **Studio → Developers**, edit it visually, then use **F5**
-for an actor-private preview or review/install a version in staging. Publishing
-requires an explicit version release. Preview cannot execute live provider effects.
+for an actor-private preview or save a version and install it in a sandbox. Publishing
+needs the [five reviews](../../../docs/app-studio.md#five-reviews-before-a-release) of
+exactly that version. A preview cannot execute live provider effects.
 The host validates the package, permissions and object references; app records
 use the existing tenant/app storage and quotas. A native declaration is executed
 by the bounded host runtime, not an unrestricted process with SQL/network access.
@@ -27,7 +28,7 @@ private/context-bound records and the actual native save action. The registered
 `app_assistants` HTTP/PostgreSQL suite installs the same generated package and
 checks core-reference ownership and private data access.
 
-## Version 0.2.0: one confirmed transition per save
+## One confirmed transition per save
 
 The package owns `new → review → received → closed`, with a review-to-closed
 alternative. Its `workflow` contract makes `order_id` immutable after creation.
@@ -41,5 +42,5 @@ implement refunds, labels or a carrier integration. The real `app_assistants`
 suite checks all edges, foreign references, denied mutation, and unchanged outbox
 state on rejection. AI presentation edits preserve the existing workflow.
 
-Release the app contract separately from case data. A new record imported into
-Live must obey the declared initial state; staging is not a lifecycle bypass.
+Publish the app version and its case data separately. A record released into the
+live shop must obey the declared initial state; staging is not a lifecycle bypass.

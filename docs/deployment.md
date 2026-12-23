@@ -2,9 +2,8 @@
 
 **Deployment choices:** this page describes the optional Vercel frontend and
 self-hosted backend package. The active hosted system uses Northflank, documented
-in [managed hosting](managed-hosting.md). Its 15 October 2026 restricted-runtime
-transition includes live sign-in, shop creation and simulated checkout checks;
-it does not verify this alternative Vercel topology or real payment settlement.
+in [managed hosting](managed-hosting.md). The live checks recorded there do not cover this
+alternative Vercel topology or real payment settlement.
 GitHub Pages hosts documentation, not the Rust commerce service.
 
 ## Prepare the private host configuration
@@ -92,7 +91,7 @@ DB_SYSTEM_LOGIN=<runtime/system login> DB_TENANT_LOGIN=<tenant login> \
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `DB_RUNTIME_ROLE` | `veyndo_runtime` | Group granted `SELECT,INSERT,UPDATE,DELETE,REFERENCES` on every non-`connector_` table and `USAGE,SELECT` on every sequence; connector tables are revoked from it. Must exist. |
+| `DB_RUNTIME_ROLE` | `veyndo_runtime` | Group granted `SELECT,INSERT,UPDATE,DELETE,REFERENCES` on every non-`connector_` table, only `SELECT,INSERT,REFERENCES` on append-only tables, `SELECT` on views and `USAGE,SELECT` on every sequence; connector tables are revoked from it. Must exist. |
 | `DB_CONNECTOR_LOGIN` | `veyndo_connectors` | Connector service login granted DML on `connector_` tables, `USAGE,SELECT,UPDATE` on their sequences and `SELECT` on `commerce_migrations`. An explicitly named login must exist; the default is skipped when absent. |
 | `DB_SYSTEM_LOGIN`, `DB_TENANT_LOGIN` | unset | Both set: `--database-authority configure` with these logins, then `activate`. Both unset: an existing configuration is re-applied, a missing one is reported and left alone. |
 | `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` | unset | Both set: the first operator is bootstrapped as by `--bootstrap-operator` (also set `SEED_DEMO=false` and `ALLOW_BOOTSTRAP_AUTH=false`). |
@@ -130,13 +129,11 @@ python3 scripts/prepare_vercel.py --backend https://YOUR-BACKEND-DOMAIN
 
 Create the dedicated `veyndo` Vercel project from this GitHub repository.
 Select `frontend` as root, Vite, `npm run build`, and `dist`. **Enable including
-source files outside the root directory**: the frontend imports the shared
-`extensions/sdk/analytics` module. This is also covered by the corrected Docker
-build. Keep the generated `extensions/apps/vercel/frontend/vercel.json` in the deployment checkout or
-configure the same rewrites in the deployment's committed environment-specific
-configuration; it is ignored by this generic source repository and must be
-supplied before a Git-based build. Do not import a project with placeholder
-rewrites and call it a working deployment.
+source files outside the root directory**: the frontend imports files from `components/`,
+`extensions/`, `fixtures/` and `sdks/headless/`. The script writes `frontend/vercel.json`,
+which this repository ignores. Keep it in the deployment checkout, or configure the same
+rewrites in the deployment's own configuration, before a Git-based build. Do not import a
+project with placeholder rewrites and call it a working deployment.
 
 Set `COMMERCE_PUBLIC_ORIGIN` on Rust to the HTTPS origin of the Studio browser.
 MCP validates this configured origin; a proxy Host header cannot grant browser access.
@@ -144,7 +141,9 @@ For a separate Vercel Studio, use its real public origin rather than the interna
 
 Generated configuration proxies `/api`, `/store-api`, `/mcp`, `/ucp`,
 `/.well-known`, `/media` and `/health` to the backend and serves the SPA. It contains
-no credentials. Vercel supports [external rewrites](https://vercel.com/docs/routing/rewrites)
+no credentials. It does not proxy `/v1`, `/graphql`, `/onx/mcp`, `/oauth/agent`, `/feeds`,
+`/app-ui`, `/channel-preview` and the server-rendered `/products` pages. Add rewrites for
+the ones you use, or call them on the backend domain. Vercel supports [external rewrites](https://vercel.com/docs/routing/rewrites)
 and [Vite deployments](https://vercel.com/docs/frameworks/frontend/vite). Private
 API responses are marked non-cacheable. Authenticated/personalized results must
 never be shared across tenants by CDN rules. Run the HTTPS check against the
@@ -173,11 +172,10 @@ public HTTPS/Vercel deployment. `platform.py` and `platform_setup.py` are mandat
 HTTP/PostgreSQL CI tests.
 
 Additional public deployments need their own host/domain and operator identity.
-Broader production SaaS requires recovery/email verification, full provider/token/spend quotas, signed app trust, billing,
-large-catalog staged branches, backups/restores and measured failover. The
-[operator guide](platform.md) describes exactly what the dashboard measures.
-
-The Northflank topology, cost model and migration boundaries are in [managed-hosting.md](managed-hosting.md).
+Billing your own merchants, automatic backup and restore and measured failover are not part
+of the product. The [operator guide](platform.md) describes exactly what the dashboard
+measures. The Northflank topology, cost model and migration boundaries are in
+[managed hosting](managed-hosting.md).
 
 ## Central provider secrets and shop domains
 
@@ -242,9 +240,10 @@ same-name products from colliding; translated slugs inherit through the existing
 chain. The server admits direct HTML requests through the same tenant, active-product
 and sales-channel checks as the Store API. Browser navigation and Back/Forward retain
 cart state, and reloads serve the application at that URL. Older slug addresses still find
-the SKU and canonicalize to the currently saved slug. Metadata and canonical tags are
-rendered by the client; server-side product HTML, sitemap generation and slug-only
-redirect history are not implemented by this change.
+the SKU and canonicalize to the currently saved slug. The served HTML already contains the
+product title and a summary with name, description, picture and price, so a crawler or a
+visitor without JavaScript sees the product. The canonical tag is set in the browser.
+There is no sitemap and no redirect by an old slug alone.
 
 ## Strict runtime and real transaction pooling
 

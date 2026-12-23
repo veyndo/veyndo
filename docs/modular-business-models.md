@@ -1,55 +1,84 @@
 # Modular business models
 
-A model combines capabilities with parameters. For example, the same kit can leave the warehouse as a sale or a loan. The physical commitment changes, while portal access and billing can remain independent. [Compare the two screens](https://veyndo.github.io/veyndo/#platform).
+A business model is a published, versioned definition of what a shop promises and how it charges for it. Each promise is one line: deliver goods, lend a device, reserve a time, grant access, meter usage, perform a service, divide a payment. Models combine, so the same kit can leave the warehouse as a sale or a loan while portal access and billing stay independent.
 
-![How the two commitments differ](assets/readme/v4-agreement.svg)
+[![The same sensor kit sold and lent: one agreement per order, but different promises](assets/architecture/agreement.svg)](assets/architecture/agreement.svg)
+
+| You want to | Section |
+| --- | --- |
+| know the built-in models | [Profiles](#profiles) |
+| build an offer of your own | [Publish one offer from several models](#publish-one-offer-from-several-models-in-studio) |
+| set up your shop and its portals | [Choose the models](#choose-the-models-your-shop-runs), [where a business shows](#where-a-published-business-shows) |
+| know which version is sold, change a price or end a sale | [What a shop sells](#what-a-shop-sells) |
+| hand over, take back, bill or pay out | [Work with the records](#work-with-the-records-of-your-business) |
+| understand terms, billing periods and open steps | [Agreements and their terms](#agreements-and-their-terms) |
+| use the API, the command line or an agent | [Publish over the API](#read-and-publish-models-over-the-api), [command line and MCP](#command-line-and-mcp) |
+| test a model before it goes live | [Release from a sandbox](#release-a-model-from-a-sandbox) |
+
+## Profiles
+
+A profile is a model that ships with Veyndo. Twelve are declared in [`crates/host/profiles/`](../crates/host/profiles/), own-brand retail in [`profiles/dtc-retail/`](../profiles/dtc-retail/). Each names its lines, the capabilities it needs and its parameters. All of them run through the same planner.
+
+| Name in Studio | ID | What it promises | How a line is charged |
+| --- | --- | --- | --- |
+| Own-brand retail | `dtc-retail` | Deliver goods | Once |
+| Physical goods | `physical-goods` | Deliver goods | Once |
+| Digital access & entitlements | `digital-access` | Grant access | Once |
+| Booking & time-slot capacity | `booking-capacity` | Reserve a time | Once |
+| Services & SLA | `services` | Perform a service | By milestone |
+| Rental & handover | `rental` | Lend and take back | Once |
+| Subscription cycles | `subscription` | Grant access | Monthly, in advance |
+| Membership access | `membership-access` | Grant access | Yearly, in advance |
+| Metered usage billing | `usage-billing` | Meter usage | By usage, in arrears |
+| B2B contract | `b2b-contract` | Deliver goods under a framework agreement | Once, and by milestone |
+| Negotiated deal / Quote | `negotiated-deal` | Agree a quote | Once |
+| Multi-party marketplace | `marketplace` | Deliver goods and divide the payment | Once |
+| Combined business model (Hardware + Sub + Usage + Splits) | `combined-messdienst` | Lend a device, reserve the installation, meter usage, grant access to a portal | Once, by usage and monthly |
+
+`combined-messdienst` shows how one contract holds four different lines. Its name in Studio also mentions splits, but it divides no payment. Your own combinations are built the same way.
 
 ## Publish one offer from several models in Studio
 
-Open **Business Models → Combine business models**. Select rental, usage billing, capacity booking and digital access. Give the offer an ID such as `fleet-contract` and a new version such as `1.0.0`. Choose **Generate and review**. Expand the four channel summaries to inspect the tasks and operations. **Publish combined offer** makes the version available in this workspace and selects it for Studio. The Experience Designer uses the selected offer to suggest editable parts. Set the capacity pool on each time-bound line. Use the same pool key to share a reservation or separate keys to book a vehicle and a technician independently.
+Open **Business Models → Combine business models**.
 
-For storefront checkout, enter the catalog product ID that supplies the price for each service, access or rental line. A physical line can instead use the shopper’s product selection. The example uses placeholder product IDs. Replace them with active products in the same workspace and configure the capacity pool before placing an order.
+1. Select the models, for example rental, usage billing, booking and digital access.
+2. For each service, access or rental line enter the **Storefront price product ID**: the product that supplies the price. A physical line can use the product the shopper selects instead.
+3. Set the **Capacity pool** on each line that takes a time. The same pool shares one reservation; separate pools book a vehicle and a technician independently.
+4. For a metered line enter the **Usage tariff** and choose the **Billing period**: closed by the shop daily, weekly, monthly, quarterly or yearly, or by you.
+5. If one part has to wait for another, choose it under *… starts after*. Select the [apps that belong to the model](#bind-an-app-to-a-model).
+6. Enter a **Model ID** such as `fleet-contract` and a **Version** such as `1.0.0`, then choose **Generate and review**. Expand the four channel summaries to see the tasks and operations.
+7. **Publish combined offer** makes the version available in this workspace. **Shop design** uses it to suggest sections.
+
+![Form that combines a rental with a booked time: price products, capacity pools, order of the parts and the ID of the new model](assets/screens/compose-offer.jpg)
+
+*A rental and a booked room become one offer. Each part has the product that sets its price and the pool it takes from.*
+
+The products have to be active in the same workspace, and the capacity pools need a capacity, before anybody can order.
+
+A published version never changes. Another price, tariff, interval or order of the parts needs a new version.
 
 ## Choose the models your shop runs
 
-Publishing makes a model available. Activating it says that your shop works with it. Open **Business Models → Active business models**, select one or more models and save. The choice is part of the shop's revisioned commerce settings (`activeBusinessModels` in `GET` and `PUT /api/merchant/commerce`, each entry an `id` with an exact `version`). It applies to every member and to the whole shop, so a sales channel cannot override it. The server refuses a model that the shop has not published in that version.
+Publishing makes a model available. Activating it says that your shop works with it, and [which version it sells](#what-a-shop-sells). Open **Business Models → Active business models**, select one or more models and choose **Save active models**. The choice is part of the shop's revisioned commerce settings (`activeBusinessModels` in `GET` and `PUT /api/merchant/commerce`, each entry an `id` with an exact `version`). It applies to every member and to the whole shop, so a sales channel cannot override it. The server refuses a model that the shop has not published in that version.
+
+![The Business Models page with the active models of a workshop ticked and the matching areas in the navigation](assets/screens/business-models.jpg)
+
+*Seven models of a workshop and **Physical goods** are active. The navigation on the left starts with the areas they need.*
 
 The Studio sidebar then starts with the entries of your business and names the objects you work with:
 
 | Commitment in an active model | Entries at the top of Studio |
 | --- | --- |
 | Goods are delivered | Products, orders, customers, import centre, sales channels |
-| A device is lent or a time slot is reserved | Machines and reservations, staff tasks, orders, customers |
-| Usage is metered | Meters and usage, customers, payments |
-| Access is granted | Access and memberships, staff tasks, customers, payments |
-| A service or an individual contract | Contracts and services, staff tasks (a service), orders, customers |
-| Several parties share a payment | Traders and payouts, orders, payments |
+| A device is lent or a time slot is reserved | **Machines & reservations**, **Staff tasks**, orders, customers |
+| Usage is metered | **Meters & usage**, customers, payments |
+| Access is granted | **Access & memberships**, **Staff tasks**, customers, payments |
+| A service or an individual contract | **Contracts & services**, **Staff tasks** (a service), orders, customers |
+| Several parties share a payment | **Traders & payouts**, orders, payments |
 
 Several models combine. Each member sees only the entries their role opens, and every other area stays in its usual group. Without an active model the sidebar keeps its default order.
 
 `GET /api/merchant/commerce/models/active` returns the active models with their offer lines to every member. `GET /api/merchant/commerce/overview` needs `orders.read` or `settings.read`. Records need `orders.read`; payouts and rated amounts also need `payments.read`. Lists a role may not read are empty and named in `withheld`. The overview holds the newest records of each kind and their exact number in `totals`.
-
-## Work with the records of your business
-
-Each business view in Studio lists real records: rentals, reservations and resources, metered periods, access rights, payouts to partners and contracts. The number under a list is the exact total for the chosen filters, not the length of the page. Filter by business model, state or agreed end, or search by text. For what is overdue, choose the state **Handed over** and an end that is already over.
-
-Next to a record you find the steps you can take on it now, for example **Hand over**, **Take back undamaged** or **Release payout**. The server names these steps from the state of the record and the rights of your role. If you may only read, you see the record without steps. A step asks for confirmation, names the record, and runs with the revision you saw. When somebody else was faster, nothing is recorded and you can load the current record.
-
-A share is released only while the server finds a connected payment provider that can pay partners. The value `providerVerified` in a request has no effect. Releasing or refunding a share records it in the ledger; it does not start a transfer at the provider. A partner gets what refunds left of all shares it has in the order, with one payout. An order is divided once: the same division sent again changes nothing, another one is refused with `409`. The obligation to pay out ends with the payouts; `agreements/settle` and an attestation refuse it while a share waits.
-
-The order page shows **What is still owed**: each agreed step with its state, who owes it, when it is due and what you can do next. If the steps cannot be loaded, Studio says so instead of showing an empty list.
-
-A rental you add with a start and an end takes a place of its resource for that time, if the resource has a capacity. An access right is used only within its agreed time.
-
-**Shop today** and your personal areas start with the figures of the active models: returns due within a day, usage not billed yet, active access rights and payouts due to partners. Each figure opens the list it was counted from. A figure your role may not see is named and has no number. Records of models that are no longer active are named separately.
-
-| Route | Answer |
-| --- | --- |
-| `GET /api/merchant/commerce/records/{kind}` | One page of `rentals`, `entitlements`, `reservations`, `pools`, `usage`, `splits` or `agreements` with `total`, `nextCursor` and the offered `actions` of each record. Filters: `model` (an ID, `active` or `unassigned`), `state`, `order`, `query`, `endsBefore`, `after`, `limit` (1 to 100). An unknown filter or state is refused. Also available to agents as `commerce.records.list`. |
-| `GET /api/merchant/commerce/orders/{id}/obligations` | What the order still owes. |
-| `GET /api/merchant/reports/business` | The figures of the active models. |
-
-A record whose order names no business model belongs to the only active model that promises its kind. Orders of plain goods name `dtc-retail`; they count as such orders until you have `dtc-retail` active yourself. With several such models it is listed as `unassigned`, and the figures still count it.
 
 ## Where a published business shows
 
@@ -68,36 +97,115 @@ agreement of the published version.
 | Point of sale | The offers beside the products | A model is published |
 | Staff tasks in Studio | What is to be handed over, taken back, let in or performed | An active model promises one of these |
 
-Each surface is also a page in the Experience Designer. In the overview of your shop, choose
+![One offer with a course room, a tool case, partner delivery, a scissor lift for a day and metered power, each with its price; the course room is reserved from 09:00 to 17:00](assets/screens/combined-offer.jpg)
+
+*One offer on the **Booking** page: a room for a day, goods, delivery by a partner, a rented lift and metered power, each with its price. The chosen time is held for the customer. [The same offer on a phone](assets/screens/combined-offer-phone.jpg).*
+
+The customer finds an order of this offer in the [customer account](assets/screens/customer-portal.jpg). The partner finds its share in the
+[partner portal](assets/screens/partner-portal.jpg). An offer can also stand [in another website](assets/screens/embedded-offer.jpg).
+
+Each of these surfaces except the embedded offer is also a page in **Shop design**. In the overview of your shop, choose
 for example **Design “Partner portal”** and arrange it: its built-in controls stay on the page and can move, and every offer section fits.
+On a page of your own, [**Insert offer sections**](assets/screens/offer-parts-designer.jpg) places your published offers
+with their prices, free times and the records of the customer.
 When you change a page after asking the AI for a design, both changes stay; if they concern
 the same place, you decide.
 
-## Read and publish models over the API
+## What a shop sells
 
-For API and MCP clients, read `GET /store-api/commerce/models` first. Use the returned profile versions in `POST /api/merchant/commerce/models/compile` or `commerce.models.compile` with `settings.write`. For example, when both sources are at version 1.0.0, preview with the following body.
+The settings of the shop name the version of a model that is on sale (**Active business models**, `activeBusinessModels`). The storefront, the cart, the checkout, the offers in Studio and the agents of buyers follow them:
 
-```json
-{
-  "rootId": "fleet-contract",
-  "versionReq": "=1.0.0",
-  "definitions": [],
-  "composeProfiles": [
-    { "id": "rental", "version": "1.0.0", "products": {"asset-loan": "rental-sku"}, "resources": [{ "lineId": "asset-loan", "resourceKey": "vehicle-pool" }] },
-    { "id": "usage-billing", "version": "1.0.0", "products": {"usage-meter": "meter-sku"},
-      "tariffs": {"usage-meter": {"unit": "kWh", "baseMinor": 500, "includedUnits": 100, "minorPerUnit": 3, "capMinor": 20000}} }
-  ],
-  "previewOnly": true
-}
-```
+- A model that is no composition has one offer. Activating another version of the model publishes the next version of this offer, with the prices and terms the offer last had for that model version. Publishing a model version the settings do not name leaves the offer as it is.
+- Each version of a composition has an offer of its own. The offers of the versions the settings do not name stay listed in Studio as **Replaced** and cannot be bought.
+- A model the settings do not name is sold as its offer says. Publishing a higher version puts that one on sale; a lower version or a pre-release does not. Of a composition the highest version is shown.
+- Removing a model from the settings does not end its sale. **End the sale** under **Offers** does.
 
-Check `offerPlan.lines` and `surfaces`. Submit the same body with `previewOnly` set to false and `reviewedDigest` copied from the preview. The server recomputes the digest. A changed plan requires another review. The digest binds content and does not authenticate a human reviewer. Store the returned model `digest` alongside the exact model version when binding an agreement. Each line is a separate promise, even where providers are shared. The highest matching stable version is selected for new model discovery. Older agreements retain their original terms.
+![Published offers with their version, state and parts; the first version of the power tariff is marked as replaced](assets/screens/offer-versions.jpg)
 
-The checkout transaction loads the pinned model lock from the order’s tenant. A composed cart must contain exactly the lines of one published offer. A partial bundle, a different price product or an unrelated item requires a separate cart. The checkout regression buys a device and portal access under version 1 after version 2 is live, then checks the order projection and the agreement. Prices come from the normal catalog checkout. Future usage and recurring invoices need their own billing operations.
+*Version 2.0.0 of the power tariff is on sale. Version 1.0.0 is marked as replaced.*
+
+An offer is published with its model. It names the product that prices each line, tax, currency, resource and access terms. A cart line names the offer and its version and is compared with it when it enters the cart and again when it is ordered. A line with another product, charge, subject, time, quantity or version is refused with a sentence the buyer can act on. A composition is bought as a whole and on its own. An agent protocol such as UCP or ACP names products and quantities only: what the cart already holds as a part of an offer stays that part.
+
+| What happens | Effect |
+| --- | --- |
+| `POST /api/merchant/commerce/offers/revise`, `commerce.offers.revise` or **Change price or terms** in Studio | The next version with other price products, price, tax, currency or `accessTerms` (`days`, `maxUses`). `expectedVersion` names the version that is replaced. |
+| `POST /api/merchant/commerce/offers/withdraw`, `commerce.offers.withdraw` or **End the sale** | The sale ends. **Sell again**, a `revise` without changes, puts the offer on sale as a new version. |
+| A quote or an agreement on an earlier version | Stays as it is. A quote can be accepted until it lapses, also after the withdrawal. |
+| A cart with an earlier version | Is refused until the buyer adds the offer again. |
+
+A built-in model without a version of its own counts as version 1. Its lines are sold at the price of the product whose number is the name of the line's resource; it can be neither changed nor withdrawn. A price in the model (`unitMinor`, `priceMinor` or `basePriceMinor`) has to equal what the products cost, otherwise the order is refused.
+
+### When access starts and ends
+
+An access right starts with the payment of its order. It is active at once only for a paid or free order and for a company that buys on invoice. An order is paid once what arrived covers its price without the withdrawn pieces. A part of the price starts nothing, and a partial refund after the whole payment takes nothing back. `paid` in a request does not change that. Whoever buys several units gets `maxUses` for each of them; `days` runs once and counts from the day the access starts. An access right the merchant grants with `validFrom` and `validUntil` keeps those dates.
+
+The access starts once and by itself:
+
+| What happens to the order | The waiting access |
+|---|---|
+| The payment is confirmed by a provider, by the merchant or as a deposit and its rest | Starts when nothing is owed any more. |
+| The part before it is delivered or confirmed | Starts with the last parcel, if the order is paid or sold on invoice. |
+| Goods of the part before it are withdrawn before they leave | They need not arrive or be paid. Without other goods the access starts as soon as the rest is paid. |
+| The goods come back, or a part of the money, after the start | Stays active. Suspend or revoke it if it should end. |
+| The order is cancelled, its payment ends without money, or it is withdrawn as a whole | Is revoked, like access that has started. Money that arrives later starts nothing. |
+| Both sides agree to leave out the part before it (`cancelNodeKeys` of an amendment) | Keeps waiting. Leave out the access step in the same change, revoke the promise and grant the access anew. |
+| The money is paid back in full and the order goes on | Waiting access stays a promise. Access that has started stays active until the order is cancelled or you revoke it. |
+
+Each step publishes `entitlement.changed` with `change` (`grant`, `activate`, `revoke`), also when no person took it. A subscription renewal is an order of its own and grants no access by itself: its access step stays open until the merchant grants the right for the new period with `POST /api/merchant/commerce/entitlements` and the ID of the renewal order.
+
+### Holding a time
+
+`POST /store-api/commerce/capacity/reserve` holds a window for the cart whose token the request carries, and `/release` frees one of the same cart. The order of that cart takes it over. A hold ends when its line leaves the cart, when the cart ends, and after 24 hours. One cart holds up to 20 windows and 100 places, one visitor up to 60 and 300 over all carts. A visitor is the account or the address of the request; behind a proxy that `TRUSTED_PROXY_IPS` does not name, only the limit per cart applies.
+
+A merchant reserves for an order or a cart, or blocks a time for the shop. A blocked time has no end of its own. The exceptions are blocks of an earlier release: those without an ID of the shop's choice, and those made while both releases serve. They cannot be told from a visitor's hold and end 24 hours after they were made. Check them after the upgrade.
+
+Times lie between the years 1970 and 9999.
+
+## Work with the records of your business
+
+Each business view in Studio lists real records: rentals, reservations and resources, metered periods, access rights, payouts to partners and contracts. The number under a list is the exact total for the chosen filters, not the length of the page. Filter by business model, state or agreed end, or search by text. For rentals the filter **At risk** lists what is overdue, what the next booking needs and what was not collected.
+
+![Studio of a hire business: machines, meters, traders and staff tasks in the sidebar, rentals with their due date, risk and next step in the list](assets/screens/rental-returns.jpg)
+
+*A hire business under **Machines & reservations**. The mini excavator is overdue, and its next booking starts the next morning.*
+
+Next to a record you find the steps you can take on it now, for example **Hand over**, **Take back undamaged** or **Release payout**. The server names these steps from the state of the record and the rights of your role. If you may only read, you see the record without steps. A step asks for confirmation, names the record, and runs with the revision you saw. When somebody else was faster, nothing is recorded and you can load the current record.
+
+A share is released only while the server finds a connected payment provider that can pay partners. Without one, **Traders & payouts** [says that payouts are blocked](assets/screens/order-shares.jpg). The value `providerVerified` in a request has no effect. Releasing or refunding a share records it in the ledger; it does not start a transfer at the provider. A partner gets what refunds left of all shares it has in the order, with one payout. An order is divided once: the same division sent again changes nothing, another one is refused with `409`. The obligation to pay out ends with the payouts; `agreements/settle` and an attestation refuse it while a share waits.
+
+The order page shows **What is still owed**: each agreed step with its state, who owes it, when it is due and what you can do next. If the steps cannot be loaded, Studio says so instead of showing an empty list.
+
+![An order with the list of what is still owed: delivery, room, loan, division of the amount and metered usage, with status, due date and next steps](assets/screens/order-obligations.jpg)
+
+*An order with five open steps: goods, a room, a loan, the division of the amount and metered usage.*
+
+A rental you add with a start and an end takes a place of its resource for that time, if the resource has a capacity. An access right is used only within its agreed time.
+
+**Shop today** and your personal areas start with the figures of the active models: returns due within a day, usage not billed yet, active access rights and payouts due to partners. Each figure opens the list it was counted from. A figure your role may not see is named and has no number. Records of models that are no longer active are named separately.
+
+| Route | Answer |
+| --- | --- |
+| `GET /api/merchant/commerce/records/{kind}` | One page of `rentals`, `entitlements`, `reservations`, `pools`, `usage`, `splits` or `agreements` with `total`, `nextCursor` and the offered `actions` of each record. Filters: `model` (an ID, `active` or `unassigned`), `state` (several separated by commas), `order`, `query`, `after` and `limit` (30, at most 100). Rentals and reservations also take `endsFrom`, `endsBefore` and `due` (`overdue`, `today`, `tomorrow` or `week` in the time zone `zone`, UTC without one), rentals `risk` (`overdue`, `needed`, `not_collected`). `sort` and `direction` order the list. An unknown filter or state is refused. Also available to agents as `commerce.records.list`. |
+| `GET /api/merchant/commerce/orders/{id}/obligations` | What the order still owes. |
+| `GET /api/merchant/reports/business` | The figures of the active models. |
+
+A record whose order names no business model belongs to the only active model that promises its kind. Orders of plain goods name `dtc-retail`; they count as such orders until you have `dtc-retail` active yourself. With several such models it is listed as `unassigned`, and the figures still count it.
+
+## Agreements and their terms
+
+Every order becomes one agreement of the published version, whichever channel it comes from. The agreement keeps its terms and lists what each side owes; a later version changes neither.
+
+### What an agreement keeps
+
+An agreement copies its terms at commit: model with version and digest, amount or tariff per position, price rule with name, version and digest, currency with minor digits, tax basis and due rules. This holds for a storefront order, an order from another channel, a bound model and an EIS commit. `GET /api/merchant/orders/{orderId}/projection` returns them in `agreed.terms`, and the due dates of the obligations in `agreed.dueDates`. PostgreSQL refuses to change either.
+
+A period close names the subscription (or agreement) and the period, nothing else. An idempotency key belongs to the one period it closed; used for another period it is refused with 409 and that period stays open. A request that states a tariff, a currency or a price rule is refused. If a later model version costs more, agreements on the earlier version keep closing at their own tariff. Terms change only with an accepted amendment, and only for periods that begin after it. An agreement from before terms were kept stays readable and can be fulfilled; its next period close needs one accepted amendment that fixes the tariff.
+
+A shop's Wasm price rule is stored and found by shop, name, version and digest. The rules that ship with the host serve every shop and keep their names. A rule whose code is missing makes the quote or period close fail with the digest it needs; no other rule takes its place. Tariffs that include tax are billed with the native rule `veyndo.order.valuation`; a model that pins its own Wasm rule publishes net tariffs. Wasm rules receive amounts, quantities, tax rate and currency, not the time. A storefront quote uses the rule its model pins, else the host's default for the model; a caller can state neither another rule nor a tax basis or tax split. A storefront order is always priced by the shop's own cart calculation.
 
 ### Tariffs for metered usage
 
-A usage line publishes its tariff in `tariffs`, keyed by the line ID. `unit` and `minorPerUnit` are required. `baseMinor` and `includedUnits` default to 0, `capMinor` is optional, `currency` defaults to the shop's base currency and `taxBasis` to `gross`. A tariff is part of the reviewed plan and of the model digest, so another unit price needs another model version. The storefront shows the tariff on the offer line, and a cart line that names another unit or allowance than the published one is refused.
+In Studio you enter a tariff [in the form of the offer](assets/screens/usage-tariff.jpg), with amounts in the smallest currency unit. A usage line publishes its tariff in `tariffs`, keyed by the line ID. `unit` and `minorPerUnit` are required. `baseMinor` and `includedUnits` default to 0, `capMinor` is optional, `currency` defaults to the shop's base currency and `taxBasis` to `gross`. A tariff is part of the reviewed plan and of the model digest, so another unit price needs another model version. The storefront shows the tariff on the offer line, and a cart line that names another unit or allowance than the published one is refused.
 
 `capMinor` is the most a period costs in the tariff's tax basis, also with a price rule of the shop that adds to an amount. When two lines of a plan price the same unit, each reading names its line as the meter (`source` over the merchant route, `meterKey` over EIS); a reading that names neither line stops the close. A period of a subscription can have several meters: the merchant route counts every source and unit on its own, and the close bills each by its line in one bill.
 
@@ -140,17 +248,151 @@ A worker (`PROCESS_ROLE=memory-worker` or `all`) does what its time has come for
   `closedBy` (`shop` or `member`), and the open steps of an order say `overdueAt`. Studio shows both. No principal can
   have the id `shop:worker`.
 
-### What an agreement keeps
+![Metered periods of three workshop units with usage in kWh, amount and state; one period is still open](assets/screens/billed-usage.jpg)
 
-An agreement copies its terms at commit: model with version and digest, amount or tariff per position, price rule with name, version and digest, currency with minor digits, tax basis and due rules. This holds for a storefront order, an order from another channel, a bound model and an EIS commit. `GET /api/merchant/orders/{orderId}/projection` returns them in `agreed.terms`, and the due dates of the obligations in `agreed.dueDates`. PostgreSQL refuses to change either.
+*Monthly periods of three workshop units. Members closed five of them by hand. Unit 12 reached the highest amount of €250.00 in October; its November is still open.*
 
-A period close names the subscription (or agreement) and the period, nothing else. An idempotency key belongs to the one period it closed; used for another period it is refused with 409 and that period stays open. A request that states a tariff, a currency or a price rule is refused. If a later model version costs more, agreements on the earlier version keep closing at their own tariff. Terms change only with an accepted amendment, and only for periods that begin after it. An agreement from before terms were kept stays readable and can be fulfilled; its next period close needs one accepted amendment that fixes the tariff.
+### When an order is completed
 
-A shop's Wasm price rule is stored and found by shop, name, version and digest. The rules that ship with the host serve every shop and keep their names. A rule whose code is missing makes the quote or period close fail with the digest it needs; no other rule takes its place. Tariffs that include tax are billed with the native rule `veyndo.order.valuation`; a model that pins its own Wasm rule publishes net tariffs. Wasm rules receive amounts, quantities, tax rate and currency, not the time. A storefront quote uses the rule its model pins, else the host's default for the model; a caller can state neither another rule nor a tax basis or tax split. A storefront order is always priced by the shop's own cart calculation.
+An order is completed only when no obligation is open. The same holds for every other final state a shop or an app adds, except `cancelled`. The refusal is the same for the API, flows and agents: `409` with `openObligations:` and the names of the steps, and the pointer `/openObligations`. The order screen lists them under **Still open** (`workflow.openObligations`). A ready step that no payment, parcel or return settles carries `confirm`, and the screen offers **Confirm**: `word` settles it through `commerce.agreements.settle`, `rental` moves the rental on through `commerce.rentals.transition` and closes it without a damage claim. An order that is over takes no new rental, window or unpaid access, and a cancelled one gives out neither access nor goods (`409 terminalOrder`), also when a payment arrives late. The lists of rentals and access rights offer no such step. A step that was recorded before an earlier one, such as a parcel that left before the payment, settles as soon as the earlier step does. An authorized payment of the simulated provider is captured by completing the order.
 
-The [agreed terms suite](../scripts/agreed_terms.py) buys version 1 of a plan, publishes version 2 at another unit price, restarts the server and closes the next periods of both. It also runs two shops with an equally named price rule in one process.
+Named steps are defined in [`kernel_steps.rs`](../components/orders/src/domain/kernel_steps.rs). Agreements that were committed before keep the obligations they have. An order whose payment, parcels or end were stored before they were recorded on its agreement gets them with its next change; until then its screen leaves out the steps that the stored order already shows as done. Every record needs an order or an agreement behind it; see [records on agreements only](#records-on-agreements-only).
 
-The [PostgreSQL contract suite](../scripts/testing/eis_contract_suite.py) checks all 13 catalog profiles individually and as one offer, plus a four-line contract that settles after a new version is published. Settlement in this test records manual attestations. It does not execute external payments, shipments or meter readings. The separate compiler test covers all 8,191 non-empty subsets of the twelve base profiles and the additional DTC profile. The public matrix below uses the twelve base profiles.
+### The kernel record behind each operation
+
+Checkout commits one kernel agreement per order, with named obligations for every line. The table lists what later operations add in the same transaction. They accept the order ID as the reference.
+
+| Operation | Kernel record |
+| --- | --- |
+| Reserve, release capacity | Allocation in the pool of the resource. Checkout commits it to the agreement of the order. |
+| Take, return, count stock | Allocation of the order in the pool of the product. A count changes the capacity of the pool. |
+| Grant, suspend, resume or revoke access | Attestation on `veyndo:access:grant` |
+| Reserve, hand over, take back, close a rental | Attestations on the five steps of the rental line. The deposit is posted in its own unit `DEPOSIT_<currency>`. |
+| Record and rate usage | Meter reading, and a period close with the total the agreement's own tariff gave. A repeated rating returns the first close. |
+| Record split, release payout, refund split | Balanced ledger transaction between the escrow of the agreement and the accounts of the partners |
+| Capture, void, refund a payment | Ledger transaction under the receipt of the provider, and an attestation on `veyndo:effect:psp.capture`. The step settles once the buyer owes nothing. A payment the merchant or the cash register confirms is booked the same way. A refund settles what is owed back up to its amount, the oldest withdrawal first; the step stays open with the rest until everything is paid back. |
+| Open, win, lose a dispute | Ledger transaction for the money the bank took, gave back or keeps, documented on the payment step. Money a lost dispute gave the buyer covers a refund that was still owed. |
+| Ship, deliver a parcel | Attestation per parcel. The step settles with the last parcel that has goods. Access, loans and booked times are listed in a parcel but never travel, so an order without goods needs no parcel. |
+| Accept a withdrawal | Once per request, for one order. An unpaid order is cancelled where its lifecycle allows it; otherwise its open steps are released. A withdrawal covers the whole order or the named pieces. Goods still in the shop stay there: their parcel becomes `withdrawn` and can no longer be sent. Goods on their way are recorded as `veyndo:return:receive`, and money the shop keeps stays owed as `veyndo:return:refund`. When both are settled and nothing is left of the order, it is cancelled. Only goods come back; access that was listed in the same parcel does not. What waited for withdrawn goods waits no longer, and access starts as soon as the buyer owes nothing any more. While the buyer has something the order lent, the whole order cannot be withdrawn (`409 returnFirst`). From the acceptance on, a wholly withdrawn order takes no new promise, hands over nothing and has its access rights revoked. While a provider payment is still open, the answer is `409`: cancel the payment first. |
+| Cancel an order | Its access rights are revoked, open obligations are cancelled, the open receivable and its revenue are reversed, the deposit of a rental that was never handed over is released, and unused windows are free again. While the buyer has something the order lent, the answer is `409 returnFirst`. |
+| `commerce.agreements.settle` | Attestation on the obligation named in `obligation` (key or type), otherwise on the first one that is ready |
+
+A payment result the provider did not confirm books nothing until it is reconciled. If the kernel refuses a write, the change of the order or payment rolls back with it.
+
+### Stock in the kernel
+
+The product row still decides whether there is enough stock, under its lock and its revision. Each order that takes stock also gets an allocation in the kernel pool of the product, in the same transaction, and each count by a merchant changes the capacity of that pool. Only orders take goods and give them back: the routes for reservations, EIS and `capacity/release` refuse the pool of a product with `409`, and no list of resources shows it. The check below compares both. The kernel does not decide on stock yet: a release that serves beside this one writes the product row alone.
+
+### Records on agreements only
+
+A new shop writes access rights, rentals, reservations, readings and payouts only with an order or an agreement behind them; anything else answers `409`. A shop from an earlier release starts without this rule and switches it on under **Business Models → Records need an agreement** or over the API:
+
+1. `GET /api/merchant/commerce/authority` (`commerce.authority.check`) lists what has no agreement yet, by kind with examples, orders whose goods the kernel holds differently, and the products whose stock it counts differently.
+2. `POST /api/merchant/commerce/authority/take-over` gives orders their agreements, windows and stock their allocations, and settles stock that differs. A call takes over at most 500 records of a kind; repeat it for more. What names neither an order nor an agreement stays on the list: bind an agreement with that reference, or end the record.
+3. `PUT /api/merchant/commerce/authority` with `{"strict": true}` switches the rule on once the list is empty and the stock agrees; until then it answers `409`.
+
+`VEYNDO_STRICT_KERNEL_ONLY=1` applies the rule to every shop of a server.
+
+[`value-tables.json`](../value-tables.json) names every table that holds money, rights, stock or obligations with its kernel path and the files that write it. `scripts/value_tables.py` runs with the structure check and fails for a table or a writer without an entry.
+
+## Who may act, and at which price
+
+A shop names the people who act over EIS with `POST /api/merchant/commerce/eis/setup`:
+
+| Caller | Principal | What the shop sets up |
+| --- | --- | --- |
+| Signed-in customer | the one whose `partyRef` is the account ID; checkout creates it as `principal:<account ID>` if there is none | an active mandate with role `buyer` for `request_quote`, `reserve_allocation`, `commit_agreement` and `submit_attestation` |
+| Visitor | the shared principal `buyer` | a mandate for `request_quote` and `reserve_allocation` |
+| Merchant user or key | the signed-in user, or a named principal with `settings.write` (write) or `orders.read` (read) | a mandate for the user |
+
+A shop may choose the principal's ID itself; the account ID as `partyRef` is what connects it to the customer. The normal checkout books its agreement for that principal and needs no mandate.
+
+A storefront quote takes its price from the offer's parameters, or from the model's if the offer states none: `priceMinor` (or `unitMinor`, `basePriceMinor`), `taxBps` (or `taxRateBps`, as the DTC blueprint declares it) and `currency`. **Without a rate a quote carries no tax**, so state it for every taxed offer. The currency falls back to the mandate's `budgetUnit`, then to `EUR`. The evaluator is the Wasm component the model pins under `pinnedPorts` by port, version and digest, otherwise the built-in linear one.
+
+### Who the buyer is
+
+The checkout names the buyer from what the server knows, never from text the client sent:
+
+| Who buys | Buyer reference | Kernel principal |
+| --- | --- | --- |
+| A signed-in customer | the account ID | `principal:<account ID>` |
+| An employee for their company | `company:<company ID>` | `principal:company:<company ID>` |
+| A visitor | `cart:<cart ID>` of the cart whose token they send | `principal:cart:<cart ID>` |
+
+The shop can bind such a reference to a principal of its own; the checkout then uses that one. A principal the shop has deactivated stays deactivated: the checkout answers 403 and asks the customer to contact the shop.
+
+Who reaches an agreement through `/store-api/commerce/eis/*` and the MCP tools:
+
+- **A customer**: the agreements their principal is a party of, and the agreements of the orders of their account, also of orders placed before this rule.
+- **A visitor**: with the cart token in `sw-context-token` the agreement of the order that cart became. On it they may use `inspect_action_space`, `read_ledger_statement` and `submit_attestation`, the last one with a mandate of the shop for the principal `buyer`. An order of an account or a company needs that session.
+- **An employee**: the orders bought for their company that they placed themselves, or that their unit placed if they hold `companyOrders`, and agreements bound directly for the company if they hold `buy`. They commit a quote for the company only with the permission `buy`, and only where their unit leaves nothing for the company cart to check (budget, approval, purchase order, restricted catalogue or methods, currency). Otherwise the answer is 403 and points to the company cart. The unit is checked in the transaction that binds the company, with its rules held until the end, so a limit that takes effect meanwhile counts. The same rule covers a change of an agreement: an accepted change counts with the amount it adds, and new terms or a change the employee proposes need a unit without any limit, because nobody can state their sum beforehand.
+
+The company is the party of such an agreement, and the shop still knows who acted: `GET /api/merchant/commerce/agreements/{id}` and `/api/merchant/orders/{id}/projection` list under `acts` every commitment, change and confirmation with the account ID of the employee (`personRef`). An idempotency key counts per employee: two of them who send the same key make two requests.
+
+What the shop owes its partners is finance data. Without `payments.read` the statement of the ledger (`read_ledger_statement`), the projection of an order and the agreement leave out the accounts of the kinds `escrow`, `payable` and `settled` with every posting on them, and name them in `withheld`. The accounts of the order itself, such as its receivable and its revenue, need only `orders.read`.
+
+`GET /store-api/commerce/eis/action-space?orderId=<order>` finds the agreement of an order. `discover_offers` and the action space show a storefront caller the offers on sale; a merchant also sees drafts and withdrawn ones.
+
+### Who settles an obligation
+
+A model states for each obligation who owes it (`debtorParty`), what it is (`typeUri`) and what settles it (`triggerKind`). A customer can attest an obligation on the storefront only if they owe it, `triggerKind` is `manual` or `attestation`, and the second part of `typeUri` is not `ledger`, `effect` or `allocation`. The debtor `buyer` is the principal the agreement was quoted for; a further party answers only for obligations that name its principal. Postings, external effects and capacity stay with the shop, and the action space leaves them out for customers. In the [DTC blueprint](../profiles/dtc-retail/blueprint.json) that covers the receivable (`veyndo:ledger:receivable`), the payment (`veyndo:effect:psp.capture`) and the reserved stock.
+
+`triggerKind` is one of `manual`, `attestation`, `on_commit`, `auto`, `effect` and `outbox`; an omitted one means `manual`. The compiler, a blueprint and an amendment refuse any other value and name the known ones.
+
+**For model authors:** the kernel reads the declared type and trigger, not the name or the payload. A payment or deposit owed by the buyer under another type, for example `veyndo:deposit` with `triggerKind` `manual`, counts as a matter of the customer's word. Declare every payment, deposit and posting in the `ledger` or `effect` family and always set `triggerKind`. The compiler does not check the family yet.
+
+### Payment effects and their confirmation
+
+An effect with the adapter `effect.psp` (`capture`, `authorize`, `void`, `refund`) names a payment of the shop. It becomes a command of the [payment ledger](payments.md), whose worker calls the configured provider. Only what the payment records say about that command confirms the effect: the worker does it once the command has ended, under the reference the provider returned. A dispatch or a request that states a reference of its own confirms nothing.
+
+`POST /api/merchant/commerce/ops/psp/webhook` and `POST /store-api/commerce/ops/psp/webhook` take a signed notice about one effect and make the shop look at its records earlier. The notice names `effectId`, and `externalRef` for a result that took place. It is accepted only if the payment records know exactly this result, otherwise the answer is 409, and 404 for an effect the shop does not have. A payment without a kernel effect is reported to the webhook of its provider. An agreement without an order has no payment records; what the merchant confirms there is recorded as their word, without a posting and without a provider reference.
+
+### How long a hold or a quote lasts
+
+A caller may ask to hold capacity for at most 24 hours and for a quote of at most 30 days (`crates/kernel/src/validity.rs`). A longer or non-positive `ttlSeconds` is refused with 400, not shortened.
+
+### References, not people
+
+Kernel tables and their history hold references: account, company, cart and order IDs, amounts and states. A principal, party, holder, quote selection, amendment ID, attestation type or proof digest that contains whitespace, an e-mail address or a phone number is refused with 400. An e-mail address or phone number is refused in every other text too: resources, pools, units, periods, idempotency keys, mandates, effects, offers and models. So is evidence with a field such as `name`, `email` or `street`, and an e-mail address or phone number anywhere in evidence or a payload. A model that another shop exported passes the same check when it is imported. A single name inside a free text cannot be recognised. These texts take words, so write no person's name into them: names and payloads of models and obligations, offer parameters, resources, pools and units, the reason and content of an amendment, the role of a mandate, and the payload of an effect. Store the data in the shop and pass its ID. Erasing a customer therefore changes nothing in the kernel, and balances and obligations stay verifiable ([customer erasure](european-operation.md#erase-a-customer)).
+
+Agreements of earlier releases can name their buyer in words. After the start and then once a day the server goes through them, 200 per step, and puts the reference of the recorded buyer in place of the words: the company, the account or the cart, and the order when none is recorded. Quote, agreement, accounts and history change in one transaction, amounts and states do not, and `?verify=replay` still matches. The history admits no other change. A principal that a merchant registered under a name is not changed.
+
+## Read and publish models over the API
+
+Read `GET /store-api/commerce/models` first. Use the returned profile versions in `POST /api/merchant/commerce/models/compile` or `commerce.models.compile` with `settings.write`. For example, when both sources are at version 1.0.0, preview with the following body.
+
+```json
+{
+  "rootId": "fleet-contract",
+  "versionReq": "=1.0.0",
+  "definitions": [],
+  "composeProfiles": [
+    { "id": "rental", "version": "1.0.0", "products": {"asset-loan": "rental-sku"}, "resources": [{ "lineId": "asset-loan", "resourceKey": "vehicle-pool" }] },
+    { "id": "usage-billing", "version": "1.0.0", "products": {"usage-meter": "meter-sku"},
+      "tariffs": {"usage-meter": {"unit": "kWh", "baseMinor": 500, "includedUnits": 100, "minorPerUnit": 3, "capMinor": 20000}} }
+  ],
+  "previewOnly": true
+}
+```
+
+Check `offerPlan.lines` and `surfaces`. Submit the same body with `previewOnly` set to false and `reviewedDigest` copied from the preview. The server recomputes the digest. A changed plan requires another review. The digest binds content and does not authenticate a human reviewer. Store the returned model `digest` alongside the exact model version when binding an agreement. Each line is a separate promise, even where providers are shared. The highest matching stable version is selected for new model discovery. Older agreements retain their original terms.
+
+Checkout loads the model lock the order names. A composed cart contains exactly the lines of one published offer; a partial bundle, a different price product or an unrelated item needs a separate cart. Prices come from the normal catalogue checkout, usage from the close of its [billing period](#billing-periods-and-late-obligations), and renewals of a paid plan from [subscriptions](subscriptions.md).
+
+### The order of the parts
+
+`relations` orders the parts of a composition: `{"kind": "depends_on", "from": "physical-goods", "to": "digital-access"}`
+lets every line of `to` wait until every line of `from` is fulfilled, in every order of the model. The relations are
+stored with the model, and the reviewed digest covers them. `parallel` states that two parts do not wait for each other.
+Other kinds, a circle and a part that is not in the composition are refused. An access right that waits is granted as
+`pending` and starts by itself once the order is paid (or sold on invoice) and the part before it is fulfilled. In Studio
+you choose the order below the selected models of a new offer.
+
+### Models inside models
+
+A definition can embed other versioned models (`subModels`) with typed parameters. Send it in `definitions` to `POST /api/merchant/commerce/models/compile`, with `commerce.models.compile` over MCP or with `veyndo model compile`. The server checks the versions, refuses a circle, computes a SHA-256 `digest` and publishes the model with its offer.
+
+When you link another sub-model or replace a provider, open obligations stay on the version they were agreed on. A provider that open obligations need cannot be retired (`409`).
 
 ## One plan for every channel
 
@@ -180,324 +422,58 @@ If something the model needs is missing, no channel gets a plan. Every route abo
 | --- | --- | --- |
 | `missing_capability` | No active module or app provides it. An app that is switched off counts as missing. | Install or activate the app, or remove the requirement |
 | `version_conflict` | It exists in another version. | Update the app or change the version range |
+| `preferred_provider_unavailable` | The chosen provider does not offer it in this version. | Choose another provider or update it |
 | `dependency_cycle`, `ring_violation` | Capabilities depend on each other in a way that cannot run. | Correct the contracts of the app |
 | `invalid_version_req`, `invalid_model`, `invalid_task_spec` | The definition itself is wrong. | Correct the model |
 
 A shopper sees only `code` and `capabilityId`. Nothing is stored or published while a plan is stopped. Switching the app on again brings back the same plan with the same digest.
 
-[How digests are computed](model-digests.md) explains the rule and why a published version cannot change. The suites `app_capability_contracts` and `modular_commerce_surfaces_and_release` compare the digest on all of these routes in two shops.
+[How digests are computed](model-digests.md) explains the rule and why a published version cannot change.
 
 ## Release a model from a sandbox
 
-A private sandbox starts with the published models, offers and capacity pools of the live shop. Publish a new version there, choose it under *Models your shop runs*, and change the pages and flows that belong to it. **Staging & releases** then lists each of these as a change with its name.
+A private sandbox starts with the published models, offers and capacity pools of the live shop. Publish a new version there, choose it under **Active business models**, and change the pages and flows that belong to it. **Staging & releases** then lists each of these as a change with its name.
 
 - For a new version, the comparison states how many agreements are open on the version it replaces. These agreements stay on their version and keep their terms. The number is counted in the kernel when you open the comparison.
 - A change that cannot go live alone names what it needs. Settings that sell version 2 need the model and its offer, and a model always goes live together with its offer. A model can also need an app or a product the live shop does not have yet. **Select these too** adds them.
 - The server checks this again. A release whose settings name a version that is neither live nor part of the release is refused with `409` and changes nothing. The same holds for an app, an operation, a price product or a price rule the live shop would not have, for a model without its offer, for an offer that sells another version than the settings of the live shop name, and for an app version with which a model on sale would no longer work.
 - After the release the storefront, the checkout and the agents of buyers (EIS and MCP) sell the new version. They are not offered the replaced one any more; a quote made before the release stays valid until it expires. A cart that still holds the replaced one is refused with the request to add the offer again.
 
+![Comparison of a sandbox with the live shop: a new price per engine hour, and two open agreements that keep the old version](assets/screens/release-comparison.jpg)
+
+*The price per engine hour rises from €9.50 to €11.00; the list shows it in cents. Two open agreements stay on version 1.0.0 and keep their terms.*
+
 A released offer takes over the state it has in the sandbox: an offer you withdrew there ends its sale in the live shop too. [What a shop sells](#what-a-shop-sells) states which version is on sale.
 
-One release publishes at most 2,000 changes. Every unit of a release goes live together or not at all, and 2,000 changed products took 26 seconds in a development build on a laptop (22 December 2026; 500 took 7 seconds and 5,000 took 75). Release a larger catalogue in parts and keep a model with its offers, settings, pages and flows in one release.
+One release publishes at most 2,000 changes. Every unit of a release goes live together or not at all, and 2,000 changed products took 26 seconds in a development build on a laptop. Release a larger catalogue in parts and keep a model with its offers, settings, pages and flows in one release.
 
-A release can be opened later under **Releases** in the same view: which parts the shop consisted of, what was new, changed or removed, which software ran and what the models on sale needed. [Release manifests](model-digests.md#release-manifests) describes the record and a script that checks it independently. The command line shows the same with [`veyndo sandbox`](cli.md#review-and-release).
+A release can be opened later under **Release history** in the same view: which parts the shop consisted of, what was new, changed or removed, which software ran and what the models on sale needed. [Release manifests](model-digests.md#release-manifests) describes the record and a script that checks it independently. The command line shows the same with [`veyndo sandbox`](cli.md#review-and-release).
 
-## What extension verification covers
+## Command line and MCP
 
-Packaging a draft leaves both sandbox flags false. With the host's `kernel` feature, `test_wasm_pricing` runs a pricing component through the kernel's fuel- and memory-limited Wasmtime evaluator. Each example compares currency, total and tax in minor units. Five distinct reviewer and context IDs are required for reuse. The execution receipt stays local to the tested artifact and is discarded on deserialization. The simulation benchmark keeps its own template cache and cannot publish QA sign-offs. A production AppService runner, authenticated reviewer identities and an independent external evaluation remain separate requirements.
-
-## Explore the composition matrix
-
-[Open the fleet marketplace](https://veyndo.github.io/veyndo/?models=1712#prototype). Rental, subscription, usage billing, a negotiated deal and marketplace settlement form five separate commitments. Switch between Customer, Operator and AI agent to see illustrative tasks. Source shows the real version ranges declared by each profile.
-
-Add a B2B contract. Previously (at `3cac04cd`), the [matrix implementation](../crates/host/src/model_relations.rs) compared `derivedFrom` ancestry metadata as a competing business parameter, rejecting `3,584` of `4,095` selections (`511` compiled, `168 / 286` lifecycles passed). [PR #573](https://github.com/veyndo/veyndo/pull/573) separated provenance via `BusinessModelProfile::runtime_parameters()`. Genuine business-parameter conflicts (such as conflicting `allocationMode`) still reject explicitly.
-
-| Host matrix after PR #573 (`ed370db1`) | Accepted | Rejected before execution |
-| --- | ---: | ---: |
-| 4,095 non-empty profile selections | 4,095 compiled | 0 false conflicts |
-| 66 pairs and 220 triples | 286 lifecycle checks passed | 0 false rejections |
-
-The browser compares parameters locally. The Rust [lifecycle suite](evidence/architecture-v4/p2-model-composition.md) also checks binding, retirement protection, settlement and retirement. It does not execute all larger combinations against live providers. The [capability resolver](evidence/architecture-v4/p1-capability-contracts.md) separately checks provider versions, dependencies and swap compatibility.
-
-## Read the rental path in the code
-
-1. The [rental profile](../crates/host/profiles/rental.json) declares `allocationMode: time_window` and `fulfilmentMode: loan_and_return`.
-2. The [server](../src/modular_commerce.rs) returns capabilities and parameters through `GET /store-api/commerce/models`.
-3. [ModularStorefrontPage](../frontend/src/storefront/shell/ModularStorefrontPage.tsx) and the offer sections of the site builder read the selected model through the same [shared readers](../frontend/src/shared/commerce/README.md). For a loan they include the start and end of the selected slot. Otherwise the physical commitment is delivery. A line whose declared product or pool is missing is shown as unavailable; no other product or pool takes its place.
-4. The cart builder translates the declared offer lines. A composed offer uses a version-specific offer ID and requires a reservation for each distinct time-bound resource.
-
-For the accepted scope see [P0 implementation and tests](evidence/architecture-v4/p0-foundation.md). The [V5 checklist](plans/agent-commerce/CHECKLIST.md) separates planned capability discovery, generated UX and autonomous development from implemented work.
-
-## 1. Architecture: Five Layers from Neutral Kernel to Channels
-
-```mermaid
-flowchart TB
-    L5["Experiences — Storefront (#commerce-flow), Embed Web Components, Veyndo Studio, CLI, SDKs (TS/Py/Rust), MCP"]
-    L4["Business Models — Versioned ModelDefinition, Recursive Sub-Models, Parameter Bindings, Agreement Snapshots"]
-    L3["Capabilities — 22 Composable Components (pricing, inventory, orders, payments, checkout, catalog, b2b, ...)"]
-    L2["Primitives — SubjectRef, OfferLineRef, CapacityPool/Allocation, UsageMeter, Entitlement, Rental, SettlementSplit"]
-    L1["Neutral Kernel — crates/kernel, crates/host (TaskSpec, Profile, Composition, Release Matrix), crates/port-contracts"]
-
-    L5 --> L4 --> L3 --> L2 --> L1
-```
-
-| Layer | Repository Owners | Guarantee |
-| --- | --- | --- |
-| **Kernel & Compiler** | [`crates/kernel`](../crates/kernel/), [`crates/host`](../crates/host/), [`crates/modules`](../crates/modules/), [`crates/port-contracts`](../crates/port-contracts/) | Deterministic version resolution, cycle rejection, SHA-256 fingerprint, capability & permission contracts (`397` explicit route rights, zero wildcard fallback) |
-| **Domain Primitives** | `inventory/0017`, `pricing/0016`, `orders/0018`, `payments/0019` | PostgreSQL 17 persistence with forced Tenant RLS (`FORCE ROW LEVEL SECURITY`), domain-neutral `SubjectRef` / `OfferLineRef` identifiers |
-| **Capabilities** | [`components/`](../components/) (`22` components) | Owned data, forward-only migrations (`0002+`), typed inputs, explicit port traits |
-| **Business Models** | [`crates/host/src/composition.rs`](../crates/host/src/composition.rs), [`crates/host/src/agreement.rs`](../crates/host/src/agreement.rs) | Version-pinned `business_model_agreements`; upgrading or retiring a model never invalidates existing customer obligations |
-| **Experiences** | [`frontend/src/kit/storefront/`](../frontend/src/kit/storefront/), [`components/orders/ui/admin/modular/`](../components/orders/ui/admin/modular/), [`sdks/`](../sdks/) | Generated from `TaskSpec` with zero runtime LLM calls on checkout or operational paths |
-
----
-
-## 2. Atomic Primitives & PostgreSQL Concurrency Guarantees
-
-Every business model composes the same transactional building blocks in PostgreSQL:
-
-| Primitive | Component & Migration | Concurrency / Safety Invariant |
-| --- | --- | --- |
-| **Capacity Pools & Windows** | `components/inventory` (`0017-capacity-allocations.sql`) | `SELECT ... FOR UPDATE` row locking prevents overselling (tested under 6-thread contention on `totalCapacity = 2`: `2 × 200 OK`, `4 × 409 Conflict`) |
-| **Idempotent Usage Metering** | `components/pricing` (`0016-usage-metering.sql`) | `(tenant, subscription_id, external_event_id)` unique index with `ON CONFLICT DO NOTHING` guarantees duplicate telemetry is ignored while period rating takes the tariff from the agreement and produces exact minor-unit totals (`tariff_version`, `period_key`) |
-| **Entitlements & Subscription Cycles** | `components/orders` (`0018-agreements-entitlements-rentals.sql`), `components/payments` | CAS-guarded `order_entitlements` state machine (`active`, `suspended`, `revoked`), quota enforcement, lookup by the signed-in owner, the holder of the cart token or a merchant with `orders.read` (`/store-api/commerce/entitlements/{holder}`) |
-| **Rentals & Asset Handover** | `components/orders` (`0018-agreements-entitlements-rentals.sql`) | Deposit calculation + handover/return lifecycle (`handover` -> `return_clean`) atomically releases linked `capacity_allocations` windows |
-| **Multi-Party Splits & Payouts** | `components/payments` (`0019-settlement-splits.sql`) | Releases a share only while the server finds a connected provider that can pay out (`409` otherwise), blocks double payouts (`409`), and computes cent-exact pro-rata partial refunds |
-| **Mixed-Cart ACID Checkout** | `components/checkout/src/service/purchase/commit.rs`, [`src/checkout/purchase.rs`](../src/checkout/purchase.rs) | Mixed cart containing `Deliver` (physical), `GrantAccess` (digital/subscription), `ReserveWindow` (capacity), and `LoanAndReturn` (rental) commits inventory deduction, entitlement, slot reservation, rental, and `agr_<orderId>` in **one** ACID transaction |
-| **Agreement & Obligation Reconciliation** | `components/orders/src/domain/reconciliation.rs`, [`src/modular_commerce.rs`](../src/modular_commerce.rs) | Real-time ledger comparison (`POST /api/merchant/commerce/reconcile`, MCP `commerce.reconcile`) across rentals, entitlements, and open settlement balances |
-
-> [!IMPORTANT]
-> Checkout hot paths contain **zero AI/LLM calls** and strictly isolate tenant rows using PostgreSQL Row-Level Security (`authenticated_scope` / `core_tenant_scope`).
-
-### The kernel record behind each operation
-
-Checkout commits one kernel agreement per order, with named obligations for every line. The table lists what later operations add in the same transaction. They accept the order ID as the reference.
-
-| Operation | Kernel record |
-| --- | --- |
-| Reserve, release capacity | Allocation in the pool of the resource. Checkout commits it to the agreement of the order. |
-| Take, return, count stock | Allocation of the order in the pool of the product. A count changes the capacity of the pool. |
-| Grant, suspend, resume or revoke access | Attestation on `veyndo:access:grant` |
-| Reserve, hand over, take back, close a rental | Attestations on the five steps of the rental line. The deposit is posted in its own unit `DEPOSIT_<currency>`. |
-| Record and rate usage | Meter reading, and a period close with the total the agreement's own tariff gave. A repeated rating returns the first close. |
-| Record split, release payout, refund split | Balanced ledger transaction between the escrow of the agreement and the accounts of the partners |
-| Capture, void, refund a payment | Ledger transaction under the receipt of the provider, and an attestation on `veyndo:effect:psp.capture`. The step settles once the buyer owes nothing. A payment the merchant or the cash register confirms is booked the same way. A refund settles what is owed back up to its amount, the oldest withdrawal first; the step stays open with the rest until everything is paid back. |
-| Open, win, lose a dispute | Ledger transaction for the money the bank took, gave back or keeps, documented on the payment step. Money a lost dispute gave the buyer covers a refund that was still owed. |
-| Ship, deliver a parcel | Attestation per parcel. The step settles with the last parcel that has goods. Access, loans and booked times are listed in a parcel but never travel, so an order without goods needs no parcel. |
-| Accept a withdrawal | Once per request, for one order. An unpaid order is cancelled where its lifecycle allows it; otherwise its open steps are released. A withdrawal covers the whole order or the named pieces. Goods still in the shop stay there: their parcel becomes `withdrawn` and can no longer be sent. Goods on their way are recorded as `veyndo:return:receive`, and money the shop keeps stays owed as `veyndo:return:refund`. When both are settled and nothing is left of the order, it is cancelled. Only goods come back; access that was listed in the same parcel does not. What waited for withdrawn goods waits no longer, and access starts as soon as the buyer owes nothing any more. While the buyer has something the order lent, the whole order cannot be withdrawn (`409 returnFirst`). From the acceptance on, a wholly withdrawn order takes no new promise, hands over nothing and has its access rights revoked. While a provider payment is still open, the answer is `409`: cancel the payment first. |
-| Cancel an order | Its access rights are revoked, open obligations are cancelled, the open receivable and its revenue are reversed, the deposit of a rental that was never handed over is released, and unused windows are free again. While the buyer has something the order lent, the answer is `409 returnFirst`. |
-| `commerce.agreements.settle` | Attestation on the obligation named in `obligation` (key or type), otherwise on the first one that is ready |
-
-A payment result the provider did not confirm books nothing until it is reconciled. If the kernel refuses a write, the change of the order or payment rolls back with it.
-
-An order is completed only when no obligation is open. The same holds for every other final state a shop or an app adds, except `cancelled`. The refusal is the same for the API, flows and agents: `409` with `openObligations:` and the names of the steps, and the pointer `/openObligations`. The order screen lists them under **Still open** (`workflow.openObligations`). A ready step that no payment, parcel or return settles carries `confirm`, and the screen offers **Confirm**: `word` settles it through `commerce.agreements.settle`, `rental` moves the rental on through `commerce.rentals.transition` and closes it without a damage claim. An order that is over takes no new rental, window or unpaid access, and a cancelled one gives out neither access nor goods (`409 terminalOrder`), also when a payment arrives late. The lists of rentals and access rights offer no such step. A step that was recorded before an earlier one, such as a parcel that left before the payment, settles as soon as the earlier step does. An authorized payment of the simulated provider is captured by completing the order.
-
-Named steps are defined in [`kernel_steps.rs`](../components/orders/src/domain/kernel_steps.rs). Agreements that were committed before keep the obligations they have. An order whose payment, parcels or end were stored before they were recorded on its agreement gets them with its next change; until then its screen leaves out the steps that the stored order already shows as done. Every record needs an order or an agreement behind it; see [records on agreements only](#records-on-agreements-only).
-
-### What a shop sells
-
-The settings of the shop name the version of a model that is on sale (*Models your shop runs*, `activeBusinessModels`). The storefront, the cart, the checkout, the offers in Studio and the agents of buyers follow them:
-
-- A model that is no composition has one offer. Activating another version of the model publishes the next version of this offer, with the prices and terms the offer last had for that model version. Publishing a model version the settings do not name leaves the offer as it is.
-- Each version of a composition has an offer of its own. The offers of the versions the settings do not name stay listed in Studio as **Replaced** and cannot be bought.
-- A model the settings do not name is sold as its offer says. Publishing a higher version puts that one on sale; a lower version or a pre-release does not. Of a composition the highest version is shown.
-- Removing a model from the settings does not end its sale. **Withdraw** does.
-
-An offer is published with its model. It names the product that prices each line, tax, currency, resource and access terms. A cart line names the offer and its version and is compared with it when it enters the cart and again when it is ordered. A line with another product, charge, subject, time, quantity or version is refused with a sentence the buyer can act on. A composition is bought as a whole and on its own. An agent protocol such as UCP or ACP names products and quantities only: what the cart already holds as a part of an offer stays that part.
-
-| What happens | Effect |
-| --- | --- |
-| `POST /api/merchant/commerce/offers/revise`, `commerce.offers.revise` or **Offers** in Studio | The next version with other price products, price, tax, currency or `accessTerms` (`days`, `maxUses`). `expectedVersion` names the version that is replaced. |
-| `POST /api/merchant/commerce/offers/withdraw`, `commerce.offers.withdraw` | The sale ends. A `revise` without changes puts the offer on sale again as a new version. |
-| A quote or an agreement on an earlier version | Stays as it is. A quote can be accepted until it lapses, also after the withdrawal. |
-| A cart with an earlier version | Is refused until the buyer adds the offer again. |
-
-A built-in model without a version of its own counts as version 1. Its lines are sold at the price of the product whose number is the name of the line's resource; it can be neither changed nor withdrawn. A price in the model (`unitMinor`, `priceMinor` or `basePriceMinor`) has to equal what the products cost, otherwise the order is refused.
-
-An access right starts with the payment of its order. It is active at once only for a paid or free order and for a company that buys on invoice. An order is paid once what arrived covers its price without the withdrawn pieces. A part of the price starts nothing, and a partial refund after the whole payment takes nothing back. `paid` in a request does not change that. Whoever buys several units gets `maxUses` for each of them; `days` runs once and counts from the day the access starts. An access right the merchant grants with `validFrom` and `validUntil` keeps those dates.
-
-The access starts once and by itself:
-
-| What happens to the order | The waiting access |
-|---|---|
-| The payment is confirmed by a provider, by the merchant or as a deposit and its rest | Starts when nothing is owed any more. |
-| The part before it is delivered or confirmed | Starts with the last parcel, if the order is paid or sold on invoice. |
-| Goods of the part before it are withdrawn before they leave | They need not arrive or be paid. Without other goods the access starts as soon as the rest is paid. |
-| The goods come back, or a part of the money, after the start | Stays active. Suspend or revoke it if it should end. |
-| The order is cancelled, its payment ends without money, or it is withdrawn as a whole | Is revoked, like access that has started. Money that arrives later starts nothing. |
-| Both sides agree to leave out the part before it (`cancelNodeKeys` of an amendment) | Keeps waiting. Leave out the access step in the same change, revoke the promise and grant the access anew. |
-| The money is paid back in full and the order goes on | Waiting access stays a promise. Access that has started stays active until the order is cancelled or you revoke it. |
-
-Each step publishes `entitlement.changed` with `change` (`grant`, `activate`, `revoke`), also when no person took it. A subscription renewal is an order of its own and grants no access by itself: its access step stays open until the merchant grants the right for the new period with `POST /api/merchant/commerce/entitlements` and the ID of the renewal order.
-
-### Holding a time
-
-`POST /store-api/commerce/capacity/reserve` holds a window for the cart whose token the request carries, and `/release` frees one of the same cart. The order of that cart takes it over. A hold ends when its line leaves the cart, when the cart ends, and after 24 hours. One cart holds up to 20 windows and 100 places, one visitor up to 60 and 300 over all carts. A visitor is the account or the address of the request; behind a proxy that `TRUSTED_PROXY_IPS` does not name, only the limit per cart applies.
-
-A merchant reserves for an order or a cart, or blocks a time for the shop. A blocked time has no end of its own. The exceptions are blocks of an earlier release: those without an ID of the shop's choice, and those made while both releases serve. They cannot be told from a visitor's hold and end 24 hours after they were made. Check them after the upgrade.
-
-Times lie between the years 1970 and 9999.
-
-### Stock in the kernel
-
-The product row still decides whether there is enough stock, under its lock and its revision. Each order that takes stock also gets an allocation in the kernel pool of the product, in the same transaction, and each count by a merchant changes the capacity of that pool. Only orders take goods and give them back: the routes for reservations, EIS and `capacity/release` refuse the pool of a product with `409`, and no list of resources shows it. The check below compares both. The kernel does not decide on stock yet: a release that serves beside this one writes the product row alone.
-
-### Records on agreements only
-
-A new shop writes access rights, rentals, reservations, readings and payouts only with an order or an agreement behind them; anything else answers `409`. A shop from an earlier release starts without this rule and switches it on under **Business models** in Studio or over the API:
-
-1. `GET /api/merchant/commerce/authority` (`commerce.authority.check`) lists what has no agreement yet, by kind with examples, orders whose goods the kernel holds differently, and the products whose stock it counts differently.
-2. `POST /api/merchant/commerce/authority/take-over` gives orders their agreements, windows and stock their allocations, and settles stock that differs. What names neither an order nor an agreement stays on the list: bind an agreement with that reference, or end the record.
-3. `PUT /api/merchant/commerce/authority` with `{"strict": true}` switches the rule on once the list is empty and the stock agrees; until then it answers `409`.
-
-`VEYNDO_STRICT_KERNEL_ONLY=1` applies the rule to every shop of a server.
-
-[`value-tables.json`](../value-tables.json) names every table that holds money, rights, stock or obligations with its kernel path and the files that write it. `scripts/value_tables.py` runs with the structure check and fails for a table or a writer without an entry.
-
-### Who may act, and at which price
-
-A shop names the people who act over EIS with `POST /api/merchant/commerce/eis/setup`:
-
-| Caller | Principal | What the shop sets up |
-| --- | --- | --- |
-| Signed-in customer | the one whose `partyRef` is the account ID; checkout creates it as `principal:<account ID>` if there is none | an active mandate with role `buyer` for `request_quote`, `reserve_allocation`, `commit_agreement` and `submit_attestation` |
-| Visitor | the shared principal `buyer` | a mandate for `request_quote` and `reserve_allocation` |
-| Merchant user or key | the signed-in user, or a named principal with `settings.write` (write) or `orders.read` (read) | a mandate for the user |
-
-A shop may choose the principal's ID itself; the account ID as `partyRef` is what connects it to the customer. The normal checkout books its agreement for that principal and needs no mandate.
-
-A storefront quote takes its price from the offer's parameters, or from the model's if the offer states none: `priceMinor` (or `unitMinor`, `basePriceMinor`), `taxBps` (or `taxRateBps`, as the DTC blueprint declares it) and `currency`. **Without a rate a quote carries no tax**, so state it for every taxed offer. The currency falls back to the mandate's `budgetUnit`, then to `EUR`. The evaluator is the Wasm component the model pins under `pinnedPorts` by port, version and digest, otherwise the built-in linear one.
-
-### Who settles an obligation
-
-A model states for each obligation who owes it (`debtorParty`), what it is (`typeUri`) and what settles it (`triggerKind`). A customer can attest an obligation on the storefront only if they owe it, `triggerKind` is `manual` or `attestation`, and the second part of `typeUri` is not `ledger`, `effect` or `allocation`. The debtor `buyer` is the principal the agreement was quoted for; a further party answers only for obligations that name its principal. Postings, external effects and capacity stay with the shop, and the action space leaves them out for customers. In the [DTC blueprint](../profiles/dtc-retail/blueprint.json) that covers the receivable (`veyndo:ledger:receivable`), the payment (`veyndo:effect:psp.capture`) and the reserved stock.
-
-`triggerKind` is one of `manual`, `attestation`, `on_commit`, `auto`, `effect` and `outbox`; an omitted one means `manual`. The compiler, a blueprint and an amendment refuse any other value and name the known ones.
-
-**For model authors:** the kernel reads the declared type and trigger, not the name or the payload. A payment or deposit owed by the buyer under another type, for example `veyndo:deposit` with `triggerKind` `manual`, counts as a matter of the customer's word. Declare every payment, deposit and posting in the `ledger` or `effect` family and always set `triggerKind`. The compiler does not check the family yet.
-
-### Payment effects and their confirmation
-
-An effect with the adapter `effect.psp` (`capture`, `authorize`, `void`, `refund`) names a payment of the shop. It becomes a command of the [payment ledger](payments.md), whose worker calls the configured provider. Only what the payment records say about that command confirms the effect: the worker does it once the command has ended, under the reference the provider returned. A dispatch or a request that states a reference of its own confirms nothing.
-
-`POST /api/merchant/commerce/ops/psp/webhook` and `POST /store-api/commerce/ops/psp/webhook` take a signed notice about one effect and make the shop look at its records earlier. The notice names `effectId`, and `externalRef` for a result that took place. It is accepted only if the payment records know exactly this result, otherwise the answer is 409, and 404 for an effect the shop does not have. A payment without a kernel effect is reported to the webhook of its provider. An agreement without an order has no payment records; what the merchant confirms there is recorded as their word, without a posting and without a provider reference.
-
-### Who the buyer is
-
-The checkout names the buyer from what the server knows, never from text the client sent:
-
-| Who buys | Buyer reference | Kernel principal |
-| --- | --- | --- |
-| A signed-in customer | the account ID | `principal:<account ID>` |
-| An employee for their company | `company:<company ID>` | `principal:company:<company ID>` |
-| A visitor | `cart:<cart ID>` of the cart whose token they send | `principal:cart:<cart ID>` |
-
-The shop can bind such a reference to a principal of its own; the checkout then uses that one. A principal the shop has deactivated stays deactivated: the checkout answers 403 and asks the customer to contact the shop.
-
-Who reaches an agreement through `/store-api/commerce/eis/*` and the MCP tools:
-
-- **A customer**: the agreements their principal is a party of, and the agreements of the orders of their account, also of orders placed before this rule.
-- **A visitor**: with the cart token in `sw-context-token` the agreement of the order that cart became. On it they may use `inspect_action_space`, `read_ledger_statement` and `submit_attestation`, the last one with a mandate of the shop for the principal `buyer`. An order of an account or a company needs that session.
-- **An employee**: the orders bought for their company that they placed themselves, or that their unit placed if they hold `companyOrders`, and agreements bound directly for the company if they hold `buy`. They commit a quote for the company only with the permission `buy`, and only where their unit leaves nothing for the company cart to check (budget, approval, purchase order, restricted catalogue or methods, currency). Otherwise the answer is 403 and points to the company cart. The unit is checked in the transaction that binds the company, with its rules held until the end, so a limit that takes effect meanwhile counts. The same rule covers a change of an agreement: an accepted change counts with the amount it adds, and new terms or a change the employee proposes need a unit without any limit, because nobody can state their sum beforehand.
-
-The company is the party of such an agreement, and the shop still knows who acted: `GET /api/merchant/commerce/agreements/{id}` and `/api/merchant/orders/{id}/projection` list under `acts` every commitment, change and confirmation with the account ID of the employee (`personRef`). An idempotency key counts per employee: two of them who send the same key make two requests.
-
-What the shop owes its partners is finance data. Without `payments.read` the statement of the ledger (`read_ledger_statement`), the projection of an order and the agreement leave out the accounts of the kinds `escrow`, `payable` and `settled` with every posting on them, and name them in `withheld`. The accounts of the order itself, such as its receivable and its revenue, need only `orders.read`.
-
-`GET /store-api/commerce/eis/action-space?orderId=<order>` finds the agreement of an order. `discover_offers` and the action space show a storefront caller the offers on sale; a merchant also sees drafts and withdrawn ones.
-
-### How long a hold or a quote lasts
-
-A caller may ask to hold capacity for at most 24 hours and for a quote of at most 30 days (`crates/kernel/src/validity.rs`). A longer or non-positive `ttlSeconds` is refused with 400, not shortened.
-
-### References, not people
-
-Kernel tables and their history hold references: account, company, cart and order IDs, amounts and states. A principal, party, holder, quote selection, amendment ID, attestation type or proof digest that contains whitespace, an e-mail address or a phone number is refused with 400. An e-mail address or phone number is refused in every other text too: resources, pools, units, periods, idempotency keys, mandates, effects, offers and models. So is evidence with a field such as `name`, `email` or `street`, and an e-mail address or phone number anywhere in evidence or a payload. A model that another shop exported passes the same check when it is imported. A single name inside a free text cannot be recognised. These texts take words, so write no person's name into them: names and payloads of models and obligations, offer parameters, resources, pools and units, the reason and content of an amendment, the role of a mandate, and the payload of an effect. Store the data in the shop and pass its ID. Erasing a customer therefore changes nothing in the kernel, and balances and obligations stay verifiable ([customer erasure](european-operation.md#erase-a-customer)).
-
-Agreements of earlier releases can name their buyer in words. After the start and then once a day the server goes through them, 200 per step, and puts the reference of the recorded buyer in place of the words: the company, the account or the cart, and the order when none is recorded. Quote, agreement, accounts and history change in one transaction, amounts and states do not, and `?verify=replay` still matches. The history admits no other change. A principal that a merchant registered under a name is not changed.
-
----
-
-## 3. Twelve Composable Profiles (`D02`–`D13`) & Recursive Sub-Models
-
-All twelve verified business-model families run through the exact same declarative planner (`crates/host/src/profile.rs` and `crates/host/profiles/*.json`) with **zero hardcoded model switches**:
-
-### Reference profiles and historical channel traces
-
-| Family | Profile ID | Source | Key Primitives Used | Reference channels |
-| --- | --- | --- | --- | --- |
-| **D02** Physical Goods | `physical-goods` | `crates/host/src/profile.rs` | `catalog.resources`, `inventory.reservations`, `checkout.purchase`, `payments.settlement`, `shipping.delivery` | Agent, Storefront, Admin |
-| **D03** Digital Access | `digital-access` | `crates/host/src/profile.rs` | `pricing.quote`, `checkout.purchase`, `orders.fulfilment` (entitlements), `payments.settlement` | Agent, Storefront, Admin |
-| **D04** Booking & Capacity | `booking-capacity` | `crates/host/profiles/booking-capacity.json` | Time-window pools, atomic slot reservation, checkout | Agent, Storefront, Admin |
-| **D05** Services | `services` | `crates/host/profiles/services.json` | Service windows, fulfillment obligations, settlement | Agent, Storefront, Admin |
-| **D06** Rental & Handover | `rental` | `crates/host/src/profile.rs` | Capacity window allocation, handover/return, deposit settlement | Agent, Storefront, Admin |
-| **D07** Recurring Subscription | `subscription` | `crates/host/src/profile.rs` | Periodic cycle rules (`renew`/`suspend`/`revoke`), entitlements | Agent, Storefront, Admin |
-| **D08** Membership Access | `membership-access` | `crates/host/profiles/membership-access.json` | Recurring dues, quota-limited access entitlements | Agent, Storefront, Admin |
-| **D09** Usage-Based Billing | `usage-billing` | `crates/host/src/profile.rs` | Idempotent event metering + tariff period rating | Agent, Storefront, Admin |
-| **D10** B2B Contract | `b2b-contract` | `crates/host/profiles/b2b-contract.json` | Organizations, employee roles, budgets, approval workflows | Agent, Storefront, Admin |
-| **D11** Negotiated Deal | `negotiated-deal` | `crates/host/profiles/negotiated-deal.json` | Custom quotes, agreement binding, multi-stage settlement | Agent, Storefront, Admin |
-| **D12** Marketplace | `marketplace` | `crates/host/profiles/marketplace.json` | Multi-provider catalogue offers, verified payout splits, reconciliation | Agent, Storefront, Admin |
-| **D13** Combined Model | `combined-messdienst` | `crates/host/src/profile.rs` | Recursive bundle combining hardware rental + subscription + metered usage + deposit + splits | Agent, Storefront, Admin |
-
-### Recursive Composition (`ModelDefinition`)
-
-Models can embed other versioned models (`subModels`) with typed parameter bindings. Compiling a recursive graph via `POST /api/merchant/commerce/models/compile` (or MCP `commerce.models.compile` / CLI `veyndo model compile`) checks dependency versions, rejects circular references at compile time, calculates a deterministic SHA-256 `fingerprint`, and persists the active definition to PostgreSQL (`business_model_definitions`).
-
-`relations` orders the parts of a composition: `{"kind": "depends_on", "from": "physical-goods", "to": "digital-access"}`
-lets every line of `to` wait until every line of `from` is fulfilled, in every order of the model. The relations are
-stored with the model, and the reviewed digest covers them. `parallel` states that two parts do not wait for each other.
-Other kinds, a circle and a part that is not in the composition are refused. An access right that waits is granted as
-`pending` and starts by itself once the order is paid (or sold on invoice) and the part before it is fulfilled. In Studio
-the order is chosen below the profiles of a new offer.
-
-When a merchant links a new sub-model or upgrades a provider, open obligations stay pinned to their active contract version in `business_model_agreements`; premature provider retirement is blocked with `409 Conflict` while open obligations remain.
-
----
-
-## 4. Generated UIs: Storefront, Web Components & Studio Console
-
-| Surface | What the prototype does | What still requires design |
-| --- | --- | --- |
-| Storefront | Renders offers, time slots, entitlements and usage with reusable React parts, on the business-model page and as sections of a designed page. `GET /store-api/account/commerce` returns a signed-in customer only their own entitlements and usage. | The page still decides how to combine controls and which lines to submit. |
-| Studio | Selects a profile and channel, compiles a task plan and inspects actions. | A generated task plan is only one part of an operator workspace. |
-| Embed | Exposes storefront parts as custom elements. | The embedding application provides the surrounding journey. |
-| Glass | Builds a complete page per shop and surface in three directions (`editorial`, `utilitarian`, `expressive`). A version goes live only with a measured build and a signed browser audit of its digest, see [Glass experiences](glass-experiences.md). | The checks cover layout, axe rules and keyboard use. Whether a design suits the brand remains a human decision. |
-
-The [task compiler](../crates/host/src/action_space.rs) builds the tasks from the [resolved plan](#one-plan-for-every-channel). The tasks and operations of a native capability are declared by its module, those of a bound app by its actions. A capability that nobody declares stops the plan; it never becomes a guessed task.
-
-### Browser captures · 21 December 2026
-
-[Sale](assets/readme/v4-sale.png) · [Rental](assets/readme/v4-rental.png) · [Mobile](assets/readme/v4-mobile.png) · [Studio in German](assets/readme/v4-studio.png)
-
-These are Chromium renders of the storefront page and Studio manager at [ab46468b](https://github.com/veyndo/veyndo/commit/ab46468b) with sample inputs. The Studio example uses the modular UI test fixture. The sample amounts illustrate rendering only. No payment, stock change or release approval occurred. [Initial capture](https://github.com/veyndo/veyndo/actions/runs/50750909043) · [Profile switch and Studio capture](https://github.com/veyndo/veyndo/actions/runs/50751145360)
-
-## 5. Developer Workflows: CLI, Native MCP & Typed SDKs
-
-### CLI (`veyndo model …`)
-
-Built directly on `sdks/rust` (`veyndo-sdk`), every terminal command calls the same public API/MCP contracts:
+The commands call the same public API and MCP contracts through `veyndo-sdk`:
 
 ```bash
-# Authenticate cleanly without putting secrets in shell history
+# Sign in without putting a password into the shell history
 veyndo --server http://127.0.0.1:8787 login --email owner@shop.example --password-stdin < .pwd
 
-# Generate deterministic TaskSpec plans for any profile and channel
+# The tasks of a model on one channel
 veyndo model plan combined-messdienst storefront
 veyndo model plan marketplace admin
 
-# Discover only goal-relevant permitted tools without loading every schema upfront
+# The tools you may use for a goal
 veyndo model discover entitlement
-veyndo model discover splits
 
-# Compile a custom recursive business-model definition JSON
+# Compile and publish a definition from a file
 veyndo model compile ./my-combined-model.json
 
-# Inspect live server readiness & four-tier verification status
+# What the server knows about its own release checks
 veyndo model release-status
 ```
 
-### Goal-Based MCP Discovery (`POST /mcp`)
+An agent calls `commerce.tools.discover`, for example with `{"q": "metering"}`, and receives only the tools that match its goal and that its role and delegation admit. [`modular-app.ts`](../sdks/typescript/examples/modular-app.ts) is a complete external integration.
 
-Instead of overwhelming an agent context window with all tool schemas, agents call `commerce.tools.discover` (e.g. `{"q": "metering"}`) first and receive only the permitted tool definitions matching their tenant role, delegation budget, and goal. See [`sdks/typescript/examples/modular-app.ts`](../sdks/typescript/examples/modular-app.ts) for an end-to-end external integration example.
+`GET /api/merchant/commerce/release/status` returns the number of templates, operations and modules and the state of the release checks: `Unverified` while evidence is missing, `Verified` only with complete evidence for the running commit, and `409` with `Blocked` when evidence was changed or belongs to another commit.
 
 ### Secret-Free Tenant Handover (`handover/export` & `handover/import`)
 
@@ -506,11 +482,62 @@ This is one of [two older transfer formats](shared-capabilities.md#two-older-for
 - `POST /api/merchant/commerce/handover/export` requires explicit human operator approval (`operatorApproved: true`), strips synthetic/demo records and temporary tokens (`containsSecrets: false`, `syntheticDataStripped: true`), and produces a portable bundle of compiled models and `TaskSpec` definitions with their digests. Only published content leaves the shop: a profile that differs from the published model answers `409`.
 - `POST /api/merchant/commerce/handover/import` validates secret absence, recomputes every digest and resolves the model against the target shop before importing definitions into it, so a second engineering team can own and evolve the model independently. A bound app has to be installed and active there. Other combined offers in the bundle are published as well if they have a plan in the target shop; the rest is stored and can be published later. The import answers `409` for a stopped plan, and for other content under a version that already exists.
 
----
+## How it is built
 
-## 6. Verification & Further Reading
+```mermaid
+flowchart TB
+    L5["Experiences — Storefront, embedded elements, Veyndo Studio, CLI, SDKs, MCP"]
+    L4["Business models — Versioned definitions, sub-models, parameters, agreements"]
+    L3["Capabilities — Components (pricing, inventory, orders, payments, checkout, catalog, b2b, ...)"]
+    L2["Primitives — Offer line, capacity pool and window, usage meter, access right, rental, settlement split"]
+    L1["Neutral kernel — crates/kernel, crates/host, crates/port-contracts"]
 
-- Architecture Proofs & Progress: [`plans/agent-commerce/README.md`](plans/agent-commerce/README.md), [`evidence/modular-commerce-p03.md`](evidence/modular-commerce-p03.md), [`evidence/modular-commerce-p12.md`](evidence/modular-commerce-p12.md), [`evidence/modular-commerce-release.md`](evidence/modular-commerce-release.md)
-- Component Contracts & Dependencies: [`module-contracts.md`](module-contracts.md), [`component-dependencies.md`](component-dependencies.md), [`architecture.md`](architecture.md)
-- Contracts, SDKs & CLI: [`sdks.md`](sdks.md), [`cli.md`](cli.md), [`api-style.md`](api-style.md)
-- Live Release Readiness Endpoint: `GET /api/merchant/commerce/release/status` (reports `VerifiedClean`, `VerifiedWithLimits`, `Unverified`, `Excluded` alongside live route, operation, and component counts)
+    L5 --> L4 --> L3 --> L2 --> L1
+```
+
+| Layer | Owner in the repository | What it guarantees |
+| --- | --- | --- |
+| Kernel and compiler | [`crates/kernel`](../crates/kernel/), [`crates/host`](../crates/host/), [`crates/modules`](../crates/modules/), [`crates/port-contracts`](../crates/port-contracts/) | Deterministic version resolution, no circles, one digest per model, declared capabilities and rights |
+| Primitives | `inventory`, `pricing`, `orders` and `payments` in [`components/`](../components/) | PostgreSQL tables with forced row security per shop |
+| Capabilities | [`components.json`](../components.json) | Owned data, forward migrations, typed ports |
+| Business models | [`composition.rs`](../crates/host/src/composition.rs), [`agreement.rs`](../crates/host/src/agreement.rs), [`modular_commerce.rs`](../src/modular_commerce.rs) | Agreements pinned to a version; a later version or a retired model leaves open obligations valid |
+| Experiences | [`frontend/src/kit/storefront/`](../frontend/src/kit/storefront/), [`components/orders/ui/admin/modular/`](../components/orders/ui/admin/modular/), [`sdks/`](../sdks/) | Built from the plan; no model call at checkout or in daily work |
+
+The primitives keep these promises under concurrency:
+
+| Primitive | What holds |
+| --- | --- |
+| Capacity | A row lock on the pool; more places than the pool has are never booked |
+| Usage | One external event ID counts once per subscription; a closed period keeps its result |
+| Access rights and rentals | Every step names the revision it saw; the return of a rental frees its time |
+| Splits and payouts | A share is released once and only while a connected provider can pay out; a partial refund is divided to the cent |
+| Mixed cart | Goods, access, reservation, rental and agreement are stored in one transaction or not at all |
+| Reconciliation | `POST /api/merchant/commerce/reconcile` (`commerce.reconcile`) compares rentals, access rights and open settlements with the ledger |
+
+### Read the rental path in the code
+
+1. The [rental profile](../crates/host/profiles/rental.json) declares `allocationMode: time_window` and `fulfilmentMode: loan_and_return`.
+2. The [server](../src/modular_commerce.rs) returns capabilities and parameters through `GET /store-api/commerce/models`.
+3. [ModularStorefrontPage](../frontend/src/storefront/shell/ModularStorefrontPage.tsx) and the offer sections of the site builder read the selected model through the same [shared readers](../frontend/src/shared/commerce/README.md). For a loan they include the start and end of the selected slot. Otherwise the physical commitment is delivery. A line whose declared product or pool is missing is shown as unavailable; no other product or pool takes its place.
+4. The cart builder translates the declared offer lines. A composed offer uses a version-specific offer ID and requires a reservation for each distinct time-bound resource.
+
+### What each surface does by itself
+
+| Surface | What it does | What stays with a person |
+| --- | --- | --- |
+| Storefront | Renders offers, time slots, access rights and usage with reusable parts, on the business-model page and as sections of a designed page. `GET /store-api/account/commerce` returns a signed-in customer their own records only. | Which sections a page combines |
+| Studio | Shows the promises of a model, the records behind them and the tasks per channel | The rest of the workspace a team needs |
+| Embed | Exposes the storefront parts as custom elements ([hosted components](hosted-component-api.md)) | The page around them |
+| Glass | Builds a complete page per shop and surface in three directions (`editorial`, `utilitarian`, `expressive`). A version goes live only with a measured build and a signed browser audit of its digest, see [Glass experiences](glass-experiences.md). | Whether a design suits the brand. The checks cover layout, axe rules and keyboard use. |
+
+The [task compiler](../crates/host/src/action_space.rs) builds the tasks from the [resolved plan](#one-plan-for-every-channel). The module of a native capability declares its tasks and operations, a bound app its actions. A capability that nobody declares stops the plan; it never becomes a guessed task.
+
+## What is checked and what is not
+
+- The compiler test builds all 8,191 non-empty combinations of the thirteen profiles. [Explore them](https://veyndo.github.io/veyndo/?models=1712#prototype) in the browser: the example combines rental, subscription, usage billing, a negotiated deal and a marketplace. Business parameters that contradict each other are refused by name.
+- The lifecycle test takes 66 pairs and 220 triples of the twelve base profiles through binding, protected retirement and settlement inside the host. It does not run every larger combination, and it calls no provider.
+- The [PostgreSQL contract suite](../scripts/testing/eis_contract_suite.py) checks all thirteen profiles, one by one and as one offer, and settles a four-line contract after a new version is published. Settlement in this test records manual attestations; it moves no money, ships nothing and reads no meter.
+- The [agreed terms suite](../scripts/agreed_terms.py) buys version 1 of a plan, publishes version 2 at another unit price, restarts the server and closes the next periods of both. It also runs two shops with an equally named price rule in one process.
+- `app_capability_contracts` and `modular_commerce_surfaces_and_release` compare the plan digest on all routes in two shops.
+
+Not proven here: a payment, payout or refund of a composed model with a real provider, and business models described by people outside the project. Further reading: [component contracts](module-contracts.md), [architecture](architecture.md), [kernel authority](kernel-authority.md), [SDKs](sdks.md), [API style](api-style.md).

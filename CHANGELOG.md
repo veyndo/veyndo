@@ -1,5 +1,12 @@
 # Changelog
 
+## The handbook shows the present product · 23 December 2026
+
+- README, architecture, status, release notes and the guides describe this state of the code. New drawings show the way
+  from an idea to a running business and one kit sold or lent ([architecture](docs/architecture.md)).
+- `scripts/handbook_pictures.py` takes the pictures of the guides from the running application in fictional shops. See
+  [retake the pictures](docs/documentation-site.md#retake-the-pictures).
+
 ## A running shop moves to another installation · 23 December 2026
 
 - An owner takes a shop with its orders, open payments, deposits, bookings, partner payouts and usage to another
@@ -381,8 +388,8 @@ What to set up, through `POST /api/merchant/commerce/eis/setup`
   the `currency`. **Without a rate a quote carries no tax.**
 - A Wasm evaluator prices storefront quotes only if the model pins it under `pinnedPorts`; otherwise
   the built-in linear one applies. Rebuild storefront experiences made before this release.
-- Quotes issued before this release keep their price until they expire; expire open ones with the
-  rollout if the shop wants them issued under these rules.
+- A quote issued before this release does not name its price rule and cannot be committed. The answer is
+  `409`; the buyer requests a new quote.
 
 ## Customer erasure · 22 December 2026
 
@@ -611,7 +618,7 @@ What to set up, through `POST /api/merchant/commerce/eis/setup`
   release is not carried over.
 - Open before acceptance: one complete suite run on the merged build, the two-replica
   regression, the benchmark comparison and the production image check.
-  [Release notes](docs/current-release.md#component-architecture--release-candidate).
+  See [the architecture today](docs/architecture.md).
 
 ## Sovereign AI mode
 

@@ -8,34 +8,32 @@ The pattern is not a ready-made integration for every ERP product.
 [Workshop setup and release steps](README.md) ·
 [Canonical starting package](../../extensions/apps/erp-handoff/manifest.json)
 
-![Current app entry includes the ERP handoff working pattern](../assets/product-tour-20261102/app-assistants.jpg)
-
-*Current shared workspace, captured 2 November 2026. The linked earlier worked examples preserve their original field definitions and outcomes.*
-
 ## 1. Open the contract and mapping UI
 
-Choose **Developers → New app → ERP handoff**. The pattern includes private
+Choose **Developers → New app → ERP handoff** under **Start with a working pattern**. The pattern includes private
 records, a table/form/save workspace, the `synchronize` service action and an
 `order.placed` subscription. In **Data models**, keep stable technical IDs and
 add fields for the integration you actually need: for example a merchant-owned
 mapping label and an ERP-side identifier. Do not store credentials as app records.
 
-Version 0.2.0 already includes a required indexed `order_id` with **Core object →
-order**. The synchronization button validates the same editor and forwards its
-owned order ID. Existing pre-0.2 mapping records need an explicit migration that
-fills genuine owned order references before schema approval.
+![The working patterns of App Studio: Product advisor, Returns workspace, ERP handoff, EDI procurement and Configurable furniture](../assets/screens/app-patterns.jpg)
+
+*ERP handoff stands beside the other working patterns. Its card says that the external ERP service must be deployed separately.*
+
+The pattern includes a required indexed `order_id` with **Core object → Order ·
+additional section**. The synchronization button validates the same editor and forwards
+its owned order ID. Updating an installed version before 0.2.0 needs an explicit
+migration that fills genuine order references for its mapping records.
 
 ## 2. Inspect subscriptions, actions and rights
 
-[Earlier worked example: ERP order-event subscription, filters, batching and optional signed delivery](https://github.com/sthamann/veyndo/blob/4b4a658058a2210d9d935f40da81ea57efee262c/docs/assets/app-tutorials/erp-connections-current.png)
-
-In **Connections → Automation contract**, inspect `order.placed`, permitted
+In **Connections → Events & Flow Builder → Automation contract**, inspect `order.placed`, permitted
 filters and **Events per delivery (1–25)**. An empty signed-webhook destination
 uses the configured app service. A public signed HTTPS destination additionally
 needs `events.send` consent and its encrypted signing secret; do not enter an
 internal/private-network address as a merchant-controlled destination.
 
-`synchronize` is private, Flow-enabled and requires `orders.write` in the starting
+`synchronize` is private, allowed in flows and requires `orders.write` in the starting
 pattern. Its declared input is `{ "payload": { ... } }`. List/save of mapping
 records and the native surface already use `orders.read`/`orders.write`.
 Keep customer records out of public routes. MCP exposure and merchant-AI tool
@@ -86,10 +84,11 @@ from both. Use a durable service inbox/result for retries and reconciliation.
 
 ## 4. Test delivery, restart and denial
 
-Use F5/staging for the managed editor and mapping records; remote calls and
-external event delivery are blocked in private previews. For actual integration,
-use a disposable live **local** test shop with an approved local fixture service
-as the existing integration suite does. Place a simulated order. Verify the
+Use the preview or a sandbox for the managed editor and the mapping records. A sandbox
+never delivers events and never reaches the live service; an action can call a separate
+test service when the operator [configures one](../app-platform.md#service-apps-in-a-sandbox).
+For the event delivery, use a disposable live **local** test shop with an approved local
+fixture service, as the integration suite does. Place a simulated order. Verify the
 event contains the permitted payload, reaches the expected app/tenant, and
 persists one service receipt. Replaying/restarting must not duplicate the external
 effect. Missing service configuration must fail visibly rather than pretending

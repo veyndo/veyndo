@@ -21,7 +21,7 @@ tokens from [`kit/tokens`](../tokens/README.md).
 
 Every component is declared in [the component catalog](../catalog/README.md); a
 unit test fails when an exported component has no entry. The living gallery is
-the Studio developer page (`#merchant` → Developer → Components) and the
+the Studio developer page (`#merchant` → Developers → Components) and the
 handbook's [component gallery](../../../../docs/component-gallery.md).
 
 ## Verification

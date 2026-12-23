@@ -1,4 +1,4 @@
-//! R5 extensibility routes: custom types and values, webhook subscriptions, bulk exports and OAuth client credentials, each served by its owning component.
+//! Extensibility routes: custom types and values, webhook subscriptions, bulk exports and OAuth client credentials, each served by its owning component.
 use crate::auth::SecureRoutes;
 use crate::foundation::App;
 use axum::Router;

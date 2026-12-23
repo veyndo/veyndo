@@ -5,12 +5,13 @@ Sales channels are independently configured storefronts within **one merchant te
 ## Create a channel, connect a marketplace, build an experience
 
 One shop can sell in several ways without copying its catalogue, customers or
-orders. Sales channels select a native commerce context; independent SaaS shops
-remain separate tenants.
+orders. Business offers appear in the same channels; a booking page, a marketplace page and an
+embedded offer are described under [where a published business shows](modular-business-models.md#where-a-published-business-shows).
+Product feeds for Google, Meta and ChatGPT have [their own guide](product-feeds.md).
 
-![Current sales-channel workspace](assets/product-tour-20261102/channels.jpg)
+![Sales channels of a shop: main storefront, a second storefront, a headless app and a point of sale](assets/screens/sales-channels.jpg)
 
-*Current interface, 2 November 2026, fictional local shop. Earlier outcome-specific examples below retain their original evidence links.*
+*Four channels of one fictional shop. They share the catalogue and the team, but have their own names, languages and settings.*
 
 ### Start with where you want to sell
 
@@ -19,11 +20,14 @@ Point of sale or Marketplace. The cards explain the purpose and show the current
 selection. A new draft hides its technical identifier and starts in the shop’s main
 content language. Missing required fields are marked next to their controls.
 
-![Current channel-type selection and guided creation](assets/product-tour-20261102/channel-wizard.jpg)
+![First step of a new sales channel with the choice of storefront, headless API, point of sale or marketplace](assets/screens/channel-wizard-type.jpg)
 
-Continue with catalogue/languages, then review. Whole catalogue and the main shop
-language are selected initially. POS asks for its location; storefront/headless
-channels expose public/private visibility. Marketplace/POS are authenticated native
+*The first of three steps, with Storefront selected and the name still empty.*
+
+The first step also takes the name. A storefront or headless channel chooses public or
+private visibility there; POS asks for the country of its location. Continue with
+**Catalog & languages**, then **Review & create**. Whole catalogue and the main shop
+language are selected initially. Marketplace/POS are authenticated native
 integration contexts, not public Store API storefronts. Names use the shared
 one-language editor and main-language inheritance.
 
@@ -54,15 +58,11 @@ public shop/channel identifiers. No bearer token or customer information is put
 in this URL. If there is no Experience session, use your existing merchant login
 or the configured verified email/OAuth path. You can sign out to switch accounts.
 
-[Dated example from the earlier interface: Self-service Storyfront entry inside the merchant workspace](https://github.com/sthamann/veyndo/blob/4b4a658058a2210d9d935f40da81ea57efee262c/docs/assets/channels-20261015/storyfront-create.png)
-
 Confirm the experience name, select an enabled content language and describe the
 look and feel. The service checks current Core membership, app/channel management,
 settings read/write and catalogue read rights. Invalid/foreign/paused/private/POS
 or marketplace channels are refused before a job is created. It never trusts the
 URL as authority.
-
-[Dated example from the earlier interface: Creative brief reuses the selected channel’s catalogue](https://github.com/sthamann/veyndo/blob/4b4a658058a2210d9d935f40da81ea57efee262c/docs/assets/channels-20261015/existing-storyfront-brief.png)
 
 The existing durable creation job reuses the current tenant/channel and imports
 that catalogue into the **original private Storyfront**. It does not create another
@@ -95,16 +95,8 @@ Without it the entry says that self-service hosting is not configured. Server ke
 and Storyfront implementation stay private. The normal storefront/POS/marketplace
 channel creation flow does not silently install Storyfront.
 
-Screenshots above show a disposable local shop. Browser checks cover native channel
-creation, inline errors, in-place Marketplace installation/entry, channel
-preselection, Storyfront entry, existing merchant login and actual queued creation.
-The isolated private regression uses the original manifest adapter with local
-protocol fixtures to reach `studio`, rejects changed jobs/current rights/revisions
-and tests revocation during native live confirmation. It performs no paid model,
-real seller, email or purchase call. Original hosted generation/publication and
-seller acceptance require their configured live services; these screenshots alone
-do not prove those external effects.
-See [the original Storyfront integration](storyfront.md).
+Generating and publishing a Storyfront and connecting a seller account need their
+configured live services; the tests here call no paid model, seller, mail or payment service. See [the Storyfront integration](storyfront.md).
 
 ## Point-of-sale channels
 
@@ -138,7 +130,7 @@ flowchart LR
   Core --> Catalog[Catalog, pricing and checkout]
 ```
 
-The private Experience adapter uses request-local channel context for its existing renderer and commerce API. It never updates canonical ownership or moves SKU data based on a browser header. The **original native Storyfront renderer** has an immutable imported tenant/channel binding: moving its domain to another channel fails closed at that adapter. Import an Experience for the intended channel before switching a native workspace. Reusing its renderer across channels and forwarding private preview grants into the upstream native runtime remain separate integration work; the generic registry must not pretend they already work.
+The private Experience adapter uses request-local channel context for its existing renderer and commerce API. It never updates canonical ownership or moves SKU data based on a browser header. The **original native Storyfront renderer** has an immutable imported tenant/channel binding: moving its domain to another channel fails closed at that adapter. Import an Experience for the intended channel before switching a native workspace. Its renderer cannot be shared across channels, and private preview grants are not forwarded into the upstream native runtime.
 
 ## Personal preview security
 
@@ -150,18 +142,18 @@ Previews permit bounded cart simulations and catalog reads. They **cannot place 
 
 ## API and source ownership
 
-| Operation | Existing owner / new responsibility |
+| Operation | Owner |
 |---|---|
 | Channel list/save/delete/dependencies | `components/marketing/src/service/configuration_writes.rs`, `http/configuration.rs`, `store/dependencies.rs`; POS setup through the `ConfigurationHost` port |
 | Shared request admission | `components/marketing/src/service/channel_access.rs`, called by `src/auth/middleware.rs` |
 | Session-bound handoff and revocation | `components/marketing/src/http/channel_preview.rs` and `service/channel_preview.rs`; the schema baseline and forced tenant RLS |
-| Catalog/cart/navigation/legal reads | Existing consumers use only the server-derived preview marker |
+| Catalog/cart/navigation/legal reads | Use only the server-derived preview marker |
 | Frontend alias CRUD and revision checks | `components/apps/src/service/frontend_bindings.rs` (managed-app install through the `HostedInstall` port); existing `hosted_frontends` table |
 | Actual proxy and streamed responses | `src/shop_domains/frontends.rs`, `frontend_transport.rs` |
 | Channel editor / lifecycle actions / domains | `components/marketing/ui/admin/channels/ChannelEditor.tsx`, `ChannelActions.tsx`, `ChannelConnections.tsx` |
 | Standard shop preview notice | `frontend/src/storefront/shell/ChannelPreview.tsx` and four-language `channel-preview-i18n.ts` |
 
-Domain CRUD is `GET/PUT /api/settings/frontends` and `DELETE /api/settings/frontends/{alias}`. Changes require `settings.write`; list requires `settings.read`. Aliases are globally unique, but ownership and channel references are tenant-scoped. PUT supports `alias`, `channel`, `experienceAlias` and `revision`; unchanged legacy provisioning remains idempotent.
+Domain CRUD is `GET/PUT /api/settings/frontends` and `DELETE /api/settings/frontends/{alias}`. Changes require `settings.write`; list requires `settings.read`. Aliases are globally unique, but ownership and channel references are tenant-scoped. PUT supports `alias`, `channel`, `experienceAlias` and `revision`; repeating an unchanged request changes nothing.
 
 ## Verification and limits
 
@@ -209,7 +201,7 @@ original editor rather than starting a second generator. Optional legacy service
 connectors retain their existing contract for shops without managed bindings.
 
 The real PostgreSQL `channel_management`, `identity_broker` and `tenant_isolation`
-suites cover installation/idempotency, old-data migration/restart, foreign-shop
+suites cover installation/idempotency, restart, foreign-shop
 rejection, dependency protection and composite foreign keys. UI tests cover
 localized navigation and suppressing duplicate legacy editors. SQL/network
 adapters remain outside the Lean proof boundary.

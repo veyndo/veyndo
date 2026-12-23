@@ -21,7 +21,7 @@ curl -fsS https://api.veyndo.ai/store-api/product \
 
 Use the same shop ID for its [typed JavaScript and TypeScript clients](https://github.com/veyndo/sdk#use-veyndo-as-a-hosted-api).
 Use an existing shop or create one at [Veyndo Start](https://start.veyndo.ai).
-To call merchant operations, create a scoped key in **Developer → API &
+To call merchant operations, create a scoped key in **Developers → API &
 integrations** and set it as a bearer credential in your backend.
 
 | Job | Entry point | Authority |
@@ -30,6 +30,8 @@ integrations** and set it as a bearer credential in your backend.
 | Catalog, availability and cart | `/store-api/…` | Explicit shop, channel policy and cart token for cart operations |
 | Buyer registration, sign-in, profile and orders | `/store-api/account/…` | Explicit shop and a current buyer token for signed-in calls |
 | Merchant HTTP operations and apps | `/api/…` | The operation's required scopes on a key for that shop |
+| Versioned resources for storefronts and merchant tools | `/v1/…` ([API v1](api-style.md)) | As the storefront or merchant route behind each resource |
+| GraphQL | `/store-api/graphql` and `/api/graphql` ([GraphQL](graphql.md)) | As the storefront or merchant call behind each field |
 | MCP discovery and operations | `POST /mcp` | Shop selection and the caller's current scopes |
 | UCP discovery | `/.well-known/ucp` | Explicit shop and eligible sales channel |
 
@@ -38,7 +40,7 @@ same-origin proxy. The exception is a short list
 ([`contracts/browser-reads.json`](../contracts/browser-reads.json)): anonymous
 catalog and discovery reads, which any origin may call without credentials and
 which power the **Try it** panels of the [API reference](reference/README.md),
-and the four guest-cart calls of the [embedded offer](#sell-an-offer-on-another-website).
+and the five guest-cart calls of the [embedded offer](#sell-an-offer-on-another-website).
 Buyer and merchant calls, placing an order and `POST /mcp` stay on your server. Keep integration keys and privileged service credentials on
 the server. With SDK 0.4.18, `shop.account.token` handles registration,
 sign-in, password changes and sign-out. Sign-in returns the existing cart
@@ -91,7 +93,7 @@ part of the menu. All three reads use the same shop scope.
 
 Set `HTTP_PROFILE=api-only` on the Core serving process. Keep the existing
 migration, database and worker setup. On a new instance, run the normal
-migration job before starting the server. This profile serves HTTP, MCP and
+migration job before starting the server. This profile serves HTTP, GraphQL, MCP and
 UCP on every hostname that the deployment admits. Requests for native pages,
 checkout HTML and frontend bundles return a JSON 404. Checkout integrations
 can use their own interface and the existing cart and checkout APIs.

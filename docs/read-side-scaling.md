@@ -1,8 +1,9 @@
 # Read-side database scaling: replica reads, incremental projections, object-storage media
 
-This page describes three delivered building blocks of R2 and the steps to switch them on in
-production. All three are optional and off by default: without the new variables Core behaves
-as before.
+This page describes the building blocks of the read side and the steps to switch the optional
+ones on in production. The read replica and object storage are off by default: without their
+variables every read uses the primary and media comes from PostgreSQL. The projections are
+always on.
 
 | Building block | Owner | Switch |
 | --- | --- | --- |
@@ -17,11 +18,14 @@ as before.
 
 Only call sites that explicitly ask for it reach the replica:
 
-- `ScopedPool::replica_reads()` / `begin_replica_read()` — public catalog listing, product page
-  family/variant reads, the product page's review list and aggregate
-  (`components/catalog/src/store/catalog_reads.rs`, `components/checkout/src/http/product_detail.rs`);
-- merchant reports: the overview facts (`components/intelligence/src/store/overview.rs`) and the
-  report snapshot (`components/studio/src/store/reports.rs`).
+- `ScopedPool::replica_reads()` / `begin_replica_read()` — public catalog listing with its
+  facets, product page family/variant reads, the product page's review list and aggregate
+  (`components/catalog/src/store/{catalog_reads,listing}.rs`,
+  `components/checkout/src/http/product_detail.rs`) and the facts a category page selects by
+  (`components/intelligence/src/store/category_facts.rs`);
+- merchant reports: the overview facts (`components/intelligence/src/store/overview.rs`), the
+  report snapshot (`components/studio/src/store/reports.rs`) and the agreement list of the
+  replica check (`src/glass_ops.rs`).
 
 Everything else — every write, checkout, cart lookups, merchant editors and every read that
 must see the caller's own preceding write — keeps using `begin()` / the pool executor on the
@@ -69,7 +73,8 @@ the replica is disabled for the process.
 | `DB_READ_MAX_LAG_MS` | 5000 | 100..30000; above it marked reads use the primary |
 
 The replica is a separate server, so its pool does not count against the primary's
-`DB_CLUSTER_CONNECTION_BUDGET`.
+`DB_CLUSTER_CONNECTION_BUDGET`. When `DATABASE_READ_URL` points at the primary, set
+`DB_READ_ON_PRIMARY=true` so that it does.
 
 ### Metrics
 
@@ -84,7 +89,7 @@ pool{size,idle,max}}`. The Prometheus text adds `veyndo_db_pool_connections`,
 
 ### Merchant overview order totals
 
-The overview used to count and sum every order of the shop on every request. Now:
+The overview reads its order counts and sums from a projection:
 
 - a row trigger on `orders` appends one signed delta per inserted, deleted or re-priced order to
   `order_total_deltas` (append-only: concurrent checkouts never wait on a shared counter row);
@@ -102,8 +107,9 @@ shop is aggregated live; deltas of orders the scan has not reached yet wait, and
 drops the deltas its own snapshot already reflects, so concurrent orders are neither lost nor
 counted twice (`order_projections` suite).
 
-The migration backfills existing shops inside its transaction; `CREATE TRIGGER` blocks order
-writes until it commits, so plan the deploy for a quiet minute on a very large database.
+The migration `orders/0008` backfills existing shops inside its transaction; `CREATE TRIGGER`
+blocks order writes until it commits, so plan the deploy for a quiet minute on a very large
+database.
 
 ### Product review aggregates
 
@@ -111,7 +117,7 @@ writes until it commits, so plan the deploy for a quiet minute on a very large d
 product with its variants). Row triggers on `product_reviews` (insert, delete, approval or rating
 change) and on `products` (a product with reviews changes parent) keep it exact in the writing
 transaction. Product detail reads one row instead of aggregating every review of the shop; its
-latest-50 list now visits only the family members' reviews.
+latest-50 list visits only the family members' reviews.
 `SELECT public.product_review_stats_rebuild('<shop>', <after>, <limit>)` recomputes a shop in
 bounded batches of families (returns the cursor, NULL when done).
 
@@ -150,13 +156,12 @@ The bucket's `public/` prefix must be anonymously readable (it is the CDN origin
 When the locked copy of a [moved shop](managed-hosting.md#the-locked-copy) is deleted, Core lists the two prefixes of the
 shop and removes every object in them, so its key also needs `ListBucket` and `DeleteObject`. Each installation has a
 bucket of its own.
-Contract (later release): once every file has an object copy and backups cover the bucket,
-the database bytes can become optional.
+The database bytes stay required: PostgreSQL is the authoritative copy of every file.
 
-## 4. Northflank steps (not done yet — operator action)
+## 4. Northflank steps (operator action)
 
-Order: deploy the code with both switches off, let the migration job apply
-`catalog/0008`, `orders/0008`, `catalog/0009`, then enable the replica, then media.
+Order: deploy the release with both switches off, let the migration job apply every pending
+migration, then enable the replica, then media.
 
 ### 4.1 Read replica for `postgres-compatibility`
 

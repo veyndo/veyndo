@@ -119,16 +119,16 @@ approval links all start there and redirect server-side to Stripe (`connect.stri
 
 ### 4. Database role
 
-The connector login needs SELECT/INSERT/UPDATE/DELETE on the five new tables, in addition to the
-existing grants ([Rust services](rust-services.md#deployment)):
+The connector login needs SELECT/INSERT/UPDATE/DELETE on the five tables, in addition to the
+other grants ([Rust services](rust-services.md#deployment)):
 
 ```sql
 GRANT SELECT, INSERT, UPDATE, DELETE ON connector_stripe_accounts, connector_stripe_intents,
   connector_stripe_operations, connector_stripe_instruments, connector_stripe_events TO veyndo_connectors;
 ```
 
-The commerce setup (`BOOTSTRAP_MODE=migrate`) applies `connectors/0004-stripe-payments` as a forward
-migration. The previous release never reads these tables.
+The commerce setup (`BOOTSTRAP_MODE=migrate`) applies `connectors/0004-stripe-payments` with the
+other migrations.
 
 ### 5. Routes on the connector
 
@@ -151,7 +151,7 @@ migration. The previous release never reads these tables.
 3. Complete onboarding at Stripe, return to Studio and **refresh the status**. The account is ready
    when Stripe enables charges and has no outstanding requirement that blocks payments. The panel shows
    counts of open requirements and their deadline, never personal data.
-4. **Settings → Payment methods:** activate the Stripe methods Stripe enabled for your account.
+4. **Settings → Payment method:** activate the Stripe methods Stripe enabled for your account.
 
 Disconnecting marks the binding disconnected and hides the methods at checkout. For OAuth accounts it
 also revokes Veyndo's access. Express and Standard accounts stay with you at Stripe. Earlier payments
@@ -190,8 +190,8 @@ state does, observed through a signed notification or reconciliation.
   Refunds made in the Stripe Dashboard appear in Veyndo after the next reconciliation.
 - **Transaction details** show the Stripe fee and the platform fee and net amount for automatic
   captures in the invoice currency.
-- **Disputes**: Veyndo shows status, reason, the withdrawn amount and the evidence deadline. You can
-  submit or stage evidence, or accept the dispute (see the contract notes below).
+- **Disputes and payouts**: use the Stripe Dashboard. The bundled package does not declare these
+  capabilities, so they do not appear under **Payments** ([details](#sibling-contracts-agent-payments-and-merchant-operations)).
 
 ## Ledger mapping
 
@@ -242,20 +242,20 @@ For each delivery the service:
 
 `account.updated` and `account.application.deauthorized` update the account binding. `mandate.updated`
 (inactive) and `payment_method.detached` revoke saved-method handles. `payout.*` and
-`setup_intent.*` are recorded. The core has no notification for them yet, and payouts are read on
-demand.
+`setup_intent.*` are recorded; the core has no notification for them.
 
 ## Sibling contracts (agent payments and merchant operations)
 
-These parts implement the contracts in the batch notes (`q-agentpay.md`, `q-merchant.md`).
-Their core sides land on separate branches. Until those merge, the current core does not call these
-operations:
+The service implements the optional parts of the [provider contract](payment-provider-api.md) below. The core
+calls an operation only for a method whose package declares the capability. The bundled package `stripe` 1.0.0
+declares `vault` and, for `card` and `sepa_debit`, `recurring`. It declares neither `delegated_credential`,
+`disputes`, `payouts` nor `terminal`, so those operations run in the tests of the service and not in a shop:
 
 - **Shared Payment Tokens** (`input.delegatedCredential`, kind `shared_payment_token`): the service
   checks digest, seller, account, currency, amount and expiry, then confirms with
   `payment_method_data[shared_payment_granted_token]` (no `setup_future_usage`). It stores only
   `credentialId` and `tokenDigest`, echoes `{credentialId, tokenDigest, consumed, providerRef}`, and
-  answers refusals with `status: failed` and a contract refusal code.
+  answers a refusal with a contract refusal code.
 - **Disputes**: `dispute_sync`, `dispute_evidence` (text fields map to Stripe's text evidence; texts for
   Stripe's file-only fields are kept as labelled sections in `uncategorized_text`) and `dispute_accept`
   (close).
@@ -269,7 +269,7 @@ operations:
   `connection_token`) and the execute operations `terminal_collect` and `terminal_cancel`. Card-present
   receipts add `cardPresent {brand, last4, entryMode}`.
 - **Incremental authorization**: the execute operation `increment_authorization` is implemented. The
-  core has no operation that raises an attempt's amount yet.
+  core has no operation that raises an attempt's amount.
 
 ## Verification
 

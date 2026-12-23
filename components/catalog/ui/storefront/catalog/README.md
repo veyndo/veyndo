@@ -15,6 +15,10 @@ Each file starts with its responsibility. See [the source inventory](../../../..
 - [`ProductPurchase.tsx`](ProductPurchase.tsx): ProductPurchase: focused pdp-purchase view with explicit typed inputs and callbacks.
 - [`ProductQuestion.tsx`](ProductQuestion.tsx): Read-only product questions cite only tenant-owned, explicitly published source documents.
 - [`ProductReviews.tsx`](ProductReviews.tsx): ProductReviews: focused pdp-reviews view with explicit typed inputs and callbacks.
+- [`ProductDetails.tsx`](ProductDetails.tsx): Product details render identically in Studio and the native storefront.
+- [`ProductGallery.tsx`](ProductGallery.tsx): Shared native product gallery; selection changes only local presentation state.
+- [`option-order.ts`](option-order.ts): Display order of variant option values: apparel sizes small to large, numbers ascending, other values as returned.
+- [`product-url.ts`](product-url.ts): Stable, collision-free product addresses: SKU identity plus the inherited localized SEO slug.
 
 ## Verification
 

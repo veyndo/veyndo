@@ -9,7 +9,7 @@ There is no second login gateway or session database.
 
 | Context | Private credential | JavaScript-visible value | Native owner |
 | --- | --- | --- | --- |
-| Merchant / platform | Host-only `__Host-veyndo-session`, Secure, HttpOnly, SameSite=Lax | Public mode marker and domain-separated anti-CSRF proof | `user_sessions`, `auth/identity`, current memberships / platform grant |
+| Merchant / platform | Host-only `__Host-veyndo-session`, Secure, HttpOnly, SameSite=Lax | Public mode marker and domain-separated anti-CSRF proof | `user_sessions`, `src/auth/identity.rs`, current memberships / platform grant |
 | Customer | Separate host-only `__Host-veyndo-customer-TENANT` with the same flags | Separate tenant-bound mode marker and anti-CSRF proof | `customer_sessions`, active customer and immutable order ownership |
 | External API / MCP | Existing explicit bearer or integration credential | Defined by the external client | Existing identity, scopes and domain checks |
 

@@ -1,15 +1,16 @@
 # Agentic interfaces across independent components
 
-**Status, 11 November 2026.** The SDK supplies a shared versioned layout
-registry and current-service read composition. The native workspace consumes
-that registry after server-side permission checks. The hosted Product Guide
-shows an app result in both native conversations and presents a cart proposal
-for shopper confirmation. [Try both views](product-guide-mcp-app.md) and see
-the [hosted acceptance](status.md#hosted-pilot-earlier-release).
+Studio, the storefront assistant, installed apps and external assistants can show documents
+from one component catalog; one renderer checks each document before it appears. An app can
+also bring its own framed view. The SDK
+supplies a versioned layout registry and reads from several services; Studio uses that
+registry after server-side permission checks. The Product Guide shows an app result in both
+native conversations and presents a cart proposal for shopper confirmation.
+[Try both views](product-guide-mcp-app.md). The hosted runs named on this page belong to an
+[earlier release](status.md#hosted-pilot-earlier-release).
 
-The [component plan](commerce-components.md#cross-component-agentic-ui) tracks
-the remaining cross-service renderer and protocol adapters. Independent Checkout
-owns its session and UI boundary.
+The [component plan](commerce-components.md#cross-component-agentic-ui) tracks what is
+open between services. Independent Checkout owns its session and UI boundary.
 
 A developer should be able to use one Veyndo component with its own interface,
 embed a focused view in another product, or assemble the complete Veyndo workspace.
@@ -21,11 +22,11 @@ forms or a second agent implementation.
 
 | Existing owner | Observed capability | Required extension |
 | --- | --- | --- |
-| `src/capabilities/registry.rs` and `contract.rs` | One native dispatch/input/discovery contract, current admission and conservative agent reads | Flow draft validation publishes a typed result; other native outputs and precise external/financial effects still need per-operation contracts |
+| `src/capabilities/registry.rs`, `components/core/src/tool_contract.rs` | One native dispatch/input/output/discovery contract, current admission and conservative agent reads | Many declared results are open objects; precise external/financial effects still need per-operation contracts |
 | Apps model `surfaces.rs`, `view_types.rs`, `ui_ast.rs` | Strict localized placements, native controls, context/data/action bindings and bounded behavior | Reusable service operation references, shared picker/navigation/results and component compatibility negotiation |
 | `extensions/sdk/browser.js` | Host context/locales, declared actions, resize and nonce-bound results | A documented cross-component host contract for opening resources, selection dialogs, results, cancellation, return and unsaved state |
 | Current native admission/preview/release owners | Tenant and actor checks, private preview, reviewed immutable definitions | Same connected path for independent service UI packages and generated workspace proposals |
-| Operation/model contracts and SDK generators | Existing shared definitions and transport contracts | Required output DTOs and semantic UI annotations generated consistently, with coverage for every service |
+| Operation/model contracts and SDK generators | Shared definitions, transport contracts and generated clients | Closed output shapes and semantic UI annotations for every service |
 
 These are specific source observations, not an assertion that every module has
 completed a security audit. A UI hint never grants access; current server admission
@@ -44,26 +45,23 @@ flowchart LR
 
 ## Typed results for native tools
 
-The Core operation registry declares the successful result of
-`automation.validate_flow`. MCP tool discovery publishes the schema and Core
-checks the result before returning it. The result identifies the draft
-revision and confirms the check did not save the Flow. An agent can present
-that result in the current draft and offer a separate save action.
+Every native operation declares the schema of its successful result. MCP tool discovery
+publishes it, and Core checks a result before returning it. Most schemas name the known
+fields and stay open for more. `automation.validate_flow` is a strict example: the result
+identifies the draft revision and confirms that the check did not save the Flow. An agent
+can present that result in the current draft and offer a separate save action.
 
 The compiled registry produces TypeScript input and result types, OpenAPI
-schemas keyed by tool name, and an additive WIT interface for typed results.
-The existing WIT interface still returns JSON strings. Operations without a
-declared result continue to use their existing response.
-
-Use the [SDK 0.4.1 prerelease](https://github.com/veyndo/sdk/releases/tag/v0.4.1)
-to consume this result from TypeScript. The installed release package was
-tested with native MCP discovery, current merchant access and PostgreSQL.
+schemas keyed by tool name, and the WIT interface `typed-results` next to the one
+that returns JSON strings. [API and MCP reference](reference/README.md) ·
+[SDKs](sdks.md)
 
 ## Three delivery modes from one UI owner
 
-Each service repository owns its Rust service and versioned UI package. Its UI
-package exports focused views and a minimal standalone application. Veyndo imports
-those same views; it must not maintain a second Payments, Reports or Checkout UI.
+Each component owns its UI. Inside this repository the screens live in
+`components/<name>/ui`; a separately run service brings its own versioned UI package with
+focused views and a minimal standalone application. There must not be
+a second Payments, Reports or Checkout UI.
 
 | Mode | Example | Composition |
 | --- | --- | --- |
@@ -156,7 +154,7 @@ explicitly. Do not label three independently evolving UI models as one system.
 
 ## One catalog, one renderer
 
-**Status, 28 November 2026.** Agent, app and MCP App documents in A2UI v1.0,
+Agent, app and MCP App documents in A2UI v1.0,
 OpenUI Lang or `veyndo-ui/1` render through one renderer, `CatalogView` in
 [kit/catalog](../frontend/src/kit/catalog/README.md), against one versioned
 component catalog (`veyndo:components/1`). The catalog declares each kit component
@@ -209,7 +207,13 @@ methods), `merchant.order`, `merchant.orders` (order cards without customer
 contact data) and `merchant.products`. Their tool descriptions link
 `ui://veyndo/kit/storefront`. A document that would not pass validation, for
 example because a product name contains markup, is left out. Calls without the
-announcement get the results as before.
+announcement get the plain results.
+
+The same view also shows parts of the business tools: offers, quotes, agreements,
+reserved windows, rights, usage and bills from `commerce.*` and the
+[kernel verbs](sdks.md#kernel-verbs-and-the-action-space). Their results carry the props in
+`_meta["ai.veyndo/part"]`, derived from the tool's own answer
+(`src/mcp/business_views.rs`). The view never pays: buying opens the shop's own page.
 
 ### App view documents
 
@@ -234,7 +238,7 @@ documents equal. The `ui_documents` suite covers all three paths.
 
 ## Shared SDK composition
 
-SDK 0.3.0 introduces `@veyndo/sdk/composition`, independently usable in Node and
+`@veyndo/sdk/composition` works in Node and
 browser hosts without React, a database or the Core process. Trusted host code
 registers each separately authenticated service and its actual view bindings.
 Discovery intersects those bindings with currently exposed read tools. Agents
@@ -252,12 +256,11 @@ domain, personal data and intake admission still run before layout projection.
 [SDK contract and runnable two-service example](https://github.com/veyndo/sdk/blob/main/docs/composition.md),
 [implementation](https://github.com/veyndo/sdk/pull/3),
 [local/native acceptance](evidence/service-workspace-composition-2026-11-06.md).
-This delivers the shared host/layout connection, not all component UI exports,
-new model runs or completed OpenUI/A2UI/MCP Apps adapters.
+This is the shared host/layout connection; it does not supply every component's UI exports.
 
 ### Render a shared workspace with A2UI
 
-SDK 0.4.15 adds `@veyndo/sdk/a2ui`. The host registers component types for
+`@veyndo/sdk/a2ui` needs SDK 0.4.15 or later, the version Studio uses. The host registers component types for
 its versioned views and checks the renderer's advertised catalog. The
 adapter reuses the current workspace's admission and emits standard A2UI
 v1.0 messages for supported views. For a client without the agreed catalog
@@ -268,8 +271,7 @@ the same scoped SDK client and binds the result to its local component.
 Connected Shop uses this adapter with the official Lit renderer. An SDK
 integration test also assembles a two-service workspace, processes the
 messages with the official A2UI processor and reads each view from its own
-MCP endpoint. Studio and Storefront still need the platform-wide adapter
-integration tracked under UI-06.
+MCP endpoint.
 
 [Install SDK 0.4.15](https://github.com/veyndo/sdk/releases/tag/v0.4.15) ·
 [Adapter example](https://github.com/veyndo/sdk/blob/v0.4.15/docs/composition.md#render-an-admitted-workspace-with-a2ui) ·
@@ -305,7 +307,7 @@ uses `@veyndo/sdk/composition` to discover and read the existing Commerce
 order and the independent Knowledge document search in parallel. Supply
 `COMMERCE_URL`, `COMMERCE_ACCESS_TOKEN`, `KNOWLEDGE_URL`,
 `KNOWLEDGE_ACCESS_TOKEN`, `WORKSPACE_SHOP` and `WORKSPACE_ORDER_ID` on
-the server, then run the example with Node 22 and SDK 0.3.0. Open the
+the server, then run the example with Node 22 and SDK 0.3.0 or later. Open the
 loopback address printed by the example. Use a disposable order and scoped
 test credentials. The example projects shipment states and source passages
 only, and shows each service failure independently. Shipping booking and
@@ -320,13 +322,12 @@ add-to-cart action. Comparison adds no model call and issues no cart writes.
 
 ## Delivered standalone operation example
 
-The [App Runtime service](app-runtime-service.md) now demonstrates independent
-HTTP/OpenAPI/MCP schemas with the existing SDK and current external identity.
+The [App Runtime service](app-runtime-service.md) demonstrates independent
+HTTP/OpenAPI/MCP schemas with the SDK and current external identity.
 An agent discovers the same typed input/output contract as the HTTP consumer,
 then invokes bounded evaluation with supplied examples. It receives a fingerprinted
-simulation result with no applied effect. This supplies one actual operation host;
-the common generated UI/renderer and cross-service navigation remain the open
-work described here. [Runtime service acceptance](evidence/app-runtime-service-component-2026-11-06.md).
+simulation result with no applied effect. It has no UI of its own; navigation across
+services is open. [Runtime service acceptance](evidence/app-runtime-service-component-2026-11-06.md).
 
 ## Reuse across Studio, storefront and external hosts
 
@@ -382,12 +383,10 @@ This is the required coverage matrix. It does not mark those exports as delivere
 
 ## Acceptance sequence
 
-First implement the shared definition/host ports and extract one actual UI slice,
-such as a payment detail/review view. Demonstrate it in a minimal external host and
-inside Veyndo with identical API/revision/current-right behavior. Then generate a
-reviewable multi-component workspace using those exact exports. Add OpenUI/A2UI
-and MCP Apps adapters against that proven path. Expand the matrix component by
-component, using one current contract/renderer/test path.
+The order is one actual UI slice first, such as a payment detail or review view, shown in a
+minimal external host and inside Veyndo with identical API, revision and current-right
+behavior. Then a reviewable multi-component workspace uses those exact exports, and the
+matrix grows component by component with one contract, renderer and test path.
 
 Every slice needs standalone and product tests, current/foreign/revoked permission
 cases, missing dependency/version cases, responsive/keyboard/accessibility checks,
@@ -402,16 +401,16 @@ transactional boundaries.
 The [App Data reader](app-data-service.md) supplies standalone HTTP/OpenAPI/MCP
 and JavaScript access to installed private App list actions with current rights,
 a restricted read-only database and signed shop isolation. Native pages share the
-same query/projection and scope protocol. Complete write/lifecycle hosting and
-cross-service generated UI remain separate tasks.
+same query/projection and scope protocol.
 
 ## Managed portable App records
 
 The [optional App Data write profile](app-data-writes.md) adds approved
 package-bound record changes, original state/history rules and atomic events via
 HTTP/MCP/SDK. Default reader permissions remain separate; native field/reference/
-language/commerce policies retain their owners. Full installation, native-resource,
-settings/jobs and publication hosting remain tracked in the component plan.
+language/commerce policies retain their owners. [Settings](app-settings-service.md),
+[installation](app-package-installation-service.md) and
+[job supervision](app-job-supervision-service.md) are further optional profiles.
 
 ## App-owned views in the conversation
 
@@ -471,7 +470,7 @@ shop and channel.
 
 ### Run a guide and Checkout in an external host
 
-[Connected Shop](https://github.com/veyndo/sdk/tree/main/examples/connected-shop) uses the published JavaScript SDK 0.4.6
+[Connected Shop](https://github.com/veyndo/sdk/tree/main/examples/connected-shop) uses the published JavaScript SDK
 to read a Veyndo product, discover the installed MCP App and complete a
 reviewed simulated purchase through independent Checkout. The official
 AppBridge presents the resource in an isolated iframe. The host fixes the
@@ -579,4 +578,4 @@ same chat. Hosts without the structured context capability hide this control.
 [Nord Atelier](https://github.com/veyndo/sdk/blob/main/docs/nord-atelier.md)
 demonstrates streaming OpenUI and the same catalogue and cart preview APIs in
 a separate storefront. Embedding its interaction in an external MCP Apps host
-is still open. [Client support](https://modelcontextprotocol.io/extensions/client-matrix).
+is open. [Client support](https://modelcontextprotocol.io/extensions/client-matrix).

@@ -40,7 +40,8 @@ and bundled generated photographs. [Fashion tour](fashion-demo.md). Payments in
 the default tour are simulated or manual.
 
 This path starts the shop server only. App deliveries such as Email need the
-[connector service](connected-apps.md), and a generated page goes live only after the
+[connector service](connected-apps.md); `CONNECTED_APPS=1 ./scripts/dev.sh` starts it too.
+A generated page goes live only after the
 [quality runner](glass-experiences.md#run-the-quality-runner-from-source) measured it.
 The [first tour](first-tour.md) starts all of them.
 
@@ -65,8 +66,9 @@ installed model with `OLLAMA_MODEL` in the private `.env`. Smaller alternatives
 are not claimed as verified by this project. An existing `.env` keeps its
 previous model selection.
 
-Restart the app after changing `.env`. In Studio, choose Local in **Settings**,
-then **Refresh shop knowledge** when the embedding service is ready.
+Restart the app after changing `.env`. In Studio, open **Settings → AI connections**
+and set **Model provider** to **Local model**. Choose **Refresh shop knowledge** there
+when the embedding service is ready.
 
 Try a bounded request such as: “Propose a price of EUR 159 for the bag. Do not
 apply it yet.” Inspect the actual change fields before approving. The model's
@@ -114,9 +116,11 @@ Never point a test run at a shop whose data you need to preserve.
 ### Run setup, HTTP and workers separately
 
 Local development defaults to `BOOTSTRAP_MODE=auto` and `PROCESS_ROLE=all`.
-For independently operated processes, run setup once before starting replicas:
+For independently operated processes, build the release binary and run setup once before
+starting replicas:
 
 ```sh
+cargo build --release --locked --bin veyndo
 BOOTSTRAP_MODE=migrate target/release/veyndo
 BOOTSTRAP_MODE=serve PROCESS_ROLE=http target/release/veyndo
 # Separate terminals/processes, using the same private database configuration:
@@ -125,11 +129,13 @@ BOOTSTRAP_MODE=serve PROCESS_ROLE=payment-worker target/release/veyndo
 BOOTSTRAP_MODE=serve PROCESS_ROLE=app-worker target/release/veyndo
 BOOTSTRAP_MODE=serve PROCESS_ROLE=translation-worker target/release/veyndo
 BOOTSTRAP_MODE=serve PROCESS_ROLE=media-worker target/release/veyndo
+BOOTSTRAP_MODE=serve PROCESS_ROLE=agent-worker target/release/veyndo
 ```
 
 The HTTP role does not consume the durable outbox. The memory worker creates
-commerce projections and app deliveries; the app worker delivers them. Serve
-refuses an incomplete setup. Schema checksums detect changed applied migrations
+commerce projections and app deliveries, runs work that has become due and moves shops; the
+app worker delivers to apps and runs flows; the agent worker runs saved agent
+runs and watches the limits of the autopilot and of experiments. Serve refuses an incomplete setup. Schema checksums detect changed applied migrations
 when running setup; keep applied source immutable and add new migration files.
 Plan the initial index build before serving a large existing database. This
 process separation is a foundation, not a production deployment recipe.
@@ -171,8 +177,8 @@ or provider calls and places no orders. [Ten-minute playground walkthrough](play
 ### An older local checkout
 
 A database created by the pre-baseline incremental release is refused at setup; a
-database set up from the component baselines is upgraded by its forward migrations. `scripts/dev.sh` still detects an older `rust-ai-commerce`
-Compose project and would reuse its database; set `COMPOSE_PROJECT_NAME=veyndo` (or
+database set up from the component baselines is upgraded by its forward migrations.
+`scripts/dev.sh` still detects an older `rust-ai-commerce` Compose project and would reuse its database; set `COMPOSE_PROJECT_NAME=veyndo` (or
 another new name) to start with a new database instead. Rebuild frontend and Rust
 before starting `target/debug/veyndo`.
 

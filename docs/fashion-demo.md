@@ -35,8 +35,8 @@ When `SEED_DEMO` is enabled, a separate `nord-atelier` built-in demo is created 
 
 ## Private Experience integration
 
-The private Experience app imports the public commerce catalog through the Store API. Its demo choice inherits this same fashion template; no private Storyfront source belongs in this repository. Generated pages use the catalog's real image URLs, product IDs and sizes. Money, shipping, stock and checkout remain authoritative in VEYNDO. Public deployments must ship both the updated Rust service and its generated frontend assets.
+The private Experience app imports the public commerce catalog through the Store API. Its demo choice inherits this same fashion template; no private Storyfront source belongs in this repository. Generated pages use the catalog's real image URLs, product IDs and sizes. Money, shipping, stock and checkout remain authoritative in VEYNDO. A public deployment ships the Rust service together with its generated frontend assets.
 
 ## Verify
 
-Run the registered `fashion_demo` suite in a disposable database after building the backend and frontend. It uses local services and simulated payments, never a live PSP charge or paid model call. The larger integration suite explicitly retains the previous furniture fixture for its existing price and order reference cases.
+Run the registered `fashion_demo` suite in a disposable database after building the backend and frontend. It uses local services and simulated payments, never a live PSP charge or paid model call. The larger integration suite explicitly uses the furniture fixture for its price and order reference cases.

@@ -146,7 +146,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/b2b/orders.rs](../src/b2b/orders.rs) | The unit order receipt PDF renders in the server after the B2B component admits the unit order. |
 | [src/b2b/organization.rs](../src/b2b/organization.rs) | Merchant-managed firms, unit hierarchies, employee grants and tenant-bound catalogs with optimistic revisions. |
 | [src/b2b/purchase.rs](../src/b2b/purchase.rs) | Serializes unit spending and binds an approved purchase to the authoritative native checkout quote. |
-| [src/bin/connectors.rs](../src/bin/connectors.rs) | Independent Rust standard-app service; no provider code executes in commerce request workers. |
+| [src/bin/connectors.rs](../src/bin/connectors.rs) | Rust service that hosts the standard apps apart from the commerce server. |
 | [src/bin/verified_kernel/dispatch/access.rs](../src/bin/verified_kernel/dispatch/access.rs) | Generated conformance driver; invokes the same production policy functions as the commerce server. |
 | [src/bin/verified_kernel/dispatch/agents.rs](../src/bin/verified_kernel/dispatch/agents.rs) | Generated conformance driver; invokes the same production policy functions as the commerce server. |
 | [src/bin/verified_kernel/dispatch/apps.rs](../src/bin/verified_kernel/dispatch/apps.rs) | Generated conformance driver; invokes the same production policy functions as the commerce server. |
@@ -274,7 +274,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/events.rs](../src/events.rs) | The outbox event schema registry: every component's typed payloads, their consumers and the contracts generated into `contracts/events/`. |
 | [src/experience.rs](../src/experience.rs) | The storefront experience lives in the intelligence component; this handler supplies the experiment assignment secret. |
 | [src/extensibility/custom_fields.rs](../src/extensibility/custom_fields.rs) | Custom types and custom field values over HTTP: composes the core type registry and validator with the owning component's `custom` column, its current rights and its typed change event in one transaction. |
-| [src/extensibility.rs](../src/extensibility.rs) | R5 extensibility routes: custom types and values, webhook subscriptions, bulk exports and OAuth client credentials, each served by its owning component. |
+| [src/extensibility.rs](../src/extensibility.rs) | Extensibility routes: custom types and values, webhook subscriptions, bulk exports and OAuth client credentials, each served by its owning component. |
 | [src/extensions.rs](../src/extensions.rs) | Merchant catalogue route and the business policy routes; the apps component owns policy activation and state. |
 | [src/feeds.rs](../src/feeds.rs) | Product feed routes: the Studio feed endpoints under the catalog rights and the signed public file that shopping surfaces pull. |
 | [src/foundation.rs](../src/foundation.rs) | Application dependencies, error responses and request context helpers. |
@@ -284,7 +284,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/glass_ops_handover.rs](../src/glass_ops_handover.rs) | Secret-free portable handover of a business: signed export of models, offers, evaluators, pools and experiences, |
 | [src/glass_ops_psp.rs](../src/glass_ops_psp.rs) | `effect.psp`: kernel effects that move money become commands of the shop's one payment ledger. |
 | [src/glass_ops_quality.rs](../src/glass_ops_quality.rs) | Protocol of the Glass quality runner (`scripts/glass_qa_runner.py`): it leases queued runs, returns the isolated |
-| [src/glass_ops_studio.rs](../src/glass_ops_studio.rs) | HTTP routes for Glass Studio: custom frontends (UI4) and targeted edits of single regions (UI5). |
+| [src/glass_ops_studio.rs](../src/glass_ops_studio.rs) | HTTP routes for Glass Studio: custom frontends and targeted edits of single regions. |
 | [src/graphql/document.rs](../src/graphql/document.rs) | Typed GraphQL views of owner JSON documents: fields read their keys, the unchanged document stays available. |
 | [src/graphql/loaders.rs](../src/graphql/loaders.rs) | Per-request batch loaders: every relation a list can select is read with one owner call per batch, never per row. |
 | [src/graphql/merchant.rs](../src/graphql/merchant.rs) | Merchant GraphQL schema: products, prices, stock, categories, orders and customers through native operations. |
@@ -369,7 +369,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/modular_commerce/view_sources.rs](../src/modular_commerce/view_sources.rs) | The lists of the business models as a saved Studio view can show them: their filters, columns, orders and steps, and one page of a resolved view. |
 | [src/modular_commerce/view_sources_tests.rs](../src/modular_commerce/view_sources_tests.rs) | The lists of business records as a saved view sees them. |
 | [src/modular_commerce.rs](../src/modular_commerce.rs) | Host HTTP routes uniting PostgreSQL-backed modular commerce primitives (models, agreements, capacities, entitlements, rentals, metered usage, settlement splits, reconciliation, live TaskSpecs, design plans, handover and release checks). |
-| [src/modular_commerce_v4.rs](../src/modular_commerce_v4.rs) | Live HTTP endpoints exposing V4 capability validation (M1), 8-relation lifecycle scheduling (K1), matrix summary (K2) and spec compilation (AU1). |
+| [src/modular_commerce_v4.rs](../src/modular_commerce_v4.rs) | HTTP endpoints for checking capability contracts, scheduling the eight lifecycle relations, summarizing the combination matrix and compiling a project specification. |
 | [src/onx/inbound.rs](../src/onx/inbound.rs) | onX write tools: captured orders through the native paid-order intake, shipments and cancellations through the native order workflow, returns as Returns workspace cases. |
 | [src/onx/mapping.rs](../src/onx/mapping.rs) | Explicit onX 1.0.0 ⇄ native conversions without I/O: decimal money ⇄ minor units, addresses, lines, statuses and the fields Veyndo keeps but does not act on. |
 | [src/onx/mapping_tests.rs](../src/onx/mapping_tests.rs) | Unit and conformance tests of the onX mapping: exact money, addresses, captured orders and the onX entity schemas. |
@@ -436,7 +436,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/platform/ai.rs](../src/platform/ai.rs) | Platform inference routes; the intelligence component owns the configuration, sealing and audit. |
 | [src/platform/auth.rs](../src/platform/auth.rs) | Independent platform authorization: live personal sessions, current grants, no integration/bootstrap escalation. |
 | [src/platform/bootstrap.rs](../src/platform/bootstrap.rs) | Offline first-operator setup: migration-only process, supplied strong credentials, password proof for existing accounts. |
-| [src/platform/cache.rs](../src/platform/cache.rs) | Operator purge of a shop's public response cache through the R2 invalidation notice: the whole shop, one sales channel, a resource kind or one product, confirmed and recorded in the audit trail. |
+| [src/platform/cache.rs](../src/platform/cache.rs) | Operator purge of a shop's public response cache through the cache invalidation notice: the whole shop, one sales channel, a resource kind or one product, confirmed and recorded in the audit trail. |
 | [src/platform/capacity.rs](../src/platform/capacity.rs) | Operator capacity view: live processes and HTTP replicas, the connection budget, database size and its measured growth from hourly samples, largest tables, requests per day and, only when the deployment states its monthly cost, the cost per million requests. |
 | [src/platform/feeds.rs](../src/platform/feeds.rs) | Operator view of product feed syndication across all shops: feeds per shopping surface, failing and retrying feeds, failed runs and the age of the oldest pending publication, plus the queue of product changes not yet applied (JSON or Prometheus text). No shop IDs, items or credentials are listed. |
 | [src/platform/infrastructure.rs](../src/platform/infrastructure.rs) | Live control-plane telemetry: database probes and pool/cache diagnostics, explicit process-only scope. |
@@ -609,7 +609,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/host/src/agent_surface.rs](../crates/host/src/agent_surface.rs) | Agent-surface views, interruptible resumable runs, saved workspaces and host capability adaptation (H01–H04). |
 | [crates/host/src/agreement.rs](../crates/host/src/agreement.rs) | Version-pinned agreements that survive business-model upgrades and gate retirement of superseded providers (N06). |
 | [crates/host/src/autonomous.rs](../crates/host/src/autonomous.rs) | Autonomous agent development, goal-based tool discovery, secret-free portable handover and client distribution (F01–F08, N08, K05–K06). |
-| [crates/host/src/capability_contract.rs](../crates/host/src/capability_contract.rs) | Unified machine-readable capability contracts (M1), swappability checks (M2), and automatic dependency resolution (M3) feeding TaskSpec and ProjectSpec without business-model hardcoding. |
+| [crates/host/src/capability_contract.rs](../crates/host/src/capability_contract.rs) | Unified machine-readable capability contracts, swappability checks and automatic dependency resolution feeding TaskSpec and ProjectSpec without business-model hardcoding. |
 | [crates/host/src/composition.rs](../crates/host/src/composition.rs) | Recursive business-model compiler with isolated sub-model instances, cycle detection, unit checks and order-invariant digests (N05). |
 | [crates/host/src/design_system.rs](../crates/host/src/design_system.rs) | Verifiable brand tokens, site planning, three differentiated design directions, review loop and static-editable publishing on top of TaskSpec (G04, G05, I01, I02, I06, I07). |
 | [crates/host/src/edit.rs](../crates/host/src/edit.rs) | Add or remove explicit project roots, resolving the resulting graph before replacing the file. |
@@ -617,7 +617,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/host/src/glass_operations.rs](../crates/host/src/glass_operations.rs) | Operations a Glass experience must offer. The server derives them from the model; the sources declare them and the browser check finds them on the page. |
 | [crates/host/src/glass_regions.rs](../crates/host/src/glass_regions.rs) | Regions of Glass sources a rebuild must respect: `locked` ones are protected, `manual` ones were edited by a person, `editable` ones may be generated again. |
 | [crates/host/src/glass_render.rs](../crates/host/src/glass_render.rs) | Turns the assets in `assets/glass/` into the source files of a standard Glass experience and derives the one document the shop serves from them. |
-| [crates/host/src/glass_studio.rs](../crates/host/src/glass_studio.rs) | Free generative frontend compilation (UI4), targeted edits of single regions (UI5), and hash-bound visual QA verification (UI6), with `glass` as the single artifact and audit owner. |
+| [crates/host/src/glass_studio.rs](../crates/host/src/glass_studio.rs) | Free generative frontend compilation, targeted edits of single regions and hash-bound visual QA verification, with `glass` as the single artifact and audit owner. |
 | [crates/host/src/glass_text.rs](../crates/host/src/glass_text.rs) | Interface text of generated Glass experiences in English, German, Spanish and French. Four columns per entry, so no language can be left out. |
 | [crates/host/src/goal_spec.rs](../crates/host/src/goal_spec.rs) | The specification behind a business goal: who acts, which data and capabilities it needs and which acceptance tests decide it, checked for completeness and pinned by a digest. |
 | [crates/host/src/lib.rs](../crates/host/src/lib.rs) | Domain-independent module contracts and deterministic dependency traversal. |
@@ -625,7 +625,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/host/src/local/tests.rs](../crates/host/src/local/tests.rs) | A third-party caller can register a typed function and share its lock across builds. |
 | [crates/host/src/local.rs](../crates/host/src/local.rs) | Bind typed, in-process calculations to the same module graph and verified locks as applications. |
 | [crates/host/src/main.rs](../crates/host/src/main.rs) | Independent Veyndo process with no compiled business providers. |
-| [crates/host/src/model_relations.rs](../crates/host/src/model_relations.rs) | Formal 8-kind lifecycle relations between composed models (K1), exhaustive 12-model combinatorial matrix harness (K2), and live 3-generation migration simulation (K3). |
+| [crates/host/src/model_relations.rs](../crates/host/src/model_relations.rs) | Eight kinds of lifecycle relations between composed models, the harness that compiles every combination of the profiles, and a simulated migration over three model generations. |
 | [crates/host/src/module.rs](../crates/host/src/module.rs) | Unified capability module contract and five-ring composition boundary checks shared by local and server hosts. |
 | [crates/host/src/operations.rs](../crates/host/src/operations.rs) | Modular capacity placement, hot-path isolation, version recovery and structured release-acceptance gates (K01–K03, K07, L01–L06). |
 | [crates/host/src/plan.rs](../crates/host/src/plan.rs) | Offline resolution of native project profiles. Planning never installs providers or grants access. |
@@ -637,7 +637,7 @@ This lists every checked-in source module in these roots, including files with n
 | [crates/host/src/surface_channels.rs](../crates/host/src/surface_channels.rs) | Deterministic Storefront, Embedded Web Component and Admin surface derivation from TaskSpec (I03–I05, J01–J05). |
 | [crates/host/src/tasks.rs](../crates/host/src/tasks.rs) | Public TaskSpec contract, deterministic channel planner, protected manual-region merge and UI package contributions (N07, G01–G03, G06–G07, E05). |
 | [crates/host/src/templates.rs](../crates/host/src/templates.rs) | Machine-readable project template catalog shared by CLI and project assistant (K04). |
-| [crates/host/src/ui_generator.rs](../crates/host/src/ui_generator.rs) | Semantic task contracts (UI1), domain-agnostic interaction library (UI2), full 4-surface app generator (UI3), and manual-preserving incremental adaptation (UI7). |
+| [crates/host/src/ui_generator.rs](../crates/host/src/ui_generator.rs) | Semantic task contracts, the domain-agnostic interaction library, the app generator for four surfaces, and incremental adaptation that keeps manual edits. |
 | [crates/kernel/src/algebra.rs](../crates/kernel/src/algebra.rs) | Ring-0 algebraic model compiler: typed units, disjoint submodel graph union, cycle rejection, and full canonical digests. |
 | [crates/kernel/src/allocation.rs](../crates/kernel/src/allocation.rs) | Atom 2 (Scarcity & Allocation): Capacity/slot/window pools, logical-TTL holds without workers, and conservation invariant. |
 | [crates/kernel/src/billing.rs](../crates/kernel/src/billing.rs) | How often an agreement is billed: calendar periods (UTC) with their keys and bounds, and how long after its end a period stays open for late readings. |
@@ -2233,7 +2233,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/orders/src/domain/access_unlock.rs](../components/orders/src/domain/access_unlock.rs) | Whether what an order sold may be used already: its payment arrived, or the shop sells to this buyer on credit. |
 | [components/orders/src/domain/company_model.rs](../components/orders/src/domain/company_model.rs) | Company profile admission, sparse channel inheritance and structured-address print projection. |
 | [components/orders/src/domain/creation_schema.rs](../components/orders/src/domain/creation_schema.rs) | Domain-owned MCP schemas for safe CRM creation choices and explicitly reviewed manual orders. |
-| [components/orders/src/domain/entitlements.rs](../components/orders/src/domain/entitlements.rs) | Standalone digital entitlements and access rights with payment-gated activation, redemption, renewal and revocation (C01). |
+| [components/orders/src/domain/entitlements.rs](../components/orders/src/domain/entitlements.rs) | Standalone digital entitlements and access rights with payment-gated activation, redemption, renewal and revocation. |
 | [components/orders/src/domain/import_product.rs](../components/orders/src/domain/import_product.rs) | Explicit catalogue-only preview: whitelist current mapped/native fields, bound text/media, reuse native money formatting. |
 | [components/orders/src/domain/import_relations.rs](../components/orders/src/domain/import_relations.rs) | Canonical import references resolve to tenant-bound native IDs; the existing product owner validates every relation. |
 | [components/orders/src/domain/kernel_ledger.rs](../components/orders/src/domain/kernel_ledger.rs) | What a money event of an order posts in the kernel ledger: balanced entries between the order's own accounts. |
@@ -2253,7 +2253,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/orders/src/domain/reconciliation.rs](../components/orders/src/domain/reconciliation.rs) | Cross-model fulfilment and settlement reconciliation (C10): maps every obligation to its required follow-up action, caller role and settlement status. |
 | [components/orders/src/domain/record_steps.rs](../components/orders/src/domain/record_steps.rs) | Which step a rental or an access right can take from where it is; the store and the offered actions follow the same table. |
 | [components/orders/src/domain/refund_shares.rs](../components/orders/src/domain/refund_shares.rs) | Which withdrawals the money that went back has paid: the oldest first, each up to what it owes. |
-| [components/orders/src/domain/rentals.rs](../components/orders/src/domain/rentals.rs) | Reusable resource handover, timed possession, return inspection and deposit settlement lifecycle (C02). |
+| [components/orders/src/domain/rentals.rs](../components/orders/src/domain/rentals.rs) | Reusable resource handover, timed possession, return inspection and deposit settlement lifecycle. |
 | [components/orders/src/domain/returns.rs](../components/orders/src/domain/returns.rs) | What a withdrawal takes out of an order: goods that never leave the shop, goods that have to come back, and the part |
 | [components/orders/src/domain/returns_tests.rs](../components/orders/src/domain/returns_tests.rs) | Withdrawals of single pieces and whole orders: which goods stay, which come back, and what they are worth. |
 | [components/orders/src/domain/shown_facts.rs](../components/orders/src/domain/shown_facts.rs) | What the stored document of an order shows about its payment, its parcels and its end. |
@@ -2280,7 +2280,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/orders/src/store/app_orders.rs](../components/orders/src/store/app_orders.rs) | Order reads of the app platform: whether an order belongs to the shop, an imported order by idempotency key and orders carrying an app's configuration. |
 | [components/orders/src/store/carrier_documents.rs](../components/orders/src/store/carrier_documents.rs) | Immutable private carrier documents belong to the existing order receipt store, never product assets. |
 | [components/orders/src/store/channel_sales.rs](../components/orders/src/store/channel_sales.rs) | The recent orders of one sales channel as a register lists them. Columns checked at compile time. |
-| [components/orders/src/store/commerce_models.rs](../components/orders/src/store/commerce_models.rs) | Transactional PostgreSQL store for business-model definitions, version-pinned agreements, entitlements and rental lifecycles (N05, N06, C01, C02). |
+| [components/orders/src/store/commerce_models.rs](../components/orders/src/store/commerce_models.rs) | Transactional PostgreSQL store for business-model definitions, version-pinned agreements, entitlements and rental lifecycles. |
 | [components/orders/src/store/company.rs](../components/orders/src/store/company.rs) | Revisioned tenant company basis and sparse channel overrides, serialized with receipt issuance. |
 | [components/orders/src/store/company_logos.rs](../components/orders/src/store/company_logos.rs) | Tenant-owned company logos: deduplicated immutable PNGs, delivered publicly only while a channel links them. |
 | [components/orders/src/store/company_release.rs](../components/orders/src/store/company_release.rs) | Selective company identity release copies only linked immutable logo bytes and validates the final company aggregate. |
@@ -2451,7 +2451,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/payments/src/store/refund_receipts.rs](../components/payments/src/store/refund_receipts.rs) | Exactly-once provider refund admission, including refunds initiated outside Studio. |
 | [components/payments/src/store/risk.rs](../components/payments/src/store/risk.rs) | SQL of the risk layer: the shop's risk policy under its revision, one assessment per payment attempt, velocity counts, the merchant review queue and the buyer facts a checkout snapshot reads. Columns checked at compile time. |
 | [components/payments/src/store/saved_instruments.rs](../components/payments/src/store/saved_instruments.rs) | Customer-owned saved instruments expose only redacted metadata; immediate revocation and provider cleanup share payment jobs. |
-| [components/payments/src/store/settlement_splits.rs](../components/payments/src/store/settlement_splits.rs) | Transactional PostgreSQL store for multi-provider settlement splits, verified payout releases and proportional refunds (C08, C09). |
+| [components/payments/src/store/settlement_splits.rs](../components/payments/src/store/settlement_splits.rs) | Transactional PostgreSQL store for multi-provider settlement splits, verified payout releases and proportional refunds. |
 | [components/payments/src/store/settlements.rs](../components/payments/src/store/settlements.rs) | Capture settlement admission: receipt claims, native job matching and the captured total in one transaction. |
 | [components/payments/src/store/split_list/due.sql](../components/payments/src/store/split_list/due.sql) | The shares that wait to be paid out and what they still get, per currency. A split of which some partners were paid |
 | [components/payments/src/store/split_list/due_partly.sql](../components/payments/src/store/split_list/due_partly.sql) | Splits with a refund of which some partners were paid and others still wait. |
@@ -4184,7 +4184,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/email_tests.py](../scripts/email_tests.py) | Registered mail suite: archived differential contracts and the real Rust order/mail journey. |
 | [scripts/erp_handoff.py](../scripts/erp_handoff.py) | Registered integration entry delegates reference-app behavior to its package-owned verification. |
 | [scripts/event_contracts.py](../scripts/event_contracts.py) | Versioned outbox event contracts: generation, the compatibility gate and its negative controls. |
-| [scripts/extensibility.py](../scripts/extensibility.py) | R5 extensibility over real HTTP: an order custom type created through the API, values set and filtered, an NDJSON/CSV export job, and OAuth client-credential tokens refused outside their scopes. No external services. |
+| [scripts/extensibility.py](../scripts/extensibility.py) | Extensibility over real HTTP: an order custom type created through the API, values set and filtered, an NDJSON/CSV export job, and OAuth client-credential tokens refused outside their scopes. No external services. |
 | [scripts/extensions.py](../scripts/extensions.py) | Activate actual Wasm policies and prove their effect on B2B checkout. |
 | [scripts/fashion_demo.py](../scripts/fashion_demo.py) | Actual default signup, fashion variants/media/localization, isolated checkout and restart; synthetic data only. |
 | [scripts/formal/axioms.py](../scripts/formal/axioms.py) | Audit owned proof sources and transitive Lean dependencies; no extra axioms are allowed. |
@@ -4204,6 +4204,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/glass_qa_runner.py](../scripts/glass_qa_runner.py) | Does the work a shop server hands out: builds without network, checks in a browser, signed results. |
 | [scripts/graphql.py](../scripts/graphql.py) | Real HTTP/PostgreSQL checks that GraphQL storefront and merchant fields answer exactly as their REST routes. |
 | [scripts/grid_directory.py](../scripts/grid_directory.py) | Real native directories and read-only model planning in an isolated PostgreSQL database and loopback provider. |
+| [scripts/handbook_pictures.py](../scripts/handbook_pictures.py) | Retakes the pictures of the handbook from the running application, so that they show what this checkout does. |
 | [scripts/hosted_api.py](../scripts/hosted_api.py) | Check API discovery, explicit shop scope and presentation isolation on the existing HTTP server. |
 | [scripts/hosting_check.py](../scripts/hosting_check.py) | Check a deployed experimental SaaS HTTPS origin without credentials or real orders. |
 | [scripts/hosting_container.py](../scripts/hosting_container.py) | Smoke-test the built deployment image against an isolated database on the local Compose network. |
@@ -4230,8 +4231,8 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/merchant_operations.py](../scripts/merchant_operations.py) | Real HTTP/PostgreSQL CRM, receipt, scoped-access and paid-download regressions. No PSP traffic. |
 | [scripts/merchant_reports.py](../scripts/merchant_reports.py) | Native report aggregation over real checkout/POS/consent flows plus isolated historical fixtures; no external providers. |
 | [scripts/migration_assistant.py](../scripts/migration_assistant.py) | Registered migration verification; provider fixtures and runtime code remain under the app package. |
-| [scripts/modular_commerce_p03.py](../scripts/modular_commerce_p03.py) | Real PostgreSQL/HTTP verification for P0.3 modular commerce primitives, concurrency, idempotency, splits and extensions. |
-| [scripts/modular_commerce_surfaces_and_release.py](../scripts/modular_commerce_surfaces_and_release.py) | Live PostgreSQL, HTTP, MCP, Built Frontend, Handover and CLI verification for P1.1a, P1.1b, P1.2 and Release. |
+| [scripts/modular_commerce_p03.py](../scripts/modular_commerce_p03.py) | Real PostgreSQL/HTTP verification of the modular commerce primitives, concurrency, idempotency, splits and extensions. |
+| [scripts/modular_commerce_surfaces_and_release.py](../scripts/modular_commerce_surfaces_and_release.py) | Live PostgreSQL, HTTP, MCP, Built Frontend, Handover and CLI verification of the modular commerce surfaces and their release. |
 | [scripts/module_contracts.py](../scripts/module_contracts.py) | Bind component declarations to measured dependencies, ports, events, UI, HTTP and native operations. |
 | [scripts/move_tables.py](../scripts/move_tables.py) | What becomes of every table when a shop moves to another installation. |
 | [scripts/native_lifecycles.py](../scripts/native_lifecycles.py) | Native accepted app lifecycles through real HTTP/PostgreSQL/MCP and selected release. Synthetic shops only. |
@@ -4342,7 +4343,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/app_reviews.py](../scripts/testing/app_reviews.py) | Brings an App Studio build through its five reviews in suites that need a release and test something else. |
 | [scripts/testing/app_sandbox_service.py](../scripts/testing/app_sandbox_service.py) | A service app with two loopback endpoints: a private stage reaches only the operator's sandbox service, a released app only the live one. |
 | [scripts/testing/app_studio_server.py](../scripts/testing/app_studio_server.py) | An own shop server for App Studio suites: scratch database, the signed runner and a model that answers from a script or a recording. |
-| [scripts/testing/architecture_counterexamples.py](../scripts/testing/architecture_counterexamples.py) | Verify ReleaseLedger fail-closed behavior and foreign-table triage against counterexamples (Phase 0 / G0). |
+| [scripts/testing/architecture_counterexamples.py](../scripts/testing/architecture_counterexamples.py) | Verify ReleaseLedger fail-closed behavior and foreign-table triage against counterexamples. |
 | [scripts/testing/b2b_checkout_race.py](../scripts/testing/b2b_checkout_race.py) | Force the real customer-share/unit-update checkout interleaving; no business handler is mocked. |
 | [scripts/testing/brand_theme_release.py](../scripts/testing/brand_theme_release.py) | Brand theme draft → private preview → reviewed release: the live shop keeps its design until the selected release; invalid themes never save. |
 | [scripts/testing/business_figures.py](../scripts/testing/business_figures.py) | The dashboard figures of the active business models: they equal the lists behind them, follow the active models and stay away without the right. |
@@ -4380,7 +4381,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/documentation_hygiene.py](../scripts/testing/documentation_hygiene.py) | Keep release notes out of the README, status canonical, and scoped instructions bounded; negative controls reject former regressions. |
 | [scripts/testing/economic_time_test.py](../scripts/testing/economic_time_test.py) | The check of economic time refuses a direct clock call wherever one could hide: Rust, SQL in Rust, a SQL file, a column default, a database function. |
 | [scripts/testing/eis_access_checks.py](../scripts/testing/eis_access_checks.py) | Access rules of the EIS routes and MCP tools: who acts as which kernel principal and on which quotes, allocations and agreements. Refused calls leave every kernel row of the shop unchanged. |
-| [scripts/testing/eis_contract_suite.py](../scripts/testing/eis_contract_suite.py) | Phase 3 / Gate G3 Economic Instruction Set (EIS v1) & ActionSpace end-to-end verification suite against real PostgreSQL. |
+| [scripts/testing/eis_contract_suite.py](../scripts/testing/eis_contract_suite.py) | Economic Instruction Set (EIS v1) & ActionSpace end-to-end verification suite against real PostgreSQL. |
 | [scripts/testing/erasure_checks.py](../scripts/testing/erasure_checks.py) | Erasing a customer removes the person everywhere an account reaches, and leaves what their orders owe verifiable. |
 | [scripts/testing/erasure_races.py](../scripts/testing/erasure_races.py) | An erasure at the same time as an order, a new cart, a sign-in or a flow, and beside a customer with a similar address. |
 | [scripts/testing/expected_year.py](../scripts/testing/expected_year.py) | What must happen in a simulated year, computed from the list of its arrivals, the offer and the calendar alone. |
@@ -4389,6 +4390,18 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/glass_browser_suite.py](../scripts/testing/glass_browser_suite.py) | Phase 4 real-browser Glass platform suite against live PostgreSQL and built frontend/dist. |
 | [scripts/testing/glass_proposal_suite.py](../scripts/testing/glass_proposal_suite.py) | From a Glass proposal to the published page in a real browser, with a person's edits in between (synthetic model). |
 | [scripts/testing/guest_erasure.py](../scripts/testing/guest_erasure.py) | Erasing a guest: they prove their address with the link of a mail, or the shop erases them; what their orders owe stays verifiable. |
+| [scripts/testing/handbook/__init__.py](../scripts/testing/handbook/__init__.py) | Independent app entry; see extensions/README.md for its public contract. |
+| [scripts/testing/handbook/answers.py](../scripts/testing/handbook/answers.py) | A model that only repeats what a shop of the handbook recorded for a request; anything else is refused, so no picture shows an invented answer. |
+| [scripts/testing/handbook/apps.py](../scripts/testing/handbook/apps.py) | Nord Atelier while it builds and installs apps in App Studio and connects services. |
+| [scripts/testing/handbook/catalogue.py](../scripts/testing/handbook/catalogue.py) | Nord Atelier while it works on its catalogue: products, variants, media, categories, imports. |
+| [scripts/testing/handbook/design.py](../scripts/testing/handbook/design.py) | Nord Atelier while it designs its shop: the personal workspace, the assistant, the shop designer and its canvas. |
+| [scripts/testing/handbook/intelligence.py](../scripts/testing/handbook/intelligence.py) | Nord Atelier while it lets agents work: knowledge, boundaries, a goal with its experiment, private twins and agent commerce. |
+| [scripts/testing/handbook/motion.py](../scripts/testing/handbook/motion.py) | Nord Atelier with pages that move: a launch page, a lookbook, a seasonal campaign and a brand story from the templates of the shop designer, live and in a private sandbox. |
+| [scripts/testing/handbook/people.py](../scripts/testing/handbook/people.py) | The fictional people, addresses and orders both shops of the handbook share. Towns and postal codes are invented, telephone numbers come from |
+| [scripts/testing/handbook/platform.py](../scripts/testing/handbook/platform.py) | An operator's installation: shops of different sizes that have been selling for two weeks, one that leaves and two that arrive from another installation. |
+| [scripts/testing/handbook/rheinwerk.py](../scripts/testing/handbook/rheinwerk.py) | Rheinwerk, the workshop of the handbook: machines for rent, metered power, a course room and partners. |
+| [scripts/testing/handbook/selling.py](../scripts/testing/handbook/selling.py) | Nord Atelier while it sells: storefront, checkout, orders, customers, a register, buying companies, reports, visitors and a supplier. |
+| [scripts/testing/handbook/settings.py](../scripts/testing/handbook/settings.py) | Nord Atelier while it sets itself up: company, countries, taxes, methods, channels, campaigns, flows, its team and its mails. |
 | [scripts/testing/held_lock.py](../scripts/testing/held_lock.py) | A second database session that keeps row locks, so that a suite can see who waits for whom. |
 | [scripts/testing/host_exchange_contract.py](../scripts/testing/host_exchange_contract.py) | Keep exported host inputs connected to native deserialization fields and admission schemas. |
 | [scripts/testing/host_process.py](../scripts/testing/host_process.py) | Run empty and full project entry points, including live HTTP probes without database credentials. |
@@ -4399,7 +4412,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/integration_partitions.py](../scripts/testing/integration_partitions.py) | Disjoint outer integration partitions; nested production-rights repetitions stay intact. |
 | [scripts/testing/intent_navigation.py](../scripts/testing/intent_navigation.py) | Exercise saved fact categories through native catalog/MCP, source review and selective staging; no models. |
 | [scripts/testing/inventory_batch.py](../scripts/testing/inventory_batch.py) | Concurrent two-product allocation/release on the actual HTTP path, reused by strict runtime verification. |
-| [scripts/testing/kernel_invariants.py](../scripts/testing/kernel_invariants.py) | Independently reproducible Gate G1 verification suite against empty-host build and real PostgreSQL 17.11. |
+| [scripts/testing/kernel_invariants.py](../scripts/testing/kernel_invariants.py) | Kernel invariants against an empty-host build and real PostgreSQL 17.11. |
 | [scripts/testing/kernel_ledger.py](../scripts/testing/kernel_ledger.py) | Compares the kernel ledger of a shop's orders with their payment ledger, read in one statement at any moment. |
 | [scripts/testing/kernel_replay.py](../scripts/testing/kernel_replay.py) | Rebuilds the kernel rows of a shop from its history into empty tables and compares every row with the stored one. |
 | [scripts/testing/late_service.py](../scripts/testing/late_service.py) | Commits an agreement on a service with one obligation that is due at once, one that waits for it and one that is due a day later. |
@@ -4415,7 +4428,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/mail_contracts/wire.py](../scripts/testing/mail_contracts/wire.py) | Loopback SMTP/TLS and HTTP mail-provider fixtures plus consent-aware test requests. |
 | [scripts/testing/media_caption_checks.py](../scripts/testing/media_caption_checks.py) | Actual caption proposal, ownership, locale persistence and selected page-release regressions; synthetic provider only. |
 | [scripts/testing/merchant_guidance.py](../scripts/testing/merchant_guidance.py) | Explicit versioned merchant guidance reaches actual model input and is withdrawn by the native archive path. |
-| [scripts/testing/model_algebra.py](../scripts/testing/model_algebra.py) | Independently reproducible Gate G2 verification suite: model algebra, A1/A2, 4 compositions, and shop demotion against real PostgreSQL 17.11. |
+| [scripts/testing/model_algebra.py](../scripts/testing/model_algebra.py) | Model algebra, four compositions and shop demotion against real PostgreSQL 17.11. |
 | [scripts/testing/model_fixture.py](../scripts/testing/model_fixture.py) | Original compact GLB furniture fixture with embedded geometry and two material variants; no external assets. |
 | [scripts/testing/model_plans.py](../scripts/testing/model_plans.py) | The written digest rule of docs/model-digests.md in Python, independent of the server, and the rules every offered task has to meet. |
 | [scripts/testing/move_archive.py](../scripts/testing/move_archive.py) | Reads and writes the archive of a moving shop after docs/managed-hosting.md, apart from the Rust code that makes it. |

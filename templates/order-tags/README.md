@@ -32,7 +32,8 @@ The deploy also saves `flows/tag_large_orders.json` as the flow
 `tag_large_orders` in the sandbox (a flow ID is the file name: letters,
 digits and underscores). Open Studio in the sandbox, open an order and its
 **Tags** tab, and find the flow under **Flows**. Schedules and external
-delivery are disabled in sandboxes. [Build your first app](../../docs/build-your-first-app.md).
+delivery are disabled in sandboxes. [Build your first app](../../docs/build-your-first-app.md)
+walks through it; a live version needs [five reviews](../../docs/app-studio.md#five-reviews-before-a-release).
 
-`scripts/deploy-sandbox.mjs` and `tests/manifest.test.mjs` are shared by all
-app templates; keep them unchanged so `veyndo app new` can refresh them.
+`scripts/deploy-sandbox.mjs` and `tests/manifest.test.mjs` are the same in all
+app templates. Inside this repository `scripts/templates.py` checks that they are equal.

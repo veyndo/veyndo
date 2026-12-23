@@ -29,7 +29,7 @@ reference retains other sources and their original dates and scope.
 
 ## One publication, two public surfaces
 
-The existing Pages workflow builds the complete source inventory, search index,
+The Pages workflow builds the complete source inventory, search index,
 navigation, assets and canonical metadata. `scripts/check_site.py` checks every
 local link, anchor, article, search record and sitemap entry before publication.
 `site/docs-navigation.json` owns the curated chapter order;
@@ -47,7 +47,7 @@ GitHub Pages publication. It does not copy articles into another knowledge store
 or use merchant sessions. Cookies, authorization and tenant headers are never
 forwarded upstream. Only public documentation paths and GET/HEAD are accepted;
 recordings use streaming and bounded ranges. API, shop and Experience hosts keep
-their own existing routes. GitHub Pages remains an independently readable mirror.
+their own routes. GitHub Pages remains an independently readable mirror.
 
 ## Historical links and film downloads
 
@@ -57,6 +57,26 @@ language query and section anchor. For direct media requests and clients without
 JavaScript, use the current [Veyndo handbook](https://www.veyndo.ai/docs/) or its
 [Pages mirror](https://veyndo.github.io/veyndo/docs/). The site package contains
 the current SRT downloads next to the WebVTT captions ([film guide](video-tours.md)).
+
+## Retake the pictures
+
+The pictures of the guides come from the running application, not from a design tool.
+`scripts/handbook_pictures.py` starts an installation of its own, fills fictional shops over the
+HTTP API, opens the screens in a browser and writes them to `docs/assets/screens/`.
+
+```sh
+python3 scripts/handbook_pictures.py                       # every picture
+python3 scripts/handbook_pictures.py --tour selling        # the pictures of one tour
+python3 scripts/handbook_pictures.py --only orders goals   # single pictures
+```
+
+It needs the built server and frontend, PostgreSQL, Qdrant and the browser driver of
+`scripts/testing/requirements.txt`; the animated pictures also need `ffmpeg`. Answers of a model
+are recordings, and no provider account is used. A picture that cannot be taken is named, and the run fails.
+[`manifest.json`](assets/screens/manifest.json) keeps the commit and checksum of each picture.
+
+Retake a picture in the change that alters its screen, look at it, and correct the sentence and
+the alternative text next to it. `docs/assets/architecture/` holds the drawings.
 
 ## Diagrams
 
@@ -127,14 +147,19 @@ Several pages are generated and must not be edited by hand:
 | Page | Generator |
 | --- | --- |
 | [Component dependencies](component-dependencies.md) | `python3 scripts/components.py --write` |
+| [Module contracts](module-contracts.md) | `python3 scripts/module_contracts.py --write` |
+| [Component gallery](component-gallery.md) | `WRITE_COMPONENT_CATALOG=1 npm test -- component-catalog` in `frontend/` |
 | [Proof coverage](proof-coverage.md) | `python3 scripts/formal/coverage_page.py` |
 | [Domain proof inventory](formal-coverage.md) | `python3 scripts/formal/domain_inventory.py --write` |
 | [Roadmap](roadmap.md) | `python3 scripts/roadmap.py` from `docs/roadmap.json` |
 | [Source inventory](module-inventory.md) | `python3 scripts/testing/source_inventory.py --write` |
-| [API reference](reference/README.md) | `python3 scripts/api_reference.py` from `contracts/http` and `contracts/browser-reads.json` |
+| [API reference](reference/README.md) | `python3 scripts/api_reference.py` from `contracts/http`, `contracts/graphql` and `contracts/browser-reads.json` |
 
-The GitHub Pages workflow builds on every pull request and `main` push and publishes
-only `main` or an explicit manual run. Passing link and build checks does not prove
+`python3 scripts/regenerate.py` rebuilds the route catalogue, the contracts and SDKs, the API
+reference, the two proof pages and the source inventory in the right order.
+
+The GitHub Pages workflow runs on a push to `main` or by hand. It regenerates the two proof
+pages, builds and checks the site and publishes it. A pull request does not build it. Passing link and build checks does not prove
 every prose claim; observed behaviour, implementation scope and proposed work stay
 distinct. Use [the testing guide](testing.md) and [formal scope](formal-verification.md)
 for exact evidence boundaries.

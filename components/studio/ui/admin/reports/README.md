@@ -5,6 +5,7 @@ snapshot in Shop today and each personal work area. `TodayReports` stores only
 layout/filter preferences through the existing actor-private workspace revision,
 CAS and history. Area reports are part of their existing workspace draft/save.
 
+`ReportFilters.tsx` is the one filter bar of both places, `ReportCard.tsx` one chart with its table.
 `model.ts` describes presentation contracts. `report-i18n.ts` owns four-language
 controls. `export.ts` exports authorized aggregate data and escapes spreadsheet
 formulas. `ReportChart` provides keyboard point values and a table alternative.

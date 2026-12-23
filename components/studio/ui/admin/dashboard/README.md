@@ -1,6 +1,6 @@
 # admin/dashboard
 
-Merchant activity, persisted order metrics and suggested actions.
+The overview of the shop. Its cards come from the Studio slot `admin.dashboard`; the figures and reports of the active business models are in [`admin/reports`](../reports/README.md).
 
 Files and their individual responsibilities are listed in [the generated source inventory](../../../../../docs/module-inventory.md). Each file starts with its contract summary.
 

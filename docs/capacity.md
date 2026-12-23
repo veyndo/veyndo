@@ -82,10 +82,10 @@ the occupancy samples but not in the wait histogram, which times scoped transact
 ## Rate limits per shop and client
 
 Every request to the Store API (`/store-api/…`, `/ucp/…`, the personal-agent OAuth
-endpoints `/oauth/agent/…`), the Admin API (`/api/…`
-except `/api/auth/…` with its own sign-in throttles and the operator control plane
-`/api/platform/…`) and MCP (`/mcp`) passes two token buckets before it takes a
-concurrency slot:
+endpoints `/oauth/agent/…`), the Admin API (`/api/…` except `/api/auth/…` with its own
+sign-in throttles and the operator control plane `/api/platform/…`) and MCP (`/mcp`,
+`/onx/mcp`) passes two token buckets before it takes a concurrency slot. `/graphql` and
+`/v1/…` count as the Store API or Admin API route they call.
 
 - **the shop bucket** of that surface: requests per second (`rate`) and the burst it
   can absorb (`burst`), for all clients of the shop together;
@@ -129,8 +129,9 @@ plan. The answer contains the plan, the overrides, the effective limits, all pla
 the new revision. A stale revision answers 409; every change is written to the
 operator audit trail (`shop.rate_limits_changed`). The data lives in
 `tenant_rate_limits` (core migration `0007-rate-limits`). The replica that saved the
-change applies it at once, the others within 30 seconds. The operator console screen
-for it follows in R8.
+change applies it at once, the others within 30 seconds. `overridesExpireAt` ends the
+overrides at a time within the next 90 days. In the console the same settings are in the
+[shop controls](operations-console.md#shop-controls).
 
 ### Headers and refusals
 
@@ -209,16 +210,25 @@ and never receive HTTP traffic.
 
 ### Separate worker role
 
-`PROCESS_ROLE=http` serves HTTP only; background work runs in
-`memory-worker` (outbox delivery, embeddings), `app-worker` (apps and flows),
-`agent-worker`, `translation-worker`, `media-worker` and `payment-worker`. Durable
-leases coordinate several workers of one role. Autoscale only the `http` service;
+`PROCESS_ROLE=http` serves HTTP only. Background work runs in these roles; run each one at
+least once when you separate them:
+
+| Role | Work |
+| --- | --- |
+| `memory-worker` | Outbox delivery, search index, storefront listing, product feeds, order totals, billing periods and late obligations, expired reservations, compaction of completed carts, shop moves |
+| `app-worker` | App deliveries, app schedules and flows |
+| `payment-worker` | Payment operations and reconciliation |
+| `translation-worker` | Translation jobs, catalogue imports and bulk exports |
+| `media-worker` | Product image jobs |
+| `agent-worker` | Saved agent runs; the limits of the autopilot and of experiments |
+
+Durable leases coordinate several workers of one role. Autoscale only the `http` service;
 workers scale by queue length, not by storefront traffic, and each counts once in
 `DB_MAX_PROCESSES`.
 
 ## Capacity report
 
-Measured on 30 November 2026 with `veyndo-load` against a release build of this branch.
+Measured on 30 November 2026 with `veyndo-load` against a release build.
 Read the numbers with their limits: they come from one shared development machine
 (Apple M3 Ultra, load average 25–40 from other work) and a PostgreSQL container in a
 Docker VM that was already at 167 % CPU when idle. **Latencies and database cost from
@@ -231,9 +241,9 @@ in CPU seconds of the Core process and does not depend on waiting.
   (one worker thread ≈ one vCPU; one run with 2), `DB_POOL_MAX=20`,
   `TENANT_CONCURRENCY=16` (production default) and one run with 64, rate limits
   enforced with the `enterprise` plan, so the token buckets never refused.
-- Dataset: `builtin-demo` (the bundled Nord Atelier shop, 12 products). The r1 `M`
-  database could not be used: the pending `orders/0006` index build was killed by the
-  Docker VM's memory limit. Read cost on large catalogues comes from the R1 hot-path work.
+- Dataset: `builtin-demo` (the bundled Nord Atelier shop, 12 products). The `M`
+  dataset could not be used: the pending `orders/0006` index build was killed by the
+  Docker VM's memory limit. Read cost on large catalogues is in [read performance](read-performance.md).
 - Load: profiles `normal` (312 requests/s at scale 1) and `campaign` (3 050/s at scale
   1, ramp over 120 s), open model, 60 s and 150 s per step.
 - Core CPU: CPU seconds of the Core process during the step (`ps`), divided by the
@@ -275,7 +285,7 @@ service replicas`), none were token-bucket refusals and none were server errors.
    of the shop's concurrency (`TENANT_CONCURRENCY / live replicas`, as the rate limits
    already do) and keep database leases for checkout relay and AI only. The cluster
    lease is a tested contract (`core_hardening`), so the change needs its own reviewed
-   step; it is not part of this change.
+   step. The server still claims one lease per request.
 2. **A Core request costs about 2 ms of CPU** on this machine (1.9–2.4 ms in the steps
    with few refusals; refusals cost little, so the heavily refusing steps show less).
    Assuming a Northflank vCPU is about half as fast as one M3 Ultra performance core,
@@ -283,13 +293,13 @@ service replicas`), none were token-bucket refusals and none were server errors.
    requests/s at the 60 % autoscaling target**. A second worker thread scaled the
    accepted throughput only where admission let more requests through.
 3. **The database is the next limit, not the Core.** The steps above could not size it
-   (shared, already busy container). The R1 hot-path analysis counts about 23 scoped
+   (shared, already busy container). The hot-path analysis counts about 23 scoped
    transactions for a cart change and several for each read; each starts with the scope
    `BEGIN`. Until staging is measured, plan the database at one vCPU per 1.5 Core vCPU
    (a provisional ratio, to be replaced by the staging measurement).
-4. **A lost connection-budget renewal used to stop the process.** Under load the
-   renewal timed out once and the replica exited. It now retries while the 310 s lease is
-   valid (see [Connection budget](#connection-budget)).
+4. **A lost connection-budget renewal does not stop the process.** Under load a renewal can
+   time out; it is retried while the 310 s lease is valid
+   (see [Connection budget](#connection-budget)).
 
 ### Limits per client, measured from eight addresses
 
@@ -373,7 +383,7 @@ Northflank checks every 15 seconds, uses the highest instance count any metric a
 for (`ceil(current × metric / target)`) and scales down over a 5-minute window. It has
 no built-in p95 latency trigger; a latency trigger needs a custom Prometheus metric, for
 example `veyndo_http_request_duration_seconds` from `/api/platform/metrics`, which today
-needs an operator session (no scrape token exists yet).
+needs an operator session (there is no scrape token).
 
 ### Cost per step
 

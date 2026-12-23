@@ -6,6 +6,8 @@ Each file starts with its responsibility. See [the source inventory](../../../..
 
 ## Modules
 
+The list names the shared controls and the larger vocabularies; the source inventory has every file.
+
 - [`ContentLanguage.tsx`](ContentLanguage.tsx): One content-language selection per editor, distinct from interface language; no writes on selection or fallback.
 - [`ContentLanguagePicker.tsx`](ContentLanguagePicker.tsx): Compact shared language switcher with explicit main-language context; selection never changes persisted content.
 - [`LocalizedField.tsx`](LocalizedField.tsx): Single visible field for the editor's language, with main-language preview and explicit restore-to-inheritance.

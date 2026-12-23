@@ -13,6 +13,7 @@ Each file starts with its responsibility. See [the source inventory](../../../..
 - [`WorkspaceBoundary.tsx`](WorkspaceBoundary.tsx): Contain a workspace render failure and let the user retry without losing the application shell.
 - [`brand.css`](brand.css): Shared vector brand sizing and typography for Studio and the operator console.
 - [`confirm-dialog.css`](confirm-dialog.css): Summary lists inside confirmations; the surface comes from `kit/ui`.
+- [`useUnsavedWorkspace.ts`](useUnsavedWorkspace.ts): Native dirty state protects reloads and informs an optional embedded host without owning editor data.
 
 ## Verification
 

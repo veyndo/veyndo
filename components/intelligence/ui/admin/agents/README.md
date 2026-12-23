@@ -1,6 +1,6 @@
 # admin/agents
 
-Agentic distribution capabilities and account/endpoint connection visibility.
+The **Agent commerce** area: which agent endpoints the shop serves and how to connect a client to them.
 
 Files and their individual responsibilities are listed in [the generated source inventory](../../../../../docs/module-inventory.md). Each file starts with its contract summary.
 
@@ -10,7 +10,7 @@ Files and their individual responsibilities are listed in [the generated source 
 
 ## Studio registration
 
-[`studio-extension.ts`](studio-extension.ts) declares this area's Studio routes and slot contributions for [the registry](../../../../../frontend/src/admin/shell/registry/README.md); [`AgentsRoute.tsx`](AgentsRoute.tsx) adapt the Studio context to the area's views.
+[`studio-extension.ts`](studio-extension.ts) declares this area's Studio routes and slot contributions for [the registry](../../../../../frontend/src/admin/shell/registry/README.md); [`AgentsRoute.tsx`](AgentsRoute.tsx) adapts the Studio context to the area's views.
 
 ## Verification
 

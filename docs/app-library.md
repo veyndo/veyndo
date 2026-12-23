@@ -1,22 +1,26 @@
 # App library and management
 
-Open **VEYNDO Studio → Apps**. **Installed** shows the actual tenant packages,
+Open **Studio → Apps**. **Installed** shows the packages of your shop,
 versions and activation status; **Discover** shows the built-in packages available
 to install. Search includes translated names, IDs and summaries. Categories and
 status filters reduce the list; returning from a detail page preserves filters.
 
-Choose a card to open its detail page. **App details** contains provider settings
-and declared permissions/events. **App workspace** opens registered `admin.*` surfaces
+Choose a card to open its detail page. **App details** contains provider settings and
+the declared permissions and events. Managers also find **App settings**, **Core data
+access** (callback keys), **Service & webhook secrets**, the panel **Sandbox and
+permissions** with the published versions and the rollback, and the recent activity with
+**Replay events**. **App workspace** opens registered `admin.*` surfaces
 through the existing permission-filtered registry, including native views.
-**App data** and **Version & permissions** retain the existing collection and immutable-version
-operations. A missing interface or collection produces an explicit empty state.
+**App data** lists the records of the app. **Version & permissions** names the version,
+the data models and the actions. A missing interface or collection produces an explicit empty state.
 Owners and admins retain lifecycle access; other roles can only use their allowed
 capabilities. Deactivation asks for confirmation and uses the expected revision.
 Failed requests remain visible rather than silently changing the activation state.
 
 Activation does not demonstrate a configured external account. PayPal, analytics,
-Gmail, Slack and email adapters still require their existing settings. Discover is
-the bundled prototype catalog, not an external app marketplace. Shopware Payments
+Gmail, Slack and email adapters need their own settings. Discover shows packages
+bundled with the server, not an external app marketplace; Shop design, Forms inbox and the
+Migration Assistant are installed from their own screens. Shopware Payments
 is labeled as an integration contract with its official connector still required.
 
 What other shops of this installation offer is under **Developers → Shared**
@@ -75,10 +79,9 @@ Failed cover and icon requests fall back independently. These illustrations need
 no external model or credits and do not imply official provider branding.
 
 A published manifest is immutable: changing artwork requires a new version, just
-like changing an app interface. Existing packages without metadata serialize as
-before and keep their legacy digest. Use App Studio or an external coding agent
-to create/edit the package, test in staging, and release selectively; the library
-does not mutate installed source code in place.
+like changing an app interface. Use App Studio or an external coding agent to change
+the package, test it in a sandbox and publish it; the library does not change an
+installed package in place.
 
 ## Code ownership
 

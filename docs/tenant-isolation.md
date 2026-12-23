@@ -29,21 +29,18 @@ member of both; an integration key remains bound to one workspace.
    rechecks authoritative membership and configuration versions. Semantic results
    require tenant/model filters and current PostgreSQL hydration, plus publication
    checks for public documents. Database and vector services must stay private.
-5. `038-tenant-references` adds 22 tenant-aware foreign keys for order/cart,
+5. The component baselines hold composite tenant foreign keys for order/cart,
    payment/reservation/refund, receipt/download/promotion, product parent,
-   event/flow/app/knowledge, and live/staging/build relationships. Existing customer,
-   address, product/category and document keys already carry tenant scope.
+   event/flow/app/knowledge, live/staging/build, customer, address, product/category and
+   document relationships.
 
-## Reproduced gap and repair
+## What the database refuses by itself
 
-On the pre-migration schema, an internal SQL write could associate a record under
-shop A with shop B's cart. Only cart ID existence was checked. Adversarial API
-probes did **not** demonstrate a remote bypass; the defect was missing relational
-containment if an application query were wrong. The schema baseline makes PostgreSQL
-reject these relationships with SQLSTATE `23503`. Refunds additionally bind the
-job and its exact payment attempt. Environment/build references bind the same
-live workspace. The baselines keep the object keys and add indexed unique target tuples. They do
-not add per-request network trips or change canonical object IDs. Its write/index overhead is not yet benchmarked at SaaS scale.
+If an application query were wrong, PostgreSQL still rejects a record of shop A that
+names a cart, order or event of shop B, with SQLSTATE `23503`. Refunds additionally bind
+the job and its exact payment attempt. Environment/build references bind the same
+live workspace. The keys use indexed unique target tuples; they add no network trips and
+do not change object IDs. Their write and index overhead is not benchmarked at SaaS scale.
 
 ## Continuous real regression
 
@@ -63,7 +60,7 @@ negative MCP probes did not merely call nonexistent tools.
 Foreign integration-key deletion is also tested: its idempotent 200 response
 must leave the other shop's key list unchanged and the original key usable.
 
-`scripts/security/tenant_schema.py` tests each of the 22 new constraints with
+`scripts/security/tenant_schema.py` tests 27 of these constraints with
 both an accepted own-shop operation and a denied foreign-shop operation, checking
 the exact constraint name. A deliberately introduced bad reference verifies that the schema guard detects
 missing containment. The schema-wide guard rejects new ID-only foreign keys
@@ -75,8 +72,8 @@ claim of exhaustive endpoint coverage or a penetration-test certificate.
 
 ## Core RLS and strict runtime mode
 
-Every tenant table of the commerce baselines has forced row policies.
-Managed app tables retain their existing forced policy. `tenant_scope.rs` carries
+Every tenant table of the commerce baselines has forced row policies, and so have the
+shared app tables. `crates/runtime/src/tenant_scope.rs` carries
 server-derived task context; SQLx pool hooks bind fresh/reused connections and
 clear them on release. The actual query uses that same borrowed connection.
 Unknown tasks deny core rows. Strict startup requires `DATABASE_RUNTIME_URL` and
@@ -91,7 +88,7 @@ non-owner, NOSUPERUSER NOBYPASSRLS login**, omits tenant WHERE filters in direct
 SQL probes, tests foreign mutations, pooled reuse, registration and strict-runtime
 checkout/CRM/tenant regressions. It also checks outbox-driven cache eviction and
 shared daily quotas. Run it with the integration registry. The tenant-isolation
-report now records whether strict runtime was enabled for that run.
+report records whether strict runtime was enabled for that run.
 
 Identity, provisioning, platform, staging/developer control and fleet workers have
 explicit trusted system scopes. They retain their existing tenant/object guards;
@@ -103,8 +100,8 @@ remains unsupported. See [shared storage](app-data-storage.md).
 See [deployment, privilege setup and remaining risks](production-architecture.md).
 Object/customer ownership checks remain necessary even under RLS.
 
-Public hosting additionally requires isolated origins/CSP, session and recovery
-hardening, resource quotas, secure provider/service storage, backup/export/restore
-boundaries and independent security review. The instance bootstrap token has
+Public hosting additionally needs isolated origins, configured resource limits, secure
+provider/service storage, tested backups and an independent security review, which has not
+taken place. The instance bootstrap token has
 fleet-wide authority and must remain disabled (`ALLOW_BOOTSTRAP_AUTH=false`) in
 SaaS deployment. It must never be handed to a merchant or external app.

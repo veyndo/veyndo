@@ -9,23 +9,23 @@ translations continue to use one selected language and main-language inheritance
 
 | Group | Recommended order | What it controls |
 | --- | --- | --- |
-| Shop foundations | Company details → Legal & privacy | Company identity, structured address, document issuer, logo, translated legal content and consent/compliance policy. |
+| Shop foundations | Company details → Legal & privacy → Move the shop | Company identity, structured address, document issuer, logo, order number prefix, translated legal content and consent/compliance policy. **Move the shop** takes a shop to another installation ([how it works](managed-hosting.md#moving-a-running-shop-to-another-installation)). |
 | Markets & pricing | Languages → Countries → Currencies → Tax management | Main/enabled content languages, delivery destinations/subdivisions, currency strategy and explicit destination tax rules. |
-| Checkout & fulfillment | Shipping methods → Payment methods | Translated methods, country/rule availability, delivery costs and configured payment contracts. |
-| Customers & business | Customer groups → Company purchasing | Gross/net pricing groups and the existing modular B2B feature policy. |
-| Connected areas | Sales channels, Apps, Rules & Flows, Team, AI connections | Existing dedicated workspaces, visible only with their own read/manage permission. |
+| Checkout & fulfillment | Shipping method → Payment method | Translated methods, country/rule availability, delivery costs and configured payment contracts. |
+| Customers & business | Customer groups → Company purchasing | Gross/net pricing groups and, unless the installation runs without the B2B module, the B2B feature policy. |
+| Connected workspaces | Sales channels, Apps, Rules & flows, Team & access, AI connections | Existing dedicated workspaces, visible only with their own read/manage permission. |
 
 Use **Find a setting** to filter navigation. Unsaved changes stay subject to the
 existing discard guard; international panels share their revisioned aggregate.
-Settings history and channel inheritance retain their existing release contracts.
-Currency settings have their own padded content region and a simple scope toolbar;
-a content-language picker is omitted where there is no translatable content.
+A content-language picker is omitted where there is no translatable content.
 Price-generation jobs require catalogue rights in addition to settings admission.
 
-![Current grouped settings and currency editor](assets/product-tour-20261102/currencies.jpg)
+![Currency settings with euro, pound, dollar and franc, their exchange rates and pricing strategies](assets/screens/shop-currencies.jpg)
 
-On phones, a grouped settings selector keeps the actual configuration near the
-top instead of making merchants scroll through the entire navigation first.
+*The groups of settings on the left, below the search. Currencies is open.*
+
+On phones, [one grouped selector](assets/screens/settings-phone.jpg) replaces the list of
+settings. The links to the connected workspaces and the chosen form follow below it.
 
 ## Add a customer
 
@@ -43,7 +43,9 @@ join the existing PostgreSQL outbox. This creates a **CRM profile, without issui
 a customer password, login session or storefront access**. Existing account identity
 and historical purchase ownership are never reassigned from matching email alone.
 
-![Current customer detail and order-history workspace with synthetic data](assets/product-tour-20261102/customer-detail.jpg)
+![A customer in Studio with contact details, birthday, customer group and the start of the address book](assets/screens/customer-detail.jpg)
+
+*Contact details and customer group. The address book, the orders and the version history follow further down.*
 
 ## Create an order on behalf of a customer
 
@@ -60,6 +62,14 @@ and historical purchase ownership are never reassigned from matching email alone
    Digital immediate delivery needs its separate explicit acknowledgement.
 7. Select **Create order**. Open the normal order detail, linked customer, immutable
    documents, delivery/payment workflow and event history.
+
+![Review of an order the shop writes for a customer: both addresses, two items, total and two confirmations](assets/screens/order-for-customer.jpg)
+
+*The review of step 5 and the confirmations of step 6.*
+
+![One order in Studio with its status, the next steps, what is still open, the items and the payment](assets/screens/order-detail.jpg)
+
+*The created order with its status, the possible next steps and what is still open.*
 
 ```mermaid
 sequenceDiagram
@@ -89,12 +99,11 @@ reading the resulting order additionally needs `orders.read`. Creating a custome
 inside it additionally requires `customers.write`. Safe creation choices do not
 require broader settings/channel-management permission.
 
-Current manual orders allow configured **manual** and **simulated** payments.
+Manual orders allow configured **manual** and **simulated** payments.
 Manual payments remain pending; simulated payments are demonstration transactions.
 They do not charge a real provider or mark an invoice paid. Buyer-completed payment
-links, arbitrary custom lines and manual per-line price/tax overrides are future
-work; the UI does not offer controls that bypass the pricing owner. Coupon discounts
-and existing native quantity/group/currency pricing are supported.
+links, arbitrary custom lines and manual per-line price/tax overrides are not
+available. Coupon discounts and native quantity/group/currency pricing are supported.
 
 The final payment-mode guard runs again under native locks before any provider path;
 its small Boolean property is extracted and checked in Lean. SQL, authentication,
@@ -118,22 +127,16 @@ provider protocols and whole UI correctness remain outside that proof.
   configuration release mechanism does not copy customers, orders or inventory
   movements into the live shop. No real payment service is called by this adapter.
 
-## Comparison and remaining configuration work
+## What the settings do not offer
 
-The layout and workflow were compared with the official
-[Shopware settings reference](https://docs.shopware.com/pdf/en/shopware-6-en-features-commercial.pdf),
-[Shopware Admin order guide](https://docs.shopware.com/en/shopware-6-en/orders/create-order-in-admin),
-[Shopify draft-order guide](https://help.shopify.com/en/manual/fulfillment/managing-orders/create-orders/create-draft)
-and [Shopify store details](https://help.shopify.com/en/manual/your-account/manage-orgs-and-stores/manage-store-details).
-This is a scoped implementation, not a claim of full platform parity.
+| Area | Not available |
+| --- | --- |
+| Time and calendar | A configurable shop time zone and a business calendar |
+| Manual orders | Payment links that the customer completes, custom lines and price overrides per line |
+| Customers | Inviting a customer who has only a CRM profile to an account |
+| Documents | A template editor for invoices and delivery notes; the [order number prefix](company-settings.md#order-numbers) is configurable |
 
-| Area | Veyndo now | Further work, not represented by dummy controls |
-| --- | --- | --- |
-| Identity, language, markets, money and tax | Existing company/legal/international settings; now grouped and searchable. | Configurable shop time zone, business calendar and broader currency-specific display/rounding policy. |
-| Checkout and delivery | Shared availability/rules, shipping methods, provider contracts and exact native review. | Shipping zones/package/carrier policies, buyer-completed manual-order payment links and deeper account/guest checkout policy. |
-| Customer/business policy | Configured translated groups, address defaults, B2B feature switches and per-unit purchasing rules. | Customer invitation/activation for a CRM-only profile, segmentation/retention automation UI. |
-| Documents and communication | Existing issuer snapshots, immutable receipts and native event/app delivery. | Configurable numbering/template preview and email-template workspace in one clear settings section. |
-| Shop appearance and discovery | Existing live/sandbox experience and source owners, sales-channel domains and content. | More accessible SEO/indexing, navigation/search and storefront-form policy controls. |
+Email templates are part of the [email app](email-delivery.md).
 
 ## Verification
 
@@ -146,27 +149,14 @@ The unit/UI suite covers explicit quote review, guarded cancellation and separat
 customer forms. Existing checkout, CRM/history, account and POS suites remain required.
 No paid inference, real payments or real customer email is used in these fixtures.
 
-## Browser walkthrough and capture boundary
+## What the pictures show
 
-![Current native quote review for a synthetic order](assets/product-tour-20261102/checkout-review.jpg)
-
-![Current saved synthetic order in Studio](assets/product-tour-20261102/order-detail.jpg)
-
-The inline images were refreshed on 2 November using a fictional coat order and current customer/settings controls. The earlier 14 October 2026 Chrome walkthrough created **Alex Morgan** in an isolated local
-shop, confirmed both default-address assignments, placed a German manual-payment
-order for a lamp (**74.90 EUR + 4.90 EUR delivery = 79.80 EUR**), opened its native
-order detail, and followed its customer link back to the linked order history.
-The payment remained pending. Mobile settings/customer/order views were checked at
-390 × 844 without document overflow; shipping and representative product/app/channel
-views were also inspected. The reused B2B customer picker was checked in its
-company dialog; full-width placement, selected name/email spacing and native
-fieldset frames were corrected. Shared translation controls now load their own
-styles: a direct editor entry no longer depends on previously visiting settings. These captures use synthetic data and do not certify every
-Admin dialog or a live payment provider. The persisted HTTP suites separately exercise
+The pictures show a fictional shop with simulated payments. They do not certify every
+Admin dialog or a live payment provider. The HTTP suites separately exercise
 current rights, negative ownership, concurrency and replay behavior.
 
-[B2B customer picker](assets/admin-20261014/b2b-customer-picker.png) ·
-[Mobile B2B dialog](assets/admin-20261014/b2b-mobile.png) ·
-[Mobile settings](assets/admin-20261014/settings-mobile.png) ·
-[Mobile customer](assets/admin-20261014/customer-mobile.png) ·
-[Mobile order review](assets/admin-20261014/order-mobile.png)
+On a phone the fields stand below each other, for example in
+[the customer detail](assets/screens/customer-detail-phone.jpg) and
+[the order review](assets/screens/order-for-customer-phone.jpg). The dialog
+[New company](assets/screens/company-new.jpg) links an existing customer to a buying
+company; it also [fits on a phone](assets/screens/company-new-phone.jpg).

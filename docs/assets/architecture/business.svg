@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="861" viewBox="0 0 1000 861" role="img" aria-labelledby="title description"><title id="title">From an idea to a running business</title><desc id="description">One definition of the business drives the shop, Studio, partners and agents.</desc><defs><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0L0,6L6,3z" fill="#7d8fa6"/></marker><marker id="g" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0L0,6L6,3z" fill="#0f7a5a"/></marker></defs><style>text{font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}.t{font-size:28px;font-weight:700;fill:#14273f}.s{font-size:17px;fill:#4c6079}.h{font-size:19px;font-weight:650;fill:#14273f}.l{font-size:16px;fill:#40546d}.n{font-size:15px;font-weight:650}</style><rect width="1000" height="861" rx="22" fill="#f5f8fc"/><text x="36" y="52" class="t">From an idea to a running business</text><text x="36" y="84" class="s">One definition of the business drives the shop, Studio, partners and agents.</text>
+<path d="M174 221V247" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M470 221V247" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M766 221V247" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M174 380V406" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M470 380V406" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M766 380V406" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M248 516V542" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M692 516V542" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M248 698V724" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M692 698V724" stroke="#7d8fa6" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M907 780H938V167H911" stroke="#0f7a5a" stroke-width="2.5" fill="none" marker-end="url(#g)"/>
+<text transform="translate(957 474) rotate(-90)" class="n" fill="#0f7a5a" text-anchor="middle">the next version</text>
+<rect x="36" y="116" width="868" height="102" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<circle cx="69" cy="143" r="14" fill="#2563d9"/><text x="69" y="148" class="n" fill="#fff" text-anchor="middle">1</text>
+<text x="92" y="149" class="h">Say what you need</text>
+<text x="56" y="176" class="l">A sentence in the AI workspace, or your own choice in Studio.</text>
+<text x="56" y="199" class="l">One answer: use, combine, install, take over, build or refuse.</text>
+<rect x="36" y="252" width="276" height="125" rx="14" fill="#e9f1ff" stroke="#aac5f3" stroke-width="1.5"/>
+<circle cx="69" cy="279" r="14" fill="#1d4fb8"/><text x="69" y="284" class="n" fill="#fff" text-anchor="middle">2</text>
+<text x="92" y="285" class="h">Business model</text>
+<text x="56" y="312" class="l">Sale, rental, subscription,</text>
+<text x="56" y="335" class="l">usage, access, service, shares.</text>
+<text x="56" y="358" class="l">Checked and versioned.</text>
+<rect x="332" y="252" width="276" height="125" rx="14" fill="#e9f1ff" stroke="#aac5f3" stroke-width="1.5"/>
+<text x="352" y="285" class="h">Pages and portals</text>
+<text x="352" y="312" class="l">Shop, customers, companies,</text>
+<text x="352" y="335" class="l">partners, counter and staff</text>
+<text x="352" y="358" class="l">work on the same model.</text>
+<rect x="628" y="252" width="276" height="125" rx="14" fill="#e9f1ff" stroke="#aac5f3" stroke-width="1.5"/>
+<text x="648" y="285" class="h">Apps, rules, flows</text>
+<text x="648" y="312" class="l">Data, views, actions and</text>
+<text x="648" y="335" class="l">checkout rules. Five reviews</text>
+<text x="648" y="358" class="l">come before a release.</text>
+<rect x="36" y="411" width="868" height="102" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<circle cx="69" cy="438" r="14" fill="#2563d9"/><text x="69" y="443" class="n" fill="#fff" text-anchor="middle">3</text>
+<text x="92" y="444" class="h">Release from a private sandbox</text>
+<text x="56" y="471" class="l">Choose the changes, see which agreements stay open on the old version,</text>
+<text x="56" y="494" class="l">publish all of them or none. The release records every part with its digest.</text>
+<rect x="36" y="547" width="424" height="148" rx="14" fill="#e8f6f1" stroke="#a5d8c6" stroke-width="1.5"/>
+<circle cx="69" cy="574" r="14" fill="#0f7a5a"/><text x="69" y="579" class="n" fill="#fff" text-anchor="middle">4</text>
+<text x="92" y="580" class="h">Agreements in the kernel</text>
+<text x="56" y="607" class="l">Each order binds the version on sale.</text>
+<text x="56" y="630" class="l">Its terms never change by themselves.</text>
+<text x="56" y="653" class="l">What is owed, money and rights are</text>
+<text x="56" y="676" class="l">recorded with the order.</text>
+<rect x="480" y="547" width="424" height="148" rx="14" fill="#fff6e6" stroke="#ecd19b" stroke-width="1.5"/>
+<text x="500" y="580" class="h">Work outside the system</text>
+<text x="500" y="607" class="l">Payment jobs, mail and app actions start</text>
+<text x="500" y="630" class="l">from a stored job or event. An answer</text>
+<text x="500" y="653" class="l">that stays out is never taken as a yes.</text>
+<rect x="36" y="729" width="868" height="102" rx="14" fill="#ffffff" stroke="#d5dfec" stroke-width="1.5"/>
+<circle cx="69" cy="756" r="14" fill="#2563d9"/><text x="69" y="761" class="n" fill="#fff" text-anchor="middle">5</text>
+<text x="92" y="762" class="h">Measure and decide</text>
+<text x="56" y="789" class="l">Goals with limits and a budget, simulated customers and a simulated year.</text>
+<text x="56" y="812" class="l">A test ends as improved, taken back or not provable.</text>
+</svg>

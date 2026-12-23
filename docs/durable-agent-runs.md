@@ -1,16 +1,13 @@
 # Saved agent work: resume without losing control
 
-Merchant conversations submit work to the existing PostgreSQL `tasks` owner.
-The Rust worker prepares the same revision-bound proposal as before. Closing the
-browser or losing its HTTP response does not delete the task. A proposal still
-needs native approval. Planning continuation prepares a proposal; an explicitly approved private work sequence can execute its already-reviewed native steps. [Connected work guide](agentic-workspace.md).
+Merchant conversations submit their work to one PostgreSQL table, `tasks`. A Rust
+worker prepares a proposal that is bound to the current revisions. Closing the
+browser or losing its HTTP response does not delete the task. A proposal needs
+native approval. Continuing a planning run prepares a proposal; an approved private
+work sequence executes the native steps a person has reviewed. [Connected work guide](agentic-workspace.md).
 
-PR 135 passed both exact-head verification runs and is publicly deployed on
-15 October. A hosted read-only task completed after browser reload and reopening
-its saved conversation, reporting the actual post-purchase stock (18 and 20).
-The [release evidence](evidence/database-enforcement-2026-10-15.json) records this
-separately from the local worker-kill test. It does not claim unrestricted autonomous goals,
-general app-write checkpoints or exactly-once model billing.
+Saved runs give no unrestricted autonomous goals, no checkpoints for arbitrary app
+writes and no exactly-once model billing.
 
 ## What the merchant sees
 
@@ -31,7 +28,7 @@ existing revision-checked continue/cancel actions. A status outage remains an
 error with explicit refresh; it never becomes a success or another approval.
 
 An interrupted in-flight provider call is **uncertain**: the provider may have
-accepted or charged it. Veyndo does not automatically repeat that call. Continue
+accepted or charged it. Veyndo does not repeat that call by itself. Continue
 explicitly to permit another attempt, or cancel. Completed earlier responses are
 reused. Changing account, shop, sandbox or conversation fences late UI responses.
 
@@ -71,14 +68,15 @@ flowchart LR
 | `merchant.run.develop` | `POST /api/agent/runs/{id}/develop` | Approve the development a run's verdict proposed: `approve: true`, current `revision` and a private `environment` of the shop. Only the person who asked, never an agent key. |
 
 These operations use the common capability registry. Studio submits native chat
-with `background: true` to the same queue. Legacy planning calls wait for a bounded
-interval and retain synchronous failure responses. A pending run can outlive that
-wait; no second planner is introduced.
+with `background: true` to the same queue. A planning call without it waits up to
+185 seconds for the result and answers failures synchronously. A run can outlive
+that wait.
 
 `requestId` belongs to tenant, original human actor and authenticated agent identity (or personal identity). An identical accepted retry
 returns its original task, conversation and message, including at the daily quota.
 Changed input with the same ID conflicts. Only new work consumes the shared attempt
 quota; explicit continuation of a failed or uncertain run consumes another attempt, that of a paused run does not. This is not token/spend accounting.
+Development runs and simulated businesses are the exception: they charge each model call by itself.
 Native create/resume admission commits the shared live-shop quota and saved work
 in one system transaction after checking the actor and permissions. It never
 holds a tenant transaction while waiting for a second database connection, so
@@ -107,7 +105,9 @@ shops](shared-capabilities.md). The server then checks the answer (`components/i
 - Every named entry must be in that person's index. An app they may not install is
   not listed, only counted as `restricted`; a verdict that names one is refused.
 - `build` needs a readable index, names the closest existing entries, needs
-  `developer.manage` and is refused for an app that already exists.
+  `developer.manage` and is refused for an app that already exists. It is also refused
+  when it leaves out an app the need itself names, or an offer of another shop that
+  was found for the need.
 - A refused verdict is corrected once like every invalid proposal (below). A second one
   ends the run, unless the proposal carries admitted changes: these wait for a person
   either way, so the contradicting verdict is dropped. Changes without a verdict of
@@ -140,17 +140,18 @@ cannot take over, such as a new model. Result and note are saved together. This 
 
 **What failed is remembered.** `failed_builds` keeps rejected versions, from runs and
 from App Studio: app, status, problem without free text, a digest of the brief and the
-cost. With refused, cancelled and failed runs they form the
+cost. The latest 100 per shop are kept. With refused, cancelled and failed runs they form the
 [experience](cognitive-commerce.md#knowledge-domains-and-projections-of-the-shops-own-records)
-of the shop. The next plan of the shop and of its private workspaces reads the latest
-twelve as `recentAttempts`. The words of the merchant and the brief are not kept there.
+of the shop. The next plan of the shop and of its private workspaces reads up to six
+failed versions and six ended runs as `recentAttempts`. The words of the merchant and the brief are not kept there.
 An attempt names an app of the index only to a reader who may see that app.
 
 **Limits.** Whether a model picks the right verdict is a question of its quality; the
 server only guarantees that a verdict names what exists for this person. The
-[evaluation](agent-evaluation.md) has scenarios for each verdict. A development run holds one of the worker's two lanes
-for at most ten minutes. The suite `need_verdicts` proves the five verdicts, a hidden
-index, missing rights and the development run over HTTP with recorded model answers.
+[evaluation](agent-evaluation.md) has scenarios for every verdict except `reuse`. A development run holds one of the worker's two lanes
+for at most ten minutes. The suite `need_verdicts` proves use, combine, install, build
+and refuse, a hidden index, missing rights and the development run over HTTP with
+recorded model answers. `capability_reuse` proves reuse between two shops.
 
 ## Authority and operation
 
@@ -175,9 +176,10 @@ index, missing rights and the development run over HTTP with recorded model answ
 - Runs use the intelligence tables `tasks` and `conversations` under forced RLS and signed
   SQL policies. Runs are operational, never configuration releases.
 - `PROCESS_ROLE=agent-worker` starts a separate Rust worker; `all` includes these
-  loops. Two loops per process, one running task per tenant, twenty active, paused or
-  uncertain tasks per tenant and bounded requests/checkpoints limit execution. Existing central
-  inference admission still applies. Worker-only roles expose no HTTP listener.
+  loops. A process has two of them. A shop runs one planning, work or development run at
+  a time, or up to two simulated businesses; the whole installation runs one simulated
+  year at a time. A shop holds at most twenty queued, running, paused or uncertain runs.
+  Central inference admission applies as well. Worker-only roles expose no HTTP listener.
 - Claim/checkpoint/final writes require the current unexpired lease. No SQL
   transaction stays open during a model call. A dead worker between calls can
   requeue, or pauses if that was requested; a pending call needs explicit review. `intelligence.run.changed` outbox
@@ -185,10 +187,10 @@ index, missing rights and the development run over HTTP with recorded model answ
 
 The planner supports bounded read-tool rounds and one native proposal. This is
 not a general durable executor for arbitrary writes/external effects. Lean proofs
-remain separate from SQL, authorization and provider integration. Purpose-separated
-keys now have [planning-only identities, explicit model allocations and live-shop stop](agent-authority-controls.md). Historical business replay and general external-effect execution remain tracked work.
+do not cover SQL, authorization and provider integration. Agent keys have
+[planning-only identities, explicit model allocations and a live-shop stop](agent-authority-controls.md).
 
-## Actual acceptance
+## Tests
 
 `durable_agents` uses real PostgreSQL, HTTP/MCP and two Rust process roles with a
 synthetic local provider. It kills the worker during inference, starts another,
@@ -211,6 +213,8 @@ continuation does not duplicate step one. A killed managed-save worker verifies
 the atomic app-write/receipt boundary. The signed-runtime fixture repeats these
 paths with separate restricted tenant/system logins.
 No real paid provider, mail, payment or private customer data is used by these tests.
+A [dated record](evidence/database-enforcement-2026-10-15.json) describes a hosted run
+of an earlier release.
 
 ## Correcting invalid proposals
 
@@ -229,8 +233,7 @@ validation retries. A second invalid candidate stops the task; a failed correcti
 can be explicitly resumed, reusing completed model calls. Nothing is written to
 commerce or app records before ordinary personal approval.
 
-Earlier saved prompts and read-response shapes remain unchanged, so an existing
-failed task can reach this correction without replaying its completed model calls.
+A failed task reaches this correction without replaying its completed model calls.
 The proposal evidence identifies the repair prompt, original provider/model/usage
 and validation error. This is bounded correction, not unrestricted autonomous execution.
 
@@ -254,9 +257,8 @@ approved work: queued/running work stays visible, and only its native completion
 receipt marks the operation finished. Reloading the history retains that state
 without another approval. Current `automation.manage` controls approval, continuation
 and cancellation; the task owner still rechecks original identity and domain rights.
-Translation results open their existing editor in the selected environment. Older
-immediate proposals remain reviewable without requiring a durable run endpoint.
-
+Translation results open their editor in the selected environment. Proposals without
+a saved run stay reviewable as well.
 
 The personal workspace loads tasks and sends approvals in the selected environment.
 Its saved layout belongs to the parent shop, so changing the sandbox keeps your
@@ -284,14 +286,12 @@ outbox and Flow worker, opens its task, approves it and confirms one private cat
 write, replay protection and unchanged live data. It also covers the graphical
 pipeline, a stop before/during inference, permission withdrawal during inference,
 and expired direct/pipeline jobs with and without a second recovery worker.
-These are local HTTP/PostgreSQL tests with a synthetic model, not public acceptance.
-Separately, [public browser acceptance on 21 October](evidence/flow-native-work-2026-10-21.md)
-uses the configured OpenAI provider and original saved proposal on `09b1aa35`:
-one explicitly approved private category write, revision one, completed progress
-retained after reload and unchanged parent live categories.
-Flow inference still follows its existing job/uncertainty handling; this connection
-does not add durable model checkpoints to legacy Flow calls or turn arbitrary
-accepted work into a parameterized automation automatically.
+These are local HTTP/PostgreSQL tests with a synthetic model. A
+[dated record](evidence/flow-native-work-2026-10-21.md) describes the same path in a
+browser with a real provider on an earlier release.
+Flow inference follows the job and uncertainty handling of the Flow: it has no durable
+model checkpoints. Accepted work becomes a parameterized automation only through a
+template, described next.
 
 ## Reuse a completed native plan
 
@@ -312,8 +312,8 @@ session before any write, and the original worker retains its checkpoint/replay 
 
 Saving, restoring or publishing a template goes through the same Flow validator.
 Tasks are not cloned or published; a missing/different-workspace source is rejected.
-The current template action is direct/private, not a generic live scheduler or a
-new graphical pipeline node. Preparation uses zero model calls. Translation steps,
+The template action is direct and private; it is not a generic live scheduler or a
+graphical pipeline node. Preparation uses zero model calls. Translation steps,
 once approved, retain their normal provider and usage path. The shared live-shop
 lock serializes the 1–100 daily Flow limit and 100-per-workspace UTC limit. All
 asynchronous SQL/authorization code remains outside the extracted formal proof.

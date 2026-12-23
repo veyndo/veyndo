@@ -23,7 +23,7 @@ same native job, current permission and verified receipt path.
 
 ### Configure when payment is collected
 
-Open **Settings → Payment methods** and choose an installed provider method. For
+Open **Settings → Payment method** and choose an installed provider method. For
 methods that support authorization, **When to collect payment** offers the
 provider default, immediate capture, or authorization followed by capture from the
 order. The setting belongs to the revisioned shop/channel settings and their
@@ -113,7 +113,7 @@ amount stays absent; the interface never invents one.
 The shop history comes from durable order history, projected to payment state and
 recorded capture/refund totals. Reading neither reconciles the ledger nor creates
 capture, refund or reconciliation jobs. Results contain the latest 100 native
-transitions and 100 operations; they are not an accounting export.
+transitions and operations; they are not an accounting export.
 
 An owned payment ID never grants access to another shop. Payment inspection neither
 requires nor grants customer PII access. The provider service projects only a
@@ -130,7 +130,7 @@ in the customer account, and a later checkout can select it without copying paym
 credentials into the storefront.
 
 1. Sign in and select a payment method that supports saving.
-2. Select **Save this payment method for future purchases** if desired.
+2. Select **Save this payment method for my next purchase** if desired.
 3. Complete the provider's approval and the purchase. Saving can finish later than
    the payment itself.
 4. On the next purchase, select the saved method. The provider can still require
@@ -183,8 +183,12 @@ purchase.
 * [Subscriptions and recurring billing](subscriptions.md): core-driven plans, renewals
   charged off-session, SCA hand-off, dunning and customer self-service.
 
-The three share **Payments** in the Studio sidebar (`payments.read`). Card terminals at
+They share **Payments** in the Studio sidebar (`payments.read`) with the
+[operations without a result](#operations-without-a-result). Card terminals at
 the register are in [point of sale](pos.md#card-terminals).
+
+Disputes, payouts and card terminals appear only for methods whose installed package declares them.
+The bundled [Stripe](stripe.md) and Shopware Payments packages do not declare them.
 
 ## Invoice payment and recipient details
 
@@ -219,7 +223,7 @@ amount, currency scale, recipient and reference. The Flow Builder can target
 after checking current rights. Choose either the automatic notification or a Flow
 for the same message to avoid duplicate sends ([email delivery](email-delivery.md)).
 
-![German invoice message templates in the Studio email component](assets/payment-invoice-20261103/email-templates-desktop.png)
+![Mail template Invoice payment details with subject, message and the variable for the payment instructions](assets/screens/email-invoice-details-template.jpg)
 
 A stable private handle exists before the provider order. A committed payload digest
 prevents a lost response from being retried with changed input, and the same request

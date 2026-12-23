@@ -15,7 +15,7 @@ checks. To see the tool calls an agent makes before you connect one, follow
 ## Models inside the merchant chat
 
 1. **Configure a provider.** Operators set encrypted global provider settings
-   and shop overrides in **VEYNDO Platform → AI providers**. Ordinary shops
+   and shop overrides in **Veyndo Platform → AI providers**. Ordinary shops
    inherit that selection. See
    [provider inheritance](platform.md#central-ai-inherited-by-all-shops).
    For a local setup, use the `.env` entries below.
@@ -88,7 +88,7 @@ credential:
 
 | Goal | Credential | What it can do |
 | --- | --- | --- |
-| Let an agent plan merchant changes | A **Dedicated agent** access from **Developer → API & integrations**, with [explicit model, token and USD allowances and read scopes](agent-authority-controls.md) | Prepares a preview. It cannot perform the final apply. |
+| Let an agent plan merchant changes | A **Dedicated agent** access from **Developers → API & integrations**, with [explicit model, token and USD allowances and read scopes](agent-authority-controls.md) | Prepares a preview. It cannot perform the final apply. |
 | Work interactively as yourself | Your personal session, see [credentials](#personal-and-delegated-workspace-credentials) | `merchant.plan` → inspect the stored preview → `merchant.apply` with explicit approval, within your rights. |
 
 Set `COMMERCE_SESSION_TOKEN` privately to the credential and `COMMERCE_TENANT`
@@ -104,11 +104,10 @@ measure or cap that client's independent token use.
 ## ChatGPT / Claude remote connectors
 
 Hosted ChatGPT and Claude cannot reach localhost. You need a deployed HTTPS
-endpoint or a supported secure tunnel. Keep the local demo bound to loopback
-until its production identity layer exists.
+endpoint or a supported secure tunnel. Keep a local demo bound to loopback.
 
 The endpoint is `/mcp`, a stateless JSON-response subset of Streamable HTTP.
-GET returns 405 because this prototype offers no SSE subscription.
+GET returns 405: there is no SSE subscription.
 
 For an authorized OpenAI API client, the remote MCP tool configuration is:
 
@@ -124,10 +123,14 @@ For an authorized OpenAI API client, the remote MCP tool configuration is:
 
 For ChatGPT's UI, an authorized account/workspace owner must add the custom
 MCP app in Developer Mode. Account availability and authentication requirements
-depend on the product/plan. This repository does not register an app in your
-ChatGPT/Claude account or implement a full OAuth authorization server.
-For a remote UI connector that requires OAuth, an OAuth gateway is still needed;
-a personal session or integration key is not a replacement for that OAuth gateway.
+depend on the product/plan. Veyndo does not register an app in your
+ChatGPT/Claude account.
+
+Shoppers link their own assistant through the shop's OAuth server
+([account linking](chatgpt-plugin.md#account-linking-for-personal-agents)). There is no
+such sign-in for **merchant** tools: a remote connector that insists on OAuth cannot use
+them without a gateway of your own. A personal session or integration key does not
+replace that gateway.
 
 [ChatGPT developer-mode setup and secure-tunnel guidance](https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-connectors-in-chatgpt)
 and [OpenAI remote MCP API](https://developers.openai.com/api/docs/guides/tools-connectors-mcp).
@@ -146,12 +149,12 @@ For interactive personal merchant MCP access, set `COMMERCE_SESSION_TOKEN` to th
 opaque login session and `COMMERCE_TENANT` to one of their memberships. The bridge
 uses this token preferentially. Knowledge and merchant tools check scoped
 authority on the server; readers cannot apply proposals. Sessions expire after
-12 hours and must be renewed through personal login. Never distribute the
-legacy global `MERCHANT_TOKEN` to SaaS merchants. Public product/cart tools work
+12 hours and must be renewed through personal login. `MERCHANT_TOKEN` is the bootstrap
+credential of the operator; never give it to a merchant. Public product/cart tools work
 without merchant credentials; complete graph/vector tools do not. The generated
-local configuration intentionally contains no embedded credentials.
+local configuration contains no credentials.
 
-Delegated native AI planning instead uses a dedicated agent key with its own
-configured expiry and model allowances. Browser Studio sign-in uses HttpOnly
+Delegated AI planning uses a dedicated agent key with its own
+expiry and model allowances. Browser Studio sign-in uses HttpOnly
 cookies; do not extract or distribute browser cookies as MCP credentials.
 [Browser-session boundary](browser-sessions.md).

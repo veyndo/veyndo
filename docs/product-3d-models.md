@@ -9,7 +9,7 @@ checkout, HTTP and MCP. Models are loaded when the shopper opens the 3D view.
 1. Open **Products → your product → Media** and find **3D models**.
 2. Choose **Upload GLB model**. Use a self-contained GLB 2 file up to 20 MiB.
    Geometry, textures and materials belong inside that file.
-3. Open **View in 3D** to rotate and zoom the actual model. Reset returns the
+3. Open **View in 3D** to rotate and zoom the actual model. **Reset view** returns the
    camera to its initial framing. Failed loads offer a retry.
 4. Edit **Model description** and **Caption** in the selected content language.
    Missing translations inherit the configured shop main language.
@@ -24,7 +24,9 @@ changes. No credential is placed in a model URL. Upload and publishing use the e
 The standard public asset route still requires published attachment bytes and
 current product/channel admission.
 
-![Native Studio model preview and material assignment](screenshots/veyndo-product-3d-studio.jpg)
+![Section Media of the product editor with the 3D model of an oak stool, its description, caption and material](assets/screens/product-model-studio.jpg)
+
+*The Atelier Stool in Studio. **Material variant** is set to Oak, one of the materials in the file.*
 
 ## Bind the right model to a variant
 
@@ -48,14 +50,16 @@ its own model/material directly. Image thumbnails, product cards, POS, cart,
 order confirmation and account history continue using image assets rather than
 attempting to render a GLB as an image.
 
+![Product page of the storefront with the wider blue stool in the 3D view](assets/screens/product-model-storefront.jpg)
+
+*Customers turn the model on the product page. Choosing Ocean shows the wider blue model of that variant.*
+
 ## Try the public demo
 
 Open the [3D Models Demo](https://3d-models-demo-20261103.veyndo.ai/products/10385748-1fb6-42f7-a0e2-fbf6edc44e38?lang=de-DE).
 Choose **View in 3D**, then switch between **Oak** and **Ocean**. The blue SKU
 uses a wider model; the open view follows the SKU without a second launch.
 These are original synthetic demonstration models.
-
-![Public storefront with the wider blue SKU and interactive model controls](screenshots/veyndo-product-3d-shop.jpg)
 
 ## Shared media contract
 
@@ -77,7 +81,7 @@ the original nullable maps. The existing product update capability and outbox ev
 also cover model changes; there is no separate model catalogue or database table.
 External frontends can consume the typed entries from the existing Store API.
 The private Storyfront renderer needs to consume these typed entries to display
-3D itself; this feature does not replace its editor or renderer.
+3D itself.
 
 ## Private design and selected publication
 
@@ -96,11 +100,10 @@ participate in product history and revision checks. Restore does not rewind stoc
   Draco, meshopt and KTX2/Basis decoder extensions require conversion before upload.
 - The bundled viewer is `@google/model-viewer` 4.4.0. Its engine is a separate lazy
   chunk, served by Veyndo. An unused meshopt decoder is excluded because native
-  admission already rejects that format. No new CDN or CSP eval permission is added.
+  admission rejects that format. It needs no CDN and no CSP eval permission.
 - Mouse, touch and keyboard controls, localized instructions, retry, reset and
   responsive layout share the same component in Studio and the storefront.
-- AR, USDZ, OBJ/FBX conversion and automatic generation of 3D geometry are separate
-  features. Existing AI image generation remains an image workflow.
+- AR, USDZ, OBJ/FBX conversion and automatic generation of 3D geometry are not available.
 
 ## Verification
 
@@ -112,11 +115,5 @@ cover the parser, current rights, parent reuse and safe image-only consumers.
 The original synthetic stool fixtures are authored locally in
 `scripts/testing/model_fixture.py`; they contain no external resources.
 
-On 3 November 2026, core commit `ea1082a` was deployed and publicly checked:
-upload, authenticated preview, malformed files/material names, both SKU forms,
-stale saves, channel admission and selected sandbox publication passed against
-the live API. Chrome also passed the actual Studio upload/save and private
-preview, then the public 3D view and SKU switch with no console errors. Desktop
-and 390-pixel layout checks were performed locally; these are browser checks,
-not a physical-device acceptance. Foreign-account negative controls passed in
-the isolated native suite.
+The upload, preview and SKU switch were checked once on a public demo on 3 November 2026, with
+desktop and narrow browser windows, not on a physical device.

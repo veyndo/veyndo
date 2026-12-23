@@ -2,7 +2,7 @@
 
 Design tokens for every Veyndo surface: colours (light and dark), spacing, radii,
 type, shadows and motion, plus brand themes that replace the light tokens for one
-shop. `tokens.json` is the only source of token values; `scripts/tokens.mjs`
+shop. `tokens.json` is the only source of token values; `frontend/scripts/tokens.mjs`
 generates `tokens.css` and `npm run architecture` fails when the two differ.
 
 ## Modules
