@@ -4,7 +4,7 @@ import type { Channel } from "../../../../marketing/ui/admin/channels/channel-mo
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
 import Icon from "../../../../../frontend/src/shared/ui/Icon";
-import { usePosText } from "./pos-i18n";
+import { useItemCount, usePosText } from "./pos-i18n";
 import { useRegister } from "./useRegister";
 import RegisterCatalog from "./RegisterCatalog";
 import RegisterOffers, { CounterOffers } from "./RegisterOffers";
@@ -21,7 +21,8 @@ export default function Register({
   rights,
   ...props
 }: Props & { channel: Channel; mainLocale: string; rights: string[] }) {
-  const t = usePosText();
+  const t = usePosText(),
+    items = useItemCount();
   const { locale } = useLocale();
   const r = useRegister(props.request, channel, props.workspace);
   const pane = useRegisterViewport();
@@ -122,7 +123,7 @@ export default function Register({
             >
               {t("resume")} · {i + 1}
               <strong>
-                {c.items.reduce((n, v) => n + v.quantity, 0)} · {t("subtotal")}
+                {items(c.items.reduce((n, v) => n + v.quantity, 0))}
               </strong>
             </button>
           ))}

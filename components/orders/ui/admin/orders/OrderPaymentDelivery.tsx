@@ -1,5 +1,6 @@
 /** Payment jobs are observed until confirmation. Delivery actions share the server state machine. */
 import StudioSlot from "../../../../../frontend/src/admin/shell/registry/StudioSlot";
+import { inheritedText } from "../../../../../frontend/src/shared/geography/geography-types";
 import { safeRichUrl } from "../../../../../frontend/src/shared/content/rich-document";
 import { useAccountText } from "../../../../../frontend/src/shared/i18n/account-i18n";
 import { useState } from "react";
@@ -32,7 +33,13 @@ export default function OrderPaymentDelivery({
   onChanged: () => Promise<unknown>;
   onSplit?: (index: number, positions: ShipmentPosition[]) => Promise<boolean>;
 }) {
-  const { o } = useOperationsText();
+  const { o, locale } = useOperationsText();
+  // The name of the method that was chosen; a payment without one is named by how it is processed.
+  const method = order.payment.method;
+  const methodName =
+    inheritedText(method?.translations ?? {}, locale, locale, "name") ||
+    method?.name ||
+    o(order.payment.provider);
   const shipmentText = useShipmentText();
   const { a: accountText } = useAccountText();
   const [links, setLinks] = useState<Record<number, string>>({});
@@ -52,7 +59,7 @@ export default function OrderPaymentDelivery({
       title={o("payment")}
       actions={<Badge>{o(order.payment.state)}</Badge>}
     >
-      <p>{o(order.payment.provider)}</p>
+      <p>{methodName}</p>
       {rights.includes("orders.write") &&
         actions
           .filter(
