@@ -3,6 +3,7 @@ import type {
   Action,
   Manifest,
 } from "../../../../../frontend/src/shared/apps/native/types";
+import type { SharedEntry } from "./sharing/sharing-model";
 
 /** The parts of a capability contract the Studio shows; the rest is passed back unread. */
 export type Contract = {
@@ -89,6 +90,8 @@ export type SystemIndexPage = {
   digest: string;
   totalModules: number;
   modules: IndexedModule[];
+  /** What other shops of the installation offer; with a need, those that meet it, best first. */
+  shared: SharedEntry[];
   services: {
     id: string;
     module: string;

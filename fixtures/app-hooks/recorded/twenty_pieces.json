@@ -4,9 +4,9 @@
   "passed": true,
   "answers": [
     {
-      "prompt": "app-brief-triage@1",
+      "prompt": "app-brief-triage@2",
       "answer": {
-        "analysis": "The merchant wants to prevent checkout if the total quantity of items in the cart exceeds 20. This is a validation rule applied at the checkout stage based on cart contents (quantities). App Studio can build 'rules' which are calculations or validations at checkout that can stop a cart from passing. Specifically, a rule can evaluate the sum of quantities and block the checkout if the condition is met.",
+        "analysis": "The merchant wants to prevent checkout if the total quantity of items in the cart exceeds 20. This is a condition applied to the cart/checkout process based on product quantities. According to the schema, a 'rule' is defined as 'one calculation at checkout that adds an amount to the goods, takes a discount off, changes the delivery cost, or lets a cart pass or stops it.' It explicitly states that a rule 'knows only the cart (products, quantities, prices...)' and can 'stop it'. Therefore, this request fits the definition of a 'rule' kind within the 'build' category.",
         "answer": "build",
         "entry": "",
         "kind": "rule",
@@ -272,7 +272,7 @@
     {
       "prompt": "app-hook-program@1",
       "answer": {
-        "approach": "The rule is a validation hook that checks if the total quantity of all items in the cart exceeds 20. It sums the quantities of all items in the cart. If the sum is greater than 20, it rejects the checkout with reason code 'too_many_items'. Otherwise, it accepts the checkout with reason code 'no_restriction'. The rule applies regardless of currency or other factors, as per the contract which specifies it's a validation rule without currency restrictions mentioned in the intent (though examples are EUR, the rule text doesn't restrict by currency). However, looking at the prompt instructions: \"A limit named in money is meant in the currency of the examples; compare cart().subtotal.currency with it and let the rule not apply in another currency.\" This instruction applies to *money* limits. The",
+        "approach": "The rule is a validation hook that checks if the total quantity of all items in the cart exceeds 20. It sums the quantities of all items in the cart. If the sum is greater than 20, it rejects the checkout with reason code 'too_many_items'. Otherwise, it accepts the checkout with reason code 'no_restriction'. The rule applies regardless of currency or other factors, as per the contract which specifies no currency restriction for this specific validation rule (unlike price/discount rules). However, looking at the examples, all are in EUR. The prompt says 'currency of the examples EUR', but for validation rules blocking checkout based on quantity, usually, it applies universally unless specified otherwise. Let's re-read carefully: 'A limit named in money is meant in the currency of the'. This",
         "program": "const MAX_ITEMS = 20;\n\nfunction totalQuantity(items: readonly CartItem[]): number {\n  return items.reduce((sum, item) => sum + item.quantity, 0);\n}\n\nexport function evaluate(kind: HookKind, input: HookInput): HookOutcome {\n  if (kind !== \"validation\") {\n    return { adjustment: 0, accepted: true, reasonCode: \"not_validation\" };\n  }\n\n  const items = cart().items;\n  const quantity = totalQuantity(items);\n\n  if (quantity > MAX_ITEMS) {\n    return { adjustment: 0, accepted: false, reasonCode: \"too_many_items\" };\n  }\n\n  return { adjustment: 0, accepted: true, reasonCode: \"no_restriction\" };\n}"
       }
     }

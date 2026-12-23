@@ -19,6 +19,7 @@ const tones: Record<Verdict["kind"], Tone> = {
   use: "positive",
   combine: "positive",
   install: "warning",
+  reuse: "positive",
   build: "warning",
   refuse: "danger",
 };
@@ -135,7 +136,7 @@ export default function NeedVerdict({
     app: "app" in next ? next.app : "",
     area: "view" in next ? tabLabel(next.view as Tab) : "",
   });
-  const opens = ["open", "workspace", "install", "activate"].includes(
+  const opens = ["open", "workspace", "install", "activate", "reuse"].includes(
     next.kind,
   );
   return (
@@ -159,7 +160,11 @@ export default function NeedVerdict({
             <ul>
               {verdict.entries.map((entry) => (
                 <li key={entry.id} data-entry={entry.id}>
-                  <code>{entry.id}</code>{" "}
+                  {entry.title ? (
+                    <span>{entry.title}</span>
+                  ) : (
+                    <code>{entry.id}</code>
+                  )}{" "}
                   <Badge>{code("availability", entry.availability)}</Badge>
                 </li>
               ))}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE public.shared_capabilities SET state='withdrawn', withdrawn_by=$3, withdrawn_at=now(), index_after=now() WHERE tenant=$1 AND id=$2 AND state='shared'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "feca2fbf19b53ed88181362d9c1d872e021299e3a848625c41cc9b696770ad5e"
+}

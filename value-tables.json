@@ -442,6 +442,9 @@
       "onx_deliveries",
       "onx_partners",
       "onx_receipts",
+      "shared_capabilities",
+      "shared_capability_reviews",
+      "shared_capability_uses",
       "webhook_deliveries",
       "webhook_subscriptions"
     ],

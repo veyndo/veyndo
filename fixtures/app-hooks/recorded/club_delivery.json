@@ -2,11 +2,12 @@
   "model": "qwen3.6:35b",
   "brief": "Livraison gratuite pour le groupe de clients « club » à partir de 30 EUR d'achat.",
   "passed": false,
+  "note": "Two real runs of this model: the answer to the triage belongs to the later one, the others to the run that missed its examples. Only the kind of the triage reaches the later requests, and both runs chose the same.",
   "answers": [
     {
-      "prompt": "app-brief-triage@1",
+      "prompt": "app-brief-triage@2",
       "answer": {
-        "analysis": "The merchant wants to provide free shipping for a specific customer group ('club') when the cart total reaches 30 EUR. This is a conditional calculation based on cart contents (total price) and customer attributes (group). According to the schema, a 'rule' is defined as 'one calculation at checkout that... changes the delivery cost'. The available operations include `automation.save` which allows writing rules/promotions, and the context supports checking customer groups and cart totals. This fits the definition of a 'rule' kind within App Studio capabilities.",
+        "analysis": "The merchant wants to provide free shipping for a specific customer group ('club') when the cart total reaches 30 EUR. This is a conditional calculation affecting delivery costs based on cart contents and customer attributes. According to the schema, a 'rule' is defined as 'one calculation at checkout that adds an amount to the goods, takes a discount off, changes the delivery cost...'. This request fits the definition of a rule perfectly.",
         "answer": "build",
         "entry": "",
         "kind": "rule",

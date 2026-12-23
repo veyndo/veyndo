@@ -2659,7 +2659,20 @@ export interface OperationOutputs {
       module: string;
       state: "configured" | "unapproved" | "missing";
     }>;
+    shared: Array<{
+      availability: "shared";
+      description: Record<string, string>;
+      digest: string;
+      id: string;
+      kind: "app" | "flow" | "model";
+      languages?: Array<string>;
+      license: string;
+      name: string;
+      publisher: string;
+      title: Record<string, string>;
+      version: string;
+    }>;
     totalModules: number;
-    version: 2;
+    version: 3;
   };
 }

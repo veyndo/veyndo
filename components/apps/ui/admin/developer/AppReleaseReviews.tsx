@@ -11,10 +11,11 @@ import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-t
 import { useReleaseReviewsText } from "./release-reviews-i18n";
 import {
   measuring,
+  type Overview,
   type ReviewAnswer,
   type ReviewRole,
   type ReviewState,
-  type Standpoint,
+  type Standing,
 } from "./release-reviews-model";
 import type { Build } from "./useAppStudio";
 
@@ -27,16 +28,18 @@ const TONES = {
 } as const satisfies Record<ReviewState, string>;
 const AGAIN_MS = 2000;
 
-function Role({
+/** One area of a review: its state, who judged it, what was found and the evidence. */
+export function ReviewArea({
   standpoint,
   unfinished,
   disabled,
   onRepeat,
 }: {
-  standpoint: Standpoint;
+  standpoint: Standing;
   unfinished?: string;
   disabled: boolean;
-  onRepeat: () => void;
+  /** Absent where the five areas are only reviewed together. */
+  onRepeat?: () => void;
 }) {
   const { t, role, scope, state, judge, finding } = useReleaseReviewsText();
   const { review } = standpoint;
@@ -83,7 +86,7 @@ function Role({
           </details>
         </>
       )}
-      {(review || problem) && (
+      {onRepeat && (review || problem) && (
         <Stack direction="row">
           <Button type="button" disabled={disabled} onClick={onRepeat}>
             {t("again", { role: role(standpoint.role) })}
@@ -94,7 +97,13 @@ function Role({
   );
 }
 
-type Props = { build: Build; request: RequestFn; disabled: boolean };
+type Props = {
+  build: Pick<Build, "id" | "digest">;
+  request: RequestFn;
+  disabled: boolean;
+  /** Told where the version stands, whenever its reviews were read. */
+  onRead?: (overview: Overview) => void;
+};
 /** The reviews of one version in a list of versions; they are read once somebody opens them. */
 export function VersionReviews(props: Props) {
   const { t } = useReleaseReviewsText();
@@ -106,12 +115,19 @@ export function VersionReviews(props: Props) {
     </details>
   );
 }
-export default function AppReleaseReviews({ build, request, disabled }: Props) {
+export default function AppReleaseReviews({
+  build,
+  request,
+  disabled,
+  onRead,
+}: Props) {
   const { t } = useReleaseReviewsText();
   const [answer, setAnswer] = useState<ReviewAnswer>(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const turn = useRef(0);
+  const turn = useRef(0),
+    read = useRef(onRead);
+  read.current = onRead;
   const path = `/api/developer/builds/${build.id}/reviews` as const;
   const ask = useCallback(
     async (body?: { digest: string; role?: ReviewRole }) => {
@@ -120,7 +136,9 @@ export default function AppReleaseReviews({ build, request, disabled }: Props) {
       setError("");
       try {
         const next: ReviewAnswer = await request(path, body);
-        if (mine === turn.current) setAnswer(next);
+        if (mine !== turn.current) return;
+        setAnswer(next);
+        read.current?.(next.overview);
       } catch (e) {
         if (mine === turn.current) setError((e as Error).message);
       } finally {
@@ -159,7 +177,7 @@ export default function AppReleaseReviews({ build, request, disabled }: Props) {
         {overview && (
           <Stack as="ul" gap="4">
             {overview.reviews.map((standpoint) => (
-              <Role
+              <ReviewArea
                 key={standpoint.role}
                 standpoint={standpoint}
                 unfinished={

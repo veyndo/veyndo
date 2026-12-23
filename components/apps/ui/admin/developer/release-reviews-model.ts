@@ -24,6 +24,10 @@ export type Standpoint = {
   } | null;
   error: string | null;
 };
+/** Where one area stands, as far as every kind of reviewed version has it. */
+export type Standing = Pick<Standpoint, "role" | "state" | "review"> & {
+  error?: string | null;
+};
 export type Overview = {
   build: string;
   digest: string;

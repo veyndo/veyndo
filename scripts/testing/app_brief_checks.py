@@ -1,6 +1,6 @@
 """One brief, one answer: a build, the index entry that already does it, or a reason. Only a build stores anything."""
 
-TRIAGE = '[prompt:app-brief-triage@1]'
+TRIAGE = '[prompt:app-brief-triage@2]'
 RECORDS = {'analysis': '', 'answer': 'build', 'entry': '', 'kind': 'records', 'reason': ''}
 
 

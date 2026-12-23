@@ -853,6 +853,11 @@ async function installInSandbox(page) {
 async function reviewVersion(page) {
   const version = page.locator(".app-version-row").first();
   await version.getByText("Prüfungen anzeigen").click();
+  return passReviews(version);
+}
+
+/** Starts the five reviews shown in this part of the page and waits until each lets the version through. */
+async function passReviews(version) {
   await version
     .getByText("Diese Version kann noch nicht live gehen.")
     .waitFor();
@@ -1776,6 +1781,167 @@ await journey("need-verdict", "de-DE", async (page) => {
   const { builds } = await api(page, shop, "/api/developer");
   assert.equal(builds.length, 1, JSON.stringify(builds.map((b) => b.app)));
   assert.equal(builds[0].state, "draft", "Nothing is staged by the run");
+});
+
+// 15c. A version one shop offers after a look at every field: the other shop is told to reuse it, takes the same version
+//      over, releases it after its own reviews and reads the notice once the first shop withdraws it.
+await journey("shared-capability", "de-DE", async (page) => {
+  const { sharing, reusing } = shops;
+  const openShared = async (at) => {
+    await at.getByRole("button", { name: "Geteilt", exact: true }).click();
+    await at
+      .getByRole("heading", { name: "Zwischen Shops geteilt", level: 1 })
+      .waitFor();
+  };
+  await signIn(page, sharing, "developers");
+  await openShared(page);
+  const chooseVersion = async (version) => {
+    const source = page.getByRole("combobox", { name: "Anzubietende Version" });
+    await source.locator("option").nth(1).waitFor({ state: "attached" });
+    await source.selectOption({
+      label: `App: Geschenk-Checkliste (packing_station ${version})`,
+    });
+    await page
+      .getByRole("textbox", { name: "Name, den andere Shops sehen" })
+      .fill("Werkstatt Nord");
+    await page.getByRole("combobox", { name: "Lizenz" }).fill("MIT");
+    await page
+      .getByRole("button", { name: "Zeigen, was den Shop verlassen würde" })
+      .click();
+  };
+  const offer = page.getByRole("button", { name: "Den anderen Shops anbieten" });
+  // The first version holds a credential: it is named with its place and has no way out.
+  await chooseVersion("1.0.0");
+  const secret = page.getByRole("group", {
+    name: "Sieht wie ein Zugangsgeheimnis aus",
+  });
+  await secret.getByText("/entities/0/label/de").waitFor();
+  await secret.getByText(/Darf nicht gehen/).waitFor();
+  assert.equal(await secret.getByRole("combobox").count(), 0);
+  assert.ok(await offer.isDisabled());
+  await capture(page, "shared-capability-held");
+  // The next version has none. The owner sees every field with its value and passes the reviews.
+  await chooseVersion("1.0.1");
+  const leaving = page.getByLabel(/^Felder, die den Shop verlassen \(\d+\)$/);
+  await leaving.locator('[data-leaving="/card/publisher"]').waitFor();
+  await page.waitForFunction(
+    () => !document.querySelector('[role="group"][aria-label="Sieht wie ein Zugangsgeheimnis aus"]'),
+  );
+  assert.match(
+    await leaving.locator('[data-leaving="/entities/0/label"]').innerText(),
+    /Geschenk-Checkliste/,
+  );
+  // Four sentences of the app wait for the owner's word.
+  await page
+    .getByRole("group", { name: "Freier Text" })
+    .getByRole("button", { name: "Diese 4 gelesen; alle dürfen gehen" })
+    .click();
+  await page.getByText("Jede Stelle hat eine Entscheidung.").waitFor();
+  assert.ok(await offer.isDisabled(), "An offer needs its reviews");
+  await passReviews(
+    page
+      .locator(".vy-card")
+      .filter({
+        has: page.getByRole("heading", { name: "Prüfungen vor der Veröffentlichung" }),
+      })
+      .last(),
+  );
+  assert.ok(await offer.isDisabled(), "An offer needs the owner's word");
+  await page.getByRole("checkbox", { name: /^Ich habe jedes Feld/ }).check();
+  await capture(page, "shared-capability-offer");
+  await offer.click();
+  await page.getByText(/^Die Version ist angeboten\./).waitFor();
+  const { offers } = await api(page, sharing, "/api/shared-capabilities");
+  assert.equal(offers.length, 1);
+  assert.equal(offers[0].digest, sharing.build.digest);
+
+  // The other shop describes its need in the chat; the offer is in the index as soon as its worker wrote it.
+  const context = await browser.newContext({ locale: "de-DE" });
+  const other = await context.newPage();
+  other.setDefaultTimeout(20000);
+  try {
+    const need = "Am Packtisch fehlt eine Checkliste für Geschenke";
+    await eventually(
+      other,
+      () =>
+        api(
+          other,
+          reusing,
+          `/api/apps/system-index?need=${encodeURIComponent(need)}`,
+        ),
+      (index) => index.shared.length === 1,
+      "The offer is found",
+    );
+    await signIn(other, reusing, "assistant");
+    await other
+      .getByPlaceholder("Frage zu deinem Shop oder beschreibe eine Änderung …")
+      .fill(need);
+    await other.getByRole("button", { name: "Senden" }).click();
+    const card = other.locator('[data-verdict="reuse"]');
+    await card.getByText("Von einem anderen Shop übernehmen").waitFor();
+    await card.getByText("Geschenk-Checkliste").waitFor();
+    await capture(other, "shared-capability-verdict");
+    await card
+      .getByRole("button", {
+        name: "Angebot ansehen und eine private Kopie übernehmen",
+      })
+      .click();
+    await other
+      .getByRole("heading", { name: "Geschenk-Checkliste", level: 2 })
+      .waitFor();
+    await other.getByText("von Werkstatt Nord").first().waitFor();
+    assert.equal(
+      (await other.locator("main").innerText()).includes(sharing.id),
+      false,
+      "The offering shop stays unnamed",
+    );
+    await capture(other, "shared-capability-take");
+    await other.getByRole("button", { name: "Übernehmen" }).click();
+    await other.getByText(/^Die Version liegt jetzt als Entwurf/).waitFor();
+    await other.getByRole("button", { name: "Version öffnen" }).first().click();
+    await other.getByText(/packing_station · 1\.0\.1/).waitFor();
+    // From here it is a version like any other: sandbox, five reviews of this shop, release.
+    await installInSandbox(other);
+    await reviewVersion(other);
+    await releaseApp(other);
+    const live = await installedApp(other, reusing, "packing_station");
+    assert.equal(live.version, "1.0.1");
+    const { builds } = await api(other, reusing, "/api/developer");
+    assert.deepEqual(
+      builds.map((build) => [build.digest, build.origin]),
+      [[sharing.build.digest, "shared"]],
+    );
+
+    // The first shop withdraws its version. The copy keeps working and says so.
+    await page.reload();
+    await openShared(page);
+    await page.getByRole("button", { name: "Zurückziehen" }).click();
+    const ending = page.getByRole("dialog", {
+      name: "Diese Version zurückziehen?",
+    });
+    await ending.getByRole("button", { name: "Zurückziehen" }).click();
+    await page.getByText("Zurückgezogen", { exact: true }).waitFor();
+    await openArea(other, reusing, "apps");
+    await other.getByText("Geschenk-Checkliste").first().click();
+    await other
+      .getByText(/^Der anbietende Shop hat diese Version zurückgezogen/)
+      .waitFor();
+    await capture(other, "shared-capability-withdrawn");
+    assert.ok((await installedApp(other, reusing, "packing_station")).active);
+    const gone = await api(
+      other,
+      reusing,
+      `/api/apps/system-index?need=${encodeURIComponent(need)}`,
+    );
+    assert.deepEqual(gone.shared, []);
+  } catch (error) {
+    await other
+      .screenshot({ path: path.join(screens, "shared-capability-other.png"), fullPage: true })
+      .catch(() => {});
+    throw error;
+  } finally {
+    await context.close();
+  }
 });
 
 // 16. Operator: the platform AI settings save with hosted providers disabled; the

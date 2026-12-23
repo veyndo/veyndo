@@ -54,6 +54,7 @@ pub mod schedules;
 pub mod schema_upgrade;
 pub mod secrets;
 pub mod settings;
+pub mod shared_capabilities;
 pub mod shop_reads;
 pub mod staging;
 pub mod storage_usage;

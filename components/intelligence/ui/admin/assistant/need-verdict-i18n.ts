@@ -20,6 +20,12 @@ const words = {
     "Installer une application",
     "Instalar una aplicación",
   ],
+  kind_reuse: [
+    "Take over from another shop",
+    "Von einem anderen Shop übernehmen",
+    "Reprendre d’une autre boutique",
+    "Adoptar de otra tienda",
+  ],
   kind_build: [
     "Build an extension",
     "Erweiterung bauen",
@@ -89,6 +95,12 @@ const words = {
     "Installable",
     "Instalable",
   ],
+  availability_shared: [
+    "Offered by another shop",
+    "Von einem anderen Shop angeboten",
+    "Proposé par une autre boutique",
+    "Ofrecido por otra tienda",
+  ],
   brief: [
     "Development brief for {app}",
     "Entwicklungsauftrag für {app}",
@@ -114,6 +126,12 @@ const words = {
     "Installation von {app} prüfen",
     "Vérifier l’installation de {app}",
     "Revisar la instalación de {app}",
+  ],
+  step_reuse: [
+    "Look at the offer and take over a private copy",
+    "Angebot ansehen und eine private Kopie übernehmen",
+    "Examiner l’offre et en reprendre une copie privée",
+    "Examinar la oferta y adoptar una copia privada",
   ],
   step_activate: [
     "Switch on {app}",

@@ -1,0 +1,7 @@
+[rules:shared-review@1]
+The five reviews of a flow or a business model that a shop offers to the other shops of its installation. Fixed rules decide; each area is a run of its own and sees the stored definition, never the result of another area.
+Architecture: the definition is valid by the current contract. The rights its actions need and the apps it calls are named. A model compiles and resolves to a plan in the shop that offers it.
+Security: no text has the shape of a credential. Rights that reach personal data, orders or payments are named, and so is every step that cannot be undone.
+Behaviour: every branch of a flow is followed with both answers of each condition, and at least one path does something. A model promises at least one obligation, and every task of its surfaces has an operation.
+Interface: a flow and a model have no screens of their own; Studio shows them. Missing interface languages of their texts are named.
+Economics: a step that changes the state of an order together with money and stock needs a condition before it. The prices a model publishes are ones an agreement can be bound to.

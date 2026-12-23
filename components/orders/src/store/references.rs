@@ -1,6 +1,8 @@
-//! Where orders refer to a delivery or payment method, and the order counts, amounts, timelines, recent documents, receipt identity and order lookup the shop component's operator and settings views show.
+//! Where orders refer to a delivery or payment method, and the order counts, amounts, timelines, recent documents, receipt identity and order lookup the shop component's operator and settings views show; and which words name an order or its buyer before a text leaves the shop.
 use sqlx::PgConnection;
+use std::collections::BTreeSet;
 use veyndo_core::Result;
+use veyndo_core::document_release::name_keys;
 use veyndo_core::party::PartyRef;
 
 /// Orders whose snapshot at `snapshot` or checkout selection `selection` names the method; with a channel, only orders of that channel's carts.
@@ -224,4 +226,53 @@ pub async fn existing_pairs(
     .into_iter()
     .map(|r| (r.tenant, r.id))
     .collect())
+}
+
+/// The order ids, order numbers and document numbers among `ids`.
+pub async fn known(conn: &mut PgConnection, tenant: &str, ids: &[String]) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT id AS "id!" FROM orders WHERE tenant=$1 AND id=ANY($2) UNION SELECT data->>'orderNumber' FROM orders WHERE tenant=$1 AND data->>'orderNumber'=ANY($2) UNION SELECT number FROM order_receipts WHERE tenant=$1 AND number=ANY($2)"#,
+        tenant,
+        ids
+    )
+    .fetch_all(conn)
+    .await?)
+}
+
+/// Orders one statement reads while names are compared.
+const NAMED: i64 = 5000;
+
+/// The names among `names` that a buyer or an address of an order has, in the forms `name_keys` gives them. Row security
+/// keeps the text index of the orders from answering this, so they are read page by page like the customers.
+pub async fn named(
+    conn: &mut PgConnection,
+    tenant: &str,
+    names: &BTreeSet<String>,
+) -> Result<BTreeSet<String>> {
+    let mut found = BTreeSet::new();
+    let mut after = String::new();
+    while !names.is_empty() {
+        let rows = sqlx::query!(
+            r#"SELECT id, ARRAY[data#>>'{orderCustomer,name}',
+                      concat_ws(' ', data#>>'{orderCustomer,firstName}', data#>>'{orderCustomer,lastName}'),
+                      data#>>'{billingAddress,name}', data#>>'{billingAddress,company}',
+                      data#>>'{shippingAddress,name}', data#>>'{shippingAddress,company}',
+                      data#>>'{cart,checkout,address,name}', data#>>'{cart,checkout,address,company}'] AS "names!: Vec<Option<String>>"
+               FROM orders WHERE tenant=$1 AND id>$2 ORDER BY id LIMIT $3"#,
+            tenant,
+            after,
+            NAMED
+        )
+        .fetch_all(&mut *conn)
+        .await?;
+        for name in rows.iter().flat_map(|row| row.names.iter().flatten()) {
+            let known = name_keys(name).into_iter();
+            found.extend(known.filter(|key| names.contains(key)));
+        }
+        let Some(last) = rows.last().filter(|_| rows.len() as i64 == NAMED) else {
+            break;
+        };
+        after.clone_from(&last.id);
+    }
+    Ok(found)
 }

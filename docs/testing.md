@@ -333,6 +333,7 @@ back through the API:
 | `app-studio-wasm` | A Wasm pricing app is imported and its rule changed from one to two percent. The test bench names the differing situations, saving is refused until the new results are taken over, then the app is installed in a sandbox, reviewed and released | A guest's storefront cart stays at 169.00 with the sandbox app and shows 172.31 with the four hook results after the release |
 | `app-studio-service` | A service app is imported; the Studio shows the operator's approvals, installs it in a sandbox, calls the sandbox service, runs the reviews and releases the version | Two loopback services record the calls: the sandbox service only the Studio call, the live service only the call after the release |
 | `app-studio-author` | A person describes checkout rules in words, answered with recorded answers of `qwen3.6:35b`. A rule for Mondays is refused with its reason. A bulk discount becomes a program that the runner builds; twice the discount fails five of seven frozen examples; the original is reviewed and released. The page *System* tests the contract of a native module and shows a handed-in one as not installed | No version after the refused brief; ten pieces cost 1690.00 with the sandbox app and 1680.00 after the release, nine stay at 1521.00 |
+| `shared-capability` | One shop offers a packing station it built: it looks at every field, decides each sentence, runs the reviews and approves. The other shop finds the offer, takes it over, reviews and releases it. The first shop withdraws the offer | Same digest in both shops; the released app runs in the second one and shows the notice after the withdrawal |
 | `app-capabilities` | The system index is searched for an operation and finds Slack for a need; a combined model runs with a bound app and names the app once it is off; an installed app's action updates a draft, a workflow is refused with its reason | Module count and fingerprint equal the index; the reasons stand in the visible page |
 | `sandbox-release` | A product change in a sandbox is reviewed as a diff and released | Live unchanged before, changed after the release |
 | `model-release` | A new price of a metered model, its page and its flow are reviewed in a sandbox. The review states the two agreements that keep their terms, the settings alone are refused, then everything is released and the contents of the release are read | The storefront sells version 1.0.0 at 5 cents after the refusal and version 2.0.0 at 7 cents after the release |
@@ -904,6 +905,33 @@ the packages in `frontend/` and a `TMPDIR` that Docker can mount:
 `python3 scripts/testing/app_hook_live.py --set first` asks a real local model to write three
 rules and checks each against carts it never saw. It is no registered suite, because its
 result depends on the model.
+
+## Shared capabilities
+
+The suite `capability_reuse` runs several shops with different main languages over HTTP, PostgreSQL
+and Qdrant. Models and embeddings are fixtures that count every request by its prompt:
+
+- a mail address, a phone number, a token, a real key of this platform, the name of a customer or a guest, a record id and
+  an unlisted field each stop an offer and are named; no answer repeats the token or the key;
+- eight equal offers or take-overs at once, and a take-over whose record is lost, end with one offer, one copy and one
+  record; another card for a version on offer is refused;
+- an id belongs to one shop: a third shop's app and a model next to an own one of the same id are refused;
+- the second shop asks in Spanish, gets the verdict `reuse`, takes over the same digest and releases it after its
+  own five reviews; the only request that writes code belongs to the shop that offers;
+- a flow and a model leave with named inputs, and a flow a person deleted can be taken over again;
+- unknown, unshared, own and withdrawn ids get the same answer, and no name, id or count of another shop appears;
+- a withdrawn offer leaves the catalogue and the vector index, while the app that came from it keeps answering.
+
+`testing/app_hook_programs` takes a checkout rule over, whose program is built again for the second shop. The journey
+[`shared-capability`](#browser-journeys) goes through both Studios.
+
+`python3 scripts/testing/reuse_live.py` asks real local models in four languages. It is no registered suite, because
+its result depends on the model, and its numbers are not evidence of the recorded suite or the other way round.
+On 23 December 2026 `qwen3.6:35b` with `qwen3-embedding:0.6b` gave the answer written down before in 9 of 10 runs, and
+in 9 of 10 again on a later build of the same day. Four needs, one of them in a language no offer has, led both times to
+the right offer in the chat (13 to 24 s) and in App Studio (3 to 5 s) without a request that writes code. Of the two
+needs no offer meets, one ended without an answer each time, first the note about an order and then the bicycle rental:
+the planner named a verdict that does not fit the state of the entries, and the server refused it.
 
 Frontend tests exercise native code-behind, action allowlists, actor draft restore,
 revision conflicts, iframe bundle rejection, controls and package consent. These

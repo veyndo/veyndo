@@ -89,6 +89,7 @@
     "/api/settings/company-logo": "orders",
     "/api/settings/frontends": "shop",
     "/api/settings/master-data": "orders",
+    "/api/shared-capabilities": "apps",
     "/api/studio": "studio",
     "/api/workspace": "identity",
     "/api/workspace/oauth-clients": "identity",

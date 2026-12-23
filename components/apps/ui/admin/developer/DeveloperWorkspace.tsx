@@ -1,6 +1,6 @@
 /** Dedicated app, API, component and system workspaces retain App Studio state while switching between them. */
 import { Button } from "../../../../../frontend/src/kit/ui";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { ComponentProps } from "react";
 import DeveloperView from "./DeveloperView";
 import IntegrationKeys from "../../../../identity/ui/admin/team/IntegrationKeys";
@@ -13,30 +13,59 @@ import ApiExplorer from "./api/ApiExplorer";
 import { useApiText } from "./api/api-i18n";
 import { useCatalogueText } from "./catalogue/catalogue-i18n";
 import { useSystemIndexText } from "./system-index-i18n";
+import { useSharingText } from "./sharing/sharing-i18n";
+import { OfferNavigation } from "./sharing/OfferNavigation";
+import { rememberTarget } from "../../../../intelligence/ui/admin/assistant/need-verdict-model";
 const UICatalogue = lazy(() => import("./catalogue/UICatalogue"));
 const SystemIndex = lazy(() => import("./SystemIndex"));
 const NativeModules = lazy(() => import("./NativeModules"));
-type Tab = "studio" | "console" | "components" | "system";
+const SharedCapabilities = lazy(() => import("./sharing/SharedCapabilities"));
+type Tab = "studio" | "console" | "components" | "system" | "shared";
 import "./api-console.css";
 export default function DeveloperWorkspace(
   props: ComponentProps<typeof DeveloperView> & { workspace: string },
 ) {
   const t = useApiText(),
     c = useCatalogueText(),
-    { t: systemText } = useSystemIndexText();
+    { t: systemText } = useSystemIndexText(),
+    { t: sharingText } = useSharingText();
   const may = (right: string) => !props.rights || props.rights.includes(right);
-  const [tab, setTab] = useState<Tab>(
-    may("developer.read") ? "studio" : "console",
+  // An address may name the offer of another shop to look at, as a verdict does that proposes it.
+  const [offer, setOffer] = useState(
+    () => new URLSearchParams(location.search).get("capability") ?? "",
   );
+  const [tab, setTab] = useState<Tab>(
+    offer && may("apps.read")
+      ? "shared"
+      : may("developer.read")
+        ? "studio"
+        : "console",
+  );
+  useEffect(() => {
+    const url = new URL(location.href);
+    if (!url.searchParams.has("capability")) return;
+    url.searchParams.delete("capability");
+    history.replaceState(null, "", url);
+  }, []);
+  const openOffer = (id: string) => {
+    setOffer(id);
+    setTab("shared");
+  };
   const [homeRevision, setHomeRevision] = useState(0);
   const tabs: Tab[] = may("developer.read")
     ? ["studio", "console", "components"]
     : ["console"];
-  if (may("apps.read")) tabs.push("system");
+  if (may("apps.read")) tabs.push("system", "shared");
   const label = (k: Tab) =>
-    k === "components" ? c("tab") : k === "system" ? systemText("tab") : t(k);
+    k === "components"
+      ? c("tab")
+      : k === "system"
+        ? systemText("tab")
+        : k === "shared"
+          ? sharingText("tab")
+          : t(k);
   return (
-    <>
+    <OfferNavigation.Provider value={openOffer}>
       <nav className="developer-workspace-tabs workbench-row">
         {tabs.map((k) => (
           <Button
@@ -89,6 +118,22 @@ export default function DeveloperWorkspace(
           )}
         </Suspense>
       )}
-    </>
+      {tab === "shared" && (
+        <Suspense fallback={<div role="status">…</div>}>
+          <SharedCapabilities
+            request={props.request}
+            environments={props.environments}
+            sandboxRequest={props.sandboxRequest}
+            may={may}
+            selected={offer}
+            onSelect={setOffer}
+            onBuild={(build) => {
+              rememberTarget("build", build);
+              setTab("studio");
+            }}
+          />
+        </Suspense>
+      )}
+    </OfferNavigation.Provider>
   );
 }

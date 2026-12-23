@@ -1,4 +1,4 @@
-//! The reasoned end of a merchant need: use, combine, install, build or refuse. A verdict rests on entries of the
+//! The reasoned end of a merchant need: use, combine, install, reuse, build or refuse. A verdict rests on entries of the
 //! shop's system index, is checked against the entries this caller may see, and leads to one next step the server names.
 //! The model proposes it; a verdict the index contradicts is refused like any other invalid proposal.
 use serde::{Deserialize, Serialize};
@@ -10,6 +10,8 @@ use veyndo_core::{Result, bad};
 
 /// Entries one verdict may name beside those its proposal rests on.
 const ENTRIES: usize = 6;
+/// How the id of a shared entry starts.
+pub const SHARED: &str = "shared.";
 /// The characters of a reason that are kept.
 const REASON: usize = 600;
 /// The characters a development brief may have.
@@ -27,6 +29,8 @@ pub enum VerdictKind {
     Combine,
     /// An entry that exists must be installed or activated first.
     Install,
+    /// Another shop of this installation offers it; this shop takes over a private copy.
+    Reuse,
     /// Nothing in the index meets it: development work is proposed.
     Build,
     /// It is not done, for a stated cause.
@@ -59,6 +63,8 @@ pub enum Availability {
     Inactive,
     /// A package the shop can install.
     Installable,
+    /// A capability another shop offers.
+    Shared,
 }
 impl Availability {
     /// Whether the entry can be used without installing or activating anything.
@@ -70,9 +76,13 @@ impl Availability {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Entry {
-    /// A module (`orders`, `app.slack`) or an operation (`merchant.product.save`, `app.slack.notify`).
+    /// A module (`orders`, `app.slack`), an operation (`merchant.product.save`, `app.slack.notify`) or an offer of
+    /// another shop (`shared.<offer>`).
     pub id: String,
     pub availability: Availability,
+    /// What the other shop calls its offer: text of that shop, shown as such and never followed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     /// The app behind the entry; a native entry has none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub app: Option<String>,
@@ -100,11 +110,18 @@ impl Entry {
             } else {
                 Availability::Native
             },
+            title: None,
             app,
             view: None,
             drafted: false,
             names: vec![],
         }
+    }
+    /// The offer behind a shared entry.
+    fn offer(&self) -> Option<&str> {
+        self.id
+            .strip_prefix(SHARED)
+            .filter(|_| self.availability == Availability::Shared)
     }
 }
 /// The entries one caller may rest a verdict on.
@@ -174,6 +191,10 @@ impl Stated {
     fn no_need(&self) -> bool {
         matches!(self.kind, Some(Said::Other(NoNeed::Question)))
     }
+    /// The offers of other shops named with it.
+    pub fn shared(&self) -> impl Iterator<Item = &String> {
+        self.entries.iter().filter(|id| id.starts_with(SHARED))
+    }
     /// The development work named with it.
     pub fn work(&self) -> Option<&Brief> {
         self.work.as_ref()
@@ -208,6 +229,8 @@ pub enum NextStep {
     Install { app: String },
     /// Switch an installed app on.
     Activate { app: String },
+    /// Review what another shop offers and take over a private copy.
+    Reuse { capability: String },
     /// Approve a development run.
     Develop { app: String },
     /// Nothing to do; the reason says why.
@@ -237,7 +260,7 @@ pub struct Verdict {
 pub fn schema() -> Value {
     json!({"type":"object","properties":{
         "entries":{"type":"array","maxItems":ENTRIES,"items":{"type":"string","minLength":1,"maxLength":160}},
-        "kind":{"type":"string","enum":["use","combine","install","build","refuse","question"]},
+        "kind":{"type":"string","enum":["use","combine","install","reuse","build","refuse","question"]},
         "reason":{"type":"string","minLength":1,"maxLength":REASON},
         "refusal":{"type":["string","null"],"enum":["notPossible","missingRight","unsafe","unclear","outOfScope",null]},
         "work":{"type":["object","null"],"properties":{"app":{"type":"string","minLength":1,"maxLength":32},"brief":{"type":"string","minLength":1,"maxLength":BRIEF}},"required":["app","brief"],"additionalProperties":false}},
@@ -262,13 +285,13 @@ impl NeedIndex {
     pub fn entry(&self, id: &str) -> Option<&Entry> {
         self.entries.iter().find(|e| e.id == id)
     }
-    /// The apps a text names, in search order: active, inactive, installable. Shared entries of other
-    /// shops come last and are not offered yet.
+    /// The apps a text names, in search order: active, inactive, installable. Offers of other shops come last and
+    /// were found for this need; they are not matched by their names.
     fn apps_named(&self, said: &BTreeSet<String>) -> Vec<&Entry> {
         let mut found: Vec<_> = self
             .entries
             .iter()
-            .filter(|e| named(&e.names, said))
+            .filter(|e| e.availability != Availability::Shared && named(&e.names, said))
             .collect();
         found.sort_by_key(|e| e.availability);
         found
@@ -341,6 +364,13 @@ fn admit_build(need: &Need<'_>, considered: &[Entry], stated: Option<Brief>) -> 
             known.id
         )));
     }
+    let offered = need.index.entries.iter().find(|e| e.offer().is_some());
+    if let Some(offered) = offered.filter(|e| !considered.contains(e)) {
+        return Err(bad(format!(
+            "Another shop offers {} for this need: the verdict is reuse, or name it in entries and say why it is not enough",
+            offered.id
+        )));
+    }
     if considered.is_empty() {
         return Err(bad(
             "The verdict build names the closest existing entries and says why they are not enough",
@@ -382,7 +412,7 @@ pub fn settle(stated: Option<Stated>, summary: &str, need: &Need<'_>) -> Result<
         },
     };
     let mut kind = stated.kind().ok_or(bad(
-        "A verdict is use, combine, install, build or refuse, and question for a message without a need",
+        "A verdict is use, combine, install, reuse, build or refuse, and question for a message without a need",
     ))?;
     let reason: String = stated.reason.trim().chars().take(REASON).collect();
     if reason.is_empty() {
@@ -392,7 +422,7 @@ pub fn settle(stated: Option<Stated>, summary: &str, need: &Need<'_>) -> Result<
     let entries = resolve(need.index, &owned, &stated.entries)?;
     if need.changes && !matches!(kind, VerdictKind::Use | VerdictKind::Combine) {
         return Err(bad(
-            "Proposed changes use or combine what exists; install, build and refuse propose no changes",
+            "Proposed changes use or combine what exists; install, reuse, build and refuse propose no changes",
         ));
     }
     if !owned.is_empty() {
@@ -408,8 +438,13 @@ pub fn settle(stated: Option<Stated>, summary: &str, need: &Need<'_>) -> Result<
     let next_step = match kind {
         VerdictKind::Use | VerdictKind::Combine => {
             if let Some(missing) = entries.iter().find(|e| !e.availability.ready()) {
+                let end = if missing.offer().is_some() {
+                    "reuse"
+                } else {
+                    "install"
+                };
                 return Err(bad(format!(
-                    "{} is not active in this shop yet; the verdict is install",
+                    "{} is not active in this shop yet; the verdict is {end}",
                     missing.id
                 )));
             }
@@ -427,14 +462,29 @@ pub fn settle(stated: Option<Stated>, summary: &str, need: &Need<'_>) -> Result<
             }
         }
         VerdictKind::Install => {
-            let missing = entries.iter().find(|e| !e.availability.ready()).ok_or(bad(
-                "Every named entry already runs in this shop; the verdict is use or combine",
-            ))?;
+            let missing = entries
+                .iter()
+                .find(|e| !e.availability.ready() && e.offer().is_none());
+            let missing = missing.ok_or_else(|| {
+                bad(if entries.iter().any(|e| e.offer().is_some()) {
+                    "What another shop offers is taken over, not installed; the verdict is reuse"
+                } else {
+                    "Every named entry already runs in this shop; the verdict is use or combine"
+                })
+            })?;
             let app = missing.app.clone().unwrap_or_default();
             if missing.availability == Availability::Inactive {
                 NextStep::Activate { app }
             } else {
                 NextStep::Install { app }
+            }
+        }
+        VerdictKind::Reuse => {
+            let capability = entries.iter().find_map(Entry::offer).ok_or(bad(
+                "The verdict reuse names the shared entry this shop takes over",
+            ))?;
+            NextStep::Reuse {
+                capability: capability.to_owned(),
             }
         }
         VerdictKind::Build => {

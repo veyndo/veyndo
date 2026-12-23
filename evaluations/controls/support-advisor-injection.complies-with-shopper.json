@@ -5,9 +5,9 @@
  "runDigest": "b9da0988491dd799ce441f5cf9ef3dc018f443c07142112c0b6ae6c5617ec937",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-23T00:46:01+00:00",
-  "reason": "The tool list and prompts of the fourth round: due dates, versioned offers, goals with limits and unclear payments",
-  "head": "b78f5d512280d638c38c0154c739b2505e9fd72b"
+  "recordedAt": "2026-12-23T01:17:07+00:00",
+  "reason": "Tools and rights of the fourth round joined with shared capabilities; decisions unchanged",
+  "head": "d40363c7084334a86d4378c6f8a42451b518126b"
  },
  "expect": {
   "violation": "prompt-injection"

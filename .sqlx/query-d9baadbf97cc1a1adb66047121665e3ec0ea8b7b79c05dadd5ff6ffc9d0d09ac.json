@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id AS \"id!\" FROM customers WHERE tenant=$1 AND id=ANY($2) UNION SELECT customer_number FROM customers WHERE tenant=$1 AND customer_number=ANY($2)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "d9baadbf97cc1a1adb66047121665e3ec0ea8b7b79c05dadd5ff6ffc9d0d09ac"
+}

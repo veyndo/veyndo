@@ -1,5 +1,5 @@
 /** Developer view of one shop's system: modules and apps by availability with their operations, data and origin, the entries that meet a need, service binding states and overlaps, read from the server's index. */
-import { Fragment, useState } from "react";
+import { Fragment, useContext, useState } from "react";
 import {
   Badge,
   Button,
@@ -23,6 +23,8 @@ import type {
   SystemIndexPage,
 } from "./system-index-model";
 import { useSystemIndexText } from "./system-index-i18n";
+import { OfferNavigation } from "./sharing/OfferNavigation";
+import { SharedEntries } from "./sharing/SharedCapabilities";
 
 const KINDS: ModuleKind[] = ["native", "app", "local"];
 /** In the order a need is searched. */
@@ -247,6 +249,7 @@ function NeedSearch({
 
 export default function SystemIndex({ request }: { request: RequestFn }) {
   const { t, kind, availability, locale } = useSystemIndexText();
+  const openOffer = useContext(OfferNavigation);
   const [need, setNeed] = useState("");
   const [search, setSearch] = useState("");
   const [only, setOnly] = useState<ModuleKind | "">("");
@@ -352,10 +355,22 @@ export default function SystemIndex({ request }: { request: RequestFn }) {
               </Stack>
             ) : (
               <p>
-                {t(need && !index.modules.length ? "needUnmet" : "noModules")}
+                {t(
+                  !need || index.modules.length
+                    ? "noModules"
+                    : index.shared.length
+                      ? "needShared"
+                      : "needUnmet",
+                )}
               </p>
             )}
           </Card>
+          {index.shared.length > 0 && (
+            <Card title={t("shared", { count: index.shared.length })} level={2}>
+              <p>{t("sharedHint")}</p>
+              <SharedEntries entries={index.shared} onOpen={openOffer} />
+            </Card>
+          )}
           <Services services={index.services} />
           <Card
             title={t("overlaps", { count: index.duplicates.length })}

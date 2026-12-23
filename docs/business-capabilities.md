@@ -273,7 +273,9 @@ contract and says so (`no_callable_operation`).
 shop's packages through the resolver a project uses. HTTP and MCP name the same digest,
 which depends only on the shop. Every entry states its `availability`: `native`, `active`,
 `inactive` or `installable`. Installable entries are the packages this server ships
-(`components/apps/src/domain/approval.rs`) and the shop has not installed. `admitted` lists what this caller may run. A service is
+(`components/apps/src/domain/approval.rs`) and the shop has not installed. With `need`, the
+answer also holds `shared`: matching [offers of other shops](shared-capabilities.md), after
+everything else. `admitted` lists what this caller may run. A service is
 `configured`, `unapproved` or `missing`; addresses stay with the operator and
 reachability is not checked. Overlaps (`src/apps/action_index.rs`) name a reason and all
 participants. They are candidates for review and block nothing. The planner of an agent

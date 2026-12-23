@@ -307,12 +307,21 @@ fn index() -> Value {
             "paymentMethod","apiRoute","callContract","nativeOperation"]},
         "subject":{"type":"string"},"participants":{"type":"array","items":participant}
     },"required":["reason","subject","participants"],"additionalProperties":false});
+    let shared = json!({"type":"object","properties":{
+        "name":{"type":"string"},"id":{"type":"string"},"version":{"type":"string"},
+        "kind":{"type":"string","enum":["app","flow","model"]},
+        "availability":{"type":"string","enum":["shared"]},
+        "title":by_language,"description":by_language,"publisher":{"type":"string"},"license":{"type":"string"},"languages":strings(),
+        "digest":{"type":"string"}
+    },"required":["name","id","version","kind","availability","title","description","publisher","license","digest"],
+      "additionalProperties":false});
     json!({"type":"object","properties":{
-        "version":{"type":"integer","enum":[2]},"digest":{"type":"string"},
+        "version":{"type":"integer","enum":[3]},"digest":{"type":"string"},
         "totalModules":{"type":"integer","minimum":0},"nextOffset":{"type":"integer","minimum":0},
-        "modules":{"type":"array","items":module},"services":{"type":"array","items":service},
+        "modules":{"type":"array","items":module},"shared":{"type":"array","items":shared},
+        "services":{"type":"array","items":service},
         "duplicates":{"type":"array","items":duplicate},"admitted":strings()
-    },"required":["version","digest","totalModules","modules","services","duplicates","admitted"],
+    },"required":["version","digest","totalModules","modules","shared","services","duplicates","admitted"],
       "additionalProperties":false})
 }
 

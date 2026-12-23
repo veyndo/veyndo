@@ -100,6 +100,7 @@ mod records;
 mod relations;
 pub(crate) mod release_units;
 pub(crate) mod sale;
+pub(crate) mod sharing;
 mod sold;
 pub(crate) use checkout::bind_checkout_obligations;
 use metering::{exec_rate_metering, exec_record_metering};

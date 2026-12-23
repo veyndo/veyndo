@@ -1,9 +1,12 @@
-/** Shows a brief that started no build: the entry of this shop that already does it, or the reason why App Studio cannot build it. */
+/** Shows a brief that started no build: the entry of this shop or the offer of another one that already does it, or the reason why App Studio cannot build it. */
+import { useContext } from "react";
 import { Button, Notice, Stack } from "../../../../../frontend/src/kit/ui";
 import { useBriefAnswerText } from "./brief-answer-i18n";
+import { OfferNavigation } from "./sharing/OfferNavigation";
 import type { AppStudio } from "./useAppStudio";
 export default function AppBriefAnswer({ studio }: { studio: AppStudio }) {
   const t = useBriefAnswerText();
+  const openOffer = useContext(OfferNavigation);
   const answer = studio.briefAnswer;
   if (!answer) return null;
   const close = (
@@ -18,16 +21,29 @@ export default function AppBriefAnswer({ studio }: { studio: AppStudio }) {
         <p>{t("notPossibleHint")}</p>
       </Notice>
     );
-  const { entry } = answer;
+  const { entry } = answer,
+    shared = entry.availability === "shared";
   return (
-    <Notice title={t("exists")} action={close}>
+    <Notice title={t(shared ? "offered" : "exists")} action={close}>
       <p>{t("existsHint", { name: entry.title || entry.id })}</p>
-      <p>
-        <code>{entry.id}</code>
-      </p>
+      {!shared && (
+        <p>
+          <code>{entry.id}</code>
+        </p>
+      )}
+      {shared && <p>{t("sharedHint")}</p>}
       {entry.availability === "inactive" && <p>{t("inactive")}</p>}
       {entry.availability === "installable" && <p>{t("installable")}</p>}
-      <Stack direction="row">
+      <Stack direction="row" gap="2" wrap>
+        {shared && (
+          <Button
+            type="button"
+            tone="primary"
+            onClick={() => openOffer(entry.id.replace(/^shared\./, ""))}
+          >
+            {t("openOffer")}
+          </Button>
+        )}
         <Button
           type="button"
           disabled={studio.busy}

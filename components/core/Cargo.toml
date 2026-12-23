@@ -16,6 +16,7 @@ sqlx.workspace = true
 uuid.workspace = true
 tokio.workspace = true
 tracing.workspace = true
+regex.workspace = true
 reqwest.workspace = true
 veyndo-runtime = { path = "../../crates/runtime" }
 veyndo-kernel = { path = "../../crates/kernel" }

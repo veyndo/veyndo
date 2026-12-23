@@ -1,4 +1,4 @@
-//! Where products refer to a currency, how far the product IDs reach and which numbers products carry, for other components.
+//! Where products refer to a currency, how far the product IDs reach, which numbers products carry and which words name a product, for other components.
 use sqlx::PgConnection;
 use std::collections::BTreeMap;
 use veyndo_core::Result;

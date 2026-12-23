@@ -16,6 +16,7 @@ from testing.app_hook_cases import KINDS, REFUSED, RULES, STOPPED, as_javascript
 from testing.app_hook_live import RECORDED, SECOND, judged  # noqa: E402
 from testing.app_reviews import CLAIM, RUNNER, claimed, signed  # noqa: E402
 from testing.app_studio_server import MODEL, Model, runner, studio  # noqa: E402
+from testing.reuse_hook import rule_taken  # noqa: E402
 
 PRICING = json.loads((ROOT / 'extensions/apps/snapshot-pricing/manifest.json').read_text())
 
@@ -242,13 +243,14 @@ def unattended(api, shop):
 def main():
     subprocess.run(['node', 'scripts/hooks/toolchain.mjs'], cwd=ROOT, check=True)
     model = Model()
-    with studio('app_hook_programs', model.url) as (api, _):
+    with studio('app_hook_programs', model.url) as (api, database):
         with runner(api.base):
             shop = api.owner('hooks')
             language(shop, api)
             refusals(shop, api)
             stored = recorded(api, model)
             checkout(api, *stored['bulk_euro'])
+            rule_taken(api, database, model, *stored['bulk_euro'])
             frozen(api, model, *stored['bulk_euro'])
             outcomes(api, model)
             signatures(api, shop)

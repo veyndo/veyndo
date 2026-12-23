@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE public.shared_capability_uses u SET capability=$3\n        WHERE tenant=$1 AND id=$2 AND NOT EXISTS (\n            SELECT 1 FROM public.shared_capability_uses o\n            WHERE o.tenant=$1 AND o.capability=$3 AND o.environment=u.environment\n        )\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6da51dd9830a396b0bdc879754836272904b4b73843d825a6dc57fca09787a1f"
+}

@@ -4161,6 +4161,7 @@ dependencies = [
  "chrono",
  "http-body",
  "proptest",
+ "regex",
  "reqwest",
  "serde",
  "serde_json",

@@ -141,7 +141,7 @@ All of these answers carry the same `planDigest` for one published model:
 | Tasks in Studio and for agents | `GET /api/merchant/commerce/tasks/{profile}/{channel}`, `commerce.tasks.plan` |
 | Tasks in the storefront | `GET /store-api/commerce/tasks/{profile}` |
 | Design directions | `POST /api/merchant/commerce/design/plan` and `design/publish` |
-| Handover | `POST /api/merchant/commerce/handover/export` and `handover/import` |
+| Handover (an [older format](shared-capabilities.md#two-older-formats-for-moving-a-business)) | `POST /api/merchant/commerce/handover/export` and `handover/import` |
 
 ### Bind an app to a model
 
@@ -463,6 +463,8 @@ veyndo model release-status
 Instead of overwhelming an agent context window with all tool schemas, agents call `commerce.tools.discover` (e.g. `{"q": "metering"}`) first and receive only the permitted tool definitions matching their tenant role, delegation budget, and goal. See [`sdks/typescript/examples/modular-app.ts`](../sdks/typescript/examples/modular-app.ts) for an end-to-end external integration example.
 
 ### Secret-Free Tenant Handover (`handover/export` & `handover/import`)
+
+This is one of [two older transfer formats](shared-capabilities.md#two-older-formats-for-moving-a-business). It moves models with their real terms to another installation or team and gets no new features. To offer a model to the other shops of the same installation, [share it](shared-capabilities.md).
 
 - `POST /api/merchant/commerce/handover/export` requires explicit human operator approval (`operatorApproved: true`), strips synthetic/demo records and temporary tokens (`containsSecrets: false`, `syntheticDataStripped: true`), and produces a portable bundle of compiled models and `TaskSpec` definitions with their digests. Only published content leaves the shop: a profile that differs from the published model answers `409`.
 - `POST /api/merchant/commerce/handover/import` validates secret absence, recomputes every digest and resolves the model against the target shop before importing definitions into it, so a second engineering team can own and evolve the model independently. A bound app has to be installed and active there. Other combined offers in the bundle are published as well if they have a plan in the target shop; the rest is stored and can be published later. The import answers `409` for a stopped plan, and for other content under a version that already exists.

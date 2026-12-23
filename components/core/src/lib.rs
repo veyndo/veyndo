@@ -9,6 +9,7 @@ pub mod custom_fields;
 pub mod decision;
 pub mod document;
 pub mod document_merge;
+pub mod document_release;
 pub mod document_slot;
 pub mod events;
 mod failure;
@@ -28,6 +29,7 @@ pub mod shop_scope;
 mod state;
 pub mod store;
 pub mod tool_contract;
+pub mod value_traces;
 pub mod work_signal;
 
 pub use axum::http::StatusCode;

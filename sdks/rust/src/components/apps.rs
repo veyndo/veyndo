@@ -433,6 +433,41 @@ impl AppsApi<'_> {
             )
             .await
     }
+    /// `GET /api/shared-capabilities` · permission `apps.read`
+    pub async fn get_shared_capabilities(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/shared-capabilities", &[], options)
+            .await
+    }
+    /// `GET /api/shared-capabilities/{id}` · permission `apps.read`
+    pub async fn get_shared_capabilities_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/shared-capabilities/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/shared-capabilities/sources` · permission `apps.manage`
+    pub async fn get_shared_capabilities_sources(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/shared-capabilities/sources",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `GET /store-api/apps/analytics.js`
     pub async fn get_store_apps_analytics_js(
         &self,
@@ -1027,6 +1062,70 @@ impl AppsApi<'_> {
                 Method::POST,
                 "/api/onx/partners/{id}/events/{event}/redeliver",
                 &[("id", id), ("event", event)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/shared-capabilities` · permission `apps.manage`
+    pub async fn post_shared_capabilities(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/shared-capabilities", &[], options)
+            .await
+    }
+    /// `POST /api/shared-capabilities/{id}/take` · permission `developer.manage`
+    pub async fn post_shared_capabilities_by_id_take(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/shared-capabilities/{id}/take",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/shared-capabilities/{id}/withdraw` · permission `apps.manage`
+    pub async fn post_shared_capabilities_by_id_withdraw(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/shared-capabilities/{id}/withdraw",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/shared-capabilities/preview` · permission `apps.manage`
+    pub async fn post_shared_capabilities_preview(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/shared-capabilities/preview",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/shared-capabilities/reviews` · permission `apps.manage`
+    pub async fn post_shared_capabilities_reviews(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/shared-capabilities/reviews",
+                &[],
                 options,
             )
             .await

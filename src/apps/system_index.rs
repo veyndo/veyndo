@@ -1,4 +1,4 @@
-//! The system index of one shop: every native module, installed app and bundled package it could install, with availability, owned operations and origin, services by binding state, and overlaps a reviewer should look at. It answers a need with the entries that meet it, lists facts and never grants a call.
+//! The system index of one shop: every native module, installed app and bundled package it could install, with availability, owned operations and origin, services by binding state, and overlaps a reviewer should look at. It answers a need with the entries that meet it in the order native, installed, installable, shared by another shop, lists facts and never grants a call.
 use super::action_index::{Duplicate, duplicates};
 use super::capability_contract_bridge::{ManifestContractReport, package_report};
 use super::need_match::Need;
@@ -6,6 +6,7 @@ use crate::auth::{SecureRoutes, allowed};
 use crate::capabilities::operation;
 use crate::foundation::{App, merchant};
 use crate::project::{self, Availability, Listed, Package};
+use crate::sharing::search::{self, PREFIX, Shared};
 use axum::extract::{Query, State};
 use axum::routing::get;
 use axum::{Json, Router};
@@ -25,10 +26,12 @@ use veyndo_host::tasks::SurfaceChannel;
 use veyndo_host::{Binding, OperationRef};
 
 /// The version of the index document; a change of its shape raises it.
-const INDEX_VERSION: u8 = 2;
+const INDEX_VERSION: u8 = 3;
 /// Modules per page of the agent tool unless the caller asks for fewer or more.
 const PAGE: usize = 8;
 const MAX_PAGE: usize = 50;
+/// Shared capabilities that answer one need; a catalogue request gets a page of them.
+const SHARED: usize = 5;
 /// The connector service is addressed through its own delivery entry in the operator's service map.
 const CONNECTOR_SERVICE: &str = "webhooks";
 
@@ -364,9 +367,10 @@ pub(crate) fn build(shop: &str, packages: &[Package], services: Vec<Service>) ->
 pub(crate) struct Selection {
     kind: Option<ModuleKind>,
     availability: Option<Availability>,
-    /// What the shop should be able to do, in the merchant's own words. The entries that meet it come best first.
+    /// What the shop should be able to do, in the merchant's own words. The entries that meet it come in the order
+    /// native, installed, installable, shared, each step best first.
     need: Option<String>,
-    /// A module name such as `checkout` or `app.engraving`.
+    /// A module name such as `checkout`, `app.engraving` or `shared.<offer>`.
     module: Option<String>,
     /// Only the module that owns this operation.
     operation: Option<String>,
@@ -398,6 +402,9 @@ pub(crate) struct Page {
     digest: String,
     total_modules: usize,
     modules: Vec<IndexedModule>,
+    /// What other shops of this installation offer for the need, best answer first: the last step of the search. The
+    /// digest does not cover it, because it changes with their decisions.
+    shared: Vec<Shared>,
     services: Vec<Service>,
     duplicates: Vec<Duplicate>,
     /// The operations of these modules the caller may run right now.
@@ -432,8 +439,15 @@ fn page(
     if let Some(need) = selection.need.as_deref().map(Need::new) {
         let fit = |m: &IndexedModule| need.fit(&m.name, m.statements.iter().map(String::as_str));
         chosen.retain(|m| need.met(fit(m)));
-        // Of two equal answers the one that needs less work comes first.
-        chosen.sort_by_cached_key(|m| (Reverse(fit(m)), m.availability, m.name.clone()));
+        // What needs less work comes first; within one step the better answer does.
+        chosen.sort_by_cached_key(|m| {
+            (
+                m.availability.step(),
+                Reverse(fit(m)),
+                m.availability,
+                m.name.clone(),
+            )
+        });
     }
     let total = chosen.len();
     let limit = selection
@@ -457,10 +471,34 @@ fn page(
             .map(|o| o.name.clone())
             .collect(),
         modules,
+        shared: vec![],
         services: index.services,
         duplicates: index.duplicates,
         next_offset: (next < total).then_some(next),
     }
+}
+/// The shared part of a page: answers to a need, the catalogue when it is asked for, or one named entry.
+async fn shared(a: &App, shop: &str, selection: &Selection) -> Result<Vec<Shared>> {
+    let limit = selection.limit.unwrap_or(MAX_PAGE).clamp(1, MAX_PAGE);
+    let app = selection.kind.is_none_or(|kind| kind == ModuleKind::App);
+    if let Some(name) = &selection.module {
+        let names = name.starts_with(PREFIX).then(|| name.clone());
+        return search::still(a, shop, names.as_slice()).await;
+    }
+    let wanted = match selection.availability {
+        None => selection.need.is_some(),
+        Some(wanted) => wanted == Availability::Shared,
+    };
+    if !wanted || !app || selection.operation.is_some() || selection.offset > 0 {
+        return Ok(vec![]);
+    }
+    let need = selection.need.as_deref();
+    let limit = if need.is_some() {
+        limit.min(SHARED)
+    } else {
+        limit
+    };
+    search::find(a, shop, need, None, limit).await
 }
 /// One page of the shop's index for HTTP and agents; both describe the same document by the same digest.
 pub(crate) async fn read(
@@ -474,9 +512,11 @@ pub(crate) async fn read(
     let config = process_config::get();
     let bound = services(&packages, &config.services, &config.payment_services);
     let index = build(&shop, &packages, bound);
-    Ok(page(index, selection, default_limit, |name| {
+    let shared = shared(a, &shop, &selection).await?;
+    let found = page(index, selection, default_limit, |name| {
         admitted(h, &packages, name)
-    }))
+    });
+    Ok(Page { shared, ..found })
 }
 /// The page size of the agent tool.
 pub(crate) async fn read_page(a: &App, h: &RequestContext, selection: Selection) -> Result<Page> {

@@ -95,6 +95,10 @@ export default function StudioConversation({
       if (step.kind === "workspace") selectTab("environments");
       if (step.kind === "install" || step.kind === "activate")
         openApps(step.app);
+      if (step.kind === "reuse") {
+        rememberTarget("capability", step.capability);
+        selectTab("developers");
+      }
     },
     workspaces: environment ? undefined : environments,
     develop:

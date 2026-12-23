@@ -85,8 +85,22 @@ impl AgentHost for Host<'_> {
     ) -> PortFuture<'a, Value> {
         Box::pin(apps::need_index::for_planner(self.0, t, h, query))
     }
-    fn need_index<'a>(&'a self, t: &'a str, h: &'a RequestContext) -> PortFuture<'a, NeedIndex> {
-        Box::pin(apps::need_index::for_verdict(self.0, t, h))
+    fn shared<'a>(
+        &'a self,
+        t: &'a str,
+        h: &'a RequestContext,
+        need: (&'a str, &'a str),
+        vector: Option<Vec<f32>>,
+    ) -> PortFuture<'a, Value> {
+        Box::pin(apps::need_index::offered(self.0, t, h, need, vector))
+    }
+    fn need_index<'a>(
+        &'a self,
+        t: &'a str,
+        h: &'a RequestContext,
+        shared: &'a [String],
+    ) -> PortFuture<'a, NeedIndex> {
+        Box::pin(apps::need_index::for_verdict(self.0, t, h, shared))
     }
     fn content(&self, plan: &Proposal) -> PlanContent {
         plan.content()

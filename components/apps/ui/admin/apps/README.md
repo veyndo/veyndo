@@ -8,6 +8,7 @@ Files and their individual responsibilities are listed in [the generated source 
 
 - [`AppArtwork.tsx`](AppArtwork.tsx): Passive app artwork with independent failed-image fallbacks and deterministic local category covers.
 - [`AppDetails.tsx`](AppDetails.tsx): AppDetails: Installed app details, activation, version, data and isolated interface.
+- [`AppSharedOrigin.tsx`](AppSharedOrigin.tsx): Origin of an app another shop of the installation offered, and the notice that this offer was withdrawn.
 - [`AppEntity.tsx`](AppEntity.tsx): Managed entity editor renders fields from the installed app contract.
 - [`AppInterfaces.tsx`](AppInterfaces.tsx): Open registered native/isolated admin surfaces through the existing permission-filtered registry.
 - [`AppLibrary.tsx`](AppLibrary.tsx): Searchable installed/discovery app cards with category/status filters and real lifecycle actions.
