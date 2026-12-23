@@ -135,13 +135,13 @@ export default function AutomationView({
     setRead("/api/automation", await request("/api/automation"));
     invalidate("/api/automation/executions");
   };
-  // The first rule opens once the list arrives, unless a goal template chose.
+  // The first definition of the open tab opens once the list arrives, unless a goal template chose.
   const opened = useRef(false);
   useEffect(() => {
     const v = automation.data;
     if (!v || opened.current) return;
     opened.current = true;
-    if (!goal.current && v.rules[0]) choose(v.rules[0], "rules");
+    if (!goal.current && v[kind]?.[0]) choose(v[kind][0]);
   }, [automation.data]);
   const fresh = (k: Kind) => {
     setKind(k);

@@ -324,7 +324,14 @@ const checks = {
       await page
         .getByRole("textbox", { name: "Short description" })
         .fill(`A warm coat, described at a width of ${size.width} pixels.`);
+      const saved = page.waitForResponse(
+        (answer) =>
+          answer.request().method() !== "GET" &&
+          answer.url().includes("/api/merchant/products"),
+      );
       await button(page, "Save product").click();
+      await saved;
+      await page.getByText("Saved", { exact: true }).first().waitFor();
       await page.getByRole("button", { name: /Version history/ }).click();
       await page
         .getByRole("button", { name: /View changes/ })
