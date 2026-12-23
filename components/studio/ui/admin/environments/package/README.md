@@ -12,4 +12,4 @@ Pack the business of the shop as files, and take the signed package of another i
 
 ## Verification
 
-The suite `business_package` packs and takes over a business through this screen in Chromium. `frontend/tests/unit/business-packages.test.tsx` covers the parts of the browser.
+The suite `business_package_screens` packs and takes over a business through this screen in Chromium. `business_package` covers the rules of the server. `frontend/tests/unit/business-packages.test.tsx` covers the parts of the browser.

@@ -54,6 +54,12 @@ const reasons: Record<string, readonly string[]> = {
     "Les paramètres de la boutique en ligne vendent {name}, et une offre de cette publication vend une autre version. Publiez aussi les paramètres. Rien n’a été publié.",
     "Los ajustes de la tienda en vivo venden {name}, y una oferta de esta publicación vende otra versión. Publica también los ajustes. No se publicó nada.",
   ],
+  origin: [
+    "{name} belongs to the business whose origin you release, and is neither live nor part of this release. Select it too. Nothing was published.",
+    "{name} gehört zu dem Geschäft, dessen Herkunft du veröffentlichst, und ist weder live noch Teil dieser Veröffentlichung. Wähle es auch aus. Es wurde nichts veröffentlicht.",
+    "{name} fait partie de l’activité dont vous publiez l’origine et n’est ni en ligne ni dans cette publication. Sélectionnez-le aussi. Rien n’a été publié.",
+    "{name} pertenece al negocio cuyo origen publicas y no está en vivo ni forma parte de esta publicación. Selecciónalo también. No se publicó nada.",
+  ],
   size: [
     "This release has more changes than one release publishes ({name}). Release the catalogue in parts and what belongs together in one release.",
     "Diese Veröffentlichung enthält mehr Änderungen als in einem Schritt möglich ({name}). Veröffentliche den Katalog in Teilen und Zusammengehöriges in einem Schritt.",

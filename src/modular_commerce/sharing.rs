@@ -7,6 +7,7 @@ use super::{
     App, RequestContext, Result, Value, bad, check_published, compiled_profile, conflict, json,
     order_store,
 };
+use crate::project;
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use veyndo_app_platform::domain::shared_review::Compiled;
@@ -143,14 +144,15 @@ pub(crate) fn release_units(document: &Value) -> Result<Vec<(String, Value)>> {
         .collect()
 }
 
-/// The capabilities no active provider of this shop offers in a version the model accepts.
+/// The capabilities no active provider of this shop offers in a version the model accepts, as the caller's transaction
+/// sees the shop.
 pub(crate) async fn lacking<'a>(
-    a: &App,
+    conn: &mut sqlx::PgConnection,
     h: &RequestContext,
     t: &str,
     asked: impl Iterator<Item = (&'a str, &'a str)>,
 ) -> Result<Vec<(&'a str, &'a str)>> {
-    let shop = ShopCapabilities::load(a, h, t).await?;
+    let shop = ShopCapabilities::with_packages(h, &project::packages_in(conn, t).await?);
     Ok(asked
         .filter(|(id, version)| !shop.offers(id, version))
         .collect())

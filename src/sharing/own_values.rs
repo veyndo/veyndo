@@ -10,6 +10,7 @@ use veyndo_core::document_release::{Lookup, Own, name_keys};
 use veyndo_core::store::tenants;
 use veyndo_core::{Error, Result};
 use veyndo_shop::domain::customer_groups;
+use veyndo_shop::types::settings::Settings;
 
 /// Names shorter than this are ordinary words of any text.
 const NAME: usize = 4;
@@ -106,21 +107,34 @@ pub(crate) async fn chosen(
     values: &BTreeMap<String, String>,
 ) -> Result<Vec<String>> {
     let settings = commerce::config(a, t).await?.0;
-    let mut unchecked = vec![];
     let mut tx = a.core.db.begin().await?;
+    let unchecked = chosen_in(&mut tx, (t, &settings), kinds, values).await?;
+    tx.commit().await?;
+    Ok(unchecked)
+}
+/// The same as the caller's transaction sees the shop. It takes no other connection.
+pub(crate) async fn chosen_in(
+    tx: &mut sqlx::PgConnection,
+    (t, settings): (&str, &Settings),
+    kinds: &BTreeMap<String, String>,
+    values: &BTreeMap<String, String>,
+) -> Result<Vec<String>> {
+    let mut unchecked = vec![];
     for (name, kind) in kinds {
         let Some(value) = values.get(name) else {
             continue;
         };
         let one = std::slice::from_ref(value);
         let found = match kind.as_str() {
-            "product" => !veyndo_catalog::store::references::known_ids(&mut tx, t, one)
+            "product" => !veyndo_catalog::store::references::known_ids(&mut *tx, t, one)
                 .await?
                 .is_empty(),
-            "category" => veyndo_catalog::store::categories::exists(&mut tx, t, value).await?,
-            "rule" | "salesChannel" => !veyndo_marketing::store::references::known(&mut tx, t, one)
-                .await?
-                .is_empty(),
+            "category" => veyndo_catalog::store::categories::exists(&mut *tx, t, value).await?,
+            "rule" | "salesChannel" => {
+                !veyndo_marketing::store::references::known(&mut *tx, t, one)
+                    .await?
+                    .is_empty()
+            }
             "customerGroup" => settings.customer_groups.iter().any(|g| g.id == *value),
             "shippingMethod" => settings.shipping.iter().any(|s| s.id == *value),
             "paymentMethod" => settings.payments.iter().any(|p| p.id == *value),
@@ -137,6 +151,5 @@ pub(crate) async fn chosen(
             ));
         }
     }
-    tx.commit().await?;
     Ok(unchecked)
 }

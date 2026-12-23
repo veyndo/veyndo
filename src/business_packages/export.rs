@@ -79,7 +79,7 @@ struct Shown {
 }
 
 /// The name decisions about the words of the card are stated under.
-const CARD: &str = "card";
+pub(super) const CARD: &str = "card";
 
 struct Packed {
     package: Package,
@@ -105,7 +105,12 @@ fn untitled() -> Error {
 }
 
 /// The words of the card. The owner writes them for whoever gets the business, so a long text needs no decision.
-fn card(stated: &Value, decided: &[Decision], own: &Own, main: &str) -> Result<(Value, Release)> {
+pub(super) fn card(
+    stated: &Value,
+    decided: &[Decision],
+    own: &Own,
+    main: &str,
+) -> Result<(Value, Release)> {
     #[derive(Deserialize)]
     #[serde(deny_unknown_fields)]
     struct Card {

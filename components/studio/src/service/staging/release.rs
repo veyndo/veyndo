@@ -467,6 +467,7 @@ pub async fn release<H: ReleaseHost>(
         host.authorize_flow(&h, &current[key])?;
     }
     admit_selections(host, &req.selections, &keys, &current, &actual, &base)?;
+    origins::complete(&keys, &current, &actual)?;
     if !host.module_installed(&t, "pos")
         && keys
             .iter()

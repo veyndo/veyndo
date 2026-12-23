@@ -1,16 +1,60 @@
 //! The texts of a document in the languages of the shop that takes it over: it keeps those it has, under the names it
 //! stores them, and a flow speaks one of them.
 use serde_json::{Map, Value, json};
-use veyndo_core::document_release::Kind;
+use veyndo_core::document_release::{Kind, Own, child, release};
 use veyndo_core::localized::Languages;
 use veyndo_shop::types::settings::Settings;
+
+/// The fields of a product that hold more than one text for each language.
+const BY_LANGUAGE: [&str; 3] = [
+    "/extra/richDescription",
+    "/extra/seo",
+    "/extra/specifications",
+];
+
+/// The places that hold a text for each language, as the released lists name them.
+fn translated(kind: Kind, document: &Value) -> Vec<String> {
+    let found = release(kind, document, &[], &Own::default()).leaving;
+    let texts = found
+        .into_iter()
+        .filter(|field| ["label", "text"].contains(&field.class) && field.value.is_object());
+    texts.map(|field| field.pointer).collect()
+}
+/// The formatted texts of a page, wherever its sections stand.
+fn formatted(value: &Value, pointer: &str, places: &mut Vec<String>) {
+    match value {
+        Value::Object(fields) => {
+            for (name, item) in fields {
+                let place = child(pointer, name);
+                if name == "rich" {
+                    places.push(place);
+                } else {
+                    formatted(item, &place, places);
+                }
+            }
+        }
+        Value::Array(items) => {
+            for (at, item) in items.iter().enumerate() {
+                formatted(item, &child(pointer, &at.to_string()), places);
+            }
+        }
+        _ => {}
+    }
+}
 
 /// The translated texts the owner of a document compares with the languages of the shop.
 pub(crate) fn places(kind: Kind, document: &Value) -> Vec<String> {
     let mut places = match kind {
         Kind::Flow | Kind::Rule | Kind::Promotion => vec!["/name".to_owned()],
+        Kind::Page | Kind::Product => translated(kind, document),
         _ => vec![],
     };
+    if kind == Kind::Page {
+        formatted(document, "", &mut places);
+    }
+    if kind == Kind::Product {
+        places.extend(BY_LANGUAGE.map(str::to_owned));
+    }
     if kind == Kind::Flow {
         places.push("/instruction".into());
         let steps = document

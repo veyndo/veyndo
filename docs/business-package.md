@@ -13,7 +13,7 @@ A shop can pack its whole business: the models it sells, their offers and prices
 | HTTP | `POST /api/business-packages/preview`, then `POST /api/business-packages/export` |
 | MCP | `merchant.package.preview`, `merchant.package.export` |
 
-It needs `environments.manage`, and for every part the right to manage it. Packing reads and stores nothing.
+It needs `environments.manage`, and for every part the right to manage it. Packing changes nothing in the shop.
 
 1. **Name it.** `publisher` and `name` in small letters, digits, `-` and `_`, a version such as `1.0.0`, a title in the main language of the shop, a description and a licence.
 2. **Look at every part.** The preview lists each unit, why it goes along, which of its fields stay, and every place that waits for a decision.
@@ -71,13 +71,20 @@ One package holds up to 2,000 units and 32 MiB. A request over MCP is limited to
 | HTTP | `POST /api/environments/{id}/package/review`, then `POST /api/environments/{id}/package` |
 | MCP | `merchant.package.review`, `merchant.package.import` |
 
-The files go into a [private sandbox](modular-business-models.md#release-a-model-from-a-sandbox). The review writes nothing. It answers with who signed the package and with `asks`: every permission of an app and of a flow, every price and price program, and every address of others the package would call or write to. Each has an `id` over its unit, place and value.
+The files go into a [private sandbox](modular-business-models.md#release-a-model-from-a-sandbox). Taking over needs `environments.manage`, and for every part the right to manage it. The review writes nothing. It answers with who signed the package, with everything that is `against` an import, and with `asks`. Each of these has an `id` over its unit, place and value:
+
+- `permission`: every permission of an app and of a flow.
+- `price`: every price, price rule and value a model uses when the offer does not state it, and every program of an app that changes an amount. A compiled program is shown by its digest.
+- `address`: every address of others the package would call or write to. An address is known by its scheme, by `//` at its start, by a path behind a host name, or by a common ending such as `.com`. A bare host name with another ending is not recognised, so read what the steps of a flow pass on.
+
+For an input the review suggests the value the shop has under the same name, if the caller has `automation.read`.
 
 The import repeats the `digest`, sends `"approve": true`, the ids of all approved `asks` and a value for every input. It is one transaction. If anything is missing, no row is written.
 
 What arrives:
 
-- Units that are not there yet. A unit that is there with the same content stays as it is. One with the same key and other content stops the import.
+- Units that are not there yet. A unit that is there with the same content stays as it is, with the values the shop gave its inputs. One with the same key and other content stops the import.
+- Only what the editors of the shop could save. A signature does not make up for a promotion of 500 percent.
 - Flows, switched off. A flow calls or writes to nobody before a person of the shop switched it on.
 - Products without stock. Enter it after the release.
 - Values for the inputs as [named inputs](automation.md#values-of-one-shop-named-inputs) of the shop. A mail address, a web address and a text are taken as they are, and `unchecked` names them.
@@ -87,7 +94,7 @@ Test the sandbox and release it like any other change. Price rules and the origi
 
 ### Texts and currency
 
-A package states the main language it was written in and the languages every text exists in. It can be taken over by a shop whose main language is one of them and whose currency is the same. Prices are never converted.
+A package states the main language it was written in and the languages every text exists in. It can be taken over by a shop whose main language is one of them and whose currency is the same. Prices are never converted. The shop keeps the texts in its own languages, and additional prices of a product in the currencies it has. An export of the unchanged business states all of them again.
 
 ### Take it over again
 
@@ -95,7 +102,7 @@ The same version a second time answers with `"replayed": true` and changes no ro
 
 ## Where a business came from
 
-A shop keeps for each imported business the publisher, name and version, the signed `business.json` with its digest and signature (`business_origins`), and the signed value of every unit (`release_unit_values`, by digest). This goes along with a release and into every later sandbox. It is the common state a next version can be compared with.
+A shop keeps for each imported business the publisher, name and version, the signed `business.json` with its digest and signature (`business_origins`), and the signed value of every unit (`release_unit_values`, by digest). This goes along with a release and into every later sandbox. It is released only together with every part of the business that the live shop does not have; a part that was deleted in the sandbox does not count. It is the common state a next version can be compared with.
 
 Exporting an imported business reads it too. What still says what the publisher signed needs no new decision, inputs keep their names, and texts go back in the language the publisher wrote them in. An unchanged business therefore gives exactly the files that came, with their signature, and `git status` shows nothing. One changed rule gives one changed file and a new `business.json`, now unsigned.
 
@@ -109,10 +116,12 @@ Every refusal names its reason and what it concerns as `/package/<reason>/<name>
 | `unsigned`, `publisher`, `key`, `revoked`, `signature` | No valid signature of a publisher this installation knows |
 | `unknownField` and the other reasons of the table in [What may leave](shared-capabilities.md#what-may-leave) | A unit holds something a package may not have |
 | `review`, `permission`, `price`, `address`, `input` | Something was not looked at, approved or stated |
-| `version`, `exists`, `language`, `currency`, `app`, `capability`, `model` | The sandbox or the installation does not fit |
+| `version`, `exists`, `number`, `language`, `currency`, `app`, `capability`, `model` | The sandbox or the installation does not fit. `number` names a product number another product of the shop has. |
+| `invalid` | The shop could not save this product, rule or promotion as it is |
 | `surface` | A storefront generated with [Glass](glass-experiences.md) cannot be built from a package. Pages and the interfaces of apps can. An export never contains one. |
-| `preview`, `identity`, `title`, `card`, `empty`, `needed` | The export has to be looked at again or named differently |
+| `title` | The business has no title in its main language or no licence |
+| `preview`, `identity`, `card`, `empty`, `needed` | The export has to be looked at again or named differently |
 
 ## Checks
 
-The suite `business_package` runs two installations with separate databases, logins and platform keys, and refuses to start with equal keys. No process reaches another machine, and the source is switched off after the export. For each refused import it compares all rows of the target before and after: the files (`missing`, `unknown`, `layout`, `digest`), the signature (`unsigned`, `publisher`, `key`, `revoked`, `signature`), a field on no list, everything that was not approved or stated, and `version`, `exists`, `language`, `currency` and `app`. The refusals `capability`, `model` and `surface` of an import are not part of a suite. It lets a buyer pay in Chromium at the price from the files and compares the second export with Git. The suite `business_package_screens` goes the same way in Studio only.
+The suite `business_package` runs two installations with separate databases, logins and platform keys, and refuses to start with equal keys. No process reaches another machine, and the source is switched off after the export. For each refused import it compares the rows of the target before and after, except in nine tables that background work writes by itself (`OWN_TIME` in the suite): the files (`missing`, `unknown`, `layout`, `digest`), the signature (`unsigned`, `publisher`, `key`, `revoked`, `signature`), a field on no list, everything that was not approved or stated, a head that states something else than its files, and `version`, `exists`, `number`, `invalid`, `language`, `currency` and `app`. The refusals `capability`, `model` and `surface` of an import are not part of a suite. It runs eight reviews and eight imports at the same time, and takes the business into a shop with one of its languages and back. It lets a buyer pay in Chromium at the price from the files and compares the second export with Git. The suite `business_package_screens` goes the same way in Studio only.

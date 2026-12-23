@@ -19,6 +19,7 @@ use serde_json::{Value, json};
 use sqlx::{Postgres, Transaction};
 use veyndo_app_model::declarations::identifier;
 use veyndo_core::document::{Raw, lenient, merge, view};
+use veyndo_core::localized::Languages;
 use veyndo_core::shop_scope::header;
 use veyndo_core::store::environments::parent;
 use veyndo_core::{RequestContext, Result, State, bad, conflict, store::history_context};
@@ -217,9 +218,14 @@ struct SavedRule {
     active: Value,
 }
 
-/// Kind-specific admission before the write transaction: rule shape, promotion schema and campaign window, channel defaults.
-async fn admit(a: &State, kind: &str, id: &str, data: &mut Value, t: &str) -> Result<()> {
-    let (settings, _) = config(a, t).await?;
+/// What every rule and every promotion of a shop is: a condition the shop can decide, a campaign with an amount and a
+/// window, and a name in the main language. A save asks here, and so does whoever brings a definition from elsewhere.
+pub async fn shape<'e>(
+    conn: impl sqlx::PgExecutor<'e>,
+    kind: &str,
+    data: &Value,
+    languages: Languages<'_>,
+) -> Result<()> {
     match kind {
         "rules" => {
             let rule: SavedRule = view(data);
@@ -237,21 +243,22 @@ async fn admit(a: &State, kind: &str, id: &str, data: &mut Value, t: &str) -> Re
             let p: Promotion = serde_json::from_value(data.clone())
                 .map_err(|_| bad("Invalid promotion schema"))?;
             validate_promotion(&p)?;
-            for date in [&p.start, &p.end] {
-                if let Some(date) = date
-                    && !rows::timestamp(a, date).await.unwrap_or(false)
-                {
-                    return Err(bad("Invalid campaign timestamp"));
-                }
-            }
-            if p.start.is_some()
-                && p.end.is_some()
-                && !rows::ordered(a, p.start.as_deref(), p.end.as_deref()).await?
-            {
-                return Err(bad("Campaign end precedes start"));
+            match rows::campaign(conn, p.start.as_deref(), p.end.as_deref()).await? {
+                None => return Err(bad("Invalid campaign timestamp")),
+                Some(false) => return Err(bad("Campaign end precedes start")),
+                Some(true) => {}
             }
         }
-        "flows" => {}
+        _ => {}
+    }
+    languages.validate_names(&view::<Named>(data).name, 100)
+}
+
+/// Kind-specific admission before the write transaction: the shape of the definition, channel defaults and the value of an input.
+async fn admit(a: &State, kind: &str, id: &str, data: &mut Value, t: &str) -> Result<()> {
+    let (settings, _) = config(a, t).await?;
+    match kind {
+        "rules" | "promotions" | "flows" => {}
         "channels" => normalize_channel(data, id, &settings)?,
         "inputs" => {
             *data = json!(Input::read(data)?);
@@ -259,9 +266,7 @@ async fn admit(a: &State, kind: &str, id: &str, data: &mut Value, t: &str) -> Re
         }
         _ => unreachable!(),
     }
-    settings
-        .languages()
-        .validate_names(&view::<Named>(data).name, 100)
+    shape(&a.db, kind, data, settings.languages()).await
 }
 
 /// The localized name every definition carries.

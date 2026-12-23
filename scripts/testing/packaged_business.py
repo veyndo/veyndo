@@ -97,11 +97,11 @@ def flow(name, condition, *steps):
             'pipeline': {'entry': steps[0]['id'], 'nodes': list(steps)}}
 
 
-def goods(shop, name, text, price, stock=9):
+def goods(shop, name, text, price, stock=9, number=None):
     """A product with its texts in every language; returns its id."""
     sku = str(uuid.uuid4())
     shop.req('/api/merchant/products', {
-        'id': sku, 'revision': 0, 'catalog': {'active': True, 'parentId': None, 'productNumber': f'WS-{sku[:6]}', 'options': {}, 'categoryIds': []},
+        'id': sku, 'revision': 0, 'catalog': {'active': True, 'parentId': None, 'productNumber': number or f'WS-{sku[:6]}', 'options': {}, 'categoryIds': []},
         'commerce': {'price': price, 'taxRate': 19, 'stock': stock, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None, 'deliveryDays': 2,
                      'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
         'extra': {}, 'translations': {locale.split('-')[0]: {'name': name[locale], 'description': text[locale]} for locale in LOCALES}}, shop.owner)

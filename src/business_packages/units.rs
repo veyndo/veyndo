@@ -21,6 +21,23 @@ pub(super) fn kind(key: &str) -> Option<Kind> {
     Kind::ALL.into_iter().find(|kind| kind.name() == name)
 }
 
+/// Whether a unit is about what its key names. The writers of a release go by the document, a comparison with the shop by
+/// the key. A flow, a rule and a promotion have no name but their key, and a surface is refused as a kind.
+pub(super) fn is_named(key: &str, kind: Kind, value: &Value) -> bool {
+    let of = |place: &str| value.pointer(place).and_then(Value::as_str);
+    let versioned = |name: &str, version: &str| Some(format!("{}@{}", of(name)?, of(version)?));
+    let stated = match kind {
+        Kind::Flow | Kind::Rule | Kind::Promotion | Kind::Surface => return true,
+        Kind::Model => versioned("/root/id", "/root/version"),
+        Kind::PriceRule => versioned("/name", "/version"),
+        Kind::Pool => of("/resourceKey").map(str::to_owned),
+        _ => of("/id").map(str::to_owned),
+    };
+    format::unit(key)
+        .zip(stated)
+        .is_some_and(|((_, id), stated)| id == stated)
+}
+
 /// The languages a shop keeps the texts of a product in.
 pub(super) struct Locales {
     /// Its main language. The texts in it are the name and the description of the product itself.
@@ -165,6 +182,8 @@ pub(super) fn apps(kind: Kind, document: &Value) -> Vec<String> {
     found
 }
 
+/// The prices of a product in other currencies than that of the business.
+const PRICES: &str = "/extra/currencyPrices";
 /// The texts of a product: its name and description in the main language, and its translations.
 const TOLD: [&str; 3] = ["name", "description", "translations"];
 
@@ -201,13 +220,18 @@ fn retold(product: &Value, from: &str, to: &str) -> Option<Value> {
 /// A unit of a package with its texts as this shop keeps them. `from` is the main language of the package; `None` when a
 /// product has no name in the one of the shop.
 pub(super) fn heard(kind: Kind, value: &Value, from: &str, settings: &Settings) -> Option<Value> {
+    let mut value = value.clone();
+    languages::heard(kind, &mut value, settings);
     if kind != Kind::Product {
-        let mut value = value.clone();
-        languages::heard(kind, &mut value, settings);
         return Some(value);
     }
+    // A shop keeps prices only in currencies it has.
+    if let Some(prices) = value.pointer_mut(PRICES).and_then(Value::as_object_mut) {
+        let known = &settings.currencies.definitions;
+        prices.retain(|code, _| known.iter().any(|known| known.code == *code));
+    }
     let own = settings.languages();
-    let mut told = retold(value, from, own.main)?;
+    let mut told = retold(&value, from, own.main)?;
     let mut kept: BTreeMap<String, Value> = BTreeMap::new();
     for text in translations(&told) {
         let Some(own) = languages::known(&text.locale, own) else {
@@ -233,22 +257,10 @@ pub(super) fn told(
     settings: &Settings,
 ) -> Option<Value> {
     let arrived = base.and_then(|base| Some((base, heard(kind, base, main, settings)?)));
-    if kind == Kind::Product {
-        if let Some((base, arrived)) = &arrived
-            && TOLD.iter().all(|name| arrived.get(name) == value.get(name))
-        {
-            let mut value = value.clone();
-            for name in TOLD {
-                value[name] = base.get(name).cloned().unwrap_or_default();
-            }
-            return Some(value);
-        }
-        return retold(value, &settings.main_locale, main);
-    }
     let mut value = value.clone();
-    if let Some((base, arrived)) = arrived {
-        let mut places = languages::places(kind, &value);
-        places.push("/locale".into());
+    if let Some((base, arrived)) = &arrived {
+        let mut places = languages::places(kind, base);
+        places.extend(["/locale".to_owned(), PRICES.to_owned()]);
         for place in places {
             let (Some(signed), Some(heard)) = (base.pointer(&place), arrived.pointer(&place))
             else {
@@ -259,7 +271,47 @@ pub(super) fn told(
             }
         }
     }
-    Some(value)
+    if kind != Kind::Product {
+        return Some(value);
+    }
+    if let Some((base, arrived)) = &arrived
+        && TOLD.iter().all(|name| arrived.get(name) == value.get(name))
+    {
+        for name in TOLD {
+            value[name] = base.get(name).cloned().unwrap_or_default();
+        }
+        return Some(value);
+    }
+    retold(&value, &settings.main_locale, main)
+}
+
+/// What the editor of a product would send for a product that arrives here, so its own check answers for it.
+pub(super) fn edited(product: &Value, settings: &Settings) -> Value {
+    let of = |name: &str| product.get(name).cloned().unwrap_or(Value::Null);
+    let main = json!({"name": of("name"), "description": of("description")});
+    let texts = translations(product).into_iter().map(|text| {
+        (
+            settings.languages().key(&text.locale),
+            json!({"name": text.name, "description": text.description}),
+        )
+    });
+    let mut texts: Map<String, Value> = texts.collect();
+    texts.insert(settings.languages().key(&settings.main_locale), main);
+    let extra = product.get("extra").cloned().unwrap_or_else(|| json!({}));
+    json!({
+        "id": of("id"), "translations": texts, "extra": extra,
+        "commerce": {
+            "price": of("price_decimal"), "taxRate": of("tax_rate_decimal"),
+            "listPrice": of("list_price_decimal"), "regulationPrice": of("regulation_price_decimal"),
+            "referencePrice": of("reference_price"), "advancedPrices": of("advanced_prices"),
+            "minPurchase": of("min_purchase"), "purchaseSteps": of("purchase_steps"), "maxPurchase": of("max_purchase"),
+            "deliveryDays": of("delivery_days"), "properties": of("properties"), "media": [],
+        },
+        "catalog": {
+            "active": of("active"), "productNumber": of("product_number"), "categoryIds": [],
+            "parentId": of("parent_id"), "options": of("options"),
+        },
+    })
 }
 
 /// The units the release chain writes for one unit of a package whose inputs are filled in.
@@ -393,6 +445,113 @@ mod tests {
         let left = told(Kind::Flow, &changed, Some(&signed), "de", &shop).unwrap();
         assert_eq!(left["name"], json!({"de": "Freigeben"}));
         assert_eq!(left["pipeline"], signed["pipeline"]);
+    }
+
+    /// The editors of a page and of a product refuse a language or a currency the shop does not have.
+    #[test]
+    fn a_page_and_a_product_keep_what_the_shop_has_and_leave_as_they_were_signed() {
+        let texts = |text: &str| json!({"de": text, "en": text, "es": text});
+        let only = |text: &str| json!({"es": text});
+        let rich = json!([{"type": "paragraph", "text": "x"}]);
+        let page = |texts: &dyn Fn(&str) -> Value, rich: Value| {
+            json!({"id": "day", "slug": "day", "title": "Day", "content": {"blocks": [
+                {"id": "a", "kind": "text", "text": texts("Hola"), "rich": rich, "link": {"kind": "page", "target": "x", "label": texts("Ir")}},
+                {"id": "b", "kind": "columns", "cells": [{"id": "c", "blocks": [{"id": "d", "kind": "image", "imageAlt": texts("Foto")}]}]},
+                {"id": "e", "kind": "part", "part": {"id": "cinema-hero", "version": 1, "config": {"headline": texts("Banco")}}},
+            ]}})
+        };
+        let product = |extra: Value| json!({"id": "bike", "name": "Bici", "description": "", "translations": [], "extra": extra});
+        let shop = shop("es", &["es"]);
+        for (kind, signed, kept) in [
+            (
+                Kind::Page,
+                page(&texts, json!({"de": rich, "es": rich})),
+                page(&only, json!({"es": rich})),
+            ),
+            (
+                Kind::Product,
+                product(json!({
+                    "seo": {"de": {"title": "Rad"}, "es": {"title": "Bici"}}, "specifications": {"de": {"a": "b"}},
+                    "richDescription": {"en": rich, "es": rich}, "optionValues": {"Color": {"red": texts("Rojo")}},
+                    "currencyPrices": {"EUR": {"price": "1.00"}, "XAU": {"price": "2.00"}},
+                })),
+                product(json!({
+                    "seo": {"es": {"title": "Bici"}}, "specifications": {},
+                    "richDescription": {"es": rich}, "optionValues": {"Color": {"red": only("Rojo")}},
+                    "currencyPrices": {"EUR": {"price": "1.00"}},
+                })),
+            ),
+        ] {
+            let arrived = heard(kind, &signed, "es", &shop).unwrap();
+            assert_eq!(arrived, kept);
+            let told = told(kind, &arrived, Some(&signed), "es", &shop).unwrap();
+            assert_eq!(told, signed);
+        }
+    }
+
+    #[test]
+    fn a_product_that_arrives_is_checked_like_one_an_editor_sends() {
+        let shop = shop("de", &["de", "en"]);
+        let product = |change: &dyn Fn(&mut Value)| {
+            let mut product = json!({
+                "id": "bike", "name": "Rad", "description": "", "translations": [{"locale": "en", "name": "Bike", "description": null}],
+                "price_decimal": 60, "tax_rate_decimal": 19, "list_price_decimal": null, "regulation_price_decimal": null,
+                "reference_price": {"purchase_unit": 1, "reference_unit": 1, "unit_name": "l"},
+                "advanced_prices": [{"rule_id": "big", "quantity_start": 2, "quantity_end": null, "discount": 0.1}],
+                "min_purchase": 1, "purchase_steps": 1, "max_purchase": null, "delivery_days": 2, "properties": {"a": "b"},
+                "active": true, "product_number": "1", "parent_id": null, "options": {}, "extra": {"digital": true},
+            });
+            change(&mut product);
+            veyndo_studio::service::catalog_import::check(&shop, &edited(&product, &shop))
+                .map(|_| ())
+        };
+        assert!(product(&|_| {}).is_ok());
+        let wrong = [
+            ("/tax_rate_decimal", json!(900)),
+            ("/price_decimal", json!(-1)),
+            ("/min_purchase", json!(0)),
+            ("/advanced_prices/0/discount", json!(300)),
+            ("/extra/digital", json!("maybe")),
+            ("/delivery_days", json!(-7)),
+        ];
+        for (place, value) in wrong {
+            let found = product(&|product| *product.pointer_mut(place).unwrap() = value.clone());
+            assert!(found.is_err(), "{place}");
+        }
+    }
+
+    #[test]
+    fn a_key_follows_from_the_document() {
+        for (key, kind, value) in [
+            ("product:bike", Kind::Product, json!({"id": "bike"})),
+            (
+                "offer:offer:day@1.0.0",
+                Kind::Offer,
+                json!({"id": "offer:day@1.0.0"}),
+            ),
+            ("pool:room", Kind::Pool, json!({"resourceKey": "room"})),
+            ("app:notes", Kind::App, json!({"id": "notes"})),
+            (
+                "appdata:site_builder:pages:day",
+                Kind::Page,
+                json!({"id": "day"}),
+            ),
+            (
+                "price-rule:tenth@1.0.0",
+                Kind::PriceRule,
+                json!({"name": "tenth", "version": "1.0.0"}),
+            ),
+            (
+                "model:day@1.0.0",
+                Kind::Model,
+                json!({"root": {"id": "day", "version": "1.0.0"}}),
+            ),
+        ] {
+            assert!(is_named(key, kind, &value), "{key}");
+            assert!(!is_named(&format!("{key}2"), kind, &value), "{key}");
+            assert!(!is_named(key, kind, &json!({})), "{key}");
+        }
+        assert!(is_named("rule:big", Kind::Rule, &json!({})));
     }
 
     #[test]

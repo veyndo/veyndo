@@ -170,15 +170,29 @@ def nothing_private_leaves(folder, hidden):
     passed('No customer, order, stock, address or credential of the shop stands in any file')
 
 
+def spoken(node, languages):
+    """The settings of a shop with its translated texts in these languages only."""
+    if isinstance(node, list):
+        return [spoken(item, languages) for item in node]
+    if not isinstance(node, dict):
+        return node
+    known = {*languages, *(locale.split('-')[0] for locale in languages)}
+    return {name: {locale: text for locale, text in item.items() if locale in known} if name in ('translations', 'names', 'labels') and isinstance(item, dict)
+            else spoken(item, languages) for name, item in node.items()}
+
+
 class Receiver:
     """The second installation: another shop, main language, keys and database."""
 
-    def __init__(self, host, name):
+    def __init__(self, host, name, main='de-DE', languages=None):
         self.host, self.shop = host, Shop(host.call, name)
         host.call('/api/apps', consent({'manifest': bell()}), self.shop.owner)
         host.call('/api/apps', consent({'builtIn': 'site_builder'}), self.shop.owner)
         settings = host.call('/api/merchant/commerce', headers=self.shop.owner)
-        settings['data']['mainLocale'] = 'de-DE'
+        settings['data']['mainLocale'] = main
+        if languages:
+            settings['data']['locales'] = languages
+            settings['data'] = spoken(settings['data'], languages)
         host.call('/api/merchant/commerce', settings, self.shop.owner, method='PUT')
         self.sandbox = self.environment('Business package')
 
@@ -304,7 +318,7 @@ def a_shop_it_does_not_fit(target, receiver, package, publisher):
     copied = receiver.neighbour.environment('Next')
     taken = receiver.environment('A rule of its own')
     rule = files.unit(package, 'rule:big_order')
-    rule['priority'] = rule.get('priority', 0) + 1
+    rule['condition']['config']['amount'] += 1
     target.call('/api/automation/rules/big_order', {'revision': 0, 'data': rule}, {**receiver.shop.owner, 'x-tenant': taken}, method='PUT')
     plainly = {name: text for name, text in package.items() if name != files.SIGNATURE}
     head = files.value(package[files.HEAD])
@@ -324,6 +338,136 @@ def a_shop_it_does_not_fit(target, receiver, package, publisher):
         assert reason(found) == review['against'][0]['reason'] == why, (why, found, review['against'])
         untouched(target, before, why)
     passed('A shop without an app the business needs, with another version, rule, currency or language, or of somebody else takes nothing over')
+
+
+def only_what_a_shop_could_save(target, receiver, package, publisher):
+    """What the editors of the shop refuse arrives by no signature, a head states what its files hold, and a number belongs to one product."""
+    product = next(key for key in (unit['key'] for unit in files.value(package[files.HEAD])['units']) if key.startswith('product:'))
+    head = files.value(package[files.HEAD])
+    plain = {name: text for name, text in package.items() if name != files.SIGNATURE}
+
+    def changed(key, **fields):
+        return publisher.sign(files.changed(package, key, lambda unit: unit.update(fields)))
+
+    def headed(**fields):
+        return publisher.sign({**plain, files.HEAD: files.file({**head, **fields})})
+
+    before = at_rest(target)
+    for case, key, fields in (
+            ('a reduction of 500 percent', 'promotion:first_day', {'kind': 'percentage', 'amount': 500}),
+            ('a promotion without a value every cart reads', 'promotion:first_day', {'exclusive': None}),
+            ('a campaign that starts at no time', 'promotion:first_day', {'start': 'when it suits'}),
+            ('a campaign that ends before it starts', 'promotion:first_day', {'start': '2027-02-01T00:00:00Z', 'end': '2027-01-01T00:00:00Z'}),
+            ('a rule without a condition', 'rule:big_order', {'condition': None}),
+            ('a rule that is neither on nor off', 'rule:big_order', {'active': 'perhaps'}),
+            ('a tax rate of 900 percent', product, {'tax_rate_decimal': 900}),
+            ('a price below nothing', product, {'price_decimal': -1}),
+            ('no smallest quantity', product, {'min_purchase': 0})):
+        wrong = changed(key, **fields)
+        review = receiver.review(wrong)
+        assert [(one['reason'], one['name']) for one in review['against']] == [('invalid', key)], (case, review['against'])
+        found = receiver.take(wrong, review, expected=409)
+        assert reason(found) == 'invalid', (case, found)
+        untouched(target, before, case)
+    card = head['card']
+    for case, why, wrong in (
+            ('no title', 'title', headed(card=None)),
+            ('a title that is no text', 'title', headed(card='hello')),
+            ('a credential in the card', 'secret', headed(card={**card, 'description': {'en-GB': 'Use sk_live_0123456789abcdef'}})),
+            ('a main language the business is not written in', 'layout', headed(mainLocale='it-IT')),
+            ('a language that is none', 'layout', headed(languages=[*head['languages'], '<b>'])),
+            ('the offer of another key', 'layout', changed(OFFER, id='offer:other@1.0.0')),
+            ('a product under the key of another one', 'layout', changed(product, id=str(uuid.uuid4())))):
+        found = receiver.review(wrong, expected=400)
+        assert reason(found) == why, (case, found)
+        untouched(target, before, case)
+
+    taken = Receiver(target, f'numbered-{MARK}')
+    name = words('Goods of its own', 'Eigene Ware', 'Género propio', 'Article propre')
+    number = files.unit(package, product)['product_number']
+    goods(taken.shop, name, name, 10.0, number=number)
+    sandbox = taken.environment('A number of its own')
+    review = taken.review(package, sandbox)
+    assert [(one['reason'], one['name']) for one in review['against']] == [('number', number)], review['against']
+    before = at_rest(target)
+    assert reason(taken.take(package, review, sandbox, expected=409)) == 'number'
+    untouched(target, before, 'a product number the shop uses')
+    passed('A signed unit the editors of the shop would refuse, a head that states something else and a product number in use are named in the review and change no row')
+
+
+def in_the_languages_of_the_shop(target, package):
+    """A shop with fewer languages than the business keeps the texts it has, and exports what the publisher signed."""
+    shop = Receiver(target, f'spanish-{MARK}', 'es-ES', ['es-ES'])
+    review = shop.review(package)
+    assert review['against'] == [], review['against']
+    shop.take(package, review)
+    page = json.loads(target.sql(f"SELECT fields FROM app_records WHERE tenant='{shop.sandbox}' AND app='site_builder' AND entity='pages' AND id='workshop-day'"))
+    texts = [block['text'] for block in page['content']['blocks'] if block.get('text')]
+    assert texts and all({*text} <= {'es', 'es-ES'} for text in texts), texts
+    shop.release(shop.sandbox)
+    asked = {'publisher': 'werkstatt', 'name': 'bench-day'}
+    preview = target.call(f'{PACKAGES}/preview', asked, shop.shop.owner)
+    assert (preview['signed'], preview['open']) == (True, 0), [unit['key'] for unit in preview['units'] if unit['change'] != 'same']
+    back = target.call(f'{PACKAGES}/export', {'business': asked, 'digest': preview['digest'], 'approve': True}, shop.shop.owner)
+    assert back['files'] == package
+    passed('A shop with one of the languages of the business keeps the texts in it and exports the files with all languages that were signed')
+
+
+def what_is_there_stays(target, package, publisher):
+    """Another business of the publisher with the same parts: each part is there already, under whatever value the shop gave its inputs, and stays as it is."""
+    shop = Receiver(target, f'twice-{MARK}')
+    first = shop.review(package)
+    shop.take(package, first)
+    plain = {name: text for name, text in package.items() if name != files.SIGNATURE}
+    second = publisher.sign({**plain, files.HEAD: files.file({**files.value(package[files.HEAD]), 'name': 'bench-week'})})
+    review = shop.review(second)
+    assert review['against'] == [] and {unit['state'] for unit in review['units']} == {'same'}, review
+    taken = shop.take(second, review, inputs={'mail': f'other-{MARK}@example.test', 'webhook': OWN['webhook']})
+    assert (taken['replayed'], taken['written'], taken['off']) == (False, [], []), taken
+    assert target.sql(f"SELECT data->>'value' FROM automation_inputs WHERE tenant='{shop.sandbox}' AND id='mail'") == OWN['mail']
+    assert target.sql(f"SELECT string_agg(name,' ' ORDER BY name) FROM business_origins WHERE tenant='{shop.sandbox}'") == 'bench-day bench-week'
+    passed('A part the shop has already stays with the values of the shop, and the review says so before the import')
+
+
+def many_at_once(target, package):
+    """Reviews and imports of one server at the same time: each needs one connection to the database, so none waits for another one."""
+    shop = Receiver(target, f'busy-{MARK}')
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        reviews = list(pool.map(lambda _: shop.review(package), range(8)))
+        assert all(review == reviews[0] for review in reviews)
+        done = list(pool.map(lambda _: shop.take(package, reviews[0]), range(8)))
+    assert sorted(one['replayed'] for one in done) == [False, *[True] * 7], done
+    assert all(one['off'] == one['unchecked'] == [] for one in done if one['replayed']), done
+    assert target.sql(f"SELECT count(*) FROM business_origins WHERE tenant='{shop.sandbox}'") == '1'
+    passed('Eight reviews and eight imports of one package at the same time all answer, and it arrives once')
+
+
+def an_origin_comes_with_its_parts(target, receiver):
+    """The live shop says where a business came from only when it has the business."""
+    path, owner = f'/api/environments/{receiver.sandbox}', receiver.shop.owner
+    changes = target.call(f'{path}/diff', headers=owner)['changes']
+    origin = next(change for change in changes if change['key'].startswith('business:'))
+    before = at_rest(target)
+    alone = {'approve': True, 'selections': [{'key': origin['key'], 'digest': origin['digest']}]}
+    refused = target.call(f'{path}/release', alone, owner, 409)['errors'][0]
+    assert refused['pointer'].startswith('/release/origin/') and refused['pointer'].split('/', 3)[3] in {change['key'] for change in changes}, refused
+    untouched(target, before, 'an origin without its parts')
+    passed('The origin of a business is released only together with every part the live shop does not have')
+
+
+def only_readers_see_values(target, receiver, package):
+    """The review suggests the value an input of the same name has, to whoever may read the inputs of the shop."""
+    shop, sandbox = receiver.shop, receiver.environment('With a mail address')
+    kept = {'kind': 'mail', 'value': OWN['mail']}
+    target.call('/api/automation/inputs/mail', {'revision': 0, 'data': kept}, {**shop.owner, 'x-tenant': sandbox}, method='PUT')
+
+    def suggested(auth):
+        found = target.call(f'/api/environments/{sandbox}/package/review', {'files': package}, auth)
+        return {one['name']: one['suggested'] for one in found['inputs']}
+    assert suggested(shop.owner) == {'mail': OWN['mail'], 'webhook': None}
+    assert suggested({'x-tenant': shop.id, **shop.key('environments.manage')}) == {'mail': None, 'webhook': None}
+    assert suggested({'x-tenant': shop.id, **shop.key('environments.manage', 'automation.read')})['mail'] == OWN['mail']
+    passed('A review shows a value of the shop only to whoever may read its inputs')
 
 
 def imported_once(target, receiver, folder):
@@ -347,7 +491,7 @@ def imported_once(target, receiver, folder):
     assert {name for name in before if before[name] != after[name]} <= {'outbox'}, {name for name in before if before[name] != after[name]}
     before = at_rest(target)
     again = receiver.take(package, checked)
-    assert again['replayed'] is True and again['written'] == [], again
+    assert again['replayed'] is True and again['written'] == again['off'] == again['unchecked'] == [], again
     untouched(target, before, 'the same package again')
     assert cli(target, receiver.shop, 'package', 'import', folder, '--sandbox', receiver.sandbox, '--yes')['replayed'] is True
     assert mcp(target, receiver.shop, 'merchant.package.import', {'id': receiver.sandbox, 'files': package, 'digest': checked['digest'], 'approve': True,
@@ -473,7 +617,13 @@ def main():
             nothing_arrives(target, receiver, package, (good, other, retired, stranger))
             an_address_needs_a_yes(target, gateways[1], receiver, package, good)
             a_shop_it_does_not_fit(target, receiver, package, good)
+            only_what_a_shop_could_save(target, receiver, package, good)
+            only_readers_see_values(target, receiver, package)
+            in_the_languages_of_the_shop(target, package)
+            what_is_there_stays(target, package, good)
+            many_at_once(target, package)
             imported_once(target, receiver, business)
+            an_origin_comes_with_its_parts(target, receiver)
             sold_at_its_price(target, receiver, package)
             its_origin_is_kept(target, receiver, package)
             leaves_as_it_came(target, receiver, business, repository)

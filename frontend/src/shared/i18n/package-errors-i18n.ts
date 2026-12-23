@@ -148,6 +148,18 @@ const reasons: Record<string, readonly string[]> = {
     "Cette boutique a déjà un autre {name}, que le paquet remplacerait.",
     "Esta tienda ya tiene otro {name}, que el paquete reemplazaría.",
   ],
+  number: [
+    "The product number {name} is already taken in this shop. Give your product another number first.",
+    "Die Produktnummer {name} ist in diesem Shop schon vergeben. Gib deinem Produkt zuerst eine andere Nummer.",
+    "Le numéro de produit {name} est déjà pris dans cette boutique. Donnez d’abord un autre numéro à votre produit.",
+    "El número de producto {name} ya está ocupado en esta tienda. Dale antes otro número a tu producto.",
+  ],
+  invalid: [
+    "This shop could not save {name} as it is. Ask the publisher for a corrected package.",
+    "Dieser Shop könnte {name} so nicht speichern. Bitte den Herausgeber um ein korrigiertes Paket.",
+    "Cette boutique ne pourrait pas enregistrer {name} tel quel. Demandez à l’éditeur un paquet corrigé.",
+    "Esta tienda no podría guardar {name} tal como está. Pide al editor un paquete corregido.",
+  ],
   // The shop that packs.
   preview: [
     "The business changed since you looked at it. Look again.",

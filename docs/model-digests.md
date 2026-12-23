@@ -87,7 +87,7 @@ The content of a unit is stored once per digest, as the exact text the digest is
 | `offer:{id}` | The newest version of an offer: `id`, `version`, `modelLockId`, `digest`, `parameters`, `active` |
 | `pool:{resourceKey}` | `resourceKey`, `totalCapacity`, `unit` |
 | `price-rule:{name}@{version}` | A price rule the shop registered itself: `name`, `version`, `digest`, the program as text in `source`, `unitSchema`, and `active`, which says whether it takes new quotes. The rules of an app belong to the unit of the app, and those of the host to `software`. |
-| `business:{publisher}/{name}` | A business the shop took over from a [signed package](business-package.md): `publisher`, `name`, `version`, `digest`, the signed `head` and the `signature` |
+| `business:{publisher}/{name}` | A business the shop took over from a [signed package](business-package.md): `publisher`, `name`, `version`, `digest`, the signed `head` and the `signature`. It is released together with every unit of its head that the sandbox has and the live shop lacks; otherwise the answer is `409` with `/release/origin/{unit}`. |
 
 Which version of a model a shop sells is part of the unit `settings`, in `activeBusinessModels`. Stock, orders, customers, agreements and bookings are never units. A model that is priced by a price rule can be released when the live shop has the rule or the same release brings it. A version of a price rule never gets another program: such a release is refused with `409` and `/release/code/{name}@{version}`.
 

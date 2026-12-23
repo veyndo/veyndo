@@ -15,6 +15,7 @@ import {
 } from "../../../components/studio/ui/admin/environments/release-units";
 
 const RELEASE = "components/studio/src/service/staging/release.rs";
+const ORIGINS = "components/studio/src/service/staging/origins.rs";
 const tariff = (minorPerUnit: number) => ({
   id: "fleet",
   version: minorPerUnit === 2 ? "1.0.0" : "2.0.0",
@@ -253,12 +254,12 @@ describe("a refused release", () => {
   });
 
   it("has a text in every language for every reason the server states", () => {
-    const server = ["src/modular_commerce/release_units.rs", RELEASE]
+    const server = ["src/modular_commerce/release_units.rs", RELEASE, ORIGINS]
       .map((file) => readFileSync(resolve("..", file), "utf8"))
       .join();
     const stated = [
       ...server.matchAll(/(?:refused|pointer)\(\s*"([a-z]+)"/g),
-      ...server.matchAll(/"\/release\/([a-z]+)\//g),
+      ...server.matchAll(/"\/release\/([a-z]+)["/]/g),
     ].map(([, reason]) => reason);
     expect(new Set(stated)).toEqual(
       new Set([
@@ -267,6 +268,7 @@ describe("a refused release", () => {
         "code",
         "model",
         "offer",
+        "origin",
         "product",
         "rule",
         "sale",

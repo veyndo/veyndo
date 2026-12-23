@@ -348,6 +348,28 @@ describe("the screen", () => {
     ]);
   });
 
+  it("names the programs of an app and the presets of a model among the prices", async () => {
+    const asks = [
+      ["app:fee", "/configuration/wasmSource", "(module)"],
+      ["app:fee", "/commerceHooks/source", "c".repeat(64)],
+      ["model:day@1.0.0", "/definitions/0/parameters/deposit/default", 900],
+    ].map(([unit, pointer, value]) => ({
+      ...{ id: pointer as string, kind: "price", unit: unit as string },
+      ...{ pointer: pointer as string, value: value as string },
+    }));
+    await choose({ ...review, asks });
+    for (const label of [
+      "Program for the surcharge",
+      "Program for the cart, or its digest once compiled",
+      "deposit, unless the offer states it",
+    ])
+      expect(screen.getByText(label)).toBeVisible();
+    expect(screen.getByLabelText(/^I approve these prices/)).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Import into the sandbox" }),
+    ).toBeDisabled();
+  });
+
   it("explains what keeps a package from the sandbox and does not offer the import", async () => {
     const against = [{ reason: "app", name: "bell@1.0.0", detail: "raw" }];
     await choose({ ...review, asks: [], against });

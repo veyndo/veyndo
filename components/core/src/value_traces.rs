@@ -38,6 +38,15 @@ static SECRETS: LazyLock<Vec<(&str, Regex)>> = LazyLock::new(|| {
     .collect()
 });
 static ADDRESS: LazyLock<Regex> = LazyLock::new(|| pattern(r#"(?i)\bhttps?://([^\s"'<>/\\)]+)"#));
+/// An address under any scheme, or one that takes the scheme of the page it stands in.
+static CALLED: LazyLock<Regex> = LazyLock::new(|| {
+    pattern(
+        r#"(?i)\b[a-z][a-z0-9+.-]*://[^\s"'<>/\\)]+|^\s*//(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[:/?#]|\s*$)"#,
+    )
+});
+/// A host with any ending, when a path follows.
+static PLACE: LazyLock<Regex> =
+    LazyLock::new(|| pattern(r"(?i)(?:^|[\s(\[,;=])(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?/[^\s/]"));
 static HOST: LazyLock<Regex> = LazyLock::new(|| {
     pattern(
         r"(?i)\b(?:www\.[a-z0-9-]+(?:\.[a-z0-9-]+)+|(?:[a-z0-9-]+\.)+(?:com|net|org|de|at|ch|eu|fr|es|it|nl|be|pl|uk|shop|store|info|biz|io))\b",
@@ -156,7 +165,7 @@ pub fn traces(text: &str, prose: bool) -> Vec<Trace> {
         let mut found = HOST.find_iter(&text);
         found.any(|host| !INSTRUCTION.is_match(host.as_str()))
     };
-    let web = |text: &str| ADDRESS.is_match(text) || prose && host(text);
+    let web = |text: &str| CALLED.is_match(text) || prose && (host(text) || PLACE.is_match(text));
     let mut found = vec![];
     for (trace, there) in [
         (Trace::Secret, secrets(text).next().is_some()),
@@ -195,6 +204,10 @@ mod tests {
             ("Card 4111 1111 1111 1111", Trace::Account),
             ("See https://collect.acme.test/x", Trace::Web),
             ("See www.acme.test", Trace::Web),
+            ("wss://bell.acme.test:8443/ring", Trace::Web),
+            ("ftp://acme.test", Trace::Web),
+            ("//collect.acme.test/x", Trace::Web),
+            ("collect.acme.dev/x", Trace::Web),
             ("i32.store writes to depot.store", Trace::Web),
             ("Write to root@192.168.0.17", Trace::Mail),
             ("See intranet.acme.de for details", Trace::Web),
@@ -245,6 +258,9 @@ mod tests {
             "2026 4815 4711 1002",
             "Deliver from 01012027 on",
             "rac_orders",
+            "order.created and/or order.paid, e.g. by post",
+            "// a comment of a program",
+            "Read node.js 1.2/3",
             "(export \"veyndo:kernel/evaluator@1.0.0\")",
             "(i32.store (local.get $at) (i64.const 1))",
         ] {

@@ -167,24 +167,21 @@ pub async fn lock_settings(conn: &mut PgConnection, tenant: &str) -> Result<()> 
     channel_settings::lock_basis(conn, tenant).await
 }
 
-/// Whether PostgreSQL reads `date` as a timestamp.
-pub async fn timestamp(a: &State, date: &str) -> Result<bool> {
+/// Whether a campaign ends after it starts, an open end counting as later; `None` when PostgreSQL reads one of the two
+/// as no timestamp. A transaction stays usable in every case.
+pub async fn campaign<'e>(
+    conn: impl sqlx::PgExecutor<'e>,
+    start: Option<&str>,
+    end: Option<&str>,
+) -> Result<Option<bool>> {
     Ok(sqlx::query_scalar!(
-        r#"SELECT $1::text::timestamptz IS NOT NULL AS "valid!""#,
-        date
-    )
-    .fetch_one(&a.db)
-    .await?)
-}
-
-/// Whether `start` is not after `end`, both read as timestamps.
-pub async fn ordered(a: &State, start: Option<&str>, end: Option<&str>) -> Result<bool> {
-    Ok(sqlx::query_scalar!(
-        r#"SELECT $1::text::timestamptz <= $2::text::timestamptz AS "ordered!""#,
+        r#"SELECT CASE WHEN coalesce(pg_input_is_valid($1::text,'timestamptz'),true)
+             AND coalesce(pg_input_is_valid($2::text,'timestamptz'),true)
+           THEN coalesce($1::text::timestamptz <= $2::text::timestamptz,true) END AS ordered"#,
         start,
         end
     )
-    .fetch_one(&a.db)
+    .fetch_one(conn)
     .await?)
 }
 

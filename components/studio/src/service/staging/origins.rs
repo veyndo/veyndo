@@ -4,7 +4,8 @@ use crate::store::business_origins::{self as db, Origin};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use veyndo_core::document::view;
-use veyndo_core::{Result, bad, hash};
+use veyndo_core::document_release::child;
+use veyndo_core::{Error, Result, bad, hash};
 
 /// How the key of the unit starts; the publisher and the name of the business follow.
 pub const KEY: &str = "business:";
@@ -69,6 +70,29 @@ pub fn named(origin: &Value) -> Vec<Named> {
     view::<Unit>(origin).head.units
 }
 
+/// Where a business came from is true of the live shop only together with what came: refuses an origin while a part of
+/// the business that the sandbox still has is neither live nor released with it.
+pub(super) fn complete(keys: &[String], current: &Value, actual: &Value) -> Result<()> {
+    for origin in keys.iter().filter(|key| key.starts_with(KEY)) {
+        let units = current.get(origin).map(named).unwrap_or_default();
+        let left = units.into_iter().find(|unit| {
+            current.get(&unit.key).is_some()
+                && actual.get(&unit.key).is_none()
+                && !keys.contains(&unit.key)
+        });
+        if let Some(unit) = left {
+            return Err(Error::conflict_at(
+                &child("/release/origin", &unit.key),
+                format!(
+                    "{origin} says where {} came from, which is neither live nor part of this release",
+                    unit.key
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Keeps the origin of a released business in the shop, with the values of its units from the sandbox.
 pub(super) async fn publish(
     tx: &mut Tx<'_>,
@@ -110,4 +134,28 @@ pub(super) async fn copy(tx: &mut Tx<'_>, t: &str, id: &str, actor: &str) -> Res
         publish(tx, id, t, &value, actor).await?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    //! What has to go live together with the origin of a business.
+    use super::{complete, json};
+
+    #[test]
+    fn an_origin_goes_live_with_every_part_of_the_business_the_sandbox_has() {
+        let origin = json!({"head": {"units": [
+            {"key": "rule:big", "digest": "1"}, {"key": "offer:a/b@1.0.0", "digest": "2"}, {"key": "flow:gone", "digest": "3"},
+        ]}});
+        let sandbox =
+            json!({"business:werkstatt/day": origin, "rule:big": {}, "offer:a/b@1.0.0": {}});
+        let keys = |keys: &[&str]| keys.iter().map(|key| (*key).to_owned()).collect::<Vec<_>>();
+        let asked = |chosen: &[&str], live| complete(&keys(chosen), &sandbox, &live);
+        let refused = asked(&["business:werkstatt/day", "rule:big"], json!({})).unwrap_err();
+        assert_eq!(refused.0, veyndo_core::StatusCode::CONFLICT);
+        assert!(refused.1.contains("offer:a/b@1.0.0"), "{}", refused.1);
+        // A part the shop has already, or took out of the sandbox, is not missing.
+        let live = json!({"offer:a/b@1.0.0": {}});
+        assert!(asked(&["business:werkstatt/day", "rule:big"], live).is_ok());
+        assert!(asked(&["rule:big"], json!({})).is_ok());
+    }
 }

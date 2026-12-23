@@ -369,7 +369,39 @@ const places: Record<string, Words> = {
     "Programme de la règle",
     "Programa de la regla",
   ],
+  "priceRules › source": [
+    "Program of the price rule, or its digest once compiled",
+    "Programm der Preisregel, übersetzt nur seine Prüfsumme",
+    "Programme de la règle de prix, ou son empreinte une fois compilé",
+    "Programa de la regla de precio, o su huella si está compilado",
+  ],
+  "commerceHooks › source": [
+    "Program for the cart, or its digest once compiled",
+    "Programm für den Warenkorb, übersetzt nur seine Prüfsumme",
+    "Programme pour le panier, ou son empreinte une fois compilé",
+    "Programa para el carrito, o su huella si está compilado",
+  ],
+  "commerceHooks › program › source": [
+    "Program for the cart",
+    "Programm für den Warenkorb",
+    "Programme pour le panier",
+    "Programa para el carrito",
+  ],
+  "configuration › wasmSource": [
+    "Program for the surcharge",
+    "Programm für den Aufpreis",
+    "Programme du supplément",
+    "Programa del recargo",
+  ],
 };
+/** The value a model uses for a parameter the offer does not state. */
+const preset: Words = [
+  "{name}, unless the offer states it",
+  "{name}, wenn das Angebot es nicht nennt",
+  "{name}, si l’offre ne l’indique pas",
+  "{name}, si la oferta no lo indica",
+];
+const PRESET = /^definitions › parameters › (.+) › default$/;
 const changes: Record<NonNullable<PackedUnit["change"]>, Words> = {
   new: ["New", "Neu", "Nouveau", "Nuevo"],
   same: ["Unchanged", "Unverändert", "Inchangé", "Sin cambios"],
@@ -411,7 +443,11 @@ export function usePackageText() {
       staying[reason]?.[i] ?? reason,
     approval: (kind: AskKind, count: number) =>
       words[kind][i].replace("{count}", String(count)),
-    place: (path: string) => places[path]?.[i] ?? path,
+    place: (path: string) => {
+      const [, name] = PRESET.exec(path) ?? [];
+      if (name) return preset[i].replace("{name}", name);
+      return places[path]?.[i] ?? path;
+    },
     /** The names of languages in the language of the reader. */
     languages: (codes: string[]) =>
       codes
