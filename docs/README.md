@@ -31,7 +31,7 @@ explains how the handbook is built and which pages are generated.
 | Which path owns what; which suite checks it | [Source map](source-map.md) |
 | Dependencies between components (generated) | [Component dependencies](component-dependencies.md) |
 | Digests of models, plans, handover bundles, apps and releases | [Digests](model-digests.md) |
-| Decisions and why they were made | [One kernel](adr/0001-atomic-economy-microkernel.md), [reserved authority and pinned terms](adr/0002-reserved-authority-and-pinned-terms.md), [due work and shop inputs](adr/0003-due-work-and-shop-inputs.md), [economic time](adr/0004-economic-time.md) |
+| Decisions and why they were made | [One kernel](adr/0001-atomic-economy-microkernel.md), [reserved authority and pinned terms](adr/0002-reserved-authority-and-pinned-terms.md), [due work and shop inputs](adr/0003-due-work-and-shop-inputs.md), [economic time](adr/0004-economic-time.md), [relations between parts](adr/0005-relations-between-parts.md) |
 | Origin and licence of every bundled part | [Distribution review](distribution-review.md) |
 | Using one component from your own system; repositories | [One shop, composable parts](one-shop-components.md), [component repositories](commerce-components.md) |
 | Standalone component mirrors | [Component mirrors](component-mirrors.md) |

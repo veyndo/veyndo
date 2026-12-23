@@ -1,5 +1,51 @@
 # Changelog
 
+## All eight relations between the parts of an offer · 23 December 2026
+
+- A model states how its parts belong together, and the shop carries it out: waiting, side by side, a choice of the buyer, a
+  part that comes later by itself, one booking for several parts, shares for partners, what ends with what, and stated times.
+  See [relations between the parts](docs/modular-business-models.md#relations-between-the-parts) and
+  [ADR-005](docs/adr/0005-relations-between-parts.md).
+- One rule judges relations when a model is checked, compiled, previewed, published or imported. It names every reason at once,
+  each with a code. `POST /api/merchant/commerce/models/relations/validate` answers before a model exists. A published model from before
+  that breaks one of these rules stays on sale; its next version is judged.
+- Buyer and cashier choose one part of a choice before they see the price. Lists show the smallest price as *from …*.
+- **End this part** withdraws one part of an order. A preview shows what ends with it, what stays, the refund and the share of each
+  partner. Route `POST /api/merchant/commerce/agreements/end-part`, operation `commerce.parts.end`.
+- Partners get their share of what was really paid, also of a paid bill for metered use. A payout waits while a promised refund is open.
+- Each paid period of a subscription gives the access it was paid for. The access is taken back when its charge fails for good.
+- An offer states whether access outlives a full refund (`afterFullRefund`: `stays` or `ends`). Without a statement it stays, as before.
+- The report of a damage also records that the thing is back.
+- No migration. The suites `composed_relations` and `composed_business` play the relations over HTTP and in the browser.
+
+## One step back, and a new version of a business · 23 December 2026
+
+- **Take back** returns the shop to what it was before a release, in one step after a preview. What was changed since stays, and what
+  the release added is switched off, not deleted. Orders, payments, stock, bookings and agreements stay. Taking back is a release too.
+  In Studio, with `veyndo sandbox take-back`, or with `POST /api/releases/{id}/take-back`; an agent can only read the preview. See
+  [take a release back](docs/modular-business-models.md#take-a-release-back).
+- A release goes into a live shop that somebody changed meanwhile. Changes at different places stand together; the same place, and every
+  price, tax and term changed on both sides, waits for a choice. A product number that is in use is named instead of ending in an error.
+- A shop takes over a later version of a business it got as signed files. What only the publisher changed arrives, what the shop changed
+  stays, and a changed price, tax or term always waits. See [a new version](docs/business-package.md#a-new-version).
+- No migration. Suites `release_merge`, `release_take_back`, `business_upgrade` and `business_upgrade_screens`.
+
+## Repairs and names in words · 23 December 2026
+
+- Purchases, edits, imports, price runs, releases and cancellations of the same products wait for each other in one order. None of them ends
+  in an error because of another ([lock order](docs/product-management.md)).
+- An order proves the content of every product it holds before it is stored, also of an access right that takes no stock.
+- Veyndo can be installed without company buying and get it later. The setup then applies the migrations that waited.
+- A personal agent and a saved company list order an offer again in the version on sale, with the part the buyer once chose, or say why
+  that is not possible.
+- The check of a catalogue import names sales channels the shop does not have.
+- The build runner of App Studio reports that it still works. When it stops, its job goes to the next runner two minutes after the last
+  report; a runner of an earlier version keeps a job for 15 minutes as before.
+- The operator's activity says what a created shop, changed AI settings and each step of a move were about.
+- Studio names people, products, resources and partners in words, and writes numbers, units and times in the language of the interface.
+  The catalogue of a business unit shows name and number of every chosen product.
+- The handover of a model states what its format leaves out. Values in texts and parameters are not examined.
+
 ## A business as signed files · 23 December 2026
 
 - A shop packs its models, offers, prices, apps, flows, rules, promotions and pages as readable JSON files, one per part. The
@@ -36,8 +82,7 @@ See [limits for purchases](docs/kernel-authority.md#limits-for-purchases). Migra
 - The cart that results from a change is checked on every way into it: shop, company order, quick order, register, GraphQL,
   MCP, UCP and ACP. For an offer that is ordered on its own the shop starts a second order; the first cart waits.
 - Two parts of a model that run in parallel can no longer wait for each other, not even through a third part.
-- `POST /api/merchant/commerce/models/relations/validate` returns `carriedOut` and `reason` for each relation, and Studio
-  shows them.
+- `POST /api/merchant/commerce/models/relations/validate` says for each relation whether the shop carries it out, and Studio shows it.
 
 Breaking for API clients:
 

@@ -675,7 +675,7 @@ Create named, hashed, scoped integration keys with **1–90 days** of validity. 
 
 A sandbox clones catalog/translations/categories, settings/company, experience state, rules/flows/campaigns/channels, published business models with their offers and capacity pools, app packages, selected public app data/documents and B2B company/unit policies/catalog selections. It excludes live customer accounts/orders, payment attempts/provider keys, observed shopper behavior, private app records and B2B employees/financial decisions. Sandbox inventory is simulated; publishing product content preserves live stock. Unauthenticated access to the private tenant is blocked. Authorized members can run synthetic guest purchases and customer scenarios in a full sandbox; personal read-only previews cannot place orders. External services stay off, except a separate [test service](app-platform.md#service-apps-in-a-sandbox) the operator sets for an app.
 
-**Review changes** compares stage content with its recorded live baseline. Select only the needed units; each names what it cannot go live without, and **Select these too** adds it. App packages and app data are units of their own. Each selected domain requires its own current rights. A release is atomic, holds up to 2,000 changes and rejects concurrent live baseline conflicts; there is no automatic conflict merge or universal rollback button. [Clone and release boundary](workbench.md#what-a-sandbox-contains).
+**Review changes** compares stage content with its recorded live baseline. Select only the needed units; each names what it cannot go live without, and **Select these too** adds it. App packages and app data are units of their own. Each selected domain requires its own current rights. A release is atomic and holds up to 2,000 changes. What somebody changed in the live shop meanwhile stays; where both changed the same place, the live value stays until you choose. [Clone and release boundary](workbench.md#what-a-sandbox-contains).
 
 ### What a release contained
 
@@ -684,6 +684,10 @@ A sandbox clones catalog/translations/categories, settings/company, experience s
 ![Sequence: changed product text in a sandbox, one change selected, contents of the release](assets/screens/selective-release.gif)
 
 *Only the Harbor Wool Coat is selected, so the other four changes stay in the sandbox. The release history lists the coat as changed.*
+
+### Take a release back
+
+**Take back** in the release history first shows what would come back, what stays and what waits for you. Then the shop is what it was before that release, in one step. Orders, payments, stock and agreements stay, and taking back can be taken back. [Take a release back](modular-business-models.md#take-a-release-back).
 
 ### Move a shop to another installation
 

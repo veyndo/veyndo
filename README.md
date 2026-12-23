@@ -16,14 +16,14 @@ Veyndo is a commerce platform for businesses that do more than sell goods from s
 
 | | |
 | --- | --- |
-| **Sell more than products** | Combine [13 business models](docs/modular-business-models.md#profiles) into one offer and publish it as a version. Each order keeps the price and terms it was made on, also when you change the offer. |
+| **Sell more than products** | Combine [13 business models](docs/modular-business-models.md#profiles) into one offer, [say how the parts belong together](docs/modular-business-models.md#relations-between-the-parts) and publish it as a version. Each order keeps the price and terms it was made on, also when you change the offer. |
 | **Run what you sold** | An order shows what each side still owes. Handing over, taking back, metering, billing and paying out are [steps in Studio](docs/modular-business-models.md#work-with-the-records-of-your-business), and the sidebar shows the areas your business has. |
 | **Give everyone their view** | [Customers, companies, partners, the counter and your staff](docs/modular-business-models.md#where-a-published-business-shows) work from the same published model, each with the records they may see. |
 | **Say what you need** | The [AI workspace](docs/agentic-workspace.md) answers a need with one verdict: use what exists, combine it, install an app, take over what another shop offers, build one, or refuse with a reason. |
 | **Build what is missing** | [App Studio](docs/app-studio.md) turns a description into an app or a checkout rule. You and a coding agent edit the same version, and five reviews come before a release. |
-| **Try before it counts** | Change model, pages, apps and flows in a [private sandbox](docs/workbench.md) and publish them together. Let [simulated customers, whole businesses or a year](docs/customer-scenarios.md) run on it first. |
+| **Try before it counts** | Change model, pages, apps and flows in a [private sandbox](docs/workbench.md), publish them together and [take a release back](docs/modular-business-models.md#take-a-release-back) in one step. Let [simulated customers, whole businesses or a year](docs/customer-scenarios.md) run on it first. |
 | **Limit people and agents** | [Mandates](docs/kernel-authority.md) say who may bind how much and who has to approve. [One switch](docs/agent-authority-controls.md#stop-the-shops-merchant-agents) stops the agents that work for your shop; buyers go on shopping. |
-| **Own it** | Start every part with [one command](docs/first-tour.md) from images you build yourself, without an account at a vendor. [Pack your business](docs/business-package.md) as signed files for another installation, or [move a running shop](docs/managed-hosting.md#moving-a-running-shop-to-another-installation) with its orders, deposits and open payments. |
+| **Own it** | Start every part with [one command](docs/first-tour.md) from images you build yourself, without an account at a vendor. [Pack your business](docs/business-package.md) as signed files for another installation, which can take over later versions too, or [move a running shop](docs/managed-hosting.md#moving-a-running-shop-to-another-installation) with its orders, deposits and open payments. |
 
 <table>
 <tr>

@@ -34,7 +34,8 @@ dependency, two components that depend on each other and a [counter](#the-depend
 3. **Release from a sandbox.** Model, offers, pages, apps, flows and settings are changes of
    one private copy of the shop. A release publishes the chosen ones together or not at all,
    says how many agreements stay open on the old version and
-   [records every part](model-digests.md#release-manifests).
+   [records every part](model-digests.md#release-manifests). It can be
+   [taken back in one step](modular-business-models.md#take-a-release-back).
 4. **Keep the promises.** Each order binds one agreement of the version on sale. Its terms
    stay when the offer changes. Work outside the system, such as charging a card, starts from
    a stored event or job. What a provider does counts only when the provider confirms it; a payment

@@ -50,20 +50,16 @@ The three suites without a result on this state:
 
 ### In the software
 
-- **Relations between the parts of an offer.** A model can state eight kinds. A shop carries out two of them: one part waits for
-  another, or both run in parallel. It refuses to publish the other six (shared billing, shared resource, common period, joint
-  reversal, condition and alternative) and says so. This is being built.
-- **Improvements of the origin and one step back.** A business taken over as [signed files](business-package.md) cannot take over a later version of
-  its publisher yet, and a whole release cannot be taken back in one step. An experiment, a run of an agent and a single version
-  can be taken back. This is being built.
+- **Relations between the parts of an offer.** All [eight kinds](modular-business-models.md#relations-between-the-parts) are carried out. An offer
+  that uses one of the six newer kinds cannot renew by a subscription plan and cannot be part of another offer. A yearly
+  simulation cannot play an offer with a choice or a later part.
+- **Metered bills.** The shop records that a bill for use was paid; it does not collect it.
+- **Releases from before this version** hold no recorded contents and cannot be taken back in one step.
 - **Pages made with Glass** are not part of a business package.
-- **Renewed subscriptions and access.** A renewal creates and charges its order. It does not extend an access right by itself.
 - **Stock.** The product row decides whether goods are available. The kernel keeps its own books beside it and compares.
 - **Known faults:**
-  - A purchase and a save of the same product at the same moment can end one of the two with an error. Sending it again works.
-  - A new installation that leaves out company buying stops while it sets up its database.
   - A completed register sale can be paid back, but goods that come back have to be added to the stock at the product.
-  - Some Studio screens still show the ID of a product or a person where a name belongs.
+  - While a shop sells without a pause, a save of its settings or a comparison of its sandbox can wait for tens of seconds.
 - **Local models.** In the [last documented run](agent-evaluation.md#latest-local-real-model-run) `qwen3.6:35b` gave the expected verdict for
   four of six needs. The server checks every verdict against what exists; that does not make a weak model choose well.
 
@@ -88,7 +84,7 @@ The three suites without a result on this state:
 
 | Area | Guide | What works | Known limits |
 | --- | --- | --- | --- |
-| Business models | [Modular business models](modular-business-models.md) | 13 profiles, combinations, versions, published offers, release from a sandbox | Stock is decided by the product row |
+| Business models | [Modular business models](modular-business-models.md) | 13 profiles, combinations, versions, published offers, release from a sandbox, one step back | Stock is decided by the product row |
 | Agreements and authority | [Mandates, budgets and approvals](kernel-authority.md) | One agreement per order, amendments, ceilings for people, personal agents and company units, approval by another person, replay of the history | Agreements of earlier releases need one amendment before their next period closes |
 | Checkout and orders | [Checkout](checkout.md), [merchant operations](merchant-operations.md) | Sale, rental, access, booking and usage in one order; withdrawals and returns by piece | One payment transaction per order |
 | Payments | [Payments](payments.md), [subscriptions](subscriptions.md), [provider API](payment-provider-api.md) | Capture, refunds, unclear results, disputes, payouts | Tested against local fixtures, not certified with a provider |

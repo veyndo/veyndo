@@ -15,6 +15,10 @@ A shop publishes a business model, sells it, runs it, tries a change to it and t
   beside other goods the shop starts a second order for it.
   Each order becomes one agreement that keeps its own model, price, tax and due dates.
   [What a shop sells](modular-business-models.md#what-a-shop-sells)
+- **Parts that belong together.** An offer of several models states how its parts belong together: one waits for another, the buyer chooses
+  one, a part comes later by itself, two share a booking, partners get a share of what was paid, one ends with the other. One part of an
+  order can be ended after a preview of the money.
+  [Relations between the parts](modular-business-models.md#relations-between-the-parts)
 - **Several kinds of promise.** Delivery, rental with deposit, access, time slots, metered usage and services are steps of the
   order. Paying, delivering or returning settles the steps they belong to; a person confirms a service.
   [Merchant operations](merchant-operations.md)
@@ -39,7 +43,10 @@ A shop publishes a business model, sells it, runs it, tries a change to it and t
 ### Change it without breaking it
 
 - **One release.** Model, offers, pages, apps and flows are tried in a sandbox and go live together or not at all. The release says how many
-  agreements stay on the old version. [Release a model](modular-business-models.md#release-a-model-from-a-sandbox)
+  agreements stay on the old version. What somebody changed in the live shop meanwhile stays; where both changed the same place, you decide.
+  [Release a model](modular-business-models.md#release-a-model-from-a-sandbox)
+- **One step back.** A preview shows what taking a release back would do. Then the shop is what it was before, without what you changed since
+  being lost. Orders, payments, stock and agreements stay. [Take a release back](modular-business-models.md#take-a-release-back)
 - **People and AI edit the same page.** A proposal is merged with what you changed meanwhile. Where both changed the same place, you decide.
   [Glass experiences](glass-experiences.md)
 - **Goals with a budget.** An experiment has limits and ends as improved, taken back or not provable.
@@ -62,6 +69,7 @@ A shop publishes a business model, sells it, runs it, tries a change to it and t
   build them first. [First tour](first-tour.md)
 - **Take a business along as files.** A shop packs its models, offers, apps, flows, rules and pages as signed, readable files without
   any customer. Another installation reviews every permission, price and address, takes it over into a sandbox and releases it there.
+  A later version of the publisher arrives the same way: your changes stay, and changed prices, taxes and terms wait for you.
   [Business packages](business-package.md)
 - **Move a running shop.** It leaves with orders, open payments, deposits and usage. The target compares every row before it opens.
   [How a shop moves](managed-hosting.md#moving-a-running-shop-to-another-installation)
@@ -131,6 +139,9 @@ This release contains breaking changes. The changelog names them under each head
   rates run in `translation-worker`; a role that is missing leaves its jobs undone.
 - **Stripe package 1.1.0.** It adds card payments at the register, disputes, payouts and agent payments. Add an entry `stripe` `1.1.0` with
   the same values to `PAYMENT_SERVICES` before a shop installs it, and keep the one for `1.0.0` while shops or open payments use it.
+- **Offers with the new relations.** Publish a model whose relations count the start of a loan, and state what becomes of access after a full
+  refund, only when every server runs this release. An earlier one cannot sell such an offer.
+- **Agreements with a step both sides left out** open what waits behind that step with their next fact or change.
 - **Changing the limits of a shop** needs a reason: `PUT /api/platform/shops/{id}/quotas` answers `400` without one.
 - **Kernel server.** `veyndo-kernel` on its own applies nine new migrations when it starts. On an address other than the
   loopback it starts only with `KERNEL_ACCESS_TOKEN`.
