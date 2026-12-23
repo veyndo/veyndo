@@ -114,18 +114,10 @@ pub async fn product(
     tenant: &str,
     id: &str,
 ) -> Result<Option<(veyndo_pricing::catalog::Product, Option<String>)>> {
-    use sqlx::Row;
-    // runtime SQL: the whole row goes to veyndo_catalog::store::products::product, which maps a PgRow.
-    let row = sqlx::query("SELECT * FROM products WHERE tenant=$1 AND id=$2")
-        .bind(tenant)
-        .bind(id)
-        .fetch_optional(&a.db)
-        .await?;
-    Ok(row.map(|r| {
-        (
-            veyndo_catalog::store::products::product(&r),
-            r.get("parent_id"),
-        )
+    let found = veyndo_catalog::store::products::find(&a.db, tenant, id).await?;
+    Ok(found.map(|p| {
+        let parent = p.parent_id.clone();
+        (p, parent)
     }))
 }
 

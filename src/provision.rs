@@ -1,5 +1,6 @@
 //! Release provisioning on the migration-owner connection (`--provision`, and the grant part after every migration): grants every schema object to the existing runtime group and connector login, configures and activates database authority, verifies the result and optionally bootstraps the first operator. It never creates logins or passwords; those belong to the database manager. Every change takes its locks through the setup job, which gives way to the release that is still serving.
 use crate::migrations::locks::{Job, Standing};
+use crate::store::migrations as setup;
 use crate::store::provision::{self as store, Coverage};
 use sqlx::{PgConnection, PgPool};
 use std::env;
@@ -184,6 +185,11 @@ pub(crate) async fn after_migrate(job: &mut Job, roles: &Roles) -> Result<(), Fa
 async fn provision(job: &mut Job) -> Result<(), Failure> {
     let pool = job.pool().clone();
     let db = &pool;
+    // Two sessions that change the grants of one table end each other, so provisioning is a setup like any other.
+    job.run("Provisioning", Standing::Aside, async |db| {
+        Ok(setup::lock(db).await?)
+    })
+    .await?;
     crate::migrations::ready(&ScopedPool::new(pool.clone(), false)).await;
     let roles = Roles::from_env()?;
     grant(job, &roles, true).await?;

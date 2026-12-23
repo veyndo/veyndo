@@ -174,9 +174,22 @@ pub(crate) async fn apply(job: &mut Job, roles: &Roles) -> Result<(), Stopped> {
     crate::relocation::install(job).await
 }
 
+/// Whether a step makes something the logins of the release that still serves need rights on. Such a step is one
+/// transaction with its grants, so it cannot commit in batches as well.
+fn creates_relations(step: &str) -> bool {
+    step.lines().any(|line| {
+        let mut words = line.split_whitespace();
+        words.next() == Some("CREATE")
+            && words
+                .find(|w| !["OR", "REPLACE", "MATERIALIZED", "UNLOGGED"].contains(w))
+                .is_some_and(|w| ["TABLE", "VIEW", "SEQUENCE"].contains(&w))
+    })
+}
+
 /// Applies a [`NO_TRANSACTION`] migration: every step commits on its own and is tried again on its own, and the
-/// migration is recorded after the last one. An interrupted concurrent build leaves an index that nobody uses; it is
-/// removed before the first step and before every attempt to build it, and none is left when the migration is recorded.
+/// migration is recorded after the last one. A step that creates a table grants it before it commits. An interrupted
+/// concurrent build leaves an index that nobody uses; it is removed before the first step and before every attempt to
+/// build it, and none is left when the migration is recorded.
 async fn apply_steps(
     job: &mut Job,
     roles: &Roles,
@@ -206,6 +219,12 @@ async fn apply_steps(
             &format!("Migration {version}, step {} of {}", place + 1, steps.len()),
             standing,
             async |db| {
+                if creates_relations(step) {
+                    let mut tx = db.begin().await?;
+                    store::run_script(&mut tx, step).await?;
+                    roles.admit(&mut tx).await?;
+                    return Ok(tx.commit().await?);
+                }
                 store::clear_unfinished_indexes(db, &index).await?;
                 Ok(store::run_step(&mut *db.acquire().await?, step).await?)
             },
@@ -377,6 +396,34 @@ mod tests {
             refused.contains("give it a number above every applied migration"),
             "{refused}"
         );
+    }
+
+    #[test]
+    fn a_step_that_creates_a_table_is_one_transaction_with_its_grants() {
+        assert!(creates_relations(
+            "-- Why.\nCREATE TABLE IF NOT EXISTS public.a (id text);\nCREATE TRIGGER t AFTER INSERT ON public.b;"
+        ));
+        assert!(creates_relations(
+            "CREATE OR REPLACE VIEW public.a AS SELECT 1;"
+        ));
+        assert!(!creates_relations(
+            "CREATE UNIQUE INDEX CONCURRENTLY a ON b (id);"
+        ));
+        assert!(!creates_relations(
+            "-- CREATE TABLE is in the step before.\nDO $$ BEGIN COMMIT; END $$;"
+        ));
+        let mut found = 0;
+        for (version, source) in schema::MIGRATIONS {
+            for step in steps(source).unwrap_or_default() {
+                let alone = step
+                    .lines()
+                    .filter(|line| !line.trim_start().starts_with("--"))
+                    .any(|line| line.contains("COMMIT") || line.contains("CONCURRENTLY"));
+                assert!(!(alone && creates_relations(step)), "{version}: {step}");
+                found += usize::from(creates_relations(step));
+            }
+        }
+        assert!(found >= 2, "the category tree and the storefront listing");
     }
 
     #[test]

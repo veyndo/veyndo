@@ -90,14 +90,10 @@ pub async fn edit(
     admit_guidance(h, &json!(prior))?;
     let product = data.product_id.as_deref();
     if let Some(p) = product {
-        // runtime SQL: the row goes to veyndo_catalog::store::products::product, which maps a PgRow.
-        let r = sqlx::query("SELECT * FROM products WHERE tenant=$1 AND id=$2")
-            .bind(t)
-            .bind(p)
-            .fetch_optional(&mut *tx)
+        let owner = products::find(&mut *tx, t, p)
             .await?
             .ok_or(bad("Unknown owning product"))?;
-        sync_product(&mut tx, t, &json!(products::product(&r))).await?;
+        sync_product(&mut tx, t, &json!(owner)).await?;
     }
     let duplicate = sqlx::query_scalar!(r#"SELECT EXISTS(SELECT 1 FROM knowledge_documents WHERE tenant=$1 AND id<>$2 AND product_id IS NOT DISTINCT FROM $3 AND content_hash=$4) AS "duplicate!""#,
         t, id, product, data.digest).fetch_one(&mut *tx).await?;
@@ -186,14 +182,10 @@ pub async fn save(
         .execute(&mut *tx)
         .await?;
     if let Some(product) = product {
-        // runtime SQL: the row goes to veyndo_catalog::store::products::product, which maps a PgRow.
-        let row = sqlx::query("SELECT * FROM products WHERE tenant=$1 AND id=$2")
-            .bind(t)
-            .bind(product)
-            .fetch_optional(&mut *tx)
+        let owner = products::find(&mut *tx, t, product)
             .await?
             .ok_or(bad("Unknown owning product"))?;
-        sync_product(&mut tx, t, &json!(products::product(&row))).await?;
+        sync_product(&mut tx, t, &json!(owner)).await?;
     }
     if let Some(id) = sqlx::query_scalar!("SELECT id FROM knowledge_documents WHERE tenant=$1 AND product_id IS NOT DISTINCT FROM $2 AND content_hash=$3",
         t, product, digest).fetch_optional(&mut *tx).await? {

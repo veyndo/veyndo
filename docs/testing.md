@@ -61,7 +61,7 @@ incremental release have no upgrade test; setup refuses them.
 
 ### Upgrade while the shop sells
 
-The registered `schema_upgrade_load` suite (`scripts/schema_upgrade_load.py`, about four minutes)
+The registered `schema_upgrade_load` suite (`scripts/schema_upgrade_load.py`, about five minutes)
 installs the previous release with restricted database logins and lets it sell the whole time: three
 buyers place orders, a visitor fills carts, a merchant edits a product, counts stock and books
 payments, each over HTTP ([`selling_shop.py`](../scripts/testing/selling_shop.py)). Meanwhile the
@@ -69,9 +69,11 @@ new binary migrates the database, and other sessions hold transactions open on t
 suite measures every request and allows none to wait longer than six seconds. It counts as an error
 at first every answer 429, 500 or above and every broken connection; the client sends the same
 request again, an order with the same idempotency key, and the suite fails when one stays without an
-answer. An answer 409 says that something changed in between; the client looks at it again, as on any
-day, and the suite prints how many there were. It also prints the longest wait by request, the errors
-with their reason and how often the setup gave way.
+answer. Such errors also occur while no setup runs: a purchase locks the texts of its products
+before the products, a save of the same product the other way round, and PostgreSQL ends one of the
+two. An answer 409 says that something changed in between; the client looks at it again, as on any
+day, and the suite prints how many there were. It also prints the longest wait by request, the
+errors with their reason and how often the setup gave way.
 
 The run shows in turn:
 
@@ -84,12 +86,18 @@ The run shows in turn:
   index anew;
 - a lock that is never released ends the setup with code 1 and one sentence, and the previous
   release sells on;
-- the setup gets through a held table, a held shop fence and a held grant;
+- the setup gets through a held table, a held shop fence and a held grant, also after it lost the
+  connection it watches itself with, and a transaction that locked products first gets to write them
+  while the setup waits for that table;
+- the rights the migrations gave the three logins equal the ones the grants at the end give;
+- a setup and a provisioning started together both finish;
 - the schema equals the fresh installation, and orders, payments and stock equal what the clients
   were told;
 - the previous release never lacks a right on a new table;
 - the new release handles the events that were left, delivers and completes every order, and the
-  books hold one payment for each.
+  books hold one payment for each;
+- the new release sells, lists products, handles events and asks for tasks while every table gets a
+  new column, as the next upgrade may add one.
 
 On a second database every migration of several steps is broken off after each of its steps, without
 the index that step was building, and begun again.

@@ -65,8 +65,8 @@ impl From<ProductRow> for Product {
     }
 }
 
-/// Hydrates the product contract from a row of the dynamic merchant list, which selects `p.*`.
-pub fn product(r: &PgRow) -> Product {
+/// Hydrates the product contract from a row of the dynamic merchant list, which selects these columns of the table.
+pub(crate) fn product(r: &PgRow) -> Product {
     ProductRow {
         id: r.get("id"),
         name: r.get("name"),
@@ -92,6 +92,14 @@ pub fn product(r: &PgRow) -> Product {
         product_number: r.get("product_number"),
     }
     .into()
+}
+
+/// One product of `tenant`, on the pool or in the caller's transaction.
+pub async fn find(e: impl sqlx::PgExecutor<'_>, tenant: &str, id: &str) -> Result<Option<Product>> {
+    Ok(sqlx::query_as!(ProductRow, r#"SELECT id,name,category,description,price_decimal AS "price!: Exact",tax_rate_decimal AS "tax_rate!: Exact",stock,revision,list_price_decimal AS "list_price: Exact",regulation_price_decimal AS "regulation_price: Exact",reference_price,advanced_prices,min_purchase,purchase_steps,max_purchase,parent_id,options,media,properties,delivery_days,extra,product_number FROM products WHERE tenant=$1 AND id=$2"#, tenant, id)
+        .fetch_optional(e)
+        .await?
+        .map(Product::from))
 }
 
 /// The active main products of the template shop a new shop is seeded from, at most 101.

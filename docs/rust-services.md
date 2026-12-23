@@ -214,7 +214,8 @@ forward migration that upgrades the live database:
   pending migration that sorts before an applied one is refused too: a database must
   apply migrations in the same order as a fresh installation, so a new file needs a
   number above every migration already in production (two components may share a
-  number in one release). One session-level advisory lock serializes concurrent setups.
+  number in one release). One session-level advisory lock serializes concurrent setups and
+  `veyndo --provision`.
 - **Transactions.** A migration runs in one transaction with its ledger row. A file whose first line
   is `-- veyndo:no-transaction` runs as steps separated by `-- veyndo:step` lines, each committed on
   its own (a batched backfill `DO` block may `COMMIT` between batches; `CREATE INDEX CONCURRENTLY`
@@ -227,7 +228,8 @@ forward migration that upgrades the live database:
 - **Waiting for locks.** The setup gives way to the release that serves. A statement waits at most
   1.5 s for a lock and one transaction at most 2 s altogether, because every request on the table
   queues behind it. Then it is rolled back, the queue drains, and the same migration, the same step,
-  the same shop fence or the same grants are tried again after 5, 10, 20 and then every 30 seconds.
+  the same shop fence or the same grants are tried again after 5, 10, 20 and then every 30 seconds;
+  the last pause is shorter when less time is left.
   Building an index concurrently keeps no writer waiting, so it may wait as long as the whole setup
   may; it steps back at once when a session in front of it waits for the setup in turn. Only a lock
   timeout (`55P03`) and a deadlock (`40P01`) are tried again; every other error ends the setup at
@@ -237,19 +239,26 @@ forward migration that upgrades the live database:
   otherwise only the process ID is named. Query text is never logged.
 - **How long altogether.** `BOOTSTRAP_LOCK_SECONDS` (default `900`, 1 to 86400) is the time one
   setup may lose to locks: attempts that got none and the pauses after them. The work itself does
-  not count. When it is used up, the setup prints one sentence that begins with `Setup stopped.` and
-  exits with code 1. What is finished stays recorded; the next setup goes on with the migration that
-  waited. The same holds after a setup was killed: its database session ends within about a second
-  (the server checks whether its client is still there), and an open transaction leaves nothing
-  behind.
+  not count. When five seconds of it or less are left, the setup prints one sentence that begins
+  with `Setup stopped.` and exits with code 1. What is finished stays recorded; the next setup goes
+  on with the migration that waited. The same holds after a setup was killed: its database session
+  ends within about a second (the server checks whether its client is still there), and an open
+  transaction leaves nothing behind.
+- **The strongest lock first.** A transaction that needs a table twice, first for a trigger or a new
+  foreign key and then for `ALTER TABLE`, begins with `LOCK TABLE ... IN ACCESS EXCLUSIVE MODE`.
+  Otherwise it holds the weaker lock while it waits for the stronger one, and PostgreSQL at once ends
+  every request that has locked rows of this table and now writes them.
 - **Long work.** The limits bound how long the setup waits, not how long a migration works while it
   holds its locks. A transactional migration therefore changes catalogues and small tables only; a
   backfill, an index or a validation of a table that grows with the shops belongs into steps of its
   own.
 - **Grants during the setup.** A migration grants its new tables, views and sequences to the runtime
   role, the connector login and the tenant login in its own transaction, because a trigger of the
-  new schema may lead the release that still serves to them. The full grants at the end of the setup
-  set and verify everything.
+  new schema may lead the release that still serves to them. In a file with steps, a step that creates
+  one is a transaction with its grants, so it cannot `COMMIT` in between. While a database has no
+  `veyndo_append_only` yet, which tells the tables nobody may change, the grants wait for
+  `core/0027`, the migration that adds it. The full grants at the end of the setup set and verify
+  everything.
 - **Expand/contract.** The release workflow migrates while the previous release still serves, and
   both releases serve together during a rolling deploy. A migration therefore only expands: add
   nullable or defaulted columns, new tables and indexes, triggers that keep an old and a new
@@ -258,10 +267,9 @@ forward migration that upgrades the live database:
   triggers belong to a later release, once no binary that needs the old shape serves. Never rename
   or retype a column the previous release reads. A prepared `SELECT *` or `RETURNING *` fails on
   every open connection once its table gets a column ("cached plan must not change result type"),
-  until that connection is replaced, so name the columns. The event subscribers
-  (`components/core/src/store/outbox.rs`) and the task queue
-  (`components/intelligence/src/store/agent_runs.rs`, `work_tasks.rs`) still read with `*`: after a
-  migration that adds a column to `outbox` or `tasks`, the workers of the previous release stand
+  until that connection is replaced, so a statement names the columns it returns. The last release
+  without `core/0038-shop-moves` does not: that migration and `intelligence/0026-paused-agent-runs`
+  add a column to `outbox` and `tasks`, and from then on its workers for events and tasks stand
   still until it is replaced or its connections are renewed, which takes up to 30 minutes. Events
   and tasks stay queued, and the new release handles them.
 - **Proof.** `schema_upgrade` builds the previous release (the `main` a branch left; on `main` the

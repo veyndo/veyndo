@@ -7,8 +7,9 @@ The job gives its place in the queue of a table up after two seconds at most, so
 request and prints the longest wait, the answers that were errors at first and how often the job gave way. A plain `LOCK TABLE` without a limit
 shows first that the measurement notices a queue. Then follow a job killed inside a concurrent index build and between two steps, a session that
 waits for the job while the job waits for it, a lock that is never released, a job killed while it waits in a transaction, and a job that gets
-through a held table, a held fence and a held grant. At the end the schema equals the fresh installation, every order, payment and stock change
-a client was told about is in the database once, and the new release delivers, completes and books every order.
+through a held table, a held fence and a held grant, and a setup beside a provisioning. At the end the schema equals the fresh installation, every order, payment and stock change
+a client was told about is in the database once, and the new release delivers, completes and books every order. It also goes on while every
+table gets a new column, as the next upgrade may add one.
 
 A second database shows that each migration of several steps can be started again after every one of its steps.
 """
@@ -54,15 +55,17 @@ class Holder:
         url = host.url(login) if login else os.environ['DATABASE_URL'].rsplit('/', 1)[0] + '/' + host.database
         self.session = subprocess.Popen([*client(url), '-XqAt', '-v', 'ON_ERROR_STOP=1'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         self.tell('BEGIN; ' + statement + "; SELECT 'held:' || pg_backend_pid();")
-        for line in self.session.stdout:
-            if line.startswith('held:'):
-                self.pid = int(line[5:])
-                return
-        raise AssertionError('The session did not get its lock')
+        self.pid = int(self.answer('held:'))
 
     def tell(self, text):
         self.session.stdin.write(text + '\n')
         self.session.stdin.flush()
+
+    def answer(self, mark):
+        for line in self.session.stdout:
+            if line.startswith(mark):
+                return line.removeprefix(mark)
+        raise AssertionError('The session was ended before it said ' + mark)
 
     def release(self):
         if self.session.poll() is None:
@@ -70,13 +73,13 @@ class Holder:
 
 
 class Job:
-    """One run of the new binary's `BOOTSTRAP_MODE=migrate`."""
+    """One run of the new binary's `BOOTSTRAP_MODE=migrate`, or of a command of the setup."""
 
-    def __init__(self, host, binary, name, seconds):
+    def __init__(self, host, binary, name, seconds, *command):
         self.path = artifact_path(f'schema-upgrade/load-{name}.log')
         self.begun = time.monotonic()
         with self.path.open('w') as log:
-            self.process = subprocess.Popen([str(binary)], cwd=ROOT, env=host.job_env(BOOTSTRAP_LOCK_SECONDS=str(seconds)), stdout=log, stderr=log)
+            self.process = subprocess.Popen([str(binary), *command], cwd=ROOT, env=host.job_env(BOOTSTRAP_LOCK_SECONDS=str(seconds)), stdout=log, stderr=log)
 
     def log(self):
         return self.path.read_text()
@@ -110,6 +113,19 @@ def index_state(host, *names):
     listed = ','.join(f"'{name}'" for name in names)
     found = host.sql(f'SELECT c.relname, i.indisvalid FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid WHERE c.relname IN ({listed})')
     return {name: valid == 't' for name, valid in (line.split('|') for line in found.splitlines())}
+
+
+def waits_for(host, table):
+    """The job stands in the queue of a table it wants for itself."""
+    return host.sql(f"SELECT count(*) FROM pg_locks WHERE relation='{table}'::regclass AND mode='AccessExclusiveLock' AND NOT granted") == '1'
+
+
+def rights(host):
+    """What the logins of the serving release may do with each table, view and sequence."""
+    names = ','.join(f"'{host.roles[role]}'" for role in ('runtime', 'tenant', 'connector'))
+    return set(host.sql(f"""SELECT r.rolname,c.relname,string_agg(a.privilege_type,',' ORDER BY a.privilege_type) FROM pg_class c
+        CROSS JOIN LATERAL aclexplode(c.relacl) a JOIN pg_roles r ON r.oid=a.grantee
+        WHERE c.relnamespace='public'::regnamespace AND r.rolname IN ({names}) GROUP BY 1,2""").splitlines())
 
 
 def session_gone(host):
@@ -195,6 +211,7 @@ def never_released(host, shop, binary):
         assert last.startswith(f'Setup stopped. Migration core/0029-kernel-deadlines got no lock within the {seconds} s of BOOTSTRAP_LOCK_SECONDS.'), last
         assert re.search(rf'table kernel_obligations \(AccessExclusiveLock\), behind process {report.pid} \(idle in transaction, transaction open for \d+ s\)', last), last
         assert log.count('Setup stopped') == 1 and 'SELECT count' not in log, log[-2000:]
+        assert job.took >= seconds - 5, (job.took, seconds)
         assert 'orders/0026-record-pages' in done and 'apps/0028-release-evidence' in done and 'core/0029-kernel-deadlines' not in done, sorted(done)[-5:]
         assert index_state(host, 'usage_measurements_period_page') == {'usage_measurements_period_page': True}
         bought = len(shop.orders)
@@ -218,8 +235,7 @@ def killed_while_waiting(host, shop, binary):
         job = Job(host, binary, 'killed-while-waiting', 600)
         job.running('the job to give way', lambda: job.gave_way('Migration core/0029-kernel-deadlines'))
         # Inside the next attempt, so that a statement is under way when its client disappears.
-        job.running('the job to stand in the queue again', lambda: host.sql(
-            "SELECT count(*) FROM pg_locks WHERE relation='kernel_obligations'::regclass AND mode='AccessExclusiveLock' AND NOT granted") == '1')
+        job.running('the job to stand in the queue again', lambda: waits_for(host, 'kernel_obligations'))
         job.kill()
         let_go = session_gone(host)
     finally:
@@ -231,18 +247,32 @@ def killed_while_waiting(host, shop, binary):
 
 
 def gets_through(host, shop, binary):
-    """A table a migration changes, a table that gets its fence and a table that is granted are held in turn; each is let go once the job gave way."""
+    """A table a migration changes, a table that gets its fence and a table that is granted are held in turn; each is let go once the job gave way.
+    The job loses its second connection on the way. The session at the table that gets its fence takes the locks of a purchase, which locks its
+    products first and writes them later: it must get the second one although the job stands in the queue."""
     begun = time.monotonic()
     first = 'Migration core/0029-kernel-deadlines', 'The shop fence of products', 'The grants of ' + host.roles['runtime']
-    held = [Holder(host, 'SELECT count(*) FROM kernel_obligations', 'system'),
-            Holder(host, 'LOCK TABLE products IN ROW EXCLUSIVE MODE'),
-            Holder(host, f'GRANT SELECT ON public.languages TO {host.roles["connector"]}')]
+    held = report, purchase, _ = [
+        Holder(host, 'SELECT count(*) FROM kernel_obligations', 'system'),
+        Holder(host, 'LOCK TABLE products IN ROW SHARE MODE'),
+        Holder(host, f'GRANT SELECT ON public.languages TO {host.roles["connector"]}')]
     try:
         job = Job(host, binary, 'gets-through', 600)
+        job.running('the job to give way', lambda: job.gave_way(first[0]))
+        assert host.sql(f"""SELECT count(pg_terminate_backend(a.pid)) FROM pg_stat_activity a WHERE a.usename='{host.roles['owner']}'
+            AND NOT EXISTS (SELECT 1 FROM pg_locks l WHERE l.pid=a.pid AND l.locktype='advisory' AND l.objid={SETUP_LOCK})""") == '1'
         for what, holder in zip(first, held):
             job.running(what + ' to give way twice', lambda what=what: len(job.gave_way(what)) >= 2)
+            if holder is purchase:
+                job.running('the job to stand in the queue again', lambda: waits_for(host, 'products'))
+                purchase.tell("LOCK TABLE products IN ROW EXCLUSIVE MODE; SELECT 'may write';")
+                purchase.answer('may write')
+            early = rights(host)
             holder.release()
+        assert f'table kernel_obligations (AccessExclusiveLock), behind process {report.pid}' in job.gave_way(first[0])[1], job.gave_way(first[0])
         assert job.ended() == 0, job.log()[-3000:]
+        # The migrations gave each new table the rights the grants at the end give: neither a table nor a right is missing or added.
+        assert early and early == rights(host), sorted(early ^ rights(host))[:10]
     finally:
         for holder in held:
             holder.release()
@@ -250,6 +280,7 @@ def gets_through(host, shop, binary):
     assert 'Migration-only setup complete' in job.log() and f'gave way to the running release {retries} times' in job.log(), job.log()[-3000:]
     longest = within_limit(shop, begun, 'a job that gets through')
     passed(f'The job gets through a held table, a held fence and a held grant in {job.took:.0f} s: it gave its place up {retries} times and no request waited longer than {longest:.1f} s')
+    passed('A purchase that has locked its product writes it while the job waits for that table, and a job that lost its second connection opens another one')
     for what in first:
         print('LOG', job.gave_way(what)[0], flush=True)
 
@@ -283,6 +314,20 @@ def complete(host, shop):
            f'was sold and counted: {sum(shop.sold.values())} pieces out, {sum(shop.counted.values())} in')
 
 
+def one_after_the_other(host, binary):
+    """A setup and a provisioning that meet at the same grants: PostgreSQL ends one of two sessions that change the rights on one table."""
+    console = Holder(host, f'GRANT SELECT ON public.languages TO {host.roles["connector"]}')
+    try:
+        both = [Job(host, binary, 'one-setup', 60), Job(host, binary, 'one-provisioning', 60, '--provision')]
+        both[0].running('both to wait', lambda: host.sql(
+            "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND application_name<>'psql' AND wait_event_type='Lock' AND usename='" + host.roles['owner'] + "'") == '2')
+        console.release()
+        assert [job.ended() for job in both] == [0, 0], [job.log()[-600:] for job in both]
+    finally:
+        console.release()
+    passed('A setup and a provisioning started together both finish, one after the other')
+
+
 def waiting_events(host):
     """Committed events of the shop that no worker has handled yet."""
     return int(host.sql('SELECT count(*) FROM outbox WHERE delivered_at IS NULL AND dead_letter_at IS NULL AND available_at<=now()'))
@@ -297,12 +342,26 @@ def goes_on(host, shop, binary):
     host.binary = binary
     host.start()
     shop.done.clear()
-    shop.buy()
-    shop.close()
-    begun = time.monotonic()
-    until('the new release to handle every event', lambda: waiting_events(host) == 0, 180)
-    took = time.monotonic() - begun
+
+    def trade():
+        shop.buy()
+        shop.close()
+        assert host.call('/api/merchant/products?limit=5', headers=shop.owner)
+        begun = time.monotonic()
+        until('the new release to handle every event', lambda: waiting_events(host) == 0, 180)
+        return time.monotonic() - begun
+    took = trade()
     passed(f'The new release sells on and handles the {events} events the previous one left within {took:.0f} s')
+    # What the next upgrade may do to this release: a new column on any table, while every connection keeps its prepared statements.
+    host.sql("""DO $$ DECLARE t name; BEGIN
+        FOR t IN SELECT relname FROM pg_class WHERE relnamespace='public'::regnamespace AND relkind='r' LOOP
+            EXECUTE format('ALTER TABLE public.%I ADD COLUMN of_a_later_release text',t); COMMIT;
+        END LOOP; END $$;""")
+    for _ in range(3):
+        trade()
+    said = Path(host.log.name).read_text()[len(said):]
+    assert 'cached plan must not change' not in said, re.findall(r'outbox_projection_failed.*|cached plan must not change.*', said)[:3]
+    passed('The new release sells, lists products, handles events and asks for tasks while every table gets a new column, as the next upgrade may add one')
 
     def finish(order):
         for kind, state in (('order', 'in_progress'), ('delivery', 'shipped'), ('delivery', 'delivered'), ('order', 'completed')):
@@ -376,6 +435,7 @@ def main():
         never_released(host, shop, binary)
         killed_while_waiting(host, shop, binary)
         gets_through(host, shop, binary)
+        one_after_the_other(host, binary)
         time.sleep(3)
         shop.close()
         within_limit(shop, begun, 'the whole upgrade')

@@ -12,20 +12,41 @@ pub(crate) struct Reach {
 }
 
 /// Installs the fence of a table and lets references that close a circle wait. `true` when something was missing. The setup tries a lost lock again, so it gets the database's own error.
-pub(crate) async fn prepare<'e>(
-    db: impl sqlx::PgExecutor<'e>,
+/// A table that needs both is locked for both at once: a purchase that has locked its products and now writes them would
+/// be ended by PostgreSQL if the setup held the table for the fence and waited for the stronger lock of the reference.
+pub(crate) async fn prepare(
+    db: &sqlx::PgPool,
     table: &str,
     reach: &Reach,
 ) -> std::result::Result<bool, sqlx::Error> {
-    sqlx::query_scalar!(
+    let mut tx = db.begin().await?;
+    let both = sqlx::query_scalar!(
+        r#"SELECT format('LOCK TABLE public.%I IN ACCESS EXCLUSIVE MODE',c.relname) AS "statement!" FROM pg_catalog.pg_class c
+           WHERE c.oid=to_regclass(format('public.%I',$1::text))
+             AND NOT EXISTS(SELECT 1 FROM pg_catalog.pg_trigger t WHERE t.tgrelid=c.oid AND t.tgname='a_shop_fence')
+             AND c.oid IN (WITH RECURSIVE needs(oid) AS (SELECT f.confrelid FROM pg_catalog.pg_constraint f WHERE f.contype='f' AND f.conrelid=c.oid
+               UNION SELECT f.confrelid FROM needs n JOIN pg_catalog.pg_constraint f ON f.contype='f' AND f.conrelid=n.oid) SELECT oid FROM needs)"#,
+        table
+    )
+    .fetch_optional(&mut *tx)
+    .await?;
+    if let Some(statement) = both {
+        // LOCK TABLE takes no parameter. PostgreSQL quoted the name with `format('%I')`.
+        sqlx::raw_sql(sqlx::AssertSqlSafe(statement))
+            .execute(&mut *tx)
+            .await?;
+    }
+    let changed = sqlx::query_scalar!(
         r#"SELECT public.veyndo_prepare_shop_move($1,$2,$3,$4) AS "changed!""#,
         table,
         reach.column.as_deref(),
         reach.table.as_deref(),
         reach.key.as_deref()
     )
-    .fetch_one(db)
-    .await
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(changed)
 }
 
 /// Every table of this database.

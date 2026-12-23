@@ -21,7 +21,8 @@ const ONE_WAIT: Duration = Duration::from_millis(1500);
 /// Longest time one transaction waits altogether, because the locks it already has keep others waiting as well. A
 /// purchase gives up after three seconds in front of a lock, so the job is out of its way before.
 const ALL_WAITS: Duration = Duration::from_secs(2);
-/// Several times the wait before it: the requests of the queue wait for each other too and need a while to finish.
+/// Several times the wait before it: the requests of the queue wait for each other too and need a while to finish. A job
+/// with no more time than this left stops.
 const FIRST_PAUSE: Duration = Duration::from_secs(5);
 const LONGEST_PAUSE: Duration = Duration::from_secs(30);
 /// How often a wait that keeps nobody waiting is reported.
@@ -104,18 +105,32 @@ impl Job {
         let session = store::limit_waits(&pool, ONE_WAIT)
             .await
             .map_err(|e| Stopped::at("PostgreSQL setup connection", &e))?;
-        let watcher = pool.connect_options().connect().await.ok();
-        if watcher.is_none() {
-            println!("The setup has no second connection and cannot name the session it waits for");
-        }
-        Ok(Self {
+        let mut job = Self {
             pool,
             session,
-            watcher,
+            watcher: None,
             granted,
             left: granted,
             given_up: 0,
-        })
+        };
+        job.keep_watch().await;
+        if job.watcher.is_none() {
+            println!("The setup has no second connection and cannot name the session it waits for");
+        }
+        Ok(job)
+    }
+
+    /// Opens the second connection, and opens it again when the database ended it.
+    async fn keep_watch(&mut self) {
+        if let Some(watcher) = &mut self.watcher
+            && matches!(timeout(ONE_WAIT, watcher.ping()).await, Ok(Ok(())))
+        {
+            return;
+        }
+        self.watcher = timeout(ONE_WAIT, self.pool.connect_options().connect())
+            .await
+            .ok()
+            .and_then(Result::ok);
     }
 
     pub(crate) fn pool(&self) -> &PgPool {
@@ -155,6 +170,7 @@ impl Job {
                     "{what}: the database ended the session that held the setup lock; start the setup again"
                 )));
             }
+            self.keep_watch().await;
             let mut watch = Watch::new(what, standing, all);
             let result = watch
                 .over(&mut self.watcher, session, work(&self.pool))
@@ -173,15 +189,13 @@ impl Job {
             let seen = watch
                 .seen
                 .map_or_else(|| format!("a lock ({error})"), |s| s.to_string());
-            let pause = pause(tried);
-            if self.left <= pause {
-                self.left = Duration::ZERO;
+            let Some(pause) = pause(tried, self.left) else {
                 return Err(Stopped(format!(
                     "{what} got no lock within the {} s of {LIMIT}. It last waited for {seen}. \
                      Everything finished before it is recorded; the setup goes on from here when it is started again",
                     self.granted.as_secs()
                 )));
-            }
+            };
             println!(
                 "{what} gave its place up while it waited for {seen}. Next attempt in {} s, {} s left",
                 pause.as_secs(),
@@ -207,10 +221,13 @@ fn granted(value: Option<&str>) -> Result<Duration, Stopped> {
     Ok(Duration::from_secs(seconds))
 }
 
-fn pause(tried: u32) -> Duration {
-    FIRST_PAUSE
+/// The pause before the next attempt. The last one is shorter, so that the time an operator grants is used; `None` when
+/// too little of it is left.
+fn pause(tried: u32, left: Duration) -> Option<Duration> {
+    let grown = FIRST_PAUSE
         .saturating_mul(1 << tried.min(10))
-        .min(LONGEST_PAUSE)
+        .min(LONGEST_PAUSE);
+    (left > FIRST_PAUSE).then(|| grown.min(left - ALL_WAITS))
 }
 
 /// What the job last waited for, and who was in front of it.
@@ -400,9 +417,21 @@ mod tests {
 
     #[test]
     fn pauses_grow_to_half_a_minute() {
-        let seconds: Vec<_> = (0..5).map(|tried| pause(tried).as_secs()).collect();
+        let plenty = Duration::from_secs(900);
+        let seconds: Vec<_> = (0..5)
+            .map(|tried| pause(tried, plenty).unwrap().as_secs())
+            .collect();
         assert_eq!(seconds, [5, 10, 20, 30, 30]);
-        assert_eq!(pause(u32::MAX), LONGEST_PAUSE);
+        assert_eq!(pause(u32::MAX, plenty), Some(LONGEST_PAUSE));
+    }
+
+    #[test]
+    fn the_last_pause_leaves_time_for_one_more_attempt() {
+        assert_eq!(
+            pause(3, Duration::from_secs(12)),
+            Some(Duration::from_secs(10))
+        );
+        assert_eq!(pause(0, FIRST_PAUSE), None);
     }
 
     #[test]
