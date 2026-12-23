@@ -280,7 +280,7 @@ forward migration that upgrades the live database:
   which takes up to 30 minutes. Events and tasks stay queued, and the new release handles them.
 - **Proof.** `schema_upgrade` builds the previous release (the `main` a branch left; on `main` the
   commit before the newest migration file) in a temporary worktree under `target/`, installs it
-  fresh, writes a shop, products, a cart, an order and a payment through its HTTP API, migrates with
+  fresh, writes a shop, products, a cart, an order, a payment and purchases within a limit through its HTTP API, migrates with
   the new binary, checks the data and the new behaviour, compares the upgraded schema with
   `fixtures/schema/reference.sql` and serves one request round from the old and the new binary at
   the same time against the migrated database. `reduced_installation` adds company buying to an

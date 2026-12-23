@@ -50,13 +50,15 @@ release (the `main` a branch left; on `main` the commit before the newest forwar
 file; or `UPGRADE_FROM=<ref>`) in a
 temporary worktree under `target/schema-upgrade/` and keeps its binary per commit. It
 installs that release fresh in its own database, writes a shop (registration and settings),
-products, a price edit, a cart, an order and its payment through the previous release's
-HTTP API, then runs the new binary's `BOOTSTRAP_MODE=migrate`. It checks the ledger, the
+products, a price edit, a cart, an order and its payment, and a personal agent and a purchasing
+unit that buy within a limit, through the previous release's HTTP API, then runs the new binary's `BOOTSTRAP_MODE=migrate`. It checks the ledger, the
 backfilled exact prices and that the upgraded schema equals the fresh-install reference;
 the new binary must serve the same products, storefront prices and the complete merchant
-order document, and its new behaviour must work. Finally both binaries serve the migrated
+order document, and its new behaviour must work. The agent and the unit keep their limits and what they
+used of them, and a purchase above the rest is refused. Finally both binaries serve the migrated
 database at the same time for one request round (each reads what the other wrote, both
-price an order equally): the expand/contract proof. Databases of the pre-baseline
+price an order equally, and what the previous release sells and cancels counts in the limits of
+the new one): the expand/contract proof. Databases of the pre-baseline
 incremental release have no upgrade test; setup refuses them.
 
 ### Upgrade while the shop sells
