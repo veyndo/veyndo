@@ -13519,8 +13519,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "f87951c4b81792f9c52cf8da577b79f3eda23bfc183838c3a877ad4b557a8e07",
-      "review": "Agent review: histories and order activities read the names of the members of the live shop, and the list of divided payments leaves the share of the shop out of what is open; the read rules carry no proved claim, no amount or state is computed differently"
+      "sha256": "72f92b9c85252169cbcfabbc5148e186d0f0ad51144e34e1da023d85171c5514",
+      "review": "Agent review: only the source hash of the orders component moved in the module catalogue, because its product picker shows the stored product number and its split list calls a fully refunded own share refunded; both are display rules of Studio with unit tests, and no proved rule, statement or schema changed"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
