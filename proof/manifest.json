@@ -5188,8 +5188,8 @@
     },
     "components/orders/src/ports.rs": {
       "status": "unproved",
-      "sha256": "b1af1e5c2faaf7a880246c18abdb65f68f05638359772b50ed120c21a9d439a1",
-      "review": "Agent review: relations between the parts of an offer, from the model to the order; no extracted rule changed and no adapter became proved"
+      "sha256": "540c8614200b57d513759f09833018119283126776101f02b6dfa05175e886d5",
+      "review": "Agent review, no human review: a withdrawn part frees its time, partner references and receipts are taken exactly, the time between two parts has a limit, records name the published version; no extracted rule changed and no adapter became proved"
     },
     "components/orders/src/service/access.rs": {
       "status": "unproved",
@@ -11538,8 +11538,8 @@
     },
     "src/modular_commerce/listing.rs": {
       "status": "unproved",
-      "sha256": "8ebdde7da634e671194352c3caf140f464c91ed1f283dd812192049878f4e4d2",
-      "review": "Agent review: relations between the parts of an offer, from the model to the order; no extracted rule changed and no adapter became proved"
+      "sha256": "dc3422f483b69b68cd6f492463884efd5f5d549f222f9b24b776a25b0fe5e02d",
+      "review": "Agent review, no human review: a withdrawn part frees its time, partner references and receipts are taken exactly, the time between two parts has a limit, records name the published version; no extracted rule changed and no adapter became proved"
     },
     "src/modular_commerce/mandates.rs": {
       "status": "unproved",
@@ -11558,8 +11558,8 @@
     },
     "src/modular_commerce/offer_versions.rs": {
       "status": "unproved",
-      "sha256": "70eb4625d11f56c2cfde4f9da258ce395a7e00eaece9ba2e536ebff20aafd4d3",
-      "review": "Agent review: relations between the parts of an offer, from the model to the order; no extracted rule changed and no adapter became proved"
+      "sha256": "9839627172bd197be3bd44071f59b701bbf2fa8bada50855f3cd9da716b8c3e1",
+      "review": "Agent review, no human review: a withdrawn part frees its time, partner references and receipts are taken exactly, the time between two parts has a limit, records name the published version; no extracted rule changed and no adapter became proved"
     },
     "src/modular_commerce/offers.rs": {
       "status": "unproved",
@@ -11608,13 +11608,13 @@
     },
     "src/modular_commerce/relations.rs": {
       "status": "unproved",
-      "sha256": "513d3a46565dcc2a706fc2d4f2d94a3d2c0ba8e451eec589797db5ba73107969",
-      "review": "Agent review: relations between the parts of an offer, from the model to the order; no extracted rule changed and no adapter became proved"
+      "sha256": "790bc88e8c3d688e48e9d2662304cccfc7a638d611b6e316d7ab096e81f7077e",
+      "review": "Agent review, no human review: a withdrawn part frees its time, partner references and receipts are taken exactly, the time between two parts has a limit, records name the published version; no extracted rule changed and no adapter became proved"
     },
     "src/modular_commerce/relations_tests.rs": {
       "status": "unproved",
-      "sha256": "c8790d473aa856cde6f8f70334837517998b89c2a3a31d3c7d6ccf2592af9247",
-      "review": "Agent review: relations between the parts of an offer, from the model to the order; no extracted rule changed and no adapter became proved"
+      "sha256": "a5569f66c748f68d5f7786a591e60507d66c45bf4a287018a32a33af5dc5d4de",
+      "review": "Agent review, no human review: a withdrawn part frees its time, partner references and receipts are taken exactly, the time between two parts has a limit, records name the published version; no extracted rule changed and no adapter became proved"
     },
     "src/modular_commerce/release_units.rs": {
       "status": "unproved",
@@ -11648,8 +11648,8 @@
     },
     "src/modular_commerce/usage_payments.rs": {
       "status": "unproved",
-      "sha256": "98c9a70b534b20999040cd0b21d377fcbca9982e7bcf7bf1c8ed20f39734be36",
-      "review": "Agent review: relations between the parts of an offer, from the model to the order; no extracted rule changed and no adapter became proved"
+      "sha256": "b5bc846780be752470e82291be7ef0830e5aa6d466d2219ed6551b4aebe07dcc",
+      "review": "Agent review, no human review: a withdrawn part frees its time, partner references and receipts are taken exactly, the time between two parts has a limit, records name the published version; no extracted rule changed and no adapter became proved"
     },
     "src/modular_commerce/view_sources.rs": {
       "status": "unproved",
@@ -11663,8 +11663,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "bb018f4f0db11554ad57e54813e5067ed6de8330390fccdf8ec6652940e1f54a",
-      "review": "Agent review: relations between the parts of an offer, from the model to the order; no extracted rule changed and no adapter became proved"
+      "sha256": "40820321c525ff968902714637b74b6589e1358605a5f67f726c85e6cdf3f85a",
+      "review": "Agent review, no human review: a withdrawn part frees its time, partner references and receipts are taken exactly, the time between two parts has a limit, records name the published version; no extracted rule changed and no adapter became proved"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -12183,8 +12183,8 @@
     },
     "src/ports/orders_kernel/parts.rs": {
       "status": "unproved",
-      "sha256": "c29d4dbc00b7c060ff0bd2038d40c50738b227328b02ad0e5f0f2ba3c6aab32e",
-      "review": "Agent review: relations between the parts of an offer, from the model to the order; no extracted rule changed and no adapter became proved"
+      "sha256": "02ad45a8ade5e3f0820d64360969811ad99936d062e5929adea05b0045b5ef88",
+      "review": "Agent review, no human review: a withdrawn part frees its time, partner references and receipts are taken exactly, the time between two parts has a limit, records name the published version; no extracted rule changed and no adapter became proved"
     },
     "src/ports/orders_kernel/port_tests.rs": {
       "status": "unproved",
@@ -13554,8 +13554,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "e04297e5388a3012ff23bf3be38995467c30f1ef8db68fc868240948ffe9aae9",
-      "review": "Agent review: relations between the parts of an offer, from the model to the order; no extracted rule changed and no adapter became proved"
+      "sha256": "c2de0565cb594e8c50ca01af9befa7058b108476bbc4a033bc0cd3f9c4c057a7",
+      "review": "Agent review, no human review: a withdrawn part frees its time, partner references and receipts are taken exactly, the time between two parts has a limit, records name the published version; no extracted rule changed and no adapter became proved"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
