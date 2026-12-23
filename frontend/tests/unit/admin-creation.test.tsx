@@ -73,6 +73,9 @@ function api() {
         elements: [
           {
             id: "tee",
+            // Without a number of its own, `product_number` holds the ID.
+            product_number: "tee",
+            productNumber: null,
             name: "Test tee",
             stock: 5,
             min_purchase: 1,
@@ -84,6 +87,7 @@ function api() {
           {
             id: "oak-stool",
             product_number: "NA-9100",
+            productNumber: "NA-9100",
             name: "Stool",
             stock: 5,
             min_purchase: 1,
