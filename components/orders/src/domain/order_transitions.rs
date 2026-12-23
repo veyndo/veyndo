@@ -2,7 +2,7 @@
 use crate::domain::order_machine::OrderMachine;
 use crate::domain::order_patches::{Stated, TrackingCode, TrackingUrl};
 use crate::domain::order_workflow::{external, refundable_minor};
-use crate::domain::returns::settled_parcel;
+use crate::domain::returns::{settled_parcel, without_goods};
 use crate::domain::shown_facts::shown;
 use crate::types::order_document::DeliveryControl;
 use serde::Deserialize;
@@ -169,6 +169,39 @@ pub fn delivery(o: &mut Value, v: &Value, target: &str) -> Result<()> {
     merge(d, Stated { state: target })
 }
 
+/// The facts of a sale at a register.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct CounterSale {
+    pos: Value,
+    #[serde(deserialize_with = "lenient")]
+    payment: PaymentState,
+}
+
+/// Marks the goods of a paid register sale as delivered, because the buyer took them along, and says whether that changed
+/// a parcel. A sale that is not paid yet keeps its goods here, and so does one whose payment is under review.
+pub fn take_along(o: &mut Value) -> Result<bool> {
+    let sale: CounterSale = view(o);
+    let paid = matches!(sale.payment.state.as_deref(), Some("paid" | "captured"));
+    if !sale.pos.is_object() || !paid || fulfillment_blocker(o).is_some() {
+        return Ok(false);
+    }
+    let idle = without_goods(o);
+    let Some(parcels) = field(o, "deliveries")?.as_array_mut() else {
+        return Ok(false);
+    };
+    let mut taken = false;
+    for (index, parcel) in parcels.iter_mut().enumerate() {
+        let control: DeliveryControl = view(parcel);
+        let waits = control.state.as_str() == Some("open") && control.booking.is_null();
+        if waits && idle.get(index) != Some(&true) {
+            merge(parcel, Stated { state: "delivered" })?;
+            taken = true;
+        }
+    }
+    Ok(taken)
+}
+
 /// Why an order cannot be cancelled natively yet: money that was not paid back or goods that are out.
 pub fn cancellation_blocker(o: &Value) -> Option<&'static str> {
     let payment = view::<TransitionFacts>(o).payment.state;
@@ -197,9 +230,43 @@ pub fn cancellation_blocker(o: &Value) -> Option<&'static str> {
 
 #[cfg(test)]
 mod tests {
-    use super::{cancellation_blocker, delivery, payment, refund};
+    use super::{cancellation_blocker, delivery, payment, refund, take_along};
     use crate::domain::order_machine::default_machine;
     use serde_json::json;
+
+    #[test]
+    fn a_paid_register_sale_hands_over_its_goods_and_no_other_order_does() {
+        let sale = json!({"pos":{"cashierId":"c"},"payment":{"state":"paid"},
+            "deliveries":[{"state":"open"},{"state":"cancelled"},{"state":"open","booking":{"id":"b"}}]});
+        let states = |o: &serde_json::Value| {
+            o["deliveries"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|d| d["state"].as_str().unwrap().to_owned())
+                .collect::<Vec<_>>()
+        };
+        let mut taken = sale.clone();
+        assert!(take_along(&mut taken).unwrap());
+        assert_eq!(states(&taken), ["delivered", "cancelled", "open"]);
+        assert!(
+            !take_along(&mut taken).unwrap(),
+            "nothing is handed over twice"
+        );
+        for change in [
+            json!({"pos":null}),
+            json!({"payment":{"state":"pending"}}),
+            json!({"payment":{"state":"captured","risk":{"hold":true}}}),
+        ] {
+            let mut other = sale.clone();
+            other
+                .as_object_mut()
+                .unwrap()
+                .extend(change.as_object().unwrap().clone());
+            assert!(!take_along(&mut other).unwrap(), "{change}");
+            assert_eq!(states(&other), states(&sale));
+        }
+    }
 
     #[test]
     fn manual_payments_are_marked_paid_but_provider_payments_are_not() {

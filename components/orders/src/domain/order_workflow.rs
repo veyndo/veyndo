@@ -44,6 +44,31 @@ pub fn admitted_edge<'m>(
         .flatten()
 }
 
+/// The shortest way from `current` to `target` over steps no app attached a rule to; `None` when the lifecycle has none.
+pub fn open_way<'m>(
+    m: &'m OrderMachine,
+    current: &str,
+    target: &str,
+) -> Option<Vec<&'m MachineEdge>> {
+    let mut ways: Vec<(&str, Vec<&'m MachineEdge>)> = vec![(current, Vec::new())];
+    let mut seen = std::collections::BTreeSet::from([current]);
+    let mut next = 0;
+    while let Some((state, way)) = ways.get(next).cloned() {
+        if state == target {
+            return Some(way);
+        }
+        next += 1;
+        for edge in m.transitions.iter().filter(|e| e.from == state) {
+            let step = edge.policy.is_none()
+                && admitted_edge(m, state, &edge.to, Some(&edge.id)).is_some();
+            if step && seen.insert(&edge.to) {
+                ways.push((&edge.to, way.iter().copied().chain([edge]).collect()));
+            }
+        }
+    }
+    None
+}
+
 pub fn guard(o: &Value, m: &OrderMachine, kind: &str, target: &str) -> Option<&'static str> {
     let order: WorkflowOrder = view(o);
     let state = order.state.as_deref().unwrap_or("");
@@ -295,7 +320,7 @@ struct Position {
 
 #[cfg(test)]
 mod tests {
-    use super::{admitted_edge, external, finishes, guard, settles_payment, workflow};
+    use super::{admitted_edge, external, finishes, guard, open_way, settles_payment, workflow};
     use crate::domain::order_machine::{MachineState, default_machine};
     use serde_json::{Value, json};
     use veyndo_core::RequestContext;
@@ -303,6 +328,20 @@ mod tests {
     fn order(state: &str, provider: &str, payment: &str, delivery: &str) -> Value {
         json!({"state":state,"payment":{"provider":provider,"state":payment},
             "deliveries":[{"state":delivery,"positions":[{"quantity":2}]}]})
+    }
+
+    #[test]
+    fn the_way_to_the_end_follows_the_steps_of_the_lifecycle() {
+        let mut m = default_machine();
+        let steps = |m: &crate::domain::order_machine::OrderMachine, from: &str| {
+            open_way(m, from, "completed")
+                .map(|way| way.iter().map(|edge| edge.id.clone()).collect::<Vec<_>>())
+        };
+        assert_eq!(steps(&m, "placed").unwrap(), ["start", "complete"]);
+        assert_eq!(steps(&m, "in_progress").unwrap(), ["complete"]);
+        assert_eq!(steps(&m, "cancelled"), None);
+        m.transitions.retain(|edge| edge.id != "complete");
+        assert_eq!(steps(&m, "placed"), None);
     }
 
     #[test]

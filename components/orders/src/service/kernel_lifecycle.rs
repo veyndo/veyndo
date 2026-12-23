@@ -475,6 +475,31 @@ pub async fn parcels_settled(
     Ok(())
 }
 
+/// Attest that the buyer of a register sale took its goods along: they left the shop and arrived in one step.
+/// `order` is the document after the change, `revision` the one the change made.
+pub(crate) async fn taken_along(
+    conn: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+    order: &Value,
+    revision: i64,
+) -> Result<()> {
+    let parcels = parcels_of(order);
+    for obligation in [SHIP_PARCEL, CONFIRM_DELIVERY] {
+        let last = done(&parcels, obligation);
+        let evidence = json!({"takenAlong": true, "revision": revision, "parcels": parcels.len(), "last": last});
+        let step = ParcelStep {
+            obligation,
+            event: "parcel.delivered",
+            evidence,
+            last,
+            key: &format!("delivery:{revision}:{obligation}"),
+        };
+        attest_parcels(&mut *conn, tenant, id, step).await?;
+    }
+    Ok(())
+}
+
 /// Whether no parcel waits for this step any more.
 fn done(parcels: &[Parcel], obligation: &str) -> bool {
     parcels.iter().all(|parcel| {

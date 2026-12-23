@@ -7,7 +7,7 @@ use sqlx::PgConnection;
 use veyndo_core::{RequestContext, Result, bad, conflict};
 use veyndo_orders::ports::{booked_total, kernel};
 use veyndo_orders::service::kernel_lifecycle::{self as lifecycle, Dispute, Receipt};
-use veyndo_orders::service::withdrawals;
+use veyndo_orders::service::{transitions, withdrawals};
 
 fn receipt<'a>(p: &'a Attempt, key: &'a str, amount_minor: i64) -> Receipt<'a> {
     Receipt {
@@ -83,6 +83,17 @@ fn receipt_context(p: &Attempt) -> Result<RequestContext> {
 pub async fn conclude(tx: &mut sqlx::Transaction<'_, sqlx::Postgres>, p: &Attempt) -> Result<()> {
     let h = receipt_context(p)?;
     withdrawals::conclude(tx, &h, (&p.tenant, &p.order))
+        .await
+        .map(drop)
+}
+
+/// The payment of a sale at a register arrived while the buyer stands there: the goods leave with them.
+pub async fn taken_along(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    p: &Attempt,
+) -> Result<()> {
+    let h = receipt_context(p)?;
+    transitions::taken_along(tx, &h, (&p.tenant, &p.order))
         .await
         .map(drop)
 }
