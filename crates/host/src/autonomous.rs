@@ -1,4 +1,4 @@
-//! Autonomous agent development, goal-based tool discovery, secret-free portable handover and client distribution (F01–F08, N08, K05–K06).
+//! Autonomous agent development, goal-based tool discovery, the portable handover of published models and client distribution (F01–F08, N08, K05–K06).
 use crate::Catalog;
 use crate::Check;
 use crate::composition::ModelDefinition;
@@ -81,8 +81,11 @@ pub fn discover_tools_for_goal(
     out
 }
 
-/// N08 & F07: Secret-free, reproducible project handover bundle verified for independent team operation.
+/// N08 & F07: Reproducible handover bundle of published models for independent team operation.
 /// `docs/model-digests.md` states how each digest in it is computed.
+///
+/// The format has no field for records, customers, credentials or tokens of the exporting shop. Nobody looks at the
+/// values it does have: a key, a name or an address somebody wrote into a text or a parameter of a model travels along.
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PortableProjectBundle {
@@ -101,8 +104,11 @@ pub struct PortableProjectBundle {
     pub plan_digest: String,
     /// Covers every other field of the bundle.
     pub digest: String,
+    /// States that the format has no field for credentials; it is not the result of a search. The import refuses `true`.
     pub contains_secrets: bool,
+    /// States that the format has no field for records, neither real nor synthetic ones.
     pub synthetic_data_stripped: bool,
+    /// States that the format has no field for tokens; the export revokes none.
     pub temporary_tokens_revoked: bool,
     pub requires_runtime_llm: bool,
     pub surface_task_counts: BTreeMap<String, usize>,
@@ -124,7 +130,7 @@ pub struct PortableModels {
     pub omitted: BTreeSet<String>,
 }
 
-/// N08 & F07: Freeze a resolved model and the definitions it consists of into a secret-free handover bundle.
+/// N08 & F07: Freeze a resolved model and the definitions it consists of into a handover bundle, with their values as they are.
 pub fn handover_to_production(
     catalog: &Catalog,
     profile: &BusinessModelProfile,
@@ -299,7 +305,8 @@ mod tests {
     }
 
     #[test]
-    fn all_six_derived_profiles_compile_without_host_changes_and_handover_strips_secrets() {
+    fn all_six_derived_profiles_compile_without_host_changes_and_handover_carries_values_as_they_are()
+     {
         let catalog = sample_catalog();
         let derived_files = [
             include_str!("../profiles/booking-capacity.json"),
@@ -331,7 +338,7 @@ mod tests {
             };
             assert!(handover(false).is_err());
 
-            // With operator approval, handover produces a secret-free reproducible bundle (N08).
+            // With operator approval, handover produces a reproducible bundle (N08).
             let bundle = handover(true).unwrap();
             assert_eq!(bundle.plan_digest, plan.digest);
             let mut wire = serde_json::to_value(&bundle).unwrap();
@@ -343,6 +350,22 @@ mod tests {
             assert!(bundle.temporary_tokens_revoked);
             assert!(!bundle.requires_runtime_llm);
             assert_eq!(bundle.surface_task_counts.len(), 3);
+            // The statements above are about the fields of the format; what a value says travels along.
+            let noted = BusinessModelProfile {
+                title: "Questions to ada@example.test".into(),
+                ..profile.clone()
+            };
+            let written = handover_to_production(
+                &catalog,
+                &noted,
+                &plan,
+                &policy,
+                true,
+                PortableModels::default(),
+            )
+            .unwrap();
+            assert_eq!(written.profile.title, noted.title);
+            assert!(!written.contains_secrets);
             assert!(bundle.surface_task_counts.values().all(|&c| c > 0));
 
             // Tool discovery respects permissions (F03).
