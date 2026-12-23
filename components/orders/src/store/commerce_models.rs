@@ -384,8 +384,11 @@ pub async fn lock_waiting_access(
 pub enum AccessTime {
     /// The dates stay as they are.
     Stays,
-    /// The right lasts as long as agreed, from now on.
-    FromNow,
+    /// The right lasts as long as agreed, from now on; not before `after` and not beyond `until`.
+    AsAgreed {
+        after: Option<i64>,
+        until: Option<i64>,
+    },
     /// A renewal states the new end; without one the end stays.
     Until(Option<i64>),
 }
@@ -429,7 +432,11 @@ pub async fn transition_entitlement(
     }
     let (from, until) = match time {
         AccessTime::Stays => (cur.valid_from, cur.valid_until),
-        AccessTime::FromNow => time_from_start(cur.valid_from, cur.valid_until, now),
+        AccessTime::AsAgreed { after, until } => {
+            let start = after.unwrap_or(now).max(now);
+            let (from, end) = time_from_start(cur.valid_from, cur.valid_until, start);
+            (from, end.into_iter().chain(until).min())
+        }
         AccessTime::Until(end) => (cur.valid_from, end.or(cur.valid_until)),
     };
 

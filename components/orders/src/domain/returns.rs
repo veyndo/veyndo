@@ -50,6 +50,9 @@ pub struct Return {
     /// Whether it ends the whole contract, with everything that was left of it.
     pub whole: bool,
     pub positions: Vec<Quantity>,
+    /// Those of the positions nobody named: they went along because the model of the order says so.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub along: Vec<Quantity>,
     pub coming: Vec<Coming>,
     /// The part of its price the buyer had not paid and does not owe any more.
     pub credit_minor: i64,
@@ -177,6 +180,8 @@ struct Fulfilment {
 #[serde(default, rename_all = "camelCase")]
 struct Promise {
     #[serde(deserialize_with = "lenient")]
+    line_id: String,
+    #[serde(deserialize_with = "lenient")]
     subject: Subject,
     #[serde(deserialize_with = "lenient")]
     fulfilment: Fulfilment,
@@ -228,8 +233,10 @@ fn read(order: &Value) -> Ordered {
 pub struct Wanted<'a> {
     /// The consumer request.
     pub id: &'a str,
-    /// The withdrawn pieces; without any the withdrawal covers everything that is left.
+    /// The withdrawn pieces; without any, and without a part, the withdrawal covers everything that is left.
     pub positions: &'a [Quantity],
+    /// The articles of the parts of an offer that go as a whole, with all that is left of them.
+    pub parts: &'a [String],
     /// Whether the goods that had left are back already.
     pub goods_received: bool,
 }
@@ -313,6 +320,19 @@ fn price_of(ordered: &Ordered, withdrawn: &[Quantity], earlier: &[Return]) -> Re
     i64::try_from(value).map_err(|_| bad("The withdrawn goods have no exact price"))
 }
 
+/// What the buyer paid for all that is left of some articles.
+pub fn price_left(order: &Value, articles: &[String]) -> Result<i64> {
+    let left = sold_lines(order).into_iter();
+    let left: Vec<Quantity> = left
+        .filter(|line| line.left > 0 && articles.contains(&line.article))
+        .map(|line| Quantity {
+            id: line.article,
+            quantity: line.left,
+        })
+        .collect();
+    price_of(&read(order), &left, &returns(order))
+}
+
 /// The articles the parcels of an order list.
 fn in_parcels(ordered: &Ordered) -> BTreeSet<&str> {
     let parcels = ordered.deliveries.iter();
@@ -364,21 +384,60 @@ pub fn without_goods(order: &Value) -> Vec<bool> {
         .collect()
 }
 
-/// The pieces the reviewer named, each of them of an article the order sold and that was not withdrawn yet.
+/// A line of an order that was sold as part of an offer.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SoldLine {
+    pub line: String,
+    pub article: String,
+    /// The pieces that were not withdrawn yet.
+    pub left: u64,
+    /// Whether another line sold the same article, so that naming it says nothing about this one.
+    pub shared: bool,
+}
+
+/// The lines of an order that carry a promise, each with the article it was sold as.
+pub fn sold_lines(order: &Value) -> Vec<SoldLine> {
+    let ordered: Ordered = view(order);
+    let returns = returns(order);
+    let before = sums(returns.iter().flat_map(|entry| &entry.positions));
+    let lines = &ordered.cart.line_items;
+    (ordered.obligations.iter().zip(lines))
+        .map(|(promise, line)| SoldLine {
+            line: promise.line_id.clone(),
+            article: line.article().into(),
+            left: (line.quantity).saturating_sub(before.get(line.article()).copied().unwrap_or(0)),
+            shared: (lines.iter())
+                .filter(|other| other.article() == line.article())
+                .count()
+                > 1,
+        })
+        .collect()
+}
+
+/// Whether an article was sold as a line of one part of an offer.
+fn of_a_part(ordered: &Ordered, article: &str) -> bool {
+    (ordered.obligations.iter().zip(&ordered.cart.line_items))
+        .any(|(promise, line)| line.article() == article && promise.line_id.contains(':'))
+}
+
+/// The pieces the reviewer named, each of them of an article the order sold and that was not withdrawn yet, and all that is
+/// left of the parts that go.
 fn named(
     ordered: &Ordered,
-    wanted: &[Quantity],
+    wanted: &Wanted<'_>,
     available: &BTreeMap<String, u64>,
 ) -> Result<BTreeMap<String, u64>> {
     let mut chosen = BTreeMap::new();
-    for part in wanted {
+    for part in wanted.positions {
         if part.quantity == 0 || chosen.contains_key(&part.id) {
             return Err(bad("Name every withdrawn article once and with its pieces"));
         }
-        if elsewhere(ordered, &part.id) {
-            return Err(conflict(
-                "Access, bookings and loans are withdrawn with the whole order",
-            ));
+        if elsewhere(ordered, &part.id) && !wanted.parts.contains(&part.id) {
+            return Err(conflict(if of_a_part(ordered, &part.id) {
+                "A part of an offer is withdrawn as a whole"
+            } else {
+                "Access, bookings and loans are withdrawn with the whole order"
+            }));
         }
         if available.get(&part.id).copied().unwrap_or(0) < part.quantity {
             return Err(conflict(
@@ -386,6 +445,12 @@ fn named(
             ));
         }
         chosen.insert(part.id.clone(), part.quantity);
+    }
+    for id in wanted.parts {
+        let left = available.get(id).copied().unwrap_or(0);
+        if left > 0 {
+            chosen.insert(id.clone(), left);
+        }
     }
     Ok(chosen)
 }
@@ -477,6 +542,9 @@ pub fn take(order: &mut Value, wanted: Wanted<'_>) -> Result<Option<Taken>> {
             merge(stored, json!({ "positions": parcel.positions }))?;
         }
     }
+    // What never travels leaves no trace in a parcel when it is withdrawn.
+    let mut gone = sums(earlier.iter().flat_map(|entry| &entry.positions));
+    gone.retain(|id, _| never_travels(&ordered, id));
     let goods: Vec<BTreeMap<String, u64>> = ordered
         .deliveries
         .iter()
@@ -485,23 +553,40 @@ pub fn take(order: &mut Value, wanted: Wanted<'_>) -> Result<Option<Taken>> {
             let mut held = still_out(parcel, index, &earlier);
             // What never travelled with a parcel that is over is still promised.
             held.retain(|id, _| !settled_parcel(&parcel.state) || never_travels(&ordered, id));
+            for (id, taken) in take_from(&mut gone, &held) {
+                held.entry(id).and_modify(|quantity| *quantity -= taken);
+            }
             held
         })
         .collect();
     // What is in no parcel, such as a digital article, is withdrawn without anything to keep back.
-    let mut loose = unshipped(&ordered, &earlier);
-    loose.retain(|id, quantity| *quantity > 0 && !elsewhere(&ordered, id));
+    let mut left = unshipped(&ordered, &earlier);
+    let mut loose = left.clone();
+    loose.retain(|id, quantity| {
+        *quantity > 0 && (!elsewhere(&ordered, id) || wanted.parts.contains(id))
+    });
     let mut available = loose.clone();
     for (id, quantity) in goods.iter().flatten() {
         *available.entry(id.clone()).or_default() += quantity;
+        *left.entry(id.clone()).or_default() += quantity;
     }
-    let chosen = if wanted.positions.is_empty() {
+    let everything = wanted.positions.is_empty() && wanted.parts.is_empty();
+    let chosen = if everything {
         available.clone()
     } else {
-        named(&ordered, wanted.positions, &available)?
+        named(&ordered, &wanted, &available)?
     };
-    let whole = wanted.positions.is_empty()
-        || chosen == drained(&available) && ordered.obligations.iter().all(is_shipped);
+    let whole = everything || chosen == drained(&left);
+    let asked = sums(wanted.positions.iter());
+    let along = |(id, quantity): (&String, &u64)| {
+        let more = quantity - asked.get(id).copied().unwrap_or(0).min(*quantity);
+        (id.clone(), more)
+    };
+    let along = if wanted.positions.is_empty() {
+        Vec::new()
+    } else {
+        listed(chosen.iter().map(along).collect())
+    };
     let mut open = chosen.clone();
     let mut free = BTreeMap::new();
     let mut coming = Vec::new();
@@ -565,6 +650,7 @@ pub fn take(order: &mut Value, wanted: Wanted<'_>) -> Result<Option<Taken>> {
         .into(),
         whole,
         positions,
+        along,
         coming,
         ..Return::default()
     };
@@ -740,7 +826,8 @@ pub fn accepted_again(order: &Value, wanted: Wanted<'_>) -> Result<()> {
     let same = if wanted.positions.is_empty() {
         entry.whole
     } else {
-        sums(wanted.positions.iter()) == sums(entry.positions.iter())
+        let named = [wanted.positions, &entry.along].concat();
+        sums(named.iter()) == sums(entry.positions.iter())
     };
     if !same {
         return Err(conflict(

@@ -1,8 +1,8 @@
 //! Withdrawals of single pieces and whole orders: which goods stay, which come back, and what they are worth.
 use super::returns::{
     Coming, Quantity, RETURNED, Taken, WITHDRAWN, Wanted, accepted_again, agreed_parcels, at_home,
-    divide, given_back, receive, returned_minor, returns, take, wholly_withdrawn,
-    withdrawn_articles, without_goods,
+    divide, given_back, price_left, receive, returned_minor, returns, sold_lines, take,
+    wholly_withdrawn, withdrawn_articles, without_goods,
 };
 use serde_json::{Value, json};
 
@@ -36,6 +36,7 @@ fn withdraw(order: &mut Value, id: &str, parts: &[(&str, u64)]) -> Taken {
     let wanted = Wanted {
         id,
         positions: &positions,
+        parts: &[],
         goods_received: false,
     };
     take(order, wanted).unwrap().unwrap()
@@ -45,6 +46,7 @@ fn refused(order: &Value, parts: &[(&str, u64)]) -> bool {
     let positions = pieces(parts);
     let wanted = Wanted {
         id: "x",
+        parts: &[],
         positions: &positions,
         goods_received: false,
     };
@@ -69,6 +71,7 @@ fn a_whole_withdrawal_keeps_every_parcel_that_did_not_leave() {
     assert_eq!(taken.free, pieces(&[("lamp", 1), ("mug", 3)]));
     let again = Wanted {
         id: "w2",
+        parts: &[],
         positions: &[],
         goods_received: false,
     };
@@ -142,6 +145,7 @@ fn goods_that_are_back_already_end_the_return_at_once() {
     let mut o = both("shipped");
     let wanted = Wanted {
         id: "w",
+        parts: &[],
         positions: &[],
         goods_received: true,
     };
@@ -312,6 +316,7 @@ fn an_accepted_withdrawal_is_repeated_with_the_same_pieces_only() {
         let positions = positions(parts);
         let wanted = Wanted {
             id: "w",
+            parts: &[],
             positions: &positions,
             goods_received,
         };
@@ -359,4 +364,80 @@ fn the_agreed_parcels_have_every_piece_that_was_withdrawn() {
         agreed[0]["positions"],
         both("open")["deliveries"][0]["positions"]
     );
+}
+
+/// A machine for 150.00 with access for 10.00 and a kit for 15.00, all sold as one offer.
+fn hire() -> Value {
+    let line = |article: &str, price: f64| {
+        json!({"id": article, "referencedId": article, "quantity": 1,
+            "price": {"totalPrice": price, "calculatedTaxes": []}})
+    };
+    let promise = |line: &str, kind: &str, subject: &str| json!({"lineId": line, "fulfilment": {"kind": kind}, "subject": {"id": subject}});
+    let all: Vec<Value> = ["machine", "access", "kit"]
+        .iter()
+        .map(|id| json!({"id": id, "quantity": 1}))
+        .collect();
+    json!({"id": "h", "state": "placed", "money": {"minor": 17500, "currency": {"code": "EUR", "scale": 2}},
+        "cart": {"price": {"taxStatus": "gross"}, "lineItems": [line("machine", 150.0), line("access", 10.0), line("kit", 15.0)]},
+        "obligations": [promise("rental:loan", "reservation", "window"), promise("club:open", "entitlement", "right"), promise("box:goods", "shipment", "kit")],
+        "deliveries": [{"state": "open", "positions": all}]})
+}
+
+fn end(order: &mut Value, id: &str, named: &[(&str, u64)], parts: &[&str]) -> Option<Taken> {
+    let positions = pieces(named);
+    let parts: Vec<String> = parts.iter().map(|part| (*part).to_owned()).collect();
+    let wanted = Wanted {
+        id,
+        positions: &positions,
+        parts: &parts,
+        goods_received: false,
+    };
+    take(order, wanted).unwrap()
+}
+
+#[test]
+fn a_part_of_an_offer_goes_as_a_whole_and_with_what_belongs_to_it() {
+    let mut o = hire();
+    assert!(refused(&o, &[("machine", 1)]) && refused(&o, &[("access", 1)]));
+    let left = |o: &Value, article: &str| price_left(o, &[article.to_owned()]).unwrap();
+    assert_eq!((left(&o, "machine"), left(&o, "access")), (15000, 1000));
+
+    let taken = end(&mut o, "w", &[("machine", 1)], &["machine", "access"]).unwrap();
+    assert_eq!((taken.value_minor, taken.entry.whole), (16000, false));
+    assert_eq!(
+        taken.entry.positions,
+        pieces(&[("access", 1), ("machine", 1)])
+    );
+    assert_eq!(taken.entry.along, pieces(&[("access", 1)]));
+    // The kit still leaves, and what was withdrawn has nothing to come back.
+    assert!(taken.entry.received() && states(&o).contains(&"open") && !given_back(&o));
+    assert_eq!((left(&o, "machine"), left(&o, "kit")), (0, 1500));
+    let sold = sold_lines(&o);
+    let sold: Vec<(&str, u64, bool)> = (sold.iter())
+        .map(|line| (line.line.as_str(), line.left, line.shared))
+        .collect();
+    assert_eq!(
+        sold,
+        [
+            ("rental:loan", 0, false),
+            ("club:open", 0, false),
+            ("box:goods", 1, false)
+        ]
+    );
+    // Accepted once more with the same words, it is the same withdrawal.
+    let again = |named: &[(&str, u64)]| {
+        let positions = pieces(named);
+        let wanted = Wanted {
+            id: "w",
+            positions: &positions,
+            parts: &[],
+            goods_received: false,
+        };
+        accepted_again(&o, wanted).is_ok()
+    };
+    assert!(again(&[("machine", 1)]) && !again(&[("kit", 1)]));
+
+    // With its last part the whole order is over, and what is left of its price goes back.
+    let last = end(&mut o, "w2", &[], &["kit"]).unwrap();
+    assert!(last.entry.whole && last.entry.along.is_empty() && given_back(&o));
 }

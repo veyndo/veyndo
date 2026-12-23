@@ -89,6 +89,7 @@ mod checkout;
 pub(crate) mod due;
 mod due_days;
 mod duties;
+mod endings;
 pub(crate) mod figures;
 pub(crate) mod holds;
 mod listing;
@@ -3652,6 +3653,10 @@ pub(crate) const CAPABILITIES: &[(&str, &str)] = &[
         "Settle one obligation on an open version-pinned commercial agreement using optimistic CAS",
     ),
     (
+        "commerce.parts.end",
+        "End one part of a composed order like an accepted withdrawal: what belongs to it ends too and its price goes back or is no longer owed; preview says so without changing anything",
+    ),
+    (
         "commerce.capacity.pool.save",
         "Create or update a divisible resource capacity pool in PostgreSQL",
     ),
@@ -3784,6 +3789,7 @@ pub(crate) fn permission(name: &str) -> Option<&'static str> {
         | "commerce.capacity.pool.save" => "settings.write",
         "commerce.agreements.bind"
         | "commerce.agreements.settle"
+        | "commerce.parts.end"
         | "commerce.capacity.reserve"
         | "commerce.capacity.release"
         | "commerce.entitlements.grant"
@@ -3863,6 +3869,7 @@ fn schema_core(name: &str) -> Option<Value> {
             },
             "required": ["agreementId", "revision"]
         }),
+        "commerce.parts.end" => endings::schema(),
         "commerce.capacity.pool.save" => json!({
             "type": "object",
             "properties": {
@@ -4071,6 +4078,15 @@ pub(crate) async fn invoke_capability(
             )
             .await
         }
+        "commerce.parts.end" => {
+            endings::exec_end_part(
+                a,
+                h,
+                &t,
+                serde_json::from_value(v.clone()).map_err(|e| bad(e.to_string()))?,
+            )
+            .await
+        }
         "commerce.capacity.pool.save" => {
             exec_upsert_pool(
                 a,
@@ -4242,6 +4258,11 @@ fn core_router() -> Router<App> {
             "/api/merchant/commerce/agreements/settle",
             &[("POST", "orders.write")],
             post(settle_agreement),
+        )
+        .secure_route(
+            "/api/merchant/commerce/agreements/end-part",
+            &[("POST", "orders.write")],
+            post(endings::end_part_http),
         )
         .secure_route(
             "/api/merchant/commerce/agreements/retire-check",

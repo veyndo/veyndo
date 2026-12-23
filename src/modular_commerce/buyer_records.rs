@@ -330,8 +330,9 @@ async fn read(
     let model = |order: &str, lock: &Option<String>| {
         names.titled(order, active.model_name(lock.as_deref()))
     };
-    // A rental books its time itself, so that time is no booking of its own.
+    // A rental books its time itself, so that time is no booking of its own as long as it is rented.
     let rented: BTreeSet<String> = (rentals.elements.iter())
+        .filter(|rental| !rental.withdrawn)
         .filter_map(|rental| rental.allocation_id.clone())
         .collect();
     let answer = BuyerCommerce {
@@ -346,7 +347,11 @@ async fn read(
                 id: row.id,
                 order_id: row.order_id,
                 resource_key: row.resource_key,
-                state: row.state,
+                state: if row.withdrawn {
+                    "cancelled".into()
+                } else {
+                    row.state
+                },
                 starts_at: row.starts_at,
                 due_at: row.due_at,
                 deposit_minor: row.deposit_minor,

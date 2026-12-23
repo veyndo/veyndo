@@ -113,8 +113,8 @@ async fn hold_windows(
     Ok(windows)
 }
 
-/// The lines of a composed order that wait for another part, by the relations of its model. Access on such a line is
-/// granted as a promise and starts once its turn has come.
+/// The lines of a composed order that wait for another part or whose time is coupled to one, by the relations of its model.
+/// Access on such a line is granted as a promise and starts once its turn has come.
 async fn waiting_lines(
     tx: &mut PgConnection,
     tenant: &str,
@@ -125,7 +125,7 @@ async fn waiting_lines(
         .map_err(map_kernel_err)?;
     Ok(obligations
         .into_iter()
-        .filter(|(_, node)| node.state == ObligationState::Pending)
+        .filter(|(_, node)| node.state == ObligationState::Pending || access::is_coupled(node))
         .map(|(_, node)| node.node_key)
         .collect())
 }

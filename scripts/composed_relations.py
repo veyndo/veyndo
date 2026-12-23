@@ -533,10 +533,207 @@ def settle(shop, order, node, expected=200):
     return request(COMMERCE + 'agreements/settle', {'agreementId': kernel_id(shop, order), 'obligation': node, 'revision': listed['revision']}, shop.auth, expected)
 
 
+BOX, TALK, INSPECT = f'{KIT}:goods-delivery', f'{START}:service-milestone', f'{SERVICE}:service-milestone'
+AGREEMENTS = COMMERCE + 'agreements/'
+
+
+def reference(shop, name, machines=1, relations=(), own=()):
+    """The hire of a machine with access, metered hours, a briefing on it and a choice of a kit or a guided start."""
+    pool(shop, 'excavator', machines)
+    if not own:
+        for model, profile in ((KIT, GOODS), (START, SERVICE)):
+            one_line_model(request, shop.auth, profile, model)
+        own = [part(LOAN, shop.product(150.0), 'excavator'), part(ACCESS, shop.product(10.0)), metered(shop.product(5.0)), part(SLOT, shop.product(20.0), 'excavator'),
+               named_part(KIT, GOODS, shop.product(15.0)), named_part(START, SERVICE, shop.product(15.0)), {'id': SERVICE, 'version': '1.0.0'}]
+    says = [*(rule(LOAN, other) for other in (ACCESS, USAGE) for rule in (couple, ends)), together(LOAN, SLOT, 'excavator'), plain('alternative', KIT, START),
+            when(LOAN, 'damaged', SERVICE), plain('depends_on', SLOT, START), plain('parallel', LOAN, KIT), *relations]
+    return publish(request, shop.auth, name, own, relations=says)
+
+
+def document(shop, order):
+    return request(f'/api/merchant/orders/{order}', headers=shop.auth)
+
+
+def end_part(shop, order, name, expected=200, revision=None, **more):
+    asked = {'orderId': order, 'part': name, 'revision': revision or document(shop, order)['revision'], **more}
+    return request(AGREEMENTS + 'end-part', asked, shop.auth, expected)
+
+
+def effects(answer):
+    return {one['part']: (one['effect'], one['started'], one['amountMinor']) for one in answer['parts']}
+
+
+def article(sold, name):
+    """The product that prices the one line of a part."""
+    [products] = [list(one['products'].values()) for one in sold['parts'] if one['id'] == name]
+    return products[0]
+
+
+def a_part_ends(shop):
+    """The merchant ends one part: what belongs to it goes with its money, what does not goes on."""
+    sold = reference(shop, 'hire')
+    window = slot(2)
+    order = order_of(shop, sold, 'part', window, taken=(KIT,))
+    before, known = owed(shop, order), document(shop, order)
+    asked = end_part(shop, order, LOAN, preview=True)
+    gone = {LOAN: ('withdrawn', False, 15000), ACCESS: ('withdrawn', False, 1000), USAGE: ('withdrawn', False, 500)}
+    assert effects(asked) == gone and (asked['refundMinor'], asked['creditMinor'], asked['whole'], asked['preview']) == (16500, 0, False, True), asked
+    assert asked['parts'][0]['because'] is None and {one['because'] for one in asked['parts'][1:]} == {LOAN}, asked
+    after = document(shop, order)
+    # A flow of the shop writes its note about the new order whenever it runs.
+    changed = {key for key in {*known, *after} - {'activity'} if known.get(key) != after.get(key)}
+    assert owed(shop, order) == before and not changed and taken(shop, window), changed
+    assert 'revision changed' in said(end_part(shop, order, LOAN, 409, revision=known['revision'] + 1))
+    for unknown in ('something', START):
+        assert 'no such part' in said(end_part(shop, order, unknown, 400))
+    with ThreadPoolExecutor(2) as pair:
+        ask = {'orderId': order, 'part': LOAN, 'revision': known['revision']}
+        answers = [pair.submit(tried, AGREEMENTS + 'end-part', ask, shop.auth) for _ in range(2)]
+        assert sorted(answer.result() for answer in answers) == [200, 409], [answer.result() for answer in answers]
+    [entry] = document(shop, order)['returns']
+    assert (entry['refundMinor'], entry['whole'], entry['state'], len(entry['positions'])) == (16500, False, 'received', 3), entry
+    assert 'Nothing is left' in said(end_part(shop, order, LOAN, 409))
+    states = owed(shop, order)
+    assert {LENT: states[LENT], HANDED_OVER: states[HANDED_OVER], OPENED: states[OPENED], METERED: states[METERED]} == dict.fromkeys((LENT, HANDED_OVER, OPENED, METERED), 'satisfied'), states
+    assert (states[SEAT], states[BOX]) == ('ready', 'ready') and right_of(shop, order)['state'] == 'revoked' and 'access.granted' not in facts(shop, order), states
+    assert taken(shop, window) and rental_of(shop, order)['actions'] == [], rental_of(shop, order)
+    assert 'was withdrawn' in json.dumps(lend(shop, order, 'handover', 409))
+    check('Ending the machine before the handover owes 165.00 back for it, its access and its hours, exactly as the preview said; the briefing keeps the time, the kit its delivery, and nothing is handed over')
+
+    owe(shop, order, 1)
+    work_off(shop, 'The days of a part that never began were not passed')
+    assert not closes(shop), closes(shop)
+    refund(shop, order, 16500)
+    for state in ('shipped', 'delivered'):
+        move(shop, order, 'delivery', state)
+    settle(shop, order, SEAT)
+    assert not taken(shop, window) and set(owed(shop, order).values()) == {'satisfied'}, owed(shop, order)
+    move(shop, order, 'order', 'in_progress')
+    assert move(shop, order, 'order', 'completed')['state'] == 'completed'
+    check('No day is billed for hours that never began, and the order completes with the kit, the briefing and the refund')
+
+    order = order_of(shop, sold, 'part-unpaid', window, paid=False, taken=(START,))
+    assert owed(shop, order)[TALK] == 'pending', owed(shop, order)
+    ended = end_part(shop, order, LOAN)
+    assert effects(ended) == gone and (ended['refundMinor'], ended['creditMinor']) == (0, 16500), ended
+    ended = end_part(shop, order, SLOT)
+    assert effects(ended) == {SLOT: ('withdrawn', False, 2000)} and not taken(shop, window), ended
+    assert owed(shop, order)[TALK] == 'ready', owed(shop, order)
+    move(shop, order, 'payment', 'paid')
+    settle(shop, order, TALK)
+    assert document(shop, order)['payment']['state'] == 'paid' and set(owed(shop, order).values()) == {'satisfied'}, owed(shop, order)
+    assert right_of(shop, order)['state'] == 'revoked', right_of(shop, order)
+    check('What nobody paid yet is waived; the time is free with the last part that used it, and the guided start that waited for the briefing goes on without it')
+
+    order = order_of(shop, sold, 'part-by-part', window, taken=(KIT,))
+    for name, amount in ((KIT, 1500), (LOAN, 16500)):
+        assert end_part(shop, order, name)['refundMinor'] == amount
+    last = end_part(shop, order, SLOT)
+    assert last['whole'] and last['refundMinor'] == 2000 and not taken(shop, window), last
+    refund(shop, order, 20000)
+    assert document(shop, order)['state'] == 'cancelled' and set(owed(shop, order).values()) == {'cancelled', 'satisfied'}, owed(shop, order)
+    check('An order all of whose parts were ended one after another is over once its money went back')
+    running(shop, sold, window)
+    by_article(shop, sold)
+    proven(shop)
+
+
+def running(shop, sold, window):
+    """A part that has begun ends with its price kept, one that is out has to come back first, and `cascade` pays back."""
+    order = order_of(shop, sold, 'part-out', window, taken=(KIT,))
+    lend(shop, order, 'handover')
+    for preview in (True, False):
+        assert 'returnFirst' in said(end_part(shop, order, LOAN, 409, preview=preview))
+    assert right_of(shop, order)['state'] == 'active' and document(shop, order).get('returns', []) == []
+    lend(shop, order, 'return_clean')
+    ended = end_part(shop, order, LOAN)
+    assert effects(ended) == {LOAN: ('withdrawn', True, 15000)} and ended['refundMinor'] == 15000, ended
+    lend(shop, order, 'close')
+    refund(shop, order, 15000)
+    check('A machine that is out has to come back first; then its price is owed back and what it had ended keeps its own')
+
+    parts = [part(LOAN, shop.product(150.0), 'excavator'), part(ACCESS, shop.product(10.0)), part(SERVICE, shop.product(40.0)), named_part(KIT, GOODS, shop.product(15.0))]
+    for policy, effect, amount, when_then in (('terminate', 'ended', 0, slot(5)), ('cascade', 'withdrawn', 1000, slot(7))):
+        club = publish(request, shop.auth, f'open-{policy}', parts, relations=[ends(LOAN, ACCESS, policy), ends(LOAN, SERVICE, 'cascade')])
+        order = order_of(shop, club, f'open-{policy}', when_then)
+        assert right_of(shop, order)['state'] == 'active', right_of(shop, order)
+        ended = end_part(shop, order, LOAN)
+        assert effects(ended) == {LOAN: ('withdrawn', False, 15000), ACCESS: (effect, True, amount), SERVICE: ('withdrawn', False, 4000)}, ended
+        assert ended['refundMinor'] == 19000 + amount and right_of(shop, order)['state'] == 'revoked', ended
+        done = {'access.revoke': 1, 'part.withdrawn': 2 + (policy == 'cascade'), 'part.ended': policy == 'terminate'}
+        assert {name: facts(shop, order).get(name, 0) for name in done} == done, facts(shop, order)
+    check('Access that is used already ends with the machine and keeps its price under terminate; under cascade its price goes back as well')
+
+
+def by_article(shop, sold):
+    """A withdrawal a buyer filed can name the article of a part, and then means the part as a whole."""
+    window = slot(9)
+    order = order_of(shop, sold, 'by-article', window, taken=(KIT,))
+    withdraw(shop, order, article(sold, KIT))
+    withdraw(shop, order, article(sold, LOAN))
+    kit, machine = document(shop, order)['returns']
+    assert (kit['refundMinor'], machine['refundMinor']) == (1500, 16500) and len(machine['positions']) == 3 and len(machine['along']) == 2, machine
+    states = owed(shop, order)
+    assert states[SEAT] == 'ready' and states[LENT] == states[BOX] == 'satisfied' and taken(shop, window), states
+    order = order_of(shop, sold, 'only-access', slot(11), taken=(KIT,))
+    withdraw(shop, order, article(sold, ACCESS))
+    [entry] = document(shop, order)['returns']
+    assert entry['refundMinor'] == 1000 and right_of(shop, order)['state'] == 'revoked' and owed(shop, order)[METERED] == 'pending', entry
+    lend(shop, order, 'handover')
+    assert right_of(shop, order)['state'] == 'revoked' and owed(shop, order)[METERED] == 'ready', owed(shop, order)
+    lend(shop, order, 'return_clean')
+    lend(shop, order, 'close')
+    pair = [part(LOAN, shop.product(30.0), 'excavator'), {'id': 'marketplace', 'version': '1.0.0', 'products': {'partner-delivery': shop.product(9.0), 'partner-split': shop.product(1.0)}}]
+    two = publish(request, shop.auth, 'two-lines', pair)
+    order = order_of(shop, two, 'half-a-part', slot(13))
+    assert 'as a whole' in said(withdraw(shop, order, two['parts'][1]['products']['partner-split'], expected=409))
+    check('A withdrawal that names the article of a part takes the part with all that belongs to it; half a part is refused')
+
+
+def at_its_time(shop):
+    """Access starts and ends at the distance from the loan the model states, whenever it was paid."""
+    pool(shop, 'crane', 20)
+    parts = [part(LOAN, shop.product(150.0), 'crane'), part(ACCESS, shop.product(10.0))]
+    window, hour = slot(2), 3600
+    sell = lambda name, *relations: publish(request, shop.auth, name, parts, relations=relations)
+    use = lambda right, expected: request(COMMERCE + 'entitlements/transition', {'id': right['id'], 'action': 'redeem', 'revision': right['revision']}, shop.auth, expected)
+    now = lambda: int(sql('SELECT floor(extract(epoch FROM now()))::bigint'))
+
+    until_then = sell('until-then', couple(LOAN, ACCESS), couple(LOAN, ACCESS, 'before_end', hour))
+    paid = order_of(shop, until_then, 'paid-before', window)
+    late = order_of(shop, until_then, 'paid-after', window, paid=False)
+    for order in (paid, late):
+        lend(shop, order, 'handover')
+    move(shop, late, 'payment', 'paid')
+    for order in (paid, late):
+        right = right_of(shop, order)
+        assert right['state'] == 'active' and right['validUntil'] == window[1] - hour and right['validFrom'] <= now(), (right, window)
+        use(right, 200)
+    check('Access that ends an hour before the agreed end of the machine ends then, whether it was paid before or after the handover')
+
+    after = sell('an-hour-later', couple(LOAN, ACCESS, offset=hour), ends(LOAN, ACCESS))
+    order = order_of(shop, after, 'an-hour-later', window)
+    begin = now()
+    lend(shop, order, 'handover')
+    right = right_of(shop, order)
+    assert right['state'] == 'active' and begin + hour <= right['validFrom'] <= now() + hour, (right, begin)
+    use(right, 409)
+    after = sell('when-it-is-back', couple(LOAN, ACCESS, 'after_completion', hour))
+    order = order_of(shop, after, 'when-it-is-back', window)
+    lend(shop, order, 'handover')
+    assert right_of(shop, order)['state'] == 'pending'
+    for action in ('return_clean', 'close'):
+        lend(shop, order, action)
+    right = right_of(shop, order)
+    assert right['state'] == 'active' and right['validFrom'] >= begin + hour and use(right, 409), right
+    check('An hour after the handover or after the return means that moment and one hour, and nobody uses the access before')
+    proven(shop)
+
+
 def main():
     server = base.Server()
     try:
-        for number, one in enumerate((one_judgement, with_the_machine, one_bill, a_choice, one_booking)):
+        for number, one in enumerate((one_judgement, with_the_machine, one_bill, a_choice, one_booking, a_part_ends, at_its_time)):
             if one.__name__ in (sys.argv[1:] or [one.__name__]):
                 one(base.Shop(f'related-{number}'))
     finally:

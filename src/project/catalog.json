@@ -2047,7 +2047,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "fccb12daf9e7f7f1c48cf6184a38e6bee3f227f3d69dc2e5af31ae8e3589cae4",
+    "sourceHash": "64d84ed859305585eef0ae4f7ad1588f19199a2f2a8ba25a515ce7c709ef830f",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3530,7 +3530,7 @@
         }
       ]
     },
-    "contractHash": "46739b4c96621a1944d2da00f032052cd0f546b9c45d3debecaf89f282c0110a",
+    "contractHash": "e9cd8dbc38e87cccac3ed5cbe81790e63cdfa8b842b300f052ed4e3eb2f0c23d",
     "events": [
       "agreement.committed.v1.json",
       "commerce.model.compiled.v1.json",
@@ -3664,6 +3664,15 @@
         "requires": [],
         "requiresApproval": false,
         "schemaHash": "5b96fd669df421e466d064e9ce8172f1c4080d032ba06d4b6fa95e63fd569c34"
+      },
+      "commerce.parts.end": {
+        "hasOutput": true,
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "requiresApproval": true,
+        "schemaHash": "f3b8f4513b75aa0195dfe525c6ac1422ecc8abae53b1e502b9abe0f802aa96de"
       },
       "commerce.reconcile": {
         "hasOutput": true,
@@ -3855,6 +3864,7 @@
     ],
     "routes": [
       "POST /api/merchant/commerce/agreements",
+      "POST /api/merchant/commerce/agreements/end-part",
       "POST /api/merchant/commerce/agreements/retire-check",
       "POST /api/merchant/commerce/agreements/settle",
       "GET /api/merchant/commerce/agreements/{id}",
@@ -3901,7 +3911,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "e5be1556bee2eca8084bd70c010c93a399c18cd25229de68731225261ac60a7f",
+    "sourceHash": "4c5bd542e8a2a21e4e3a361f3704dfcaac0ed00f0d5f8b442b18f0676a08fa01",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4782,7 +4792,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "6064c4e2dc67dd04c0336e2bcf7dfad7bf0bb6aa13ac414eb02c1910408ddc8d",
+    "sourceHash": "24b5da194947511686597b1b05319d5afdc9a3b3834bed7260f01795020e914a",
     "studio": [],
     "surfaces": [],
     "tables": [],

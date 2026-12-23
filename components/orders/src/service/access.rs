@@ -6,6 +6,7 @@ use crate::domain::shown_facts::over;
 use crate::ports::{OrderFact, OrderRecord, kernel};
 use crate::store::commerce_models::{AccessTime, lock_waiting_access, transition_entitlement};
 use crate::store::payment_ledger::find_order_document;
+use chrono::DateTime;
 use serde::Deserialize;
 use sqlx::PgConnection;
 use veyndo_core::Result;
@@ -59,16 +60,76 @@ fn follows_a_part(agreement: &AgreementProjection, step: &ObligationNode) -> boo
         .any(|edge| edge.edge_kind == PART_ORDER && edge.to_node == step.node_key)
 }
 
-/// The time of a right that starts now: the days an order sold count from here, dates a merchant stated stay.
+/// The moments a composed model couples access to: steps of the agreement, and the seconds between them and the right.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Coupled {
+    /// The right begins this long after the last of these steps was done.
+    #[serde(deserialize_with = "lenient")]
+    after: Option<Moment>,
+    /// The right is over this long before the agreed end of the last of these steps.
+    #[serde(deserialize_with = "lenient")]
+    until: Option<Moment>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Moment {
+    steps: Vec<String>,
+    secs: i64,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Promise {
+    #[serde(deserialize_with = "lenient")]
+    coupled: Option<Coupled>,
+}
+
+/// Whether the time of a right depends on another part of its model.
+pub fn is_coupled(step: &ObligationNode) -> bool {
+    view::<Promise>(&step.payload).coupled.is_some()
+}
+
+/// When a step was done, in seconds.
+fn done_at(agreement: &AgreementProjection, step: &str) -> Option<i64> {
+    let (id, _) = (agreement.obligations.iter()).find(|(_, node)| node.node_key == step)?;
+    let facts = (agreement.attestations.iter())
+        .filter(|fact| fact.satisfies && fact.attestation.obligation_id == *id);
+    facts
+        .filter_map(|fact| DateTime::parse_from_rfc3339(&fact.recorded_at).ok())
+        .map(|at| at.timestamp())
+        .max()
+}
+
+/// The time of a right that starts now: the days an order sold count from here, within what its model couples it to, and
+/// dates a merchant stated stay.
 fn time_at_start(agreement: Option<&AgreementProjection>, right: &str) -> AccessTime {
-    let sold = agreement
-        .and_then(|known| claim_of(known, right))
-        .is_some_and(|(_, claim)| claim.line.is_some());
-    if sold {
-        AccessTime::FromNow
-    } else {
-        AccessTime::Stays
+    let Some(agreement) = agreement else {
+        return AccessTime::Stays;
+    };
+    if claim_of(agreement, right).is_none_or(|(_, claim)| claim.line.is_none()) {
+        return AccessTime::Stays;
     }
+    let coupled = step_of(agreement, right)
+        .and_then(|step| view::<Promise>(&step.payload).coupled)
+        .unwrap_or_default();
+    let after = coupled.after.and_then(|moment| {
+        let done = moment
+            .steps
+            .iter()
+            .filter_map(|step| done_at(agreement, step));
+        Some(done.max()?.saturating_add(moment.secs))
+    });
+    let until = coupled.until.and_then(|moment| {
+        let due = &agreement.agreed.due_dates;
+        let due = moment
+            .steps
+            .iter()
+            .filter_map(|step| due.get(step).copied());
+        Some(due.max()?.saturating_sub(moment.secs))
+    });
+    AccessTime::AsAgreed { after, until }
 }
 
 /// The time of a waiting right that the merchant starts by hand; the same as if it had started by itself.

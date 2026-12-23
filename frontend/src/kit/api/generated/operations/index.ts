@@ -2364,6 +2364,13 @@ export interface OperationOutputs {
     revision?: number;
     status?: string;
   } & Record<string, JsonValue>;
+  "commerce.parts.end": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
   "commerce.capacity.pool.save": {
     id?: string;
     items?: Array<JsonValue>;

@@ -3,7 +3,7 @@
 -- so it takes as long for a model with few old rentals as for one with many new ones. The attention is worked out last,
 -- for the rentals every other filter left: behind OFFSET 0 the planner does not guess how many of them need it. A rental
 -- without its own term has the one of its window; one that was not handed over yet comes with what its order says about its
--- state and its withdrawals.
+-- state and its withdrawals, and with whether its part of the order was withdrawn.
 WITH matching AS MATERIALIZED (
   (SELECT r.id, (-1000000*extract(epoch FROM r.created_at))::bigint AS place
    FROM order_rentals r
@@ -42,7 +42,11 @@ SELECT r.id, r.order_id, coalesce(w.resource_key,r.resource_key) AS "resource_ke
        coalesce(r.ends_at,w.ends_at) AS "due_at?", o.model_lock_id AS "model_lock?", o.currency AS "currency?",
        k.risk AS "risk?", k.needed_at AS "needed_at?", l.place AS "place!",
        CASE WHEN r.state='reserved' THEN (SELECT jsonb_build_object('state',s.data->'state','returns',s.data->'returns')
-         FROM orders s WHERE s.tenant=$1 AND s.id=r.order_id) END AS "order?"
+         FROM orders s WHERE s.tenant=$1 AND s.id=r.order_id) END AS "order?",
+       r.state='reserved' AND EXISTS (SELECT 1 FROM kernel_attestations c
+         JOIN kernel_attestations p ON p.tenant=$1 AND p.agreement_id=c.agreement_id AND p.obligation_id=c.obligation_id
+          AND p.attestation_type='part.withdrawn'
+         WHERE c.tenant=$1 AND c.idempotency_key='order:'||r.order_id||':line:'||r.id) AS "withdrawn!"
 FROM listed l
 JOIN order_rentals r ON r.tenant=$1 AND r.id=l.id
 LEFT JOIN capacity_allocations w ON w.tenant=$1 AND w.id=r.allocation_id

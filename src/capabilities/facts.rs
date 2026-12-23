@@ -2554,6 +2554,16 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .on(&[E::Order]),
     ),
     (
+        "commerce.parts.end",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Irreversible,
+            Risk::High,
+        )
+        .on(&[E::Order]),
+    ),
+    (
         "commerce.capacity.pool.save",
         F::write(
             Audience::Merchant,

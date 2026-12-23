@@ -420,6 +420,11 @@ pub(super) async fn attest(
     {
         return Err(conflict("This part of the order waits for an earlier one"));
     }
+    if fact.obligation == HAND_OVER_RENTAL
+        && parts::is_withdrawn(&mut *conn, tenant, agreement, &target.obligation.0).await?
+    {
+        return Err(conflict("This part of the order was withdrawn"));
+    }
     let mode = if target.completes && is_open(target.obligation.1.state) {
         fact.mode
     } else {

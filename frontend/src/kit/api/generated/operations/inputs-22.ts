@@ -2,6 +2,14 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs22 {
+  "commerce.rentals.create": {
+    allocationId?: string;
+    depositMinor: number;
+    endsAt?: number;
+    orderId: string;
+    resourceKey: string;
+    startsAt?: number;
+  } & Record<string, JsonValue>;
   "commerce.rentals.transition": {
     action: "handover" | "return_clean" | "claim_damage" | "close";
     damageMinor?: number;
@@ -68,5 +76,4 @@ export interface Inputs22 {
   } & Record<string, JsonValue>;
   "commerce.tools.discover": { q?: string };
   "commerce.eis.inspect_project_lock": JsonValue;
-  "commerce.eis.discover_offers": { modelId?: string | null };
 }

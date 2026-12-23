@@ -451,6 +451,50 @@ impl RelationGraph {
     }
 }
 
+/// What becomes of the other parts when some of an order are withdrawn, each with the part it goes with.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Withdrawal {
+    /// The parts whose money goes back, the withdrawn ones among them; those go with nothing.
+    pub withdrawn: BTreeMap<String, Option<String>>,
+    /// The parts that had started and only end.
+    pub ended: BTreeMap<String, String>,
+}
+
+impl RelationGraph {
+    /// What follows when `named` are withdrawn. A cascade takes the next part along, and so does a start that will never
+    /// come. A part that merely ends keeps its price if it had started; one that had not gave nothing and goes as well.
+    pub fn withdrawal(&self, named: &[&str], started: &BTreeSet<String>) -> Withdrawal {
+        let mut found = Withdrawal::default();
+        for &name in named {
+            found.withdrawn.insert(name.into(), None);
+        }
+        let mut open: Vec<String> = found.withdrawn.keys().cloned().collect();
+        while let Some(from) = open.pop() {
+            for one in self.relations.iter().filter(|one| one.from == from) {
+                if found.withdrawn.contains_key(&one.to) {
+                    continue;
+                }
+                let begun = started.contains(&one.to);
+                let ends = one.compensation_policy == Some(CompensationPolicy::Terminate);
+                let goes = one.compensation_policy == Some(CompensationPolicy::Cascade)
+                    || ends && !begun
+                    || one.temporal_anchor == Some(TemporalAnchor::AfterStart)
+                        && !begun
+                        && !started.contains(&from);
+                if goes {
+                    found.ended.remove(&one.to);
+                    found.withdrawn.insert(one.to.clone(), Some(from.clone()));
+                    open.push(one.to.clone());
+                } else if ends {
+                    let because = found.ended.entry(one.to.clone());
+                    because.or_insert_with(|| from.clone());
+                }
+            }
+        }
+        found
+    }
+}
+
 fn validate_relation_payload(rel: &ModelRelation) -> Check<()> {
     match rel.kind {
         RelationKind::Conditional => {

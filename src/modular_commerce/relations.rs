@@ -240,6 +240,47 @@ pub(super) fn edges(
     Ok(edges.into_values().collect())
 }
 
+/// The moments access is coupled to, written into its promise: the steps it counts its start from, and those whose agreed
+/// end it counts back from. Who starts the right finds them there.
+pub(super) fn moments(
+    parameters: &BTreeMap<String, Value>,
+    obligations: &mut [ObligationNode],
+) -> Result<()> {
+    let access = LineKind::Access.composed_type();
+    let lent = LineKind::Rental.composed_type();
+    for one in stated(parameters.get(RELATIONS))? {
+        let (Some(anchor), Some(secs)) = (one.temporal_anchor, one.offset_secs) else {
+            continue;
+        };
+        let ends = anchor == TemporalAnchor::BeforeEnd;
+        if !ends && secs == 0 {
+            continue;
+        }
+        let counts = |node: &&ObligationNode| {
+            let start = node.type_uri == HAND_OVER_RENTAL;
+            is_in(&node.node_key, &one.from)
+                && match anchor {
+                    TemporalAnchor::AfterStart => start || node.type_uri == access,
+                    TemporalAnchor::AfterCompletion => !start,
+                    TemporalAnchor::BeforeEnd => node.type_uri == lent,
+                }
+        };
+        let steps: Vec<String> = (obligations.iter().filter(counts))
+            .map(|node| node.node_key.clone())
+            .collect();
+        let coupled = (obligations.iter_mut())
+            .filter(|node| node.type_uri == access && is_in(&node.node_key, &one.to));
+        for node in coupled {
+            let side = if ends { "until" } else { "after" };
+            if let Some(payload) = node.payload.as_object_mut() {
+                let coupled = payload.entry("coupled").or_insert_with(|| json!({}));
+                coupled[side] = json!({"steps": steps, "secs": secs});
+            }
+        }
+    }
+    Ok(())
+}
+
 /// One line of a part, as far as the relations of the part depend on it.
 #[derive(Clone, Debug)]
 struct Line {
@@ -496,30 +537,11 @@ fn foreign_field(one: &ModelRelation) -> Option<&'static str> {
     .map(|(name, _, _)| name)
 }
 
-/// Whether this release carries a statement out.
-fn carries_out(one: &ModelRelation) -> bool {
-    match one.kind {
-        RelationKind::DependsOn
-        | RelationKind::Parallel
-        | RelationKind::Alternative
-        | RelationKind::Conditional
-        | RelationKind::SharedResource
-        | RelationKind::SharedSettlement => true,
-        RelationKind::CompensatesWith => {
-            one.compensation_policy != Some(CompensationPolicy::Cascade)
-        }
-        RelationKind::TemporalCoupling => {
-            one.temporal_anchor != Some(TemporalAnchor::BeforeEnd)
-                && one.offset_secs.is_none_or(|offset| offset <= 0)
-        }
-    }
-}
-
-/// Every kind there is, and whether this release carries it out in some form.
+/// Every kind there is. This server carries all of them out; what it refuses is a statement, with its reason.
 pub(crate) fn kinds() -> Vec<JudgedKind> {
     let judged = |kind| JudgedKind {
         kind,
-        carried_out: carries_out(&ModelRelation::plain(kind, "", "")),
+        carried_out: true,
     };
     RelationKind::ALL.map(judged).into()
 }
@@ -607,17 +629,11 @@ impl<'a> Search<'a> {
         a != b && (self.choices.iter()).any(|group| holds(&group, a) && holds(&group, b))
     }
 
-    fn fields(&mut self, carries_out: fn(&ModelRelation) -> bool) {
+    fn fields(&mut self) {
         for (index, one) in self.graph.relations.iter().enumerate() {
             let (kind, from, to) = (json!(one.kind), &one.from, &one.to);
             let kind = kind.as_str().unwrap_or_default();
-            if !carries_out(one) {
-                self.refuse(
-                    index,
-                    "not_carried_out",
-                    format!("relation {kind} between '{from}' and '{to}' is not carried out by this release"),
-                );
-            } else if let Some(field) = foreign_field(one) {
+            if let Some(field) = foreign_field(one) {
                 self.refuse(
                     index,
                     "foreign_field",
@@ -1152,15 +1168,6 @@ pub(crate) fn judge(
     relations: &[ModelRelation],
     renewing: &BTreeSet<String>,
 ) -> Judgement {
-    judge_by(parts, relations, renewing, carries_out)
-}
-
-fn judge_by(
-    parts: &Parts,
-    relations: &[ModelRelation],
-    renewing: &BTreeSet<String>,
-    carries_out: fn(&ModelRelation) -> bool,
-) -> Judgement {
     let graph = RelationGraph {
         instances: parts.0.keys().cloned().collect(),
         relations: relations.to_vec(),
@@ -1194,9 +1201,9 @@ fn judge_by(
             reason: format!("at most {MAX_RELATIONS} relations"),
         });
     }
-    search.fields(carries_out);
+    search.fields();
     search.nested();
-    // The rules below read statements that fit together and that this release carries out.
+    // The rules below read statements that fit together and name only what belongs to them.
     if fits && search.found.is_empty() {
         search.choice();
         search.conditions();

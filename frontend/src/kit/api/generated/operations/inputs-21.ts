@@ -18,6 +18,12 @@ export interface Inputs21 {
     obligation?: string;
     revision: number;
   } & Record<string, JsonValue>;
+  "commerce.parts.end": {
+    orderId: string;
+    part: string;
+    preview?: boolean;
+    revision: number;
+  };
   "commerce.capacity.pool.save": {
     resourceKey: string;
     totalCapacity: number;
@@ -45,13 +51,5 @@ export interface Inputs21 {
     id: string;
     newValidUntil?: number;
     revision: number;
-  } & Record<string, JsonValue>;
-  "commerce.rentals.create": {
-    allocationId?: string;
-    depositMinor: number;
-    endsAt?: number;
-    orderId: string;
-    resourceKey: string;
-    startsAt?: number;
   } & Record<string, JsonValue>;
 }

@@ -20581,6 +20581,72 @@
                         "additionalProperties": false,
                         "properties": {
                           "name": {
+                            "const": "commerce.parts.end"
+                          },
+                          "arguments": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "orderId": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "part": {
+                                "description": "The name of the part in the composition the order was sold as.",
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "preview": {
+                                "description": "true changes nothing and returns the same answer: the parts that end and the money that goes back.",
+                                "type": "boolean"
+                              },
+                              "revision": {
+                                "description": "The revision of the order the merchant saw.",
+                                "minimum": 1,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "orderId",
+                              "part",
+                              "revision"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "jsonrpc",
+                      "id",
+                      "method",
+                      "params"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "jsonrpc": {
+                        "const": "2.0"
+                      },
+                      "id": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ]
+                      },
+                      "method": {
+                        "const": "tools/call"
+                      },
+                      "params": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "arguments"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
                             "const": "commerce.capacity.pool.save"
                           },
                           "arguments": {
@@ -30796,6 +30862,27 @@
             "type": "object"
           },
           "commerce.agreements.settle": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "commerce.parts.end": {
             "properties": {
               "id": {
                 "type": "string"

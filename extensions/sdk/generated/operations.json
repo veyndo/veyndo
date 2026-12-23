@@ -28378,6 +28378,90 @@
     },
     {
       "cost": "standard",
+      "description": "End one part of a composed order like an accepted withdrawal: what belongs to it ends too and its price goes back or is no longer owed; preview says so without changing anything",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "orders.write"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "orderId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "part": {
+            "description": "The name of the part in the composition the order was sold as.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "preview": {
+            "description": "true changes nothing and returns the same answer: the parts that end and the money that goes back.",
+            "type": "boolean"
+          },
+          "revision": {
+            "description": "The revision of the order the merchant saw.",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "orderId",
+          "part",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "name": "commerce.parts.end",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": true,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": true
+    },
+    {
+      "cost": "standard",
       "description": "Create or update a divisible resource capacity pool in PostgreSQL",
       "facts": {
         "audience": "merchant",

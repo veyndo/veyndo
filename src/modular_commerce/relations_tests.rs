@@ -1,13 +1,16 @@
 //! The judgement over the relations of a composition: every refusal with its code, what passes, and the edges a published model gets.
 use super::{
     Implied, Judgement, KernelModel, Line, PARTS, Part, Parts, RELATIONS, admit_definition, edges,
-    judge, judge_by, sold_as, steps, taken,
+    judge, moments, sold_as, steps, taken,
 };
+use proptest::prelude::{Strategy, prop, prop_assert, prop_assert_eq, proptest};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use veyndo_core::Result;
 use veyndo_host::composition::{ModelDefinition, ParameterSpec};
-use veyndo_host::model_relations::{ModelRelation, RelationKind};
+use veyndo_host::model_relations::{
+    ModelRelation, OpenParts, RelationGraph, RelationKind, TemporalAnchor,
+};
 use veyndo_kernel::binding::ModelLock;
 use veyndo_kernel::obligation_dag::ObligationState;
 use veyndo_kernel::obligation_dag::{ObligationEdge, ObligationNode};
@@ -248,7 +251,7 @@ fn stated(described: &str) -> Vec<ModelRelation> {
 fn judged(parts: &str, stated: &[ModelRelation]) -> Judgement {
     let parts = Parts::named(parts.split(' ').map(part));
     let renewing = BTreeSet::from(["plan".to_owned()]);
-    judge_by(&parts, stated, &renewing, |_| true)
+    judge(&parts, stated, &renewing)
 }
 
 const MACHINE: &str = "rental:loan@excavator=r access:access=a meter:use briefing:time@excavator=b kit:goods=k start:service=s check:service";
@@ -685,4 +688,173 @@ fn what_starts_with_a_loan_waits_for_its_handover_and_not_for_its_end() {
         json!([couple("review", "after_completion")]),
     );
     assert!(steps(&model, &lines).unwrap().is_empty());
+}
+
+#[test]
+fn access_carries_the_moments_of_the_part_its_time_depends_on() {
+    let of = |key: &str, promise: &str| ObligationNode {
+        type_uri: format!("veyndo:commitment:{promise}"),
+        ..node(key)
+    };
+    let model = BTreeMap::from([(
+        RELATIONS.to_owned(),
+        json!(stated(
+            "after_start rental access 60; before_end rental access 5; after_completion goods other 7; after_start rental late"
+        )),
+    )]);
+    let mut nodes = vec![
+        of("rental:loan", "loan_and_return"),
+        of("access:open", "grant_access"),
+        of("goods:box", "deliver"),
+        of("other:open", "grant_access"),
+        of("late:open", "grant_access"),
+    ];
+    let start = steps(
+        &BTreeMap::from([
+            (PARTS.to_owned(), json!({"rental": {}, "access": {}})),
+            (
+                RELATIONS.to_owned(),
+                json!(stated("after_start rental access 60")),
+            ),
+        ]),
+        &nodes,
+    );
+    nodes.extend(start.unwrap());
+    moments(&model, &mut nodes).unwrap();
+    let coupled = |key: &str| {
+        let node = nodes.iter().find(|node| node.node_key == key).unwrap();
+        node.payload.get("coupled").cloned()
+    };
+    assert_eq!(
+        coupled("access:open"),
+        Some(json!({
+            "after": {"steps": ["rental:loan:hand_over"], "secs": 60},
+            "until": {"steps": ["rental:loan"], "secs": 5},
+        }))
+    );
+    let after_goods = json!({"after": {"steps": ["goods:box"], "secs": 7}});
+    assert_eq!(coupled("other:open"), Some(after_goods));
+    // What starts right with another part needs nothing but its turn.
+    assert_eq!((coupled("late:open"), coupled("rental:loan")), (None, None));
+}
+
+/// Statements about five parts of every kind, some of which a check refuses.
+fn statements() -> impl Strategy<Value = Vec<String>> {
+    const NAMES: [&str; 6] = ["rental", "access", "meter", "briefing", "start", "check"];
+    const KINDS: [&str; 13] = [
+        "depends_on",
+        "parallel",
+        "alternative",
+        "when",
+        "with",
+        "bill",
+        "terminate",
+        "cascade",
+        "keep",
+        "after_start",
+        "after_completion",
+        "before_end",
+        "cascade",
+    ];
+    let name = || prop::sample::select(&NAMES[..]);
+    let one = (prop::sample::select(&KINDS[..]), name(), name(), 0..3_usize);
+    let one = one.prop_map(|(kind, from, to, pick)| {
+        let more = match kind {
+            "when" => ["damaged", "returned", "fulfilled"][pick],
+            "with" => "excavator",
+            "bill" => "all",
+            "after_start" | "after_completion" | "before_end" => ["0", "0", "60"][pick],
+            _ => "",
+        };
+        format!("{kind} {from} {to} {more}")
+    });
+    prop::collection::vec(one, 0..24)
+}
+
+/// The nodes of a model that never get their turn, when everything whose turn comes is done.
+fn stuck(lock: &ModelLock) -> Vec<String> {
+    let mut open: Vec<&str> = (lock.definition.obligations.iter())
+        .map(|node| node.node_key.as_str())
+        .collect();
+    loop {
+        let waits = |to: &&str| {
+            (lock.definition.edges.iter())
+                .any(|edge| edge.to_node == **to && !done_with(&open, &edge.from_node))
+        };
+        let next: Vec<&str> = open.iter().copied().filter(|node| waits(&node)).collect();
+        if next.len() == open.len() {
+            return open.into_iter().map(str::to_owned).collect();
+        }
+        open = next;
+    }
+}
+
+fn done_with(open: &[&str], node: &str) -> bool {
+    !open.contains(&node)
+}
+
+proptest! {
+    /// Whatever passes the check gives every promise of a purchase its turn, and a withdrawal takes along what the reversal
+    /// plan names and what can never start, nothing else.
+    #[test]
+    fn what_is_published_can_be_carried_out(stated_in_turn in statements(), pick in 0..2_usize, begun in 0..64_u32) {
+        const LINES: &str = "rental:loan@excavator=r access:access=a meter:use briefing:time@excavator=b start:service=s check:service";
+        let mut relations: Vec<ModelRelation> = Vec::new();
+        for one in stated_in_turn {
+            relations.extend(stated(&one));
+            if !judged(LINES, &relations).refusals.is_empty() {
+                relations.pop();
+            }
+        }
+        let promise = |line: &str| match line {
+            "loan" => "loan_and_return", "access" => "grant_access", "use" => "meter_usage", "time" => "reserve_window", _ => "provide_service",
+        };
+        let names: Vec<&str> = LINES.split(' ').map(|one| one.split_once(':').unwrap().0).collect();
+        let mut nodes: Vec<ObligationNode> = LINES.split(' ').map(|one| {
+            let (name, line) = one.split_once(':').unwrap();
+            let line = line.split(['@', '=']).next().unwrap();
+            ObligationNode { type_uri: format!("veyndo:commitment:{}", promise(line)), ..node(&format!("{name}:{line}")) }
+        }).collect();
+        let named: serde_json::Map<String, Value> = names.iter().map(|name| ((*name).to_owned(), json!({}))).collect();
+        let parameters = BTreeMap::from([(PARTS.to_owned(), Value::Object(named)), (RELATIONS.to_owned(), json!(relations))]);
+        nodes.extend(steps(&parameters, &nodes).unwrap());
+        moments(&parameters, &mut nodes).unwrap();
+        let edges = edges(&parameters, &nodes).unwrap();
+        let published = ModelLock {
+            id: "m@1".into(), model_id: "m".into(), version: "1".into(), project_lock_digest: "p".into(), digest: "d".into(),
+            definition: KernelModel { model_id: "m".into(), version: "1".into(), required_capabilities: Vec::new(), parameters, obligations: nodes, edges },
+        };
+        let open = OpenParts::of(&relations);
+        let bought = published.definition.obligations.iter().map(|node| node.node_key.as_str()).filter(|key| {
+            let part = key.split(':').next().unwrap().to_owned();
+            !open.later.contains(&part) && open.choices.iter().all(|group| !group.contains(&part) || group[pick % group.len()] == part)
+        });
+        let lock = taken(&published, &bought.collect()).unwrap();
+        prop_assert_eq!(stuck(&lock), Vec::<String>::new());
+
+        let graph = RelationGraph { instances: names.iter().map(|name| (*name).to_owned()).collect(), relations };
+        let begun: BTreeSet<String> = names.iter().enumerate().filter(|(at, _)| begun >> at & 1 == 1).map(|(_, name)| (*name).to_owned()).collect();
+        let everything = graph.instances.clone();
+        for name in &names {
+            let plan = graph.reversal_plan(name).unwrap();
+            let all = graph.withdrawal(&[name], &everything);
+            prop_assert_eq!(all.withdrawn.keys().cloned().collect::<BTreeSet<_>>(), plan.cascade_reverse);
+            prop_assert_eq!(all.ended.keys().cloned().collect::<BTreeSet<_>>(), plan.terminate);
+
+            let found = graph.withdrawal(&[name], &begun);
+            let planned = found.withdrawn.keys().map(|gone| graph.reversal_plan(gone).unwrap());
+            let planned: BTreeSet<String> = planned.flat_map(|plan| plan.cascade_reverse.into_iter().chain(plan.terminate)).collect();
+            let ends: BTreeSet<String> = found.withdrawn.keys().chain(found.ended.keys()).cloned().collect();
+            prop_assert_eq!(&ends, &planned);
+            for (gone, because) in &found.withdrawn {
+                let Some(because) = because else { continue };
+                let never = graph.relations.iter().any(|one| {
+                    one.temporal_anchor == Some(TemporalAnchor::AfterStart) && (&one.from, &one.to) == (because, gone)
+                });
+                let reversed = graph.reversal_plan(because).unwrap();
+                prop_assert!(reversed.cascade_reverse.contains(gone) || !begun.contains(gone) && (never || reversed.terminate.contains(gone)));
+            }
+            prop_assert!(found.ended.keys().all(|ended| begun.contains(ended)));
+        }
+    }
 }

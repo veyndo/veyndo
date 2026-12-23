@@ -117,6 +117,7 @@ pub(super) fn kernel_lock(compiled: &CompiledModel) -> Result<KernelModelLock> {
                 .ok_or_else(|| bad("missing commitments"))?,
         )?;
         lines.extend(relations::steps(&parameters, &lines)?);
+        relations::moments(&parameters, &mut lines)?;
         lines
     } else {
         compiled

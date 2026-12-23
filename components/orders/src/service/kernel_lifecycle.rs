@@ -357,8 +357,24 @@ pub async fn ended(
         .await?;
     let end = OrderLedgerEvent::Cancelled;
     post(&mut *conn, tenant, order, end, (currency, key)).await?;
+    never_left(&mut *conn, (tenant, order), currency, None).await?;
+    port.release_windows(conn, tenant, order).await?;
+    Ok(())
+}
+
+/// Give back the deposit of the loans that never left and no longer will: of all of an order, or of the named ones.
+pub(super) async fn never_left(
+    conn: &mut PgConnection,
+    (tenant, order): (&str, &str),
+    currency: &str,
+    only: Option<&[&str]>,
+) -> Result<()> {
+    if only.is_some_and(<[&str]>::is_empty) {
+        return Ok(());
+    }
     for rental in list_rentals_for_order(&mut *conn, tenant, order).await? {
-        if rental.state != "reserved" {
+        let named = only.is_none_or(|only| only.contains(&rental.id.as_str()));
+        if rental.state != "reserved" || !named {
             continue;
         }
         let (rental, amount_minor) = (rental.id.as_str(), rental.deposit_minor);
@@ -374,7 +390,6 @@ pub async fn ended(
             post(&mut *conn, tenant, order, event, (currency, rental)).await?;
         }
     }
-    port.release_windows(conn, tenant, order).await?;
     Ok(())
 }
 

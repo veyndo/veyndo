@@ -2,6 +2,7 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs23 {
+  "commerce.eis.discover_offers": { modelId?: string | null };
   "commerce.eis.inspect_action_space": { agreementId?: string | null };
   "commerce.eis.read_ledger_statement": {
     accountId?: string | null;
@@ -81,5 +82,4 @@ export interface Inputs23 {
     mandateId: string;
     ttlSeconds?: number | null;
   };
-  "commerce.eis.reconcile_effect": { effectId: string };
 }
