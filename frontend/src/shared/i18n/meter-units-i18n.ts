@@ -137,9 +137,9 @@ export function meterUnitName(count: number, unit: string, locale: string) {
   return words[languages.indexOf(language)][one ? 0 : 1];
 }
 
-/** A count with its unit: "1 hour", "31 hours", "12 kWh". */
+/** A count with its unit: "1 hour", "31 hours", "12 kWh". The two stay on one line. */
 export function useMeteredAmount() {
   const { locale, number } = useLocale();
   return (count: number, unit: string) =>
-    `${number(count)} ${meterUnitName(count, unit, locale)}`;
+    `${number(count)}\u00a0${meterUnitName(count, unit, locale)}`;
 }
