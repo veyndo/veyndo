@@ -150,7 +150,10 @@ flowchart TD
     Apps --> Slots[Private POS app surfaces]
 ```
 
-A POS sale uses immediate **collection**, rather than inventing a parcel shipment.
+A POS sale uses immediate **collection**, rather than inventing a parcel shipment. Once it is paid, in
+cash or by a confirmed capture, its goods count as handed over in the same transaction, and the order is
+completed unless it still owes something else, such as a rental, or an app has a rule on the step that would
+complete it. A sale that is not paid yet, or whose payment waits for a risk review, stays open like any order.
 Location country is fixed by the register. Live channel state/location is rechecked
 under the same settings/channel lock order before committing. Staging cannot settle
 cash purchases. The current register requires an online server for each completed sale.
