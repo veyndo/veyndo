@@ -168,6 +168,8 @@ def check():
             probe(cwd, binary, 'dev')
             probe(cwd, binary, '--serve-project', lock)
             run(cwd, binary, '--serve-project', lock, BOOTSTRAP_MODE='migrate', error='empty project')
+            run(cwd, binary, '--serve-project', lock, '--provision', error='empty project')
+            run(cwd, binary, '--serve-project', lock, '--provisions', error='expected')
             run(cwd, binary, 'dev', VEYNDO_PROJECTS_FILE='nothing', error='empty project')
             run(cwd, binary, 'dev', PROCESS_ROLE='app-worker', error='empty project')
         check_local(cwd, spec, lock, frozen)

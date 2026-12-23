@@ -73,9 +73,11 @@ class Shop:
                     'OPENAI_BASE_URL': f'http://127.0.0.1:{provider.server_address[1]}/v1', 'PROCESS_ROLE': 'all',
                     'BIND_ADDR': self.base.removeprefix('http://'), 'BOOTSTRAP_MODE': 'serve'}
         self.binary, self.log, self.server, self.live = binary, artifact_path(log).open('w'), None, None
-        self.sent_to_live = 0
+        self.sent_to_live, self.counted_before, self.inferred_before = 0, None, None
 
     def start(self):
+        if self.counted_before is None:
+            self.counted_before, self.inferred_before = self.counted(), self.inferred()
         self.server = serve(self.env, self.base, self.log, binary=self.binary)
 
     def kill(self):
@@ -134,13 +136,22 @@ class Shop:
         parts = [f"SELECT '{name}' AS name,count(*)::text||' '||md5(coalesce(string_agg(r::text,chr(10) ORDER BY r::text),'')) AS state FROM \"{name}\" r WHERE tenant='{tenant}'" for name in tables]
         return json.loads(self.sql('SELECT json_object_agg(name,state) FROM (' + ' UNION ALL '.join(parts) + ') s'))
 
+    def counted(self):
+        """How many requests to the live shop have ever been counted."""
+        return int(self.sql("SELECT coalesce(sum(calls),0) FROM channel_metrics WHERE tenant='workshop'"))
+
+    def inferred(self):
+        """How many calls of a model the installation has ever counted, for all its shops."""
+        return int(self.sql('SELECT coalesce(sum(attempts),0) FROM tenant_ai_usage'))
+
     def left_alone(self, before, but=()):
-        """The live shop is as it was: no other row changed, and it counted no request that the suite did not send itself."""
+        """The live shop is as it was: no other row changed, and since the first start it counted no request that the suite did not send itself and no
+        call of a model."""
         after = {name: state for name, state in self.rows('workshop').items() if before.get(name) != state}
         assert set(after) <= OWN_WORK | set(but), after
-        counted = int(self.sql("SELECT coalesce(sum(calls),0) FROM channel_metrics WHERE tenant='workshop'"))
+        counted = self.counted() - self.counted_before
         assert counted <= self.sent_to_live, (counted, self.sent_to_live)
-        assert Provider.asked == [] and self.sql('SELECT coalesce(sum(attempts),0) FROM tenant_ai_usage') == '0'
+        assert (Provider.asked, self.inferred()) == ([], self.inferred_before), (Provider.asked, self.inferred(), self.inferred_before)
 
     def wish(self, shop, start, days, seed, values):
         """What a person asks for: the offer of the sandbox and the example sheet with their own values."""

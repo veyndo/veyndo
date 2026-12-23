@@ -31,7 +31,7 @@ pub async fn lock_products(
 ) -> Result<Vec<LineProduct>> {
     Ok(sqlx::query_as!(
         LineProduct,
-        "SELECT id,name,stock,parent_id,active,product_number FROM products WHERE tenant=$1 AND id=ANY($2) ORDER BY id FOR UPDATE",
+        "SELECT id,name,stock,parent_id,active,product_number FROM products WHERE tenant=$1 AND id=ANY($2) ORDER BY id FOR NO KEY UPDATE",
         t,
         ids
     )

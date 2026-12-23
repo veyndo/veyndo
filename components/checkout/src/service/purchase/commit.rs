@@ -25,6 +25,7 @@ use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, conflict, proc
 use veyndo_orders::domain::obligations::Obligation;
 use veyndo_orders::domain::order_fields::order_fields;
 use veyndo_orders::store::placement::{self, NewOrder};
+use veyndo_pricing::domain::cart::Item;
 use veyndo_pricing::domain::money::Money;
 use veyndo_pricing::verified_kernel;
 use veyndo_shop::types::cart::StoredCart;
@@ -213,8 +214,8 @@ const STOCK_LOCK_WAIT: &str = "3s";
 
 /// Locks the priced products and parents in id order, proves that none changed its content since
 /// it was priced, that each is still active and visible, and that the locked stock covers every
-/// line; then allocates and takes the stock. Called last, so the row locks cover only the stock
-/// statements and the commit.
+/// line; then allocates and takes the stock. An order of which no line takes stock proves the same
+/// and takes nothing. Called last, so the row locks cover only the stock statements and the commit.
 async fn take_stock(
     tx: &mut sqlx::Transaction<'static, sqlx::Postgres>,
     h: &RequestContext,
@@ -222,18 +223,19 @@ async fn take_stock(
     priced: &Priced<'_>,
     order: &str,
 ) -> Result<()> {
-    if priced.items.iter().all(|i| !i.requires_stock_reservation()) {
-        return Ok(());
-    }
+    let takes = (priced.items.iter()).any(Item::requires_stock_reservation);
     let clocks = &priced.clocks;
     let ids: Vec<String> = clocks.iter().map(|(id, _)| id.clone()).collect();
     purchase::stock_lock_wait(tx, STOCK_LOCK_WAIT).await?;
-    let locked = product_locks::lock_stock(tx, &c.tenant, &ids, channel(h))
-        .await?
-        .ok_or(Error(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "This product is in high demand; retry the purchase".into(),
-        ))?;
+    let locked = if takes {
+        product_locks::lock_stock(tx, &c.tenant, &ids, channel(h)).await?
+    } else {
+        product_locks::lock_content(tx, &c.tenant, &ids, channel(h)).await?
+    }
+    .ok_or(Error(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "This product is in high demand; retry the purchase".into(),
+    ))?;
     if locked.iter().any(|r| !r.active) || locked.len() != clocks.len() {
         return Err(Error(StatusCode::NOT_FOUND, "Product unavailable".into()));
     }
@@ -249,6 +251,9 @@ async fn take_stock(
             StatusCode::NOT_FOUND,
             "Product hidden in this sales channel".into(),
         ));
+    }
+    if !takes {
+        return Ok(());
     }
     super::price::check_stock(&priced.items, |id| {
         locked

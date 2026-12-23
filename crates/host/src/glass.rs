@@ -1,4 +1,4 @@
-//! Glass artifact contract: experience sources, static import and security guard, digest and signature, SBOM, and the secret-free portable handover (Phase 4).
+//! Glass artifact contract: experience sources, static import and security guard, digest and signature, SBOM, and the signed portable handover, which leaves out fields by their name (Phase 4).
 use crate::Check;
 use crate::design_system::{BrandTokens, DesignDirection, propose_three_directions};
 use crate::glass_operations::{check_required_operations, declaration};
@@ -643,13 +643,19 @@ pub fn protected_region_names(bundle: &GeneratedExperienceBundle) -> Vec<String>
         .collect()
 }
 
-/// Signed, secret-free & PII-free portable handover archive across independent tenants/instances.
+/// Signed portable handover archive for another shop or installation.
+///
+/// Fields named like a secret or like personal data (`SENSITIVE_HANDOVER_KEYS`) are left out, at every depth, and an archive
+/// that holds one is refused. Nobody looks at the values: a name, an address or a key that stands in a text or under another
+/// field name travels along, so whoever passes an archive on reads it first.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PortableHandoverBundle {
     pub format: String,
     pub source_tenant_redacted: bool,
+    /// Fields named like a secret were left out; the values were not looked at.
     pub secrets_stripped: bool,
+    /// Fields named like personal data were left out; the values were not looked at.
     pub pii_stripped: bool,
     pub project_lock: Value,
     pub model_locks: Vec<Value>,
@@ -662,6 +668,7 @@ pub struct PortableHandoverBundle {
     pub signature: String,
 }
 
+/// A field is left out when its name is one of these words or ends with one, in any case.
 const SENSITIVE_HANDOVER_KEYS: &[&str] = &[
     "secret",
     "secrets",
@@ -799,7 +806,7 @@ pub fn verify_signed_handover_bundle(
         ));
     }
     if !bundle.secrets_stripped || !bundle.pii_stripped {
-        return Err("handover bundle must certify stripped secrets and PII".into());
+        return Err("handover bundle must state that fields named like secrets and personal data were left out".into());
     }
     let payload = json!({
         "projectLock": bundle.project_lock,
@@ -979,10 +986,12 @@ mod tests {
     }
 
     #[test]
-    fn handover_strips_secrets_and_pii_and_rejects_tamper() {
+    fn handover_leaves_out_fields_by_name_only_and_rejects_tamper() {
         let bundle = build_signed_handover_bundle(
             json!({"lockDigest": "a".repeat(64), "apiKey": "must-strip"}),
-            vec![json!({"id": "m@1", "email": "pii@example.test"})],
+            vec![
+                json!({"id": "m@1", "email": "pii@example.test", "note": "write to ada@example.test"}),
+            ],
             vec![],
             vec![],
             vec![],
@@ -992,6 +1001,12 @@ mod tests {
         )
         .unwrap();
         verify_signed_handover_bundle(&bundle, "handover-secret").unwrap();
+        // The name of a field decides, not what it says.
+        assert_eq!(
+            bundle.model_locks,
+            [json!({"id": "m@1", "note": "write to ada@example.test"})]
+        );
+        assert!(bundle.project_lock.get("apiKey").is_none());
         let mut tampered = bundle.clone();
         tampered.signature = "bad".into();
         assert!(verify_signed_handover_bundle(&tampered, "handover-secret").is_err());

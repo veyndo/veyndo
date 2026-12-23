@@ -16,6 +16,7 @@ use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_core::request_context::RequestContext;
 use veyndo_pricing::domain::cart::Item;
+use veyndo_shop::domain::cart_lines::EarlierLine;
 use veyndo_shop::types::cart::StoredCart;
 
 pub(super) async fn admin(
@@ -156,6 +157,17 @@ impl veyndo_b2b::ports::ListCarts for ListCarts<'_> {
             apps::configuration_selection_for_list(self.0, tenant, selection).await?;
             Ok(())
         })
+    }
+    fn on_sale<'a>(
+        &'a self,
+        tenant: &'a str,
+        lines: Vec<EarlierLine>,
+    ) -> PortFuture<'a, Vec<Item>> {
+        Box::pin(crate::modular_commerce::offer_again::lines(
+            &self.0.core,
+            tenant,
+            lines,
+        ))
     }
     fn apply<'a>(
         &'a self,

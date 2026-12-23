@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,name,stock,parent_id,active,product_number FROM products WHERE tenant=$1 AND id=ANY($2) ORDER BY id FOR UPDATE",
+  "query": "SELECT id,name,stock,parent_id,active,product_number FROM products WHERE tenant=$1 AND id=ANY($2) ORDER BY id FOR NO KEY UPDATE",
   "describe": {
     "columns": [
       {
@@ -85,5 +85,5 @@
       true
     ]
   },
-  "hash": "ac996cf22babedaa5cf9b7bc7ec302806b4dfb1f3658ccef08e394e6699589c2"
+  "hash": "42280e2cb946c0663da77da9f2ab1971b8d722039b8128b0a0e6ddb2931f0ba9"
 }

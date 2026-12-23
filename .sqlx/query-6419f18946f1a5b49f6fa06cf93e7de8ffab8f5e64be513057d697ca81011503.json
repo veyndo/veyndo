@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT revision FROM products WHERE tenant=$1 AND id=$2 FOR UPDATE",
+  "query": "SELECT revision,extra FROM products WHERE tenant=$1 AND id=$2 FOR NO KEY UPDATE",
   "describe": {
     "columns": [
       {
@@ -13,6 +13,17 @@
             "name": "revision"
           }
         }
+      },
+      {
+        "ordinal": 1,
+        "name": "extra",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "extra"
+          }
+        }
       }
     ],
     "parameters": {
@@ -22,8 +33,9 @@
       ]
     },
     "nullable": [
+      false,
       false
     ]
   },
-  "hash": "b60b57075c885a98e563ac5c609ed8914f6eb2c0b40a18009f065867cf8fa42d"
+  "hash": "6419f18946f1a5b49f6fa06cf93e7de8ffab8f5e64be513057d697ca81011503"
 }

@@ -1,5 +1,5 @@
-//! Where products refer to a currency, how far the product IDs reach, which numbers products carry and which words name a product, for other components.
-use sqlx::PgConnection;
+//! Where products refer to a currency, how far the product IDs reach, which numbers and names products carry and which words name a product, for other components.
+use sqlx::{PgConnection, PgExecutor};
 use std::collections::BTreeMap;
 use veyndo_core::Result;
 
@@ -66,4 +66,29 @@ pub async fn known_ids(
             Some((name.clone(), row.id.clone()))
         })
         .collect())
+}
+
+/// What these products are called for a reader, by their ID: the first name along the reader's chain of languages, which ends
+/// with the main language of the shop, else the name the product itself carries.
+pub async fn names(
+    db: impl PgExecutor<'_>,
+    tenant: &str,
+    chain: &[String],
+    ids: &[String],
+) -> Result<BTreeMap<String, String>> {
+    Ok(sqlx::query!(
+        r#"SELECT p.id, coalesce((
+             SELECT t.name FROM product_translations t
+              WHERE t.tenant=p.tenant AND t.product_id=p.id AND t.language_id=ANY($2) AND t.name IS NOT NULL
+              ORDER BY array_position($2,t.language_id) LIMIT 1), p.name) AS "name!"
+           FROM products p WHERE p.tenant=$1 AND p.id=ANY($3)"#,
+        tenant,
+        chain,
+        ids
+    )
+    .fetch_all(db)
+    .await?
+    .into_iter()
+    .map(|row| (row.id, row.name))
+    .collect())
 }

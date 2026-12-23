@@ -397,6 +397,18 @@ def loose_claims(sql):
     return re.findall(r'\b(?:FROM|USING|JOIN|,)\s*\(\s*SELECT\b(?:(?!\bSELECT\b)[^;"])*?\bLIMIT\b(?:(?!\bSELECT\b)[^;"])*?\bFOR\s+(?:NO\s+KEY\s+)?UPDATE\b', sql, re.S | re.I)
 
 
+class OwnInstallations(unittest.TestCase):
+    def test_an_installation_has_public_addresses_only_when_its_suite_names_them(self):
+        import os
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from testing.installation import Installation
+        around = {'SHOP_DOMAIN_SUFFIX': 'shops.example.test', 'CANONICAL_DOMAIN': 'example.test', 'LEGACY_DOMAINS': 'old.example.test'}
+        with patch.dict(os.environ, around):
+            self.assertEqual(around.keys() & Installation('loopback', '11' * 32).env.keys(), set())
+            asked = Installation('named', '11' * 32, SHOP_DOMAIN_SUFFIX='mine.example.test')
+            self.assertEqual(asked.env['SHOP_DOMAIN_SUFFIX'], 'mine.example.test')
+
+
 class QueueClaims(unittest.TestCase):
     def test_a_claim_locks_only_the_jobs_it_returns(self):
         loose = 'UPDATE q SET s=1 FROM (SELECT id FROM q WHERE s=0 ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED) n WHERE q.id=n.id'

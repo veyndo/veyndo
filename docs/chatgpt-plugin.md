@@ -56,8 +56,11 @@ whether the shop delivers to `country`. Veyndo holds no regional stock, so a
 **Reorder.** `account.reorder` reads the order through the customer's own order
 history (the customer comes from the link, never from a tool argument), adds the
 item at today's price to the shopper's cart and returns `status: "added"` with the
-cart. When the item is no longer purchasable the cart stays unchanged and the
-result is `status: "not_added"` with a message.
+cart. An item that was bought as part of an [offer](modular-business-models.md#what-a-shop-sells) adds the whole
+offer in the version on sale now, and `items` name it with its `offerId`. When the
+item is no longer purchasable the cart stays unchanged and the
+result is `status: "not_added"` with a message: also when the offer is no longer
+sold, when its parts have changed, or when the shopper has to choose a time for it in the shop.
 
 **Annotations.** Every tool carries `readOnlyHint`, `destructiveHint` and
 `openWorldHint` from its typed operation facts; `checkout.complete` is

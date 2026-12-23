@@ -42,13 +42,13 @@ MARK = uuid.uuid4().hex[:8]
 MOVING = f'leihwerk-{MARK}'
 OWN = [MOVING]
 OWNER_PASSWORD = 'Synthetic-target-password-2026!'
-# There is no model server here, so the queue of embeddings keeps trying in every shop. Tables without a shop column may change at an installation because of the move: what a shop adds for everybody and what the installation keeps for itself.
+# There is no model server here, so the queue of embeddings keeps trying in every shop, and at every full hour an installation writes down its own capacity. Tables without a shop column may change at an installation because of the move: what a shop adds for everybody and what the installation keeps for itself.
 SNAPSHOT = """
 CREATE TEMP TABLE found(name text, rows bigint, digest text);
 DO $$ DECLARE t record; BEGIN
   FOR t IN SELECT c.table_name AS name, max(CASE WHEN c.column_name IN ('tenant','live_tenant') THEN c.column_name WHEN c.table_name='tenants' AND c.column_name='id' THEN 'id' END) AS shop
     FROM information_schema.columns c JOIN information_schema.tables b USING(table_schema,table_name)
-    WHERE c.table_schema='public' AND b.table_type='BASE TABLE' AND c.table_name NOT IN ('embedding_jobs','embedding_turns','resource_leases') GROUP BY 1 LOOP
+    WHERE c.table_schema='public' AND b.table_type='BASE TABLE' AND c.table_name NOT IN ('embedding_jobs','embedding_turns','resource_leases','platform_capacity_samples') GROUP BY 1 LOOP
     EXECUTE format('INSERT INTO found SELECT %L,count(*),md5(coalesce(string_agg(t::text,chr(10) ORDER BY t::text),'''')) FROM public.%I t WHERE %s', t.name, t.name,
       CASE WHEN t.shop IS NULL THEN 'true' ELSE format('(t.%I=ANY(%L::text[])) IS NOT TRUE', t.shop, current_setting('move.shops')) END);
   END LOOP;
@@ -423,6 +423,7 @@ def arrive(source, target, business, ready, path, owner, codes):
     done = told(target, target.operator, 'receive', path, '--digest', ready['digest'], '--owner', owner)
     assert done['state'] == 'arrived' and done['owed'] == ready['owed'], done['error']
     assert {name: one for name, one in done['tables'].items()} == ready['tables']
+    assert business.origins(target) == business.origin != '', 'the package the business came from arrives with it'
     there = snapshot(target, ROWS_OF_SHOP)
     assert told(target, target.operator, 'receive', path, '--digest', ready['digest'], '--owner', owner)['state'] == 'arrived'
     path = f"{ARRIVALS}/{MOVING}/{ready['id']}"
@@ -605,11 +606,21 @@ def deleted(source, business, ready, store):
     proof = done['deletion']
     assert proof['objectCopies'] == len(own) and store.keys() == [key for key in files if key not in own], (proof, store.keys())
     assert proof['rowsLeft'] == 0 and proof['shops'] == [business.trial, MOVING] and done['deletedAt'], proof
-    assert proof['tables']['sandbox_clocks'] == 1, proof['tables']
+    assert proof['tables']['sandbox_clocks'] == proof['tables']['business_origins'] == 1, proof['tables']
     assert {name: rows for name, rows in proof['tables'].items() if name in ready['tables']} == {
         name: rows for name, rows in before.items() if name in ready['tables']}, (proof['tables'], before)
     source.call(MOVES, headers=business.gone, expected=401)
+    journal(source)
     passed(f"The source deletes its copy when the time is over: {sum(proof['tables'].values())} rows in {len(proof['tables'])} tables and {len(own)} files, none left")
+
+
+def journal(source):
+    """The operator reads what each step of the move was about; the owner of the shop is no part of it."""
+    entries = {one['action']: one['details'] for one in source.call(f'/api/platform/audit?action=shop.&shop={MOVING}', headers=source.operator)['elements']}
+    assert {action: sorted(details) for action, details in entries.items() if action.startswith('shop.move')} == {
+        'shop.move_started': ['move', 'retentionDays', 'targetKey'], 'shop.move_cancelled': ['move'], 'shop.move_packed': ['archive', 'move'],
+        'shop.moved': ['archive', 'move', 'retentionDays'], 'shop.move_deleted': ['objectCopies', 'rowsLeft', 'shops', 'tables']}, entries
+    assert entries['shop.move_deleted']['rowsLeft'] == 0 and entries['shop.moved']['retentionDays'] == 14, entries
 
 
 def main():

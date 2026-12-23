@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.id, coalesce((\n             SELECT t.name FROM product_translations t\n              WHERE t.tenant=p.tenant AND t.product_id=p.id AND t.language_id=ANY($2) AND t.name IS NOT NULL\n              ORDER BY array_position($2,t.language_id) LIMIT 1), p.name) AS \"name!\"\n           FROM products p WHERE p.tenant=$1 AND p.id=ANY($3)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "2806135caa43b1db630a52f1f38daf569ed2440aa07cecb7b8eb0f15966c3cba"
+}

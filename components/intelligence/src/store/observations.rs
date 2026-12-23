@@ -1,9 +1,8 @@
 //! Exactly-once local observation projection; associations retain order/event evidence and simulation labels.
-use crate::knowledge::{sync_observation, sync_product};
+use crate::knowledge::sync_observation;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::{Postgres, Transaction};
-use veyndo_catalog::store::products;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::{Result, State, bad, hash};
 
@@ -52,6 +51,8 @@ struct ObservedLine {
 pub const OBSERVED_KINDS: [&str; 2] = ["order.placed", "payment.captured"];
 
 /// Projects one order event once; `external` tells whether an order waits for a confirmed capture.
+/// Only what the order says is read, and no product is locked: the lane projects many orders in one transaction, and whoever
+/// buys or changes their products does not wait for it.
 pub async fn project(
     tx: &mut Transaction<'_, Postgres>,
     t: &str,
@@ -100,11 +101,6 @@ pub async fn project(
         .collect::<Vec<_>>();
     ids.sort();
     ids.dedup();
-    for id in &ids {
-        if let Some(p) = products::find(&mut **tx, t, id).await? {
-            sync_product(&mut *tx, t, &json!(p)).await?;
-        }
-    }
     for (i, left) in ids.iter().enumerate() {
         for right in ids.iter().skip(i + 1) {
             let fresh=sqlx::query!("INSERT INTO pair_evidence(tenant,left_id,right_id,order_id,event_id,simulated) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING",

@@ -1,10 +1,12 @@
 /** The recorded details of an operator action in words: the change, what it reaches and why it was made. */
 import { useLocale } from "../shared/i18n/i18n";
+import { useMoveText } from "../shared/i18n/move-i18n";
 import {
   usePlatformOperationsText,
   type PlatformOperationsWord,
 } from "../shared/i18n/platform-operations-i18n";
 import { limitFields, limitSurfaces, purgeScopes } from "./limit-words";
+import { providerNames } from "./platform-api";
 import { useShopStatusText } from "./ShopStatus";
 
 /** The details in the order they are read, with their word. */
@@ -18,6 +20,18 @@ const NAMED: [string, PlatformOperationsWord][] = [
   ["importRows", "importRows"],
   ["eventId", "detail.event"],
   ["released", "detail.released"],
+  ["seedCatalog", "detail.seedCatalog"],
+  ["defaultProvider", "detail.defaultProvider"],
+  ["sovereign", "detail.sovereign"],
+  ["shops", "detail.shops"],
+  ["tables", "detail.tables"],
+  ["objectCopies", "detail.objectCopies"],
+  ["rowsLeft", "detail.rowsLeft"],
+  ["retentionDays", "detail.retentionDays"],
+  ["state", "detail.state"],
+  ["move", "detail.move"],
+  ["archive", "detail.archive"],
+  ["targetKey", "detail.targetKey"],
   ["reason", "detail.reason"],
 ];
 /** `tag` repeats the scope in the form of the cache, `revision` only orders the changes. */
@@ -27,6 +41,7 @@ type Details = Record<string, unknown>;
 export function useProtocolDetails() {
   const o = usePlatformOperationsText(),
     status = useShopStatusText(),
+    { stateOf } = useMoveText(),
     { number, date } = useLocale();
   const value = (key: string, v: unknown): string => {
     if (key === "scope") {
@@ -44,6 +59,19 @@ export function useProtocolDetails() {
         })
         .join(", ");
     if (key === "overridesExpireAt") return date(String(v));
+    if (key === "state") return stateOf(String(v));
+    if (key === "defaultProvider")
+      return (providerNames as Record<string, string>)[String(v)] ?? String(v);
+    // How many rows went from each table; the sum says how much was deleted.
+    if (key === "tables" && typeof v === "object")
+      return number(
+        Object.values(v as Record<string, number>).reduce(
+          (sum, rows) => sum + rows,
+          0,
+        ),
+      );
+    if (Array.isArray(v)) return v.map(String).join(", ");
+    if (typeof v === "boolean") return o(v ? "yes" : "no");
     if (typeof v === "number") return number(v);
     return typeof v === "object" ? JSON.stringify(v) : String(v);
   };

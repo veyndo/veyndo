@@ -24,12 +24,16 @@ def verify_guidance(call, captured, behavior, passed):
     def sql(statement):
         subprocess.run(psql(os.environ['DB_CONTAINER'],'commerce',os.environ['TEST_DATABASE'],'-XqAt','-v','ON_ERROR_STOP=1'),input="BEGIN; SELECT set_config('rac.system','on',true); "+statement+"; COMMIT;",text=True,check=True,stdout=subprocess.DEVNULL)
     tenant=account['workspace'];actor=account['user']['id']
+    names={locale:call('/store-api/product/mug',headers={'x-tenant':tenant,'x-commerce-locale':locale})['product']['name'] for locale in ('en-GB','de-DE')}
+    assert len(set(names.values()))==2,names
     sql(f"UPDATE products SET stock=0 WHERE tenant='{tenant}' AND id='mug'")
-    assert any(i.get('entity')=='mug' for i in call('/api/studio/work',headers=h)['items'])
+    for locale,name in names.items():
+        [step]=[i for i in call('/api/studio/work',headers={**h,'x-commerce-locale':locale})['items'] if i.get('entity')=='mug']
+        assert step['productName']==name,(locale,step,names)
     sql(f"UPDATE products SET stock=10 WHERE tenant='{tenant}' AND id='mug'")
     assert not any(i.get('entity')=='mug' for i in call('/api/studio/work',headers=h)['items'])
     sql(f"UPDATE memberships SET role='admin',permissions='[\"knowledge.read\"]'::jsonb WHERE tenant='{tenant}' AND user_id='{actor}'")
     assert call('/api/studio/work',headers=h)['items']==[]
-    passed('Actual work reflects native stock, disappears after resolution and hides all counts/IDs after rights narrow')
+    passed('Actual work reflects native stock, names the product in the language of the reader, disappears after resolution and hides all counts/IDs after rights narrow')
     passed('Personal merchant guidance reaches the actual model request with provenance; publication is denied and archiving withdraws it')
     behavior.update(mode='normal')

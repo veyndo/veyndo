@@ -1,4 +1,4 @@
-//! Autonomous agent development, goal-based tool discovery, secret-free portable handover and client distribution (F01–F08, N08, K05–K06).
+//! Autonomous agent development, goal-based tool discovery, portable handover of models and client distribution (F01–F08, N08, K05–K06).
 use crate::Catalog;
 use crate::Check;
 use crate::composition::ModelDefinition;
@@ -81,7 +81,10 @@ pub fn discover_tools_for_goal(
     out
 }
 
-/// N08 & F07: Secret-free, reproducible project handover bundle verified for independent team operation.
+/// N08 & F07: Reproducible handover bundle of published models for another team or installation.
+///
+/// It carries models and nothing else of the shop: no record, no token and no key of it. Nobody looks at the values a model states, so whoever passes a
+/// bundle on reads it first.
 /// `docs/model-digests.md` states how each digest in it is computed.
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -101,6 +104,7 @@ pub struct PortableProjectBundle {
     pub plan_digest: String,
     /// Covers every other field of the bundle.
     pub digest: String,
+    /// The export adds no secret of the shop; the values of the models were not looked at.
     pub contains_secrets: bool,
     pub synthetic_data_stripped: bool,
     pub temporary_tokens_revoked: bool,
@@ -124,7 +128,7 @@ pub struct PortableModels {
     pub omitted: BTreeSet<String>,
 }
 
-/// N08 & F07: Freeze a resolved model and the definitions it consists of into a secret-free handover bundle.
+/// N08 & F07: Freeze a resolved model and the definitions it consists of into a handover bundle.
 pub fn handover_to_production(
     catalog: &Catalog,
     profile: &BusinessModelProfile,
@@ -331,7 +335,7 @@ mod tests {
             };
             assert!(handover(false).is_err());
 
-            // With operator approval, handover produces a secret-free reproducible bundle (N08).
+            // With operator approval, handover produces a reproducible bundle (N08).
             let bundle = handover(true).unwrap();
             assert_eq!(bundle.plan_digest, plan.digest);
             let mut wire = serde_json::to_value(&bundle).unwrap();

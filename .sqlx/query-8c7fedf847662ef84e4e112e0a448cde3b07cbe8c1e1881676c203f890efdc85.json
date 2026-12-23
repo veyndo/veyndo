@@ -1,27 +1,27 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT revision,extra FROM products WHERE tenant=$1 AND id=$2 FOR UPDATE",
+  "query": "SELECT price_decimal AS \"price!: Exact\", revision FROM products WHERE tenant=$1 AND id=$2 FOR NO KEY UPDATE",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
+        "name": "price!: Exact",
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "products",
+            "name": "price_decimal"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
         "name": "revision",
         "type_info": "Int8",
         "origin": {
           "Table": {
             "table": "products",
             "name": "revision"
-          }
-        }
-      },
-      {
-        "ordinal": 1,
-        "name": "extra",
-        "type_info": "Jsonb",
-        "origin": {
-          "Table": {
-            "table": "products",
-            "name": "extra"
           }
         }
       }
@@ -33,9 +33,9 @@
       ]
     },
     "nullable": [
-      false,
+      true,
       false
     ]
   },
-  "hash": "dffbe2e5f14c904c47b347e47517bf0f2ac123a12089ae3adb6fc2bbb97b17bf"
+  "hash": "8c7fedf847662ef84e4e112e0a448cde3b07cbe8c1e1881676c203f890efdc85"
 }

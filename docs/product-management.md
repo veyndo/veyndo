@@ -112,6 +112,22 @@ restores omit quantities. Sandbox diffs/publication exclude both revision clocks
 and stock; a released content unit advances the live clock without importing a
 sandbox quantity. This is not a new inventory ledger or a stock-only edit API.
 
+Everything that writes a product takes its locks in one order: the lock for product numbers where
+whole products are saved, created or released, the settings of the shop, the products in the order of
+their IDs, and then their texts. The editor, a catalogue import, a price run, an applied translation, the release
+of a sandbox, a cancellation and a purchase keep it, so they wait for each other in line and none has to be broken off.
+A purchase that a payment provider settles reserves its products before it locks them, in the order of the cart, and a
+reservation holds the key of its product. So a lock on several products leaves their keys free
+(`FOR NO KEY UPDATE`); only the editor, which locks one product, and the release, which has the settings to itself,
+lock whole rows, because they can change a product number.
+A purchase reads its products and their texts without a lock and locks the products last: every change of a text also
+advances the content clock of its product, and a purchase whose clocks have moved is refused and looked at again. This
+holds for an order that takes no stock, such as an access right, as well. The projection of orders into
+observed pairs works through many orders in one transaction and locks no product. A new price run holds
+the settings as a purchase does, so it does not wait for the purchases that are under way. The rule is written where the
+locks are taken ([`product_edit.rs`](../components/catalog/src/store/product_edit.rs)), and the
+`product_locks` suite runs all these writers at once.
+
 ## Categories
 
 Category listings can also select products through a **saved confirmed-fact query**.

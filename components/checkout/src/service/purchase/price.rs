@@ -1,6 +1,7 @@
 //! The authoritative quote: an unlocked product snapshot with its content clocks and channel admission, a fail-fast stock check, locked settings, contract prices, taxes, promotions, app hooks and the cashier discount; the product locks come last, in `commit`.
 //!
-//! The settings are locked before anything of a product, its translations included. A release and a recording of the shop keep the same order.
+//! The settings are locked before anything of a product. A release and a recording of the shop keep the same order. Products and their texts are read
+//! without a lock: `commit` proves by the content clock of each product that neither changed.
 use super::{Locked, Priced};
 use crate::domain::cart_quote::quote_named;
 use crate::domain::quote_view::{digital, quote_view};

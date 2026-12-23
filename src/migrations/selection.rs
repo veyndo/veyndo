@@ -1,5 +1,6 @@
 //! Separate optional DDL from immutable baseline files. A reduced installation gets its own
 //! ledger entries. Only completing the missing statements earns the original checksums.
+//! Later migrations of the component are whole files: they wait until their tables are there.
 use super::locks::{Job, Standing, Stopped};
 use super::{schema, store};
 use std::{collections::BTreeMap, sync::LazyLock};
@@ -46,6 +47,12 @@ pub(super) const LEGACY: &str = "b2b/0001-baseline/without-procurement-v1";
 const APP_GUARD: &str = "ALTER TABLE ONLY public.app_record_references ADD CONSTRAINT app_no_procurement CHECK (company_id IS NULL AND unit_id IS NULL);";
 const RELEASE_GUARD: &str =
     "ALTER TABLE ONLY public.app_record_references DROP CONSTRAINT app_no_procurement;";
+
+/// Whether a migration waits as long as the tables of company buying are held back: every one its component made after
+/// the baseline. A migration of another component must not name a held-back table, because it is applied without them.
+pub(super) fn waits(version: &str) -> bool {
+    version != PROCUREMENT && version.starts_with("b2b/")
+}
 
 pub(super) type Parts = BTreeMap<&'static str, Split>;
 
@@ -143,6 +150,23 @@ pub(super) async fn complete(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_migration_that_names_a_held_back_table_waits_with_it() {
+        let first = schema::MIGRATIONS
+            .iter()
+            .position(|(version, _)| {
+                !version.ends_with("-baseline") && !version.starts_with("core/0000")
+            })
+            .unwrap();
+        for (version, source) in &schema::MIGRATIONS[first..] {
+            let named = source
+                .lines()
+                .any(|line| !line.trim_start().starts_with("--") && line.contains("b2b_"));
+            assert_eq!(named, waits(version), "{version}");
+        }
+    }
+
     #[test]
     fn projections_retain_every_statement_and_only_defer_procurement() {
         for parts in [&*V1, &*CURRENT] {

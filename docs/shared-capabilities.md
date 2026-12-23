@@ -137,7 +137,7 @@ no decision per field, and they get no new features.
 
 | Format | Carries | Checks | Use |
 | --- | --- | --- | --- |
-| Model handover, `POST /api/merchant/commerce/handover/export` and `/import` | published business models with their definitions and tariffs | the import computes every digest again and resolves the model against the target shop | move a model with its real terms ([details](modular-business-models.md#secret-free-tenant-handover-handoverexport--handoverimport)) |
+| Model handover, `POST /api/merchant/commerce/handover/export` and `/import` | published business models with their definitions and tariffs | the import computes every digest again and resolves the model against the target shop | move a model with its real terms ([details](modular-business-models.md#model-handover-handoverexport--handoverimport)) |
 | Glass handover `veyndo-handover/v1`, `POST /api/merchant/commerce/glass/handover/export` and `/import` | model locks, offers, evaluators, resource pools, generated pages and which of them were live | signature with the key of the installation; fields with names such as `email` or `token` are removed; the target rebuilds and audits every page | move generated pages ([details](glass-experiences.md#versions-from-earlier-releases)) |
 
 Neither looks at the values of the fields it carries. Read an exported file before you hand it to anybody else.

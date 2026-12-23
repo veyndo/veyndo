@@ -39,7 +39,7 @@ pub async fn lock_product_facts(
 ) -> Result<Option<ProductFacts>> {
     Ok(sqlx::query_as!(
         ProductFacts,
-        r#"SELECT revision,name,description FROM products WHERE tenant=$1 AND id=$2 FOR UPDATE"#,
+        r#"SELECT revision,name,description FROM products WHERE tenant=$1 AND id=$2 FOR NO KEY UPDATE"#,
         tenant,
         product
     )
@@ -142,7 +142,7 @@ pub async fn lock_product_revision(
     product: &str,
 ) -> Result<i64> {
     Ok(sqlx::query_scalar!(
-        r#"SELECT revision FROM products WHERE tenant=$1 AND id=$2 FOR UPDATE"#,
+        r#"SELECT revision FROM products WHERE tenant=$1 AND id=$2 FOR NO KEY UPDATE"#,
         tenant,
         product
     )
@@ -235,7 +235,7 @@ pub async fn source(
 /// Locks the product and counts its files.
 pub async fn lock_asset_count(tx: &mut PgConnection, tenant: &str, product: &str) -> Result<i64> {
     sqlx::query!(
-        r#"SELECT id FROM products WHERE tenant=$1 AND id=$2 FOR UPDATE"#,
+        r#"SELECT id FROM products WHERE tenant=$1 AND id=$2 FOR NO KEY UPDATE"#,
         tenant,
         product
     )

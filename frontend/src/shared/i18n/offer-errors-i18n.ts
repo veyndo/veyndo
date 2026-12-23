@@ -73,6 +73,26 @@ export const offerErrors: Record<string, readonly string[]> = {
     "Cette offre se réserve pour un créneau. Choisissez-en un avant de l’ajouter au panier.",
     "Esta oferta se reserva para un horario. Elígelo antes de añadirla a la cesta.",
   ],
+  "This offer is no longer sold, so it cannot be ordered again": [
+    "The shop no longer sells this offer, so it cannot be ordered again.",
+    "Der Shop verkauft dieses Angebot nicht mehr. Es lässt sich deshalb nicht erneut bestellen.",
+    "La boutique ne vend plus cette offre. Elle ne peut donc pas être commandée à nouveau.",
+    "La tienda ya no vende esta oferta, así que no se puede volver a pedir.",
+  ],
+  "This offer is booked for a time; choose the time in the shop to order it again":
+    [
+      "This offer is booked for a time. Open it in the shop and choose a new time to order it again.",
+      "Dieses Angebot wird für eine Zeit gebucht. Öffne es im Shop und wähle eine neue Zeit, um es erneut zu bestellen.",
+      "Cette offre se réserve pour un créneau. Ouvrez-la dans la boutique et choisissez un nouveau créneau pour la commander à nouveau.",
+      "Esta oferta se reserva para un horario. Ábrela en la tienda y elige un nuevo horario para volver a pedirla.",
+    ],
+  "The parts of this offer have changed; choose it in the shop to order it again":
+    [
+      "The parts of this offer have changed. Open it in the shop and add it to the cart there.",
+      "Die Teile dieses Angebots haben sich geändert. Öffne es im Shop und lege es dort in den Warenkorb.",
+      "Les parties de cette offre ont changé. Ouvrez-la dans la boutique et ajoutez-la au panier depuis là.",
+      "Las partes de esta oferta han cambiado. Ábrela en la tienda y añádela a la cesta desde allí.",
+    ],
   "Reserve the time of this offer before ordering it": [
     "Reserve the time of this offer before you order it.",
     "Reserviere die Zeit dieses Angebots, bevor du es bestellst.",

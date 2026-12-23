@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT revision,name,description FROM products WHERE tenant=$1 AND id=$2 FOR UPDATE",
+  "query": "SELECT revision,name,description FROM products WHERE tenant=$1 AND id=$2 FOR NO KEY UPDATE",
   "describe": {
     "columns": [
       {
@@ -49,5 +49,5 @@
       false
     ]
   },
-  "hash": "46dd98e61572eae3706e6ba996d8ba23b03bc43c7e3138832d86d4310b0bdaca"
+  "hash": "230885fdd1df4fcc8ddded2e1963ac9dd9171e5f7474ebdd128a861e0fd652b8"
 }

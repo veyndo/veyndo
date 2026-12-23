@@ -27,7 +27,7 @@ pub async fn of_product(a: &State, tenant: &str, product: &str) -> Result<Vec<As
 /// Locks the product so its file count cannot change concurrently; `false` when it does not exist.
 pub async fn lock_product(tx: &mut PgConnection, tenant: &str, product: &str) -> Result<bool> {
     Ok(sqlx::query!(
-        r#"SELECT id FROM products WHERE tenant=$1 AND id=$2 FOR UPDATE"#,
+        r#"SELECT id FROM products WHERE tenant=$1 AND id=$2 FOR NO KEY UPDATE"#,
         tenant,
         product
     )

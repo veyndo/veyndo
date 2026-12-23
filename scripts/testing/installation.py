@@ -17,8 +17,10 @@ from testing.database import psql
 from testing.runtime import ROOT, artifact_path, free_port, serve, stop
 
 BINARY = str(ROOT / 'target/debug/veyndo')
-# Settings of the surrounding run that would make two installations one.
-FOREIGN = ('DATABASE_RUNTIME_URL', 'DATABASE_TENANT_URL', 'DATABASE_LISTENER_URL', 'DB_RLS_REQUIRED', 'DB_SCOPE_REQUIRED', 'DB_SCOPE_STAGED',
+# Settings of the surrounding run that would make two installations one, or send their visitors from loopback to a public address.
+# A suite that wants shops with an address of their own states SHOP_DOMAIN_SUFFIX itself.
+FOREIGN = ('SHOP_DOMAIN_SUFFIX', 'CANONICAL_DOMAIN', 'LEGACY_DOMAINS',
+           'DATABASE_RUNTIME_URL', 'DATABASE_TENANT_URL', 'DATABASE_LISTENER_URL', 'DB_RLS_REQUIRED', 'DB_SCOPE_REQUIRED', 'DB_SCOPE_STAGED',
            'MERCHANT_TOKEN', 'PAYPAL_ACCOUNTS', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'PLATFORM_ADMIN_EMAIL', 'PLATFORM_ADMIN_PASSWORD',
            'DB_SYSTEM_LOGIN', 'DB_TENANT_LOGIN', 'DB_RUNTIME_ROLE', 'DB_CONNECTOR_LOGIN', 'HOSTED_FRONTEND_ORIGIN', 'HOSTED_FRONTEND_KEY')
 
@@ -43,7 +45,11 @@ class Refused(AssertionError):
 
 
 class Installation:
-    """One host: `name` marks its database and its log, `key` is its platform key, `binary` the release it runs."""
+    """One host: `name` marks its database and its log, `key` is its platform key, `binary` the release it runs.
+
+    `project` is the lock file of a host that installs fewer modules; without one it installs all of them."""
+
+    project = None
 
     def __init__(self, name, key, binary=BINARY, **settings):
         self.name, self.binary, mark = name, binary, uuid.uuid4().hex[:10]
@@ -104,7 +110,8 @@ class Installation:
                 'DB_CONNECTOR_LOGIN': self.roles['connector'], **extra}
 
     def job(self, *arguments, **extra):
-        run = subprocess.run([str(self.binary), *arguments], cwd=ROOT, env=self.job_env(**extra), capture_output=True, text=True, timeout=300)
+        selected = ['--serve-project', str(self.project)] if self.project else []
+        run = subprocess.run([str(self.binary), *selected, *arguments], cwd=ROOT, env=self.job_env(**extra), capture_output=True, text=True, timeout=300)
         output = run.stdout + run.stderr
         assert not any(secret in output for secret in self.passwords.values()), 'A password reached the job output'
         assert run.returncode == 0, (arguments, output[-3000:])
@@ -114,7 +121,7 @@ class Installation:
         self.log = self.log or artifact_path(f'{self.name}-server.log').open('w')
         env = {**self.env, 'BOOTSTRAP_MODE': 'serve', 'DATABASE_URL': self.url('system'), 'DATABASE_RUNTIME_URL': self.url('system'),
                'DATABASE_TENANT_URL': self.url('tenant'), 'DB_RLS_REQUIRED': 'true', 'DB_SCOPE_REQUIRED': 'true', **extra}
-        self.server = serve(env, self.base, self.log, binary=self.binary)
+        self.server = serve(env, self.base, self.log, project_lock=self.project, binary=self.binary)
 
     def stop(self):
         if self.server:

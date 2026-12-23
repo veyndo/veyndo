@@ -43,7 +43,7 @@ pub async fn put_back(
     ids: &[String],
     quantities: &[i32],
 ) -> Result<()> {
-    let moves = sqlx::query_as!(StockMove, r#"WITH released AS (SELECT * FROM unnest($2::text[],$3::int[]) AS r(product_id,quantity)), locked AS MATERIALIZED (SELECT p.id FROM products p JOIN released r ON r.product_id=p.id WHERE p.tenant=$1 ORDER BY p.id FOR UPDATE OF p) UPDATE products p SET stock=p.stock+r.quantity,revision=p.revision+1 FROM released r JOIN locked l ON l.id=r.product_id WHERE p.tenant=$1 AND p.id=r.product_id RETURNING p.id AS "product!",r.quantity AS "quantity!",p.stock AS "left!""#, tenant, ids, quantities)
+    let moves = sqlx::query_as!(StockMove, r#"WITH released AS (SELECT * FROM unnest($2::text[],$3::int[]) AS r(product_id,quantity)), locked AS MATERIALIZED (SELECT p.id FROM products p JOIN released r ON r.product_id=p.id WHERE p.tenant=$1 ORDER BY p.id FOR NO KEY UPDATE OF p) UPDATE products p SET stock=p.stock+r.quantity,revision=p.revision+1 FROM released r JOIN locked l ON l.id=r.product_id WHERE p.tenant=$1 AND p.id=r.product_id RETURNING p.id AS "product!",r.quantity AS "quantity!",p.stock AS "left!""#, tenant, ids, quantities)
         .fetch_all(&mut *tx)
         .await?;
     stock_books()?.returned(tx, tenant, order, &moves).await
@@ -56,7 +56,7 @@ pub async fn fill_empty(
     quantity: i32,
     batch: i64,
 ) -> Result<Vec<ProductRow>> {
-    let filled = sqlx::query_as!(ProductRow, r#"UPDATE products p SET stock=$2,revision=revision+1 WHERE tenant=$1 AND id IN (SELECT id FROM products e WHERE e.tenant=$1 AND e.active AND e.stock<=0 AND NOT EXISTS(SELECT 1 FROM products c WHERE c.tenant=e.tenant AND c.parent_id=e.id) ORDER BY e.id LIMIT $3 FOR UPDATE) RETURNING id,name,category,description,price_decimal AS "price!: Exact",tax_rate_decimal AS "tax_rate!: Exact",stock,revision,list_price_decimal AS "list_price: Exact",regulation_price_decimal AS "regulation_price: Exact",reference_price,advanced_prices,min_purchase,purchase_steps,max_purchase,parent_id,options,media,properties,delivery_days,extra,product_number"#, tenant, quantity, batch)
+    let filled = sqlx::query_as!(ProductRow, r#"UPDATE products p SET stock=$2,revision=revision+1 WHERE tenant=$1 AND id IN (SELECT id FROM products e WHERE e.tenant=$1 AND e.active AND e.stock<=0 AND NOT EXISTS(SELECT 1 FROM products c WHERE c.tenant=e.tenant AND c.parent_id=e.id) ORDER BY e.id LIMIT $3 FOR NO KEY UPDATE) RETURNING id,name,category,description,price_decimal AS "price!: Exact",tax_rate_decimal AS "tax_rate!: Exact",stock,revision,list_price_decimal AS "list_price: Exact",regulation_price_decimal AS "regulation_price: Exact",reference_price,advanced_prices,min_purchase,purchase_steps,max_purchase,parent_id,options,media,properties,delivery_days,extra,product_number"#, tenant, quantity, batch)
         .fetch_all(&mut *tx)
         .await?;
     let counted: Vec<StockMove> = filled

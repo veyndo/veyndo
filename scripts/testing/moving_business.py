@@ -2,7 +2,8 @@
 
 `Business` owes and holds one of everything: a rental with a deposit, an open usage period, a partly paid order, a partner payout that is due and one whose answer was lost,
 a payment nobody knows the outcome of, a price rule in Wasm, an agreement whose tariff was changed, a personal agent and a purchasing unit with a part of their limits used,
-an uploaded file and a generated page. All of it is made over HTTP; time alone is moved in the database.
+an uploaded file and a generated page. All of it is made over HTTP; time alone is moved in the database, and the signed package a part of the business came from is
+written there as a release records it.
 """
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -99,6 +100,7 @@ class Business:
         self.try_out()
         self.attach_file()
         self.page = self.generate_page()
+        self.origin = self.come_from_a_package()
         return self
 
     def connect(self):
@@ -288,6 +290,16 @@ class Business:
         live = self.host.call(GLASS + 'promote', {'role': 'operator', 'surface': 'storefront', 'expectedActiveDigest': None, 'candidateDigest': digest}, self.owner)
         assert live['deployment']['activeDigest'] == digest
         return digest
+
+    def come_from_a_package(self):
+        """The record of the signed package the shop took a part of its business over from."""
+        head = json.dumps({'publisher': 'leihwerk-studio', 'name': 'tool-library', 'version': '1.2.0', 'units': {}}, separators=(',', ':'))
+        self.host.sql(f"""INSERT INTO business_origins(tenant,publisher,name,version,digest,head,signature,actor)
+            VALUES('{self.name}','leihwerk-studio','tool-library','1.2.0','{hashlib.sha256(head.encode()).hexdigest()}','{head}','{{"alg":"fixture"}}','merchant')""")
+        return self.origins(self.host)
+
+    def origins(self, host):
+        return host.sql(f"SELECT publisher||' '||name||' '||version||' '||digest||' '||created_at FROM business_origins WHERE tenant='{self.name}'")
 
     def live_page(self):
         """The digest of the page visitors get."""

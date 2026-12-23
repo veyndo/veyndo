@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE products SET extra=jsonb_set(extra,'{currencyPrices}',CASE WHEN jsonb_typeof(extra->'currencyPrices')='object' THEN extra->'currencyPrices' ELSE '{}' END || jsonb_build_object($1::text,$2::jsonb)),revision=revision+1 WHERE tenant=$3 AND id=$4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Jsonb",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "312ef4ce0316ad9056881f66e49c3aae300927e6ac9185bcc28aedfa29f46371"
+}

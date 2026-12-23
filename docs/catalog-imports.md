@@ -56,10 +56,12 @@ import never blocks another shop.
   (`Edit` validators, price currencies, legal product data, automation metadata, field limits),
   then batch checks against the shop: product ID and number not taken and not repeated by an
   earlier row, variant parent existing or a main product of this import, unique option
-  combination, existing categories and cross-selling targets, stored 3D media. Rejected rows
+  combination, existing categories and cross-selling targets, existing sales channels, stored 3D
+  media. The message names the sales channels the shop does not have. Rejected rows
   keep their error messages (`…/errors`).
 - **Publish** (500 rows per transaction, main products before variants): the rows are checked
-  again under the editor's per-shop product lock and created set-based by the catalogue owner
+  again under the editor's per-shop product lock and the settings of the shop, also for a sales channel
+  that was deleted since the validation, and created set-based by the catalogue owner
   (`veyndo_catalog::store::product_bulk`): one statement each for products, texts, categories and
   channel visibility. The same transaction emits `product.created` per product, records one
   compact history version per product with `batch_id` = the import, and deletes the published

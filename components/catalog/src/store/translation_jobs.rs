@@ -52,7 +52,7 @@ pub async fn lock_product(
     product: &str,
 ) -> Result<Option<(i64, Value)>> {
     Ok(sqlx::query!(
-        r#"SELECT revision,extra FROM products WHERE tenant=$1 AND id=$2 FOR UPDATE"#,
+        r#"SELECT revision,extra FROM products WHERE tenant=$1 AND id=$2 FOR NO KEY UPDATE"#,
         tenant,
         product
     )
