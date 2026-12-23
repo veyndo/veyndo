@@ -2872,7 +2872,7 @@ await journey("mandate-editor", "de-DE", async (watcher) => {
 });
 
 // 24d. A usage tariff: base fee with included units, a price for every further unit and a highest amount, entered in the
-// form of the usage line, published, agreed and billed period by period.
+// currency of the shop in the form of the usage line, published, agreed and billed period by period.
 await journey("usage-tariff", "de-DE", async (page) => {
   const shop = shops["usage"];
   const post = (route, data) => api(page, shop, route, { method: "POST", data });
@@ -2887,10 +2887,10 @@ await journey("usage-tariff", "de-DE", async (page) => {
   const tariff = compose.getByRole("group", { name: /^Verbrauchstarif/ });
   for (const [field, value] of [
     ["Gemessene Einheit", "kWh"],
-    ["Grundgebühr je Zeitraum", "500"],
+    ["Grundgebühr je Zeitraum", "5"],
     ["Enthaltene Einheiten", "100"],
-    ["Preis je weitere Einheit", "30"],
-    ["Höchstbetrag je Zeitraum (optional)", "4000"],
+    ["Preis je weitere Einheit", "0,30"],
+    ["Höchstbetrag je Zeitraum (optional)", "40,00"],
   ])
     await tariff.getByLabel(field).fill(value);
   await compose.getByLabel("Modell-ID").fill(model);
