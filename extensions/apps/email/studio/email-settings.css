@@ -13,12 +13,15 @@
 }
 .email-panel .email-notification-options label.checkbox-label {
   display: flex;
-  flex-direction: row;
   align-items: flex-start;
   gap: 10px;
   margin: 0;
 }
-.email-notification-options input[type="checkbox"] {
-  flex: 0 0 auto;
-  margin: 4px 0 0;
+/* The box keeps its own size beside a label that wraps; fields of the panel are 44px high. */
+.email-panel .email-notification-options input[type="checkbox"] {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 2px 0 0;
 }
