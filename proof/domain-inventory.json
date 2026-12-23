@@ -186,6 +186,10 @@
       "status": "unproved",
       "reason": "validation-of-strings"
     },
+    "components/orders/src/domain/access_unlock.rs::costs_something": {
+      "status": "unproved",
+      "reason": "signed-arithmetic"
+    },
     "components/orders/src/domain/access_unlock.rs::ended": {
       "status": "unproved",
       "reason": "decision-outside-subset"
@@ -300,6 +304,18 @@
       "status": "unproved",
       "reason": "constructor-or-accessor"
     },
+    "components/orders/src/domain/kernel_ledger.rs::cash_account": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/orders/src/domain/kernel_ledger.rs::disputed_account": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/orders/src/domain/kernel_ledger.rs::paid_minor": {
+      "status": "unproved",
+      "reason": "signed-arithmetic"
+    },
     "components/orders/src/domain/kernel_ledger.rs::receivable_account": {
       "status": "unproved",
       "reason": "constructor-or-accessor"
@@ -372,6 +388,11 @@
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
+    "components/orders/src/domain/kernel_steps.rs::is_start_of_loan": {
+      "status": "unproved",
+      "reason": "decision-outside-subset",
+      "note": "String comparison of the name of a step."
+    },
     "components/orders/src/domain/kernel_steps.rs::line_of": {
       "status": "unproved",
       "reason": "constructor-or-accessor"
@@ -383,6 +404,10 @@
     "components/orders/src/domain/kernel_steps.rs::settled_by_word": {
       "status": "unproved",
       "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/kernel_steps.rs::start_of_loan": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
     },
     "components/orders/src/domain/kernel_steps.rs::step": {
       "status": "unproved",
@@ -713,7 +738,15 @@
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
+    "components/orders/src/domain/returns.rs::of_a_part": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
     "components/orders/src/domain/returns.rs::paid_for": {
+      "status": "unproved",
+      "reason": "money-representation"
+    },
+    "components/orders/src/domain/returns.rs::price_left": {
       "status": "unproved",
       "reason": "money-representation"
     },
@@ -748,6 +781,10 @@
     "components/orders/src/domain/returns.rs::settled_parcel": {
       "status": "unproved",
       "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/returns.rs::sold_lines": {
+      "status": "unproved",
+      "reason": "document-shape"
     },
     "components/orders/src/domain/returns.rs::still_out": {
       "status": "unproved",
@@ -1066,6 +1103,11 @@
       "status": "unproved",
       "reason": "validation-of-strings"
     },
+    "components/payments/src/domain/payouts.rs::SettlementSplit::by_bps": {
+      "status": "unproved",
+      "reason": "signed-arithmetic",
+      "note": "Shares in 1/10000 of an amount, each rounded down in i128; the shop keeps the rest. The sum is checked by SettlementSplit::validate, which is unit tested."
+    },
     "components/payments/src/domain/payouts.rs::SettlementSplit::refunded_parts": {
       "status": "unproved",
       "reason": "decision-outside-subset"
@@ -1102,6 +1144,10 @@
       "status": "unproved",
       "reason": "text-and-locale"
     },
+    "components/payments/src/domain/payouts.rs::order_of_split": {
+      "status": "unproved",
+      "reason": "text-and-locale"
+    },
     "components/payments/src/domain/payouts.rs::standard": {
       "status": "unproved",
       "reason": "constructor-or-accessor"
@@ -1113,6 +1159,10 @@
     "components/payments/src/domain/payouts.rs::totals": {
       "status": "unproved",
       "reason": "signed-arithmetic"
+    },
+    "components/payments/src/domain/payouts.rs::use_reference": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
     },
     "components/payments/src/domain/receipt_guard.rs::receipt_matches": {
       "status": "binds-proved-rule",
