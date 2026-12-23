@@ -48,8 +48,15 @@
 .model-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: var(--vy-space-4);
-  align-items: start;
+  gap: var(--vy-space-2) var(--vy-space-4);
+}
+/* Label, control and note of one row share their lines, however long a label is. */
+.model-fields > .vy-field {
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+}
+.model-fields > .vy-field > label {
+  align-self: end;
 }
 /* A sentence above a group of fields or boxes keeps its distance. */
 .model-group > p {

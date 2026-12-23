@@ -1,6 +1,7 @@
 /* Attack test and shop twin panels beside the customer lab. */
 /* Attack test: scripted refusals listed beside the customer lab. */
-.scenario-attacks {
+.scenario-attacks,
+.scenario-twin {
   display: grid;
   gap: 14px;
   padding: 18px;
@@ -91,14 +92,6 @@
   }
 }
 /* Shop twin: readiness steps of the private copy. */
-.scenario-twin {
-  display: grid;
-  gap: 14px;
-  padding: 18px;
-  border: 1px solid var(--border, var(--vy-color-border));
-  border-radius: 16px;
-  background: var(--panel, var(--vy-color-surface));
-}
 .scenario-twin > header {
   display: flex;
   align-items: center;

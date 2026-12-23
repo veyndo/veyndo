@@ -90,8 +90,8 @@
   font-size: 15px;
   font-weight: 600;
 }
-.app-connections > details[open] > summary {
-  margin-bottom: 12px;
+.app-connections > details > * + * {
+  margin-top: 12px;
 }
 .app-connections-intro,
 .app-data-safety p {

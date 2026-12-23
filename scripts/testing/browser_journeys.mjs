@@ -2893,6 +2893,14 @@ await journey("usage-tariff", "de-DE", async (page) => {
     ["Höchstbetrag je Zeitraum (optional)", "40,00"],
   ])
     await tariff.getByLabel(field).fill(value);
+  // However long a label is, the fields of one row stand on one line.
+  const tops = await tariff
+    .locator("input, select")
+    .evaluateAll((all) => all.map((e) => e.getBoundingClientRect().top));
+  assert.deepEqual(
+    tops.filter((top) => tops.some((other) => Math.abs(top - other) > 1.5 && Math.abs(top - other) < 40)),
+    [],
+  );
   await compose.getByLabel("Modell-ID").fill(model);
   await compose.getByRole("button", { name: "Erstellen und prüfen" }).click();
   await capture(page, "usage-tariff-form");
