@@ -1,5 +1,5 @@
 //! Money events of an order as balanced kernel ledger transactions, each posted once per key.
-use super::kernel_error;
+use super::{buyer, kernel_error, shares};
 use sqlx::PgConnection;
 use veyndo_core::{Result, bad, conflict};
 use veyndo_kernel::binding::Agreement;
@@ -167,9 +167,7 @@ pub(super) async fn post(
             created: false,
         });
     }
-    let buyer = agreement.parties.first().map_or("buyer", |party| {
-        party.strip_prefix("principal:").unwrap_or(party)
-    });
+    let buyer = buyer(agreement);
     open_accounts(&mut *conn, tenant, Some(&agreement.id), buyer, &legs).await?;
     let entries = entries(legs);
     let reverses = match event {
@@ -190,7 +188,7 @@ pub(super) async fn post(
         })
         .sum();
     let receipt = PgKernelStore::post_ledger_in_conn(
-        conn,
+        &mut *conn,
         &LedgerTransaction {
             tenant: tenant.into(),
             id: format!("ltx:{}:{order}:{key}", event.name()),
@@ -203,6 +201,9 @@ pub(super) async fn post(
     )
     .await
     .map_err(kernel_error)?;
+    if receipt.created && unit == currency {
+        shares::follow(conn, tenant, agreement, currency).await?;
+    }
     Ok(OrderPosted {
         agreement_id: agreement.id.clone(),
         ledger_transaction_id: Some(receipt.transaction_id),

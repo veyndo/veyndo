@@ -111,11 +111,13 @@ pub(super) fn kernel_lock(compiled: &CompiledModel) -> Result<KernelModelLock> {
     let obligations = if composed {
         // A shared capability can serve several independent promises. Bind each
         // commercial line once, regardless of provider deduplication.
-        composition_obligations(
+        let mut lines = composition_obligations(
             parameters
                 .get("commitments")
                 .ok_or_else(|| bad("missing commitments"))?,
-        )?
+        )?;
+        lines.extend(relations::steps(&parameters, &lines)?);
+        lines
     } else {
         compiled
             .entries

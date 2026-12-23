@@ -3,7 +3,7 @@ use crate::auth::SecureRoutes;
 use crate::eis_access;
 use crate::foundation::{App, merchant};
 use crate::localization::language_context;
-use crate::ports::orders_kernel::{capacity, facts, opening};
+use crate::ports::orders_kernel::{capacity, facts, opening, parts, shares};
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -64,7 +64,7 @@ use veyndo_kernel::valuation::{
     ReferenceLinearValuation, SettledTaxValuation, TaxBasis, ValuationInput,
 };
 use veyndo_orders::domain::kernel_steps::{
-    LineKind, PAY_OUT_SHARES, SPLIT_SETTLEMENT, settled_by_word,
+    HAND_OVER_RENTAL, LineKind, PAY_OUT_SHARES, SPLIT_SETTLEMENT, line_of, settled_by_word,
 };
 use veyndo_orders::domain::obligations::{FulfilmentKind, Obligation, ObligationState};
 use veyndo_orders::domain::reconciliation::ReconciliationPlan;
@@ -867,9 +867,15 @@ async fn commit_merchant_agreement_in_kernel(
     // The model was published with its own obligations. What this agreement declares instead becomes an amendment,
     // so the kernel holds the same promises as the agreement.
     let declared = declared_obligations(&req.obligations, req.open_obligations);
+    let steps = (lock.definition.obligations.iter()).filter(|node| {
+        // The step for the start of a loan comes with its line; nobody lists it.
+        node.type_uri == HAND_OVER_RENTAL
+            && line_of(node).is_some_and(|line| declared.iter().any(|key| key == line))
+    });
     let nodes = declared
         .iter()
         .map(|key| agreement_obligation(key, &req.model_id))
+        .chain(steps.cloned())
         .collect();
     let obligations = facts::declare(&mut *tx, tenant, &agr, nodes).await?;
     Ok((agr, open_count(&obligations)))
@@ -1172,11 +1178,15 @@ async fn attestation_is_due(a: &App, tenant: &str, args: &Value) -> Result<Optio
     Ok(order)
 }
 
-/// Start the access rights of an order whose turn came with an attestation the kernel has recorded.
+/// Bring an order in line with an attestation the kernel has recorded: access rights whose turn came with it start, and the
+/// other parts follow.
 async fn turns_after_attestation(a: &App, tenant: &str, order: &str) -> Result<()> {
     let mut tx = a.core.db.begin().await?;
     if lock_data(&mut tx, tenant, order).await?.is_some() {
         access::take_turns(&mut tx, tenant, order).await?;
+        if let Some(agreement) = agreement_for(&mut tx, tenant, order).await? {
+            parts::follow(&mut tx, tenant, &agreement).await?;
+        }
     }
     tx.commit().await?;
     Ok(())
@@ -1628,7 +1638,7 @@ async fn rate_metering(
     ))
 }
 
-fn build_split_ledger_tx(
+pub(crate) fn build_split_ledger_tx(
     tenant: &str,
     agreement_id: &str,
     order_id: &str,
@@ -1739,7 +1749,8 @@ fn build_payout_ledger_tx(
     Ok(Some((accounts, tx)))
 }
 
-fn build_refund_split_ledger_tx(
+/// What a refund takes from the shares of an order; negative parts give money back that a void had taken.
+pub(crate) fn build_refund_split_ledger_tx(
     tenant: &str,
     agreement_id: &str,
     order_id: &str,
@@ -1747,14 +1758,27 @@ fn build_refund_split_ledger_tx(
     revision: i64,
     parts: &[(String, i64)],
 ) -> Result<Option<(Vec<KernelLedgerAccount>, KernelLedgerTransaction)>> {
-    let positive: Vec<_> = parts.iter().filter(|(_, amt)| *amt > 0).collect();
-    let total: i64 = positive.iter().try_fold(0_i64, |acc, (_, amt)| {
+    let total: i64 = parts.iter().try_fold(0_i64, |acc, (_, amt)| {
         acc.checked_add(*amt)
             .ok_or_else(|| bad("Refund split ledger overflow"))
     })?;
-    if total <= 0 || positive.is_empty() {
+    if total == 0 {
         return Ok(None);
     }
+    let (event, what) = if total > 0 {
+        ("refund", "Proportional refund split")
+    } else {
+        ("repaid", "Shares of money paid again")
+    };
+    let moved = parts.iter().filter(|(_, amt)| *amt != 0);
+    let side = |account: String, taken: i64| {
+        let amount = taken.abs();
+        if taken > 0 {
+            KernelLedgerEntry::debit(account, currency, amount)
+        } else {
+            KernelLedgerEntry::credit(account, currency, amount)
+        }
+    };
     let escrow_id = format!("acct:escrow:{agreement_id}:{currency}");
     let mut accounts = vec![KernelLedgerAccount {
         tenant: tenant.into(),
@@ -1766,8 +1790,8 @@ fn build_refund_split_ledger_tx(
         balance_minor: 0,
         revision: 1,
     }];
-    let mut entries = Vec::with_capacity(positive.len() + 1);
-    for (party_id, amt) in positive {
+    let mut entries = Vec::with_capacity(parts.len() + 1);
+    for (party_id, amt) in moved {
         let acct_id = format!("acct:party:{party_id}:{currency}");
         accounts.push(KernelLedgerAccount {
             tenant: tenant.into(),
@@ -1779,15 +1803,15 @@ fn build_refund_split_ledger_tx(
             balance_minor: 0,
             revision: 1,
         });
-        entries.push(KernelLedgerEntry::debit(acct_id, currency, *amt));
+        entries.push(side(acct_id, *amt));
     }
-    entries.push(KernelLedgerEntry::credit(escrow_id, currency, total));
+    entries.push(side(escrow_id, -total));
     let tx = KernelLedgerTransaction {
         tenant: tenant.into(),
-        id: format!("ltx:refund:{agreement_id}:{order_id}:{revision}"),
+        id: format!("ltx:{event}:{agreement_id}:{order_id}:{revision}"),
         agreement_id: Some(agreement_id.into()),
-        idempotency_key: format!("refund:{agreement_id}:{order_id}:{revision}"),
-        description: format!("Proportional refund split for {order_id}"),
+        idempotency_key: format!("{event}:{agreement_id}:{order_id}:{revision}"),
+        description: format!("{what} for {order_id}"),
         reversals_tx_id: Some(format!("ltx:split:{agreement_id}:{order_id}")),
         entries,
     };
@@ -1795,7 +1819,7 @@ fn build_refund_split_ledger_tx(
     Ok(Some((accounts, tx)))
 }
 
-async fn post_accounts_and_tx_in_conn(
+pub(crate) async fn post_accounts_and_tx_in_conn(
     conn: &mut sqlx::PgConnection,
     bundle: Option<(Vec<KernelLedgerAccount>, KernelLedgerTransaction)>,
 ) -> Result<Option<String>> {
@@ -1870,8 +1894,11 @@ async fn exec_record_split(a: &App, t: &str, req: RecordSplitReq) -> Result<Valu
         .as_ref()
         .map_or(req.order_id.as_str(), order_of)
         .to_string();
+    if let Some(agreement) = &agreement {
+        shares::refuse_by_hand(&mut tx, t, agreement).await?;
+    }
     let provider = payout_provider::connected(&mut tx, t).await?;
-    let stored = split_store::record_split(&mut tx, t, &order, &req.split, provider).await?;
+    let stored = split_store::record_split(&mut tx, t, &order, &req.split, provider, &[]).await?;
     let mut posted = None;
     if let Some(agreement) = &agreement {
         let bundle = build_split_ledger_tx(t, &agreement.id, &order, &req.split)?;
@@ -1911,6 +1938,9 @@ async fn exec_release_payout(a: &App, t: &str, req: ReleasePayoutReq) -> Result<
         .as_ref()
         .map_or(req.order_id.as_str(), order_of)
         .to_string();
+    if let Some(agreement) = &agreement {
+        shares::refuse_early_payout(&mut tx, t, agreement).await?;
+    }
     let provider = payout_provider::hold(&mut tx, t).await?;
     let split_store::PaidShare {
         currency,
@@ -1984,6 +2014,9 @@ async fn exec_refund_split(a: &App, t: &str, req: RefundSplitReq) -> Result<Valu
         .as_ref()
         .map_or(req.order_id.as_str(), order_of)
         .to_string();
+    if let Some(agreement) = &agreement {
+        shares::refuse_by_hand(&mut tx, t, agreement).await?;
+    }
     let (currency, parts) =
         split_store::record_refund_split(&mut tx, t, &order, req.refund_minor, req.revision)
             .await?;
@@ -3232,6 +3265,10 @@ async fn setup_offers(
             .get_model_lock(tenant, &offer.model_lock_id)
             .await
             .map_err(map_kernel_err)?;
+        if lock.is_composition() {
+            let open = relations::open(&lock.definition.parameters)?;
+            sale::admit_overall_price(&open, &offer.parameters)?;
+        }
         if offer.records_only(&lock) {
             return Err(bad(format!(
                 "'{}' is the name of the model itself; name the offer after what it sells",
@@ -3797,7 +3834,7 @@ fn schema_core(name: &str) -> Option<Value> {
                 "rootId": {"type": "string", "minLength": 1},
                 "versionReq": {"type": "string"},
                 "composeProfiles":{"type":"array","maxItems":64,"items":{"type":"object","properties":{"id":{"type":"string"},"version":{"type":"string"},"products":{"type":"object","additionalProperties":{"type":"string"}},"tariffs":{"type":"object","description":"What metered usage costs per period, by the id of a line that charges for usage. Agreements on this version keep it.","additionalProperties":tariff_schema()},"billingPeriods":{"type":"object","description":"How often such a line is billed, by its id. The shop closes each period one day after its end; without it the merchant closes them.","additionalProperties":{"type":"string","enum":BillingInterval::ALL}},"resources":{"type":"array","items":{"type":"object","properties":{"lineId":{"type":"string"},"resourceKey":{"type":"string"}},"required":["lineId","resourceKey"]}}},"required":["id","version"]}},
-                "relations":{"type":"array","maxItems":256,"description":"How the parts of the composition follow each other, by their ids. With depends_on the obligations of `to` become ready once every obligation of `from` is satisfied; parallel states that they do not wait for each other.","items":{"type":"object","properties":{"kind":{"type":"string","enum":relations::offered_kinds()},"from":{"type":"string"},"to":{"type":"string"}},"required":["kind","from","to"],"additionalProperties":false}},
+                "relations": relations::schema(),
                 "bindApps":{"type":"array","maxItems":64,"description":"Installed apps whose actions this model may use. Apps left out take no part in it.","items":{"type":"object","properties":{"app":{"type":"string","minLength":1},"version":{"type":"string","description":"Accepted versions such as ^1.2; the installed one when left out."}},"required":["app"],"additionalProperties":false}},
                 "previewOnly":{"type":"boolean","description":"Preview a composition and its four generated task plans without publishing."},
                 "reviewedDigest":{"type":"string","description":"Bind publication to the reviewed preview."},
@@ -4664,6 +4701,24 @@ mod strangler_tests {
             Some("ltx:split:agr-1:ord-1")
         );
         r_tx.verify_conservation().expect("refund conserved");
+
+        // Money that arrives after a void gives every party what the void took.
+        let again = vec![
+            ("merchant".to_string(), -425),
+            ("platform".to_string(), -75),
+        ];
+        let (_, again) = build_refund_split_ledger_tx("shop-a", "agr-1", "ord-1", "EUR", 3, &again)
+            .unwrap()
+            .expect("non-zero transaction");
+        again.verify_conservation().expect("conserved");
+        assert_eq!(again.id, "ltx:repaid:agr-1:ord-1:3");
+        for (back, forth) in again.entries.iter().zip(&r_tx.entries) {
+            assert_eq!(
+                (&back.account_id, back.amount_minor),
+                (&forth.account_id, forth.amount_minor)
+            );
+            assert_ne!(back.side, forth.side);
+        }
 
         let mut unbalanced = split;
         unbalanced.shares[0].share_minor = 800;

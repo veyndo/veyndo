@@ -50,6 +50,21 @@ pub fn receivable_account(order: &str, currency: &str) -> String {
     format!("acct:receivable:{order}:{currency}")
 }
 
+/// The account that holds the money of an order.
+pub fn cash_account(order: &str, currency: &str) -> String {
+    format!("acct:cash:{order}:{currency}")
+}
+
+/// The account that holds money of an order while a dispute about it is open.
+pub fn disputed_account(order: &str, currency: &str) -> String {
+    format!("acct:disputed:{order}:{currency}")
+}
+
+/// What was really paid for an order: its money, with what an open dispute holds, without what the buyer paid too much.
+pub fn paid_minor(cash_minor: i64, disputed_minor: i64, open_minor: i64) -> i64 {
+    cash_minor + disputed_minor - open_minor.min(0).saturating_neg()
+}
+
 /// The account that holds the proceeds of an order.
 pub fn revenue_account(order: &str, currency: &str) -> String {
     format!("acct:revenue:{order}:{currency}")
@@ -117,9 +132,9 @@ impl OrderLedgerEvent<'_> {
         let receivable = (receivable_account(order, currency), "receivable");
         let revenue = (revenue_account(order, currency), "revenue");
         let own = |name: &str| format!("acct:{name}:{order}:{currency}");
-        let cash = (own("cash"), "cash");
+        let cash = (cash_account(order, currency), "cash");
         let refunds = (own("refunds"), "refunds");
-        let disputed = (own("disputed"), "disputed");
+        let disputed = (disputed_account(order, currency), "disputed");
         let losses = (own("dispute_losses"), "dispute_losses");
         let deposit = |name: &str, rental: &str| format!("acct:deposit_{name}:{order}:{rental}");
         let unit = self.unit(currency);
@@ -256,6 +271,38 @@ mod tests {
             book(1000, &[Captured { amount_minor: 250 }, Cancelled]),
             expect([("cash", 250), ("revenue", -250)])
         );
+    }
+
+    #[test]
+    fn what_was_paid_follows_every_kind_of_money_event() {
+        use OrderLedgerEvent::{
+            Cancelled, Captured, DisputeLost, DisputeOpened, DisputeWon, LossRefunded, Refunded,
+            Voided,
+        };
+        let paid = |events: &[OrderLedgerEvent<'_>]| {
+            let books = book(1000, events);
+            let of = |name: &str| books.get(name).copied().unwrap_or_default();
+            paid_minor(of("cash"), of("disputed"), of("receivable"))
+        };
+        let captured = |amount_minor| Captured { amount_minor };
+        let opened = DisputeOpened { amount_minor: 400 };
+        let lost = DisputeLost { amount_minor: 400 };
+        assert_eq!(paid(&[captured(1000)]), 1000);
+        assert_eq!(paid(&[captured(250)]), 250);
+        assert_eq!(paid(&[captured(1200)]), 1000);
+        let refund = |amount_minor| Refunded { amount_minor };
+        assert_eq!(paid(&[captured(1200), refund(300)]), 900);
+        assert_eq!(paid(&[captured(1000), refund(300)]), 700);
+        let void = Voided { amount_minor: 1000 };
+        assert_eq!(paid(&[captured(1000), void]), 0);
+        assert_eq!(paid(&[captured(1000), void, captured(1000)]), 1000);
+        assert_eq!(paid(&[captured(1000), opened]), 1000);
+        let won = DisputeWon { amount_minor: 400 };
+        assert_eq!(paid(&[captured(1000), opened, won]), 1000);
+        assert_eq!(paid(&[captured(1000), opened, lost]), 600);
+        let covered = LossRefunded { amount_minor: 400 };
+        assert_eq!(paid(&[captured(1000), opened, lost, covered]), 600);
+        assert_eq!(paid(&[Cancelled, captured(1000)]), 0);
     }
 
     #[test]

@@ -292,7 +292,7 @@ fn duties(
             let line = line_of(node)?;
             nodes
                 .iter()
-                .filter(|(_, other)| line_of(other) == Some(line))
+                .filter(|(_, other)| line_of(other) == Some(line) || other.node_key == line)
                 .find_map(|(id, _)| claimed.get(id.as_str()))
         })
     };

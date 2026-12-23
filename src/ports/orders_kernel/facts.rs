@@ -1,6 +1,6 @@
 //! Evidence about one obligation of an agreement: which obligation a fact is about, and what recording it does.
 use super::kernel_error;
-use super::{MERCHANT, ensure_merchant};
+use super::{MERCHANT, ensure_merchant, parts};
 use serde::Deserialize;
 use serde_json::json;
 use sqlx::PgConnection;
@@ -45,7 +45,7 @@ fn is_open(state: ObligationState) -> bool {
     matches!(state, ObligationState::Ready | ObligationState::Pending)
 }
 
-async fn obligations(
+pub(super) async fn obligations(
     conn: &mut PgConnection,
     tenant: &str,
     agreement: &Agreement,
@@ -105,7 +105,7 @@ fn attestation(
 }
 
 /// Record a change the shop's own order made to its agreement, once per key.
-async fn amend(
+pub(super) async fn amend(
     conn: &mut PgConnection,
     tenant: &str,
     agreement: &Agreement,
@@ -270,18 +270,39 @@ async fn claim(
     let Some(line) = line else {
         return Ok(None);
     };
-    let claim = attestation(
-        tenant,
-        agreement,
-        &line.0,
-        LINE_CLAIMED,
-        json!({ "record": record.id, "line": record.line }),
-        key,
-    )?;
+    tie(conn, tenant, agreement, &line, record.id, record.line, key).await?;
+    Ok(Some(line))
+}
+
+/// Tie a record to the obligation it stands for.
+async fn tie(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+    line: &Obligation,
+    record: &str,
+    sold: Option<&str>,
+    key: String,
+) -> Result<()> {
+    let evidence = json!({ "record": record, "line": sold });
+    let claim = attestation(tenant, agreement, &line.0, LINE_CLAIMED, evidence, key)?;
     PgKernelStore::attest_in_conn(conn, &claim, AttestationMode::Evidence)
         .await
-        .map_err(kernel_error)?;
-    Ok(Some(line))
+        .map(drop)
+        .map_err(kernel_error)
+}
+
+/// Let a new record stand for a line of a composed order.
+pub(super) async fn stand_for(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+    line: &Obligation,
+    record: &str,
+) -> Result<()> {
+    let key = format!("order:{}:line:{record}", order_of(agreement));
+    let sold = Some(line.1.node_key.as_str());
+    tie(conn, tenant, agreement, line, record, sold, key).await
 }
 
 fn composed(obligation: Obligation, kind: LineKind, step: &str) -> Target {
@@ -306,7 +327,17 @@ async fn target(
             return Ok(None);
         };
         if line.1.type_uri == kind.composed_type() {
-            return Ok(Some(composed(line, kind, fact.obligation)));
+            // A composed line can have a step of its own for what other parts wait for, such as the start of a loan.
+            let own = known.iter().find(|(_, node)| {
+                node.type_uri == fact.obligation && line_of(node) == Some(line.1.node_key.as_str())
+            });
+            return Ok(Some(match own {
+                Some(step) => Target {
+                    obligation: step.clone(),
+                    completes: true,
+                },
+                None => composed(line, kind, fact.obligation),
+            }));
         }
         return Ok(known
             .iter()
@@ -394,26 +425,53 @@ pub(super) async fn attest(
     } else {
         AttestationMode::Evidence
     };
-    write(
-        conn,
-        tenant,
-        agreement,
-        target.obligation,
-        mode,
-        Written {
-            event: fact.event,
-            evidence: fact.evidence,
-            key,
-        },
-    )
-    .await
-    .map(Some)
+    let fact = Written {
+        event: fact.event,
+        evidence: fact.evidence,
+        key,
+    };
+    let written = write(&mut *conn, tenant, agreement, target.obligation, mode, fact).await?;
+    followed(conn, tenant, agreement, written).await.map(Some)
 }
 
-struct Written<'a> {
-    event: &'a str,
-    evidence: serde_json::Value,
-    key: String,
+pub(super) struct Written<'a> {
+    pub event: &'a str,
+    pub evidence: serde_json::Value,
+    pub key: String,
+}
+
+/// Record something the shop concluded about an obligation. With `settles` the obligation is done with it, at the latest when
+/// its turn comes; one that is done already keeps the evidence.
+pub(super) async fn note(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+    obligation: &Obligation,
+    settles: bool,
+    fact: Written<'_>,
+) -> Result<()> {
+    let mode = if settles && is_open(obligation.1.state) {
+        AttestationMode::SettleWhenReady
+    } else {
+        AttestationMode::Evidence
+    };
+    write(conn, tenant, agreement, obligation.clone(), mode, fact)
+        .await
+        .map(drop)
+}
+
+/// The answer to a new fact, after everything that follows from it for the other parts of the order.
+async fn followed(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+    mut written: OrderAttestation,
+) -> Result<OrderAttestation> {
+    if written.created && parts::follow(&mut *conn, tenant, agreement).await? {
+        let known = obligations(conn, tenant, agreement).await?;
+        written.open_obligations = known.iter().filter(|(_, n)| is_open(n.state)).count();
+    }
+    Ok(written)
 }
 
 /// Store the evidence, start the access rights whose turn came with it, and bring the mirror row of the agreement in
@@ -433,18 +491,7 @@ async fn write(
     if receipt.created && receipt.state == ObligationState::Satisfied {
         take_turns(&mut *conn, tenant, order_of(agreement)).await?;
     }
-    let open = obligations(&mut *conn, tenant, agreement)
-        .await?
-        .iter()
-        .filter(|(_, node)| is_open(node.state))
-        .count();
-    project_open_obligations(
-        conn,
-        tenant,
-        &mirror_of(agreement),
-        i64::try_from(open).map_err(|_| bad("Too many obligations"))?,
-    )
-    .await?;
+    let open = count_open(conn, tenant, agreement).await?;
     Ok(OrderAttestation {
         agreement_id: agreement.id.clone(),
         attestation_id: receipt.attestation.id,
@@ -454,6 +501,20 @@ async fn write(
         open_obligations: open,
         created: receipt.created,
     })
+}
+
+/// Bring the mirror row of an agreement in line with what is still open, and say how much that is.
+pub(super) async fn count_open(
+    conn: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+) -> Result<usize> {
+    let open = (obligations(&mut *conn, tenant, agreement).await?.iter())
+        .filter(|(_, node)| is_open(node.state))
+        .count();
+    let stored = i64::try_from(open).map_err(|_| bad("Too many obligations"))?;
+    project_open_obligations(conn, tenant, &mirror_of(agreement), stored).await?;
+    Ok(open)
 }
 
 /// Settle every obligation of an imported order: whatever it promised was done before the import.
@@ -492,13 +553,7 @@ pub(crate) async fn settle(
         evidence,
         key,
     };
-    write(
-        conn,
-        tenant,
-        agreement,
-        obligation,
-        AttestationMode::Settle,
-        fact,
-    )
-    .await
+    let mode = AttestationMode::Settle;
+    let written = write(&mut *conn, tenant, agreement, obligation, mode, fact).await?;
+    followed(conn, tenant, agreement, written).await
 }

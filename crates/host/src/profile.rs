@@ -1,4 +1,5 @@
 //! Versioned business-model profile definitions compiled through the same deterministic project planner without hardcoded model names (D01/D02).
+use crate::model_relations::{ModelRelation, OpenParts};
 use crate::plan::{self, Frozen, Preview, ProjectSpec, Requirement};
 use crate::{Catalog, Check};
 use semver::Version;
@@ -36,6 +37,12 @@ pub struct CompiledOfferPlan {
     pub authority: String,
     pub requires_catalog_product: bool,
     pub lines: Vec<CommitmentSpec>,
+    /// The groups of parts of which a buyer takes exactly one; the lines of a part carry its name in front.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub choices: Vec<Vec<String>>,
+    /// The parts a fact after the purchase adds; nobody orders their lines.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub later: Vec<String>,
 }
 
 const VALID_COMMITMENTS: &[&str] = &[
@@ -215,6 +222,14 @@ impl BusinessModelProfile {
         } else {
             "declared_model"
         };
+        let relations = match self.parameters.get("relations") {
+            Some(stated) if self.parameters.contains_key("composedOf") => {
+                serde_json::from_value::<Vec<ModelRelation>>(stated.clone())
+                    .map_err(|e| format!("relations of {}: {e}", self.id))?
+            }
+            _ => Vec::new(),
+        };
+        let OpenParts { choices, later } = OpenParts::of(&relations);
         Ok(CompiledOfferPlan {
             profile_id: self.id.clone(),
             profile_version: self.version.clone(),
@@ -224,6 +239,8 @@ impl BusinessModelProfile {
                 .iter()
                 .any(|c| c.resource_type == "catalog_product"),
             lines: self.commitments.clone(),
+            choices,
+            later,
         })
     }
 

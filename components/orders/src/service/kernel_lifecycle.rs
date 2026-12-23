@@ -11,9 +11,7 @@ use crate::domain::returns::{settled_parcel, without_goods};
 use crate::domain::shown_facts::shown;
 use crate::ports::{OrderFact, OrderPosted, OrderPosting, OrderRecord, kernel};
 use crate::service::return_steps;
-use crate::store::commerce_models::{
-    StoredRental, list_rentals_for_order, revoke_entitlements_of_order,
-};
+use crate::store::commerce_models::{StoredRental, list_rentals_for_order, revoke_entitlements};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -311,7 +309,7 @@ pub async fn disputed(
 
 /// End the access an order gave or promised, because the order is over: each right is revoked and its step says so.
 async fn access_ended(conn: &mut PgConnection, tenant: &str, order: &str) -> Result<()> {
-    for revoked in revoke_entitlements_of_order(&mut *conn, tenant, order).await? {
+    for revoked in revoke_entitlements(&mut *conn, tenant, order, None).await? {
         let evidence = json!({
             "entitlementId": revoked.id,
             "subjectId": revoked.subject_id,
@@ -666,7 +664,10 @@ fn rental_behind<'a>(
         agreement.obligations.iter().any(|(id, node)| {
             id == obligation
                 && (node.node_key == step.node_key
-                    || step.line.is_some() && line_of(node) == step.line.as_deref())
+                    || step
+                        .line
+                        .as_deref()
+                        .is_some_and(|line| line_of(node) == Some(line) || node.node_key == line))
         })
     };
     let claim = agreement.attestations.iter().find(|stored| {

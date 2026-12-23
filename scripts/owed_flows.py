@@ -118,10 +118,11 @@ def between(kind, first, then):
     return {'kind': kind, 'from': first, 'to': then, **DETAILS.get(kind, {})}
 
 
-def judged(shop, relations, expected=200):
-    """What the shop says about relations before anybody publishes them."""
-    parts = sorted({name for relation in relations for name in (relation['from'], relation['to'])})
-    return request(COMMERCE + 'models/relations/validate', {'graph': {'instances': parts, 'relations': relations}}, shop.auth, expected)
+def judged(shop, relations, expected=200, parts=None):
+    """What the shop says about relations before anybody publishes them, between its models or between the parts of a composition."""
+    names = sorted({name for relation in relations for name in (relation['from'], relation['to'])})
+    asked = {'graph': {'instances': names, 'relations': relations}, **({'composeProfiles': parts} if parts else {})}
+    return request(COMMERCE + 'models/relations/validate', asked, shop.auth, expected)
 
 
 def told(refused):
@@ -134,7 +135,7 @@ def judgement(shop):
     carried = {}
     for kind in (STARTS_AFTER, PARALLEL, 'alternative', *DETAILS):
         relation = between(kind, GOODS, ACCESS)
-        answer, model = judged(shop, [relation]), 'kind-' + kind.replace('_', '-')
+        answer, model = judged(shop, [relation], parts=parts), 'kind-' + kind.replace('_', '-')
         [said] = answer['relations']
         carried[kind] = said['carriedOut']
         preview = compose(shop, model, parts, [relation], 200 if said['carriedOut'] else 400, previewOnly=True)
@@ -142,9 +143,9 @@ def judgement(shop):
         if said['carriedOut']:
             compose(shop, model, parts, [relation], reviewedDigest=preview['reviewedDigest'])
         else:
-            assert told(preview) == said['reason'] and kind in said['reason'], (preview, said)
-        assert {row['kind']: row['carriedOut'] for row in answer['kinds']}[kind] == said['carriedOut'], answer
-    assert carried == {kind: kind in (STARTS_AFTER, PARALLEL) for kind in carried} and len(carried) == len(judged(shop, [])['kinds']), carried
+            assert told(preview) == said['reason'] and said['code'], (preview, said)
+    known = {row['kind']: row['carriedOut'] for row in judged(shop, [])['kinds']}
+    assert carried[STARTS_AFTER] and carried[PARALLEL] and len(carried) == len(known) and all(known[kind] for kind in carried if carried[kind]), (carried, known)
     check('What the shop says about each of the eight kinds of relation is what publishing does with it')
 
     MEMBER = 'membership-access'

@@ -27575,17 +27575,90 @@
             "type": "boolean"
           },
           "relations": {
-            "description": "How the parts of the composition follow each other, by their ids. With depends_on the obligations of `to` become ready once every obligation of `from` is satisfied; parallel states that they do not wait for each other.",
+            "description": "How the parts of the composition belong together, by their ids. The preview names every statement this shop cannot carry out, with the reason. depends_on: `to` starts after everything in `from` is fulfilled. parallel: neither part waits for the other, also not over a third one. alternative: the buyer takes either `from` or `to`; state every pair of a group. conditional: `to` is no promise at the purchase and is added when `from` meets `condition`; only a free service or free access can come later. shared_resource: both parts use the same booking of `resourceKey`. shared_settlement: both parts are paid as one amount; `shares` on one relation of the group give partners a part of what was really paid. compensates_with: what happens to `to` when what `from` lent is back or `from` is withdrawn. temporal_coupling: when `to` starts or ends, counted from `from`.",
             "items": {
               "additionalProperties": false,
               "properties": {
+                "compensationPolicy": {
+                  "description": "compensates_with: terminate ends `to` with `from`; cascade also gives its money back when `from` is withdrawn; keep leaves it.",
+                  "enum": [
+                    "cascade",
+                    "terminate",
+                    "keep"
+                  ],
+                  "type": "string"
+                },
+                "condition": {
+                  "description": "conditional: the recorded fact about `from` that adds `to`.",
+                  "enum": [
+                    "started",
+                    "returned",
+                    "damaged",
+                    "fulfilled"
+                  ],
+                  "type": "string"
+                },
                 "from": {
                   "type": "string"
                 },
                 "kind": {
                   "enum": [
                     "depends_on",
-                    "parallel"
+                    "parallel",
+                    "alternative",
+                    "conditional",
+                    "shared_resource",
+                    "shared_settlement",
+                    "compensates_with",
+                    "temporal_coupling"
+                  ],
+                  "type": "string"
+                },
+                "offsetSecs": {
+                  "description": "temporal_coupling: seconds between that moment and `to`; more than 0 only for access.",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "resourceKey": {
+                  "description": "shared_resource: the pool both parts book.",
+                  "type": "string"
+                },
+                "settlementGroup": {
+                  "description": "shared_settlement: the name of the amount.",
+                  "type": "string"
+                },
+                "shares": {
+                  "description": "shared_settlement: partners and their share in 1/10000 of the money paid; the shop keeps the rest.",
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "partyId": {
+                        "type": "string"
+                      },
+                      "role": {
+                        "type": "string"
+                      },
+                      "shareBps": {
+                        "maximum": 10000,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "partyId",
+                      "role",
+                      "shareBps"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "temporalAnchor": {
+                  "description": "temporal_coupling: the moment of `from` the time counts from.",
+                  "enum": [
+                    "after_start",
+                    "after_completion",
+                    "before_end"
                   ],
                   "type": "string"
                 },

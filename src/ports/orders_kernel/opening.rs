@@ -125,7 +125,8 @@ pub(crate) struct Terms<'a> {
     /// Windows held for the order that become part of its agreement.
     pub allocations: &'a [String],
     pub origin: Origin,
-    /// The published offer the whole order was bought as, with its version. Any other order is quoted on its own model.
+    /// The published offer the whole order was bought as, with its version. An order that chose between its parts follows a
+    /// lock of its own, and its quote names the offer. Any other order is quoted on its own model.
     pub offer: Option<(&'a str, i32)>,
 }
 
@@ -321,9 +322,12 @@ pub(crate) async fn open(
         .await
         .map_err(kernel_error)?;
     let (offer_id, offer_version) = match terms.offer {
-        Some((id, version)) => (id.to_string(), version),
-        None => own_offer(&mut *conn, tenant, lock).await?,
+        Some((id, version)) if lock.is_composition() => (id.to_string(), version),
+        _ => own_offer(&mut *conn, tenant, lock).await?,
     };
+    let sold_as = (terms.offer)
+        .filter(|_| !lock.is_composition())
+        .map(|(id, version)| ("soldAs".to_string(), format!("{id}#{version}")));
     let currency = currency_code(terms.currency);
     let price = OrderPrice::of(terms.document, terms.lines, &currency, terms.total_minor);
     let valuation = SettledTaxValuation::new();
@@ -345,7 +349,7 @@ pub(crate) async fn open(
             currency: currency.clone(),
             // The store puts the server's time here.
             time_epoch_secs: 0,
-            context: BTreeMap::from([
+            context: BTreeMap::from_iter(sold_as.into_iter().chain([
                 settled_taxes(&price.taxes),
                 (
                     SettledTaxValuation::BASIS.to_string(),
@@ -354,7 +358,7 @@ pub(crate) async fn open(
                 ("modelId".to_string(), lock.id.clone()),
                 ("cartId".to_string(), terms.cart.to_string()),
                 ("itemCount".to_string(), terms.item_count.max(1).to_string()),
-            ]),
+            ])),
         },
         300,
     )

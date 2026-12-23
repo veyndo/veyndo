@@ -198,7 +198,9 @@ fn summary(offer: &OnSale, versions: &[OfferVersion], shop: &Shop<'_>) -> Value 
             "resourceType": line.resource_type,
             "product": offer.price_product(line),
             "accessTerms": offer.access(line).unwrap_or_default(),
+            "comesLater": offer.comes_later(&line.line_id),
         })).collect::<Vec<_>>(),
+        "choices": offer.open.choices,
         "versions": versions.iter().rev().map(|version| json!({
             "version": version.offer_version,
             "model": version.model_lock_id,
@@ -299,6 +301,11 @@ async fn bound_products(
         .map(|(line, product)| {
             let spec = (offer.lines.iter().find(|spec| spec.line_id == *line))
                 .ok_or_else(|| bad(format!("This offer has no line '{line}'")))?;
+            if offer.comes_later(line) {
+                return Err(bad(format!(
+                    "'{line}' comes later by itself and is free; it has no price"
+                )));
+            }
             if spec.resource_type == "catalog_product" && spec.resource_key.is_some() {
                 return Err(bad(format!(
                     "The model already names the product of '{line}'"
@@ -408,6 +415,7 @@ pub(super) async fn revise(
         let currency = &settings.currencies.selected(currency)?.code;
         parameters.insert("currency".into(), json!(currency));
     }
+    sale::admit_overall_price(&offer.open, &parameters)?;
     offer_texts::state(&mut parameters, &req.translations, settings.languages())?;
     if on_sale.is_some() && parameters == before.parameters {
         return Err(bad("The new version changes nothing"));

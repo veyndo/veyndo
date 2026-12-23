@@ -89,6 +89,13 @@ export const offerErrors: Record<string, readonly string[]> = {
     "Cette offre se vend en un seul lot. Ajoutez toutes ses parties au panier en même quantité.",
     "Esta oferta solo se vende completa. Añade todas sus partes a la cesta en la misma cantidad.",
   ],
+  "This offer cannot be bought because one of its parts renews by subscription and would charge every part again":
+    [
+      "This offer cannot be bought at the moment. One of its parts renews by subscription and would charge every part again.",
+      "Dieses Angebot ist gerade nicht kaufbar. Einer seiner Teile verlängert sich als Abo und würde jeden Teil erneut berechnen.",
+      "Cette offre n’est pas disponible à l’achat pour le moment. Une de ses parties se renouvelle par abonnement et refacturerait chaque partie.",
+      "Esta oferta no se puede comprar en este momento. Una de sus partes se renueva por suscripción y volvería a cobrar cada parte.",
+    ],
   [ORDERED_ALONE]: [
     "This offer is ordered on its own. Order the other items separately.",
     "Dieses Angebot wird einzeln bestellt. Bestelle die anderen Artikel getrennt.",

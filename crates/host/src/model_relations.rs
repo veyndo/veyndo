@@ -193,6 +193,51 @@ pub struct RelationGraph {
     pub relations: Vec<ModelRelation>,
 }
 
+/// What a model leaves open until somebody buys it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct OpenParts {
+    /// The groups of which a buyer takes one part.
+    pub choices: Vec<Vec<String>>,
+    /// The parts a fact after the purchase adds.
+    pub later: Vec<String>,
+}
+
+impl OpenParts {
+    pub fn of(relations: &[ModelRelation]) -> Self {
+        let mut choices: Vec<BTreeSet<String>> = Vec::new();
+        let mut later = BTreeSet::new();
+        for one in relations {
+            match one.kind {
+                RelationKind::Alternative => {
+                    let mut joined = BTreeSet::from([one.from.clone(), one.to.clone()]);
+                    choices.retain(|group| {
+                        let apart = group.is_disjoint(&joined);
+                        if !apart {
+                            joined.extend(group.iter().cloned());
+                        }
+                        apart
+                    });
+                    choices.push(joined);
+                }
+                RelationKind::Conditional => {
+                    later.insert(one.to.clone());
+                }
+                _ => {}
+            }
+        }
+        choices.sort();
+        let choices = choices.into_iter().map(|group| group.into_iter().collect());
+        Self {
+            choices: choices.collect(),
+            later: later.into_iter().collect(),
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.choices.is_empty() && self.later.is_empty()
+    }
+}
+
 impl RelationGraph {
     /// Every statement that cannot hold: an unknown part, a part related to itself, a missing field, two statements that
     /// exclude each other, a circle, and parts that are to run side by side while one waits for the other.

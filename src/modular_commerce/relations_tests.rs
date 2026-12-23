@@ -1,6 +1,17 @@
 //! The judgement over the relations of a composition: every refusal with its code, what passes, and the edges a published model gets.
-use super::*;
+use super::{
+    Implied, Judgement, KernelModel, Line, PARTS, Part, Parts, RELATIONS, admit_definition, edges,
+    judge, judge_by, sold_as, steps, taken,
+};
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
+use veyndo_core::Result;
+use veyndo_host::composition::{ModelDefinition, ParameterSpec};
+use veyndo_host::model_relations::{ModelRelation, RelationKind};
+use veyndo_kernel::binding::ModelLock;
 use veyndo_kernel::obligation_dag::ObligationState;
+use veyndo_kernel::obligation_dag::{ObligationEdge, ObligationNode};
+use veyndo_orders::domain::kernel_steps::{HAND_OVER_RENTAL, LineKind};
 
 fn relations(stated: Value) -> Vec<ModelRelation> {
     serde_json::from_value(stated).unwrap()
@@ -547,12 +558,131 @@ fn a_part_nobody_sells_leaves_the_answer_open() {
 }
 
 #[test]
-fn a_tool_offers_the_kinds_publishing_accepts() {
+fn an_order_follows_the_parts_it_took_and_nothing_else() {
+    let edge = |from: &str, to: &str| ObligationEdge {
+        from_node: from.into(),
+        to_node: to.into(),
+        edge_kind: "depends_on".into(),
+    };
+    let published = ModelLock {
+        id: "hire@2.0.0".into(),
+        model_id: "hire".into(),
+        version: "2.0.0".into(),
+        project_lock_digest: "p".into(),
+        digest: "d".into(),
+        definition: KernelModel {
+            model_id: "hire".into(),
+            version: "2.0.0".into(),
+            required_capabilities: vec!["orders.create".into()],
+            parameters: serde_json::from_value(json!({
+                "composedOf": {"machine": {}, "kit": {}, "start": {}, "check": {}},
+                "relations": stated("alternative kit start; when machine check damaged"),
+                "commitments": [{"lineId": "machine:loan"}, {"lineId": "kit:box"}, {"lineId": "start:talk"}, {"lineId": "check:look"}],
+                "priceProducts": {"machine:loan": "p-1", "kit:box": "p-2", "start:talk": "p-3"},
+                "bindings": {"x": 1},
+            }))
+            .unwrap(),
+            obligations: ["machine:loan", "machine:loan:hand_over", "kit:box", "start:talk", "check:look"].map(node).into(),
+            edges: vec![edge("machine:loan:hand_over", "kit:box"), edge("machine:loan:hand_over", "start:talk")],
+        },
+    };
+    let bought = |lines: &[&str]| taken(&published, &lines.iter().copied().collect()).unwrap();
+    let lock = bought(&["machine:loan", "start:talk"]);
+    let model = &lock.definition;
+    let keys: Vec<&str> = (model.obligations.iter())
+        .map(|node| node.node_key.as_str())
+        .collect();
+    assert_eq!(
+        keys,
+        ["machine:loan", "machine:loan:hand_over", "start:talk"]
+    );
+    assert_eq!(model.edges, [edge("machine:loan:hand_over", "start:talk")]);
+    assert_eq!(
+        json!(model.parameters),
+        json!({
+            "commitments": [{"lineId": "machine:loan"}, {"lineId": "start:talk"}],
+            "priceProducts": {"machine:loan": "p-1", "start:talk": "p-3"},
+            "bindings": {"x": 1},
+            "partsTaken": ["machine", "start"],
+            "soldAs": "hire@2.0.0",
+        })
+    );
+    // It is the record of a purchase: never on sale, and the same for everybody who took these parts.
+    assert!(!lock.is_composition());
+    let (version, digits) = lock.version.split_once("+parts.1.").unwrap();
+    assert!(version == "2.0.0" && digits.len() == 16, "{}", lock.version);
+    assert!(semver::Version::parse(&lock.version).is_ok());
+    assert_eq!(lock.id, format!("hire@{}", lock.version));
+    assert_eq!(lock, bought(&["start:talk", "machine:loan"]));
+    assert_ne!(lock.id, bought(&["machine:loan", "kit:box"]).id);
+    let (sold, parts) = sold_as(&lock).unwrap();
+    assert_eq!((sold, parts.len()), ("hire@2.0.0", 2));
+    assert!(sold_as(&published).is_none());
+}
+
+#[test]
+fn a_tool_takes_every_kind_with_all_of_its_fields() {
     let tool = super::super::schema_core("commerce.models.compile").unwrap();
-    let offered = "/properties/relations/items/properties/kind/enum";
-    let offered = tool.pointer(offered).and_then(Value::as_array).unwrap();
-    for judged in kinds() {
-        assert_eq!(offered.contains(&json!(judged.kind)), judged.carried_out);
-    }
-    assert_eq!(kinds().len(), RelationKind::ALL.len());
+    let relation = tool.pointer("/properties/relations/items").unwrap();
+    let taken = relation["properties"].as_object().unwrap();
+    assert_eq!(taken["kind"]["enum"], json!(RelationKind::ALL));
+    let full = relations(json!([{
+        "kind": "conditional", "from": "a", "to": "b", "condition": "started", "resourceKey": "pool", "settlementGroup": "bill",
+        "shares": [{"partyId": "partner", "role": "service", "shareBps": 1}], "compensationPolicy": "keep",
+        "temporalAnchor": "before_end", "offsetSecs": 1
+    }]));
+    let stored = json!(full[0]);
+    let fields: BTreeSet<&String> = stored.as_object().unwrap().keys().collect();
+    assert_eq!(fields, taken.keys().collect());
+}
+
+#[test]
+fn what_starts_with_a_loan_waits_for_its_handover_and_not_for_its_end() {
+    let of = |key: &str, promise: &str| ObligationNode {
+        type_uri: format!("veyndo:commitment:{promise}"),
+        ..node(key)
+    };
+    let lines = [
+        of("rental:loan", "loan_and_return"),
+        of("access:open", "grant_access"),
+        of("goods:box", "deliver"),
+        of("review:talk", "provide_service"),
+    ];
+    let couple = |to: &str, anchor: &str| json!({"kind": "temporal_coupling", "from": "rental", "to": to, "temporalAnchor": anchor, "offsetSecs": 0});
+    let mut model = BTreeMap::from([(
+        PARTS.to_owned(),
+        json!({"rental": {}, "access": {}, "goods": {}, "review": {}}),
+    )]);
+    model.insert(
+        RELATIONS.to_owned(),
+        json!([
+            couple("access", "after_start"),
+            couple("review", "after_completion"),
+            {"kind": "depends_on", "from": "goods", "to": "rental"},
+        ]),
+    );
+    let start = steps(&model, &lines).unwrap();
+    let named: Vec<&str> = start.iter().map(|step| step.node_key.as_str()).collect();
+    assert_eq!(named, ["rental:loan:hand_over"]);
+    assert_eq!(start[0].type_uri, HAND_OVER_RENTAL);
+    let nodes: Vec<ObligationNode> = lines.iter().cloned().chain(start).collect();
+    let found: Vec<(String, String)> = (edges(&model, &nodes).unwrap().into_iter())
+        .map(|edge| (edge.from_node, edge.to_node))
+        .collect();
+    let pair = |from: &str, to: &str| (from.to_owned(), to.to_owned());
+    assert_eq!(
+        found,
+        [
+            pair("goods:box", "rental:loan"),
+            pair("goods:box", "rental:loan:hand_over"),
+            pair("rental:loan", "review:talk"),
+            pair("rental:loan:hand_over", "access:open"),
+        ]
+    );
+    // Without a part that starts with it, a loan stays one obligation.
+    model.insert(
+        RELATIONS.to_owned(),
+        json!([couple("review", "after_completion")]),
+    );
+    assert!(steps(&model, &lines).unwrap().is_empty());
 }

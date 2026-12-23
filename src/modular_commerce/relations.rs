@@ -1,26 +1,30 @@
 //! Relations between the parts of a composed model: stored with the model, covered by its digest and carried out as edges between the obligations of the parts. The one place that says which relations this server carries out, and why not.
+use super::sale::admit_overall_price;
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use veyndo_core::{Error, Result, bad};
 use veyndo_host::composition::{ModelDefinition, ParameterSpec};
 use veyndo_host::model_relations::{
-    CompensationPolicy, ModelRelation, RelationGraph, RelationKind, TemporalAnchor,
+    CompensationPolicy, ModelRelation, OpenParts, RelationGraph, RelationKind, TemporalAnchor,
 };
 use veyndo_host::profile::CommitmentSpec;
+use veyndo_kernel::binding::{ModelDefinition as KernelModel, ModelLock};
 use veyndo_kernel::obligation_dag::{ObligationEdge, ObligationNode};
-use veyndo_orders::domain::kernel_steps::LineKind;
+use veyndo_kernel::references::reference;
+use veyndo_kernel::traits::canonical_sha256;
+use veyndo_orders::domain::kernel_steps::{HAND_OVER_RENTAL, LineKind, start_of_loan};
 
 /// The value of a composed definition that holds its relations.
-const RELATIONS: &str = "relations";
+pub(crate) const RELATIONS: &str = "relations";
 /// The value of a composed definition that names its parts.
-const PARTS: &str = "composedOf";
+pub(crate) const PARTS: &str = "composedOf";
 const MAX_RELATIONS: usize = 256;
 /// The facts a condition can ask for.
 pub(crate) const CONDITIONS: [&str; 4] = ["started", "returned", "damaged", "fulfilled"];
 
 /// The kinds beside the order of the parts. A model that states one of them follows rules a renewal does not know.
-fn is_more(kind: RelationKind) -> bool {
+pub(crate) fn is_more(kind: RelationKind) -> bool {
     !matches!(kind, RelationKind::DependsOn | RelationKind::Parallel)
 }
 
@@ -57,19 +61,106 @@ pub(crate) fn stated(value: Option<&Value>) -> Result<Vec<ModelRelation>> {
     )
 }
 
-/// Which part waits for which, as the beginnings of the names of their lines. A part can be a composition itself; its own
-/// order holds inside of it.
+/// What a published composition leaves open until somebody buys it.
+pub(super) fn open(parameters: &BTreeMap<String, Value>) -> Result<OpenParts> {
+    Ok(OpenParts::of(&stated(parameters.get(RELATIONS))?))
+}
+
+/// Whether a line of a composition belongs to this part of it.
+pub(crate) fn is_in(line: &str, part: &str) -> bool {
+    (line.strip_prefix(part)).is_some_and(|rest| rest.starts_with(':'))
+}
+
+/// The value of a lock made from another one that names what the order took.
+const PARTS_TAKEN: &str = "partsTaken";
+/// The value of such a lock that names the published one.
+const SOLD_AS: &str = "soldAs";
+/// What a composition states line by line.
+const BY_LINE: [&str; 2] = ["priceProducts", "accessTerms"];
+
+/// The lock behind the agreement of an order that chose between parts or that gets one later: the published one without the
+/// parts the buyer did not take. It carries the name of the published version with these parts behind a plus sign, so equal
+/// purchases share it, and it is a record that is never on sale.
+pub(super) fn taken(published: &ModelLock, lines: &BTreeSet<&str>) -> Result<ModelLock> {
+    let model = &published.definition;
+    let parts = model.parameters.get(PARTS).and_then(Value::as_object);
+    let parts: BTreeSet<&String> = (parts.into_iter().flat_map(|parts| parts.keys()))
+        .filter(|part| lines.iter().any(|line| is_in(line, part)))
+        .collect();
+    let holds = |line: &str| parts.iter().any(|part| is_in(line, part));
+    let chosen = canonical_sha256(&(&published.digest, &parts)).map_err(bad)?;
+    let version = format!("{}+parts.1.{}", published.version, &chosen[..16]);
+    let mut parameters = model.parameters.clone();
+    // The relations stay with the published version; a lock with a composition in it would be on sale.
+    parameters.remove(PARTS);
+    parameters.remove(RELATIONS);
+    for name in BY_LINE {
+        if let Some(Value::Object(stated)) = parameters.get_mut(name) {
+            stated.retain(|line, _| holds(line));
+        }
+    }
+    if let Some(Value::Array(stated)) = parameters.get_mut("commitments") {
+        let line = |own: &Value| own.get("lineId").and_then(Value::as_str).is_some_and(holds);
+        stated.retain(line);
+    }
+    parameters.insert(PARTS_TAKEN.into(), json!(parts));
+    parameters.insert(SOLD_AS.into(), json!(published.id));
+    let obligations = model.obligations.iter();
+    let edges = model.edges.iter();
+    let definition = KernelModel {
+        model_id: model.model_id.clone(),
+        version: version.clone(),
+        required_capabilities: model.required_capabilities.clone(),
+        parameters,
+        obligations: obligations
+            .filter(|node| holds(&node.node_key))
+            .cloned()
+            .collect(),
+        edges: edges
+            .filter(|edge| holds(&edge.from_node) && holds(&edge.to_node))
+            .cloned()
+            .collect(),
+    };
+    Ok(ModelLock {
+        id: format!("{}@{version}", published.model_id),
+        model_id: published.model_id.clone(),
+        version,
+        project_lock_digest: published.project_lock_digest.clone(),
+        digest: canonical_sha256(&definition).map_err(bad)?,
+        definition,
+    })
+}
+
+/// What the lock of an agreement says about the version it was sold as and the parts it holds; nothing when it is the
+/// published one.
+pub(crate) fn sold_as(lock: &ModelLock) -> Option<(&str, BTreeSet<String>)> {
+    let parameters = &lock.definition.parameters;
+    let parts = parameters.get(PARTS_TAKEN)?.as_array()?;
+    let parts = (parts.iter().filter_map(Value::as_str)).map(str::to_owned);
+    Some((parameters.get(SOLD_AS)?.as_str()?, parts.collect()))
+}
+
+/// One part that waits for another, as the beginnings of the names of their lines.
+struct Turn {
+    from: String,
+    to: String,
+    /// Whether the start of `from` is enough; otherwise it has to be fulfilled.
+    at_start: bool,
+}
+
+/// Which part waits for which. A part can be a composition itself; its own order holds inside of it.
 fn order(
     parts: Option<&Value>,
     relations: Option<&Value>,
     within: &str,
-    found: &mut Vec<(String, String)>,
+    found: &mut Vec<Turn>,
 ) -> Result<()> {
     let relations = stated(relations)?;
-    let ordered = (relations.iter()).filter(|one| one.kind == RelationKind::DependsOn);
-    found.extend(ordered.map(|one| {
-        let lines = |part: &str| format!("{within}{part}:");
-        (lines(&one.from), lines(&one.to))
+    let ordered = relations.iter().filter(|one| one.orders());
+    found.extend(ordered.map(|one| Turn {
+        from: format!("{within}{}:", one.from),
+        to: format!("{within}{}:", one.to),
+        at_start: one.temporal_anchor == Some(TemporalAnchor::AfterStart),
     }));
     for (name, part) in parts.and_then(Value::as_object).into_iter().flatten() {
         let own = |value: &str| part.get("parameters")?.get(value);
@@ -81,29 +172,55 @@ fn order(
     Ok(())
 }
 
-/// The edges between the obligations of a composed model: a part that depends on another one waits for every line of it.
+fn turns(parameters: &BTreeMap<String, Value>) -> Result<Vec<Turn>> {
+    let mut found = Vec::new();
+    let relations = parameters.get(RELATIONS);
+    order(parameters.get(PARTS), relations, "", &mut found)?;
+    Ok(found)
+}
+
+/// The steps a composed model needs beside its lines: one for the start of every loan that another part starts with.
+pub(super) fn steps(
+    parameters: &BTreeMap<String, Value>,
+    lines: &[ObligationNode],
+) -> Result<Vec<ObligationNode>> {
+    let turns = turns(parameters)?;
+    let lent = LineKind::Rental.composed_type();
+    let starts = |line: &&ObligationNode| {
+        line.type_uri == lent
+            && (turns.iter()).any(|turn| turn.at_start && line.node_key.starts_with(&turn.from))
+    };
+    Ok(lines
+        .iter()
+        .filter(starts)
+        .map(|line| start_of_loan(&line.node_key))
+        .collect())
+}
+
+/// The edges between the obligations of a composed model: a part that depends on another one waits for every line of it, and
+/// one that starts with another part waits for the handover of what that part lends and for the access it gives.
 pub(super) fn edges(
     parameters: &BTreeMap<String, Value>,
     obligations: &[ObligationNode],
 ) -> Result<Vec<ObligationEdge>> {
-    let mut ordered = Vec::new();
-    order(
-        parameters.get(PARTS),
-        parameters.get(RELATIONS),
-        "",
-        &mut ordered,
-    )?;
+    let access = LineKind::Access.composed_type();
     let lines = |of: &str| {
         let of = of.to_owned();
-        obligations
-            .iter()
-            .map(|node| &node.node_key)
-            .filter(move |key| key.starts_with(&of))
+        (obligations.iter()).filter(move |node| node.node_key.starts_with(&of))
     };
     let mut edges = BTreeMap::new();
-    for (from, to) in &ordered {
-        for first in lines(from) {
-            for then in lines(to) {
+    for turn in &turns(parameters)? {
+        let says_so = |node: &&ObligationNode| {
+            let start = node.type_uri == HAND_OVER_RENTAL;
+            if turn.at_start {
+                start || node.type_uri == access
+            } else {
+                !start
+            }
+        };
+        for first in lines(&turn.from).filter(says_so) {
+            for then in lines(&turn.to) {
+                let (first, then) = (&first.node_key, &then.node_key);
                 edges.insert(
                     (first, then),
                     ObligationEdge {
@@ -127,6 +244,19 @@ struct Line {
     /// The product whose price it is sold for.
     product: Option<String>,
     paid: bool,
+}
+
+/// The products of a composed model that no subscription may charge again, because it states more than the order of its
+/// parts: a renewal would charge a part that has ended.
+pub(super) fn paid_once(parameters: &BTreeMap<String, Value>) -> Result<Vec<String>> {
+    let more = stated(parameters.get(RELATIONS))?
+        .iter()
+        .any(|one| is_more(one.kind));
+    Ok(if more {
+        Parts::of(parameters)?.products()
+    } else {
+        Vec::new()
+    })
 }
 
 /// What one part of a composition promises.
@@ -316,37 +446,6 @@ impl Judgement {
     }
 }
 
-/// The parts of a model that belong to one choice, and those a fact adds later.
-pub(crate) fn open_parts(relations: &[ModelRelation]) -> (Vec<Vec<String>>, Vec<String>) {
-    let mut choices: Vec<BTreeSet<String>> = Vec::new();
-    let mut later = BTreeSet::new();
-    for one in relations {
-        match one.kind {
-            RelationKind::Alternative => {
-                let mut joined = BTreeSet::from([one.from.clone(), one.to.clone()]);
-                choices.retain(|group| {
-                    let apart = group.is_disjoint(&joined);
-                    if !apart {
-                        joined.extend(group.iter().cloned());
-                    }
-                    apart
-                });
-                choices.push(joined);
-            }
-            RelationKind::Conditional => {
-                later.insert(one.to.clone());
-            }
-            _ => {}
-        }
-    }
-    choices.sort();
-    let choices = choices
-        .into_iter()
-        .map(|group| group.into_iter().collect())
-        .collect();
-    (choices, later.into_iter().collect())
-}
-
 /// The fields a kind reads beside its two parts.
 fn foreign_field(one: &ModelRelation) -> Option<&'static str> {
     let kind = one.kind;
@@ -394,7 +493,21 @@ fn foreign_field(one: &ModelRelation) -> Option<&'static str> {
 
 /// Whether this release carries a statement out.
 fn carries_out(one: &ModelRelation) -> bool {
-    !is_more(one.kind)
+    match one.kind {
+        RelationKind::DependsOn
+        | RelationKind::Parallel
+        | RelationKind::Alternative
+        | RelationKind::Conditional
+        | RelationKind::SharedSettlement => true,
+        RelationKind::CompensatesWith => {
+            one.compensation_policy != Some(CompensationPolicy::Cascade)
+        }
+        RelationKind::TemporalCoupling => {
+            one.temporal_anchor != Some(TemporalAnchor::BeforeEnd)
+                && one.offset_secs.is_none_or(|offset| offset <= 0)
+        }
+        _ => false,
+    }
 }
 
 /// Every kind there is, and whether this release carries it out in some form.
@@ -406,10 +519,51 @@ pub(crate) fn kinds() -> Vec<JudgedKind> {
     RelationKind::ALL.map(judged).into()
 }
 
-/// The kinds a tool may offer, because publishing accepts them.
-pub(super) fn offered_kinds() -> Vec<RelationKind> {
-    let offered = kinds().into_iter().filter(|judged| judged.carried_out);
-    offered.map(|judged| judged.kind).collect()
+/// The relations as a tool takes them.
+pub(super) fn schema() -> Value {
+    json!({
+        "type": "array",
+        "maxItems": MAX_RELATIONS,
+        "description": "How the parts of the composition belong together, by their ids. The preview names every statement this shop cannot carry out, with the reason. \
+    depends_on: `to` starts after everything in `from` is fulfilled. \
+    parallel: neither part waits for the other, also not over a third one. \
+    alternative: the buyer takes either `from` or `to`; state every pair of a group. \
+    conditional: `to` is no promise at the purchase and is added when `from` meets `condition`; only a free service or free access can come later. \
+    shared_resource: both parts use the same booking of `resourceKey`. \
+    shared_settlement: both parts are paid as one amount; `shares` on one relation of the group give partners a part of what was really paid. \
+    compensates_with: what happens to `to` when what `from` lent is back or `from` is withdrawn. \
+    temporal_coupling: when `to` starts or ends, counted from `from`.",
+        "items": {
+            "type": "object",
+            "properties": {
+                "kind": {"type": "string", "enum": RelationKind::ALL},
+                "from": {"type": "string"},
+                "to": {"type": "string"},
+                "condition": {"type": "string", "enum": CONDITIONS, "description": "conditional: the recorded fact about `from` that adds `to`."},
+                "resourceKey": {"type": "string", "description": "shared_resource: the pool both parts book."},
+                "settlementGroup": {"type": "string", "description": "shared_settlement: the name of the amount."},
+                "shares": {
+                    "type": "array",
+                    "description": "shared_settlement: partners and their share in 1/10000 of the money paid; the shop keeps the rest.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "partyId": {"type": "string"},
+                            "role": {"type": "string"},
+                            "shareBps": {"type": "integer", "minimum": 1, "maximum": 10_000}
+                        },
+                        "required": ["partyId", "role", "shareBps"],
+                        "additionalProperties": false
+                    }
+                },
+                "compensationPolicy": {"type": "string", "enum": [CompensationPolicy::Cascade, CompensationPolicy::Terminate, CompensationPolicy::Keep], "description": "compensates_with: terminate ends `to` with `from`; cascade also gives its money back when `from` is withdrawn; keep leaves it."},
+                "temporalAnchor": {"type": "string", "enum": [TemporalAnchor::AfterStart, TemporalAnchor::AfterCompletion, TemporalAnchor::BeforeEnd], "description": "temporal_coupling: the moment of `from` the time counts from."},
+                "offsetSecs": {"type": "integer", "minimum": 0, "description": "temporal_coupling: seconds between that moment and `to`; more than 0 only for access."}
+            },
+            "required": ["kind", "from", "to"],
+            "additionalProperties": false
+        }
+    })
 }
 
 /// The search for reasons against a model, over all of its relations.
@@ -687,7 +841,7 @@ impl<'a> Search<'a> {
         if parties.len() != one.shares.len()
             || parties
                 .iter()
-                .any(|party| party.is_empty() || *party == "merchant")
+                .any(|party| reference("partyId", party).is_err() || *party == "merchant")
             || one.shares.iter().any(|share| {
                 share.share_bps == 0 || share.role.trim().is_empty() || share.role == "platform"
             })
@@ -1024,7 +1178,7 @@ fn judge_by(
         instances: parts.0.keys().cloned().collect(),
         relations: relations.to_vec(),
     };
-    let (choices, later) = open_parts(relations);
+    let OpenParts { choices, later } = OpenParts::of(relations);
     let mut refusals: Vec<Refusal> = graph
         .contradictions()
         .into_iter()
@@ -1131,6 +1285,7 @@ pub(super) fn admit_definition(definition: &ModelDefinition) -> Result<()> {
     }
     let relations = stated(values.get(RELATIONS))?;
     judge(&Parts::of(&values)?, &relations, &BTreeSet::new()).admit()?;
+    admit_overall_price(&OpenParts::of(&relations), &values)?;
     admit_parts(values.get(PARTS))
 }
 

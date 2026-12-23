@@ -1,6 +1,6 @@
 //! Checkout into the kernel: what the lines buy from published offers, the held windows, the agreement of the order and the records its lines start with.
 use super::records::{attest_access, attest_rental};
-use super::sale::{self, AccessTerms, Sold};
+use super::sale::{self, Sold};
 use super::{internal, map_kernel_err};
 use crate::ports::orders_kernel::{capacity, document, opening, price};
 use serde::Deserialize;
@@ -129,12 +129,6 @@ async fn waiting_lines(
         .collect())
 }
 
-/// The time and uses the published terms give an access right that starts at `from`.
-fn access_span(terms: AccessTerms, from: i64) -> (Option<i64>, Option<i64>, Option<i64>) {
-    let until = terms.days.map(|days| from + i64::from(days) * 86_400);
-    (until.map(|_| from), until, terms.max_uses.map(i64::from))
-}
-
 /// What the records of an order start from.
 struct Start<'a> {
     holder: &'a str,
@@ -164,7 +158,7 @@ async fn attach_fulfilment_records(
                     "{}:{}:{}",
                     ob.subject.source, ob.subject.resource_type, ob.subject.id
                 );
-                let (from, until, uses) = access_span(start.sold.access(&ob.line_id)?, now);
+                let (from, until, uses) = start.sold.access(&ob.line_id)?.span(now);
                 let ent = order_store::grant_entitlement(
                     &mut *tx,
                     tenant,
@@ -297,8 +291,11 @@ pub(crate) async fn bind_checkout_obligations(
     let lines = opening::line_kinds(&parsed.obligations);
     let sold = sale::order(&mut *tx, tenant, items).await?;
     let (model_lock, offer) = match sold.composition(items)? {
-        // The published offer a composition was sold as is the one its agreement is quoted on.
-        Some((offer, lock)) => (lock.clone(), Some((offer.id.clone(), offer.version))),
+        // The published offer a composition was sold as is the one its agreement is quoted on, or names.
+        Some((offer, lock)) => {
+            let agreed = sold.agreed(offer, lock)?;
+            (agreed, Some((offer.id.clone(), offer.version)))
+        }
         None => {
             let lock = opening::order_lock(&mut *tx, tenant, &draft.model_id, &lines).await?;
             (lock, None)

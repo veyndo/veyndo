@@ -2063,9 +2063,21 @@ interface inputs {
     %tariffs: option<string>,
     %version: string,
   }
+  record commerce-models-compile-input-relations-item-shares-item {
+    %party-id: string,
+    %role: string,
+    %share-bps: s64,
+  }
   record commerce-models-compile-input-relations-item {
+    %compensation-policy: option<string>,
+    %condition: option<string>,
     %from: string,
     %kind: string,
+    %offset-secs: option<s64>,
+    %resource-key: option<string>,
+    %settlement-group: option<string>,
+    %shares: option<list<commerce-models-compile-input-relations-item-shares-item>>,
+    %temporal-anchor: option<string>,
     %to: string,
   }
   record commerce-models-compile-input {

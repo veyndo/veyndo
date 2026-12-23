@@ -294,6 +294,39 @@ pub struct SettlementSplit {
 }
 
 impl SettlementSplit {
+    /// Divides money among partners by shares in 1/10000, each rounded down. The shop is `merchant` and keeps the rest.
+    pub fn by_bps(
+        (currency, currency_scale): (&str, i16),
+        gross_minor: i64,
+        group: &str,
+        partners: &[(String, String, u32)],
+    ) -> Result<Self> {
+        let share = |party: &str, role: &str, share_minor| BeneficiaryShare {
+            party_id: party.into(),
+            role: role.into(),
+            obligation_id: group.into(),
+            share_minor,
+            provider_verified: false,
+        };
+        let mut shares = Vec::with_capacity(partners.len() + 1);
+        let mut left = gross_minor;
+        for (party, role, bps) in partners {
+            let part = i64::try_from(i128::from(gross_minor) * i128::from(*bps) / 10_000)
+                .map_err(|_| bad("Settlement split overflow"))?;
+            left -= part;
+            shares.push(share(party, role, part));
+        }
+        shares.push(share("merchant", "platform", left));
+        let split = Self {
+            currency: currency.into(),
+            currency_scale,
+            gross_minor,
+            shares,
+        };
+        split.validate()?;
+        Ok(split)
+    }
+
     /// Validates currency bounds, non-negative shares and exact conservation of every minor unit.
     pub fn validate(&self) -> Result<()> {
         if !currency(&self.currency, self.currency_scale)
@@ -441,6 +474,26 @@ mod tests {
         failed.failure_code = Some("account_closed".into());
         failed.validate().unwrap();
         assert!(serde_json::from_value::<Payout>(json!({"id":"po","amountMinor":1,"currency":"EUR","currencyScale":2,"status":"paid","createdAt":"2026-11-28T00:00:00Z","arrivalDate":"2026-11-30","iban":"DE00"})).is_err());
+    }
+
+    #[test]
+    fn partners_get_their_part_of_what_is_left_of_the_money() {
+        let partners = [("service-partner".to_owned(), "service".to_owned(), 1500)];
+        let split = SettlementSplit::by_bps(("EUR", 2), 20_000, "bill", &partners).unwrap();
+        let of = |refunded: i64| -> Vec<i64> {
+            let back = split.refunded_parts(refunded).unwrap();
+            (split.shares.iter().zip(back))
+                .map(|(share, back)| share.share_minor - back)
+                .collect()
+        };
+        assert_eq!(of(0), [3000, 17_000]);
+        assert_eq!(of(3333), [2500, 14_167]);
+        assert_eq!(of(16_500), [525, 2975]);
+        assert_eq!(of(20_000), [0, 0]);
+        // A cent nobody can share stays with the shop.
+        let odd = SettlementSplit::by_bps(("EUR", 2), 101, "bill", &partners).unwrap();
+        assert_eq!(odd.shares[0].share_minor, 15);
+        assert_eq!(odd.shares[1].share_minor, 86);
     }
 
     #[test]

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "UPDATE order_entitlements SET state='revoked', revision=revision+1\n           WHERE tenant=$1 AND order_id=$2 AND state<>'revoked'\n           RETURNING id, order_id, subject_id, holder_id, state, valid_from, valid_until, max_uses, used_count, revision",
+  "query": "UPDATE order_entitlements SET state='revoked', revision=revision+1\n           WHERE tenant=$1 AND order_id=$2 AND state<>'revoked' AND ($3::text IS NULL OR id=$3)\n           RETURNING id, order_id, subject_id, holder_id, state, valid_from, valid_until, max_uses, used_count, revision",
   "describe": {
     "columns": [
       {
@@ -117,6 +117,7 @@
     "parameters": {
       "Left": [
         "Text",
+        "Text",
         "Text"
       ]
     },
@@ -133,5 +134,5 @@
       false
     ]
   },
-  "hash": "783e419f312a50252ffd2fec40f15e7a5bb46ddf216c48c7c9bf46bea580610f"
+  "hash": "34a323ba3589494d8ea343473433d5fd1a7972e6db9b50996e5f1c9098a78239"
 }

@@ -1424,7 +1424,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "9c2b7ff2f93861f9e776aa577ca898090c94d22371e355ba0ff6191119faf298",
+    "sourceHash": "3c7757ef91c7ad821c544ff6569f9721b377bcb57b9000129307611345229de8",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2047,7 +2047,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "ce8728a26fe82084cbcbb9d5b05cdfe6dcb3d53e120470b9ce1f8a943e3dfb15",
+    "sourceHash": "1758b673302b505bfcbe08db5b8ef72c5ef143673f05aab117781c2ef86268cf",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3530,7 +3530,7 @@
         }
       ]
     },
-    "contractHash": "4404b0b1ea4b9ca9c172e5104d6160b09cd92ace35090d2c87d3689ccde0a7eb",
+    "contractHash": "46739b4c96621a1944d2da00f032052cd0f546b9c45d3debecaf89f282c0110a",
     "events": [
       "agreement.committed.v1.json",
       "commerce.model.compiled.v1.json",
@@ -3636,7 +3636,7 @@
         ],
         "requires": [],
         "requiresApproval": false,
-        "schemaHash": "5983f396b7123b6cef35590535e743c792c6538836dbfb5290a94c8ab8bc7cc8"
+        "schemaHash": "40eeb732d81869ae96083b7ec5d058026370d540dc1a5f4ee2d1c2e2720df985"
       },
       "commerce.offers.list": {
         "hasOutput": true,
@@ -3901,7 +3901,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "8e310000d3bee96222bfee2a48873f8edc72bef2c2ad368578060cd8d08f5ac1",
+    "sourceHash": "e5be1556bee2eca8084bd70c010c93a399c18cd25229de68731225261ac60a7f",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4194,7 +4194,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "9b8a881393590b5417a9e818aae6116322715ab8426fe3c77d748683f2fa928f",
+    "sourceHash": "119c1169b3e6c9d3fe66caa89bfbd7079d10833eb681ff9bde20fdc83dd498bc",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],

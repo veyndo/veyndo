@@ -17,9 +17,11 @@ pub(crate) mod document;
 pub(crate) mod facts;
 mod money;
 pub(crate) mod opening;
+pub(crate) mod parts;
 #[cfg(test)]
 mod port_tests;
 pub(crate) mod price;
+pub(crate) mod shares;
 
 /// The principal every fact of the shop itself is attested by.
 pub(crate) const MERCHANT: &str = "principal:merchant";
@@ -37,6 +39,13 @@ pub(crate) fn kernel_error(failed: KernelError) -> Error {
         StatusCode::INTERNAL_SERVER_ERROR,
         "The agreement of the order could not be updated".into(),
     )
+}
+
+/// The party an order was placed by, as its agreement and its access rights name it.
+fn buyer(agreement: &Agreement) -> &str {
+    agreement.parties.first().map_or("buyer", |party| {
+        party.strip_prefix("principal:").unwrap_or(party)
+    })
 }
 
 /// Attestations, held windows and amendments of the shop need this principal.

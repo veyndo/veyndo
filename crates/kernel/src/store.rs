@@ -1404,11 +1404,15 @@ impl PgKernelStore {
         ttl_seconds: i64,
     ) -> Result<Quote, KernelError> {
         reference("selectionKey", &input.selection_key)?;
-        let offer_active = sqlx::query_scalar!(
+        let offer = sqlx::query!(
             r#"
-            SELECT active AS "active!"
-            FROM public.kernel_offers
-            WHERE tenant = $1 AND id = $2 AND offer_version = $3
+            SELECT o.active AS "active!",
+                   coalesce(l.canonical_json #> '{definition,parameters,composedOf}' IS NOT NULL
+                     AND jsonb_path_exists(l.canonical_json #> '{definition,parameters,relations}',
+                       '$[*] ? (@.kind == "alternative" || @.kind == "conditional")'), false) AS "open!"
+            FROM public.kernel_offers o
+            LEFT JOIN public.kernel_model_locks l ON l.tenant = o.tenant AND l.id = o.model_lock_id
+            WHERE o.tenant = $1 AND o.id = $2 AND o.offer_version = $3
             "#,
             tenant,
             offer_id,
@@ -1421,10 +1425,16 @@ impl PgKernelStore {
             KernelError::validation(format!("offer '{offer_id}@{offer_version}' not found"))
         })?;
 
-        if !offer_active {
+        if !offer.active {
             return Err(KernelError::conflict(format!(
                 "offer '{offer_id}@{offer_version}' is inactive"
             )));
+        }
+        // What a buyer chooses is known from the lines of an order, and only an order hears of the facts that add a part.
+        if offer.open {
+            return Err(KernelError::conflict(
+                "This model leaves a choice or a condition open; sell it through an order",
+            ));
         }
 
         let port_meta = port.port_id();
