@@ -69,12 +69,16 @@ const DARK = /^(dark|deep|dunkel|tief|oscur[oa]|fonce|foncee)$/;
 const LIGHT = /^(light|pale|pastel|hell|clar[oa]|claire?|pastell)$/;
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
+/** The last parts of German compounds that name a colour or a material. Other words only end in the same letters, such as "Manhattan" in "tan". */
+const LAST =
+  /(?:blau|grun|rot|gelb|braun|grau|weiss|schwarz|rosa|lila|violett|turkis|silber|gold|orange|beige|eiche|buche|stahl)$/;
+
 /** A German compound is what its last part says: "Ozeanblau" is a blue. */
 function compound(word: string) {
-  for (let from = 1; from <= word.length - 3; from++) {
-    const colour = COLOURS.get(word.slice(from));
-    if (colour) return { colour, before: word.slice(0, from) };
-  }
+  const at = word.search(LAST);
+  return at > 0
+    ? { colour: COLOURS.get(word.slice(at)), before: word.slice(0, at) }
+    : undefined;
 }
 function colourOf(name: string): string | undefined {
   if (HEX.test(name.trim())) return name.trim();
@@ -87,19 +91,16 @@ function colourOf(name: string): string | undefined {
     .filter(Boolean);
   const whole = COLOURS.get(words.join(""));
   if (whole) return whole;
-  let found: string | undefined,
-    shade = "";
-  for (const word of words) {
-    if (DARK.test(word)) shade = "black";
-    else if (LIGHT.test(word)) shade = "white";
-    else if (!found) {
-      const part = COLOURS.has(word) ? undefined : compound(word);
-      found = COLOURS.get(word) ?? part?.colour;
-      if (part && DARK.test(part.before)) shade = "black";
-      if (part && LIGHT.test(part.before)) shade = "white";
-    }
-  }
-  return found && shade ? `color-mix(in srgb, ${found} 62%, ${shade})` : found;
+  const isShade = (word: string) => DARK.test(word) || LIGHT.test(word);
+  const others = words.filter((word) => !isShade(word));
+  // A word that is a colour says more than one that only ends in one.
+  const known = others.find((word) => COLOURS.has(word));
+  const part = known ? undefined : others.map(compound).find(Boolean);
+  const found = known ? COLOURS.get(known) : part?.colour;
+  const shade = [part?.before ?? "", ...words].find(isShade);
+  return found && shade
+    ? `color-mix(in srgb, ${found} 62%, ${DARK.test(shade) ? "black" : "white"})`
+    : found;
 }
 /** The colour of the first of these names that has one: the stored value of an option, then its label. */
 export function swatchColour(...names: (string | undefined)[]) {

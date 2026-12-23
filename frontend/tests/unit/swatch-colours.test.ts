@@ -27,6 +27,14 @@ it("reads compounds, shades and hexadecimal values", () => {
   expect(swatchColour("#C0FFEE")).toBe("#C0FFEE");
 });
 
+it("has no colour for a word that only ends in the letters of one", () => {
+  for (const name of ["Manhattan", "Berlin", "Dublin", "Toro", "Sultan"])
+    expect(swatchColour(name), name).toBeUndefined();
+  expect(swatchColour("Berlin Blue")).toBe(swatchColour("blue"));
+  expect(swatchColour("Edelstahl")).toBe(swatchColour("steel"));
+  expect(swatchColour("Hell Taubenblau")).toBe(swatchColour("light blue"));
+});
+
 it("takes the label when the stored value says nothing and has no colour for an unknown name", () => {
   expect(swatchColour("c-17", "Camel")).toBe(swatchColour("camel"));
   for (const name of ["Nebula", "XL", "42", "striped", "", undefined])
