@@ -29,6 +29,20 @@ pub fn access_after(state: &str, step: &str) -> Option<&'static str> {
     }
 }
 
+/// The time of an access right whose agreed days count from its start: as long as agreed, from `now` on if it waited.
+pub fn time_from_start(
+    from: Option<i64>,
+    until: Option<i64>,
+    now: i64,
+) -> (Option<i64>, Option<i64>) {
+    let from = from.unwrap_or(now);
+    let waited = now.saturating_sub(from).max(0);
+    (
+        Some(from.saturating_add(waited)),
+        until.map(|until| until.saturating_add(waited)),
+    )
+}
+
 /// Whether an access right with a number of uses has one left.
 pub fn has_use_left(used: i64, max: Option<i64>) -> bool {
     max.is_none_or(|max| used < max)
@@ -74,6 +88,16 @@ mod tests {
             "pending: activate renew revoke; active: redeem renew suspend revoke; suspended: activate renew revoke; revoked: ; expired: renew revoke"
         );
         assert!(has_use_left(2, Some(3)) && !has_use_left(3, Some(3)) && has_use_left(9, None));
+        assert_eq!(
+            time_from_start(Some(10), Some(40), 25),
+            (Some(25), Some(55))
+        );
+        assert_eq!(
+            time_from_start(Some(10), Some(40), 10),
+            (Some(10), Some(40))
+        );
+        assert_eq!(time_from_start(Some(30), None, 25), (Some(30), None));
+        assert_eq!(time_from_start(None, None, 25), (Some(25), None));
         assert!(is_valid_at(None, None, 5) && is_valid_at(Some(5), Some(6), 5));
         assert!(!is_valid_at(Some(6), None, 5) && !is_valid_at(None, Some(5), 5));
     }

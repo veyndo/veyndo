@@ -1,4 +1,5 @@
 //! What the review of a withdrawal means for the order it is about: a declined one is documented, an accepted one keeps its goods in the shop or takes them back, returns the money and ends an order nothing is left of.
+use crate::domain::access_unlock::unlocks;
 use crate::domain::order_patches::Revised;
 use crate::domain::order_workflow::{admitted_edge, external};
 use crate::domain::returns::{
@@ -6,6 +7,7 @@ use crate::domain::returns::{
 };
 use crate::domain::shown_facts::shown;
 use crate::ports::{booked_total, kernel};
+use crate::service::access;
 use crate::service::kernel_lifecycle::{self as lifecycle, Receipt};
 use crate::service::return_steps;
 use crate::service::transitions::{Applied, accepted_machine, cancel_withdrawn};
@@ -91,6 +93,7 @@ pub async fn review(
 }
 
 /// Takes the withdrawn goods out of the order, ends the access a whole contract gave and opens what still has to come back.
+/// An order the buyer owes nothing for any more is paid, so the access that waited for it starts.
 async fn accept(
     tx: &mut Tx<'_>,
     h: &RequestContext,
@@ -100,14 +103,12 @@ async fn accept(
     evidence: Value,
 ) -> Result<()> {
     let ended = shown(&order).ended;
+    let owed = !unlocks(&order);
     let Some(taken) = take(&mut order, reviewed.wanted())? else {
         return Ok(());
     };
     if taken.entry.whole && lifecycle::lent_out(&mut *tx, tenant, id).await? {
         return Err(conflict("returnFirst"));
-    }
-    if taken.entry.whole {
-        lifecycle::access_ended(&mut *tx, tenant, id).await?;
     }
     let entry = waive(tx, (tenant, id), &mut order, &taken).await?;
     if !ended && !taken.free.is_empty() {
@@ -122,7 +123,11 @@ async fn accept(
     if !ended && !entry.whole {
         lifecycle::parcels_settled(&mut *tx, tenant, id, &order, &entry.id).await?;
     }
-    record(tx, h, tenant, &mut order, &entry).await
+    record(tx, h, tenant, &mut order, &entry).await?;
+    if owed && unlocks(&order) {
+        access::unlock(&mut *tx, tenant, id).await?;
+    }
+    Ok(())
 }
 
 /// Waives what the buyer has not paid of the withdrawn goods yet; what was paid goes back. A withdrawal of everything

@@ -18,7 +18,9 @@ Flows start with committed changes of agreements: `agreement.committed`, `obliga
 `obligation.overdue`, `usage.period_closed`, `rental.handed_over`, `rental.returned`, `entitlement.changed` and
 `payout.released`. The database publishes each one in the transaction that makes the change, whoever makes it:
 checkout, Studio, an agent or the [worker](modular-business-models.md#billing-periods-and-late-obligations). An event
-names the agreement and its order, never a person.
+names the agreement and its order, never a person. `entitlement.changed` also tells
+[access that started by itself](modular-business-models.md#what-a-shop-sells) (`change`: `activate`) and access that ended
+with its order (`revoke`).
 
 The condition **Shop / customer field** (`contextField`) asks about the agreement behind the event or its order:
 

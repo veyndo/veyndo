@@ -7,7 +7,7 @@ use crate::domain::kernel_steps::{
     SHIP_PARCEL, delivery_lines, line_of, settled_by_word,
 };
 use crate::domain::open_obligations::{Confirmation, OpenObligation};
-use crate::domain::returns::settled_parcel;
+use crate::domain::returns::{goods_parcels, settled_parcel};
 use crate::domain::shown_facts::shown;
 use crate::ports::{OrderFact, OrderPosted, OrderPosting, OrderRecord, kernel};
 use crate::service::return_steps;
@@ -305,8 +305,8 @@ pub async fn disputed(
     return_steps::settle(conn, tenant, order, dispute.currency).await
 }
 
-/// End the access an order gave, because its contract was withdrawn: each right is revoked and its step says so.
-pub async fn access_ended(conn: &mut PgConnection, tenant: &str, order: &str) -> Result<()> {
+/// End the access an order gave or promised, because the order is over: each right is revoked and its step says so.
+async fn access_ended(conn: &mut PgConnection, tenant: &str, order: &str) -> Result<()> {
     for revoked in revoke_entitlements_of_order(&mut *conn, tenant, order).await? {
         let evidence = json!({
             "entitlementId": revoked.id,
@@ -339,8 +339,9 @@ pub async fn access_ended(conn: &mut PgConnection, tenant: &str, order: &str) ->
     Ok(())
 }
 
-/// End an order: its open obligations are cancelled, what the buyer still owes is reversed and unused windows are free again.
-/// Goods and money of an accepted withdrawal still come back, so those steps stay open.
+/// End an order: the access it gave or promised is revoked, its open obligations are cancelled, what the buyer still owes
+/// is reversed and unused windows are free again. Goods and money of an accepted withdrawal still come back, so those
+/// steps stay open.
 pub async fn ended(
     conn: &mut PgConnection,
     tenant: &str,
@@ -348,6 +349,7 @@ pub async fn ended(
     currency: &str,
     key: &str,
 ) -> Result<()> {
+    access_ended(&mut *conn, tenant, order).await?;
     let port = kernel()?;
     port.cancel_open_obligations(&mut *conn, tenant, order, key)
         .await?;
@@ -393,7 +395,7 @@ pub async fn parcel(
         "delivered" => (CONFIRM_DELIVERY, "parcel.delivered"),
         _ => return Ok(()),
     };
-    let last = done(&parcels, obligation);
+    let last = done(order, &parcels, obligation);
     let evidence = json!({
         "deliveryIndex": index,
         "deliveryId": moved.id,
@@ -425,7 +427,7 @@ pub async fn parcels_settled(
         return Ok(());
     }
     for obligation in [SHIP_PARCEL, CONFIRM_DELIVERY] {
-        if !done(&parcels, obligation) {
+        if !done(order, &parcels, obligation) {
             continue;
         }
         let evidence = json!({"withdrawalId": withdrawal, "parcels": parcels.len(), "last": true});
@@ -441,9 +443,11 @@ pub async fn parcels_settled(
     Ok(())
 }
 
-/// Whether no parcel waits for this step any more.
-fn done(parcels: &[Parcel], obligation: &str) -> bool {
-    parcels.iter().all(|parcel| {
+/// Whether no parcel with goods waits for this step any more.
+fn done(order: &Value, parcels: &[Parcel], obligation: &str) -> bool {
+    let with_goods = goods_parcels(order);
+    let mut waiting = with_goods.iter().filter_map(|index| parcels.get(*index));
+    waiting.all(|parcel| {
         settled_parcel(&parcel.state)
             || if obligation == SHIP_PARCEL {
                 parcel.state != "open"

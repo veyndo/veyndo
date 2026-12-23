@@ -167,8 +167,9 @@ struct Fulfilment {
 
 /// What one line of the order promises.
 #[derive(Deserialize, Default)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 struct Promise {
+    line_id: String,
     #[serde(deserialize_with = "lenient")]
     subject: Subject,
     #[serde(deserialize_with = "lenient")]
@@ -331,6 +332,47 @@ fn elsewhere(ordered: &Ordered, article: &str) -> bool {
             let named = lines.iter().find(|line| line.article() == subject);
             named.or(lines.get(place)).map(Line::article) == Some(article)
         })
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct Sold {
+    line_id: String,
+}
+
+/// A position of a parcel with the line of an offer it was sold as.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct SoldPosition {
+    #[serde(deserialize_with = "lenient")]
+    offer: Option<Sold>,
+}
+
+/// The parcels a delivery ends with, by their place: those with goods the buyer keeps. A parcel also lists what a line
+/// grants, books or lends; that has a step of its own and does not have to arrive. A parcel that lists nothing holds goods.
+/// Without any goods every parcel counts.
+pub fn goods_parcels(order: &Value) -> Vec<usize> {
+    let ordered: Ordered = view(order);
+    let is_goods = |position: &Value| {
+        view::<SoldPosition>(position).offer.is_none_or(|sold| {
+            let promise = ordered.obligations.iter();
+            promise
+                .filter(|promise| promise.line_id == sold.line_id)
+                .all(is_shipped)
+        })
+    };
+    let parcels: Vec<Positions> = view::<Shipped>(order).deliveries.iter().map(view).collect();
+    let with_goods: Vec<usize> = parcels
+        .iter()
+        .enumerate()
+        .filter(|(_, parcel)| parcel.positions.is_empty() || parcel.positions.iter().any(is_goods))
+        .map(|(index, _)| index)
+        .collect();
+    if with_goods.is_empty() {
+        (0..parcels.len()).collect()
+    } else {
+        with_goods
+    }
 }
 
 /// The pieces the reviewer named, each of them of an article the order sold and that was not withdrawn yet.

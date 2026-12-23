@@ -178,6 +178,14 @@
       "status": "unproved",
       "reason": "validation-of-strings"
     },
+    "components/orders/src/domain/access_unlock.rs::collected": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/access_unlock.rs::due_minor": {
+      "status": "unproved",
+      "reason": "signed-arithmetic"
+    },
     "components/orders/src/domain/access_unlock.rs::ended": {
       "status": "unproved",
       "reason": "decision-outside-subset"
@@ -582,6 +590,10 @@
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
+    "components/orders/src/domain/record_steps.rs::time_from_start": {
+      "status": "unproved",
+      "reason": "signed-arithmetic"
+    },
     "components/orders/src/domain/refund_shares.rs::refunded_by_loss": {
       "status": "unproved",
       "reason": "signed-arithmetic"
@@ -653,6 +665,10 @@
     "components/orders/src/domain/returns.rs::given_back": {
       "status": "unproved",
       "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/returns.rs::goods_parcels": {
+      "status": "unproved",
+      "reason": "document-shape"
     },
     "components/orders/src/domain/returns.rs::in_parcels": {
       "status": "unproved",

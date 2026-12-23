@@ -72,6 +72,9 @@ Breaking for API clients. These rules now hold, see
   `/api/merchant/commerce/offers` and **Offers** in Studio put the next version on sale or end the sale. Quotes and
   agreements keep the version they were made on.
 - `paid` in a request no longer starts an access right. The right waits for the payment of its order or agreement.
+  [When it starts and ends](docs/modular-business-models.md#what-a-shop-sells): a cancelled or expired order revokes its
+  access, money that arrives later starts nothing, and `entitlement.changed` tells each start and end, also without a
+  person (`change`: `activate` or `revoke`). Days of a sold right count from its start; dates a merchant stated stay.
 - `POST /store-api/commerce/capacity/reserve` and `release` need `sw-context-token`. A hold belongs to that cart, ends with it
   or after 24 hours, and a cart or visitor holds a limited number.
 - New shops write records of value only with an order or agreement behind them. Existing shops switch the rule on after a

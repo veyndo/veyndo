@@ -3,7 +3,7 @@
 
 Paths: the merchant's manual payment, the generic payment provider, PayPal, the simulated card, a renewal, a POS sale, an
 external order and a historical import; then parcels, completion, other final states, steps the merchant confirms,
-cancellation, rental, withdrawal and dispute. Every
+cancellation, rental, withdrawal, dispute and access that waits for its turn. Every
 order ends with a kernel ledger that equals its payment ledger and rows that its history rebuilds. The provider answers
 are local fixtures; the Stripe service runs the same ledger check in `stripe_payments.py`.
 """
@@ -21,8 +21,9 @@ import uuid
 from testing import kernel_ledger, published_sale
 from testing.app_approval import consent
 from testing.checkout_paypal_fixture import paypal_fixture
+from testing.held_lock import Held, is_free
 from testing.payment_merchant_fixture import Fixture
-from testing.published_sale import GOODS, LOAN, SERVICE, SLOT
+from testing.published_sale import ACCESS, GOODS, LOAN, SERVICE, SLOT, after, part
 from testing.runtime import ROOT, artifact_path, serve, stop
 
 BASE = os.environ['BASE_URL']
@@ -1483,6 +1484,247 @@ def digital(provider):
     passed('the download of a withdrawn article is locked as soon as the withdrawal is accepted')
 
 
+def rights(order):
+    """The access rights of an order as the shop keeps them."""
+    return json.loads(sql("""SELECT COALESCE(jsonb_agg(jsonb_build_object('id',id,'subject',subject_id,'state',state,'revision',revision,'from',valid_from,'until',valid_until) ORDER BY id), '[]')
+        FROM order_entitlements WHERE tenant=:'shop' AND order_id=:'order';""", order=order.id))
+
+
+def heard(order):
+    """What the subscribers of the shop hear about the access rights of an order."""
+    return json.loads(sql("""SELECT COALESCE(jsonb_agg(data->>'change' || ' ' || (data->>'state') ORDER BY (data->>'revision')::int), '[]')
+        FROM outbox WHERE tenant=:'shop' AND kind='entitlement.changed' AND data->>'orderId'=:'order';""", order=order.id))
+
+
+def access(order):
+    """The state of the one right of an order, what was told about it and how often its step was fulfilled."""
+    [right] = rights(order)
+    return right['state'], heard(order), len(order.facts('access.granted'))
+
+
+WAITS = ('pending', ['grant pending'], 0)
+STARTED = ('active', ['grant pending', 'activate active'], 1)
+NEVER = ('revoked', ['grant pending', 'revoke revoked'], 0)
+
+
+def at_once(*calls):
+    """Run the calls at the same moment; a refusal of one is raised here."""
+    gate, failed = threading.Barrier(len(calls)), []
+
+    def one(work):
+        gate.wait()
+        try:
+            work()
+        except AssertionError as error:
+            failed.append(error)
+
+    threads = [threading.Thread(target=one, args=(work,)) for work in calls]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert not failed, failed
+
+
+def retried(order, kind, state):
+    """A change that reads the order again when another one was faster."""
+    for _ in range(20):
+        try:
+            return order.move(kind, state)
+        except AssertionError as error:
+            if 'Order revision changed' not in str(error):
+                raise
+    raise AssertionError((kind, state, 'never took place'))
+
+
+def waiting_access(provider):
+    """Access that waits starts once, with the payment or with the part before it, and never for an order that is over."""
+    kit, course = product('Lifecycle kit'), product('Lifecycle course')
+    parts = [part(GOODS, kit), part(ACCESS, course)]
+    in_turn = published_sale.publish(call, AH, 'kit-then-course', parts, relations=[after(GOODS, ACCESS)])
+    beside = published_sale.publish(call, AH, 'kit-and-course', parts)
+    lines = lambda sold: published_sale.cart_lines(call, PUBLIC, SHOP, sold)
+    room = {'rights': access, 'lines': lines, 'in_turn': in_turn, 'beside': beside, 'kit': kit}
+    starts_once(provider, room)
+    starts_without_the_rest(provider, room)
+    never_starts(provider, room)
+    left_out(room)
+    starts_late(room)
+    waits_in_line(kit)
+
+
+def starts_once(provider, room):
+    """Payment and delivery in either order and at the same moment."""
+    order = paid(provider, room['lines'](room['in_turn']))
+    assert access(order) == WAITS and order.states()['digital-access:digital-unlock'] == 'pending'
+    order.move('delivery', 'shipped')
+    assert access(order) == WAITS
+    order.move('delivery', 'delivered')
+    webhook(order)
+    idle(order)
+    assert access(order) == STARTED and set(order.states().values()) == {'satisfied'}, (access(order), order.states())
+    order.balanced()
+    for _ in range(4):
+        order = place(room['lines'](room['in_turn']), CARD)
+        until(lambda: order.payment() == 'ready', 'payment ready')
+        order.move('delivery', 'shipped')
+        provider.reference[order.attempt()] = 'approved'
+        at_once(lambda: webhook(order), lambda: webhook(order), lambda: retried(order, 'delivery', 'delivered'))
+        until(lambda: order.payment() == 'captured', 'payment captured')
+        idle(order)
+        assert access(order) == STARTED, access(order)
+        order.balanced()
+    passed('access starts once and is told once, also when the payment and the delivery before it arrive at the same moment')
+
+
+def starts_without_the_rest(provider, room):
+    """Goods that were withdrawn neither have to arrive nor to be paid."""
+    kit = [{'id': room['kit'], 'quantity': 1}]
+    order = paid(provider, room['lines'](room['in_turn']))
+    entry = withdraw(order, positions=kit)
+    assert not entry['whole'] and access(order) == STARTED, (entry, access(order), order.states())
+    refund(order, entry['refundMinor'], 'partially_refunded')
+    assert shown(order) == [] and access(order) == STARTED
+    order.move('order', 'in_progress')
+    assert order.move('order', 'completed')['state'] == 'completed'
+    order.balanced()
+
+    order = place(room['lines'](room['in_turn']), MANUAL)
+    withdraw(order, positions=kit)
+    assert access(order) == WAITS and order.states()['digital-access:digital-unlock'] == 'ready'
+    order.move('payment', 'paid')
+    assert access(order) == STARTED
+    order.balanced()
+
+    # The shop collected the price of the course alone and gave up the rest; without the kit that is everything.
+    order = place(room['lines'](room['in_turn']), SPLIT)
+    until(lambda: order.payment() == 'ready', 'payment ready')
+    approve(provider, order)
+    until(lambda: order.payment() == 'authorized', 'payment authorized')
+    collect(order, order.read()['money']['minor'] // 2, final=True)
+    assert order.payment() == 'partially_captured' and access(order) == WAITS
+    entry = withdraw(order, positions=kit)
+    assert (entry['creditMinor'], entry['refundMinor']) == (order.read()['money']['minor'] // 2, 0), entry
+    assert access(order) == STARTED, access(order)
+    order.balanced()
+    passed('access starts when the goods before it were withdrawn, and when the buyer owes nothing any more')
+
+
+def never_starts(provider, room):
+    """An order that is over ends its access, and money that still arrives starts nothing."""
+    for sold in (room['in_turn'], room['beside']):
+        order = place(room['lines'](sold), CARD)
+        until(lambda: order.payment() == 'ready', 'payment ready')
+        call(f'/store-api/payments/{order.attempt()}/cancel', {}, {**order.h, 'Idempotency-Key': key()})
+        until(lambda: order.payment() == 'cancelled', 'payment cancelled')
+        assert access(order) == NEVER, access(order)
+        # The release before this one left a promise of a cancelled order as it was, and its agreement does not know it.
+        sql("""INSERT INTO order_entitlements(tenant,id,order_id,subject_id,holder_id,state)
+            VALUES(:'shop',:'order'||'-earlier',:'order','earlier','member','pending');""", order=order.id)
+        before = rights(order)
+        provider.captured.add(order.attempt())
+        provider.reference[order.attempt()] = 'approved'
+        webhook(order)
+        until(lambda: order.payment() == 'captured_late', 'the money came anyway')
+        idle(order)
+        assert rights(order) == before and order.read()['state'] == 'payment_review', (rights(order), order.read()['state'])
+        order.balanced()
+
+    order = place(room['lines'](room['in_turn']), MANUAL)
+    order.move('order', 'cancelled')
+    assert access(order) == NEVER, access(order)
+    order.balanced()
+    order = place(room['lines'](room['beside']), MANUAL)
+    order.move('payment', 'paid')
+    order.move('payment', 'refunded', amountMinor=order.read()['money']['minor'])
+    order.move('order', 'cancelled')
+    assert access(order) == ('revoked', [*STARTED[1], 'revoke revoked'], 1), access(order)
+    order.balanced()
+
+    order = place(room['lines'](room['in_turn']), MANUAL)
+    assert withdraw(order)['whole'] and access(order) == NEVER, access(order)
+    order.balanced()
+    passed('the end of an order revokes its access and tells so, and money that arrives later starts nothing')
+
+
+def left_out(room):
+    """Both sides agree that the course is left out: the payment of the rest does not start it."""
+    email = f'change-{SUFFIX}@example.test'
+    made = call('/store-api/account/register', {'name': 'Fixture Buyer', 'email': email, 'password': PASSWORD}, PUBLIC)
+    order = place(room['lines'](room['in_turn']), MANUAL, customer=email)
+    buyer = {**PUBLIC, 'x-customer-token': made['customerToken']}
+    person = call('/store-api/commerce/eis/action-space', h=buyer)['actor']
+    call(COMMERCE + '/eis/setup', {
+        'principals': [{'id': '@self', 'partyRef': '@self', 'displayKind': 'operator', 'active': True},
+                       {'id': person, 'partyRef': person.removeprefix('principal:'), 'displayKind': 'customer', 'active': True}],
+        'mandates': [{'id': 'm-self', 'principalId': '@self', 'role': 'merchant', 'allowedActions': ['*'], 'active': True},
+                     {'id': 'm-change', 'principalId': person, 'role': 'buyer', 'allowedActions': ['accept_amendment'], 'active': True}]}, AH)
+    agreement = {'agreementId': order.kernel()['agreement']['id']}
+    act = lambda path, h, verb, args: call(path + '/eis/execute', {'verb': verb, 'args': {**agreement, **args}}, {**h, 'Idempotency-Key': key()})['result']['amendment']
+    change = act(COMMERCE, AH, 'propose_amendment', {'reason': 'without the course', 'deltaDag': {'cancelNodeKeys': ['digital-access:digital-unlock']}})
+    act('/store-api/commerce', buyer, 'accept_amendment', {'amendmentId': change['id'], 'proposalDigest': change['digest']})
+    order.move('payment', 'paid')
+    order.move('delivery', 'shipped')
+    order.move('delivery', 'delivered')
+    assert access(order) == WAITS and order.states()['digital-access:digital-unlock'] == 'cancelled', (access(order), order.states())
+    order.balanced()
+    passed('access both sides left out of the agreement does not start with the payment')
+
+
+def starts_late(room):
+    """A payment another release stored, the days a right was sold for and the dates a merchant stated."""
+    order = place(room['lines'](room['beside']), MANUAL)
+    sql("""UPDATE orders SET data = jsonb_set(jsonb_set(data, '{payment,state}', '"paid"'), '{state}', '"in_progress"')
+        WHERE tenant=:'shop' AND id=:'order';""", order=order.id)
+    assert access(order) == WAITS
+    order.move('delivery', 'shipped')
+    assert access(order) == STARTED, access(order)
+    order.balanced()
+
+    day = 86_400
+    limited = published_sale.publish(call, AH, 'thirty-days', [part(GOODS, room['kit']), part(ACCESS, product('Lifecycle month'))],
+                                     relations=[after(GOODS, ACCESS)])
+    call(COMMERCE + '/offers/revise', {'offerId': limited['id'], 'expectedVersion': 1,
+                                       'accessTerms': {'digital-access:digital-unlock': {'days': 30}}}, AH)
+    order = place(published_sale.cart_lines(call, PUBLIC, SHOP, limited, version=2), MANUAL)
+    now = int(time.time())
+    call(COMMERCE + '/entitlements', {'id': 'season-' + SUFFIX, 'orderId': order.id, 'subjectId': 'season', 'holderId': 'member', 'paid': False,
+                                      'validFrom': now - 10 * day, 'validUntil': now + 10 * day}, AH)
+    sql("UPDATE order_entitlements SET valid_from=valid_from-:'day'::bigint*5, valid_until=valid_until-:'day'::bigint*5 WHERE tenant=:'shop' AND order_id=:'order' AND subject_id<>'season';",
+        order=order.id, day=day)
+    for kind, state in (('payment', 'paid'), ('delivery', 'shipped'), ('delivery', 'delivered')):
+        order.move(kind, state)
+    [sold], [season] = ([row for row in rights(order) if (row['subject'] == 'season') is own] for own in (False, True))
+    assert sold['state'] == season['state'] == 'active', (sold, season)
+    assert sold['until'] - sold['from'] == 30 * day and 0 <= sold['from'] - now < 120, (sold, now)
+    assert (season['from'], season['until']) == (now - 10 * day, now + 10 * day), (season, now)
+    order.balanced()
+    passed('a payment another release stored starts the access, sold days count from the start, and dates a merchant stated stay')
+
+
+def waits_in_line(kit):
+    """A rental step can start access, so it takes its order before the rental and the agreement, like every other change."""
+    order = place([kit], MANUAL)
+    id = 'line-' + SUFFIX
+    rental = call(COMMERCE + '/rentals', {'id': id, 'orderId': order.id, 'resourceKey': LOAN, 'depositMinor': 5000}, AH)
+    move = lambda action: rental.update(call(COMMERCE + '/rentals/transition', {'id': id, 'action': action, 'revision': rental['revision']}, AH)['rental'])
+    move('handover')
+    move('return_clean')
+    first = Held(f"SELECT 1 FROM orders WHERE tenant='{SHOP}' AND id='{order.id}' FOR UPDATE")
+    closing = threading.Thread(target=move, args=('close',))
+    closing.start()
+    try:
+        until(first.waits, 'the closing rental waits for its order')
+        for rows in (f"order_rentals WHERE tenant='{SHOP}' AND id='{id}'", f"kernel_agreements WHERE tenant='{SHOP}' AND idempotency_key='checkout:order:{order.id}'"):
+            assert is_free(f'SELECT 1 FROM {rows} FOR UPDATE'), rows
+    finally:
+        first.release()
+        closing.join()
+    assert rental['state'] == 'closed', rental
+    order.balanced()
+    passed('closing a rental waits for its order before it takes the rental or the agreement')
+
+
 def verify(provider, paypal_url):
     owner = call('/api/auth/register', {'workspaceId': SHOP, 'workspaceName': 'Order lifecycle', 'name': 'Owner', 'email': SHOP + '@example.test', 'password': PASSWORD})
     assert owner['workspace'] == SHOP
@@ -1531,6 +1773,7 @@ def verify(provider, paypal_url):
     renewals(provider)
     other_sources()
     digital(provider)
+    waiting_access(provider)
 
     quiet()
     stored = json.loads(sql("SELECT jsonb_agg(id) FROM orders WHERE tenant=:'shop';"))

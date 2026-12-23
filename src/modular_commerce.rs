@@ -943,14 +943,19 @@ async fn known_agreement(
     Ok(Some(ensured.agreement))
 }
 
-/// The kernel agreement an operation writes to; a shop that writes on agreements only refuses one without.
+/// The kernel agreement an operation writes to, with its order locked: whoever settles a step can start access of the
+/// order, so every change takes the order row before the agreement. A shop that writes on agreements only refuses a
+/// reference without one.
 async fn agreement_for(
     conn: &mut sqlx::PgConnection,
     tenant: &str,
     reference: &str,
 ) -> Result<Option<KernelAgreement>> {
     let found = known_agreement(&mut *conn, tenant, reference).await?;
-    authority::require(conn, tenant, found.is_some()).await?;
+    authority::require(&mut *conn, tenant, found.is_some()).await?;
+    if let Some(agreement) = &found {
+        lock_data(conn, tenant, order_of(agreement)).await?;
+    }
     Ok(found)
 }
 
@@ -1117,7 +1122,6 @@ async fn exec_settle_agreement(a: &App, t: &str, req: SettleAgreementReq) -> Res
         }
         return Ok(val);
     };
-    lock_data(&mut tx, t, order_of(&agreement)).await?;
     PgKernelStore::lock_agreement_in_conn(&mut tx, t, &agreement.id)
         .await
         .map_err(map_kernel_err)?;
