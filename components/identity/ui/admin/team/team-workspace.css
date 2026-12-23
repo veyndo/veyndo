@@ -116,6 +116,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (max-width: 700px) {
+  .commerce-manager.users-manager {
+    padding-inline: 16px;
+  }
+}
 @media (max-width: 500px) {
   .users-manager .commerce-title > [data-tone="primary"] {
     width: 100%;
