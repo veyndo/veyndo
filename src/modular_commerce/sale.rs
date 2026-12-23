@@ -8,13 +8,12 @@ use super::{
     BusinessModelRef, build_custom_profile_version, internal, load_builtin_profile, map_kernel_err,
     shop_settings,
 };
-use crate::foundation::App;
 use crate::ports::orders_kernel::price::LinePrice;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
 use std::collections::{BTreeMap, BTreeSet};
-use veyndo_core::{Error, Result, bad, conflict};
+use veyndo_core::{Error, Result, State, bad, conflict};
 use veyndo_host::profile::CommitmentSpec;
 use veyndo_inventory::store::allocations::AllocationRow;
 use veyndo_kernel::binding::{ModelLock, OfferVersion};
@@ -597,27 +596,27 @@ async fn read(
     Ok(sold)
 }
 
-/// Check the offer lines a cart gets or gets more of, before they are stored. What it held before may always be taken out,
-/// also after the offer changed. The order checks every line again, with the prices and the held windows.
-pub(crate) async fn check(a: &App, tenant: &str, stored: &[Item], items: &[Item]) -> Result<()> {
-    let known = |line: &Item| {
-        stored.iter().any(|item| {
-            item.id == line.id && item.offer == line.offer && item.quantity >= line.quantity
-        })
-    };
-    let added: Vec<Item> = items
-        .iter()
-        .filter(|line| line.offer.is_some() && !known(line))
-        .cloned()
-        .collect();
-    if added.is_empty() {
+/// Check the cart an edit results in, as soon as the edit adds a line or more of one: every offer line as the shop sells it
+/// now, and a composition on its own, whichever of them came first. An edit that only takes something out passes, also after
+/// an offer changed. The order checks every line again, with the prices and the held windows.
+pub(crate) async fn check(a: &State, tenant: &str, stored: &[Item], items: &[Item]) -> Result<()> {
+    if !extends(stored, items) || items.iter().all(|line| line.offer.is_none()) {
         return Ok(());
     }
-    let (settings, _) = shop_settings(&a.core, tenant).await?;
-    let mut tx = a.core.db.begin().await?;
-    let sold = read(&mut tx, tenant, &settings.active_business_models, &added).await?;
+    let (settings, _) = shop_settings(a, tenant).await?;
+    let mut tx = a.db.begin().await?;
+    let sold = read(&mut tx, tenant, &settings.active_business_models, items).await?;
     sold.composition(items)?;
     Ok(tx.commit().await?)
+}
+
+/// Whether `items` hold something the cart did not hold before, or more of it.
+fn extends(stored: &[Item], items: &[Item]) -> bool {
+    items.iter().any(|line| {
+        !stored.iter().any(|item| {
+            item.id == line.id && item.offer == line.offer && item.quantity >= line.quantity
+        })
+    })
 }
 
 impl Sold {

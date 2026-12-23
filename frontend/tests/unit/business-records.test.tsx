@@ -769,7 +769,7 @@ describe("words", () => {
       ...[
         "src/modular_commerce",
         "crates/kernel/src",
-        ...["orders", "inventory", "pricing", "payments"].map(
+        ...["orders", "inventory", "pricing", "payments", "shop"].map(
           (name) => `components/${name}/src`,
         ),
       ].flatMap((folder) =>

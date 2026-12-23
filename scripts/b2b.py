@@ -81,6 +81,20 @@ listcart=call('/store-api/checkout/cart',{},bh);bh['sw-context-token']=listcart[
 listcart=employee('list.apply',{'id':listid,'unitId':'it','revision':ls['revision'],'cartRevision':listcart['revision']});assert listcart['lineItems'][0]['quantity']==1
 sku=call('/store-api/product/lamp',h=pub)['product']['product_number']
 listcart=employee('quick-order',{'revision':listcart['revision'],'lines':[{'sku':sku,'quantity':2}]});assert listcart['lineItems'][0]['quantity']==2
+# An offer of several parts is ordered on its own, also when a list or typed numbers fill the cart; the cart stays as it was.
+from testing import composed_cart,published_sale
+bundle=published_sale.publish(call,mh,'desk-bundle',[published_sale.part(published_sale.ACCESS,'mug'),published_sale.part(published_sale.GOODS,'chair')])
+def typed(*products):return [{'sku':call('/store-api/product/'+id,h=pub)['product']['product_number'],'quantity':1} for id in products]
+listcart=call('/store-api/checkout/cart/line-item',{'items':published_sale.cart_lines(None,None,mh['x-tenant'],bundle)},bh,status=409);assert composed_cart.told(409,listcart)==(409,composed_cart.ALONE),listcart
+listcart=call('/store-api/checkout/cart',h=bh);listcart=call('/store-api/checkout/cart',{'revision':listcart['revision'],'items':[]},bh,'PUT')
+listcart=call('/store-api/checkout/cart/line-item',{'items':published_sale.cart_lines(None,None,mh['x-tenant'],bundle)},bh);held=composed_cart.contents(listcart)
+mixed=employee('list.save',{'id':'mixed','unitId':'it','revision':0,'data':{'name':{'en-GB':'Bundle and lamp'},'shared':False,'items':[*composed_cart.named(published_sale.cart_lines(None,None,mh['x-tenant'],bundle)),{'id':'lamp','quantity':1}]}})
+refusals=[employee('quick-order',{'revision':listcart['revision'],'lines':typed('mug','chair','lamp')},status=409),
+          employee('list.apply',{'id':'mixed','unitId':'it','revision':mixed['revision'],'cartRevision':listcart['revision']},status=409)]
+assert {composed_cart.told(409,one) for one in refusals}=={(409,composed_cart.ALONE)},refusals
+listcart=call('/store-api/checkout/cart',h=bh);assert composed_cart.contents(listcart)==held and len(held)==2
+listcart=employee('quick-order',{'revision':listcart['revision'],'lines':typed('lamp')});assert composed_cart.contents(listcart)==[('lamp',None,1)]
+employee('list.delete',{'id':'mixed','unitId':'it','revision':mixed['revision']})
 employee('list.delete',{'id':listid,'unitId':'it','revision':ls['revision']})
 assert not employee('lists',{'unitId':'it'},ah)['elements']
 # Private catalog scope precedes keyset pages/search and cannot be forged in caller criteria.

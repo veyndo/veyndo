@@ -42,7 +42,7 @@ impl veyndo_shop::ports::Carts for Carts<'_> {
     ) -> veyndo_core::PortFuture<'a, StoredCart> {
         Box::pin(async move {
             let cart = load_cart(self.0, h).await?;
-            let items = known_lines(self.0, &cart, items).await?;
+            let items = known_lines(&cart, items);
             set_cart(self.0, h, items, expected, None).await
         })
     }

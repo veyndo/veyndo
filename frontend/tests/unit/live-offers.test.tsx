@@ -793,6 +793,7 @@ it("shows a guest the rights bought with the open cart, proven by its token", as
           salesChannel: "default",
           products: [],
           openBag: vi.fn(),
+          separate: { add: (first: () => Promise<unknown>) => first() },
           save: vi.fn(),
           cart: { id, token: "cart-proof", price: { currency: "EUR" } },
         } as never
@@ -835,6 +836,7 @@ it.each([
             shopTenant: "demo",
             salesChannel: "default",
             products: [],
+            separate: { add: (first: () => Promise<unknown>) => first() },
             cart: {
               id: "cart-1",
               token: "cart-proof",

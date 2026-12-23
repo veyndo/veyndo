@@ -9,7 +9,8 @@ pub struct Input {
     pub channel_id: Option<String>,
     pub cart_token: Option<String>,
     pub revision: Option<i64>,
-    pub items: Option<Vec<Item>>,
+    /// The whole cart; a line can name the part of an offer it stands for as the cart shows it.
+    pub items: Option<Value>,
     /// Lines that join the cart, such as those of a published offer.
     pub add: Option<Vec<Item>>,
     pub checkout: Option<CheckoutSelection>,

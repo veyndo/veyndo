@@ -1,0 +1,14 @@
+/* The carts that wait beside the open one, in the bag and after an order. */
+.waiting-carts {
+  display: grid;
+  gap: var(--vy-space-2);
+}
+.waiting-carts .vy-notice {
+  flex-wrap: wrap;
+}
+.bag-body > .waiting-carts {
+  padding: var(--vy-space-4) clamp(16px, 3vw, 32px);
+}
+.order-completion > .waiting-carts {
+  margin-bottom: var(--vy-space-6);
+}

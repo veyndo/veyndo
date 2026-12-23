@@ -17,6 +17,7 @@ vi.mock("../../src/storefront/shell/useStorefrontController", () => ({
     salesChannel: "default",
     products: [],
     bag: true,
+    separate: { waiting: [] },
     appPath: "#checkout/cart",
     w: (key: string) => key,
     s: (key: string) => key,

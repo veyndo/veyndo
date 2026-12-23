@@ -226,12 +226,10 @@ async fn cart_operation(
         "replace" => {
             permit(&h, "orders.write")?;
             let revision = input.revision.ok_or(bad("Cart revision required"))?;
+            let stored = reg.carts().load(&h).await?.data.items;
             let items = match (input.items, input.add) {
-                (Some(items), None) => items,
-                (None, Some(more)) => {
-                    let cart = reg.carts().load(&h).await?;
-                    cart_lines::add(&cart.data.items, more)?
-                }
+                (Some(items), None) => cart_lines::read(&stored, &items)?,
+                (None, Some(more)) => cart_lines::add(&stored, more)?,
                 _ => return Err(bad("POS items required: the whole cart or what is added")),
             };
             let c = reg.carts().replace(&h, items, Some(revision)).await?;

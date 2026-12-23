@@ -8,6 +8,7 @@ import { useState } from "react";
 import { cartSummary, day } from "../../../../../frontend/src/kit/storefront";
 import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
 import { getContentLocale } from "../../../../../frontend/src/shared/api/shop-api";
+import { lineKey } from "../../../../../frontend/src/shared/commerce/cart-offers";
 const Summary = cartSummary.Component;
 import ConfigurationSummary from "../../../../../frontend/src/shared/apps/ConfigurationSummary";
 import { configurationSnapshots } from "../../../../../frontend/src/shared/api/configuration-types";
@@ -83,7 +84,7 @@ export default function CheckoutSummary({
         priceKind={cart.price.taxStatus === "net" ? "net" : "gross"}
         busy={busy}
         lines={cart.lineItems.map((item) => ({
-          id: item.id,
+          id: lineKey(item),
           label: item.label,
           quantity: item.quantity,
           unitPrice: item.price.unitPrice,
@@ -113,7 +114,7 @@ export default function CheckoutSummary({
         onQuantity={({ lineId, quantity }) => onQuantity(lineId, quantity)}
         onOpen={onClose}
         renderLineDetail={(id) => {
-          const item = cart.lineItems.find((line) => line.id === id);
+          const item = cart.lineItems.find((line) => lineKey(line) === id);
           return item ? (
             <ConfigurationSummary
               configurations={configurationSnapshots(item)}

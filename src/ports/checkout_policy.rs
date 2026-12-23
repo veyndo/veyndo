@@ -1,4 +1,5 @@
 //! Resolve checkout decisions through the installed sales channel and condition services.
+use crate::modular_commerce::sale;
 use serde_json::Value;
 use sqlx::PgConnection;
 use veyndo_core::bad;
@@ -8,7 +9,7 @@ use veyndo_marketing::{
     store::channel_admission,
 };
 use veyndo_pricing::catalog::Product;
-use veyndo_shop::types::cart::StoredCart;
+use veyndo_shop::types::cart::{Item, StoredCart};
 pub(super) struct Policy;
 impl veyndo_checkout::ports::CheckoutPolicy for Policy {
     fn channel<'a>(
@@ -27,6 +28,15 @@ impl veyndo_checkout::ports::CheckoutPolicy for Policy {
         id: &'a str,
     ) -> PortFuture<'a, ()> {
         Box::pin(channels::admit_product(a, h, id))
+    }
+    fn admit_lines<'a>(
+        &'a self,
+        a: &'a State,
+        tenant: &'a str,
+        stored: &'a [Item],
+        items: &'a [Item],
+    ) -> PortFuture<'a, ()> {
+        Box::pin(sale::check(a, tenant, stored, items))
     }
     fn catalog_scope<'a>(
         &'a self,

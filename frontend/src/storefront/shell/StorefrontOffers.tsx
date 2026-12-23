@@ -1,5 +1,5 @@
 /** Connects the shared live offers to the shopper's session: the open cart, the signed-in customer and the storefront transport. */
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, type ReactNode } from "react";
 import { useAppRegistry } from "../../shared/apps/AppSurfaces";
 import {
   customerCredential,
@@ -16,14 +16,19 @@ import {
   type BuyerEntitlement,
   type CapacityHolds,
 } from "../../shared/commerce/offer-session";
+import { addToCart as addLines } from "./cart-commands";
 import { useStorefront } from "./StorefrontContext";
+
+type Window = Parameters<CapacityHolds["reserve"]>[0];
+const HOLD = "alloc:";
 
 export default function StorefrontOffers({
   children,
 }: {
   children: ReactNode;
 }) {
-  const { shopTenant, salesChannel, cart, save, openBag } = useStorefront();
+  const { shopTenant, salesChannel, cart, save, openBag, separate } =
+    useStorefront();
   const { request } = useAppRegistry();
   const token = cart?.token;
   /** The token of the shopper's cart; the first offer or reservation opens it. */
@@ -35,35 +40,65 @@ export default function StorefrontOffers({
     save(opened);
     return opened.token;
   }, [token, save]);
+  /** The times this page reserved, by the ID of the reservation. */
+  const held = useRef(new Map<string, Window>()).current;
+  const holdsOf = useCallback(
+    (token: () => Promise<string>): CapacityHolds => ({
+      reserve: async (window) => {
+        const hold = await shopApi<{ id: string }>(
+          "/store-api/commerce/capacity/reserve",
+          window,
+          await token(),
+        );
+        held.set(hold.id, window);
+        return hold;
+      },
+      release: async (id) =>
+        shopApi("/store-api/commerce/capacity/release", { id }, await token()),
+    }),
+    [held],
+  );
+  const holds = useMemo(() => holdsOf(openCart), [holdsOf, openCart]);
+  const { add } = separate;
   const addToCart = useCallback(
     async (items: OfferCartItemPayload[]) => {
-      save(
-        await shopApi<Cart>(
-          "/store-api/checkout/cart/line-item",
-          { items },
-          await openCart(),
-        ),
+      await add(
+        async () => save(await addLines({ token: await openCart() }, items)),
+        async (other) => {
+          // A reserved time belongs to one cart, so it moves with the offer; what the other cart cannot take is free again.
+          const there = holdsOf(async () => other.token);
+          const taken: string[] = [];
+          try {
+            const moved: OfferCartItemPayload[] = [];
+            for (const item of items) {
+              const { subject } = item.offer;
+              const before = subject.id.startsWith(HOLD)
+                ? subject.id.slice(HOLD.length)
+                : "";
+              const window = held.get(before);
+              if (!window) {
+                moved.push(item);
+                continue;
+              }
+              await holds.release(before);
+              const { id } = await there.reserve(window);
+              taken.push(id);
+              const offer = {
+                ...item.offer,
+                subject: { ...subject, id: HOLD + id },
+              };
+              moved.push({ ...item, offer });
+            }
+            return await addLines(other, moved);
+          } catch (error) {
+            await Promise.allSettled(taken.map(there.release));
+            throw error;
+          }
+        },
       );
       openBag();
     },
-    [openCart, save, openBag],
-  );
-  const holds = useMemo<CapacityHolds>(
-    () => ({
-      reserve: async (window) =>
-        shopApi(
-          "/store-api/commerce/capacity/reserve",
-          window,
-          await openCart(),
-        ),
-      release: async (id) =>
-        shopApi(
-          "/store-api/commerce/capacity/release",
-          { id },
-          await openCart(),
-        ),
-    }),
-    [openCart],
+    [add, openCart, save, openBag, holds, holdsOf, held],
   );
   const cartId = cart?.id;
   const orderId = cart?.order?.id;

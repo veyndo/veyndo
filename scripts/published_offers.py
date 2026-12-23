@@ -17,7 +17,8 @@ import urllib.error
 import urllib.request
 import uuid
 
-from testing import published_sale
+from testing import composed_cart, published_sale
+from testing.composed_cart import ALONE, CART, contents, held
 from testing.kernel_ledger import query
 from testing.kernel_replay import differences, rebuild
 from testing.published_sale import ACCESS, COMMERCE, GOODS, HOLDS, LOAN, SLOT
@@ -206,7 +207,7 @@ def lines(sold):
     status, value = moved.put(room, access).ready().order()
     assert (status, value['errors'][0]['detail']) == (409, 'The time of this offer differs from the reserved one; reserve the time again'), value
     together = Buyer()
-    refused(409, 'This offer is ordered on its own; order the other items separately', line,
+    refused(409, ALONE, line,
             {'items': [*studio(sold, together, (4000, 5000)), goods(product('Beside an offer'))]}, together.headers)
     assert sql("SELECT count(*) FROM orders WHERE tenant=:'shop';") == '0'
     passed('a cart line states offer, version, product, promise, charge, subject and time as published, or the buyer reads what differs')
@@ -241,6 +242,78 @@ def several_units():
     right = json.loads(sql("SELECT jsonb_agg(jsonb_build_object('state',state,'uses',max_uses,'days',(valid_until-valid_from)/86400)) FROM order_entitlements WHERE tenant=:'shop' AND order_id=:'order';", order=order))
     assert right == [{'state': 'active', 'uses': 30, 'days': 30}], right
     passed('an access right counts the uses of every unit bought')
+
+
+def on_its_own():
+    """The cart that results from an edit is what the shop checks: the order of lines and requests changes nothing."""
+    sold = published_sale.publish(call, AH, 'course-bundle', [published_sale.part(ACCESS, product('Bundle access')), published_sale.part(GOODS, product('Bundle book'))])
+    offered, lamp = (lambda **more: published_sale.cart_lines(None, None, SHOP, sold, **more)), goods(product('Beside the bundle'))
+    ways = composed_cart.Ways(answer, SHOP, AH)
+    for order in ([*offered(), lamp], [lamp, *offered()]):
+        assert ways.store_add(Buyer().headers, order) == (409, ALONE), order
+    refusals = {}
+    for name in (*ways.STATING, *ways.NAMING):
+        with_offer = Buyer().put(*offered())
+        before = contents(ways.cart(with_offer.headers))
+        refusals[name, 'an article beside the offer'] = getattr(ways, name)(with_offer.headers, [lamp])
+        assert contents(ways.cart(with_offer.headers)) == before and len(before) == 2, (name, before)
+        # Without the offer the same article is welcome, so it is the offer that refuses it.
+        assert getattr(ways, name)(Buyer().headers, [lamp]) == (200, None), name
+    for name in ways.STATING:
+        with_article = Buyer().put(lamp)
+        refusals[name, 'the offer beside an article'] = getattr(ways, name)(with_article.headers, offered())
+        assert contents(ways.cart(with_article.headers)) == [(lamp['referencedId'], None, 1)], name
+    account = call('/store-api/account/register', {'name': 'Fixture Buyer', 'email': f'{SHOP}-buyer@example.test', 'password': PASSWORD}, {'x-tenant': SHOP})
+    customer = call('/store-api/account/profile', headers={'x-tenant': SHOP, 'x-customer-token': account['customerToken']})['id']
+    delivery = {'country': 'DE', 'shippingMethodId': 'standard', 'paymentMethodId': MANUAL, 'customerEmail': 'buyer@example.test', 'address': ADDRESS, 'billingAddress': ADDRESS}
+    refusals['assisted', 'both'] = ways.assisted(customer, [*offered(), lamp], delivery)
+    alone = ways.assisted(customer, offered(), delivery)
+    assert alone == (200, None), alone
+    composed_cart.open_register(answer, AH)
+    for first, then in ((offered(), [lamp]), ([lamp], offered())):
+        till = composed_cart.Register(answer, AH)
+        assert till.change('add', first) == (200, None)
+        for how in ('add', 'items'):
+            refusals['register', how, len(first)] = till.change(how, then)
+        assert len(till.sale['lineItems']) == len(first)
+    assert set(refusals.values()) == {(409, ALONE)}, refusals
+    passed(f'an offer of several parts is ordered on its own: {len(refusals)} ways to put it beside an article are refused in the same words, and the cart keeps what it held')
+    fewer(sold, offered, lamp, ways)
+
+
+def fewer(sold, offered, lamp, ways):
+    """Taking out and lowering always works, also after the offer changed; the same product is told apart by its part."""
+    book = offered()[1]['referencedId']
+    part, whole = Buyer().put(*offered(quantity=3)), Buyer().put(*offered(quantity=2))
+    # The product of a part is an article as well: beside the offer it is refused, alone it is sold.
+    assert ways.store_add(part.headers, [goods(book)]) == (409, ALONE)
+    call(COMMERCE + 'offers/revise', {'offerId': sold['id'], 'expectedVersion': 1, 'accessTerms': {access_line(sold): {'days': 30, 'maxUses': 1}}}, AH)
+    assert ways.store_add(whole.headers, [lamp]) == (409, CHANGED)
+
+    def keep(buyer, change):
+        cart = ways.cart(buyer.headers)
+        items = [{**line, 'quantity': int(change(line))} for line in held(cart)]
+        return composed_cart.told(*answer(CART, {'revision': cart['revision'], 'items': [line for line in items if line['quantity']]}, buyer.headers, 'PUT'))
+
+    assert keep(part, lambda line: 4) == (409, CHANGED)
+    assert keep(part, lambda line: 1) == (200, None)
+    assert keep(part, lambda line: line['id'] == book) == (200, None)
+    assert contents(ways.cart(part.headers)) == [(book, sold['id'], 1)]
+    assert keep(part, lambda line: 0) == (200, None) and ways.cart(part.headers)['lineItems'] == []
+    assert ways.store_add(part.headers, [lamp]) == (200, None)
+    # A cart that already holds both, stored before they were kept apart, can still be reduced to either.
+    for kept in (True, False):
+        mixed = Buyer().put(*offered(version=2))
+        sql("""UPDATE carts SET data=jsonb_set(data,'{items}',data->'items'||jsonb_build_array(jsonb_build_object('id',:'sku','quantity',1))) WHERE tenant=:'shop' AND token=:'token';""",
+            sku=lamp['referencedId'], token=mixed.headers['sw-context-token'])
+        assert keep(mixed, lambda line: line['quantity'] + 1) == (409, ALONE)
+        assert keep(mixed, lambda line: bool(line.get('offer')) is kept) == (200, None)
+        assert {bool(offer) for _, offer, _ in contents(ways.cart(mixed.headers))} == {kept}
+    # A line that names a part the cart does not hold states an offer without a price, so nobody guesses it.
+    empty = Buyer()
+    refused(409, 'The cart does not hold this part of an offer; reload the cart', CART,
+            {'revision': 0, 'items': [{'id': book, 'quantity': 1, 'offer': {'lineId': 'physical-goods:goods-delivery', 'offerId': sold['id'], 'offerVersion': 2}}]}, empty.headers, 'PUT')
+    passed('lines are taken out and lowered at any time, also after the offer changed; the cart tells a product from the part of an offer that is sold as it')
 
 
 def named_by_protocols(sold):
@@ -719,6 +792,7 @@ def verify():
     lines(SOLD)
     access(SOLD)
     several_units()
+    on_its_own()
     named_by_protocols(SOLD)
     forgotten = left_alone()
     quotes(versions(SOLD))

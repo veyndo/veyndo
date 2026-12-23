@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 use veyndo_core::conflict;
 use veyndo_core::{PortFuture, RequestContext, Result, State};
 use veyndo_pricing::catalog::Product;
-use veyndo_shop::types::cart::StoredCart;
+use veyndo_shop::types::cart::{Item, StoredCart};
 pub trait CheckoutPolicy: Send + Sync {
     fn channel<'a>(
         &'a self,
@@ -19,6 +19,16 @@ pub trait CheckoutPolicy: Send + Sync {
         a: &'a State,
         h: &'a RequestContext,
         id: &'a str,
+    ) -> PortFuture<'a, ()>;
+    /// Refuses a cart that got a line or more of one and does not fit together, for example an offer that is ordered on its
+    /// own beside other articles. `stored` are the lines before the edit, `items` the ones after it. An edit that only takes
+    /// something out passes.
+    fn admit_lines<'a>(
+        &'a self,
+        a: &'a State,
+        tenant: &'a str,
+        stored: &'a [Item],
+        items: &'a [Item],
     ) -> PortFuture<'a, ()>;
     fn catalog_scope<'a>(
         &'a self,

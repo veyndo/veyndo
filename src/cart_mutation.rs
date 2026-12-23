@@ -19,20 +19,17 @@ use veyndo_shop::domain::cart_lines;
 use veyndo_shop::types::cart::Item;
 use veyndo_shop::types::cart::StoredCart;
 
-/// The lines a client sent for its whole cart: without a price, each with the offer it was added with, and what is new of
-/// an offer as the shop sells it.
+/// The lines a client sent for its whole cart: without a price, each with the offer it was added with.
 pub(crate) async fn sent_lines(a: &App, h: &RequestContext, items: &Value) -> Result<Vec<Item>> {
-    let lines = cart_lines::read(items)?;
     let cart = load_cart(a, h).await?;
-    known_lines(a, &cart, lines).await
+    let lines = cart_lines::read(&cart.data.items, items)?;
+    Ok(known_lines(&cart, lines))
 }
 
 /// The same for lines that are read already, also those of an agent protocol that names products and quantities only: what
 /// the cart holds as a part of an offer stays that part.
-pub(crate) async fn known_lines(a: &App, cart: &StoredCart, lines: Vec<Item>) -> Result<Vec<Item>> {
-    let lines = cart_lines::keep_offers(&cart.data.items, lines);
-    modular_commerce::sale::check(a, &cart.tenant, &cart.data.items, &lines).await?;
-    Ok(lines)
+pub(crate) fn known_lines(cart: &StoredCart, lines: Vec<Item>) -> Vec<Item> {
+    cart_lines::keep_offers(&cart.data.items, lines)
 }
 
 pub(crate) async fn set_items(
