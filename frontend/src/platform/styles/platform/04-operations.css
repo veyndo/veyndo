@@ -28,7 +28,9 @@
 .platform-table td small {
   display: block;
 }
+/* A narrow window scrolls the table sideways instead of breaking a statement or a fingerprint after a few letters. */
 .platform-statement {
+  min-width: 28ch;
   max-width: 48ch;
   white-space: normal;
   overflow-wrap: anywhere;
