@@ -48,7 +48,7 @@ class Model:
 
     def answer(self, request):
         self.asked.append(request)
-        assert self.answers, 'The server asked the model once more than the suite expects'
+        assert self.answers, 'The server asked the model once more than the suite expects: ' + request['messages'][0]['content'][:200]
         return {'message': {'content': json.dumps(self.answers.pop(0))}, 'done_reason': 'stop'}
 
     def says(self, *answers):

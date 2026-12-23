@@ -133,11 +133,12 @@ await step("publishes a rental offer in Studio", async () => {
   const composer = merchant.getByRole("region", {
     name: "Geschäftsmodelle kombinieren",
   });
-  await composer.getByRole("checkbox", { name: /loan_and_return$/ }).check();
-  await composer
-    .getByLabel("Produkt-ID für den Verkaufspreis · rental:asset-loan")
-    .fill("bag");
-  await composer.getByLabel("Kapazitätspool · rental:asset-loan").fill(pool);
+  const offer = /^Miete & Überlassung/;
+  await composer.getByRole("checkbox", { name: offer }).check();
+  const part = (group) =>
+    composer.getByRole("group", { name: group }).getByLabel(offer);
+  await part(/^Produkt, das den Preis bestimmt/).fill("bag");
+  await part("Kapazitätspool").fill(pool);
   await composer.getByLabel("Modell-ID").fill(model);
   await composer.getByRole("button", { name: "Erstellen und prüfen" }).click();
   await composer
@@ -289,20 +290,18 @@ await step("publishes a generated page in Studio", async () => {
   });
   await openArea("modularCommerce");
   const shell = merchant.getByTestId("trusted-host-shell");
-  await shell.getByLabel("Model-Lock-ID").fill(`${model}@1.0.0`);
+  await shell.getByLabel("ID des Geschäftsmodells").fill(`${model}@1.0.0`);
   await shell.getByLabel("Angezeigt in").selectOption({ label: "Shop" });
   const promote = shell.getByTestId("trusted-promote-btn");
   assert.ok(await promote.isDisabled(), "Nothing to publish yet");
-  await shell
-    .getByRole("button", { name: "Signiertes Experience-Artefakt bauen" })
-    .click();
+  await shell.getByRole("button", { name: "Seite bauen" }).click();
   await shell.getByTestId("glass-quality-status").waitFor();
   assert.ok(await promote.isDisabled(), "An unmeasured page cannot go live");
   await shell
     .getByText(/Genau diese Version hat die Qualitätsprüfung bestanden/)
     .waitFor({ timeout: 180000 });
   await promote.click();
-  await shell.getByText(/^Aktiver Digest: [0-9a-f]{64}$/).waitFor();
+  await shell.getByText(/^Version online: [0-9a-f]{64}$/).waitFor();
   await shopper.goto("about:blank");
   await shopper.goto(`${base}/?shop=${shop.id}#commerce-flow/${model}`);
   const frame = shopper
