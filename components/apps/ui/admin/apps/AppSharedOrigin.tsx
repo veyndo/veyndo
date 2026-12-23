@@ -16,7 +16,8 @@ export default function AppSharedOrigin({
 }) {
   const { t } = useSharingText();
   const read = useRead<Sharing>(request, "/api/shared-capabilities");
-  const taken = read.data?.taken.find(
+  // A note beside the app: without a readable answer the page stays as it is.
+  const taken = read.data?.taken?.find(
     (one) => one.kind === "app" && one.name === app && one.version === version,
   );
   if (!taken) return null;
