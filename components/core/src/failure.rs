@@ -156,6 +156,18 @@ impl Failure {
         self.2.pointer = Some(pointer.into());
         self
     }
+    /// The same refusal, naming the part it concerns unless it names one already.
+    pub fn or_at(self, pointer: impl FnOnce() -> String) -> Self {
+        if self.2.pointer.is_some() {
+            self
+        } else {
+            self.at(&pointer())
+        }
+    }
+    /// Where in the request the refusal lies.
+    pub fn pointer(&self) -> Option<&str> {
+        self.2.pointer.as_deref()
+    }
     pub fn revision(current: i64, detail: &str) -> Self {
         let mut error = Self::new(StatusCode::CONFLICT, detail.into());
         error.2.kind = Kind::RevisionConflict;

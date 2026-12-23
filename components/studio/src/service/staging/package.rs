@@ -3,7 +3,7 @@ use super::Baseline;
 use super::release::{lock_units, write};
 use super::snapshot::{Tx, snapshot};
 use crate::domain::staging_access as access;
-use crate::ports::{ReleaseHost, ReleasePath};
+use crate::ports::{ReleaseHost, ReleasePath, Source};
 use crate::store::business_origins::{self as db, Origin};
 use crate::store::release_manifests::insert_values;
 use serde_json::Value;
@@ -39,7 +39,7 @@ pub async fn receive<H: ReleaseHost>(
     }
     let shops = ReleasePath {
         live: stage,
-        stage: None,
+        from: Source::Package,
     };
     // The baseline of the sandbox stays, so everything that arrived is a change a person reviews before its release.
     let mut unused = Baseline::default();

@@ -7,7 +7,7 @@ use veyndo_app_model::Entity;
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_platform::domain::field_values;
 use veyndo_core::document::view;
-use veyndo_core::document_merge::{Decided, DocumentKind, Kind, Met, Started, meet};
+use veyndo_core::document_merge::{Decided, DocumentKind, Kind, Met, Started, ThreeWay, meet};
 use veyndo_marketing::service::configuration_merge::valid as fits;
 use veyndo_shop::types::settings::Settings;
 
@@ -74,6 +74,34 @@ impl Place {
 /// The columns of a product the database derives from its exact prices.
 const DERIVED: [&str; 4] = ["price", "tax_rate", "list_price", "regulation_price"];
 
+/// The texts of a product: the ones in its base columns, and those of each language.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Texts {
+    name: Option<String>,
+    description: Option<String>,
+    translations: Vec<Text>,
+}
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Text {
+    language_id: String,
+    name: Option<String>,
+    description: Option<String>,
+}
+
+/// The languages whose texts the base columns repeat, which hold those of the main language.
+fn main_languages(product: &Value) -> Vec<String> {
+    let texts: Texts = view(product);
+    let same = |a: &Option<String>, b: &Option<String>| {
+        a.as_deref().unwrap_or_default() == b.as_deref().unwrap_or_default()
+    };
+    let main =
+        |text: &Text| same(&text.name, &texts.name) && same(&text.description, &texts.description);
+    let main = texts.translations.iter().filter(|text| main(text));
+    main.map(|text| text.language_id.clone()).collect()
+}
+
 /// The app and the entity a record unit belongs to, as `packages` states them.
 fn entity(key: &str, packages: Option<&Value>) -> Option<(Manifest, Entity)> {
     let mut parts = key.strip_prefix("appdata:")?.splitn(3, ':');
@@ -82,6 +110,12 @@ fn entity(key: &str, packages: Option<&Value>) -> Option<(Manifest, Entity)> {
     let m: Manifest = serde_json::from_value(package.clone()).ok()?;
     let e = m.entities.iter().find(|e| e.name == name)?.clone();
     Some((m, e))
+}
+
+/// The names of the fields a record unit has under `packages`.
+pub fn fields(key: &str, packages: &Value) -> Option<Vec<String>> {
+    let (_, entity) = entity(key, Some(packages))?;
+    Some(entity.fields.into_iter().map(|field| field.name).collect())
 }
 
 /// The logo of a company unit: its digest, and the id one shop gave it.
@@ -117,8 +151,9 @@ fn document<H: ReleaseHost>(host: &H, key: &str, app: Option<&(Manifest, Entity)
 }
 
 /// What of a unit people change. The rest follows from it or from who writes it: who published a flow, when a product
-/// was created and its derived prices, the number of an offer, the id a shop gave its logo.
+/// was created, its derived prices and the texts of its main language in the base columns, the number of an offer, the id a shop gave its logo.
 pub fn content(key: &str, value: &Value) -> Value {
+    let repeated = kind(key) == "product" && !main_languages(value).is_empty();
     let mut value = value.clone();
     let Some(members) = value.as_object_mut() else {
         return value;
@@ -126,6 +161,10 @@ pub fn content(key: &str, value: &Value) -> Value {
     match kind(key) {
         "product" => {
             members.remove("created_at");
+            if repeated {
+                members.remove("name");
+                members.remove("description");
+            }
             for name in DERIVED {
                 if members.contains_key(&format!("{name}_decimal")) {
                     members.remove(name);
@@ -167,6 +206,27 @@ fn stored(key: &str, mut merged: Value, new: &Value, own: &Value) -> Value {
             }
             if let Some(created) = own.get("created_at") {
                 members.insert("created_at".into(), created.clone());
+            }
+            if !members.contains_key("name") {
+                let (here, there) = (main_languages(own), main_languages(new));
+                let both = here.iter().find(|language| there.contains(language));
+                let main = both.or(here.first()).or(there.first());
+                let texts = members.get("translations").and_then(Value::as_array);
+                let texts = texts.into_iter().flatten().map(view::<Text>);
+                let text = texts
+                    .into_iter()
+                    .find(|text| Some(&text.language_id) == main);
+                let of =
+                    |side: &Value| (side.get("name").cloned(), side.get("description").cloned());
+                let (name, description) = match text {
+                    Some(text) => (
+                        text.name.map(Value::String),
+                        Some(Value::String(text.description.unwrap_or_default())),
+                    ),
+                    None => of(own),
+                };
+                members.insert("name".into(), name.unwrap_or_default());
+                members.insert("description".into(), description.unwrap_or_default());
             }
         }
         "rule" | "promotion" | "flow" | "channel" => {
@@ -216,6 +276,28 @@ fn works<H: ReleaseHost>(
         DocumentKind::Settings => serde_json::from_value::<Settings>(value.clone()).is_ok(),
         kind => fits(kind, value),
     }
+}
+
+/// What a sandbox knew of a unit, after the shop it was copied from went from `from` to `to`: only that difference is new
+/// to it, so everything else the sandbox changed stays a change.
+pub fn moved<H: ReleaseHost>(
+    host: &H,
+    key: &str,
+    known: &Value,
+    (from, to): (Option<&Value>, &Value),
+    packages: &Value,
+) -> Value {
+    if Some(known) == from {
+        return to.clone();
+    }
+    let app = entity(key, Some(packages));
+    let shape = document(host, key, app.as_ref()).shape();
+    let step = ThreeWay {
+        base: Some(known),
+        input: from.unwrap_or(&Value::Null),
+        output: to,
+    };
+    step.next_base(shape).unwrap_or_else(|| to.clone())
 }
 
 /// Merges one unit. The unit `None` of a side is missing there; a unit both sides have without a common start, or that one
@@ -290,5 +372,46 @@ pub fn place<H: ReleaseHost>(host: &H, key: &str, sides: Sides<'_>, how: How<'_>
         result,
         met,
         outcome,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{content, stored};
+    use serde_json::{Value, json};
+
+    fn product(name: &str, texts: &[(&str, &str)]) -> Value {
+        let texts: Vec<Value> = texts
+            .iter()
+            .map(|(language, name)| json!({"language_id": language, "name": name, "description": ""}))
+            .collect();
+        json!({"id": "p", "name": name, "description": "", "price": 25.0, "price_decimal": "25", "translations": texts})
+    }
+
+    #[test]
+    fn the_text_of_the_main_language_is_one_place_of_a_product() {
+        let own = product("Helmet", &[("de", "Helm"), ("en", "Helmet")]);
+        let read = content("product:p", &own);
+        assert_eq!((read.get("name"), read.get("price")), (None, None));
+        // The merge changed the English text; the base columns follow it.
+        let mut merged = read;
+        merged["translations"][1]["name"] = json!("Hat");
+        let kept = stored("product:p", merged, &own, &own);
+        assert_eq!(
+            (&kept["name"], &kept["price"]),
+            (&json!("Hat"), &json!("25"))
+        );
+        // A product whose base columns repeat no language keeps them as content of their own.
+        let bare = product("Helmet", &[("de", "Helm")]);
+        assert_eq!(content("product:p", &bare)["name"], "Helmet");
+    }
+
+    #[test]
+    fn a_language_that_repeats_the_same_text_is_not_mistaken_for_the_main_one() {
+        // Both languages say the same in one shop, only English in the other.
+        let own = product("Rope", &[("de", "Rope"), ("en", "Rope")]);
+        let new = product("Rope", &[("de", "Seil"), ("en", "Rope")]);
+        let merged = content("product:p", &new);
+        assert_eq!(stored("product:p", merged, &new, &own)["name"], "Rope");
     }
 }

@@ -44,6 +44,19 @@ pub async fn keep(tx: &mut Tx<'_>, t: &str, origin: &Origin, actor: &str) -> Res
     Ok(())
 }
 
+/// Forgets where a business came from; what it brought stays.
+pub async fn remove(tx: &mut Tx<'_>, t: &str, publisher: &str, name: &str) -> Result<()> {
+    sqlx::query!(
+        "DELETE FROM business_origins WHERE tenant=$1 AND publisher=$2 AND name=$3",
+        t,
+        publisher,
+        name
+    )
+    .execute(&mut **tx)
+    .await?;
+    Ok(())
+}
+
 /// Copies the values with these digests from one shop to another that takes the same business over.
 pub async fn copy_values(tx: &mut Tx<'_>, from: &str, to: &str, digests: &[String]) -> Result<()> {
     sqlx::query!(

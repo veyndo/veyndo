@@ -1,6 +1,7 @@
 //! What reviewed work and proposal approval need from the server: the native operation registry, the app gateway's managed saves and the catalogue state.
 use serde::Serialize;
 use serde_json::Value;
+use std::collections::BTreeSet;
 use veyndo_app_platform::domain::planning::AppChange;
 use veyndo_core::document_merge::{Decided, Met};
 use veyndo_core::{PortFuture, RequestContext};
@@ -86,19 +87,39 @@ pub trait WorkHost: AgentHost {
     fn catalog(&self) -> veyndo_catalog::ports::Catalog;
 }
 
-/// The shop units are published into and the sandbox they come from. Those of a signed package come from none: it states
-/// everything itself, and its target is a sandbox.
+/// Where the units of a write come from.
+#[derive(Clone, Copy)]
+pub enum Source<'a> {
+    /// A sandbox of the shop. It lends the bytes of its files.
+    Sandbox(&'a str),
+    /// A signed package. It states everything itself, brings no files, and its target is a sandbox.
+    Package,
+    /// What the shop itself consisted of once. A file it still has can be linked again; a deleted one is gone.
+    History,
+}
+
+/// The shop units are published into and where they come from.
 #[derive(Clone, Copy)]
 pub struct ReleasePath<'a> {
     pub live: &'a str,
-    pub stage: Option<&'a str>,
+    pub from: Source<'a>,
+}
+
+impl<'a> ReleasePath<'a> {
+    /// The sandbox the units come from.
+    pub const fn stage(&self) -> Option<&'a str> {
+        match self.from {
+            Source::Sandbox(stage) => Some(stage),
+            Source::Package | Source::History => None,
+        }
+    }
 }
 
 /// The live shop before a release: its units, and the names of the models it sold and could run.
 #[derive(Clone, Copy)]
 pub struct SoldBefore<'a> {
     pub units: &'a Value,
-    pub running: &'a std::collections::BTreeSet<String>,
+    pub running: &'a BTreeSet<String>,
 }
 
 /// What sandbox clone, snapshot and release need from the server: app installation and managed record saves with the bundled rules, flow checks, the settings guards and agent-run-free release authority.
@@ -124,7 +145,7 @@ pub trait ReleaseHost: Send + Sync {
         h: &'a RequestContext,
         tenant: &'a str,
         units: &'a Value,
-    ) -> PortFuture<'a, std::collections::BTreeSet<String>>;
+    ) -> PortFuture<'a, BTreeSet<String>>;
     /// Refuses a release that leaves the live shop with a business model it cannot sell. Everything selected is already
     /// written in the transaction.
     fn admit_configuration<'a>(
@@ -175,6 +196,42 @@ pub trait ReleaseHost: Send + Sync {
     fn record_rules(&self) -> &dyn veyndo_app_platform::ports::RecordRules;
     /// The unit of an offer under the number that follows the one the shop has, because published numbers only go forward.
     fn next_offer(&self, offer: &Value, live: &Value) -> veyndo_core::Result<Value>;
+    /// The models a shop with the units `after` would go on selling in the version a release brought, only because it is
+    /// the highest: each with the version sold before the release. `history` is the shop before and after the release,
+    /// `own` the shop now; a version somebody chose since stays.
+    fn sold_again(
+        &self,
+        history: (&Value, &Value),
+        own: &Value,
+        after: &Value,
+    ) -> veyndo_core::Result<Vec<(String, String)>>;
+    /// The models a shop sells in another version with the units `after`: name, version now and version then.
+    fn sales(
+        &self,
+        own: &Value,
+        after: &Value,
+    ) -> veyndo_core::Result<Vec<(String, String, String)>>;
+    /// The models a shop with these units sells, each with the units it sells them with.
+    fn sold_with<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        units: &'a Value,
+    ) -> PortFuture<'a, Vec<(String, BTreeSet<String>)>>;
+    /// How much of each pool is booked at its busiest moment from now on.
+    fn booked<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        pools: &'a [String],
+    ) -> PortFuture<'a, Vec<(String, i64)>>;
+    /// Runs an earlier version of an installed app again, with its records on the way back.
+    fn restore_app<'a, 'c: 'a>(
+        &'a self,
+        tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
+        t: &'a str,
+        manifest: veyndo_app_model::manifest::Manifest,
+    ) -> PortFuture<'a, ()>;
     /// Installs an app package inside the caller's transaction.
     fn install_app<'a, 'c: 'a>(
         &'a self,

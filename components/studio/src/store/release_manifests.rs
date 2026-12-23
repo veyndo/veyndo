@@ -10,16 +10,17 @@ pub struct Stored {
     pub digest: String,
     pub document: String,
     pub created_at: String,
+    pub actor: String,
 }
 
 /// The newest manifest of the shop.
 pub async fn latest(tx: &mut Tx<'_>, t: &str) -> Result<Option<Stored>> {
-    Ok(sqlx::query_as!(Stored, r#"SELECT id,"position",origin,digest,document,created_at::text AS "created_at!" FROM release_manifests WHERE tenant=$1 ORDER BY "position" DESC LIMIT 1"#, t).fetch_optional(&mut **tx).await?)
+    Ok(sqlx::query_as!(Stored, r#"SELECT id,"position",origin,digest,document,actor,created_at::text AS "created_at!" FROM release_manifests WHERE tenant=$1 ORDER BY "position" DESC LIMIT 1"#, t).fetch_optional(&mut **tx).await?)
 }
 
 /// One manifest of the shop.
 pub async fn manifest(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<Option<Stored>> {
-    Ok(sqlx::query_as!(Stored, r#"SELECT id,"position",origin,digest,document,created_at::text AS "created_at!" FROM release_manifests WHERE tenant=$1 AND id=$2"#, t, id).fetch_optional(&mut **tx).await?)
+    Ok(sqlx::query_as!(Stored, r#"SELECT id,"position",origin,digest,document,actor,created_at::text AS "created_at!" FROM release_manifests WHERE tenant=$1 AND id=$2"#, t, id).fetch_optional(&mut **tx).await?)
 }
 
 /// The sandbox and the reviewed units of a release; a recorded live state has neither.

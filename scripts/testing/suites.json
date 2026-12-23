@@ -37,6 +37,7 @@
     "staging",
     "business_release",
     "release_merge",
+    "release_take_back",
     "marketing_accounts",
     "merchant_operations",
     "shipment_workflows",

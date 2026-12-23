@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT j.flow,count(*) FILTER (WHERE j.state NOT IN ('queued','running','cancelled')) AS \"done!\",\n             count(*) FILTER (WHERE j.state IN ('queued','running')) AS \"waiting!\"\n           FROM flow_jobs j JOIN outbox e ON e.id=j.event_id\n           WHERE j.tenant=$1 AND j.flow=ANY($2) AND e.created_at>=($3::text)::timestamptz GROUP BY j.flow",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "flow",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "flow_jobs",
+            "name": "flow"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "done!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "waiting!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "94cc448d806c2d9f1c673efe54a78a824104ad6a1804d8114abf27a575636331"
+}

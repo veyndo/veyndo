@@ -1,5 +1,6 @@
 //! Where a business of a shop came from, as a release unit: the head its publisher signed, with the values of the units it names. They go with the business from the sandbox it was imported into to the live shop and into every later sandbox, so the next package of the same business finds the state this one left from.
 use super::snapshot::Tx;
+use crate::ports::{ReleaseHost, ReleasePath};
 use crate::store::business_origins::{self as db, Origin};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -125,6 +126,44 @@ pub(super) async fn publish(
     let digests: Vec<String> = named(value).into_iter().map(|unit| unit.digest).collect();
     db::copy_values(tx, stage, t, &digests).await?;
     db::keep(tx, t, &origin, actor).await
+}
+
+/// Keeps the origin of a released business in the shop. A sandbox lends the text its digest was taken of with the values
+/// of its units. The history of the shop holds the value, whose text has to give the digest again, and still has the values.
+pub(super) async fn release<H: ReleaseHost>(
+    host: &H,
+    tx: &mut Tx<'_>,
+    shops: ReleasePath<'_>,
+    value: &Value,
+    actor: &str,
+) -> Result<()> {
+    if let Some(stage) = shops.stage() {
+        return publish(tx, shops.live, stage, value, actor).await;
+    }
+    let signed: Signed =
+        serde_json::from_value(value.clone()).map_err(|_| bad("Invalid business"))?;
+    let head = host.canonical(value.get("head").unwrap_or(&Value::Null));
+    if hash(&head) != signed.digest {
+        return Err(bad("Invalid business"));
+    }
+    let origin = Origin {
+        publisher: signed.publisher,
+        name: signed.name,
+        version: signed.version,
+        digest: signed.digest,
+        head,
+        signature: signed.signature,
+    };
+    db::keep(tx, shops.live, &origin, actor).await
+}
+
+/// Forgets where a business came from. What it brought stays, and the note stays in the history of the shop.
+pub(super) async fn forget(tx: &mut Tx<'_>, t: &str, key: &str) -> Result<()> {
+    let name = key
+        .strip_prefix(KEY)
+        .and_then(|name| name.split_once('/'))
+        .ok_or_else(|| bad("Invalid business"))?;
+    db::remove(tx, t, name.0, name.1).await
 }
 
 /// Gives a new sandbox the origins of the shop it is a copy of.

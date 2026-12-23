@@ -47,6 +47,20 @@ pub(crate) fn router() -> Router<App> {
             &[("GET", "environments.read")],
             get(veyndo_studio::service::staging::contents),
         )
+        .secure_route(
+            "/api/releases/{id}/take-back/review",
+            &[("POST", "environments.manage")],
+            post(review_take_back).layer(DefaultBodyLimit::max(
+                veyndo_studio::service::staging::REQUEST,
+            )),
+        )
+        .secure_route(
+            "/api/releases/{id}/take-back",
+            &[("POST", "environments.manage")],
+            post(take_back).layer(DefaultBodyLimit::max(
+                veyndo_studio::service::staging::REQUEST,
+            )),
+        )
 }
 pub(crate) async fn live(a: &App, h: &RequestContext) -> Result<String> {
     veyndo_studio::service::staging::live(a, h).await
@@ -87,5 +101,25 @@ async fn release(
 ) -> Result<Json<Value>> {
     Ok(Json(
         veyndo_studio::service::staging::release(&Releases(&a), h, id, v).await?,
+    ))
+}
+async fn review_take_back(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(id): Path<String>,
+    Json(v): Json<Value>,
+) -> Result<Json<Value>> {
+    Ok(Json(
+        veyndo_studio::service::staging::review_take_back(&Releases(&a), h, id, v).await?,
+    ))
+}
+async fn take_back(
+    State(a): State<App>,
+    h: RequestContext,
+    Path(id): Path<String>,
+    Json(v): Json<Value>,
+) -> Result<Json<Value>> {
+    Ok(Json(
+        veyndo_studio::service::staging::take_back(&Releases(&a), h, id, v).await?,
     ))
 }

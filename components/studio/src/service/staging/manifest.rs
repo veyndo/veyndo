@@ -55,11 +55,13 @@ pub enum Origin {
     /// The live shop a release left behind.
     Release,
 }
+/// How a manifest names a release as its reason.
+pub(super) const RELEASE: &str = "release";
 impl Origin {
     fn as_str(self) -> &'static str {
         match self {
             Self::Live => "live",
-            Self::Release => "release",
+            Self::Release => RELEASE,
         }
     }
 }
@@ -218,7 +220,7 @@ pub async fn record<H: ReleaseHost>(host: &H, h: RequestContext) -> Result<Value
     }))
 }
 
-fn decode(document: &str) -> Result<Manifest> {
+pub(super) fn decode(document: &str) -> Result<Manifest> {
     serde_json::from_str(document).map_err(|_| {
         Error(
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -280,6 +282,7 @@ pub async fn contents(
         let value: Value = serde_json::from_str(&text).map_err(|_| bad("Invalid unit"))?;
         values.insert(digest, value);
     }
+    let taken_back = super::take_back::taken(&mut tx, &t, &id).await?;
     tx.commit().await?;
     // The register of releases is a system table; this shop's manifest above names the row.
     let release = scoped(Scope::System, async {
@@ -319,6 +322,9 @@ pub async fn contents(
         "createdAt": stored.created_at,
         "environment": environment,
         "selections": selections,
+        "actor": stored.actor,
+        "takesBack": super::take_back::taken_link(&stored.id),
+        "takenBack": taken_back,
         "digest": stored.digest,
         "format": manifest.format,
         "parent": manifest.parent,

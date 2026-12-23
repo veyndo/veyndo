@@ -982,6 +982,48 @@ impl Selling {
     }
 }
 
+/// The models a shop with the units `after` would go on selling in the version a release brought, only because it is the
+/// highest: each with the version its offer sold before the release. Whoever chose a version since is heard.
+pub(crate) fn sold_again(
+    (before, released): (&Value, &Value),
+    own: &Value,
+    after: &Value,
+) -> Result<Vec<(String, String)>> {
+    let (then, brought) = (Selling::of(before)?, Selling::of(released)?);
+    let (now, next) = (Selling::of(own)?, Selling::of(after)?);
+    let took_orders = |model: &str, version: &str| {
+        let offers = then.offers_of(&format!("{MODEL}{model}@{version}"));
+        offers.iter().any(|offer| before[offer]["active"] == true)
+    };
+    Ok(brought
+        .on_sale()
+        .into_iter()
+        .filter_map(|model| {
+            let earlier = then.version(&model.id)?;
+            let brought = Some(model.version);
+            let only_highest = next.named(&model.id).is_none()
+                && next.offered(&model.id).is_none()
+                && now.version(&model.id) == brought
+                && next.version(&model.id) == brought;
+            (only_highest && brought.as_ref() != Some(&earlier) && took_orders(&model.id, &earlier))
+                .then_some((model.id, earlier))
+        })
+        .collect())
+}
+
+/// The models a shop sells in another version with the units `after`: name, version now and version then.
+pub(crate) fn sales(own: &Value, after: &Value) -> Result<Vec<(String, String, String)>> {
+    let (now, next) = (Selling::of(own)?, Selling::of(after)?);
+    Ok(now
+        .on_sale()
+        .into_iter()
+        .filter_map(|model| {
+            let then = next.version(&model.id)?;
+            (then != model.version).then_some((model.id, model.version, then))
+        })
+        .collect())
+}
+
 /// The models a change concerns, each with the version sold after it, and the units it needs.
 #[derive(Default)]
 struct Concern {

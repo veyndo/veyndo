@@ -501,6 +501,34 @@ pub async fn taken_windows(
     .await?)
 }
 
+/// How much of each resource is taken at its busiest moment from now on. Bookings that never overlap do not add up.
+pub async fn busiest(
+    tx: &mut PgConnection,
+    tenant: &str,
+    resources: &[String],
+) -> Result<Vec<(String, i64)>> {
+    Ok(sqlx::query!(
+        r#"WITH taken AS (
+             SELECT resource_key,starts_at,ends_at,quantity FROM capacity_allocations
+             WHERE tenant=$1 AND resource_key=ANY($2) AND state<>'released' AND ends_at>(SELECT EXTRACT(EPOCH FROM economic_now())::bigint)
+               AND (order_id IS NOT NULL OR expires_at IS NULL OR expires_at > (SELECT economic_now()))
+           ), changes AS (
+             SELECT resource_key,starts_at AS point,quantity AS delta FROM taken
+             UNION ALL SELECT resource_key,ends_at,-quantity FROM taken
+           ), used AS (
+             SELECT resource_key,sum(delta) OVER (PARTITION BY resource_key ORDER BY point RANGE UNBOUNDED PRECEDING) AS total FROM changes
+           )
+           SELECT resource_key AS "resource_key!",max(total)::bigint AS "most!" FROM used GROUP BY 1"#,
+        tenant,
+        resources
+    )
+    .fetch_all(tx)
+    .await?
+    .into_iter()
+    .map(|row| (row.resource_key, row.most))
+    .collect())
+}
+
 /// Those of the given IDs that no window of the shop has, whatever its state.
 pub async fn without_window(
     tx: &mut PgConnection,

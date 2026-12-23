@@ -282,7 +282,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "b762d02dd912220d16518d18291993dc6a33cd3c91b1a32b96f3ddf191720ae0",
+    "sourceHash": "ecdafc9c8fd418163cb07b5040a8c8b1897bd7c02ad15725b4cd87b0c0bfd5bb",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -1117,7 +1117,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "7320b7340a76c41f8e17a3ab3f2ab40fa6b87817960ebfb045a0a2cd38960d6d",
+    "sourceHash": "dec9fda40651f19910cb638b4b11de02688a12f47e01ddef67b3800fdad2ba11",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -1346,7 +1346,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "87f6b7c75bd268cc6ed9d2ef2e43bcbd54d3e031ee532c2673d1e81017f3efed",
+    "sourceHash": "c08135de4bac10e9097d48b0206473ade85f1bd4657bbde0d50fde4176ad17eb",
     "studio": [],
     "surfaces": [
       "storefront"
@@ -1424,7 +1424,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "8f882caefc65a0ffb32c94a842fed33d573954154f891937fbf03c4399a2297a",
+    "sourceHash": "6cd92814dc421f394f6aa38b1faafe7af51c44bfb4f824d32e7c75373905eb61",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2047,7 +2047,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "c7a7e3f24ae5e2f78714e788f67fefa9f643e3e7c967fdb4c132e96f03ceade5",
+    "sourceHash": "a72762c03655c24dcc78f293b910be4cf2c4049fc318ea19eb604cc6c0f28ec8",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3129,7 +3129,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "b54ecc49eed7eaf30fae5b177be4808709187a1feae920dfbbb4acb808668180",
+    "sourceHash": "596ec156431be496f525631f680df41269f8490f9284b2d20605391f4aca3030",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
@@ -3273,7 +3273,7 @@
       "POST /api/merchant/supply/approve",
       "POST /api/merchant/supply/proposal"
     ],
-    "sourceHash": "adb2c18cfad2d6bb5ddb3d0e445ceef15ac1ef2f965a27cb773308492df81d53",
+    "sourceHash": "777146f5c395a1ca780c6802cf4e5de3067addfaccbb25fe4638a43e2dd87769",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3452,7 +3452,7 @@
       "POST /channel-preview/end",
       "GET /channel-preview/{ticket}"
     ],
-    "sourceHash": "8eba0e880118c766fd4ddf77109d12489ae7c024b8709f84c960d5558fbb9791",
+    "sourceHash": "424cfda8bd9cf6635231d6e05c97ed8dfbc3b8137521e3c44b9a54e5a58105f2",
     "studio": [
       "components/marketing/ui/admin/automation/studio-extension.ts",
       "components/marketing/ui/admin/channels/studio-extension.ts"
@@ -3901,7 +3901,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "8e310000d3bee96222bfee2a48873f8edc72bef2c2ad368578060cd8d08f5ac1",
+    "sourceHash": "cc97c4b982cedf7407ada30c3e1963e8dfe2f97b959b7a3c022a7964517bd3f8",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -5118,7 +5118,7 @@
         }
       ]
     },
-    "contractHash": "ecff11c78ea0f78fdf6f09771b3e9c2268af86bc68c3f4524a532a875be60e00",
+    "contractHash": "aeb4880abdaa74448e51b52196dc00e8f7c75cbdbcb5b7ed41512efb8f42f8e6",
     "events": [
       "catalog.import.completed.v1.json",
       "catalog.import.progressed.v1.json",
@@ -5447,6 +5447,8 @@
       "POST /api/merchant/site/task",
       "POST /api/releases",
       "GET /api/releases/{id}",
+      "POST /api/releases/{id}/take-back",
+      "POST /api/releases/{id}/take-back/review",
       "GET /api/runtime",
       "GET /api/runtime/outbox/quarantine",
       "POST /api/runtime/outbox/{id}/retry",
@@ -5462,7 +5464,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "61fc1e10062a78d129c4d816d297450efa35039fd745bbe5625aae50ef328cb4",
+    "sourceHash": "1eec2567c8fd803c5ea92997d44441379dde60bd47761cb48b73c802a1acf87e",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

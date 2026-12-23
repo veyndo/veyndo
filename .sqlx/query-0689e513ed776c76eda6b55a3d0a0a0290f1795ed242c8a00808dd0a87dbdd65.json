@@ -1,0 +1,58 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id AS \"id!\",environment AS \"environment?\",selections AS \"selections?\",created_at::text AS \"created_at!\",actor AS \"actor!\",recorded AS \"recorded!\" FROM (\n             SELECT m.id,r.environment,r.selections,m.created_at,m.actor,true AS recorded\n             FROM release_manifests m LEFT JOIN shop_releases r ON r.live_tenant=m.tenant AND r.id=m.id\n             WHERE m.tenant=$1 AND m.origin='release'\n             UNION ALL\n             SELECT r.id,r.environment,r.selections,r.created_at,r.actor,false\n             FROM shop_releases r\n             WHERE r.live_tenant=$1 AND NOT EXISTS(SELECT 1 FROM release_manifests m WHERE m.tenant=r.live_tenant AND m.id=r.id)\n           ) history ORDER BY created_at DESC LIMIT 30",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "environment?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "selections?",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "created_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "actor!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "recorded!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "0689e513ed776c76eda6b55a3d0a0a0290f1795ed242c8a00808dd0a87dbdd65"
+}

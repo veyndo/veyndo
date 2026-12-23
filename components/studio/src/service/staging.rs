@@ -19,12 +19,14 @@ pub mod package;
 mod products;
 mod release;
 mod snapshot;
+mod take_back;
 pub use clone::{create, create_preview};
 pub use manifest::{contents, record};
 pub use meet::{How, Outcome, Place, Sides, place};
 pub use origins::{KEY as ORIGIN, named as origin_units};
 pub use release::{LIMIT, REQUEST, release};
 pub use snapshot::{Tx, product_content, snapshot};
+pub use take_back::{review as review_take_back, take_back};
 
 /// The sandbox baseline: per release unit, the staged value and the live value at the last clone or release.
 #[derive(Serialize, Deserialize, Default)]
@@ -49,10 +51,22 @@ impl Baseline {
         Ok(())
     }
 
+    /// Leaves a unit out that neither shop has any more.
+    pub fn forget(&mut self, key: &str) {
+        for shop in [&mut self.stage, &mut self.live] {
+            if let Some(units) = shop.as_object_mut() {
+                units.remove(key);
+            }
+        }
+    }
+
     /// Whether the sandbox changed a unit since the baseline. A unit that both shops hold alike and the baseline never
-    /// recorded was there before its kind became reviewable, so it is no change.
+    /// recorded was there before its kind became reviewable, so it is no change. Neither is another number of the same offer.
     fn changed(&self, key: &str, value: &Value, live: Option<&Value>) -> bool {
         match self.stage.get(key) {
+            Some(known) if key.starts_with("offer:") => {
+                meet::content(key, known) != meet::content(key, value)
+            }
             Some(known) => known != value,
             None => self.live.get(key).is_some() || live != Some(value),
         }
@@ -75,10 +89,36 @@ pub async fn owned(a: &State, live: &str, stage: &str) -> Result<Value> {
 pub async fn list(Shared(a): Shared<State>, h: RequestContext) -> Result<Json<Value>> {
     let t = live(&a, &h).await?;
     let rows = db::environments(&a, &t).await?;
-    let history = db::releases(&a, &t).await?;
-    Ok(Json(
-        json!({"live":t,"environments":rows.iter().map(|r|json!({"id":r.tenant,"name":r.name,"createdAt":r.created_at})).collect::<Vec<_>>(),"releases":history.iter().map(|r|json!({"id":r.id,"environment":r.environment,"selections":r.selections,"createdAt":r.created_at,"recorded":r.recorded})).collect::<Vec<_>>() }),
-    ))
+    Ok(Json(json!({
+        "live": t,
+        "environments": rows.iter().map(|r|json!({"id":r.tenant,"name":r.name,"createdAt":r.created_at})).collect::<Vec<_>>(),
+        "releases": history(&a, &t).await?,
+    })))
+}
+/// The recent releases of the live shop. One that was taken back says by whom, and the one that did it says of which.
+pub async fn history(a: &State, t: &str) -> Result<Vec<Value>> {
+    let releases = db::releases(a, t).await?;
+    let taken = |id: &str| {
+        // The release that takes one back is younger, so it is among the recent ones too.
+        let next = take_back::next_link(id);
+        let by = releases.iter().find(|release| release.id == next)?;
+        Some(json!({"id": by.id, "at": by.created_at, "by": by.actor}))
+    };
+    Ok(releases
+        .iter()
+        .map(|r| {
+            json!({
+                "id": r.id,
+                "environment": r.environment,
+                "selections": r.selections,
+                "createdAt": r.created_at,
+                "actor": r.actor,
+                "recorded": r.recorded,
+                "takesBack": take_back::taken_link(&r.id),
+                "takenBack": taken(&r.id),
+            })
+        })
+        .collect())
 }
 /// The readable changes of a sandbox against its baseline, with live conflicts.
 pub async fn diff(

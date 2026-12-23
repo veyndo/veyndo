@@ -211,12 +211,14 @@ pub async fn product_content(tx: &mut Tx<'_>, t: &str, value: &Value) -> Result<
                 .await?;
         }
     }
-    for tr in staged
+    let texts = staged
         .translations
         .as_ref()
-        .ok_or(bad("Translations required"))?
-    {
-        let tr: StagedTranslation = view(tr);
+        .ok_or(bad("Translations required"))?;
+    let texts: Vec<StagedTranslation> = texts.iter().map(view).collect();
+    let languages: Vec<String> = texts.iter().filter_map(|t| t.language_id.clone()).collect();
+    db::retain_translations(tx, t, id, &languages).await?;
+    for tr in texts {
         db::upsert_translation(
             tx,
             t,
