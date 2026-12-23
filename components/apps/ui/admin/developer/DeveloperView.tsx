@@ -3,6 +3,7 @@ import {
   Button,
   Field,
   Select,
+  Stack,
   TextInput,
 } from "../../../../../frontend/src/kit/ui";
 import { useMemo, useState, useEffect } from "react";
@@ -299,7 +300,13 @@ export default function DeveloperView({
               <div className="app-language-toolbar">
                 <ContentLanguagePicker />
                 {section === "design" && (
-                  <div className="app-canvas-actions">
+                  <Stack
+                    className="app-canvas-actions"
+                    direction="row"
+                    align="center"
+                    gap="2"
+                    wrap
+                  >
                     <button
                       className="app-icon-button"
                       disabled={!studio.history.past.length}
@@ -332,7 +339,7 @@ export default function DeveloperView({
                     >
                       {a(preview && canPreview ? "design" : "realPreview")}
                     </Button>
-                  </div>
+                  </Stack>
                 )}
               </div>
               <div hidden={section !== "design"}>
