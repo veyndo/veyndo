@@ -36,7 +36,7 @@ def http(url, body=None, headers=None, method=None, expected=200, raw=False):
 
 
 def sql(statement):
-    return subprocess.check_output(psql(os.getenv('DB_CONTAINER', os.getenv('TEST_DB_CONTAINER', 'veyndo-roadmap-postgres-1')), 'commerce', os.environ['TEST_DATABASE'], '-At', '-v', 'ON_ERROR_STOP=1'), input=statement, text=True).strip()
+    return subprocess.check_output(psql(os.getenv('DB_CONTAINER', os.getenv('TEST_DB_CONTAINER', 'veyndo-postgres-1')), 'commerce', os.environ['TEST_DATABASE'], '-At', '-v', 'ON_ERROR_STOP=1'), input=statement, text=True).strip()
 
 
 fixture = stripe_fixture.start()

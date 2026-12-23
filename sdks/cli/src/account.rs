@@ -14,7 +14,7 @@ use veyndo_sdk::{Client, Error, RequestOptions};
 The server offers no browser device sign-in yet, so the CLI signs in with one of:
   --email        a personal merchant account (password and authenticator code are prompted
                  without echo, or read from stdin with --password-stdin); the session lasts 12 hours
-  --with-key     an integration key from Studio → Developer → API & integrations, read from
+  --with-key     an integration key from Studio → Developers → API & integrations, read from
                  stdin or a hidden prompt; it is bound to one shop, so pass --shop
 The credential is stored in an owner-only file (0600), see `veyndo status`.
 For CI, set VEYNDO_API_KEY and VEYNDO_SHOP instead of signing in.")]

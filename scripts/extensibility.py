@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""R5 extensibility over real HTTP: an order custom type created through the API, values set and filtered, an NDJSON/CSV export job, and OAuth client-credential tokens refused outside their scopes. No external services."""
+"""Extensibility over real HTTP: an order custom type created through the API, values set and filtered, an NDJSON/CSV export job, and OAuth client-credential tokens refused outside their scopes. No external services."""
 import base64,json,os,time,urllib.error,urllib.parse,urllib.request,uuid
 BASE=os.environ['BASE_URL'];checks=[]
 

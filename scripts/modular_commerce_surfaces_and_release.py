@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live PostgreSQL, HTTP, MCP, Built Frontend, Handover and CLI verification for P1.1a, P1.1b, P1.2 and Release."""
+"""Live PostgreSQL, HTTP, MCP, Built Frontend, Handover and CLI verification of the modular commerce surfaces and their release."""
 import json
 import os
 import pathlib

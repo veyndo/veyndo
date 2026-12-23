@@ -352,7 +352,7 @@ def index_page(docs, combined, browser):
               '| Credential | Header | Get it |', '| --- | --- | --- |',
               '| None (public) | `x-tenant: <shop id>` | The shop ID from Studio or your sandbox |',
               '| Personal session | `authorization: Bearer <token>` | `POST /api/auth/login` or `/api/auth/register` |',
-              '| Integration key | `authorization: Bearer <key>` | **Developer → API & integrations**, server-side only |', '',
+              '| Integration key | `authorization: Bearer <key>` | **Developers → API & integrations**, server-side only |', '',
               '## Errors', '',
               'Every failure is `{"errors":[Problem, …]}` on HTTP and inside `structuredContent.errors` of an MCP result '
               'with `isError: true`. The SDKs raise both as one error type.', '',

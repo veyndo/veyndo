@@ -24,7 +24,7 @@ in a sandbox, an offer that runs through two weeks of a sandbox's own time and i
 app is off, AI sample catalogue during onboarding (model fixture, never a real model),
 a version one shop offers to the others after a look at every field, taken over by a second shop from its chat, released there after its own reviews and withdrawn (model fixture),
 two needs in the workspace chat that lead to an installation review and to a version in App Studio (model fixture),
-the operator's platform AI settings (needs the operator console of PR #524), the
+the operator's platform AI settings, the
 operator operations views with a confirmed cache purge, the merchant shop health, the
 import centre (upload, validation, confirmed publication), moving a category by drag
 and drop, offer sections placed from the published model in the designer, released and
@@ -39,7 +39,7 @@ hybrid business as owner, viewer and a custom role without `payments.read`, befo
 after a reload.
 
 `JOURNEY_ONLY=name,name` runs a subset; `JOURNEY_CAPTURE=<dir>` saves handbook screenshots at
-named checkpoints. Durations are in docs/testing.md#browser-journeys.
+named checkpoints. The runner prints the duration of each journey.
 
 Deployed read-mostly mode: `JOURNEY_BASE=https://staging.example` plus
 `JOURNEY_SHOPS=<file>` holding pre-created shops as
@@ -353,8 +353,8 @@ def pos_register(shop):
             'pos': {'country': 'DE', 'columns': 4, 'compact': False,
                     'receiptMessage': {'en-GB': 'Thank you', 'de-DE': 'Danke für deinen Besuch'}}}
     call('/api/automation/channels/register', {'revision': 0, 'data': data}, merchant(shop), 'PUT')
-    seller = {'name': 'Journey Seller GmbH', 'street': 'Kronenweg', 'houseNumber': '16', 'postalCode': '48683',
-              'city': 'Ahaus', 'country': 'DE', 'email': 'office@example.test'}
+    seller = {'name': 'Journey Seller GmbH', 'street': 'Musterweg', 'houseNumber': '16', 'postalCode': '00123',
+              'city': 'Musterhausen', 'country': 'DE', 'email': 'office@example.test'}
     call('/api/settings/master-data', {'revision': 0, 'data': seller}, merchant(shop), 'PUT')
 
 

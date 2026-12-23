@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify ReleaseLedger fail-closed behavior and foreign-table triage against counterexamples (Phase 0 / G0)."""
+"""Verify ReleaseLedger fail-closed behavior and foreign-table triage against counterexamples."""
 import argparse
 import hashlib
 import json

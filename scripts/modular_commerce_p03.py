@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real PostgreSQL/HTTP verification for P0.3 modular commerce primitives, concurrency, idempotency, splits and extensions."""
+"""Real PostgreSQL/HTTP verification of the modular commerce primitives, concurrency, idempotency, splits and extensions."""
 import concurrent.futures
 import json
 import os

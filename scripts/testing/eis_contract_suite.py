@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 3 / Gate G3 Economic Instruction Set (EIS v1) & ActionSpace end-to-end verification suite against real PostgreSQL."""
+"""Economic Instruction Set (EIS v1) & ActionSpace end-to-end verification suite against real PostgreSQL."""
 import argparse
 import hashlib
 import json

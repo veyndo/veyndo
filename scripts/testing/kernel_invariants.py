@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independently reproducible Gate G1 verification suite against empty-host build and real PostgreSQL 17.11."""
+"""Kernel invariants against an empty-host build and real PostgreSQL 17.11."""
 import argparse
 import json
 import os

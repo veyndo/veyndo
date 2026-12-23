@@ -295,7 +295,7 @@ async function expectSaved(page, shop) {
     "The company details were never saved",
   );
   assert.equal(saved.data.country, "DE");
-  assert.equal(saved.data.city, "Ahaus");
+  assert.equal(saved.data.city, "Musterhausen");
 }
 
 /** Fills the first-run company form; the country is chosen by typing its name. */
@@ -304,10 +304,10 @@ async function companyDetails(page) {
   for (const [label, value] of [
     ["Name", "Journey Owner"],
     ["E-Mail", "owner@example.test"],
-    ["Straße", "Kronenweg"],
+    ["Straße", "Musterweg"],
     ["Hausnummer", "16"],
-    ["Postleitzahl", "48683"],
-    ["Ort", "Ahaus"],
+    ["Postleitzahl", "00123"],
+    ["Ort", "Musterhausen"],
   ])
     await form.getByLabel(label, { exact: true }).fill(value);
   return form;

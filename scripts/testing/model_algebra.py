@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independently reproducible Gate G2 verification suite: model algebra, A1/A2, 4 compositions, and shop demotion against real PostgreSQL 17.11."""
+"""Model algebra, four compositions and shop demotion against real PostgreSQL 17.11."""
 import argparse
 from decimal import Decimal
 import json
