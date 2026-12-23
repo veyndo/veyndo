@@ -86,7 +86,7 @@ pub struct Ask {
     pub apps: BTreeMap<String, Way>,
 }
 
-/// The part of a value with a name of its own.
+/// The value with `to` at the place `path` names.
 fn set(value: &Value, path: &[&str], to: Value) -> Value {
     let mut value = value.clone();
     let (last, parents) = path.split_last().expect("a path has a last part");

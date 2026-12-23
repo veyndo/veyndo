@@ -9,6 +9,8 @@ import business_release
 from business_release import SUFFIX, Pass, Sandbox, req, sql, told
 from testing.app_approval import consent
 from testing.business_records import COMMERCE, Shop
+from testing.held_lock import Held
+from testing.installation import until
 
 PAGE = 'appdata:site_builder:pages:workshop'
 
@@ -265,6 +267,26 @@ def verify_order_without_stock():
     check('An order without stocked goods is refused when its product changed between pricing and the settings lock, and goes through when nothing did')
 
 
+def verify_colleague(shop):
+    """A colleague saves a product while a release waits for its locks: the two follow each other."""
+    mine, other = shop.product('Clamp'), shop.product('Anvil')
+    stage = Merging(shop, 'While somebody saves')
+    edit(shop, mine, stage.owner, price=33)
+    waits = "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock'"
+    held = Held(f"SELECT pg_advisory_xact_lock(hashtextextended('{shop.id}',727))")
+    with ThreadPoolExecutor(2) as pool:
+        try:
+            released = pool.submit(stage.release, f'product:{mine}')
+            until('the release waits', held.waits)
+            saved = pool.submit(edit, shop, other, shop.owner, price=44)
+            until('the product waits too', lambda: int(sql(waits)) >= 2)
+        finally:
+            held.release()
+        released.result(), saved.result()
+    assert [req(f'/api/merchant/products/{sku}', headers=shop.owner)['commerce']['price'] for sku in (mine, other)] == [33, 44]
+    check('A product that is saved while a release waits for its locks is saved after it')
+
+
 def verify_rights(shop):
     """Who may not read a unit in the live shop learns nothing about it from a merge."""
     page = Page.__new__(Page)
@@ -291,6 +313,7 @@ def main():
     verify_offers()
     verify_numbers(shop)
     verify_order_without_stock()
+    verify_colleague(shop)
     verify_rights(shop)
     req('/api/releases', {}, shop.owner)
     business_release.verify(shop)

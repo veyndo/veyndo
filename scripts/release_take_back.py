@@ -240,6 +240,9 @@ def verify_sale():
         assert offer['facts']['carts'] == 1 and unit(review, 'settings')['state'] == ('back' if named else 'sells'), review
         concerned = [fact for one in review['units'] for fact in (one.get('facts') or {}).get('agreements', [])]
         assert {'model': MODEL, 'version': '2.0.0', 'open': 1} in concerned, concerned
+        left = look(shop, release, keep=['settings'])
+        assert unit(left, 'settings')['state'] == 'left' and unit(left, 'settings')['before'] == unit(left, 'settings')['after'], left
+        assert left['sells'] == [{'model': MODEL, 'from': '2.0.0', 'to': None}], left['sells']
         taken = take(shop, release)
         assert shop.sold() == ('1.0.0', 2) and moved(agreed, carried(sql, shop.id)) == [], moved(agreed, carried(sql, shop.id))
         refused = shop.place(cart, f'late-{named}-{SUFFIX}', 409)
@@ -383,6 +386,51 @@ def verify_added_app(shop):
     check('An app that came with a release is switched off, keeps its records and works again after the way back')
 
 
+def verify_app_in_use(shop):
+    """An app goes off together with the flow that uses it. It stays on while another app needs it, and only somebody with the rights of an app switches it on again."""
+    app = notes()
+    app['permissions'].append('orders.read')
+    listing = {'name': 'entries', 'description': 'Read the notes', 'handler': 'list', 'entity': 'notes', 'public': False,
+               'inputSchema': {'type': 'object', 'properties': {}, 'additionalProperties': False}, 'outputSchema': {'type': 'object'}}
+    app['actions'].append(listing)
+    saves = {'app': app['id'], 'action': 'save', 'arguments': {'id': 'ordered', 'fields': {'title': 'Ordered', 'done': False}}}
+    noting = {**flow(words(*['Note it'] * 4), {'type': 'alwaysValid'}, step('tag', 'action.add.order.tag', {'tags': ['noted']})), 'action': 'app_action', 'appAction': saves}
+    del noting['pipeline']
+    stage = Merging(shop, 'Notes about orders')
+    req('/api/apps', {'manifest': app}, stage.owner)
+    req('/api/automation/flows/note_it', {'revision': 0, 'data': noting}, stage.owner, method='PUT')
+    release = stage.release()['id']
+
+    def on(name):
+        return next(one for one in req('/api/apps', headers=shop.owner)['packages'] if one['id'] == name)['active']
+
+    def runs():
+        return next(one for one in req('/api/automation', headers=shop.owner)['flows'] if one['id'] == 'note_it')['data']['active']
+    both = {f"app:{app['id']}", 'flow:note_it'}
+    review = look(shop, release)
+    assert states(review)['off'] == both and 'blocked' not in review, review
+    taken = take(shop, release)['id']
+    assert (on(app['id']), runs()) == (False, False)
+    helper = shop.key('environments.read', 'environments.manage', 'apps.read', 'apps.manage', 'automation.manage')
+    review = look(shop, taken, headers=helper)
+    assert review['blocked']['status'] == 403 and take(shop, taken, 403, helper, seen=review['digest']) and not on(app['id']), review['blocked']
+    again = take(shop, taken)['id']
+    assert (on(app['id']), runs()) == (True, True)
+    # Another app reads the notes through a port since.
+    port = {'name': 'workshop.notes', 'version': '1.0.0', 'action': 'entries', 'inputSchema': listing['inputSchema'], 'outputSchema': listing['outputSchema']}
+    req('/api/apps', {'manifest': app, 'contract': {'app': app['id'], 'version': app['version'], 'provides': [port]}}, shop.owner)
+    reader = {**notes(), 'id': 'notes_reader'}
+    req('/api/apps', {'manifest': reader, 'contract': {'app': reader['id'], 'version': reader['version'], 'consumes': [{'name': port['name'], 'version': '^1.0'}]}}, shop.owner)
+    before = units(shop)
+    review = look(shop, again)
+    assert review['blocked']['status'] == 409 and 'notes_reader' in review['blocked']['detail'], review
+    refused = take(shop, again, 409)
+    assert 'notes_reader' in told(refused) and units(shop) == before and on(app['id']), refused
+    take(shop, again, keep=[f"app:{app['id']}"])
+    assert (on(app['id']), on('notes_reader'), runs()) == (True, True, False)
+    check('An app and the flow that uses it go off together; an app another one needs stays on, and only who has the rights of an app switches it on again')
+
+
 def verify_refused(shop):
     """A unit that cannot go back is named with the reason, and everything else goes back without it."""
     machine = release_manifest.default_workflow()
@@ -413,6 +461,38 @@ def verify_refused(shop):
     check('A state an order is in keeps the workflow; the review names it with its sentence, and without it the release goes back')
 
 
+def verify_group(shop):
+    """A customer group a release brought stays while a customer belongs to it, when the release goes back and when a sandbox removes it."""
+    def groups(headers=shop.owner):
+        return [group['id'] for group in req(COMMERCE, headers=headers)['data']['customerGroups']]
+
+    def belongs(group):
+        sql(f"UPDATE customers SET group_name='{group}' WHERE tenant='{shop.id}' AND id='{customer}'")
+    sku, stage = shop.product('Vise'), Merging(shop, 'Club members')
+    person = {'firstName': 'Synthetic', 'lastName': 'Member', 'name': 'Synthetic Member'}
+    customer = req('/api/merchant/customers', {
+        'email': f'club-{SUFFIX}@example.test', 'profile': person, 'customerGroup': 'consumer', 'requestKey': f'club-{SUFFIX}', 'shippingAddress': None,
+        'billingAddress': {**person, 'street': 'Fixture Street 1', 'postalCode': '10115', 'city': 'Berlin', 'country': 'DE'}}, shop.owner)['id']
+    known = groups()
+    settings(stage.owner, lambda data: data['customerGroups'].append({**data['customerGroups'][0], 'id': 'club'}))
+    edit(shop, sku, stage.owner, price=64)
+    release = stage.release()['id']
+    belongs('club')
+    before = units(shop)
+    blocked = look(shop, release).get('blocked')
+    assert blocked and (blocked['unit'], blocked['detail']) == ('settings', 'Customer group is assigned to customers'), blocked
+    assert take(shop, release, 400)['errors'][0]['pointer'] == '/release/unit/settings' and units(shop) == before
+    taken = take(shop, release, keep=['settings'])['id']
+    assert changed(before, units(shop)) == {f'product:{sku}'} and groups() == [*known, 'club'], groups()
+    settings(stage.owner, lambda data: data['customerGroups'].pop())
+    refused = stage.release(expected=400)
+    assert told(refused) == 'Customer group is assigned to customers' and groups() == [*known, 'club'], refused
+    belongs(known[0])
+    stage.release()
+    assert groups() == known and history(shop)[release]['takenBack']['id'] == taken
+    check('A customer group stays while a customer belongs to it: the review names the settings, and neither the way back nor a release of a sandbox removes it')
+
+
 def verify_facts(shop):
     """Flows that ran, and bookings above the capacity that comes back."""
     shop.post('/capacity/pools', {'resourceKey': 'room', 'totalCapacity': 2, 'unit': 'place'})
@@ -428,13 +508,21 @@ def verify_facts(shop):
         shop.post('/capacity/reserve', {'id': f'{name}-{SUFFIX}', 'resourceKey': 'room', 'startsAt': start + window[0] * 3600, 'endsAt': start + window[1] * 3600, 'quantity': quantity})
     shop.order([{'referencedId': sku, 'quantity': 1}], f'greeted-{SUFFIX}')
     until('the flow', lambda: sql(f"SELECT count(*) FROM flow_jobs WHERE tenant='{shop.id}' AND flow='greet_all' AND state='completed'") == '1')
+    # An agent holds two places beside the third booking; only the kernel knows them.
+    agent = req(f'{COMMERCE}/eis/action-space', headers=shop.owner)['actor']
+    shop.post('/eis/setup', {
+        'principals': [{'id': agent, 'partyRef': agent.removeprefix('principal:'), 'displayKind': 'agent', 'active': True}],
+        'mandates': [{'id': 'holds', 'principalId': agent, 'role': 'operator', 'allowedActions': ['reserve_allocation'], 'active': True}]})
+    slot = {'slotStartSecs': start + 5 * 3600, 'slotEndSecs': start + 6 * 3600}
+    held = rpc(shop.owner, 'tools/call', name='commerce.eis.reserve_allocation', arguments={'poolId': 'pool:room', 'quantity': 2, 'ttlSeconds': 900, **slot})
+    assert not held['isError'], held
     review = look(shop, release)
-    assert unit(review, 'pool:room')['facts'] == {'booked': 5} and unit(review, 'flow:greet_all')['facts'] == {'runs': {'done': 1, 'waiting': 0}}, review['units']
+    assert unit(review, 'pool:room')['facts'] == {'booked': 6} and unit(review, 'flow:greet_all')['facts'] == {'runs': {'done': 1, 'waiting': 0}}, review['units']
     held = carried(sql, shop.id)
     take(shop, release)
     assert moved(held, carried(sql, shop.id)) == [], [(t, held[t] ^ carried(sql, shop.id)[t]) for t in moved(held, carried(sql, shop.id))]
     assert sql(f"SELECT total_capacity FROM capacity_pools WHERE tenant='{shop.id}' AND resource_key='room'") == '2'
-    check('The review counts the runs of a flow and the bookings at the busiest moment; bookings above the earlier capacity stay')
+    check('The review counts the runs of a flow and the bookings at the busiest moment, those of an agent included; bookings above the earlier capacity stay')
 
 
 def rpc(headers, method, **params):
@@ -639,7 +727,7 @@ def main():
     verify_chosen_since()
     verify_buyers()
     verify_killed()
-    for case in (verify_later_changes, verify_later_release, verify_app, verify_added_app, verify_refused, verify_facts, verify_rights, verify_once):
+    for case in (verify_later_changes, verify_later_release, verify_app, verify_added_app, verify_app_in_use, verify_refused, verify_group, verify_facts, verify_rights, verify_once):
         case(Shop(req, f"{case.__name__.removeprefix('verify_').replace('_', '-')}-{SUFFIX}"))
 
 

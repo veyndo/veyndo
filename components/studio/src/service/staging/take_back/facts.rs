@@ -111,12 +111,3 @@ pub(super) async fn read<H: ReleaseHost>(
         .map(|(key, facts)| (key, facts.into()))
         .collect())
 }
-
-/// The models the shop sells in another version then.
-pub(super) fn sales<H: ReleaseHost>(host: &H, own: &Value, after: &Value) -> Result<Value> {
-    let sales = host.sales(own, after)?;
-    Ok(sales
-        .into_iter()
-        .map(|(model, from, to)| json!({"model": model, "from": from, "to": to}))
-        .collect())
-}

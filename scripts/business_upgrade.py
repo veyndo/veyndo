@@ -201,6 +201,9 @@ def takes_back(target, heir, way, release, live, after):
     again = take(heir.shop, taken)
     assert again['id'] == f'{release}~2' and differs(after, rows(heir)) == made, differs(after, rows(heir)) ^ made
     assert pointer(take(heir.shop, release, 409, seen='0' * 64)) == f'/release/taken/{taken}'
+    # An agent reads the same releases as the person in Studio, with the names of the people who made them.
+    releases = heir.shop.req('/api/environments', headers=heir.shop.owner)['releases']
+    assert mcp(target, heir.shop, 'merchant.release.list', {})['releases'] == releases and {one['id'] for one in releases} >= {release, taken, again['id']}
     passed(f'The release goes back and forth ({way}): every unit has the content from before, each record of value is untouched, the rental ends and the open cart is ordered')
 
 

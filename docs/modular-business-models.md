@@ -545,9 +545,9 @@ A product number that belongs to another product of the live shop is named in th
 
 - What the release changed comes back. What you changed since then stays, and a place that was changed twice waits for you.
 - What the release added is switched off, not deleted. What has no switch stays as it is.
-- The version of a model that was sold before is sold again, with its offer under the next number. A cart with the other version is asked to add the offer again.
+- The version of a model that was sold before is sold again, with its offer under the next number. A cart with the other version is asked to add the offer again. The review names every model that is on sale in another version afterwards or no longer on sale.
 - Orders, payments, stock, bookings and agreements stay. The review counts the open carts, the runs of a flow and the open agreements this concerns.
-- An app goes back with its records. If its earlier version does not know a value somebody entered since, the review counts these values, and you choose between losing them and keeping the app.
+- An app goes back with its records. If its earlier version does not know a value somebody entered since, the review counts these values, and you choose between losing them and keeping the app. An app that another active app needs is not switched off, and switching an app on again needs the rights the app uses.
 
 You approve exactly what is shown. If the shop changes before that, the answer is `409`, and you look again. **Leave this as it is** keeps a single part. Taking back is a release of its own, so it can be taken back too. The sandbox keeps its changes; correct them there and release them again.
 

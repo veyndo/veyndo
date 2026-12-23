@@ -501,17 +501,37 @@ pub async fn taken_windows(
     .await?)
 }
 
-/// How much of each resource is taken at its busiest moment from now on. Bookings that never overlap do not add up.
+/// A time at which places of the resource of this name are taken.
+#[derive(Clone, Debug)]
+pub struct HeldElsewhere {
+    pub resource_key: String,
+    pub window: TakenWindow,
+}
+
+/// How much of each resource is taken at its busiest moment from now on, by the windows of the shop and by what somebody
+/// else counts as `elsewhere`. Bookings that never overlap do not add up.
 pub async fn busiest(
     tx: &mut PgConnection,
     tenant: &str,
     resources: &[String],
+    elsewhere: &[HeldElsewhere],
 ) -> Result<Vec<(String, i64)>> {
+    let of = |read: fn(&TakenWindow) -> i64| -> Vec<i64> {
+        elsewhere.iter().map(|one| read(&one.window)).collect()
+    };
+    let keys: Vec<String> = elsewhere
+        .iter()
+        .map(|one| one.resource_key.clone())
+        .collect();
     Ok(sqlx::query!(
-        r#"WITH taken AS (
-             SELECT resource_key,starts_at,ends_at,quantity FROM capacity_allocations
-             WHERE tenant=$1 AND resource_key=ANY($2) AND state<>'released' AND ends_at>(SELECT EXTRACT(EPOCH FROM economic_now())::bigint)
+        r#"WITH held AS (
+             SELECT resource_key,starts_at,ends_at,quantity::bigint AS quantity FROM capacity_allocations
+             WHERE tenant=$1 AND resource_key=ANY($2) AND state<>'released'
                AND (order_id IS NOT NULL OR expires_at IS NULL OR expires_at > (SELECT economic_now()))
+             UNION ALL SELECT resource_key,starts_at,ends_at,quantity
+             FROM unnest($3::text[],$4::bigint[],$5::bigint[],$6::bigint[]) AS other(resource_key,starts_at,ends_at,quantity)
+           ), taken AS (
+             SELECT * FROM held WHERE ends_at>(SELECT EXTRACT(EPOCH FROM economic_now())::bigint)
            ), changes AS (
              SELECT resource_key,starts_at AS point,quantity AS delta FROM taken
              UNION ALL SELECT resource_key,ends_at,-quantity FROM taken
@@ -520,7 +540,11 @@ pub async fn busiest(
            )
            SELECT resource_key AS "resource_key!",max(total)::bigint AS "most!" FROM used GROUP BY 1"#,
         tenant,
-        resources
+        resources,
+        &keys,
+        &of(|window| window.starts_at),
+        &of(|window| window.ends_at),
+        &of(|window| i64::from(window.quantity))
     )
     .fetch_all(tx)
     .await?
