@@ -129,7 +129,7 @@ export default async function take({ base, shop, studio, storefront }) {
     studio(
       "order-shares",
       "modularCommerce",
-      (page) => page.getByText("costa_tools").first().waitFor(),
+      (page) => page.getByText("Costa Tool Service").first().waitFor(),
       { more: "&view=settlements" },
     ),
     studio(

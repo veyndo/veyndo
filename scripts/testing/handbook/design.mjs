@@ -157,12 +157,13 @@ export default async function take({ studio, base, shop }) {
         page.getByText("Editing: The spring collection is here"),
       );
     }),
-    designer("shop-designer-references", "Home", "Agent", async (page) =>
-      show(
+    designer("shop-designer-references", "Home", "Agent", async (page) => {
+      await page.getByText("Design alternatives", { exact: true }).click();
+      await show(
         page,
         page.getByRole("heading", { name: "Start with a design you like" }),
-      ),
-    ),
+      );
+    }),
     designer("shop-designer-quality", "Home", "Quality"),
     designer("shop-designer-viewports", "Home", "", async (page) => {
       await page.getByRole("button", { name: "Side by side" }).click();
