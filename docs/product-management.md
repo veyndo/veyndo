@@ -179,7 +179,7 @@ runs in jsdom without layout, so they measure React work, not paint. The tree pr
 
 | Operation | HTTP | MCP tool |
 |---|---|---|
-| Search/filter products | `GET /api/merchant/products?search=...&active=true&categoryId=...&lowStock=true&limit=25&after=...` | `merchant.products` |
+| Search/filter products | `GET /api/merchant/products?search=...&active=true&categoryId=...&lowStock=true&limit=25&after=...`; with `ids=a,b` (at most 100) only these products, variants included | `merchant.products` (without `ids`) |
 | Read one editor aggregate | `GET /api/merchant/products/{id}` | `merchant.product.content` |
 | Create | `POST /api/merchant/products` | `merchant.product.create` (`product` object) |
 | Update | `PUT /api/merchant/products/{id}` | `merchant.product.save` (`id`, `product`) |
