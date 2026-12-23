@@ -10,7 +10,7 @@ import {
   productId,
   url,
 } from "./contract";
-import { money, storefrontText } from "./storefront-i18n";
+import { money, percentText, storefrontText } from "./storefront-i18n";
 import { swatchColour } from "./swatch-colours";
 
 const label = z.string().max(200);
@@ -292,7 +292,10 @@ export const productSummary = definePart({
                       <td>
                         {m(tier.unitPrice)}
                         {tier.discountPercent > 0 && (
-                          <span> −{tier.discountPercent}%</span>
+                          <span>
+                            {" "}
+                            −{percentText(language, tier.discountPercent)}
+                          </span>
                         )}
                       </td>
                     </tr>

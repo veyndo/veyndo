@@ -7,6 +7,7 @@ import {
 } from "../../../../../frontend/src/kit/ui";
 import { useExperimentFormat } from "./experiment-format";
 import type { Check, Course, Readout } from "./experiment-types";
+import { useMeasures } from "../../../../../frontend/src/shared/i18n/measures";
 import { codeWord, useGoalText } from "./goal-i18n";
 const tones: Record<string, Tone> = {
   improved: "positive",
@@ -15,7 +16,8 @@ const tones: Record<string, Tone> = {
 };
 export default function ExperimentResult({ value }: { value: Readout }) {
   const t = useGoalText(),
-    { money, day } = useExperimentFormat();
+    { money, day } = useExperimentFormat(),
+    { decimal } = useMeasures();
   const scale = value.currencyScale ?? 0;
   const cap = value.conditions?.outcomeCapMinor;
   const reason = value.outcome && codeWord("reason", value.outcome.reason);
@@ -24,7 +26,7 @@ export default function ExperimentResult({ value }: { value: Readout }) {
   // The interval is a share of the cap for revenue, and a share of visitors for paid orders.
   const bound = (share: number) =>
     value.measure === "paidOrders"
-      ? t("points", { value: (share * 100).toFixed(1) })
+      ? t("points", { value: decimal(share * 100, 1) })
       : amount(Math.round(share * (cap ?? 0)));
   const { from, until } = value.conditions ?? {};
   return (

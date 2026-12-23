@@ -11,13 +11,13 @@ import {
   Spinner,
 } from "../kit/ui";
 import { useLocale } from "../shared/i18n/i18n";
+import { useMeasures } from "../shared/i18n/measures";
 import {
   usePlatformOperationsText,
   type PlatformOperationsWord,
 } from "../shared/i18n/platform-operations-i18n";
 import {
   lightTone,
-  share,
   usePlatformResource,
   type Light,
   type Operations,
@@ -84,7 +84,8 @@ export default function PlatformOperations({
   onShop: (id: string) => void;
 }) {
   const o = usePlatformOperationsText(),
-    { number } = useLocale();
+    { number } = useLocale(),
+    { share, decimal } = useMeasures();
   const [hours, setHours] = useState(24),
     [sort, setSort] = useState("products"),
     [light, setLight] = useState<Light | "">("");
@@ -223,7 +224,7 @@ export default function PlatformOperations({
                         <td>
                           {r.health.meanMs === null
                             ? "—"
-                            : `${r.health.meanMs.toFixed(1)} / ${r.health.maxMs} ms`}
+                            : `${decimal(r.health.meanMs, 1)} / ${number(r.health.maxMs)} ms`}
                         </td>
                         <td>{number(r.health.throttled)}</td>
                       </tr>

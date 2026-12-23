@@ -18,7 +18,6 @@ import PlatformPerformance from "../../src/platform/PlatformPerformance";
 import PlatformShopDetail from "../../src/platform/PlatformShopDetail";
 import PlatformShops from "../../src/platform/PlatformShops";
 import type { Shop, ShopDetail } from "../../src/platform/platform-api";
-import { bytes, duration, share } from "../../src/platform/operations-api";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -99,7 +98,7 @@ it("lists shops with their light and sends window, sort and filter to the server
   const table = await screen.findByTestId("operations-table");
   expect(within(table).getByText("Objective missed")).toBeTruthy();
   expect(within(table).getByText("Too little traffic")).toBeTruthy();
-  expect(within(table).getByText("9.0 %")).toBeTruthy();
+  expect(within(table).getByText("9.0%")).toBeTruthy();
   await u.selectOptions(screen.getByLabelText("Sort by"), "errors");
   await waitFor(() =>
     expect(String(f.mock.calls.at(-1)?.[0])).toContain("sort=errors"),
@@ -489,9 +488,4 @@ it("derives throttles, expiries, outcomes and protocol queries", () => {
   expect(protocolPath("cache.", " big-shop ", 9)).toBe(
     "/api/platform/audit?limit=50&action=cache.&shop=big-shop&before=9",
   );
-  expect(duration(30)).toBe("30 s");
-  expect(duration(7200)).toBe("2.0 h");
-  expect(duration(null)).toBe("—");
-  expect(bytes(2048)).toBe("2.0 KB");
-  expect(share(0.0005)).toBe("0.05 %");
 });

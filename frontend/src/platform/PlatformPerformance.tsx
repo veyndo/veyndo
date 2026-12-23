@@ -11,12 +11,11 @@ import {
   TextInput,
 } from "../kit/ui";
 import { useLocale } from "../shared/i18n/i18n";
+import { useMeasures } from "../shared/i18n/measures";
 import { usePlatformText } from "../shared/i18n/platform-i18n";
 import { usePlatformOperationsText } from "../shared/i18n/platform-operations-i18n";
 import {
-  duration,
   lightTone,
-  share,
   usePlatformResource,
   type Backlogs,
   type Operations,
@@ -29,7 +28,8 @@ import { ResourceState, lightWord, windows } from "./PlatformOperations";
 function Routes({ token }: { token: string }) {
   const o = usePlatformOperationsText(),
     t = usePlatformText(),
-    { number } = useLocale();
+    { number } = useLocale(),
+    { decimal, duration } = useMeasures();
   const [filter, setFilter] = useState("");
   const m = usePlatformResource<RouteMetrics>(token, "/api/platform/metrics");
   const rows = useMemo(
@@ -96,10 +96,10 @@ function Routes({ token }: { token: string }) {
                           <code>{`${r.method} ${r.route}`}</code>
                         </td>
                         <td>{number(r.count)}</td>
-                        <td>{`${r.latency.p50Ms.toFixed(1)} ms`}</td>
-                        <td>{`${r.latency.p95Ms.toFixed(1)} ms`}</td>
-                        <td>{`${r.latency.p99Ms.toFixed(1)} ms`}</td>
-                        <td>{`${r.latency.maxMs.toFixed(1)} ms`}</td>
+                        <td>{`${decimal(r.latency.p50Ms, 1)} ms`}</td>
+                        <td>{`${decimal(r.latency.p95Ms, 1)} ms`}</td>
+                        <td>{`${decimal(r.latency.p99Ms, 1)} ms`}</td>
+                        <td>{`${decimal(r.latency.maxMs, 1)} ms`}</td>
                         <td>{number(r.status["5xx"] ?? 0)}</td>
                       </tr>
                     ))}
@@ -188,7 +188,8 @@ function Routes({ token }: { token: string }) {
 
 function SlowShops({ token }: { token: string }) {
   const o = usePlatformOperationsText(),
-    { number } = useLocale();
+    { number } = useLocale(),
+    { decimal, share } = useMeasures();
   const [hours, setHours] = useState(24);
   const r = usePlatformResource<Operations>(
     token,
@@ -240,7 +241,7 @@ function SlowShops({ token }: { token: string }) {
                     <td>
                       <code>{e.id}</code>
                     </td>
-                    <td>{`${(e.health.meanMs ?? 0).toFixed(1)} ms`}</td>
+                    <td>{`${decimal(e.health.meanMs ?? 0, 1)} ms`}</td>
                     <td>{`${e.health.maxMs} ms`}</td>
                     <td>{number(e.health.calls)}</td>
                     <td>{share(e.health.errorRate)}</td>
@@ -263,7 +264,8 @@ function SlowShops({ token }: { token: string }) {
 
 function SlowQueries({ token }: { token: string }) {
   const o = usePlatformOperationsText(),
-    { number, date } = useLocale();
+    { number, date } = useLocale(),
+    { decimal } = useMeasures();
   const [order, setOrder] = useState<"total" | "mean">("total");
   const r = usePlatformResource<Statements>(
     token,
@@ -331,8 +333,8 @@ function SlowQueries({ token }: { token: string }) {
                       </td>
                       <td>{number(s.calls)}</td>
                       <td>{number(Math.round(s.totalMs))}</td>
-                      <td>{s.meanMs.toFixed(2)}</td>
-                      <td>{s.maxMs.toFixed(1)}</td>
+                      <td>{decimal(s.meanMs, 2)}</td>
+                      <td>{decimal(s.maxMs, 1)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -348,7 +350,8 @@ function SlowQueries({ token }: { token: string }) {
 
 function Queues({ token }: { token: string }) {
   const o = usePlatformOperationsText(),
-    { number } = useLocale();
+    { number } = useLocale(),
+    { share, duration } = useMeasures();
   const b = usePlatformResource<Backlogs>(token, "/api/platform/backlogs");
   const i = usePlatformResource<{ process: { publicCache: PublicCache } }>(
     token,

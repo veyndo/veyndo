@@ -4,6 +4,7 @@ import { useAppBenchText } from "../../../../../frontend/src/shared/i18n/app-ben
 import { useContentLanguage } from "../../../../../frontend/src/shared/i18n/ContentLanguage";
 import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
+import { useMeasures } from "../../../../../frontend/src/shared/i18n/measures";
 import {
   currencyScale,
   type PriceResult,
@@ -21,6 +22,7 @@ export default function AppPriceRules({
   const t = usePriceRulesText(),
     b = useAppBenchText(),
     { locale } = useLocale(),
+    { rate } = useMeasures(),
     { language, mainLocale } = useContentLanguage();
   if (!rules?.length) return null;
   return (
@@ -59,7 +61,7 @@ export default function AppPriceRules({
                     {t("case", {
                       quantity: String(input.quantity),
                       unit: money(input.unitMinor),
-                      tax: String(input.taxBps / 100),
+                      tax: rate(input.taxBps / 100),
                     })}
                     {" → "}
                     {answer(expected)}{" "}
