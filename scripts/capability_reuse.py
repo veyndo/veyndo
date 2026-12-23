@@ -219,6 +219,8 @@ def withdrawn(north, south, server, models, build, made):
     """The owner ends the offer: nobody new gets it, whoever has it is told and keeps working."""
     south.call(f"{BASE}/{made['id']}/withdraw", {'approve': True}, 404)
     north.call(f"{BASE}/{made['id']}/withdraw", {'approve': False}, 400)
+    key = north.call('/api/workspace/integrations', {'name': 'Offers', 'expiresInDays': 1, 'permissions': ['apps.manage', 'apps.read']})['key']
+    north.call(f"{BASE}/{made['id']}/withdraw", {'approve': True}, 403, session={**north.session, 'Authorization': 'Bearer ' + key})
     assert [t['withdrawn'] for t in south.call(BASE)['taken']][0] is False
     north.call(f"{BASE}/{made['id']}/withdraw", {'approve': True})
     north.call(f"{BASE}/{made['id']}/withdraw", {'approve': True}, 404)
