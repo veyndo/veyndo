@@ -12,6 +12,7 @@
 - An owner can withdraw an offer. Shops that use it keep it and see a notice.
 - The model handover and the glass handover are described as older formats. They keep working and get no new features.
 - Migration `components/apps/migrations/0034-shared-capabilities.sql` adds three tables.
+
 ## What is due happens by itself, and flows know what is owed · 22 December 2026
 
 - A worker closes the billing periods of agreements whose model states `billingPeriods`, and marks late obligations as
