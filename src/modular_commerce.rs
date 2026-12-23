@@ -3116,6 +3116,47 @@ async fn eis_register_evaluator_http(
     Ok(Json(json!({ "evaluator": ev })))
 }
 
+/// Publishes the offers a setup names; one that only records a sale of its model cannot be published by hand.
+async fn setup_offers(
+    store: &PgKernelStore,
+    tenant: &str,
+    offers: Vec<EisSetupOfferInput>,
+) -> Result<Vec<Value>> {
+    let mut published_offers = Vec::new();
+    for o in offers {
+        let digest = canonical_sha256(&(&o.id, &o.model_lock_id, o.offer_version, &o.parameters))
+            .map_err(bad)?;
+        let offer = KernelOfferVersion {
+            tenant: tenant.to_string(),
+            id: o.id.clone(),
+            model_lock_id: o.model_lock_id.clone(),
+            offer_version: o.offer_version,
+            digest,
+            parameters: o.parameters,
+            active: o.active,
+        };
+        sale::admit_parameters(&offer.parameters)?;
+        let lock = store
+            .get_model_lock(tenant, &offer.model_lock_id)
+            .await
+            .map_err(map_kernel_err)?;
+        if offer.records_only(&lock) {
+            return Err(bad(format!(
+                "'{}' is the name of the model itself; name the offer after what it sells",
+                offer.id
+            )));
+        }
+        store.publish_offer(&offer).await.map_err(map_kernel_err)?;
+        published_offers.push(json!({
+            "id": offer.id,
+            "modelLockId": offer.model_lock_id,
+            "offerVersion": offer.offer_version,
+            "digest": offer.digest,
+        }));
+    }
+    Ok(published_offers)
+}
+
 async fn eis_setup_http(
     State(a): State<App>,
     h: RequestContext,
@@ -3236,38 +3277,7 @@ async fn eis_setup_http(
         }));
     }
 
-    let mut published_offers = Vec::new();
-    for o in req.offers {
-        let digest = canonical_sha256(&(&o.id, &o.model_lock_id, o.offer_version, &o.parameters))
-            .map_err(bad)?;
-        let offer = KernelOfferVersion {
-            tenant: t.clone(),
-            id: o.id.clone(),
-            model_lock_id: o.model_lock_id.clone(),
-            offer_version: o.offer_version,
-            digest,
-            parameters: o.parameters,
-            active: o.active,
-        };
-        sale::admit_parameters(&offer.parameters)?;
-        let lock = store
-            .get_model_lock(&t, &offer.model_lock_id)
-            .await
-            .map_err(map_kernel_err)?;
-        if offer.records_only(&lock) {
-            return Err(bad(format!(
-                "'{}' is the name of the model itself; name the offer after what it sells",
-                offer.id
-            )));
-        }
-        store.publish_offer(&offer).await.map_err(map_kernel_err)?;
-        published_offers.push(json!({
-            "id": offer.id,
-            "modelLockId": offer.model_lock_id,
-            "offerVersion": offer.offer_version,
-            "digest": offer.digest,
-        }));
-    }
+    let published_offers = setup_offers(&store, &t, req.offers).await?;
 
     Ok(Json(json!({
         "tenant": t,

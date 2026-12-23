@@ -236,8 +236,8 @@ def verify_kernel_order(tenant, auth, public, suffix):
                                            f"AND data->>'orderId'='{order}' AND data->>'{field}'='{name}';"))
 
     # Every change is told once with its own transaction; the steps refused above told nothing.
-    paid = {"orderId": order, "partyId": "seller-a", "releasedMinor": payout["releasedMinor"], "currency": "EUR", "last": False}
-    assert payout["releasedMinor"] == 7000 and told("payout.released", "partyId", "seller-a") == [paid]
+    paid = {"orderId": order, "partyId": "shop-a", "releasedMinor": payout["releasedMinor"], "currency": "EUR", "last": False}
+    assert payout["releasedMinor"] == 7000 and told("payout.released", "partyId", "shop-a") == [paid]
     lent = {"rentalId": f"rent-{suffix}", "orderId": order, "resourceKey": gear, "depositMinor": 5000, "depositCapturedMinor": 0}
     for kind, answer in (("rental.handed_over", out), ("rental.returned", back)):
         assert told(kind, "rentalId", f"rent-{suffix}") == [{**lent, "state": answer["rental"]["state"], "revision": answer["rental"]["revision"]}], kind

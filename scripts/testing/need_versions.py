@@ -85,7 +85,8 @@ def verify_versions(tools):
         # A price rule a developer wrote stays when a run adds a checklist, and it stops with the version that brought it.
         priced = {**package('tenth_prices'), 'id': 'tenth_prices'}
         call('/api/developer/import', {'environment': workspace, 'prompt': 'Every tenth piece is free', 'summary': priced['name'], 'manifest': priced}, owner)
-        listed = version('tenth_prices', 2)
+        # Its checklist also keeps a color: a second app with the very list of another one would be refused as a duplicate.
+        listed = version('tenth_prices', 2, color)
         assert price_rules('tenth_prices') == {}, price_rules('tenth_prices')
         priced_run, _ = release(listed)
         assert price_rules('tenth_prices') == {'1.0.0': 'active'}, price_rules('tenth_prices')
