@@ -142,17 +142,23 @@ try:
     stop(processes[0][0])
     slots=int(env['DB_POOL_MAX'])+2
     assert sql(f"SELECT count(*) FROM resource_leases WHERE tenant='__runtime' AND class='db-connections' AND slots={slots}")=='1', 'Graceful shutdown retained a fleet connection reservation'
+    # With a process for each role the replica answers and the role of the price jobs carries the job on.
+    with artifact_path('production-translation-worker.log').open('w') as log:
+        worker = subprocess.Popen([str(ROOT/'target/debug/veyndo')],cwd=ROOT,env={**env,'PROCESS_ROLE':'translation-worker'},stdout=log,stderr=log)
+        try:
+            for _ in range(300):
+                state = call(two, '/api/merchant/currencies/price-jobs/'+job['id'],h=h)
+                if state['state']=='completed': break
+                time.sleep(.1)
+        finally:
+            stop(worker)
+    assert state['state']=='completed' and state['processed']>=205,state
     resumed = {**env,'PROCESS_ROLE':'all','BASE_URL':one,'BIND_ADDR':one.removeprefix('http://')}
     processes[0] = (serve(resumed,one,processes[0][1]),processes[0][1])
     assert sql(f"SELECT count(*) FROM resource_leases WHERE tenant='__runtime' AND class='db-connections' AND slots={slots}")=='2', 'Restart lost the shared fleet budget'
-    for _ in range(200):
-        state = call(one, '/api/merchant/currencies/price-jobs/'+job['id'],h=h)
-        if state['state']=='completed': break
-        time.sleep(.03)
-    assert state['state']=='completed' and state['processed']>=205,state
     assert sql("SELECT count(*) FROM products WHERE tenant='atelier' AND id LIKE 'fx_bulk_%' AND id<>'fx_bulk_999' AND extra->'currencyPrices'->'USD'->>'price'='2.68';")=='205'
     assert sql("SELECT extra->'currencyPrices'->'USD' IS NULL FROM products WHERE tenant='atelier' AND id='fx_bulk_999';")=='t'
-    print('PASS fixed-price worker resumes a committed 100-product checkpoint after restart; 205 midpoint prices are exact and post-snapshot products excluded')
+    print('PASS the translation worker alone resumes a committed 100-product checkpoint of a price job that another process began; 205 midpoint prices are exact and post-snapshot products excluded')
     sql("INSERT INTO knowledge_hypotheses(tenant,id,kind,evidence,state) VALUES('atelier','currency-recommendation','association','{\"left\":\"mug\",\"right\":\"fx_bulk_001\"}','published');")
     rec = call(one, '/store-api/intelligence/recommendations/mug', h={'x-tenant':'atelier','x-commerce-currency':'USD'})
     assert rec['currencyContext']['code']=='USD' and len(rec['elements'])==1,rec
