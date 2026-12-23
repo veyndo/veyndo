@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT l.id,l.agent_id,a.name AS agent_name,(a.identity IS NOT NULL) AS \"agent_bound!\",l.status,l.scopes,l.order_limit_minor,l.period,l.period_limit_minor,l.currency,l.approval_mode,l.revision,extract(epoch FROM l.linked_at)::bigint AS linked_at,extract(epoch FROM l.last_used_at)::bigint AS last_used_at,extract(epoch FROM l.revoked_at)::bigint AS revoked_at,l.customer_id,c.email AS \"customer_email?\",(SELECT count(*) FROM agent_link_purchases p WHERE p.tenant=l.tenant AND p.link_id=l.id AND p.status='placed') AS \"purchases!\",COALESCE(b.bound,0) AS \"spent_minor!\",CASE WHEN l.period_limit_minor IS NOT NULL THEN GREATEST(l.period_limit_minor-COALESCE(b.bound,0),0) END AS left_minor FROM agent_links l JOIN personal_agents a ON a.tenant=l.tenant AND a.id=l.agent_id CROSS JOIN LATERAL (SELECT public.kernel_mandate_bound(l.tenant,'agent-link:'||l.id) AS bound) b LEFT JOIN customers c ON c.tenant=l.tenant AND c.id=l.customer_id WHERE l.tenant=$1 AND l.status<>'requested' ORDER BY l.created_at DESC LIMIT 200",
+  "query": "SELECT l.id,l.agent_id,a.name AS agent_name,(a.identity IS NOT NULL) AS \"agent_bound!\",l.status,l.scopes,l.order_limit_minor,l.period,l.period_limit_minor,l.currency,l.approval_mode,l.revision,extract(epoch FROM l.linked_at)::bigint AS linked_at,extract(epoch FROM l.last_used_at)::bigint AS last_used_at,extract(epoch FROM l.revoked_at)::bigint AS revoked_at,NULL::text AS customer_id,NULL::text AS customer_email,(SELECT count(*) FROM agent_link_purchases p WHERE p.tenant=l.tenant AND p.link_id=l.id AND p.status='placed') AS \"purchases!\",b.bound AS \"spent_minor?\",CASE WHEN l.period_limit_minor IS NOT NULL AND b.bound IS NOT NULL THEN GREATEST(l.period_limit_minor-b.bound,0) END AS left_minor FROM agent_links l JOIN personal_agents a ON a.tenant=l.tenant AND a.id=l.agent_id CROSS JOIN LATERAL (SELECT CASE WHEN l.currency IS NOT NULL THEN public.kernel_mandate_bound(l.tenant,'agent-link:'||l.id) END AS bound) b WHERE l.tenant=$1 AND l.customer_id=$2 AND l.status<>'requested' ORDER BY l.created_at DESC LIMIT 100",
   "describe": {
     "columns": [
       {
@@ -152,23 +152,13 @@
         "ordinal": 15,
         "name": "customer_id",
         "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "agent_links",
-            "name": "customer_id"
-          }
-        }
+        "origin": "Expression"
       },
       {
         "ordinal": 16,
-        "name": "customer_email?",
+        "name": "customer_email",
         "type_info": "Text",
-        "origin": {
-          "Table": {
-            "table": "customers",
-            "name": "email"
-          }
-        }
+        "origin": "Expression"
       },
       {
         "ordinal": 17,
@@ -178,7 +168,7 @@
       },
       {
         "ordinal": 18,
-        "name": "spent_minor!",
+        "name": "spent_minor?",
         "type_info": "Int8",
         "origin": "Expression"
       },
@@ -191,6 +181,7 @@
     ],
     "parameters": {
       "Left": [
+        "Text",
         "Text"
       ]
     },
@@ -210,12 +201,12 @@
       null,
       null,
       null,
-      true,
-      false,
+      null,
+      null,
       null,
       null,
       null
     ]
   },
-  "hash": "603d13738912e570d7d4bbd287bb9c20886bd35e68cecda6b48f77faffd966bb"
+  "hash": "be1448c42199848d37dd644c7a353517f10e5a75961eb26d2c8fb66ff18c17b3"
 }

@@ -3507,7 +3507,8 @@ BEGIN
  IF public.kernel_keep_limit(link.tenant, 'agent-link:' || link.id, 'personal_agent',
   CASE WHEN link.approval_mode = 'never' THEN ARRAY['place_order'] ELSE ARRAY['exceed_limit', 'place_order'] END,
   CASE WHEN link.approval_mode = 'always' THEN 0 END, link.order_limit_minor, link.period_limit_minor, link.currency, link.period, p_active,
-  'principal:' || CASE WHEN staff ~ '[:@]' THEN link.customer_id ELSE COALESCE(staff, link.customer_id) END) THEN
+  CASE WHEN staff = 'agent-link:' || link.id THEN staff WHEN staff ~ '[:@]' THEN 'principal:' || link.customer_id
+   ELSE 'principal:' || COALESCE(staff, link.customer_id) END) THEN
   PERFORM public.kernel_adopt_purchase(p.tenant, 'agent-link:' || p.link_id, p.id, COALESCE('order:' || p.order_id, 'purchase:' || p.id),
    p.currency, p.amount_minor, p.created_at)
   FROM public.agent_link_purchases p WHERE p.tenant = link.tenant AND p.link_id = link.id AND p.status IN ('reserved', 'placed');

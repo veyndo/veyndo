@@ -711,7 +711,7 @@
       "GET /ucp/2026-10-13/b2b-negotiation.json",
       "POST /ucp/v1/checkout-sessions/{id}/b2b/{operation}"
     ],
-    "sourceHash": "1b8e61462faa087af9bc284c84d182b3b0c9bfa52d76363392a5fbe286d6ba8f",
+    "sourceHash": "981682435740304172e2bd8ec35f7373b6a0c10ac74c6a14cbc45c765a71f2ad",
     "studio": [
       "components/b2b/ui/admin/b2b/studio-extension.ts"
     ],
@@ -1424,7 +1424,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "2e89442fa2be3353f91d5aee49f9c0607467edf1b3a1947ee061bf99356feff4",
+    "sourceHash": "066237a86d5d84ee3edacaae54b0816eee20942abd255cbbaa6cfe94666b43af",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1519,7 +1519,7 @@
         }
       ]
     },
-    "contractHash": "0295a9d399181e31c9a709b07362af758ddd68ec18d5ca05155b4e10a7ee6c75",
+    "contractHash": "9c7cf222df6138e879d1089c0cb2953bb0d23efe29b6fbb6284eaaceedd937c6",
     "events": [
       "customer.address_changed.v1.json",
       "customer.address_deleted.v1.json",
@@ -1700,7 +1700,7 @@
       "PUT /store-api/account/profile",
       "POST /store-api/account/register"
     ],
-    "sourceHash": "45681e62e8fb4f7e179a87441245ab190618e647d98a953b1403981ff976343b",
+    "sourceHash": "dd3fa806496ba377a87e44f0ba1460f6670573f423a08feec5b5e54c5fc2ac44",
     "studio": [
       "components/customers/ui/admin/customers/studio-extension.ts"
     ],
@@ -2047,7 +2047,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "ce6a7b7305775b255572d150478ab5f0c836962bbadd1b6b577ea93db3e47267",
+    "sourceHash": "ad8c45cf591c692f47cfd1f41b3dc01119f3d8c0cab87805c74bebe2b058d8e6",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3901,7 +3901,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "692e79e1caa529dac0b53ac52e3abf42c9a21af344c63532ee22e48f2065a88c",
+    "sourceHash": "a058e7f355cc307d4d30fb9c8759f171c97a3c03136217372c906fe6136842a5",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
