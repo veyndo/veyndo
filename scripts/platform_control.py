@@ -121,6 +121,8 @@ def verify(req, sql, owner, other, seed, empty, oh, h, check, base):
         assert written['keyStored']['ollama'] and key not in json.dumps(written)
         persisted=sql('SELECT secrets::text FROM platform_ai WHERE id=true;')
         assert key not in persisted and 'ollama' in persisted
+        entry=req('/api/platform/audit?action=ai.updated&limit=1',headers=oh)['elements'][0]
+        assert entry['details']=={'defaultProvider':'ollama','sovereign':False},entry
         save({'revision':original['revision'],'settings':settings},409)
         for tenant in [seed,other['workspace']]:
             account=owner if tenant==seed else other

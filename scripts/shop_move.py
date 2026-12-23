@@ -610,9 +610,19 @@ def deleted(source, business, ready, store):
         name: rows for name, rows in before.items() if name in ready['tables']}, (proof['tables'], before)
     source.call(MOVES, headers=business.gone, expected=401)
     passed(f"The source deletes its copy when the time is over: {sum(proof['tables'].values())} rows in {len(proof['tables'])} tables and {len(own)} files, none left")
+    journal(source)
 
 
 def main():
+def journal(source):
+    """The operator reads what each step of the move was about; the owner of the shop is no part of it."""
+    entries = {one['action']: one['details'] for one in source.call(f'/api/platform/audit?action=shop.&shop={MOVING}', headers=source.operator)['elements']}
+    assert {action: sorted(details) for action, details in entries.items() if action.startswith('shop.move')} == {
+        'shop.move_started': ['move', 'retentionDays', 'targetKey'], 'shop.move_cancelled': ['move'], 'shop.move_packed': ['archive', 'move'],
+        'shop.moved': ['archive', 'move', 'retentionDays'], 'shop.move_deleted': ['objectCopies', 'rowsLeft', 'shops', 'tables']}, entries
+    assert entries['shop.move_deleted']['rowsLeft'] == 0 and entries['shop.moved']['retentionDays'] == 14, entries
+
+
     assert CLIENT.exists(), 'Build the client first: cargo build --manifest-path sdks/cli/Cargo.toml'
     provider, store, key = Provider(), ObjectStore(), 'quality-only-runner-fixture-' + 'm' * 32
     source = Installation('leaving', SOURCE, GLASS_QA_SIGNING_KEY=key, **provider.settings('source'), **store.settings())

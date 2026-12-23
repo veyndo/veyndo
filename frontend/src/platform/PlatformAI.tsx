@@ -23,6 +23,7 @@ import {
 import {
   platformRequest as request,
   PlatformError,
+  providerNames,
   type AIIssue,
   type AIProbe,
   type AIProviderId,
@@ -30,11 +31,6 @@ import {
 } from "./platform-api";
 
 const ids: AIProviderId[] = ["ollama", "openai", "anthropic"];
-const providerNames: Record<AIProviderId, string> = {
-  ollama: "Ollama",
-  openai: "OpenAI",
-  anthropic: "Claude",
-};
 const keyVariables: Record<AIProviderId, string> = {
   ollama: "OLLAMA_URL",
   openai: "OPENAI_API_KEY",
