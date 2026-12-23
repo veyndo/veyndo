@@ -42,13 +42,13 @@ MARK = uuid.uuid4().hex[:8]
 MOVING = f'leihwerk-{MARK}'
 OWN = [MOVING]
 OWNER_PASSWORD = 'Synthetic-target-password-2026!'
-# There is no model server here, so the queue of embeddings keeps trying in every shop. Tables without a shop column may change at an installation because of the move: what a shop adds for everybody and what the installation keeps for itself.
+# There is no model server here, so the queue of embeddings keeps trying in every shop, and at every full hour an installation writes down its own capacity. Tables without a shop column may change at an installation because of the move: what a shop adds for everybody and what the installation keeps for itself.
 SNAPSHOT = """
 CREATE TEMP TABLE found(name text, rows bigint, digest text);
 DO $$ DECLARE t record; BEGIN
   FOR t IN SELECT c.table_name AS name, max(CASE WHEN c.column_name IN ('tenant','live_tenant') THEN c.column_name WHEN c.table_name='tenants' AND c.column_name='id' THEN 'id' END) AS shop
     FROM information_schema.columns c JOIN information_schema.tables b USING(table_schema,table_name)
-    WHERE c.table_schema='public' AND b.table_type='BASE TABLE' AND c.table_name NOT IN ('embedding_jobs','embedding_turns','resource_leases') GROUP BY 1 LOOP
+    WHERE c.table_schema='public' AND b.table_type='BASE TABLE' AND c.table_name NOT IN ('embedding_jobs','embedding_turns','resource_leases','platform_capacity_samples') GROUP BY 1 LOOP
     EXECUTE format('INSERT INTO found SELECT %L,count(*),md5(coalesce(string_agg(t::text,chr(10) ORDER BY t::text),'''')) FROM public.%I t WHERE %s', t.name, t.name,
       CASE WHEN t.shop IS NULL THEN 'true' ELSE format('(t.%I=ANY(%L::text[])) IS NOT TRUE', t.shop, current_setting('move.shops')) END);
   END LOOP;

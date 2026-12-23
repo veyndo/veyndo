@@ -118,7 +118,10 @@ The registered `product_locks` suite (`scripts/product_locks.py`) lets everythin
 run at once on the same few of them: purchases of several products, edits, stock counts, price runs in
 a second currency, applied translations, catalogue imports and releases of a test environment. No request may get a server
 error, PostgreSQL may not have ended a transaction for a deadlock, and orders and stock must agree with
-what each client was told. The order in which the writers take their locks is under
+what each client was told. Half of the buyers pay through a provider. The suite then arranges single
+meetings: an order that a provider settles beside a price run and beside a cancellation, and an order
+of an access right whose product changes, which has to be reviewed again. The order in which the
+writers take their locks is under
 [Editing while orders arrive](product-management.md#editing-while-orders-arrive).
 
 ## An installation without our servers
