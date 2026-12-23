@@ -3158,8 +3158,8 @@
     },
     "components/core/src/value_traces.rs": {
       "status": "unproved",
-      "sha256": "64ba39a5ecf2ec42368c9bfbc1f3f0b6ce4b043ec794ebb124cf09ef9946ee35",
-      "review": "Agent review of business packages: a package has one written form, its head covers every unit and is checked against a registered publisher key before anything is read from it; review and export write nothing, the import is one transaction through the writers of a release after every permission, price and address was approved; the new table has forced tenant isolation and both scope policies; no proven rule changed"
+      "sha256": "656fa2b9cf26a922247b5e0d61cae18f69b0ac21a99949d788110cce78b0475c",
+      "review": "Agent review of taking a business over: the review and the import read one connection and give the same answer, a unit is about what its key names and is one the editors of the shop could save, the origin is released with every unit it states, and more spellings of an address are found; no kernel atom, verb, extracted function, schema or proven rule changed"
     },
     "components/core/src/work_signal.rs": {
       "status": "unproved",
@@ -4753,8 +4753,8 @@
     },
     "components/marketing/src/service/configuration_writes.rs": {
       "status": "unproved",
-      "sha256": "203dc5b7e409bd5f2a94b87e7801a0f77602b2ece292bdc932e7567cd86b7441",
-      "review": "Agent review of the due-work follow-up: the base fee follows the usage line and the cancellation of an order, readings are admitted for periods the shop still bills, meter locks are taken before the agreement, and a named value needs the rights of the flows that use it; tenant scope, permissions and idempotency are unchanged"
+      "sha256": "df8d8bb4314ca7cf697c2f19a9cd22f2307f20184493e11a86ca7bf859eaa389",
+      "review": "Agent review of taking a business over: the review and the import read one connection and give the same answer, a unit is about what its key names and is one the editors of the shop could save, the origin is released with every unit it states, and more spellings of an address are found; no kernel atom, verb, extracted function, schema or proven rule changed"
     },
     "components/marketing/src/service/coupons.rs": {
       "status": "unproved",
@@ -4833,8 +4833,8 @@
     },
     "components/marketing/src/store/configuration_writes.rs": {
       "status": "unproved",
-      "sha256": "a2f7345cc0813fd58f58460df9eb71d9708c837a655a6d1dd846c3304e51ad02",
-      "review": "Agent review: billing deadlines, kernel events and goals add facts beside the reviewed rules; amounts, names and digests of the reviewed rules are unchanged."
+      "sha256": "0908f6c43ef8ef8f30fcfe268af63e3a355e4be9e9f9b41d4afc50ab717ff5b1",
+      "review": "Agent review of taking a business over: the review and the import read one connection and give the same answer, a unit is about what its key names and is one the editors of the shop could save, the origin is released with every unit it states, and more spellings of an address are found; no kernel atom, verb, extracted function, schema or proven rule changed"
     },
     "components/marketing/src/store/customer_facts.rs": {
       "status": "unproved",
@@ -6923,8 +6923,8 @@
     },
     "components/studio/src/service/staging/origins.rs": {
       "status": "unproved",
-      "sha256": "c3cb2accef45abc480f0c8d36a2ce2025d4e55396a18fa60400d73335c751756",
-      "review": "Agent review of business packages: a package has one written form, its head covers every unit and is checked against a registered publisher key before anything is read from it; review and export write nothing, the import is one transaction through the writers of a release after every permission, price and address was approved; the new table has forced tenant isolation and both scope policies; no proven rule changed"
+      "sha256": "a04899e170d11449c2c1ef7e2654e6d581fccef37aa9dab588aed2f3d3812155",
+      "review": "Agent review of taking a business over: the review and the import read one connection and give the same answer, a unit is about what its key names and is one the editors of the shop could save, the origin is released with every unit it states, and more spellings of an address are found; no kernel atom, verb, extracted function, schema or proven rule changed"
     },
     "components/studio/src/service/staging/package.rs": {
       "status": "unproved",
@@ -6938,8 +6938,8 @@
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "deabb1fc78f3fa909176a6e572708184363cd818775d3ada88232feb5db35ef9",
-      "review": "Agent review of business packages: a package has one written form, its head covers every unit and is checked against a registered publisher key before anything is read from it; review and export write nothing, the import is one transaction through the writers of a release after every permission, price and address was approved; the new table has forced tenant isolation and both scope policies; no proven rule changed"
+      "sha256": "4180eadc74a20c6f880404480ed4a1a398a09b20dae152e99f74b289f3f8fadd",
+      "review": "Agent review of taking a business over: the review and the import read one connection and give the same answer, a unit is about what its key names and is one the editors of the shop could save, the origin is released with every unit it states, and more spellings of an address are found; no kernel atom, verb, extracted function, schema or proven rule changed"
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
@@ -10518,13 +10518,13 @@
     },
     "src/business_packages/export.rs": {
       "status": "unproved",
-      "sha256": "9c06abb9c6a6fd0f13b1ebf7d90ad684e4dd5eba3cd1ea5ad290fdc517ea7472",
-      "review": "Agent review of business packages: a package has one written form, its head covers every unit and is checked against a registered publisher key before anything is read from it; review and export write nothing, the import is one transaction through the writers of a release after every permission, price and address was approved; the new table has forced tenant isolation and both scope policies; no proven rule changed"
+      "sha256": "2b5914faebd53590cdb95caf072381e73a57edefc3316ef2d2b2e029714435da",
+      "review": "Agent review of taking a business over: the review and the import read one connection and give the same answer, a unit is about what its key names and is one the editors of the shop could save, the origin is released with every unit it states, and more spellings of an address are found; no kernel atom, verb, extracted function, schema or proven rule changed"
     },
     "src/business_packages/import.rs": {
       "status": "unproved",
-      "sha256": "2b47894c3839358734fd8d4fcc97743b3757ee104e2b7a66a10b648d1eb11c70",
-      "review": "Agent review of business packages: a package has one written form, its head covers every unit and is checked against a registered publisher key before anything is read from it; review and export write nothing, the import is one transaction through the writers of a release after every permission, price and address was approved; the new table has forced tenant isolation and both scope policies; no proven rule changed"
+      "sha256": "f55cf314de8d5a723795189e34d097c7650e674a0a55470fb7e8b640dd079854",
+      "review": "Agent review of taking a business over: the review and the import read one connection and give the same answer, a unit is about what its key names and is one the editors of the shop could save, the origin is released with every unit it states, and more spellings of an address are found; no kernel atom, verb, extracted function, schema or proven rule changed"
     },
     "src/business_packages/leaving.rs": {
       "status": "unproved",
@@ -10543,8 +10543,8 @@
     },
     "src/business_packages/review.rs": {
       "status": "unproved",
-      "sha256": "f2189a72b87dcc0695af39d654dc4957f2c739f51ce3bb889e0d032743ae9549",
-      "review": "Agent review of business packages: a package has one written form, its head covers every unit and is checked against a registered publisher key before anything is read from it; review and export write nothing, the import is one transaction through the writers of a release after every permission, price and address was approved; the new table has forced tenant isolation and both scope policies; no proven rule changed"
+      "sha256": "d781d6c69301eb0cb83adb6c8763ff72c86f699a17d9e76dabc3e4b43ed6f18d",
+      "review": "Agent review of taking a business over: the review and the import read one connection and give the same answer, a unit is about what its key names and is one the editors of the shop could save, the origin is released with every unit it states, and more spellings of an address are found; no kernel atom, verb, extracted function, schema or proven rule changed"
     },
     "src/business_packages/selection.rs": {
       "status": "unproved",
@@ -10563,8 +10563,8 @@
     },
     "src/business_packages/units.rs": {
       "status": "unproved",
-      "sha256": "2516b42315019caec44c6151c002c73e68226ab4377735a765e8d111a00779e1",
-      "review": "Agent review of business packages: a package has one written form, its head covers every unit and is checked against a registered publisher key before anything is read from it; review and export write nothing, the import is one transaction through the writers of a release after every permission, price and address was approved; the new table has forced tenant isolation and both scope policies; no proven rule changed"
+      "sha256": "c68d83e0155cb915fcff3b7b6547805004210352f95d47df709456ab67c98cd4",
+      "review": "Agent review of taking a business over: the review and the import read one connection and give the same answer, a unit is about what its key names and is one the editors of the shop could save, the origin is released with every unit it states, and more spellings of an address are found; no kernel atom, verb, extracted function, schema or proven rule changed"
     },
     "src/capabilities/admission.rs": {
       "status": "unproved",
@@ -11588,8 +11588,8 @@
     },
     "src/modular_commerce/sharing.rs": {
       "status": "unproved",
-      "sha256": "d94364cc57d935d8a690632f0089f84c642ca442b6b8149e993099d4325fe6e9",
-      "review": "Agent review of business packages: a package has one written form, its head covers every unit and is checked against a registered publisher key before anything is read from it; review and export write nothing, the import is one transaction through the writers of a release after every permission, price and address was approved; the new table has forced tenant isolation and both scope policies; no proven rule changed"
+      "sha256": "b2ff9b02dc2505c4024ab743943a5156210a6027daebd7c92b06f0e8ffdb6a06",
+      "review": "Agent review of taking a business over: the review and the import read one connection and give the same answer, a unit is about what its key names and is one the editors of the shop could save, the origin is released with every unit it states, and more spellings of an address are found; no kernel atom, verb, extracted function, schema or proven rule changed"
     },
     "src/modular_commerce/sold.rs": {
       "status": "unproved",
@@ -12343,8 +12343,8 @@
     },
     "src/sharing/languages.rs": {
       "status": "unproved",
-      "sha256": "3a371fa29075bbc827e490664ed6b4ce7805fa510da50885a331bb362505e34d",
-      "review": "Agent review of business packages: a package has one written form, its head covers every unit and is checked against a registered publisher key before anything is read from it; review and export write nothing, the import is one transaction through the writers of a release after every permission, price and address was approved; the new table has forced tenant isolation and both scope policies; no proven rule changed"
+      "sha256": "a6acfd246f12ca86d7e27bea4fbde0e52f46829494406696dc16c7c83a3805c6",
+      "review": "Agent review of taking a business over: the review and the import read one connection and give the same answer, a unit is about what its key names and is one the editors of the shop could save, the origin is released with every unit it states, and more spellings of an address are found; no kernel atom, verb, extracted function, schema or proven rule changed"
     },
     "src/sharing/mod.rs": {
       "status": "unproved",
@@ -12358,8 +12358,8 @@
     },
     "src/sharing/own_values.rs": {
       "status": "unproved",
-      "sha256": "a6f2667c9fe2b470e9054b860366c465c13ef251c830d791a268134a4534b6b2",
-      "review": "Agent review of business packages: a package has one written form, its head covers every unit and is checked against a registered publisher key before anything is read from it; review and export write nothing, the import is one transaction through the writers of a release after every permission, price and address was approved; the new table has forced tenant isolation and both scope policies; no proven rule changed"
+      "sha256": "bc5df64b47cc7cfbc5c52853c3f7854bbaa35109b091719a5c951ebd0c0f5c41",
+      "review": "Agent review of taking a business over: the review and the import read one connection and give the same answer, a unit is about what its key names and is one the editors of the shop could save, the origin is released with every unit it states, and more spellings of an address are found; no kernel atom, verb, extracted function, schema or proven rule changed"
     },
     "src/sharing/search.rs": {
       "status": "unproved",
@@ -13463,8 +13463,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "ddd8f4f7186b1355bb23913a899103b6669f2b169c3576d6314b33af4fada525",
-      "review": "Agent review of business packages: a package has one written form, its head covers every unit and is checked against a registered publisher key before anything is read from it; review and export write nothing, the import is one transaction through the writers of a release after every permission, price and address was approved; the new table has forced tenant isolation and both scope policies; no proven rule changed"
+      "sha256": "f6eadd96e2ff7126fb28d7d58ccab3ae3181e6cf068f0c4fd765f7453d979ce1",
+      "review": "Agent review of taking a business over: the review and the import read one connection and give the same answer, a unit is about what its key names and is one the editors of the shop could save, the origin is released with every unit it states, and more spellings of an address are found; no kernel atom, verb, extracted function, schema or proven rule changed"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

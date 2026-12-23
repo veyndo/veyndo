@@ -1422,7 +1422,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "ed0021e4f2a492837772e50e1d6df846580a8417c0fedb8df8501ac4f83ad2ae",
+    "sourceHash": "aa1d6a5c7d0298f6a85e20014007328794f6388d53fb0e39a975dff723bcbda2",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2044,7 +2044,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "4c77f427ca90e67b29812373fb4586fe53b42ce3a05441e2af796525bfb6c810",
+    "sourceHash": "5d6313fd9917cbd05dd9504567a386135d4f9552e50d0ea0bb48aee30647caf4",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3449,7 +3449,7 @@
       "POST /channel-preview/end",
       "GET /channel-preview/{ticket}"
     ],
-    "sourceHash": "e2ee68f72cfb0648db6b134e29f100a41d2e5c29a4014addb9f94abb5c36f93c",
+    "sourceHash": "813e04273718bcd0480874f1c18b99068004047612f564de71371beb61dbd2a6",
     "studio": [
       "components/marketing/ui/admin/automation/studio-extension.ts",
       "components/marketing/ui/admin/channels/studio-extension.ts"
@@ -5458,7 +5458,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "061c33bbd34827c2b97e730d4bbda626300e7c01546745d185c6ec72ab76595f",
+    "sourceHash": "f35bdfe9c269b5286200d6aaff445b1bcca2b00ebe3786687d0761223031cef7",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",
