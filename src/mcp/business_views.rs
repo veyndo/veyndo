@@ -126,6 +126,7 @@ fn bundle(id: &str, lines: Vec<OfferLine>) -> Option<Offer> {
     (!id.is_empty() && !lines.is_empty()).then(|| Offer {
         bundle_id: text(id, 200),
         title: text(id, 300),
+        description: None,
         lines,
         stage: None,
         valid_until: None,
@@ -187,13 +188,19 @@ type OfferNames = BTreeMap<String, OfferName>;
 struct OfferName {
     #[serde(deserialize_with = "lenient")]
     name: Option<String>,
+    #[serde(deserialize_with = "lenient")]
+    description: Option<String>,
 }
 
-/// The offer under the name the shop gave it; without one it goes by the ID of its model.
+/// The offer under the name the shop gave it, with its description; without a name it goes by the ID of its model.
 fn titled(offer: Offer, names: &OfferNames, id: &str) -> Offer {
-    let name = names.get(id).and_then(|texts| texts.name.as_deref());
+    let Some(texts) = names.get(id) else {
+        return offer;
+    };
+    let described = texts.description.as_deref();
     Offer {
-        title: name.map_or(offer.title, |name| text(name, 300)),
+        title: (texts.name.as_deref()).map_or(offer.title, |name| text(name, 300)),
+        description: (described.filter(|said| !said.is_empty())).map(|said| text(said, 4000)),
         ..offer
     }
 }

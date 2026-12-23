@@ -527,7 +527,10 @@ describe("partner portal", () => {
     });
     await within(offers).findAllByText(/Product BAG/);
     expect(offers).toHaveTextContent("Bag by a partner");
-    expect(offers).toHaveTextContent("Sewn by a partner of the shop");
+    // The description belongs to the card of its offer, below the name.
+    expect(
+      within(offers).getByRole("region", { name: "Bag by a partner" }),
+    ).toHaveTextContent(/Bag by a partner.*Sewn by a partner of the shop/);
     expect(offers).not.toHaveTextContent("somebody else");
     expect(screen.queryByRole("button", { name: "Add to cart" })).toBeNull();
     expect(await problems()).toEqual([]);

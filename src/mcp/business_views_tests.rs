@@ -100,12 +100,18 @@ fn an_offer_goes_by_the_name_the_shop_gave_it() {
         json!({"offer":{"active":true,"id":id,"modelLockId":format!("{id}@1.0.0"),"offerVersion":1,
         "parameters":{"commitments":commitments()}}})
     };
-    let names = json!({"offer:hire":{"name":"Maschinentag","description":null}});
+    let names = json!({"offer:hire":{"name":"Maschinentag","description":"Ein Bagger für einen Tag"},"offer:yard":{"name":null,"description":""}});
     let answer =
         receipt(json!({"offers":[offer("offer:hire"),offer("offer:yard")],"offerNames":names}));
     let shown = part("commerce.eis.discover_offers", answer).unwrap();
     let title = |at: usize| shown["items"][at]["title"].clone();
     assert_eq!((title(0), title(1)), (json!("Maschinentag"), json!("yard")));
+    // An empty description stays empty, so there is nothing to show.
+    let said = |at: usize| shown["items"][at].get("description").cloned();
+    assert_eq!(
+        (said(0), said(1)),
+        (Some(json!("Ein Bagger für einen Tag")), None)
+    );
 }
 
 #[test]

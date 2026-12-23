@@ -3270,7 +3270,7 @@ await journey("offer-sections", "de-DE", async (page) => {
   const offers = page.getByRole("region", { name: "Angebote", exact: true });
   await offers.getByText("Version 1 von 1").waitFor();
   await offers
-    .getByRole("button", { name: /^Preis oder Bedingungen ändern/ })
+    .getByRole("button", { name: /^Name, Preis oder Bedingungen ändern/ })
     .click();
   await offers.getByLabel(/^Zugang in Tagen/).fill("30");
   await offers
@@ -3527,13 +3527,14 @@ await journey("offer-values", "de-DE", async (page) => {
   );
   assert.equal(billed, String(500 + (Number(units) - 100) * 5));
   await offer.getByText(euro(billed / 100), { exact: true }).waitFor();
-  const rights = stored(shop, "SELECT subject_id, state FROM order_entitlements WHERE tenant=:'shop';");
+  // The page names the right by the line of the order that grants it, as the cart showed it.
+  const rights = stored(
+    shop,
+    "SELECT l->>'label', e.state FROM order_entitlements e JOIN orders o ON o.tenant=e.tenant AND o.id=e.order_id, jsonb_array_elements(o.data->'cart'->'lineItems') l WHERE e.tenant=:'shop' AND e.id='ent_'||o.id||'_'||(l->'offer'->>'lineId');",
+  );
   assert.equal(rights.length, 1, JSON.stringify(rights));
-  // The page names the right by the readable end of its stored subject, for example `member_tier`.
-  const right = offer
-    .getByRole("listitem")
-    .filter({ hasText: rights[0][0].split(":").at(-1) });
-  await right.getByText({ pending: "Ausstehend", active: "Aktiv" }[rights[0][1]]).waitFor();
+  const right = offer.getByRole("listitem").filter({ hasText: rights[0][0] });
+  await right.getByText({ pending: "Ausstehend", active: "Aktiv" }[rights[0][1]], { exact: true }).waitFor();
 });
 
 // 29. An offer embedded in a page of another origin: the visitor reserves and fills the cart there, and buys in the
@@ -3632,12 +3633,17 @@ await journey("one-business", "de-DE", async (page) => {
   const bought = async (count, how) =>
     (await eventually(page, orders, (rows) => rows.length >= count, `${how} created no agreement`)).at(-1)[0];
 
+  // Everybody reads the name the shop gave the offer, wherever it is sold and in every record of it.
+  const day = "Ein Tag in unserer Werkstatt";
   // The shop: the page of bookable offers, then the account of the buyer.
   let account = await openAccount(page, shop, people.shopper);
   await page.goto("about:blank");
   await page.goto(`${base}/?shop=${shop.id}#booking`);
   await page.getByRole("link", { name: "Marktplatz" }).waitFor();
-  await takeOffer(page, page.getByRole("region", { name: "Buchen" }), "01");
+  const booking = page.getByRole("region", { name: "Buchen" });
+  await booking.getByText(day).first().waitFor();
+  await takeOffer(page, booking, "01");
+  await page.getByRole("dialog", { name: "Zur Kasse" }).getByText(`${day} – Werkzeugkoffer`).first().waitFor();
   await placeOrder(page);
   await bought(1, "The shop");
   await page.goto("about:blank");
@@ -3645,14 +3651,16 @@ await journey("one-business", "de-DE", async (page) => {
   await page.getByRole("button", { name: "Mein Konto" }).click();
   account = page.getByRole("dialog", { name: "Mein Konto" });
   await account.getByRole("region", { name: "Mieten und Rückgaben" }).getByText("Hebebühne").waitFor();
-  await account.getByRole("region", { name: "Verträge" }).getByText(/1\.0\.0/).first().waitFor();
+  await account.getByRole("region", { name: "Verträge" }).getByText(`${day} 1.0.0`).first().waitFor();
   // Nobody shared a payment with this person, so there is no partner portal.
   assert.equal(await account.getByRole("button", { name: "Partnerportal" }).count(), 0);
 
   // The counter sells the same offer with a time of its own.
   await apart(async (counter) => {
     await signIn(counter, shop, "pos");
-    await takeOffer(counter, counter.getByRole("region", { name: "Angebote", exact: true }), "02");
+    const sold = counter.getByRole("region", { name: "Angebote", exact: true });
+    await sold.getByText(day).first().waitFor();
+    await takeOffer(counter, sold, "02");
     await counter.getByText("Teil eines Angebots").first().waitFor();
     await counter.getByRole("textbox", { name: "Erhaltenes Bargeld" }).fill("500");
     await counter.getByRole("button", { name: "Verkauf abschließen" }).click();
@@ -3667,6 +3675,7 @@ await journey("one-business", "de-DE", async (page) => {
     await own.getByRole("button", { name: "Firmeneinkauf" }).click();
     await own.getByRole("button", { name: "Diese Einkaufsabteilung verwenden" }).click();
     const offers = own.getByRole("region", { name: "Angebote für deine Firma" });
+    await offers.getByText(day).first().waitFor();
     await takeOffer(buyer, offers, "03");
     await placeOrder(buyer);
     companyOrder = await bought(3, "The company portal");
@@ -3682,6 +3691,7 @@ await journey("one-business", "de-DE", async (page) => {
   await apart(async (reader) => {
     await reader.goto(shop.pages.de);
     const element = reader.locator("veyndo-commerce-flow");
+    await element.getByText(day).first().waitFor();
     await takeOffer(reader, element, "04");
     await element.getByRole("button", { name: /Zur Kasse/ }).click();
     await reader.waitForURL((url) => url.origin === new URL(base).origin);
@@ -3734,6 +3744,7 @@ await journey("one-business", "de-DE", async (page) => {
     const payouts = own.getByRole("region", { name: "Auszahlungen" });
     await payouts.getByText(`Dein Anteil: ${euro(75)}`).waitFor();
     await payouts.getByText(new RegExp(number)).waitFor();
+    await payouts.getByText(`${day} 1.0.0`).first().waitFor();
     assert.equal(await payouts.getByRole("listitem").count(), 1);
     await own.getByRole("region", { name: "Angebote, an denen ihr beteiligt seid" }).getByText("Werkzeugkoffer").first().waitFor();
     // The partner is not told who bought, what was rented or what the others ordered.

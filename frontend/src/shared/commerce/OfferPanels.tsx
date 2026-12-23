@@ -187,6 +187,7 @@ export function OfferPanel({
     locale,
     bundleId: product?.id ?? model.id,
     title: product?.name ?? (model.title || model.id),
+    description: model.description || undefined,
     currency,
     totalPrice: known.length
       ? known.reduce((sum, p) => sum + p.price, 0)
@@ -205,7 +206,6 @@ export function OfferPanel({
   const Part = offerBundle.Component;
   return (
     <>
-      {model.description && <p>{model.description}</p>}
       {offer.choosesProduct && offer.products.length > 1 && (
         <label className="vy-sf-flow-picker">
           <span>{t("catalogProductSelect")}</span>

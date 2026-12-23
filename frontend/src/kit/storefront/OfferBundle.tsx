@@ -50,6 +50,8 @@ export const offerBundle = definePart({
     locale,
     bundleId: z.string().min(1).max(200),
     title: z.string().min(1).max(300),
+    /** What the shop says about the offer, below its name. */
+    description: z.string().min(1).max(4000).optional(),
     lines: z.array(offerLine).min(1).max(20),
     totalPrice: amount.optional(),
     currency: currency.optional(),
@@ -71,6 +73,7 @@ export const offerBundle = definePart({
     locale: language,
     bundleId,
     title,
+    description,
     lines,
     totalPrice,
     currency: curr,
@@ -102,6 +105,7 @@ export const offerBundle = definePart({
             </small>
           )}
         </div>
+        {description && <p>{description}</p>}
         <ul className="vy-sf-bundle-lines">
           {lines.map((line) => (
             <li key={line.id} className="vy-sf-bundle-line">
