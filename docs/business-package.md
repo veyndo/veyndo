@@ -1,0 +1,118 @@
+# A business as files for another installation
+
+A shop can pack its whole business: the models it sells, their offers and prices, its apps, flows, rules and pages. The result is a folder of readable files that also lives in an ordinary Git repository. The publisher signs it. Another installation needs the files and the public key of the publisher, nothing else. It has its own database and its own platform key, and it never contacts the first one.
+
+[Shared capabilities](shared-capabilities.md) hands single apps, flows and models to other shops of the same installation. [A move](managed-hosting.md#moving-a-running-shop-to-another-installation) takes one shop with its customers and orders to another host. A package does neither: it carries the business and no customer.
+
+## Pack
+
+| Where | How |
+| --- | --- |
+| Studio | **Staging & releases → Business as files → Pack** |
+| Command line | `veyndo package export <folder>`, see [the CLI](cli.md#a-business-as-a-package) |
+| HTTP | `POST /api/business-packages/preview`, then `POST /api/business-packages/export` |
+| MCP | `merchant.package.preview`, `merchant.package.export` |
+
+It needs `environments.manage`, and for every part the right to manage it. Packing reads and stores nothing.
+
+1. **Name it.** `publisher` and `name` in small letters, digits, `-` and `_`, a version such as `1.0.0`, a title in the main language of the shop, a description and a licence.
+2. **Look at every part.** The preview lists each unit, why it goes along, which of its fields stay, and every place that waits for a decision.
+3. **Decide each place.** The value may leave, or it becomes a named input that the other shop states itself. All prices (`"together": ["terms"]`) and all texts (`"freeText"`) can be released at once. Everything else needs its own decision.
+4. **Export what was shown.** The export repeats the `digest` of the preview with `"approve": true`. If the shop changed since, it answers `409` with `/package/preview`.
+5. **Sign the folder** on a machine that has the private key. The server never sees it:
+
+   ```bash
+   veyndo --sign-package <folder> <key id> < seed
+   ```
+
+   `veyndo` is the server program here. The seed is 32 bytes in Base64. The command prints the public key, which the other operator registers in `APP_PUBLISHERS` as `{"<publisher>": {"<key id>": "<public key>"}}`, like for [signed apps](app-security.md).
+
+### What belongs to the business
+
+- The model versions in *Models your shop runs*, with the models they contain, their offers, capacity pools, price rules, and the products they take prices from.
+- Active apps, flows, rules, promotions and price rules of the shop, published pages, and everything one of these refers to.
+
+A product goes along only when an offer, a rule or a promotion refers to it, not with the whole catalogue. A product that a flow or a page names becomes a named input, because the other shop has products of its own. What every new shop starts with stays, and so does everything that is switched off. Add a part with `with` or leave one out with `without`. A part that something else needs cannot be left out.
+
+An app that runs a service of its own, that a publisher signed or that ships with Veyndo does not travel. The package names it under `requires` with version and digest, and the other installation must run exactly that one. The same holds for the capabilities a model needs.
+
+### What may leave
+
+Only fields on the written list of their kind leave: [`fixtures/document-release.json`](../fixtures/document-release.json), read by [`document_release`](../components/core/src/document_release/). It is the same list and the same check as for [shared capabilities](shared-capabilities.md#what-may-leave). A field that is not on it stops the export and is named, and no decision releases it.
+
+Customers, orders, agreements, subscriptions, stock, credentials and settings of the shop are no part of a package. Values of [named inputs](automation.md#values-of-one-shop-named-inputs) stay too; the package only says that an input `mail` of the kind mail address exists.
+
+## The files
+
+```text
+bench-day/
+  business.json                       publisher, name, version, card, needs, inputs and every unit with its digest
+  signature.json                      publisher, key id, digest and signature
+  models/workshop-day@1.0.0.json
+  offers/…  pools/…  price-rules/…  products/…  promotions/…  rules/…  flows/…  apps/…  pages/…
+```
+
+Each file is JSON with sorted names, two spaces of indentation and a line break at the end. A text of several lines, such as a program, is written as `{"$lines": ["…", "…"]}`, so Git compares it line by line. A file is named after its unit. A name that is longer than 100 characters or has other characters than small letters, digits, `-`, `_`, `.` and `@` is shortened and ends with 12 characters of the digest of the key.
+
+A package has exactly one form. Whoever reads it writes it again and refuses any difference. The `digest` of a unit and of `business.json` follows [the one rule for digests](model-digests.md#the-rule). The signature is Ed25519 over the canonical JSON of `{"statement": "veyndo-business-package/1", "publisher", "keyId", "digest"}`, where `digest` is that of `business.json`. It therefore covers every byte of every unit.
+
+`README`, `.git` and other files beside the folders of the package are ignored by Studio, by the command line and by the signing. In a request over HTTP or MCP, a file that `business.json` does not name is refused.
+
+[`scripts/testing/business_files.py`](../scripts/testing/business_files.py) reads, writes and signs packages in Python from this page alone.
+
+One package holds up to 2,000 units and 32 MiB. A request over MCP is limited to 64 KiB and an answer to 1 MiB, so a larger package goes over Studio, HTTP or the command line.
+
+## Take over
+
+| Where | How |
+| --- | --- |
+| Studio | **Staging & releases → Business as files → Take over** |
+| Command line | `veyndo package import <folder>` |
+| HTTP | `POST /api/environments/{id}/package/review`, then `POST /api/environments/{id}/package` |
+| MCP | `merchant.package.review`, `merchant.package.import` |
+
+The files go into a [private sandbox](modular-business-models.md#release-a-model-from-a-sandbox). The review writes nothing. It answers with who signed the package and with `asks`: every permission of an app and of a flow, every price and price program, and every address of others the package would call or write to. Each has an `id` over its unit, place and value.
+
+The import repeats the `digest`, sends `"approve": true`, the ids of all approved `asks` and a value for every input. It is one transaction. If anything is missing, no row is written.
+
+What arrives:
+
+- Units that are not there yet. A unit that is there with the same content stays as it is. One with the same key and other content stops the import.
+- Flows, switched off. A flow calls or writes to nobody before a person of the shop switched it on.
+- Products without stock. Enter it after the release.
+- Values for the inputs as [named inputs](automation.md#values-of-one-shop-named-inputs) of the shop. A mail address, a web address and a text are taken as they are, and `unchecked` names them.
+- The models of the package in *Models your shop runs*, beside those the shop already sells.
+
+Test the sandbox and release it like any other change. Price rules and the origin of the business are [units of the release](model-digests.md#units-of-the-business-model) too.
+
+### Texts and currency
+
+A package states the main language it was written in and the languages every text exists in. It can be taken over by a shop whose main language is one of them and whose currency is the same. Prices are never converted.
+
+### Take it over again
+
+The same version a second time answers with `"replayed": true` and changes no row. Another version of a business that is already there is refused with `/package/version`: it has to be merged, because the shop may have changed its copy.
+
+## Where a business came from
+
+A shop keeps for each imported business the publisher, name and version, the signed `business.json` with its digest and signature (`business_origins`), and the signed value of every unit (`release_unit_values`, by digest). This goes along with a release and into every later sandbox. It is the common state a next version can be compared with.
+
+Exporting an imported business reads it too. What still says what the publisher signed needs no new decision, inputs keep their names, and texts go back in the language the publisher wrote them in. An unchanged business therefore gives exactly the files that came, with their signature, and `git status` shows nothing. One changed rule gives one changed file and a new `business.json`, now unsigned.
+
+## Refusals
+
+Every refusal names its reason and what it concerns as `/package/<reason>/<name>` in `errors[0].pointer`, and nothing was written.
+
+| Reason | Meaning |
+| --- | --- |
+| `missing`, `unknown`, `layout`, `digest`, `format`, `size` | The files are not the package `business.json` describes |
+| `unsigned`, `publisher`, `key`, `revoked`, `signature` | No valid signature of a publisher this installation knows |
+| `unknownField` and the other reasons of the table in [What may leave](shared-capabilities.md#what-may-leave) | A unit holds something a package may not have |
+| `review`, `permission`, `price`, `address`, `input` | Something was not looked at, approved or stated |
+| `version`, `exists`, `language`, `currency`, `app`, `capability`, `model` | The sandbox or the installation does not fit |
+| `surface` | A storefront generated with [Glass](glass-experiences.md) cannot be built from a package. Pages and the interfaces of apps can. An export never contains one. |
+| `preview`, `identity`, `title`, `card`, `empty`, `needed` | The export has to be looked at again or named differently |
+
+## Checks
+
+The suite `business_package` runs two installations with separate databases, logins and platform keys, and refuses to start with equal keys. No process reaches another machine, and the source is switched off after the export. It checks every refusal above that concerns an import against all rows of the target, lets a buyer pay in Chromium at the price from the files, and compares the second export with Git. The suite `business_package_screens` goes the same way in Studio only.

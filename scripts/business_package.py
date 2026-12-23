@@ -11,6 +11,7 @@ import base64
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -305,9 +306,20 @@ def imported_once(target, receiver, folder):
     passed('The business arrives in a private sandbox with every permission and price shown; importing it a second time over HTTP, MCP or the client changes no row')
 
 
+def recorded(target, shop):
+    """The record of the release names the price rule and the origin like every other unit; the check reads the rows without the server."""
+    run = subprocess.run([sys.executable, str(ROOT / 'scripts/release_manifest.py'), '--shop', shop.id], cwd=ROOT, capture_output=True, text=True,
+                         env={**os.environ, 'TEST_DATABASE': target.database})
+    report = json.loads(run.stdout.splitlines()[-1])
+    document = target.sql(f"SELECT document FROM release_manifests WHERE tenant='{shop.id}' ORDER BY position DESC LIMIT 1")
+    listed = {unit['key'] for unit in json.loads(document)['units']}
+    assert run.returncode == 0 and report['differences'] == [] and {'business:werkstatt/bench-day', 'price-rule:tenth_free@1.0.0'} <= listed, report
+
+
 def sold_at_its_price(target, receiver, package):
     """After the release a buyer takes the combined offer in Chromium at the price from the files."""
     cli(target, receiver.shop, 'sandbox', 'release', receiver.sandbox, '--yes')
+    recorded(target, receiver.shop)
     host, owner = receiver.host, receiver.shop.owner
     model = next(one for one in host.call('/store-api/commerce/models', headers=receiver.shop.public)['models'] if one['id'] == MODEL)
     sold = files.value(package[files.HEAD])['sells'][0]

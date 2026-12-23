@@ -44,6 +44,12 @@ ROWS = {
     'b2b-company': ('id', 'data', f'b2b_companies WHERE {MINE}'),
     'pool': ('resource_key', "jsonb_build_object('resourceKey',resource_key,'totalCapacity',total_capacity,'unit',unit)",
              f'capacity_pools WHERE {MINE}'),
+    # The rules the shop registered itself; an app brings its own, and those of the host have no code here.
+    'price-rule': ("port_id||'@'||version", "jsonb_build_object('name',port_id,'version',version,'digest',artifact_digest,'source',"
+                   "coalesce(metadata->>'sourceWat',''),'unitSchema',unit_schema,'active',status='active')",
+                   f"kernel_evaluator_registry WHERE {MINE} AND runtime_kind='wasm' AND port_id NOT LIKE 'app.%'"),
+    'business': ("publisher||'/'||name", "jsonb_build_object('publisher',publisher,'name',name,'version',version,'digest',digest,'head',head::jsonb,"
+                 "'signature',signature)", f'business_origins WHERE {MINE}'),
 }
 # What a composition is recognised by in the lock agreements are made on.
 COMPOSED = "l.canonical_json#>'{definition,parameters,composedOf}' IS NOT NULL"

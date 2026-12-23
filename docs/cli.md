@@ -10,7 +10,7 @@ admits to its platform console.
 **Server and client are two programs.** The server binary built from the repository root is
 also called `veyndo` (`target/*/veyndo`, `/app/veyndo` in the production image) and carries
 the operator flags `--provision`, `--bootstrap-operator`, `--database-authority`,
-`--operation-contracts` and `--sign-app`. The client lives in `sdks/cli` (crate `veyndo-cli`)
+`--operation-contracts`, `--sign-app` and `--sign-package`. The client lives in `sdks/cli` (crate `veyndo-cli`)
 in its own Cargo workspace with its own target directory, so the two executables never
 overwrite each other, and no production image contains the client.
 
@@ -186,6 +186,34 @@ publish the app.
 `app logs` reads the metadata-only activity log (`GET /api/apps/<app>/activity`): recent
 calls with status and duration, and event deliveries with their state. It never shows
 payloads. `--follow` polls every three seconds.
+
+## A business as a package
+
+`veyndo package` takes the business of a shop to another installation as files in a folder, for
+example in a Git repository. [Business packages](business-package.md) describes the files, what may
+leave and what the other shop approves.
+
+```bash
+veyndo package export bench-day --publisher werkstatt --name bench-day --release 1.0.0 --card card.json
+veyndo package export bench-day --prices --texts --yes
+veyndo package check bench-day --sandbox <id>
+veyndo package import bench-day --input mail=office@example.com
+veyndo package list
+```
+
+- `export` shows what would leave and writes nothing without `--yes`. `--prices` and `--texts`
+  release all prices and all texts, `--decisions <file>` decides single places, and `--with` and
+  `--without` add or leave out parts by their key. While a place is open, the exit code is 10.
+  A folder that already holds a package keeps its publisher, name, version and card, and every
+  file that is no part of the package, such as `.git` or a README.
+- Sign the folder with the server binary: `veyndo --sign-package <folder> <key id> < seed`.
+- `check` lists every permission, price and address, and every reason against the package. With a
+  reason against it the exit code is 10.
+- `import` lists the same, asks for confirmation and writes into the sandbox. `--yes` approves
+  exactly what is listed. Without `--sandbox` it makes a new one. A missing `--input` ends with
+  exit code 2 and writes nothing. Release the sandbox to publish the business.
+
+All of them need `environments.manage`, `list` needs `environments.read`.
 
 ## Agents
 

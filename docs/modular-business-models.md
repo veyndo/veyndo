@@ -193,12 +193,16 @@ A private sandbox starts with the published models, offers and capacity pools of
 
 - For a new version, the comparison states how many agreements are open on the version it replaces. These agreements stay on their version and keep their terms. The number is counted in the kernel when you open the comparison.
 - A change that cannot go live alone names what it needs. Settings that sell version 2 need the model and its offer, and a model always goes live together with its offer. A model can also need an app or a product the live shop does not have yet. **Select these too** adds them.
-- The server checks this again. A release whose settings name a version that is neither live nor part of the release is refused with `409` and changes nothing. The same holds for an app, an operation, a price product or a price rule the live shop would not have, for a model without its offer, for an offer that sells another version than the settings of the live shop name, and for an app version with which a model on sale would no longer work.
+- The server checks this again. A release whose settings name a version that is neither live nor part of the release is refused with `409` and changes nothing. The same holds for an app, an operation, a price product or a price rule that is neither live nor part of the release, for a model without its offer, for an offer that sells another version than the settings of the live shop name, and for an app version with which a model on sale would no longer work.
 - After the release the storefront, the checkout and the agents of buyers (EIS and MCP) sell the new version. They are not offered the replaced one any more; a quote made before the release stays valid until it expires. A cart that still holds the replaced one is refused with the request to add the offer again.
 
 A released offer takes over the state it has in the sandbox: an offer you withdrew there ends its sale in the live shop too. [What a shop sells](#what-a-shop-sells) states which version is on sale.
 
 One release publishes at most 2,000 changes. Every unit of a release goes live together or not at all, and 2,000 changed products took 26 seconds in a development build on a laptop (22 December 2026; 500 took 7 seconds and 5,000 took 75). Release a larger catalogue in parts and keep a model with its offers, settings, pages and flows in one release.
+
+A price rule you registered is a change of its own. A model that is priced by one names it as needed, and one release publishes both.
+
+A whole business can come from another installation as [signed files](business-package.md). It arrives in a sandbox and goes live with the same release.
 
 A release can be opened later under **Releases** in the same view: which parts the shop consisted of, what was new, changed or removed, which software ran and what the models on sale needed. [Release manifests](model-digests.md#release-manifests) describes the record and a script that checks it independently. The command line shows the same with [`veyndo sandbox`](cli.md#review-and-release).
 
