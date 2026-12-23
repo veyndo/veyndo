@@ -282,7 +282,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "b762d02dd912220d16518d18291993dc6a33cd3c91b1a32b96f3ddf191720ae0",
+    "sourceHash": "80bd48e9548fe35f7ab901ae0d7781f982e18184c9762ea84e4bbd2043f71a6b",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -711,7 +711,7 @@
       "GET /ucp/2026-10-13/b2b-negotiation.json",
       "POST /ucp/v1/checkout-sessions/{id}/b2b/{operation}"
     ],
-    "sourceHash": "981682435740304172e2bd8ec35f7373b6a0c10ac74c6a14cbc45c765a71f2ad",
+    "sourceHash": "9faea0e52cd226f461fe1979aa7a71d4474a16624454ffd61e735d953afa7169",
     "studio": [
       "components/b2b/ui/admin/b2b/studio-extension.ts"
     ],
@@ -1117,7 +1117,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "fd1d3fbc77d8ca3ccc2ced707d2bfdc0491b494e3c54e69d41ff8e41b67efeae",
+    "sourceHash": "c119a50ac47caa3fda79bda42514b13b92757826bcc6dafbc5bd8d407182aa82",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -1700,7 +1700,7 @@
       "PUT /store-api/account/profile",
       "POST /store-api/account/register"
     ],
-    "sourceHash": "3122104e61422dfb6baa6f0eae2c762dea6f923eb3a53ca1d16d48cc9a14e802",
+    "sourceHash": "e09e2b956f6b3f037119152a1ae3b0fb7653fa3db31534ab252dd86f889cf6d8",
     "studio": [
       "components/customers/ui/admin/customers/studio-extension.ts"
     ],
@@ -2201,7 +2201,7 @@
       "GET /api/workspace/roles/{id}/dependencies",
       "POST /api/workspaces"
     ],
-    "sourceHash": "1f73abbe5d75e04a70b335c6497ac950e1ccde779a7005d80335607cac18bafc",
+    "sourceHash": "dc293362cfa273dc5e572052505a75aa60dcea9474459a696a5ae67e4b3b6d45",
     "studio": [
       "components/identity/ui/admin/mandates/studio-extension.ts",
       "components/identity/ui/admin/team/studio-extension.ts"
@@ -3129,7 +3129,7 @@
       "DELETE /store-api/personalization",
       "POST /store-api/personalization/events"
     ],
-    "sourceHash": "b54ecc49eed7eaf30fae5b177be4808709187a1feae920dfbbb4acb808668180",
+    "sourceHash": "4238d3fc137fd6f17090e199a3f4b42708f9187244ee4ff7c3e58c0433c74ea0",
     "studio": [
       "components/intelligence/ui/admin/agents/studio-extension.ts",
       "components/intelligence/ui/admin/assistant/studio-extension.ts",
@@ -3901,7 +3901,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "8e310000d3bee96222bfee2a48873f8edc72bef2c2ad368578060cd8d08f5ac1",
+    "sourceHash": "99fca0456f862eb4dbf82cde9cc915dd9c9854ffedc01633bbeb5dede41cfd98",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4194,7 +4194,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "9b8a881393590b5417a9e818aae6116322715ab8426fe3c77d748683f2fa928f",
+    "sourceHash": "33dad0c9badbde28dd72b03b9460427828b36b62ca8bbc5b4af173bcab39ddce",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
@@ -5043,7 +5043,7 @@
       "GET /store-api/privacy/consent",
       "PUT /store-api/privacy/consent"
     ],
-    "sourceHash": "9c8b389d92cd860f35b8fed72aa75fa28ec194d70b444127a751679a49254700",
+    "sourceHash": "a782f59e506fb76b04a4f5e667e7b75ab61742956375459b8a31124290adba16",
     "studio": [
       "components/shop/ui/admin/settings/studio-extension.ts"
     ],
@@ -5462,7 +5462,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "6094c561b62f8c0e87b88a359f0a43b75ef0ba7b0e2e5dfde53fb2d173432203",
+    "sourceHash": "c77508ba87b5a79a741a4d51a5f431f9d3fc6de788494fa2d7b6f129861cda26",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

@@ -6,10 +6,10 @@ Required, optional, projection and host describe the target installation contrac
 
 | Module | Capability | Rust edges | Foreign tables | Ports | UI imports | Operations | HTTP | Published events |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [apps](#apps) | `apps.extensions@1.0.0` | 11 | 1 | 6 | 647 | 9 | 106 | 13 |
+| [apps](#apps) | `apps.extensions@1.0.0` | 11 | 1 | 6 | 648 | 9 | 106 | 13 |
 | [automation](#automation) | `automation.evaluation@1.0.0` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [b2b](#b2b) | `procurement.approval@1.0.0` | 4 | 0 | 4 | 59 | 32 | 5 | 10 |
-| [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 1 | 8 | 296 | 27 | 58 | 5 |
+| [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 1 | 8 | 297 | 27 | 58 | 5 |
 | [checkout](#checkout) | `checkout.purchase@1.2.0` | 6 | 0 | 15 | 73 | 9 | 23 | 2 |
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -17,17 +17,17 @@ Required, optional, projection and host describe the target installation contrac
 | [host](#host) | `host.composition@1.2.0` | 17 | 0 | 0 | 77 | 22 | 74 | 0 |
 | [identity](#identity) | `identity.principal@1.0.0` | 2 | 0 | 3 | 69 | 4 | 42 | 7 |
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
-| [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 8 | 234 | 58 | 68 | 17 |
+| [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 8 | 235 | 58 | 68 | 17 |
 | [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 3 | 2 | 0 | 3 | 6 | 1 |
 | [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 2 | 4 | 173 | 9 | 14 | 0 |
-| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 11 | 7 | 178 | 28 | 46 | 17 |
+| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 11 | 7 | 181 | 28 | 46 | 17 |
 | [payments](#payments) | `payments.settlement@1.0.0` | 6 | 7 | 8 | 49 | 11 | 44 | 24 |
 | [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 57 | 20 | 2 | 5 |
 | [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 5 | 4 | 0 | 9 | 9 | 0 |
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 3 | 24 | 0 |
 | [shipping](#shipping) | `shipping.delivery@1.0.0` | 4 | 0 | 1 | 0 | 1 | 1 | 0 |
-| [shop](#shop) | `shop.configuration@1.0.0` | 5 | 1 | 3 | 178 | 9 | 51 | 4 |
-| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 6 | 4 | 312 | 26 | 56 | 9 |
+| [shop](#shop) | `shop.configuration@1.0.0` | 5 | 1 | 3 | 179 | 9 | 51 | 4 |
+| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 5 | 4 | 313 | 26 | 56 | 9 |
 
 ## apps
 
@@ -429,7 +429,6 @@ Assemble admitted views from contributed resources and tasks. Retain review and 
 
 - `checkout.carts` · read: the merchant report source joins each order's cart for its channel attribution in one read-snapshot statement (reports/source.sql)
 - `customers.customers` · read: the CRM directory page merges registered customers with guest order contacts in one keyset statement with optional filters and app extension predicates (customer_directory.sql, customer_directory_default.sql)
-- `identity.merchant_users` · read: history listings join the acting merchant's name to each recorded version in the same statement (history.rs)
 - `orders.orders` · read: the CRM directory page derives guest contacts from orders and the report source aggregates orders, each in one statement (customer_directory.sql, customer_directory_default.sql, reports/source.sql)
 - `payments.payment_attempts` · read: the report source joins refund and simulation state of each order's payment attempt in the same read-snapshot statement (reports/source.sql)
 - `marketing.sales_channels` · read: the report source joins the channel kind of each order in the same read-snapshot statement (reports/source.sql)
