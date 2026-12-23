@@ -33,10 +33,10 @@ pub(super) async fn of(
     publisher: &str,
     name: &str,
 ) -> Result<Option<Base>> {
-    let known = all(tx, t).await?.into_iter();
-    let Some(origin) = known
-        .filter(|origin| (origin.publisher.as_str(), origin.name.as_str()) == (publisher, name))
-        .next()
+    let mut known = all(tx, t).await?.into_iter();
+    let wanted = (publisher, name);
+    let Some(origin) =
+        known.find(|origin| (origin.publisher.as_str(), origin.name.as_str()) == wanted)
     else {
         return Ok(None);
     };

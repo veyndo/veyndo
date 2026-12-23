@@ -185,17 +185,9 @@ fn languages(main: &str, found: &BTreeMap<String, Release>) -> Vec<String> {
     all.into_iter().collect()
 }
 
-/// Reads the business of the shop and gives the package it would be.
-async fn pack(a: &App, h: &RequestContext, asked: &Packing) -> Result<Packed> {
-    permit(h, "environments.manage")?;
-    let t = live(a, h).await?;
-    let (mut business, base) = scoped(Scope::System, read(a, &t, asked)).await?;
-    let version = asked
-        .version
-        .clone()
-        .or_else(|| Some(base.as_ref()?.head.version.clone()));
-    let version = version.unwrap_or_default();
-    if !named(&asked.publisher, &asked.name, &version) {
+/// Whether the business has a name, and as much in it as one package holds.
+fn packable(asked: &Packing, version: &str, business: &Business) -> Result<()> {
+    if !named(&asked.publisher, &asked.name, version) {
         return Err(Error::validation(
             &refusal("identity", ""),
             "State publisher and name in small letters, digits, - and _, and a version such as 1.0.0".into(),
@@ -216,6 +208,61 @@ async fn pack(a: &App, h: &RequestContext, asked: &Packing) -> Result<Packed> {
             ),
         ));
     }
+    Ok(())
+}
+
+/// Every unit of the package as a person looks at it, compared with the state its publisher signed.
+fn shown(
+    found: BTreeMap<String, Release>,
+    package: &Package,
+    business: &Business,
+    signed: Option<&BTreeMap<String, Value>>,
+) -> Vec<Shown> {
+    let digests: BTreeMap<&str, &str> = package
+        .head
+        .units
+        .iter()
+        .map(|unit| (unit.key.as_str(), unit.digest.as_str()))
+        .collect();
+    let units = found.into_iter().map(|(key, release)| {
+        let unit = &business.units[&key];
+        let digest = digests.get(key.as_str()).copied().unwrap_or_default();
+        // A product states every amount once more as a rounded number, which says nothing new about what stays.
+        let repeated = |field: &String| {
+            let exact = format!("{field}_decimal");
+            unit.value.pointer(&exact).is_some()
+        };
+        let stays = release.stays.into_iter().filter(|field| !repeated(field));
+        let title = first(&release.document, &["name", "title", "brandName", "slug"]);
+        Shown {
+            change: signed.map(|signed| match signed.get(&key) {
+                None => "new",
+                Some(before) if *before == release.document => "same",
+                Some(_) => "changed",
+            }),
+            title: title.cloned().unwrap_or_default(),
+            kind: unit.kind,
+            needed_by: unit.needed_by.clone(),
+            digest: digest.to_owned(),
+            stays: stays.collect(),
+            findings: release.findings,
+            key,
+        }
+    });
+    units.collect()
+}
+
+/// Reads the business of the shop and gives the package it would be.
+async fn pack(a: &App, h: &RequestContext, asked: &Packing) -> Result<Packed> {
+    permit(h, "environments.manage")?;
+    let t = live(a, h).await?;
+    let (mut business, base) = scoped(Scope::System, read(a, &t, asked)).await?;
+    let version = asked
+        .version
+        .clone()
+        .or_else(|| Some(base.as_ref()?.head.version.clone()));
+    let version = version.unwrap_or_default();
+    packable(asked, &version, &business)?;
     let keys: Vec<String> = business.units.keys().cloned().collect();
     access::permit(h, &keys)?;
     let settings = commerce::config(a, &t).await?.0;
@@ -291,42 +338,7 @@ async fn pack(a: &App, h: &RequestContext, asked: &Packing) -> Result<Packed> {
     };
     let package = Package::new(head, documents).ok_or_else(|| bad("Invalid unit of a package"))?;
     let (package, signature) = again(package, base.as_ref());
-    let shown = found
-        .into_iter()
-        .map(|(key, release)| {
-            let digest = package
-                .head
-                .units
-                .iter()
-                .find(|unit| unit.key == key)
-                .map(|unit| unit.digest.clone())
-                .unwrap_or_default();
-            let before = signed.map(|signed| signed.get(&key));
-            // A product states every amount once more as a rounded number, which says nothing new about what stays.
-            let value = &business.units[&key].value;
-            let repeated = |field: &String| value.pointer(&format!("{field}_decimal")).is_some();
-            Shown {
-                change: before.map(|before| match before {
-                    None => "new",
-                    Some(before) if *before == release.document => "same",
-                    Some(_) => "changed",
-                }),
-                title: first(&release.document, &["name", "title", "brandName", "slug"])
-                    .cloned()
-                    .unwrap_or_default(),
-                kind: business.units[&key].kind,
-                needed_by: business.units[&key].needed_by.clone(),
-                digest,
-                stays: release
-                    .stays
-                    .into_iter()
-                    .filter(|field| !repeated(field))
-                    .collect(),
-                findings: release.findings,
-                key,
-            }
-        })
-        .collect();
+    let shown = shown(found, &package, &business, signed);
     let inputs = inputs
         .into_iter()
         .map(|(name, kind)| json!({"name": name, "kind": kind, "used": used.remove(&name)}));

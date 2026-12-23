@@ -13,6 +13,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -67,8 +68,16 @@ def at_rest(host):
 
     def still():
         before = rows(host)
+        # Longer than a worker needs from one row to the next.
+        time.sleep(.4)
         return before if before == rows(host) else None
     return until('the target to rest', still)
+
+
+def untouched(host, before, case):
+    """Every row of the installation is the one it was."""
+    after = at_rest(host)
+    assert after == before, (case, {name: (before.get(name), after.get(name)) for name in {*before, *after} if before.get(name) != after.get(name)})
 
 
 def cli(host, shop, *arguments, code=0):
@@ -213,8 +222,7 @@ def nothing_arrives(target, receiver, package, publishers):
     def refused(case, why, call):
         found = call()
         assert reason(found) == why, (case, found)
-        after = at_rest(target)
-        assert after == before, (case, {name for name in {*before, *after} if before.get(name) != after.get(name)})
+        untouched(target, before, case)
 
     for case, why, wrong in (
             ('a changed price', 'digest', {**package, product: other_price}),
@@ -258,7 +266,8 @@ def an_address_needs_a_yes(target, gateway, receiver, package, publisher):
     assert (address['unit'], address['value']) == ('flow:ring_bell', FIXED), address
     before = at_rest(target)
     refused = neighbour.take(foreign, review, expected=409, approved=[ask['id'] for ask in review['asks'] if ask != address])
-    assert reason(refused) == 'address' and FIXED not in json.dumps(refused) and at_rest(target) == before, refused
+    assert reason(refused) == 'address' and FIXED not in json.dumps(refused), refused
+    untouched(target, before, 'an address nobody approved')
     name = words('Goods of the neighbour', 'Ware des Nachbarn', 'Género del vecino', 'Article du voisin')
     sku = goods(neighbour.shop, name, name, 10.0)
     neighbour.shop.order([{'referencedId': sku, 'quantity': 1}], f'unapproved-{MARK}')
@@ -299,7 +308,8 @@ def a_shop_it_does_not_fit(target, receiver, package):
         before = at_rest(target)
         body = {'files': package, 'digest': review['digest'], 'approve': True, 'approved': [ask['id'] for ask in review['asks']], 'inputs': OWN}
         found = target.call(f'/api/environments/{place}/package', body, shop.owner, 409)
-        assert reason(found) in {one['reason'] for one in review['against']} and at_rest(target) == before, found
+        assert reason(found) in {one['reason'] for one in review['against']}, found
+        untouched(target, before, why)
     passed('A shop without an app the business needs, with another version of it, or of somebody else takes nothing over')
 
 
@@ -324,11 +334,12 @@ def imported_once(target, receiver, folder):
     assert {name for name in before if before[name] != after[name]} <= {'outbox'}, {name for name in before if before[name] != after[name]}
     before = at_rest(target)
     again = receiver.take(package, checked)
-    assert again['replayed'] is True and again['written'] == [] and at_rest(target) == before, again
+    assert again['replayed'] is True and again['written'] == [], again
+    untouched(target, before, 'the same package again')
     assert cli(target, receiver.shop, 'package', 'import', folder, '--sandbox', receiver.sandbox, '--yes')['replayed'] is True
     assert mcp(target, receiver.shop, 'merchant.package.import', {'id': receiver.sandbox, 'files': package, 'digest': checked['digest'], 'approve': True,
                                                                   'approved': [ask['id'] for ask in checked['asks']]})['replayed'] is True
-    assert at_rest(target) == before
+    untouched(target, before, 'the same package again over MCP and the client')
     passed('The business arrives in a private sandbox with every permission and price shown; importing it a second time over HTTP, MCP or the client changes no row')
 
 
