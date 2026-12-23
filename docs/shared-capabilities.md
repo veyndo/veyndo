@@ -32,7 +32,7 @@ is on offer answer `409`: withdraw the running offer first, then offer the versi
 Only fields on the written list of the kind leave
 ([`components/core/src/document_release/`](../components/core/src/document_release/)). A field that
 is not on it stops the offer and is named, also when somebody adds it to a contract later. The values of
-listed fields are checked too:
+listed fields and the names a document gives its own fields are checked too:
 
 | Held because it is | Release possible | Named input possible |
 | --- | --- | --- |
@@ -136,6 +136,8 @@ Neither looks at the values of the fields it carries. Read an exported file befo
   word at its end or at its start. A single surname, a name written as one word and other names are not recognised, nor
   is a record number in another spelling. That is why every sentence waits for a decision; a short label does not, so read
   the labels in the list of fields.
+- Whoever may read an offer can copy its definition by hand and import it. Such a copy counts as work of the shop that
+  imports it; the licence of the offer says what it may do with it.
 - Search by meaning needs the embedding model and Qdrant. Without them only words are compared, and an offer in
   another language may be missed.
 - There are no updates: a new version is a new offer. A shop that has the app installed is not shown another version of

@@ -91,6 +91,10 @@ def app_plants(shop, manifest, person, passed):
         decision = [{'pointer': pointer, 'reason': reason, 'choice': {'as': 'release'}}]
         after = held(shop.preview('app', build['id'], build['version'], decisions=decision)['offer'])
         assert ((pointer, reason) in after) == (reason == 'secret'), after
+    # The name of a field leaves like its value.
+    for reason, name in (('person', person.replace(' ', '_').lower()), ('ownRecord', METER)):
+        build = saved(lambda m: m['actions'][0].setdefault('inputSchema', {}).setdefault('properties', {}).update({name: {'type': 'string'}}))
+        refused(shop, 'app', build['id'], build['version'], f'/actions/0/inputSchema/properties/{name}', reason)
     # Whoever lets a web address go has not let the credential inside it go.
     key = token()
     build = saved(lambda m: m.update({'presentation': {**m.get('presentation', {}), 'icon': 'https://cdn.example.test/i.png?key=' + key}}))

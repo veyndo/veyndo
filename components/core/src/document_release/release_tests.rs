@@ -397,11 +397,15 @@ fn a_name_is_known_with_its_last_word_at_either_end() {
 
 #[test]
 fn the_host_is_asked_for_names_and_numbers_but_not_for_programs() {
-    let document =
-        json!({"a":"Made for Anna Muster-Klein","b":"see ORD-10023","c":"AGFzbQ0AAQAAAA-1234"});
+    let document = json!({"a":"Made for Anna Muster-Klein","b":"see ORD-10023","c":"AGFzbQ0AAQAAAA-1234",
+            "fields":[{"berta_lang":{"type":"string"},"ORD-10024":null}]});
     let lookup = Lookup::of(&[&document]);
-    assert!(lookup.names.contains("anna muster-klein"));
-    assert!(lookup.records.contains("ORD-10023"));
+    for name in ["anna muster-klein", "berta lang"] {
+        assert!(lookup.names.contains(name), "{name}");
+    }
+    for id in ["ORD-10023", "ORD-10024"] {
+        assert!(lookup.records.contains(id), "{id}");
+    }
     assert!(!lookup.records.iter().any(|id| id.starts_with("AGF")));
 }
 

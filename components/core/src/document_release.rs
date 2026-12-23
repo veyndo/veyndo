@@ -259,6 +259,20 @@ fn strings<'a>(value: &'a Value, visit: &mut impl FnMut(&'a str)) {
     }
 }
 
+/// Every text of a value and every name of its fields: both leave, and both can name somebody.
+fn names_and_strings<'a>(value: &'a Value, visit: &mut impl FnMut(&'a str)) {
+    match value {
+        Value::Array(items) => items.iter().for_each(|item| names_and_strings(item, visit)),
+        Value::Object(fields) => {
+            for (name, item) in fields {
+                visit(name);
+                names_and_strings(item, visit);
+            }
+        }
+        _ => strings(value, visit),
+    }
+}
+
 /// The words of a text in lower case; an underscore separates words like a space does.
 fn words(text: &str) -> Vec<String> {
     text.split(|c: char| !c.is_alphanumeric() && !matches!(c, '-' | '\'' | '’'))
@@ -321,7 +335,7 @@ impl Lookup {
     pub fn of(documents: &[&Value]) -> Self {
         let mut lookup = Self::default();
         for document in documents {
-            strings(document, &mut |text| {
+            names_and_strings(document, &mut |text| {
                 // A compiled component is no text; its program is looked at instead.
                 if !compiled(text) {
                     lookup.names.extend(runs(text));
