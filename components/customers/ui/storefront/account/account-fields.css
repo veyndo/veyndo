@@ -54,7 +54,7 @@
   color: var(--vy-color-muted);
   min-width: 0;
 }
-.customer-account input:not([type="checkbox"]),
+.customer-account input:not([type="checkbox"], [type="radio"]),
 .customer-account select,
 .customer-account textarea {
   width: 100%;
