@@ -17,6 +17,25 @@
 - Migration `components/core/migrations/0038-shop-moves.sql` adds two tables, functions and a trigger on each table of a shop.
 - The suites `shop_move` and `shop_move_screens` prove the way with two installations, on the command line and in the browser.
 
+## An offer runs through a year · 23 December 2026
+
+- *Shop knowledge → Customer simulator → A year* plays an offer that lends one thing through up to 366 days of a private
+  sandbox, on the normal orders, capacity, agreements and bills and without an AI model. Calculated figures open the
+  bookings they were counted from; assumptions stand apart. Two variants can be compared. Routes under
+  `/api/agent/scenario-years`. See [an offer through a year](docs/customer-scenarios.md#run-an-offer-through-a-year).
+- `POST /api/agent/scenario-clock` sets the clock of a private sandbox forward. The clock of a live shop cannot be set
+  ([decision](docs/adr/0004-economic-time.md)).
+- Record lists, the records of a buyer and quotes return `now`, the time of the shop in epoch seconds.
+- Migrations `components/core/migrations/0039-economic-time.sql` and
+  `components/intelligence/migrations/0039-simulated-bookings.sql`.
+
+## The published business in every portal · 23 December 2026
+
+- The customer account, the company portal, the partner portal, the counter and the staff view show the published offers
+  with places, prices and records. `GET /store-api/account/commerce?company=<ID>` returns the records of a company and,
+  for employees with the right **Partner payouts** (`payouts`), its own share of each order. See
+  [companies as partners](docs/b2b-commerce.md#companies-as-partners).
+
 ## Lists from a sentence, mandates in Studio and payment terms · 23 December 2026
 
 - A member describes a list in a sentence in the AI workspace or builds it by hand, for example the rentals that are due
