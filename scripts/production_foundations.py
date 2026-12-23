@@ -185,10 +185,10 @@ try:
     call(one, f'/api/platform/shops/{target}/quotas', h=operator, expected=403)
     sql(f"INSERT INTO platform_operators(user_id) VALUES('{user}');")
     quota = call(one, f'/api/platform/shops/{target}/quotas', h=operator)
-    updated = call(one, f'/api/platform/shops/{target}/quotas', {'dailyAi':2,'revision':quota['revision']}, operator, 'PUT')
+    updated = call(one, f'/api/platform/shops/{target}/quotas', {'dailyAi':2,'revision':quota['revision'],'reason':'two calls a day'}, operator, 'PUT')
     assert updated['dailyAi'] == 2 and updated['revision'] == 2
-    call(two, f'/api/platform/shops/{target}/quotas', {'dailyAi':3,'revision':1}, operator, 'PUT', 409)
-    call(two, f'/api/platform/shops/{target}/quotas', {'dailyAi':0,'revision':2}, operator, 'PUT', 400)
+    call(two, f'/api/platform/shops/{target}/quotas', {'dailyAi':3,'revision':1,'reason':'stale'}, operator, 'PUT', 409)
+    call(two, f'/api/platform/shops/{target}/quotas', {'dailyAi':0,'revision':2,'reason':'none'}, operator, 'PUT', 400)
     print('PASS quota administration requires platform grant, rejects stale revisions, and records bounded limits')
     # A corrupted/editable order snapshot cannot inflate a stock release.
     shopper = {'x-tenant':sessions[0]['workspace']}
