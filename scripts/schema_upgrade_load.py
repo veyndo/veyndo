@@ -424,7 +424,10 @@ def main():
     shop = None
     try:
         host.install()
-        shop = SellingShop(host, 'selling-' + uuid.uuid4().hex[:8]).open()
+        shop = SellingShop(host, 'selling-' + uuid.uuid4().hex[:8])
+        # The first order of a shop publishes its model; the previous release refuses one of two orders that both come first.
+        shop.buy()
+        shop.open()
         begun = time.monotonic()
         time.sleep(5)
         print('MEASURED before any job:', told(shop.between(begun, time.monotonic())), flush=True)
