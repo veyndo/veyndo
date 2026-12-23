@@ -244,7 +244,7 @@ def withdrawn(north, south, server, models, build, made):
     assert kept['replayed'] is True and kept['taken']['targetId'] == notice['targetId'], kept
     assert [(t['capability'], t['withdrawn']) for t in south.call(BASE)['taken'] if t['kind'] == 'app'] == [(again['id'], False)]
     # A shop with its own app of this id keeps it apart from the foreign one.
-    late.imported({**build['manifest'], 'version': '0.1.0', 'name': {'es-ES': 'Mi estación'}})
+    late.imported({**build['manifest'], 'version': '0.0.9', 'name': {'es-ES': 'Mi estación'}})
     refused = late.take(again['id'], again['digest'], expected=409)
     assert 'already has an app with the id gift_station' in refused['detail'], refused
     passed('the same version offered again is recognised where it already is, and never mixes with an own app of the same id')
