@@ -83,18 +83,20 @@ export default async function take({ base, shop, studio, storefront }) {
       const compose = region(page, "Combine business models");
       for (const model of [/^Rental & handover/, /^Booking & time-slot/])
         await compose.getByRole("checkbox", { name: model }).check();
+      const prices = compose.getByRole("group", {
+        name: "Product that sets the price (ID or number)",
+      });
+      const pools = compose.getByRole("group", { name: "Capacity pool" });
       for (const [part, product, pool] of [
-        ["rental:asset-loan", "mixer_day", "Concrete mixer"],
-        ["booking-capacity:capacity-slot", "course_room_day", "Course room"],
+        [/^Rental & handover/, "mixer_day", "Concrete mixer"],
+        [/^Booking & time-slot/, "course_room_day", "Course room"],
       ]) {
-        await compose
-          .getByLabel(`Storefront price product ID · ${part}`)
-          .fill(product);
-        await compose.getByLabel(`Capacity pool · ${part}`).fill(pool);
+        await prices.getByLabel(part).fill(product);
+        await pools.getByLabel(part).fill(pool);
       }
       await compose.getByLabel("Model ID").fill("concrete-weekend");
       await blur(page);
-      await top(compose.getByLabel(/^Storefront price product ID/), 45);
+      await top(prices, 45);
     }),
     studio("usage-tariff", "modularCommerce", async (page) => {
       const compose = region(page, "Combine business models");
@@ -104,10 +106,10 @@ export default async function take({ base, shop, studio, storefront }) {
       const tariff = compose.getByRole("group", { name: /^Usage tariff/ });
       await fill(tariff, {
         "Metered unit": "kWh",
-        "Base fee per period": "500",
+        "Base fee per period (EUR)": "5",
         "Included units": "20",
-        "Price per further unit": "44",
-        "Highest amount per period (optional)": "25000",
+        "Price per further unit (EUR)": "0.44",
+        "Highest amount per period (optional) (EUR)": "250",
       });
       await compose.getByLabel("Model ID").fill("studio-power");
       await blur(page);

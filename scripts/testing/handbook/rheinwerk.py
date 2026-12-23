@@ -39,6 +39,15 @@ PRODUCTS = [
 # Each machine is an offer of its own: the model, the product that prices a day, the pool and how many there are.
 HIRE = [('excavator-hire', 'excavator_day', 'Mini excavator', 1), ('generator-hire', 'generator_day', 'Generator 6 kVA', 3),
         ('compactor-hire', 'compactor_day', 'Plate compactor', 2), ('mixer-hire', 'mixer_day', 'Concrete mixer', 1)]
+# What buyers read of each offer: English and German name and description.
+OFFERS = {
+    'excavator-hire': ('Mini excavator by the day', 'Minibagger für Tage', 'Eight engine hours a month are included; further hours are billed.', 'Acht Betriebsstunden im Monat sind enthalten; weitere werden abgerechnet.'),
+    'generator-hire': ('Generator by the day', 'Stromerzeuger für Tage', 'Collected and returned at our yard.', 'Abholung und Rückgabe auf unserem Hof.'),
+    'compactor-hire': ('Plate compactor by the day', 'Rüttelplatte für Tage', 'Collected and returned at our yard.', 'Abholung und Rückgabe auf unserem Hof.'),
+    'mixer-hire': ('Concrete mixer by the day', 'Betonmischer für Tage', 'Collected and returned at our yard.', 'Abholung und Rückgabe auf unserem Hof.'),
+    'course-room': ('Course room', 'Kursraum', 'Twelve seats, a workbench and a screen.', 'Zwölf Plätze, eine Werkbank und ein Bildschirm.'),
+    'workshop-power': ('Power for your unit', 'Strom für deine Einheit', 'Read every month and billed by the kilowatt hour.', 'Monatlich abgelesen und nach Kilowattstunden abgerechnet.'),
+    'workshop-day': ('A day in our workshop', 'Ein Tag in unserer Werkstatt', 'Lift, course room, power and a tool case to keep, brought to your place by a partner.', 'Scherenbühne, Kursraum, Strom und ein Werkzeugkoffer zum Behalten, von einem Partner zu dir gebracht.')}
 UNITS = [('Workshop unit 3', (388, 412)), ('Workshop unit 7', (84, 96)), ('Workshop unit 12', (960, 1050))]
 POWER = {'unit': 'kWh', 'baseMinor': 500, 'includedUnits': 20, 'minorPerUnit': 38, 'capMinor': 25000}
 NEIGHBOUR = '''<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Harbour Quarter</title>
@@ -63,7 +72,9 @@ class Workshop(Shopkeeper):
         self.products.append(key)
 
     def publish(self, model, *parts, version='1.0.0', headers=None):
-        return sale.publish(self.call, headers or self.owner, model, parts, version)
+        name, name_de, about, about_de = OFFERS[model]
+        texts = {'en-GB': {'name': name, 'description': about}, 'de-DE': {'name': name_de, 'description': about_de}}
+        return sale.publish(self.call, headers or self.owner, model, parts, version, texts=texts)
 
     def visitor(self, login=None):
         """An open cart, of a guest or of a customer who signed in."""
