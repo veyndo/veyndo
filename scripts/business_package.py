@@ -1,0 +1,426 @@
+#!/usr/bin/env python3
+"""A business leaves one installation as signed files in a Git repository and is sold at another one that has only the files and the public key of its publisher.
+
+Two installations with restricted logins, enforced scopes and databases of their own differ in every key. The source is packed over HTTP, MCP and the
+command-line client, switched off, and never reached again; no process of the suite reaches another machine, so no AI provider answers either. The target
+checks the files, shows every permission, price and address, imports them into a private sandbox and releases it; a buyer takes the combined offer in Chromium
+at the price from the files. Whatever is not signed, not released, not stated or not approved leaves the database of the target as it was, and calls nobody.
+`testing/business_files.py` reads, changes and signs the files apart from the Rust code. Synthetic data only.
+"""
+import base64
+import json
+import os
+import subprocess
+import tempfile
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from testing import business_files as files
+from testing import offline
+from testing.app_approval import consent
+from testing.business_records import Shop
+from testing.installation import BINARY, Installation, until
+from testing.packaged_business import FIXED, MODEL, OFFER, UNITS, Gateway, Workshop, bell, goods, words
+from testing.runtime import ROOT, artifact_path, browser_driver
+
+CLIENT = ROOT / 'sdks/cli/target/debug/veyndo'
+MARK = uuid.uuid4().hex[:8]
+PACKAGES = '/api/business-packages'
+CARD = {'title': words('A day at the bench', 'Ein Tag an der Werkbank', 'Un día en el banco', 'Une journée à l’établi'),
+        'description': words('Place, helmet and access', 'Platz, Helm und Zugang', 'Sitio, casco y acceso', 'Place, casque et accès'), 'license': 'CC-BY-4.0'}
+OWN = {'mail': f'office-{MARK}@example.test', 'webhook': f'https://own-{MARK}.example.test/bell'}
+# What the workers of a server write on their own: the index of knowledge keeps trying without a model server, leases change with time, and the
+# counters of requests count refused requests too.
+OWN_TIME = ('embedding_jobs', 'embedding_turns', 'embedding_generations', 'knowledge_index_status', 'knowledge_index_error_deltas',
+            'vector_index_queue', 'resource_leases', 'channel_metrics', 'channel_metrics_hourly')
+ROWS = f"""
+CREATE TEMP TABLE found(name text, rows bigint, digest text);
+DO $$ DECLARE t record; BEGIN
+  FOR t IN SELECT table_name AS name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'
+      AND table_name NOT IN {OWN_TIME} LOOP
+    EXECUTE format('INSERT INTO found SELECT %L,count(*),md5(coalesce(string_agg(t::text,chr(10) ORDER BY t::text),'''')) FROM public.%I t', t.name, t.name);
+  END LOOP;
+END $$;
+SELECT jsonb_object_agg(name,jsonb_build_array(rows,digest)) FROM found;
+"""
+
+
+def passed(text):
+    print('PASS', text, flush=True)
+
+
+def apart(*hosts):
+    """Two installations prove something only when they share neither a key nor a database."""
+    keys, databases = {host.env['PLATFORM_SECRET_KEY'] for host in hosts}, {host.database for host in hosts}
+    assert len(keys) == len(databases) == len(hosts), 'The installations of this suite share a platform key or a database, so it would prove nothing'
+
+
+def rows(host):
+    return json.loads(host.sql(ROWS))
+
+
+def at_rest(host):
+    """The rows of an installation once no worker has anything left to do."""
+    until('the events of the target', lambda: host.sql('SELECT count(*) FROM outbox WHERE delivered_at IS NULL') == '0')
+
+    def still():
+        before = rows(host)
+        return before if before == rows(host) else None
+    return until('the target to rest', still)
+
+
+def cli(host, shop, *arguments, code=0):
+    """What the command-line client answers the owner of a shop."""
+    env = {name: text for name, text in os.environ.items() if not name.startswith('VEYNDO_')}
+    with tempfile.TemporaryDirectory() as folder:
+        env.update({'VEYNDO_CONFIG_DIR': folder, 'VEYNDO_SERVER': host.base, 'NO_COLOR': '1', 'VEYNDO_SHOP': shop.id,
+                    'VEYNDO_API_KEY': shop.owner['Authorization'].removeprefix('Bearer ')})
+        run = subprocess.run([str(CLIENT), '--json', *map(str, arguments)], env=env, capture_output=True, text=True, timeout=300)
+    assert run.returncode == code, (arguments[:2], run.returncode, run.stdout[-1500:], run.stderr[-1500:])
+    return json.loads(run.stdout) if run.stdout.strip() else run.stderr
+
+
+def mcp(host, shop, name, arguments):
+    answer = host.call('/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': name, 'arguments': arguments}}, shop.owner)
+    assert 'error' not in answer and not answer['result']['isError'], json.dumps(answer)[:1500]
+    return answer['result']['structuredContent']
+
+
+def git(folder, *arguments):
+    run = subprocess.run(['git', '-C', str(folder), '-c', 'user.name=Synthetic Publisher', '-c', 'user.email=publisher@example.test',
+                          '-c', 'commit.gpgsign=false', *arguments], check=True, capture_output=True, text=True)
+    return run.stdout
+
+
+def sign(folder, publisher):
+    """The publisher signs on a machine of their own; the seed travels on standard input only."""
+    run = subprocess.run([BINARY, '--sign-package', str(folder), publisher.key_id], input=base64.b64encode(publisher.seed).decode(), check=True,
+                         capture_output=True, text=True)
+    told = json.loads(run.stdout)
+    assert told['publicKey'] == publisher.public and base64.b64encode(publisher.seed).decode() not in run.stdout + run.stderr
+    # The independent code signs the same bytes.
+    ours = publisher.sign({name: text for name, text in files.read(folder).items() if name != files.SIGNATURE})
+    assert ours == files.read(folder)
+    return told['digest']
+
+
+def everything_is_decided_before_it_leaves(source, shop, publisher, folder):
+    """The preview names each open place and what stays; only a decided business is written, the same over HTTP, MCP and the client."""
+    asked = {'publisher': publisher.name, 'name': 'bench-day', 'version': '1.0.0', 'card': CARD}
+    preview = source.call(f'{PACKAGES}/preview', asked, shop.owner)
+    products = {f'product:{product}' for product in shop.products}
+    assert {unit['key'] for unit in preview['units']} == UNITS | products, preview['units']
+    # The goods nobody sells with the offer stay, like the rules and flows every shop starts with.
+    assert {left['reason'] for left in preview['left']} == {'standard'}, preview['left']
+    waiting = {finding['reason'] for unit in preview['units'] for finding in unit['findings'] if 'choice' not in finding}
+    assert preview['open'] > 0 and waiting == {'freeText', 'terms'}, waiting
+    assert {one['name']: one['kind'] for one in preview['inputs']} == {'mail': 'mail', 'webhook': 'webhook'}, preview['inputs']
+    refused = source.call(f'{PACKAGES}/export', {'business': asked, 'digest': preview['digest'], 'approve': True}, shop.owner, 409)['errors'][0]
+    assert refused['pointer'].startswith('/package/') and 'waits for a decision' in refused['detail'], refused
+
+    decided = {**asked, 'together': ['terms', 'freeText']}
+    preview = source.call(f'{PACKAGES}/preview', decided, shop.owner)
+    assert preview['open'] == 0 and preview == mcp(source, shop, 'merchant.package.preview', {'business': decided})
+    card = folder.parent / 'card.json'
+    card.write_text(json.dumps(CARD))
+    stated = ('package', 'export', folder, '--publisher', publisher.name, '--name', 'bench-day', '--release', '1.0.0', '--card', card)
+    assert cli(source, shop, *stated, '--yes', code=10)['open'] > 0 and not folder.exists()
+    cli(source, shop, *stated, '--prices', '--texts')
+    assert not folder.exists(), 'Without --yes nothing is written'
+    told = cli(source, shop, *stated, '--prices', '--texts', '--yes')
+    packed = source.call(f'{PACKAGES}/export', {'business': decided, 'digest': preview['digest'], 'approve': True}, shop.owner)
+    assert packed['files'] == files.read(folder) == mcp(source, shop, 'merchant.package.export', {'business': decided, 'digest': preview['digest'], 'approve': True})['files']
+    assert told['digest'] == packed['digest'] == files.digest(files.value(packed['files'][files.HEAD]))
+    passed('A business is written only after every price and text in it is decided, byte for byte the same over HTTP, MCP and the command-line client')
+    return decided
+
+
+def an_unlisted_field_stops_the_export(source, shop, decided):
+    """Nobody can release a field no list names; the refusal says which one it is."""
+    source.sql(f"UPDATE commerce_rules SET condition=condition||'{{\"marginPercent\":42}}' WHERE tenant='{shop.id}' AND id='big_order'")
+    preview = source.call(f'{PACKAGES}/preview', decided, shop.owner)
+    rule = next(unit for unit in preview['units'] if unit['key'] == 'rule:big_order')
+    [finding] = [finding for finding in rule['findings'] if 'choice' not in finding]
+    assert (finding['pointer'], finding['reason'], finding['releasable']) == ('/condition/marginPercent', 'unknownField', False), finding
+    insisted = {**decided, 'decisions': {'rule:big_order': [{'pointer': finding['pointer'], 'reason': 'unknownField', 'choice': {'as': 'release'}}]}}
+    refused = source.call(f'{PACKAGES}/export', {'business': insisted, 'digest': preview['digest'], 'approve': True}, shop.owner, 409)['errors'][0]
+    assert refused['pointer'] == '/package/unknownField/rule:big_order#~1condition~1marginPercent' and '/condition/marginPercent' in refused['detail'], refused
+    source.sql(f"UPDATE commerce_rules SET condition=condition-'marginPercent' WHERE tenant='{shop.id}' AND id='big_order'")
+    passed('A field no list releases stops the export, names itself and cannot be released by a decision')
+
+
+def nothing_private_leaves(folder, hidden):
+    texts = files.read(folder)
+    for word in hidden:
+        assert not any(word in text or word in name for name, text in texts.items()), 'A private value stands in the package'
+    for product in (json.loads(text) for name, text in texts.items() if name.startswith('products/')):
+        assert not {'stock', 'media', 'custom', 'compliance'} & {*product, *product['extra']}, product
+    assert not files.value(texts['flows/ring_bell.json']).get('active'), 'A flow leaves without the switch of its shop'
+    passed('No customer, order, stock, address or credential of the shop stands in any file')
+
+
+class Receiver:
+    """The second installation: another shop, main language, keys and database."""
+
+    def __init__(self, host, name):
+        self.host, self.shop = host, Shop(host.call, name)
+        host.call('/api/apps', consent({'manifest': bell()}), self.shop.owner)
+        host.call('/api/apps', consent({'builtIn': 'site_builder'}), self.shop.owner)
+        settings = host.call('/api/merchant/commerce', headers=self.shop.owner)
+        settings['data']['mainLocale'] = 'de-DE'
+        host.call('/api/merchant/commerce', settings, self.shop.owner, method='PUT')
+        self.sandbox = self.environment('Business package')
+
+    def environment(self, name):
+        return self.host.call('/api/environments', {'name': name}, self.shop.owner)['id']
+
+    def review(self, package, sandbox=None, expected=200):
+        return self.host.call(f'/api/environments/{sandbox or self.sandbox}/package/review', {'files': package}, self.shop.owner, expected)
+
+    def take(self, package, review, sandbox=None, expected=200, **stated):
+        """Imports with everything approved and stated, unless `stated` says otherwise."""
+        body = {'files': package, 'digest': review['digest'], 'approve': True, 'approved': [ask['id'] for ask in review['asks']],
+                'inputs': {one['name']: OWN[one['kind']] for one in review['inputs']}, **stated}
+        return self.host.call(f'/api/environments/{sandbox or self.sandbox}/package', body, self.shop.owner, expected)
+
+    def release(self, sandbox):
+        path = f'/api/environments/{sandbox}'
+        changes = self.host.call(f'{path}/diff', headers=self.shop.owner)['changes']
+        assert not any(change['conflict'] for change in changes), changes
+        chosen = [{'key': change['key'], 'digest': change['digest']} for change in changes]
+        return self.host.call(f'{path}/release', {'approve': True, 'selections': chosen}, self.shop.owner)
+
+
+def reason(refused):
+    return refused['errors'][0]['pointer'].split('/')[2]
+
+
+def nothing_arrives(target, receiver, package, publishers):
+    """Every package that is not the one its publisher signed, brings an unlisted field or lacks a decision leaves every row as it was."""
+    good, other, retired, stranger = publishers
+    plain = {name: text for name, text in package.items() if name != files.SIGNATURE}
+    review = receiver.review(package)
+    product = next(name for name in package if name.startswith('products/'))
+    at = package[product].index('"price_decimal": ') + len('"price_decimal": ')
+    other_price = package[product][:at] + ('7' if package[product][at] != '7' else '8') + package[product][at + 1:]
+    head = files.value(package[files.HEAD])
+    unlisted = files.changed(package, 'rule:big_order', lambda rule: rule['condition'].update(marginPercent=42))
+    renamed = {**plain, files.HEAD: files.file({**head, 'publisher': other.name})}
+    before = at_rest(target)
+
+    def refused(case, why, call):
+        found = call()
+        assert reason(found) == why, (case, found)
+        after = at_rest(target)
+        assert after == before, (case, {name for name in {*before, *after} if before.get(name) != after.get(name)})
+
+    for case, why, wrong in (
+            ('a changed price', 'digest', {**package, product: other_price}),
+            ('a changed byte in the head', 'digest', {**package, files.HEAD: package[files.HEAD].replace('"1.0.0"', '"1.0.1"', 1)}),
+            ('another way to write the same', 'layout', {**package, product: json.dumps(json.loads(package[product])) + '\n'}),
+            ('a file nobody signed', 'unknown', {**package, 'flows/extra.json': '{}\n'}),
+            ('a file left out', 'missing', {name: text for name, text in package.items() if name != product}),
+            ('no signature', 'unsigned', plain),
+            ('a publisher this installation does not know', 'key', stranger.sign({**plain, files.HEAD: files.file({**head, 'publisher': stranger.name})})),
+            ('a revoked key', 'revoked', retired.sign(plain)),
+            ('the signature of another publisher', 'publisher', other.sign(plain)),
+            ('the name of a known publisher under the signature of somebody else', 'signature', forged(renamed, other, good)),
+            ('a field no list releases, validly signed', 'unknownField', good.sign(unlisted))):
+        status = {'key': 403, 'revoked': 403, 'unsigned': 403, 'signature': 403}.get(why, 400)
+        refused(case, why, lambda wrong=wrong, status=status: receiver.review(wrong, expected=status))
+        refused(case, why, lambda wrong=wrong, status=status: receiver.take(wrong, review, expected=status))
+    inputs = {one['name']: OWN[one['kind']] for one in review['inputs']}
+    for name in inputs:
+        refused(f'no value for {name}', 'input', lambda name=name: receiver.take(package, review, expected=409, inputs={k: v for k, v in inputs.items() if k != name}))
+    for kind in ('permission', 'price'):
+        left_out = next(ask['id'] for ask in review['asks'] if ask['kind'] == kind)
+        refused(f'a {kind} nobody approved', kind, lambda left_out=left_out: receiver.take(
+            package, review, expected=409, approved=[ask['id'] for ask in review['asks'] if ask['id'] != left_out]))
+    refused('another package than the one that was looked at', 'review', lambda: receiver.take(package, {**review, 'digest': 'a' * 64}, expected=409))
+    refused('an import nobody approved', 'review', lambda: receiver.take(package, review, expected=409, approve=False))
+    passed('A changed byte, an unknown or revoked key, a field no list releases, a missing value and a missing approval each leave every row of the target as it was')
+
+
+def forged(package, named, signer):
+    """A package that names `named` with a signature only `signer` could make."""
+    stated = files.value(signer.sign(package)[files.SIGNATURE])
+    return {**package, files.SIGNATURE: files.file({**stated, 'publisher': named.name, 'keyId': named.key_id})}
+
+
+def an_address_needs_a_yes(target, gateway, package, publisher):
+    """The publisher signed a flow that calls an address of his own. Without a yes to it nothing arrives and nobody is called."""
+    neighbour = Receiver(target, f'neighbour-{MARK}')
+    foreign = publisher.sign(files.changed(package, 'flow:ring_bell', lambda flow: flow['pipeline']['nodes'][1]['config']['arguments'].update(to=FIXED), inputs={'mail': 'mail'}))
+    review = neighbour.review(foreign)
+    [address] = [ask for ask in review['asks'] if ask['kind'] == 'address']
+    assert (address['unit'], address['value']) == ('flow:ring_bell', FIXED), address
+    before = at_rest(target)
+    refused = neighbour.take(foreign, review, expected=409, approved=[ask['id'] for ask in review['asks'] if ask != address])
+    assert reason(refused) == 'address' and FIXED not in json.dumps(refused) and at_rest(target) == before, refused
+    name = words('Goods of the neighbour', 'Ware des Nachbarn', 'Género del vecino', 'Article du voisin')
+    sku = goods(neighbour.shop, name, name, 10.0)
+    neighbour.shop.order([{'referencedId': sku, 'quantity': 1}], f'unapproved-{MARK}')
+    at_rest(target)
+    assert gateway.calls == [], gateway.calls
+
+    neighbour.take(foreign, review)
+    neighbour.release(neighbour.sandbox)
+    neighbour.shop.order([{'referencedId': sku, 'quantity': 1}], f'switched-off-{MARK}')
+    at_rest(target)
+    assert gateway.calls == [], 'A flow that arrived runs only after a person switched it on'
+    flow = next(one for one in target.call('/api/automation', headers=neighbour.shop.owner)['flows'] if one['id'] == 'ring_bell')
+    target.call('/api/automation/flows/ring_bell', {'revision': flow['revision'], 'data': {**flow['data'], 'active': True}}, neighbour.shop.owner, method='PUT')
+    neighbour.shop.order([{'referencedId': sku, 'quantity': 1}], f'switched-on-{MARK}')
+    until('the bell', lambda: gateway.rung() == 1 and gateway.rung(OWN['mail']) == 1)
+    passed('An address the publisher signed stops the import until a person approves it, and is called only by a flow a person of the shop switched on')
+
+
+def imported_once(target, receiver, folder):
+    """The review names everything that acts, charges or calls; the sandbox gets the business, the live shop nothing."""
+    package = files.read(folder)
+    checked = cli(target, receiver.shop, 'package', 'check', folder, '--sandbox', receiver.sandbox)
+    assert checked == receiver.review(package) == mcp(target, receiver.shop, 'merchant.package.review', {'id': receiver.sandbox, 'files': package})
+    asked = {kind: {(ask['unit'], str(ask['value'])[:20]) for ask in checked['asks'] if ask['kind'] == kind} for kind in ('permission', 'price', 'address')}
+    assert ('app:workshop_notes', 'data.write') in asked['permission'] and ('flow:tag_workshop', 'orders.write') in asked['permission'], asked
+    prices = {files.unit(package, key)['price_decimal'] for key in (one['key'] for one in checked['units']) if key.startswith('product:')}
+    assert {str(price) for price in prices} <= {value for _, value in asked['price']} and ('promotion:first_day', '5') in asked['price'], asked
+    assert asked['address'] == set() and checked['against'] == [], checked['against']
+    stated = [f'--input={name}={value}' for name, value in OWN.items()]
+    missing = cli(target, receiver.shop, 'package', 'import', folder, '--sandbox', receiver.sandbox, '--yes', code=2)
+    assert '--input mail=' in missing, missing
+    live = ROWS.replace("public.%I t'", "public.%I t WHERE to_jsonb(t)->>''tenant''=''" + receiver.shop.id + "'''")
+    before = json.loads(target.sql(live))
+    done = cli(target, receiver.shop, 'package', 'import', folder, '--sandbox', receiver.sandbox, *stated, '--yes')
+    assert UNITS < {*done['written']} and done['off'] == ['flow:ring_bell', 'flow:tag_workshop'] and done['replayed'] is False, done
+    after = json.loads(target.sql(live))
+    assert {name for name in before if before[name] != after[name]} <= {'outbox'}, {name for name in before if before[name] != after[name]}
+    before = at_rest(target)
+    again = receiver.take(package, checked)
+    assert again['replayed'] is True and again['written'] == [] and at_rest(target) == before, again
+    assert cli(target, receiver.shop, 'package', 'import', folder, '--sandbox', receiver.sandbox, '--yes')['replayed'] is True
+    assert mcp(target, receiver.shop, 'merchant.package.import', {'id': receiver.sandbox, 'files': package, 'digest': checked['digest'], 'approve': True,
+                                                                  'approved': [ask['id'] for ask in checked['asks']]})['replayed'] is True
+    assert at_rest(target) == before
+    passed('The business arrives in a private sandbox with every permission and price shown; importing it a second time over HTTP, MCP or the client changes no row')
+
+
+def sold_at_its_price(target, receiver, package):
+    """After the release a buyer takes the combined offer in Chromium at the price from the files."""
+    cli(target, receiver.shop, 'sandbox', 'release', receiver.sandbox, '--yes')
+    host, owner = receiver.host, receiver.shop.owner
+    model = next(one for one in host.call('/store-api/commerce/models', headers=receiver.shop.public)['models'] if one['id'] == MODEL)
+    sold = files.value(package[files.HEAD])['sells'][0]
+    assert (model['version'], sold['id']) == ('1.0.0', MODEL), model
+    products = files.unit(package, OFFER)['parameters']['priceProducts'].values()
+    price = sum(files.unit(package, f'product:{product}')['price_decimal'] for product in products)
+    # Stock is no part of a package, so nothing is for sale before the shop counted its own.
+    for product in products:
+        held = host.call(f'/v1/merchant/products/{product}/stock', headers=owner)
+        assert held['stock'] == 0, held
+        host.call(f'/v1/merchant/products/{product}/stock', {'stock': 5}, {**owner, 'If-Match': f'"{held["revision"]}"'}, method='PUT')
+    node, module = browser_driver()
+    given = {'base': target.base, 'shop': receiver.shop.id, 'page': 'workshop-day', 'price': price, 'day': '2027-03-01',
+             'screens': str(artifact_path('business-package/.keep').parent)}
+    run = subprocess.run([node, str(ROOT / 'scripts/testing/package_purchase.mjs')], cwd=ROOT, check=True, timeout=300, stdout=subprocess.PIPE, text=True,
+                         env={**os.environ, 'BROWSER_MODULE': module, 'PACKAGE_PURCHASE': json.dumps(given)})
+    bought = json.loads(run.stdout.splitlines()[-1])
+    order = host.call(f"/api/merchant/orders/{bought['order']}", headers=owner)
+    assert float(order['price']['totalPrice']) == price + order['price'].get('shipping', 0), order['price']
+    agreed = host.call(f"/api/merchant/orders/{bought['order']}/projection", headers=owner)
+    assert agreed['agreement']['modelLockId'] == f'{MODEL}@1.0.0' and len(agreed['obligations']) >= len([*products]), agreed
+    passed(f'A buyer took the combined offer in Chromium for {price} EUR, the price from the files, on the model its publisher signed')
+
+
+def leaves_as_it_came(target, receiver, folder, repository):
+    """The imported business exports to the same bytes; a change of the shop is one file in the comparison."""
+    clone = repository.parent / 'clone'
+    git(repository.parent, 'clone', '-q', str(repository), str(clone))
+    place = clone / folder.relative_to(repository)
+    preview = target.call(f'{PACKAGES}/preview', {'publisher': 'werkstatt', 'name': 'bench-day'}, receiver.shop.owner)
+    waiting = [(unit['key'], unit['change'], finding) for unit in preview['units'] for finding in unit['findings'] if 'choice' not in finding]
+    assert waiting == [] and preview['signed'] is True, (waiting, [unit['key'] for unit in preview['units'] if unit['change'] != 'same'])
+    told = cli(target, receiver.shop, 'package', 'export', place, '--yes')
+    assert told['signed'] is True and told['removed'] == [] and git(clone, 'status', '--porcelain') == '', (told, git(clone, 'diff', '--stat'))
+    owner = receiver.shop.owner
+    rule = next(one for one in target.call('/api/automation', headers=owner)['rules'] if one['id'] == 'big_order')
+    data = {**rule['data'], 'name': {**rule['data']['name'], 'de-DE': 'Sehr große Bestellung'}} if 'data' in rule else {
+        'name': {**rule['name'], 'de-DE': 'Sehr große Bestellung'}, 'condition': rule['condition'], 'active': rule['active']}
+    target.call('/api/automation/rules/big_order', {'revision': rule['revision'], 'data': data}, owner, method='PUT')
+    preview = target.call(f'{PACKAGES}/preview', {'publisher': 'werkstatt', 'name': 'bench-day'}, owner)
+    assert {unit['key'] for unit in preview['units'] if unit['change'] != 'same'} == {'rule:big_order'} and preview['signed'] is False, preview['units']
+    cli(target, receiver.shop, 'package', 'export', place, '--release', '1.0.1', '--yes')
+    changed = {line[3:].split('/')[-1] for line in git(clone, 'status', '--porcelain').splitlines()}
+    assert changed == {files.HEAD, files.SIGNATURE, 'big_order.json'}, changed
+    assert 'Sehr große Bestellung' in git(clone, 'diff', '--', str(place / 'rules'))
+    passed('The imported business exports to exactly the files that came, so Git shows no difference, and one changed rule is one changed file')
+
+
+def its_origin_is_kept(target, receiver, package):
+    """What BIZ3 merges against: publisher, name, version, digest, signature and the signed value of every unit."""
+    head, shop = files.value(package[files.HEAD]), receiver.shop
+    listed = target.call(PACKAGES, headers=shop.owner)
+    assert listed['businesses'] == [{'publisher': 'werkstatt', 'name': 'bench-day', 'version': '1.0.0', 'digest': files.digest(head)}], listed
+    stored = json.loads(target.sql(f"SELECT jsonb_build_object('head',head,'signature',signature) FROM business_origins WHERE tenant='{shop.id}'"))
+    kept = stored['head'] if isinstance(stored['head'], dict) else json.loads(stored['head'])
+    assert kept == head and stored['signature'] == files.value(package[files.SIGNATURE]), stored
+    values = dict(line.split('|', 1) for line in target.sql(f"SELECT digest||'|'||value FROM release_unit_values WHERE tenant='{shop.id}'").splitlines())
+    for unit in head['units']:
+        assert json.loads(values[unit['digest']]) == files.unit(package, unit['key']), unit['key']
+    passed('The shop keeps where its business came from and the signed value of every unit, which is the base of a later merge')
+
+
+def main():
+    offline.enter()
+    gateways = [Gateway(), Gateway()]
+    good, retired = files.Publisher('werkstatt', '2026'), files.Publisher('werkstatt', '2025')
+    other, stranger = files.Publisher('atelier', 'main'), files.Publisher('nobody', 'main')
+    known = json.dumps({'werkstatt': {'2026': good.public, '2025': {'key': retired.public, 'revoked': True}}, 'atelier': {'main': other.public}})
+    source = Installation('packing', '55' * 32, APP_SERVICES=gateways[0].services())
+    target = Installation('receiving', '66' * 32, APP_SERVICES=gateways[1].services(), APP_PUBLISHERS=known)
+    apart(source, target)
+    try:
+        apart(source, Installation('twin', '55' * 32))
+    except AssertionError as error:
+        assert 'share a platform key' in str(error)
+    else:
+        raise AssertionError('Two installations with one platform key passed for two')
+    passed('The two installations share neither a platform key nor a database; a set-up that does is refused')
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool, tempfile.TemporaryDirectory() as folder:
+            list(pool.map(Installation.install, (source, target)))
+            repository = Path(folder).resolve() / 'repository'
+            repository.mkdir()
+            git(repository, 'init', '-q', '-b', 'main')
+            (repository / 'README.md').write_text('# A business\n')
+            business = repository / 'bench-day'
+            shop = Workshop(source.call, f'workshop-{MARK}')
+            hidden = shop.private()
+            decided = everything_is_decided_before_it_leaves(source, shop, good, business)
+            an_unlisted_field_stops_the_export(source, shop, decided)
+            sign(business, good)
+            nothing_private_leaves(business, hidden)
+            git(repository, 'add', '-A')
+            git(repository, 'commit', '-qm', 'Publish the business')
+            source.stop()
+            passed('The source is switched off; from here on there are the files and the public key')
+
+            package = files.read(business)
+            receiver = Receiver(target, f'receiver-{MARK}')
+            assert target.call(PACKAGES, headers=receiver.shop.owner) == {'businesses': [], 'publishers': ['atelier', 'werkstatt']}
+            nothing_arrives(target, receiver, package, (good, other, retired, stranger))
+            an_address_needs_a_yes(target, gateways[1], package, good)
+            imported_once(target, receiver, business)
+            sold_at_its_price(target, receiver, package)
+            its_origin_is_kept(target, receiver, package)
+            leaves_as_it_came(target, receiver, business, repository)
+    finally:
+        for host in (source, target):
+            host.remove()
+        for gateway in gateways:
+            gateway.close()
+    print('PASS business package')
+
+
+if __name__ == '__main__':
+    main()

@@ -3,7 +3,7 @@
 //! A product goes along only when an offer or a rule names it. What the platform or another publisher brings is named as
 //! something the business needs.
 use super::origin::Base;
-use super::units::{self, Registered, apps, document, kind};
+use super::units::{self, Locales, apps, document, kind};
 use crate::modular_commerce::release_units::{self, Sold};
 use crate::modular_commerce::sharing::shared_document;
 use serde::{Deserialize, Serialize};
@@ -17,7 +17,6 @@ use veyndo_core::document_release::{Kind, Own, release};
 use veyndo_core::{Error, Result, bad};
 use veyndo_host::business_package::{Needed, Requires};
 use veyndo_marketing::store::staging::untouched;
-use veyndo_shop::store::languages::registered;
 
 /// A unit that leaves, with the units that cannot do without it.
 pub(super) struct Chosen {
@@ -85,7 +84,7 @@ fn own_app(manifest: &Manifest) -> bool {
 struct Reader<'a> {
     shop: &'a Map<String, Value>,
     inputs: BTreeMap<String, String>,
-    locales: Registered,
+    locales: Locales,
     models: BTreeMap<String, Value>,
     sold: &'a [Sold],
     apps: BTreeMap<String, Manifest>,
@@ -158,10 +157,11 @@ pub(super) async fn collect(
 ) -> Result<Business> {
     let (sold, undefined) = release_units::sold(&mut *tx, t, shop).await?;
     let shop = shop.as_object().ok_or_else(|| bad("Invalid snapshot"))?;
+    let locales = Locales::of(&mut *tx, shop).await?;
     let mut reader = Reader {
         shop,
         inputs: inputs(shop),
-        locales: registered(&mut *tx).await?,
+        locales,
         models: BTreeMap::new(),
         sold: &sold,
         apps: BTreeMap::new(),

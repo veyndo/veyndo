@@ -2,11 +2,10 @@
 //! permission, price and address in it and stated every value of their own. The writers are those of a release, so what
 //! they refuse here is what a release would refuse, and a refusal leaves no row. The live shop changes only with the
 //! release of the sandbox.
-use super::review::{Checked, Standing, checked, refused, standing, stated};
+use super::review::{Checked, Standing, checked, place, refused, standing, stated};
 use super::units;
-use crate::auth::permit;
 use crate::foundation::App;
-use crate::staging::{Releases, live, owned};
+use crate::staging::Releases;
 use axum::Json;
 use axum::extract::{Path, State};
 use serde::Deserialize;
@@ -223,9 +222,7 @@ pub(super) async fn import_of(
     environment: &str,
     asked: Value,
 ) -> Result<Value> {
-    permit(h, "environments.manage")?;
-    let t = live(a, h).await?;
-    owned(a, &t, environment).await?;
+    let t = place(a, h, environment).await?;
     let asked: Asked = serde_json::from_value(asked)
         .map_err(|_| bad("State the files of a package and its approval"))?;
     let found = checked(&asked.files, &process_config::get().publishers)?;

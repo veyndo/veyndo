@@ -148,6 +148,7 @@
     "schema_baseline",
     "managed_install",
     "schema_upgrade",
+    "business_package",
     "shop_move",
     "shop_move_screens",
     "query_plans",

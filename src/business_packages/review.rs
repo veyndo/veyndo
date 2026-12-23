@@ -27,7 +27,6 @@ use veyndo_core::{Error, RequestContext, Result, StatusCode, bad};
 use veyndo_host::business_package::{Fault, Files, Package, Signature, message};
 use veyndo_host::plan::digest;
 use veyndo_marketing::domain::flow_actions;
-use veyndo_shop::store::languages::registered;
 use veyndo_shop::types::settings::Settings;
 use veyndo_studio::store::staging_clone::active_manifests;
 
@@ -273,7 +272,7 @@ pub(super) fn checked(files: &Files, keys: &Value) -> Result<Checked> {
 /// What the shop makes of a checked package.
 pub(super) struct Standing {
     pub settings: Arc<Settings>,
-    pub locales: units::Registered,
+    pub locales: units::Locales,
     /// The sandbox already holds exactly this version of the business.
     pub replayed: bool,
     /// Units the sandbox does not have, or has with the same content.
@@ -361,7 +360,7 @@ pub(super) async fn standing(
         ),
         ..Own::default()
     };
-    let locales = registered(&mut *tx).await?;
+    let locales = units::Locales::of(&mut *tx, shop).await?;
     let mut same = BTreeSet::new();
     for (key, value) in &found.package.units {
         let Some(kind) = units::kind(key) else {
@@ -540,15 +539,22 @@ struct Asked {
     files: Files,
 }
 
+/// The live shop of the caller, once the environment is one of its own. An environment is a shop beside it, so a request
+/// that sees only its own shop asks here.
+pub(super) async fn place(a: &App, h: &RequestContext, environment: &str) -> Result<String> {
+    permit(h, "environments.manage")?;
+    let t = live(a, h).await?;
+    scoped(Scope::System, owned(a, &t, environment)).await?;
+    Ok(t)
+}
+
 pub(super) async fn review_of(
     a: &App,
     h: &RequestContext,
     environment: &str,
     asked: Value,
 ) -> Result<Value> {
-    permit(h, "environments.manage")?;
-    let t = live(a, h).await?;
-    owned(a, &t, environment).await?;
+    place(a, h, environment).await?;
     let asked: Asked =
         serde_json::from_value(asked).map_err(|_| bad("State the files of a package"))?;
     let found = checked(&asked.files, &process_config::get().publishers)?;

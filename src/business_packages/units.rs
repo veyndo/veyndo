@@ -9,6 +9,7 @@ use veyndo_core::document::view;
 use veyndo_core::document_release::{Kind, child, input};
 use veyndo_core::{Result, bad};
 use veyndo_host::business_package as format;
+use veyndo_shop::store::languages::registered;
 use veyndo_shop::types::settings::Settings;
 
 /// The app whose records are the pages of a shop.
@@ -20,8 +21,30 @@ pub(super) fn kind(key: &str) -> Option<Kind> {
     Kind::ALL.into_iter().find(|kind| kind.name() == name)
 }
 
-/// The locales of an installation by the ids it stores the texts of a product under. No package names such an id.
-pub(super) type Registered = BTreeMap<String, String>;
+/// The languages a shop keeps the texts of a product in.
+pub(super) struct Locales {
+    /// Its main language. The texts in it are the name and the description of the product itself.
+    pub main: String,
+    /// The locales of the installation by the ids it stores a translation under. No package names such an id.
+    pub ids: BTreeMap<String, String>,
+}
+impl Locales {
+    pub(super) async fn of(tx: &mut sqlx::PgConnection, shop: &Map<String, Value>) -> Result<Self> {
+        #[derive(Default, Deserialize)]
+        #[serde(default, rename_all = "camelCase")]
+        struct Main {
+            main_locale: String,
+        }
+        Ok(Self {
+            main: shop
+                .get("settings")
+                .map(view::<Main>)
+                .unwrap_or_default()
+                .main_locale,
+            ids: registered(tx).await?,
+        })
+    }
+}
 
 /// A translation of a product: as this installation stores it, or as a package states it.
 #[derive(Default, Deserialize)]
@@ -36,6 +59,14 @@ impl Text {
     fn told(&self, locale: &str) -> Value {
         json!({"locale": locale, "name": self.name, "description": self.description})
     }
+    /// Whether it says what the product says itself.
+    fn repeats(&self, product: &Value) -> bool {
+        let same = |text: &Option<Value>, name: &str| {
+            text.as_ref()
+                .is_none_or(|text| text.is_null() || product.get(name) == Some(text))
+        };
+        same(&self.name, "name") && same(&self.description, "description")
+    }
 }
 fn translations(product: &Value) -> Vec<Text> {
     product
@@ -44,15 +75,18 @@ fn translations(product: &Value) -> Vec<Text> {
         .unwrap_or_default()
 }
 
-/// The document of a unit of the shop. A model is read from its definitions instead.
-pub(super) fn document(kind: Kind, value: &Value, locales: &Registered) -> Value {
+/// The document of a unit of the shop. A model is read from its definitions instead. An editor may store the texts of the
+/// main language a second time as a translation; a document has them once.
+pub(super) fn document(kind: Kind, value: &Value, locales: &Locales) -> Value {
     match kind {
         Kind::App => value.get("manifest").cloned().unwrap_or_default(),
         Kind::Product => {
             let mut value = value.clone();
             let mut texts = BTreeMap::new();
             for text in translations(&value) {
-                if let Some(locale) = locales.get(&text.language_id) {
+                if let Some(locale) = locales.ids.get(&text.language_id)
+                    && !(*locale == locales.main && text.repeats(&value))
+                {
                     texts.insert(locale.clone(), text.told(locale));
                 }
             }
@@ -233,7 +267,7 @@ pub(super) fn received(
     key: &str,
     kind: Kind,
     value: &Value,
-    locales: &Registered,
+    locales: &Locales,
 ) -> Result<Vec<(String, Value)>> {
     let mut fields: Map<String, Value> = value
         .as_object()
@@ -259,7 +293,8 @@ pub(super) fn received(
             }
             let mut texts: BTreeMap<&String, Value> = BTreeMap::new();
             for text in translations(value) {
-                if let Some((id, _)) = locales.iter().find(|(_, locale)| **locale == text.locale) {
+                let mut ids = locales.ids.iter();
+                if let Some((id, _)) = ids.find(|(_, locale)| **locale == text.locale) {
                     texts.insert(id, json!({"language_id": id, "name": text.name, "description": text.description}));
                 }
             }
@@ -318,7 +353,9 @@ mod tests {
     #[test]
     fn a_product_names_languages_and_no_id_of_an_installation() {
         let ids = |one: &str, two: &str| {
-            Registered::from([(one.into(), "de-DE".into()), (two.into(), "en-GB".into())])
+            let ids = [(one.into(), "de-DE".into()), (two.into(), "en-GB".into())].into();
+            let main = "de-DE".into();
+            Locales { main, ids }
         };
         let text =
             |id: &str, name: &str| json!({"language_id": id, "name": name, "description": null});
@@ -326,14 +363,14 @@ mod tests {
         let document = document(Kind::Product, &stored, &ids("1", "2"));
         assert_eq!(
             document["translations"],
-            json!([{"locale": "de-DE", "name": "Rad", "description": null}, {"locale": "en-GB", "name": "Bike", "description": null}])
+            json!([{"locale": "en-GB", "name": "Bike", "description": null}])
         );
+        let differs = json!({"id": "bike", "name": "Fahrrad", "translations": [text("1", "Rad")]});
+        let differs = super::document(Kind::Product, &differs, &ids("1", "2"));
+        assert_eq!(differs["translations"][0]["locale"], "de-DE");
         // The other installation counts its languages in another order.
         let received = received("product:bike", Kind::Product, &document, &ids("9", "3")).unwrap();
-        assert_eq!(
-            received[0].1["translations"],
-            json!([text("3", "Bike"), text("9", "Rad")])
-        );
+        assert_eq!(received[0].1["translations"], json!([text("3", "Bike")]));
     }
 
     #[test]

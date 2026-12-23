@@ -8,6 +8,7 @@ mod failure;
 mod models;
 mod moves;
 mod output;
+mod packages;
 mod profile;
 mod sandbox;
 mod sandbox_units;
@@ -31,7 +32,7 @@ Examples:
 
 This is the merchant and developer client (crate veyndo-cli). The server is a different program
 built from the repository root (`/app/veyndo` in the production image); operator flags such as
---provision or --sign-app belong to the server, never to this client.
+--provision, --sign-app or --sign-package belong to the server, never to this client.
 Exit codes: 0 ok, 1 failure, 2 usage, 3 not signed in, 4 permission, 5 not found,
 6 invalid input, 7 conflict, 8 unavailable, 10 check findings. See docs/cli.md.";
 
@@ -97,6 +98,9 @@ enum Command {
     /// Portable secret-free & PII-free handover bundle export and import across instances
     #[command(subcommand)]
     Handover(eis::HandoverCommand),
+    /// The business of a shop as signed files for another installation
+    #[command(subcommand)]
+    Package(packages::PackageCommand),
     /// Move a running shop to another installation with everything it owes
     #[command(subcommand)]
     Move(moves::MoveCommand),
@@ -198,6 +202,7 @@ async fn dispatch(cli: Cli) -> Outcome {
         Command::Model(command) => models::run_command(&run, command).await,
         Command::Eis(command) => eis::run_command(&run, command).await,
         Command::Handover(command) => eis::run_handover_command(&run, command).await,
+        Command::Package(command) => packages::run(&run, command).await,
         Command::Move(command) => moves::run(&run, command).await,
         Command::Mcp(mcp) => agents::mcp(&run, mcp).await,
         Command::Completions { .. } => Ok(()),
@@ -256,6 +261,7 @@ mod tests {
             "ops",
             "model",
             "eis",
+            "package",
             "move",
             "mcp",
             "completions",

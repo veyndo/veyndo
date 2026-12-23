@@ -174,6 +174,11 @@ pub fn unit(key: &str) -> Option<(&'static str, &str)> {
     })
 }
 
+/// The folders of units. Whatever else lies in a repository is no part of the package.
+pub fn folders() -> impl Iterator<Item = &'static str> {
+    KINDS.iter().map(|(_, _, folder)| *folder)
+}
+
 /// Where the file of a unit lies. A name that is no plain file name on every system gets a part of the digest of its key.
 pub fn file(key: &str) -> Option<String> {
     let (kind, id) = unit(key)?;

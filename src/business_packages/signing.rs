@@ -5,36 +5,32 @@ use ring::signature::{Ed25519KeyPair, KeyPair};
 use std::io::Read;
 use std::path::Path;
 use veyndo_host::business_package::{
-    Files, Package, SIGNATURE, Signature, message, signature_file,
+    Files, HEAD, Package, SIGNATURE, Signature, folders, message, signature_file,
 };
 
 const USAGE: &str = "Usage: veyndo --sign-package FOLDER KEY_ID < BASE64_SEED_FILE";
 
-/// The files below a folder that belong to a package: `business.json`, `signature.json` and the JSON files one level
-/// deeper. Everything else in a repository is no part of it.
+/// The files of the package in a folder: its head and everything in the folders of units. Everything else in a repository
+/// is no part of it.
 fn read(folder: &Path) -> std::io::Result<Files> {
-    fn json(path: &Path) -> bool {
-        path.extension().is_some_and(|end| end == "json")
-    }
     let mut files = Files::new();
-    for entry in std::fs::read_dir(folder)? {
-        let path = entry?.path();
-        let name = path
-            .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        if path.is_file() && json(&path) {
-            files.insert(name, std::fs::read_to_string(&path)?);
-        } else if path.is_dir() && !name.starts_with('.') {
-            for entry in std::fs::read_dir(&path)? {
-                let path = entry?.path();
-                if path.is_file() && json(&path) {
-                    let file = path
-                        .file_name()
-                        .map(|file| file.to_string_lossy().into_owned());
-                    let text = std::fs::read_to_string(&path)?;
-                    files.insert(format!("{name}/{}", file.unwrap_or_default()), text);
-                }
+    let head = folder.join(HEAD);
+    if head.is_file() {
+        files.insert(HEAD.into(), std::fs::read_to_string(head)?);
+    }
+    for units in folders() {
+        let place = folder.join(units);
+        if !place.is_dir() {
+            continue;
+        }
+        for entry in std::fs::read_dir(place)? {
+            let entry = entry?;
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if !name.starts_with('.') {
+                files.insert(
+                    format!("{units}/{name}"),
+                    std::fs::read_to_string(entry.path())?,
+                );
             }
         }
     }
@@ -46,8 +42,7 @@ pub(crate) fn sign() {
     let mut arguments = std::env::args().skip(2);
     let (folder, key_id) = arguments.next().zip(arguments.next()).expect(USAGE);
     let folder = Path::new(&folder);
-    let mut files = read(folder).expect("Read the package folder");
-    files.remove(SIGNATURE);
+    let files = read(folder).expect("Read the package folder");
     let (package, _) = match Package::read(&files) {
         Ok(read) => read,
         Err(problem) => {
