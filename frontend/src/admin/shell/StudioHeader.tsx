@@ -54,6 +54,7 @@ export default function StudioHeader() {
         <button
           className="icon-button mobile-menu"
           aria-label={t("studio")}
+          aria-expanded={menu}
           onClick={() => setMenu(!menu)}
         >
           <Icon name="menu" />

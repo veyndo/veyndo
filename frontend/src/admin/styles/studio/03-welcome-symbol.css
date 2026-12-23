@@ -180,7 +180,7 @@
   background: var(--surface);
   box-shadow: 0 3px 20px
     color-mix(in srgb, var(--vy-color-text) 7%, transparent);
-  padding: 14px 16px;
+  padding: 8px;
 }
 .studio-composer:focus-within {
   border-color: var(--muted);
@@ -194,9 +194,11 @@
   max-height: 160px;
   width: 100%;
   font-size: 14px;
-  padding: 0;
+  padding: 6px 8px;
   line-height: 1.7;
+  /* The frame of the composer shows the focus. */
   outline: none !important;
+  box-shadow: none !important;
 }
 .studio-composer > div {
   display: flex;
@@ -204,6 +206,7 @@
   justify-content: space-between;
   gap: 10px;
   margin-top: 8px;
+  padding-left: 8px;
 }
 .studio-composer > div > span {
   display: flex;
