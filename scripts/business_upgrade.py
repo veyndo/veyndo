@@ -288,6 +288,12 @@ def by_unit(target, packages, products, publisher):
     heir = Heir(target, f'chosen-{MARK}', products)
     heir.take(first, heir.review(first))
     decisions, sandbox = choice(of={place: {'/price_decimal': 'ai'}}), heir.sandbox
+    here = f'/api/merchant/products/{products[0]}'
+    product = heir.shop.req(here, headers=heir.at(sandbox))
+    product['commerce'].pop('stock')
+    product['translations']['en']['description'] = 'A place of our own'
+    heir.shop.req(here, product, heir.at(sandbox), method='PUT')
+    assert states(heir.look(dearer, sandbox, decisions=decisions))['merged'] == {place}
     agent = {'id': sandbox, 'files': dearer}
     assert mcp(target, heir.shop, 'merchant.package.review', {**agent, 'decisions': decisions}) == heir.look(dearer, sandbox, decisions=decisions)
     before = at_rest(target)
@@ -295,15 +301,16 @@ def by_unit(target, packages, products, publisher):
         for name, text in dearer.items():
             (Path(folder) / name).parent.mkdir(exist_ok=True)
             (Path(folder) / name).write_text(text)
-        here = (folder, '--sandbox', sandbox)
-        shown = cli(target, heir.shop, 'package', 'check', *here, code=7)
+        there = (folder, '--sandbox', sandbox)
+        shown = cli(target, heir.shop, 'package', 'check', *there, code=7)
         assert {one['key'] for one in shown['units'] if one['state'] == 'waits'} == {place}, shown['units']
-        told = cli(target, heir.shop, 'package', 'import', *here, '--yes', code=7)
+        told = cli(target, heir.shop, 'package', 'import', *there, '--yes', code=7)
         assert f'{place}#/price_decimal' in told and '--other  werkstatt: 65' in told, told
         untouched(target, before, 'a place the client was not told about')
-        done = cli(target, heir.shop, 'package', 'import', *here, '--other', f'{place}#/price_decimal', '--yes')
+        done = cli(target, heir.shop, 'package', 'import', *there, '--other', f'{place}#/price_decimal', '--yes')
     assert set(done['written']) == {place, RULE} and target.sql(f"SELECT price_decimal FROM products WHERE tenant='{sandbox}' AND id='{products[0]}'") == '65', done
-    passed('With the choice for the new price the version arrives through the command-line client; what left the package stays in the shop')
+    assert heir.shop.req(here, headers=heir.at(sandbox))['translations']['en']['description'] == 'A place of our own'
+    passed('With the choice for the new price the version arrives through the command-line client beside the own text of the same product; what left the package stays')
 
 
 def moves_on(target, third, heir, taken, folder):
