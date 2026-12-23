@@ -98,7 +98,14 @@ const health = {
 const studio = (
   request: unknown,
   access = ["catalog.read", "catalog.write", "overview.read"],
-) => ({ request, workspace: "shop-a", access }) as any;
+) =>
+  ({
+    request,
+    liveRequest: request,
+    workspace: "shop-a",
+    access,
+    auth: { identity: { user: { id: "user-me" } } },
+  }) as any;
 const view = (node: React.ReactNode, value: any) => (
   <LocaleScope locale="en-GB">
     <StudioContext.Provider value={value}>{node}</StudioContext.Provider>
@@ -251,6 +258,48 @@ it("publishes only after confirmation and hides writes without catalogue write a
   render(view(<ImportsRoute />, studio(request, ["catalog.read"])));
   expect(await screen.findByText(/needs catalogue write access/)).toBeTruthy();
   expect(screen.queryByTestId("import-publish")).toBeNull();
+});
+
+it("names who approved an import and never shows an account number", async () => {
+  const request = vi.fn(async (path: string) => {
+    if (path === "/api/workspace/members")
+      return { members: [{ id: "4f1c9a", name: "Mara Lindqvist" }] };
+    if (path.includes("/errors")) return { elements: [], nextCursor: null };
+    return {
+      elements: ["4f1c9a", "user-me", "77aa01"].map((approvedBy) => ({
+        ...job("published", { total: 1, valid: 1 }),
+        id: approvedBy,
+        approvedBy,
+      })),
+      rowLimit: 10,
+      uploadChunk: 2,
+    };
+  });
+  const lines = async () =>
+    within(await screen.findByTestId("import-table"))
+      .getAllByText(/^Approved by/)
+      .map((line) => line.textContent);
+  const manager = render(
+    view(
+      <ImportsRoute />,
+      studio(request, ["catalog.read", "catalog.write", "team.manage"]),
+    ),
+  );
+  await screen.findByText("Approved by Mara Lindqvist");
+  expect(await lines()).toEqual([
+    "Approved by Mara Lindqvist",
+    "Approved by you",
+    "Approved by a member of the team",
+  ]);
+  manager.unmount();
+  request.mockClear();
+  render(view(<ImportsRoute />, studio(request)));
+  expect(await lines()).toEqual([
+    "Approved by a member of the team",
+    "Approved by you",
+    "Approved by a member of the team",
+  ]);
+  expect(request).not.toHaveBeenCalledWith("/api/workspace/members");
 });
 
 it("parses, chunks, measures progress and writes safe CSV", () => {

@@ -1,0 +1,8 @@
+/** Lists of the import centre: every column holds words, so headings and cells start on one line. */
+.report-table.import-table :is(thead th, td) {
+  text-align: left;
+  white-space: normal;
+}
+.import-table td:last-child {
+  font-weight: 400;
+}

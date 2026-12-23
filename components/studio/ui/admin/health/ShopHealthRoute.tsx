@@ -16,6 +16,7 @@ import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useHealthText, type HealthWord } from "./health-i18n";
 import "../reports/reports.css";
+import "./health.css";
 
 type Light = "idle" | "healthy" | "degraded" | "breach";
 type Window = {
@@ -213,7 +214,7 @@ export default function ShopHealthRoute() {
                 <strong>{number(data.usage.day.throttled)}</strong>
               </div>
             </Stack>
-            <p className="muted">
+            <p className="muted shop-health-objectives">
               {h("objectivesHint", {
                 errorWarn: pct(data.objectives.errorWarn),
                 errorBreach: pct(data.objectives.errorBreach),
@@ -289,7 +290,7 @@ export default function ShopHealthRoute() {
                     <tbody>
                       {summary.channels.map(([channel, c]) => (
                         <tr key={channel}>
-                          <td>{channel}</td>
+                          <th scope="row">{channel}</th>
                           <td>{number(c.calls)}</td>
                           <td>{number(c.failures)}</td>
                           <td>
@@ -330,7 +331,7 @@ export default function ShopHealthRoute() {
                 <tbody>
                   {(["store", "admin", "mcp"] as const).map((s) => (
                     <tr key={s}>
-                      <td>
+                      <th scope="row">
                         {h(
                           s === "store"
                             ? "surfaceStore"
@@ -338,7 +339,7 @@ export default function ShopHealthRoute() {
                               ? "surfaceAdmin"
                               : "surfaceMcp",
                         )}
-                      </td>
+                      </th>
                       <td>{number(data.rateLimits.effective[s].rate)}</td>
                       <td>{number(data.rateLimits.effective[s].burst)}</td>
                     </tr>

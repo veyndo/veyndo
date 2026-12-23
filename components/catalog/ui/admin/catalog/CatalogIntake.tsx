@@ -49,7 +49,7 @@ export default function CatalogIntake({
   const [stage, setStage] = useState(environment);
   const [source, setSource] = useState(initialSource);
   const [shopDomain, setShopDomain] = useState("");
-  const [fileName, setFileName] = useState("");
+  const [chosen, setChosen] = useState<File>();
   const [count, setCount] = useState(3);
   const [preview, setPreview] = useState<IntakePreview>();
   const [rows, setRows] = useState<IntakeRow[]>([]);
@@ -106,13 +106,13 @@ export default function CatalogIntake({
     const version = ++revision.current;
     setError("");
     setSource("");
-    setFileName("");
+    setChosen(undefined);
     if (!file) return;
     try {
       const text = await readCatalogFile(file);
       if (alive.current && revision.current === version) {
         setSource(text);
-        setFileName(file.name);
+        setChosen(file);
       }
     } catch {
       if (alive.current && revision.current === version)
@@ -302,7 +302,7 @@ export default function CatalogIntake({
                   setMode(value);
                   setSource("");
                   setShopDomain("");
-                  setFileName("");
+                  setChosen(undefined);
                   setError("");
                 }}
               >
@@ -318,7 +318,7 @@ export default function CatalogIntake({
             source={source}
             setSource={setSource}
             file={file}
-            fileName={fileName}
+            chosen={chosen}
             shopDomain={shopDomain}
             setShopDomain={setShopDomain}
             count={count}
