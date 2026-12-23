@@ -403,6 +403,11 @@ class AppsApi:
         """`POST /api/developer/preview`. Permission `developer.manage`."""
         return self._transport.request("POST", "/api/developer/preview", {}, body=body, query=query, headers=headers)
 
+    def post_developer_runner_by_id_renew(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/developer/runner/{id}/renew`. Permission `public`."""
+        return self._transport.request("POST", "/api/developer/runner/{id}/renew", {"id": id}, body=body, query=query, headers=headers)
+
     def post_developer_runner_by_id_result(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/developer/runner/{id}/result`. Permission `public`."""

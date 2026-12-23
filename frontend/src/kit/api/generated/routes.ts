@@ -151,6 +151,7 @@ export const routeSources = {
   "POST /api/developer/modules/{name}/test": "src/developer/modules.rs",
   "POST /api/developer/preview": "src/developer/routes.rs",
   "GET /api/developer/review-page/{id}": "src/developer/reviews.rs",
+  "POST /api/developer/runner/{id}/renew": "src/developer/runner.rs",
   "POST /api/developer/runner/{id}/result": "src/developer/runner.rs",
   "GET /api/developer/schema": "src/developer/routes.rs",
   "POST /api/developer/task": "src/developer/routes.rs",

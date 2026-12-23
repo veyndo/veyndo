@@ -1468,8 +1468,8 @@
     },
     "components/apps/src/store/activity.rs": {
       "status": "unproved",
-      "sha256": "0760729cf9e2eac1b72293a348723cdfa2d7967f68abf2d4fa6a8c8a1ee5c33a",
-      "review": "Batch L: package contracts, port wiring, sandbox view and rollback are unproved adapters around existing admission; reviewed source hashes"
+      "sha256": "7a0f08f88b5ff37fdb886a312e84a5e3d7413f5728ba9143998378e2886978ef",
+      "review": "Agent review: the merchant product list reads up to 100 named products of the shop for the catalogue of a business unit, app calls carry the name of the member behind them, a build runner can renew the lease of its own running job for two minutes, and the comments of the model handover say what its statements mean"
     },
     "components/apps/src/store/app_host_reads.rs": {
       "status": "unproved",
@@ -1533,8 +1533,8 @@
     },
     "components/apps/src/store/developer_jobs.rs": {
       "status": "unproved",
-      "sha256": "aa75e83cd874ea05686fb4f963cae38cde15315a60e210c8bd702c93af71163c",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "ba01be98120bfb375055a6dea87bab397b717176f666b22a5f9d5f620f4b2def",
+      "review": "Agent review: the merchant product list reads up to 100 named products of the shop for the catalogue of a business unit, app calls carry the name of the member behind them, a build runner can renew the lease of its own running job for two minutes, and the comments of the model handover say what its statements mean"
     },
     "components/apps/src/store/developer_modules.rs": {
       "status": "unproved",
@@ -2323,8 +2323,8 @@
     },
     "components/catalog/src/store/product_list.rs": {
       "status": "unproved",
-      "sha256": "26f437972843c36e0aac42faa99d216e5fe980e4b151d1ab48ef69851793a19c",
-      "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
+      "sha256": "3d665e1ca35de16cb14610ab53313d06e8f56de2109c0a13cb195c359121ca7a",
+      "review": "Agent review: the merchant product list reads up to 100 named products of the shop for the catalogue of a business unit, app calls carry the name of the member behind them, a build runner can renew the lease of its own running job for two minutes, and the comments of the model handover say what its statements mean"
     },
     "components/catalog/src/store/products.rs": {
       "status": "unproved",
@@ -2438,8 +2438,8 @@
     },
     "components/catalog/src/types/product_list.rs": {
       "status": "unproved",
-      "sha256": "65e64ccac327fef685ca6efbf1650c05ddc1a4558e91bc7c0e783c54c9d232d5",
-      "review": "Product hydration, list query and preparation moved into components/catalog; no rule changed"
+      "sha256": "045334b9dd31a0e575986dddd41d73aeb4e3e8cdd8c1789bd45f9d60af5ebfc8",
+      "review": "Agent review: the merchant product list reads up to 100 named products of the shop for the catalogue of a business unit, app calls carry the name of the member behind them, a build runner can renew the lease of its own running job for two minutes, and the comments of the model handover say what its statements mean"
     },
     "components/catalog/src/types/review.rs": {
       "status": "unproved",
@@ -7363,8 +7363,8 @@
     },
     "crates/host/src/autonomous.rs": {
       "status": "unproved",
-      "sha256": "bdba1c54e7895ea91c5447d8a6e511e39ad957ba28135c871d8b161d664f89ab",
-      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
+      "sha256": "d57321f2fa43da1c21bffb97374846573f3fbbd740c8f4176436d2ba1c82320f",
+      "review": "Agent review: the merchant product list reads up to 100 named products of the shop for the catalogue of a business unit, app calls carry the name of the member behind them, a build runner can renew the lease of its own running job for two minutes, and the comments of the model handover say what its statements mean"
     },
     "crates/host/src/business_package.rs": {
       "status": "unproved",
@@ -7473,8 +7473,8 @@
     },
     "crates/host/src/process.rs": {
       "status": "unproved",
-      "sha256": "d187e8e40677fee537c28139031af99e3332c825e60462d753d570d77715eae7",
-      "review": "Agent review of the resolved plan: one resolver reads declared capabilities, version ranges and active providers for every channel; published versions and handover digests are recomputed by the server; the system index states availability, licence and origin and never grants a call; no commercial rule bound to a proof changed"
+      "sha256": "5307c5af87a33603bcc7bdb23427f03b9d1ff2b21e38ae80032380bfb2ed713c",
+      "review": "Agent review: the merchant product list reads up to 100 named products of the shop for the catalogue of a business unit, app calls carry the name of the member behind them, a build runner can renew the lease of its own running job for two minutes, and the comments of the model handover say what its statements mean"
     },
     "crates/host/src/profile.rs": {
       "status": "unproved",
@@ -11068,8 +11068,8 @@
     },
     "src/developer/runner.rs": {
       "status": "unproved",
-      "sha256": "09ffa93789dc5d9babbaa54100600217035b0d748accd66a1cdbe5cff30943a4",
-      "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
+      "sha256": "d350838f4d6ac1e8e583c482f6e7a45f2a163f471c1fd47749a6bf3036538b0b",
+      "review": "Agent review: the merchant product list reads up to 100 named products of the shop for the catalogue of a business unit, app calls carry the name of the member behind them, a build runner can renew the lease of its own running job for two minutes, and the comments of the model handover say what its statements mean"
     },
     "src/documents/domain_search.rs": {
       "status": "unproved",
@@ -13519,8 +13519,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "72f92b9c85252169cbcfabbc5148e186d0f0ad51144e34e1da023d85171c5514",
-      "review": "Agent review: only the source hash of the orders component moved in the module catalogue, because its product picker shows the stored product number and its split list calls a fully refunded own share refunded; both are display rules of Studio with unit tests, and no proved rule, statement or schema changed"
+      "sha256": "e245739a660d323cb99e1dac3ded075f34a82720d5a49a001a7bb931821f897d",
+      "review": "Agent review: the merchant product list reads up to 100 named products of the shop for the catalogue of a business unit, app calls carry the name of the member behind them, a build runner can renew the lease of its own running job for two minutes, and the comments of the model handover say what its statements mean"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
