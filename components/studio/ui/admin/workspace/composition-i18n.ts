@@ -69,10 +69,10 @@ const words = {
     "Buscando indicaciones de envío…",
   ],
   shippingError: [
-    "Shop knowledge is unavailable. Check your access or try again.",
+    "Shop intelligence is unavailable. Check your access or try again.",
     "Das Shopwissen ist gerade nicht verfügbar. Prüfe deinen Zugriff oder versuche es erneut.",
-    "Les connaissances sont indisponibles. Vérifiez votre accès ou réessayez.",
-    "El conocimiento de la tienda no está disponible. Comprueba tu acceso o vuelve a intentarlo.",
+    "L’intelligence boutique est indisponible. Vérifiez votre accès ou réessayez.",
+    "La inteligencia de tienda no está disponible. Comprueba tu acceso o vuelve a intentarlo.",
   ],
   shippingRetry: [
     "Try again",
@@ -81,10 +81,10 @@ const words = {
     "Volver a intentar",
   ],
   shippingEmpty: [
-    "Add a shipping policy in Shop knowledge to see matching passages here.",
+    "Add a shipping policy in Shop intelligence to see matching passages here.",
     "Hinterlege eine Versandrichtlinie im Shopwissen, damit hier passende Auszüge erscheinen.",
-    "Ajoutez une politique de livraison aux connaissances de la boutique.",
-    "Añade una política de envío al conocimiento de la tienda para ver extractos aquí.",
+    "Ajoutez une politique de livraison dans « Intelligence boutique » pour voir ici les passages correspondants.",
+    "Añade una política de envío en «Inteligencia de tienda» para ver extractos aquí.",
   ],
   close: [
     "Close working view",

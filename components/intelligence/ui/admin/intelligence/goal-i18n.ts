@@ -89,10 +89,10 @@ const words = {
     "Déjalo vacío si no debe limitar el objetivo. Se necesita al menos un límite.",
   ],
   marginHint: [
-    "Needs unit costs in the price guardrails.",
-    "Braucht Einkaufspreise in den Preisleitplanken.",
-    "Nécessite des coûts unitaires dans les garde-fous de prix.",
-    "Necesita costes unitarios en los límites de precios.",
+    "Needs unit costs under “AI boundaries”.",
+    "Braucht Einkaufspreise unter „KI-Leitplanken“.",
+    "Nécessite des coûts unitaires dans « Limites IA ».",
+    "Necesita costes unitarios en «Límites de IA».",
   ],
   budgetTotal: [
     "Budget at stake",
