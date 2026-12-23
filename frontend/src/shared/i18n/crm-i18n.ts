@@ -83,6 +83,13 @@ export const crmWords = {
     "L’historique des commandes est en lecture seule. Utilisez les actions de workflow pour changer les états.",
     "El historial de pedidos es de solo lectura. Usa las acciones de flujo para cambiar estados.",
   ],
+  /** The author of a version whose customer account is erased; only its number is left. */
+  erasedCustomer: [
+    "Erased customer",
+    "Gelöschter Kunde",
+    "Client supprimé",
+    "Cliente eliminado",
+  ],
   paymentProvider: [
     "Payment provider",
     "Zahlungsanbieter",

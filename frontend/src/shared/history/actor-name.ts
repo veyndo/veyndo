@@ -6,7 +6,8 @@ export function useActorName() {
   return (actor: string | null | undefined, name?: string | null) => {
     if (name) return name;
     const [, kind, who] = /^(customer|payment):(.+)$/.exec(actor ?? "") ?? [];
-    if (kind === "customer") return who;
+    if (kind === "customer")
+      return who.includes("@") ? who : r("erasedCustomer");
     if (kind === "payment") return `${r("paymentProvider")} ${who}`;
     return r("system");
   };

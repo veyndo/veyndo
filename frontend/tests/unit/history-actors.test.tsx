@@ -12,13 +12,33 @@ const ACCOUNT = "9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f";
 afterEach(() => vi.unstubAllGlobals());
 
 it.each([
-  ["en-GB", "System / unknown author", "Payment provider stripe"],
-  ["de-DE", "System / Autor nicht bekannt", "Zahlungsanbieter stripe"],
-  ["fr-FR", "Système / auteur inconnu", "Prestataire de paiement stripe"],
-  ["es-ES", "Sistema / autor desconocido", "Proveedor de pago stripe"],
-] as [Locale, string, string][])(
+  [
+    "en-GB",
+    "System / unknown author",
+    "Payment provider stripe",
+    "Erased customer",
+  ],
+  [
+    "de-DE",
+    "System / Autor nicht bekannt",
+    "Zahlungsanbieter stripe",
+    "Gelöschter Kunde",
+  ],
+  [
+    "fr-FR",
+    "Système / auteur inconnu",
+    "Prestataire de paiement stripe",
+    "Client supprimé",
+  ],
+  [
+    "es-ES",
+    "Sistema / autor desconocido",
+    "Proveedor de pago stripe",
+    "Cliente eliminado",
+  ],
+] as [Locale, string, string, string][])(
   "names an actor in %s",
-  (locale, unknown, provider) => {
+  (locale, unknown, provider, erased) => {
     const { result } = renderHook(() => useActorName(), {
       wrapper: ({ children }) => (
         <LocaleScope locale={locale}>{children}</LocaleScope>
@@ -31,6 +51,7 @@ it.each([
     expect(result.current("customer:ana@example.test")).toBe(
       "ana@example.test",
     );
+    expect(result.current(`customer:${ACCOUNT}`)).toBe(erased);
   },
 );
 
