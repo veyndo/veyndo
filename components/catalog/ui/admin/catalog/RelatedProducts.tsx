@@ -151,8 +151,9 @@ export default function RelatedProducts({
                 <span>
                   <strong>{p.name}</strong>
                   <small>
-                    {p.productNumber ?? p.id}
-                    {p.active === false ? ` · ${t("inactive")}` : ""}
+                    {[p.productNumber, p.active === false && t("inactive")]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </small>
                 </span>
               </label>

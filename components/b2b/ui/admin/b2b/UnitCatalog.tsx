@@ -51,7 +51,7 @@ export default function UnitCatalog({
               )
             }
           >
-            {p.name} · {p.productNumber ?? p.id}
+            {[p.name, p.productNumber].filter(Boolean).join(" · ")}
           </button>
         ))}
       </div>
