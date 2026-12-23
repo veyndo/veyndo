@@ -17,6 +17,7 @@ pub(crate) mod document;
 pub(crate) mod facts;
 mod money;
 pub(crate) mod opening;
+mod paid_back;
 pub(crate) mod parts;
 #[cfg(test)]
 mod port_tests;
@@ -42,7 +43,7 @@ pub(crate) fn kernel_error(failed: KernelError) -> Error {
 }
 
 /// The party an order was placed by, as its agreement and its access rights name it.
-fn buyer(agreement: &Agreement) -> &str {
+pub(crate) fn buyer(agreement: &Agreement) -> &str {
     agreement.parties.first().map_or("buyer", |party| {
         party.strip_prefix("principal:").unwrap_or(party)
     })

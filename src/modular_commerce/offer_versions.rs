@@ -197,7 +197,7 @@ fn summary(offer: &OnSale, versions: &[OfferVersion], shop: &Shop<'_>) -> Value 
             "charge": line.charge,
             "resourceType": line.resource_type,
             "product": offer.price_product(line),
-            "accessTerms": offer.access(line).unwrap_or_default(),
+            "accessTerms": offer.access(line).unwrap_or_default().spelled_out(),
             "comesLater": offer.comes_later(&line.line_id),
         })).collect::<Vec<_>>(),
         "choices": offer.open.choices,
@@ -391,8 +391,8 @@ pub(super) async fn revise(
     let access = req
         .access_terms
         .iter()
-        .map(|(line, terms)| (line.clone(), json!(terms)))
-        .collect();
+        .map(|(line, terms)| Ok((line.clone(), json!(offer.restated(line, *terms)?))))
+        .collect::<Result<_>>()?;
     merge(&mut parameters, "accessTerms", access);
     if let Some(minor) = req.unit_minor {
         if minor < 1 {
@@ -524,12 +524,13 @@ pub(super) fn schema(name: &str) -> Option<Value> {
                 "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
                 "accessTerms": {
                     "type": "object",
-                    "description": "How long access of a line runs and how often it can be used.",
+                    "description": "How long access of a line runs, how often it can be used and whether it outlives its money.",
                     "additionalProperties": {
                         "type": "object",
                         "properties": {
                             "days": {"type": "integer", "minimum": 1},
-                            "maxUses": {"type": "integer", "minimum": 1}
+                            "maxUses": {"type": "integer", "minimum": 1},
+                            "afterFullRefund": {"type": "string", "enum": ["stays", "ends"], "description": "What becomes of the access when the whole price is paid back and the order goes on. Left out, it stays as the version on sale says."}
                         },
                         "additionalProperties": false
                     }

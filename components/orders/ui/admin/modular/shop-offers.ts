@@ -3,7 +3,14 @@ import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-t
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import type { TextMap } from "../../../../../frontend/src/shared/geography/geography-types";
 
-export type AccessTerms = { days: number | null; maxUses: number | null };
+/** What becomes of access when the whole price is paid back and the order goes on. */
+export type AfterFullRefund = "stays" | "ends";
+export type AccessTerms = {
+  days: number | null;
+  maxUses: number | null;
+  /** The server always says which of the two holds. */
+  afterFullRefund: AfterFullRefund;
+};
 export type OfferLine = {
   lineId: string;
   commitment: string;

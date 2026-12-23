@@ -1,9 +1,9 @@
 //! Checkout into the kernel: what the lines buy from published offers, the held windows, the agreement of the order and the records its lines start with.
 use super::records::{attest_access, attest_rental};
-use super::sale::{self, Sold};
+use super::sale::{self, AccessTerms, Sold};
 use super::{internal, map_kernel_err};
 use crate::ports::orders_kernel::parts::shared_window;
-use crate::ports::orders_kernel::{capacity, document, opening, price};
+use crate::ports::orders_kernel::{buyer, capacity, document, opening, price};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -138,6 +138,57 @@ struct Start<'a> {
     sold: &'a Sold,
 }
 
+/// Grant the access a line of an order sells and attest it on the step of that line. `holder` is who gets it and whether it
+/// starts right away; `terms` are those of the offer, counted from `now`.
+async fn grant_line(
+    tx: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+    line: &Obligation,
+    (holder, active): (&str, bool),
+    (terms, now): (AccessTerms, i64),
+) -> Result<String> {
+    let order = order_of(agreement);
+    let subject = &line.subject;
+    let subject = format!(
+        "{}:{}:{}",
+        subject.source, subject.resource_type, subject.id
+    );
+    let id = right_of_line(order, &line.line_id);
+    let (from, until, uses) = terms.span(now);
+    let right = order_store::grant_entitlement(
+        &mut *tx, tenant, &id, order, &subject, holder, active, from, until, uses,
+    )
+    .await?;
+    attest_access(tx, tenant, agreement, &right, Some(&line.line_id), "grant").await?;
+    Ok(right.id)
+}
+
+/// Promise the access the lines of a renewal sell, as the first order did: for the days and the uses of the offer version
+/// both name. It starts with the payment of the period and is taken back when the order ends without one.
+pub(crate) async fn promise_renewed_access(
+    tx: &mut PgConnection,
+    tenant: &str,
+    agreement: &Agreement,
+    order: &Value,
+) -> Result<()> {
+    let placed: CheckoutOrderView = veyndo_core::document::view(order);
+    let access: Vec<&Obligation> = (placed.obligations.iter())
+        .filter(|line| line.fulfilment == FulfilmentKind::Entitlement)
+        .collect();
+    if access.is_empty() {
+        return Ok(());
+    }
+    let terms = sale::agreed_access(&mut *tx, tenant, order).await?;
+    let now = economic_time::seconds(&mut *tx, tenant).await?;
+    for line in access {
+        let terms = terms.get(&line.line_id).copied().unwrap_or_default();
+        let holder = (buyer(agreement), false);
+        grant_line(&mut *tx, tenant, agreement, line, holder, (terms, now)).await?;
+    }
+    Ok(())
+}
+
 /// Create the entitlements and rentals the lines start with, and attest them and the held windows.
 async fn attach_fulfilment_records(
     tx: &mut PgConnection,
@@ -156,28 +207,13 @@ async fn attach_fulfilment_records(
         let line = Some(ob.line_id.as_str());
         match &ob.fulfilment {
             FulfilmentKind::Entitlement => {
-                let subject_key = format!(
-                    "{}:{}:{}",
-                    ob.subject.source, ob.subject.resource_type, ob.subject.id
-                );
-                let (from, until, uses) = start.sold.access(&ob.line_id)?.span(now);
-                let ent = order_store::grant_entitlement(
-                    &mut *tx,
-                    tenant,
-                    &right_of_line(order_id, &ob.line_id),
-                    order_id,
-                    &subject_key,
-                    start.holder,
-                    start.unlocked && !waiting.contains(&ob.line_id),
-                    from,
-                    until,
-                    uses,
-                )
-                .await?;
-                attest_access(&mut *tx, tenant, agreement, &ent, line, "grant").await?;
+                let active = start.unlocked && !waiting.contains(&ob.line_id);
+                let terms = (start.sold.access(&ob.line_id)?, now);
+                let holder = (start.holder, active);
+                let id = grant_line(&mut *tx, tenant, agreement, ob, holder, terms).await?;
                 records.push(AttachedRecord {
                     kind: "entitlement",
-                    id: ent.id,
+                    id,
                 });
             }
             FulfilmentKind::CapacityReservation => {

@@ -111,6 +111,36 @@ const words = {
     "Nombre d’utilisations (vide : illimité)",
     "Número de usos (vacío: ilimitado)",
   ],
+  afterFullRefund: [
+    "After a full refund, if the order goes on",
+    "Nach voller Erstattung, wenn die Bestellung weiterläuft",
+    "Après un remboursement complet, si la commande continue",
+    "Tras un reembolso completo, si el pedido continúa",
+  ],
+  accessStays: [
+    "the access stays",
+    "bleibt der Zugang",
+    "l’accès reste",
+    "el acceso se mantiene",
+  ],
+  accessEnds: [
+    "the access ends",
+    "endet der Zugang",
+    "l’accès prend fin",
+    "el acceso termina",
+  ],
+  staysAfterRefund: [
+    "stays after a full refund",
+    "bleibt nach voller Erstattung",
+    "reste après un remboursement complet",
+    "se mantiene tras un reembolso completo",
+  ],
+  endsWithRefund: [
+    "ends with a full refund",
+    "endet mit voller Erstattung",
+    "prend fin avec un remboursement complet",
+    "termina con un reembolso completo",
+  ],
   daysOfAccess: [
     "{days} days of access",
     "{days} Tage Zugang",

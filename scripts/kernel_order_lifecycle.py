@@ -1565,6 +1565,7 @@ def access(order):
 WAITS = ('pending', ['grant pending'], 0)
 STARTED = ('active', ['grant pending', 'activate active'], 1)
 NEVER = ('revoked', ['grant pending', 'revoke revoked'], 0)
+ENDED = ('revoked', [*STARTED[1], 'revoke revoked'], 1)
 
 
 def at_once(*calls):
@@ -1609,6 +1610,7 @@ def waiting_access(provider):
     starts_without_the_rest(provider, room)
     never_starts(provider, room)
     left_out(room)
+    paid_back(room)
     starts_late(room)
     waits_in_line(kit)
 
@@ -1698,7 +1700,7 @@ def never_starts(provider, room):
     order.move('payment', 'paid')
     order.move('payment', 'refunded', amountMinor=order.read()['money']['minor'])
     order.move('order', 'cancelled')
-    assert access(order) == ('revoked', [*STARTED[1], 'revoke revoked'], 1), access(order)
+    assert access(order) == ENDED, access(order)
     order.balanced()
 
     order = place(room['lines'](room['in_turn']), MANUAL)
@@ -1753,6 +1755,59 @@ def left_out(room):
     assert access(order) == STARTED and open_steps(order) == before - 2, (access(order), before, open_steps(order))
     order.balanced()
     passed('access starts without a step that both sides left out, and is taken back when its own step is')
+
+
+def paid_back(room):
+    """The whole price goes back and the order goes on: the offer says whether its access goes with the money."""
+    course = 'digital-access:digital-unlock'
+    offer = published_sale.publish(call, AH, 'course-for-its-money', [part(GOODS, room['kit']), part(ACCESS, product('Lifecycle evening course'))])
+    shown = lambda: next(line for one in call(COMMERCE + '/offers', h=AH)['offers'] if one['id'] == offer['id'] for line in one['lines'] if line['lineId'] == course)['accessTerms']
+    revise = lambda version, terms: call(COMMERCE + '/offers/revise', {'offerId': offer['id'], 'expectedVersion': version, 'accessTerms': {course: terms}}, AH)
+    sold = lambda version: place(published_sale.cart_lines(call, PUBLIC, SHOP, offer, version=version), MANUAL)
+    # A new offer says what holds without being asked, and takes no third answer.
+    assert shown() == {'days': None, 'maxUses': None, 'afterFullRefund': 'stays'}, shown()
+    third = tool('commerce.offers.revise', {'offerId': offer['id'], 'expectedVersion': 1, 'accessTerms': {course: {'afterFullRefund': 'maybe'}}})
+    assert third['isError'], third
+
+    order = sold(1)
+    order.move('payment', 'paid')
+    order.move('payment', 'refunded', amountMinor=order.read()['money']['minor'])
+    assert access(order) == STARTED and order.read()['state'] != 'cancelled', access(order)
+    order.balanced()
+
+    revise(1, {'days': 30, 'maxUses': None, 'afterFullRefund': 'ends'})
+    part_back, all_back, promised = sold(2), sold(2), sold(2)
+    # Terms that leave the refund open keep what the offer says, and orders keep the terms they were sold with.
+    revise(2, {'days': 60})
+    assert shown() == {'days': 60, 'maxUses': None, 'afterFullRefund': 'ends'}, shown()
+    revise(3, {'afterFullRefund': 'stays'})
+
+    order, price = part_back, part_back.read()['money']['minor']
+    order.move('payment', 'paid')
+    order.move('delivery', 'shipped')
+    order.move('delivery', 'delivered')
+    entry = withdraw(order, positions=[{'id': room['kit'], 'quantity': 1}])
+    order.move('return', 'received', returnId=entry['id'])
+    order.move('payment', 'refunded', amountMinor=entry['refundMinor'])
+    assert 0 < entry['refundMinor'] < price and access(order) == STARTED, (entry, access(order))
+    order.move('payment', 'refunded', amountMinor=price - entry['refundMinor'])
+    assert access(order) == ENDED, access(order)
+    order.balanced()
+
+    order = all_back
+    order.move('payment', 'paid')
+    order.move('payment', 'refunded', amountMinor=price - 1)
+    assert access(order) == STARTED, access(order)
+    order.move('payment', 'refunded', amountMinor=1)
+    assert access(order) == ENDED and order.read()['state'] != 'cancelled', (access(order), order.read()['state'])
+    order.balanced()
+
+    order = promised
+    assert access(order) == WAITS
+    order.move('order', 'cancelled')
+    assert access(order) == NEVER, access(order)
+    order.balanced()
+    passed('access goes with the money or stays after a full refund, as the offer said when it was sold')
 
 
 def starts_late(room):

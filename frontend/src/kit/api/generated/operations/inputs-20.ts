@@ -175,7 +175,10 @@ export interface Inputs20 {
   } & Record<string, JsonValue>;
   "commerce.offers.list": JsonValue;
   "commerce.offers.revise": {
-    accessTerms?: Record<string, { days?: number; maxUses?: number }>;
+    accessTerms?: Record<
+      string,
+      { afterFullRefund?: "stays" | "ends"; days?: number; maxUses?: number }
+    >;
     currency?: string;
     expectedVersion?: number;
     offerId: string;

@@ -1,6 +1,6 @@
 //! What partners get of the money that was really paid for an order, when its model states shares: the split is written with
 //! the payment that settles the price and follows every refund, void and dispute after it.
-use super::{kernel_error, parts};
+use super::{money, parts};
 use crate::modular_commerce::{
     build_refund_split_ledger_tx, build_split_ledger_tx, post_accounts_and_tx_in_conn,
 };
@@ -8,10 +8,6 @@ use sqlx::PgConnection;
 use veyndo_core::{Result, bad, conflict};
 use veyndo_host::model_relations::RelationKind;
 use veyndo_kernel::binding::Agreement;
-use veyndo_kernel::store::PgKernelStore;
-use veyndo_orders::domain::kernel_ledger::{
-    cash_account, disputed_account, paid_minor, receivable_account,
-};
 use veyndo_orders::domain::kernel_steps::REFUND_RETURN;
 use veyndo_orders::ports::order_of;
 use veyndo_payments::domain::payouts::SettlementSplit;
@@ -91,21 +87,10 @@ pub(super) async fn follow(
         return Ok(());
     };
     let order = order_of(agreement);
-    let mut balance = [None; 3];
-    for (found, account) in balance.iter_mut().zip([
-        receivable_account(order, currency),
-        cash_account(order, currency),
-        disputed_account(order, currency),
-    ]) {
-        *found = PgKernelStore::lock_ledger_balance_in_conn(&mut *conn, tenant, &account)
-            .await
-            .map_err(kernel_error)?;
-    }
-    // An order owes in one currency; money in another one is no part of its price.
-    let [Some(open), cash, disputed] = balance else {
+    let Some((paid, open)) = money::paid_and_open(&mut *conn, tenant, order, currency).await?
+    else {
         return Ok(());
     };
-    let paid = paid_minor(cash.unwrap_or(0), disputed.unwrap_or(0), open);
     divide(
         conn,
         tenant,

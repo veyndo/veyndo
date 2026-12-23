@@ -20155,6 +20155,14 @@
                                 "additionalProperties": {
                                   "additionalProperties": false,
                                   "properties": {
+                                    "afterFullRefund": {
+                                      "description": "What becomes of the access when the whole price is paid back and the order goes on. Left out, it stays as the version on sale says.",
+                                      "enum": [
+                                        "stays",
+                                        "ends"
+                                      ],
+                                      "type": "string"
+                                    },
                                     "days": {
                                       "minimum": 1,
                                       "type": "integer"
@@ -20166,7 +20174,7 @@
                                   },
                                   "type": "object"
                                 },
-                                "description": "How long access of a line runs and how often it can be used.",
+                                "description": "How long access of a line runs, how often it can be used and whether it outlives its money.",
                                 "type": "object"
                               },
                               "currency": {

@@ -5,6 +5,7 @@ import {
   Card,
   Field,
   Notice,
+  Select,
   Stack,
   TextInput,
 } from "../../../../../frontend/src/kit/ui";
@@ -20,6 +21,7 @@ import {
   changedTexts,
   useShopOffers,
   type AccessTerms,
+  type AfterFullRefund,
   type OfferLine,
   type ShopOffer,
 } from "./shop-offers";
@@ -31,19 +33,29 @@ const states = {
   withdrawn: "withdrawn",
 } as const;
 
+const afterRefund = {
+  stays: { choice: "accessStays", fact: "staysAfterRefund" },
+  ends: { choice: "accessEnds", fact: "endsWithRefund" },
+} as const;
+
+type Entered = {
+  product: string;
+  days: string;
+  maxUses: string;
+  afterFullRefund: AfterFullRefund;
+};
+
 /** What the merchant entered: the texts by language, prices and terms by line. */
 type Draft = {
   texts?: TextMap;
-  lines: Record<
-    string,
-    { product: string; days: string; maxUses: string } | undefined
-  >;
+  lines: Record<string, Entered | undefined>;
 };
 
-const entered = (line: OfferLine) => ({
+const entered = (line: OfferLine): Entered => ({
   product: line.product ?? "",
   days: line.accessTerms.days?.toString() ?? "",
   maxUses: line.accessTerms.maxUses?.toString() ?? "",
+  afterFullRefund: line.accessTerms.afterFullRefund,
 });
 /** The version of the business model an offer sells. Its name, prices and access terms are counted apart from it. */
 const modelVersion = (offer: ShopOffer) =>
@@ -65,10 +77,15 @@ function changes(offer: ShopOffer, draft: Draft) {
     const before = entered(line);
     if (next.product.trim() && next.product.trim() !== before.product)
       priceProducts[line.lineId] = next.product.trim();
-    if (next.days !== before.days || next.maxUses !== before.maxUses)
+    if (
+      next.days !== before.days ||
+      next.maxUses !== before.maxUses ||
+      next.afterFullRefund !== before.afterFullRefund
+    )
       accessTerms[line.lineId] = {
         days: count(next.days),
         maxUses: count(next.maxUses),
+        afterFullRefund: next.afterFullRefund,
       };
   }
   const translations = changedTexts(
@@ -150,7 +167,7 @@ export default function OffersPanel({
     const nothing = Object.values(fields).every(
       (stated) => !Object.keys(stated).length,
     );
-    const set = (line: OfferLine, value: Partial<ReturnType<typeof entered>>) =>
+    const set = (line: OfferLine, value: Partial<Entered>) =>
       setOpen({
         id: offer.id,
         draft: {
@@ -219,6 +236,23 @@ export default function OffersPanel({
                           set(line, { maxUses: event.target.value })
                         }
                       />
+                    </Field>
+                    <Field label={o("afterFullRefund")}>
+                      <Select
+                        value={value.afterFullRefund}
+                        onChange={(event) =>
+                          set(line, {
+                            afterFullRefund: event.target
+                              .value as AfterFullRefund,
+                          })
+                        }
+                      >
+                        {(["stays", "ends"] as const).map((one) => (
+                          <option key={one} value={one}>
+                            {o(afterRefund[one].choice)}
+                          </option>
+                        ))}
+                      </Select>
                     </Field>
                   </>
                 )}
@@ -303,6 +337,8 @@ export default function OffersPanel({
                       ` · ${o("daysOfAccess", { days: line.accessTerms.days })}`}
                     {line.accessTerms.maxUses !== null &&
                       ` · ${o("usesOfAccess", { uses: line.accessTerms.maxUses })}`}
+                    {line.commitment === "grant_access" &&
+                      ` · ${o(afterRefund[line.accessTerms.afterFullRefund].fact)}`}
                   </li>
                 ))}
               </ul>

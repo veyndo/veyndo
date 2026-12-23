@@ -74,15 +74,35 @@ fn overall_price(parameters: &BTreeMap<String, Value>) -> Option<i64> {
         .filter(|amount| *amount > 0)
 }
 
-/// How long access runs and how often it can be used, as the parameter `accessTerms` states it by line.
+/// What becomes of access when the shop pays back the whole price and the order goes on.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum AfterFullRefund {
+    #[default]
+    Stays,
+    Ends,
+}
+
+/// How long access runs, how often it can be used and whether it outlives its money, as the parameter `accessTerms` states
+/// it by line.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct AccessTerms {
     pub days: Option<u32>,
     pub max_uses: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after_full_refund: Option<AfterFullRefund>,
 }
 
 impl AccessTerms {
+    /// The terms with everything said that the offer leaves to the rule.
+    pub(super) fn spelled_out(self) -> Self {
+        Self {
+            after_full_refund: Some(self.after_full_refund.unwrap_or_default()),
+            ..self
+        }
+    }
+
     fn for_units(self, units: u32) -> Self {
         Self {
             max_uses: self.max_uses.map(|uses| uses.saturating_mul(units)),
@@ -383,6 +403,18 @@ impl OnSale {
                         .map_err(|e| bad(format!("accessTerms of '{}': {e}", line.line_id)))
                 },
             )
+    }
+
+    /// New terms for a line. What they leave open about a full refund stays as this version says.
+    pub(super) fn restated(&self, line_id: &str, terms: AccessTerms) -> Result<AccessTerms> {
+        let before = match self.lines.iter().find(|line| line.line_id == line_id) {
+            Some(line) => self.access(line)?.after_full_refund,
+            None => None,
+        };
+        Ok(AccessTerms {
+            after_full_refund: terms.after_full_refund.or(before),
+            ..terms
+        })
     }
 
     fn charge(&self, line: &CommitmentSpec) -> Option<ChargeKind> {
@@ -936,6 +968,61 @@ struct SoldOrder {
     cart: SoldCart,
 }
 
+/// How many units of a line of an offer an order bought.
+fn units_of(lines: &[SoldLine], line_id: &str) -> u32 {
+    (lines.iter())
+        .filter(|line| (line.offer.as_ref()).is_some_and(|own| own.line_id == line_id))
+        .map(|line| line.quantity)
+        .sum()
+}
+
+/// The version of an offer a line of an order names; nothing when the shop sold it without publishing it.
+async fn version_named(
+    conn: &mut PgConnection,
+    tenant: &str,
+    named: &SoldRef,
+) -> Result<Option<OnSale>> {
+    let id = offer_id(&named.offer_id);
+    let sold = PgKernelStore::offer_versions_in_conn(&mut *conn, tenant, &id)
+        .await
+        .map_err(map_kernel_err)?
+        .into_iter()
+        .find(|offer| i64::from(offer.offer_version) == i64::from(named.offer_version));
+    match sold {
+        Some(sold) => of_version(conn, tenant, &[], sold).await,
+        None => Ok(None),
+    }
+}
+
+/// The terms of the access an order gives, by line, also of a line that a fact brings later. Terms the shop has changed since
+/// are not those of the order.
+pub(crate) async fn agreed_access(
+    conn: &mut PgConnection,
+    tenant: &str,
+    document: &Value,
+) -> Result<BTreeMap<String, AccessTerms>> {
+    let lines = view::<SoldOrder>(document).cart.line_items;
+    let mut read = BTreeSet::new();
+    let mut agreed = BTreeMap::new();
+    for named in lines.iter().filter_map(|line| line.offer.as_ref()) {
+        if !read.insert((&named.offer_id, named.offer_version)) {
+            continue;
+        }
+        let Some(offer) = version_named(&mut *conn, tenant, named).await? else {
+            continue;
+        };
+        for line in (offer.lines.iter()).filter(|line| line.commitment == "grant_access") {
+            let units = match units_of(&lines, &line.line_id) {
+                // What comes later comes as often as the offer was bought.
+                0 => units_of(&lines, &named.line_id),
+                units => units,
+            };
+            agreed.insert(line.line_id.clone(), offer.access(line)?.for_units(units));
+        }
+    }
+    Ok(agreed)
+}
+
 impl SoldOnce {
     /// Read from an order document what its composition was sold as. Terms the shop has changed since are not those of the
     /// order.
@@ -949,20 +1036,8 @@ impl SoldOnce {
         let Some(first) = lines.iter().find_map(|line| line.offer.as_ref()) else {
             return Ok(None);
         };
-        let units = (lines.iter())
-            .filter(|line| (line.offer.as_ref()).is_some_and(|own| own.line_id == first.line_id))
-            .map(|line| line.quantity)
-            .sum();
-        let id = offer_id(&first.offer_id);
-        let sold = PgKernelStore::offer_versions_in_conn(&mut *conn, tenant, &id)
-            .await
-            .map_err(map_kernel_err)?
-            .into_iter()
-            .find(|offer| i64::from(offer.offer_version) == i64::from(first.offer_version));
-        let Some(sold) = sold else {
-            return Ok(None);
-        };
-        let offer = of_version(conn, tenant, &[], sold).await?;
+        let units = units_of(&lines, &first.line_id);
+        let offer = version_named(conn, tenant, first).await?;
         Ok(offer.map(|offer| Self { offer, units }))
     }
 

@@ -68,6 +68,13 @@ fn holds_the_rest(document: &Value) -> bool {
     })
 }
 
+/// Whether what withdrawals left of an order has a price.
+pub fn costs_something(document: &Value) -> bool {
+    shown(document)
+        .price_minor
+        .is_some_and(|price| price > returned_minor(document))
+}
+
 /// Whether access rights of the order are active: it is paid, costs nothing any more, or the shop sells to this company
 /// on invoice.
 pub fn unlocks(document: &Value) -> bool {
@@ -79,7 +86,7 @@ pub fn unlocks(document: &Value) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{paid, unlocks};
+    use super::{costs_something, paid, unlocks};
     use serde_json::{Value, json};
 
     fn order(state: &str, payment: Value) -> Value {
@@ -155,7 +162,8 @@ mod tests {
             back.clone(),
             json!({"id": "w", "state": "received", "refundMinor": 5000}),
         );
-        assert!(unlocks(&free_rest));
+        assert!(unlocks(&free_rest) && !costs_something(&free_rest));
+        assert!(costs_something(&order(back.clone(), json!({"id": "w"}))));
         assert!(!unlocks(&order(back.clone(), json!({"id": "w"}))));
         assert!(!unlocks(&order(
             back,

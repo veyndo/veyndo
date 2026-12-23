@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Merchant payment features through real HTTP/PostgreSQL and the neutral contract-fixture provider: dispute lifecycle
 (evidence, won, lost, held refunds), payout/balance reads and the reconciliation CSV, saved methods with off-session
-consent, subscription renewal with SCA and dunning, cancel/pause self-service, and a POS card-terminal sale."""
+consent, subscription renewal with SCA and dunning, the access each paid period of a subscription gives, cancel/pause
+self-service, and a POS card-terminal sale."""
 from testing.app_approval import consent
-from testing import kernel_ledger
+from testing import kernel_ledger, published_sale
 from testing.database import psql
 from testing.payment_merchant_fixture import Fixture
 from testing.runtime import free_port
@@ -111,7 +112,7 @@ def purchase(items, funding=None, customer=None, expected=200):
         c = call('/store-api/account/login', {'email': customer, 'password': PASSWORD}, h)
         h['sw-context-token'] = c['token']
         h['x-customer-token'] = c['customerToken']
-    c = call('/store-api/checkout/cart/line-item', {'items': [{'referencedId': i, 'quantity': 1} for i in items]}, h)
+    c = call('/store-api/checkout/cart/line-item', {'items': [i if isinstance(i, dict) else {'referencedId': i, 'quantity': 1} for i in items]}, h)
     s = c['checkout']
     s.update(paymentMethodId=CARD, customerEmail=customer or 'fixture@example.test', billingAddress=address())
     if funding:
@@ -334,6 +335,100 @@ def subscriptions(fixture):
     print('PASS customers pause, resume and cancel at period end; cancellation charges nothing further')
 
 
+def product(label):
+    sku = str(uuid.uuid4())
+    call('/api/merchant/products', {
+        'id': sku, 'revision': 0,
+        'catalog': {'active': True, 'parentId': None, 'productNumber': 'PLAN-' + sku[:8], 'options': {}, 'categoryIds': []},
+        'commerce': {'price': 25.0, 'taxRate': 19, 'stock': 50, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None,
+                     'deliveryDays': 2, 'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
+        'extra': {}, 'translations': {'en': {'name': label, 'description': label}}}, AH)
+    return sku
+
+
+def rights(order):
+    """The access rights of an order, and whether its agreement counts the access as given."""
+    return json.loads(sql(f"""SELECT COALESCE(jsonb_agg(to_jsonb(e) ORDER BY e.id), '[]') FROM (
+        SELECT id, subject_id, holder_id, state, valid_from, valid_until, max_uses, used_count, revision,
+               (SELECT o.state FROM kernel_attestations a JOIN kernel_obligations o ON o.tenant=a.tenant AND o.id=a.obligation_id
+                WHERE a.tenant=r.tenant AND a.attestation_type='line.claimed' AND a.evidence->>'record'=r.id) AS step
+        FROM order_entitlements r WHERE tenant='workshop' AND order_id='{order}') e;"""))
+
+
+def order_of(subscription, sequence):
+    return sql(f"SELECT coalesce(order_id,'') FROM payment_subscription_cycles WHERE tenant='workshop' AND subscription_id='{subscription}' AND sequence={sequence};")
+
+
+def renewed_access(fixture):
+    """Every paid period of a subscription gives its own access, for the days and uses its offer had when it was bought."""
+    day, sku = 86_400, product('Monthly tool licence')
+    call('/api/payments/subscription-plans/' + sku, {'revision': 0, 'plan': {'intervalUnit': 'month', 'retryDays': [1]}}, AH, 'PUT')
+    licence = published_sale.publish(call, AH, 'monthly-licence', [published_sale.part(published_sale.ACCESS, sku)])
+    terms = lambda version, days, uses: call('/api/merchant/commerce/offers/revise', {
+        'offerId': licence['id'], 'expectedVersion': version, 'accessTerms': {'digital-access:digital-unlock': {'days': days, 'maxUses': uses, 'afterFullRefund': 'ends'}}}, AH)
+    terms(1, 30, 5)
+    email = 'licensee-' + key()[:10] + '@example.test'
+    register(email)
+    fixture.off_session = 'capture'
+    items = published_sale.cart_lines(call, {'x-tenant': 'workshop'}, 'workshop', licence, version=2)
+    o, h, _ = paid(fixture, items, {'save': True, 'offSession': True}, email)
+    buyer = {'x-tenant': 'workshop', 'x-customer-token': h['x-customer-token']}
+    [first] = rights(o['id'])
+    assert (first['state'], first['step'], first['valid_until'] - first['valid_from'], first['max_uses']) == ('active', 'satisfied', 30 * day, 5), first
+    [sub] = until(lambda: subscription_of(buyer), 'subscription of the licence')
+    # What the merchant gives this buyer by hand, and what the offer says from now on, is no term of the subscription.
+    call('/api/merchant/commerce/entitlements/transition', {'id': first['id'], 'action': 'renew', 'revision': first['revision'], 'newValidUntil': first['valid_until'] + 90 * day}, AH)
+    terms(2, 7, 1)
+
+    renew(sub['id'])
+    until(lambda: cycle(sub['id'], 2).startswith('paid|'), 'second period paid')
+    second = order_of(sub['id'], 2)
+    [right] = rights(second)
+    same = lambda one: (one['subject_id'], one['holder_id'], one['max_uses'], one['used_count'])
+    assert (right['state'], right['step']) == ('active', 'satisfied') and same(right) == same(first), (right, first)
+    assert right['valid_until'] - right['valid_from'] == 30 * day and 0 <= time.time() - right['valid_from'] < 120, right
+    [kept] = rights(o['id'])
+    assert kept['state'] == 'active' and kept['valid_until'] == first['valid_until'] + 90 * day, kept
+    print('PASS a paid period of a subscription gives access of its own, for the days and uses its offer had when it was bought')
+
+    fixture.off_session = 'sca'
+    renew(sub['id'])
+    until(lambda: cycle(sub['id'], 3).startswith('action_required|'), 'third period waits for the bank')
+    third, attempt = order_of(sub['id'], 3), cycle(sub['id'], 3).split('|')[1]
+    [right] = rights(third)
+    assert (right['state'], right['step']) == ('pending', 'ready'), right
+    fixture.reference[attempt] = 'approved'
+    call(f'/api/payments/{attempt}/reconcile', {'approve': True}, {**AH, 'Idempotency-Key': key()})
+    until(lambda: cycle(sub['id'], 3).startswith('paid|'), 'third period paid')
+    [right] = rights(third)
+    assert (right['state'], right['step'], right['valid_until'] - right['valid_from']) == ('active', 'satisfied', 30 * day), right
+
+    fixture.off_session = 'decline'
+    renew(sub['id'])
+    until(lambda: cycle(sub['id'], 4).startswith('retrying|'), 'fourth period declined')
+    [right] = rights(order_of(sub['id'], 4))
+    assert (right['state'], right['step']) == ('revoked', 'cancelled'), right
+    fixture.off_session = 'capture'
+    sql(f"UPDATE payment_subscription_cycles SET next_retry_at=now() WHERE tenant='workshop' AND subscription_id='{sub['id']}' AND sequence=4;")
+    until(lambda: cycle(sub['id'], 4).startswith('paid|'), 'fourth period paid after all')
+    [right] = rights(order_of(sub['id'], 4))
+    assert (right['state'], right['step']) == ('active', 'satisfied'), right
+    print('PASS access of a period waits for its payment and is taken back when the bank declines it')
+
+    # Money the bank holds is not lost yet. Once it is, the access of that period goes with it and of no other one.
+    disputed = cycle(sub['id'], 2).split('|')[1]
+    fixture.dispute(disputed, sub['amountMinor'], id='dp_period')
+    call(f'/api/payments/{disputed}/dispute_sync', {'approve': True}, {**AH, 'Idempotency-Key': key()})
+    dispute = until(lambda: call('/api/payments/disputes?attemptId=' + disputed, h=AH)['disputes'], 'dispute about the second period')[0]
+    assert dispute['heldMinor'] == sub['amountMinor'] and rights(second)[0]['state'] == 'active', (dispute, rights(second))
+    call(f"/api/payments/disputes/{dispute['id']}/accept", {'approve': True, 'requestKey': key()}, AH)
+    until(lambda: rights(second)[0]['state'] == 'revoked', 'access of the lost period ended')
+    assert [rights(one)[0]['state'] for one in (o['id'], third)] == ['active', 'active']
+    print('PASS access of a period ends with its money once a dispute is lost, where the offer says so')
+    call(f"/api/payments/subscriptions/{sub['id']}/cancel", {'approve': True, 'atPeriodEnd': False}, AH)
+    call('/api/merchant/commerce/offers/withdraw', {'offerId': licence['id'], 'expectedVersion': 3}, AH)
+
+
 def terminal(fixture):
     channel = {'name': {'en-GB': 'Card register'}, 'kind': 'pos', 'active': True, 'locales': ['en-GB', 'de-DE', 'fr-FR', 'es-ES'], 'productIds': [],
                'pos': {'country': 'DE', 'columns': 4, 'compact': False, 'receiptMessage': {}}}
@@ -391,6 +486,7 @@ try:
     attempt, order = disputes(fixture)
     payouts(fixture, attempt, order)
     subscriptions(fixture)
+    renewed_access(fixture)
     terminal(fixture)
     # Later suites buy `notebook` as a one-off product: deactivate the plan this suite created.
     plan = next(p for p in call('/api/payments/subscription-plans', h=AH)['plans'] if p['productId'] == 'notebook')

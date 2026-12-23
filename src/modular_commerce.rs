@@ -112,7 +112,7 @@ mod sold;
 mod sold_names;
 mod usage_payments;
 mod view_sources;
-pub(crate) use checkout::bind_checkout_obligations;
+pub(crate) use checkout::{bind_checkout_obligations, promise_renewed_access};
 use metering::{exec_rate_metering, exec_record_metering};
 pub(crate) use plans::plan_of_build;
 use plans::{
