@@ -31,6 +31,7 @@
     "agent_payments",
     "agent_gateway",
     "risk",
+    "trade_network",
     "startup_recovery",
     "extensions",
     "staging",

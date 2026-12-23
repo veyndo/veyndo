@@ -136,6 +136,8 @@ env.update({
     "CHECKOUT_INTROSPECTION_TOKEN": "checkout-introspection-fixture-" + "i"*32,
     "COMMERCE_PUBLIC_ORIGIN": "https://studio.example.test",
     "OLLAMA_URL": "http://127.0.0.1:1", "TEST_PERSONAL": "1",
+    # Signs facts and offers, so that another party can check them.
+    "FACT_SIGNING_SEED": "07"*32,
     "PLATFORM_SECRET_KEY": "07"*32, "INFERENCE_ALLOW_LOOPBACK": "true",
     "SHOP_DOMAIN_SUFFIX": "veyndo.ai",
     "CANONICAL_DOMAIN": "veyndo.ai", "LEGACY_DOMAINS": "migration.previous.test",
