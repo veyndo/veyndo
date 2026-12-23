@@ -1,4 +1,5 @@
 /** Shared native storefront commands for UI, apps and WebMCP; never expose capabilities or submit a financial order. */
+import { withQuantity } from "../../shared/commerce/cart-offers";
 import type { ApiPath } from "../../kit/api";
 import { storefrontActionText as text } from "./storefront-actions-i18n";
 import type { Cart, Product } from "../../shared/api/shop-api";
@@ -238,14 +239,13 @@ export function createStorefrontActions(owner: Owner) {
     setQuantity(id: string, quantity: number) {
       if (!Number.isInteger(quantity) || quantity < 0 || quantity > 10000)
         return Promise.reject(new Error(text("items")));
-      return mutate((cart) =>
-        cart.lineItems
-          .map((item) => ({
-            id: item.id,
-            quantity: item.id === id ? quantity : item.quantity,
-          }))
-          .filter((item) => item.quantity > 0),
-      );
+      return mutate((cart) => {
+        const changed = cart.lineItems.find((item) => item.id === id);
+        const lines = changed
+          ? withQuantity(cart.lineItems, changed, quantity)
+          : cart.lineItems;
+        return lines.map((item) => ({ id: item.id, quantity: item.quantity }));
+      });
     },
     addProduct(
       id: string,

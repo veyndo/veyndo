@@ -23,6 +23,7 @@ use veyndo_orders::domain::receipt_text;
 use veyndo_orders::store::channel_sales;
 use veyndo_payments::http::status::read_sale;
 use veyndo_payments::store::commands;
+use veyndo_shop::domain::cart_lines;
 use veyndo_shop::service::language::language_context;
 use veyndo_shop::service::read_cache::settings;
 
@@ -224,14 +225,16 @@ async fn cart_operation(
         "cart" => reg.carts().view(&reg.carts().load(&h).await?).await,
         "replace" => {
             permit(&h, "orders.write")?;
-            let c = reg
-                .carts()
-                .replace(
-                    &h,
-                    input.items.ok_or(bad("POS items required"))?,
-                    Some(input.revision.ok_or(bad("Cart revision required"))?),
-                )
-                .await?;
+            let revision = input.revision.ok_or(bad("Cart revision required"))?;
+            let items = match (input.items, input.add) {
+                (Some(items), None) => items,
+                (None, Some(more)) => {
+                    let cart = reg.carts().load(&h).await?;
+                    cart_lines::add(&cart.data.items, more)?
+                }
+                _ => return Err(bad("POS items required: the whole cart or what is added")),
+            };
+            let c = reg.carts().replace(&h, items, Some(revision)).await?;
             reg.carts().view(&c).await
         }
         "select" => {
@@ -330,7 +333,13 @@ async fn listing(
                 limit: Some(40),
                 ..Default::default()
             };
-            if let Some(barcode) = input.barcode {
+            if let Some(ids) = input.product_ids {
+                if ids.len() > 100 {
+                    return Err(bad("At most 100 products"));
+                }
+                criteria.limit = Some(100);
+                criteria.product_ids = Some(ids);
+            } else if let Some(barcode) = input.barcode {
                 if barcode.is_empty() || barcode.len() > 100 {
                     return Err(bad("Invalid barcode"));
                 }

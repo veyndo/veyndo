@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "-- One page of booked windows, newest first, with the model of the order each belongs to.\nSELECT a.id, a.resource_key, a.order_id, a.starts_at, a.ends_at, a.quantity, a.state,\n       extract(epoch FROM a.created_at)::bigint AS \"created_at!\", o.model_lock_id AS \"model_lock?\"\nFROM capacity_allocations a\nLEFT JOIN LATERAL (\n  SELECT k.model_lock_id FROM kernel_agreements k\n  WHERE k.tenant=a.tenant AND k.idempotency_key IN ('checkout:order:'||a.order_id, a.order_id)\n  ORDER BY k.idempotency_key=a.order_id LIMIT 1) o ON true\nWHERE a.tenant=$1\n  AND ($2::text[] IS NULL OR coalesce(split_part(o.model_lock_id,'@',1),'')=ANY($2))\n  AND ($3::text[] IS NULL OR a.state=ANY($3))\n  AND ($4::text IS NULL OR a.order_id=$4)\n  AND ($5::text IS NULL OR strpos(lower(a.id||' '||coalesce(a.order_id,'')||' '||a.resource_key),lower($5))>0)\n  AND ($6::bigint IS NULL OR a.ends_at<$6)\n  AND ($7::text IS NULL OR (a.created_at,a.id)<(SELECT c.created_at,c.id FROM capacity_allocations c WHERE c.tenant=$1 AND c.id=$7))\nORDER BY a.created_at DESC, a.id DESC LIMIT $8\n",
+  "query": "-- One page of booked windows, newest first, with the model of the order each belongs to.\nSELECT a.id, a.resource_key, a.order_id, a.starts_at, a.ends_at, a.quantity, a.state,\n       extract(epoch FROM a.created_at)::bigint AS \"created_at!\", o.model_lock_id AS \"model_lock?\"\nFROM capacity_allocations a\nLEFT JOIN LATERAL (\n  SELECT k.model_lock_id FROM kernel_agreements k\n  WHERE k.tenant=a.tenant AND k.idempotency_key IN ('checkout:order:'||a.order_id, a.order_id)\n  ORDER BY k.idempotency_key=a.order_id LIMIT 1) o ON true\nWHERE a.tenant=$1\n  AND ($2::text[] IS NULL OR coalesce(split_part(o.model_lock_id,'@',1),'')=ANY($2))\n  AND ($3::text[] IS NULL OR a.state=ANY($3))\n  AND ($4::text[] IS NULL OR a.order_id=ANY($4))\n  AND ($5::text IS NULL OR strpos(lower(a.id||' '||coalesce(a.order_id,'')||' '||a.resource_key),lower($5))>0)\n  AND ($6::bigint IS NULL OR a.ends_at<$6)\n  AND ($7::text IS NULL OR (a.created_at,a.id)<(SELECT c.created_at,c.id FROM capacity_allocations c WHERE c.tenant=$1 AND c.id=$7))\nORDER BY a.created_at DESC, a.id DESC LIMIT $8\n",
   "describe": {
     "columns": [
       {
@@ -103,7 +103,7 @@
         "Text",
         "TextArray",
         "TextArray",
-        "Text",
+        "TextArray",
         "Text",
         "Int8",
         "Text",
@@ -122,5 +122,5 @@
       false
     ]
   },
-  "hash": "39ee7202a214f5b0228c9f624dd5c5f8268ff9240eaf43c85814ac91f93a110b"
+  "hash": "c5e9519dc195265868935c2dd6c7aae23a8ef876a5ce00c3d328e25696a7668c"
 }

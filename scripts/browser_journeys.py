@@ -71,7 +71,7 @@ import urllib.request
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from testing import business_records
+from testing import business_records, published_sale
 from testing.app_approval import consent
 from testing.app_sandbox_service import SandboxService
 from testing.app_studio_server import runner
@@ -98,7 +98,7 @@ AUTHORED = {a['prompt']: a['answer'] for a in json.loads(
     (ROOT / 'fixtures/app-hooks/recorded/bulk_euro.json').read_text())['answers']}
 JOURNEYS = ('purchase', 'refund', 'edit', 'apps', 'language', 'setup', 'onboarding', 'variants', 'categories',
             'promotion', 'b2b', 'pos', 'appstudio', 'appwasm', 'appservice', 'appauthor', 'capabilities', 'sandbox', 'tariff', 'simulator', 'catalogai', 'needs', 'operator', 'operations',
-            'imports', 'tree', 'offers', 'metered', 'embedded', 'patterns', 'records', 'flows', 'deployed')
+            'imports', 'tree', 'offers', 'metered', 'embedded', 'portals', 'patterns', 'records', 'flows', 'deployed')
 # The business each navigation journey runs: the built-in profiles it consists of.
 BUSINESSES = {'nav-retail': ['physical-goods'], 'nav-rental': ['rental', 'booking-capacity'],
               'nav-energy': ['usage-billing'], 'nav-marketplace': ['marketplace'],
@@ -488,28 +488,71 @@ def used_studio(shop):
 
 
 class Magazine(BaseHTTPRequestHandler):
-    """A website of somebody else that embeds the offer with the tag the shop hands out; `page` is its document."""
-    page = ''
+    """A website of somebody else that embeds offers with the tags the shops hand out; `pages` are its documents by path."""
+    pages = {}
 
     def log_message(self, *_):
         pass
 
     def do_GET(self):
-        body = self.page.encode() if self.path == '/' else b''
+        body = self.pages.get(self.path, '').encode()
         self.send_response(200 if body else 404)
         self.send_header('Content-Type', 'text/html; charset=utf-8')
         self.send_header('Content-Length', str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
+    @staticmethod
+    def document(title, tag):
+        return (f'<!doctype html><html lang="de"><meta charset="utf-8"><title>Magazin</title><h1>{title}</h1>'
+                f'{tag}<script type="module" src="{base}/assets/elements.js"></script></html>')
+
 
 def embedded_offer(shop):
     """The offer on a page of another origin; returns the address of that page."""
     studio_offer(shop)
     tag = call('/store-api/commerce/tasks/studio-day', headers={'x-tenant': shop['id']})['embedTag']
-    Magazine.page = ('<!doctype html><html lang="de"><meta charset="utf-8"><title>Magazin</title><h1>Ein Tag im Studio</h1>'
-                     f'{tag}<script type="module" src="{base}/assets/elements.js"></script></html>')
+    Magazine.pages['/'] = Magazine.document('Ein Tag im Studio', tag)
     return f'http://localhost:{magazine.server_address[1]}/'
+
+
+def account(shop, name):
+    """A customer account with an address, as the storefront registers it; the password is synthetic and never printed."""
+    address, public = business_records.ADDRESS, {'x-tenant': shop['id']}
+    customer = {'email': f"{name}-{shop['id']}@example.test", 'password': secrets.token_urlsafe(18)}
+    made = call('/store-api/account/register', {**customer, **{key: address[key] for key in ('name', 'firstName', 'lastName')},
+                                                'billingAddress': address, 'shippingAddress': address}, public)
+    profile = call('/store-api/account/profile', headers={**public, 'x-customer-token': made['customerToken']})
+    return {**customer, 'id': profile['id']}
+
+
+def company(shop, name, label, employee, permissions):
+    """A company with one unit and one employee."""
+    owner = merchant(shop)
+    call('/api/b2b/company.save', {'id': name, 'revision': 0, 'data': {'name': {'en-GB': label, 'de-DE': label}, 'active': True, 'vatId': ''}}, owner)
+    call('/api/b2b/unit.save', {'id': f'{name}_unit', 'companyId': name, 'revision': 0, 'data': {
+        'name': {'en-GB': 'Purchasing', 'de-DE': 'Einkauf'}, 'active': True, 'currency': 'EUR', 'approvalAboveMinor': None, 'budgetMinor': None,
+        'budgetPeriod': 'month', 'restrictedCatalog': False, 'requirePurchaseOrder': False, 'costCenter': 'OPS'}}, owner)
+    call('/api/b2b/member.save', {'unitId': f'{name}_unit', 'customerId': employee['id'], 'revision': 0,
+                                  'data': {'active': True, 'permissions': permissions}}, owner)
+
+
+def workshop_day(shop):
+    """One offer that sells a tool box, rents a lift, bills its power and is carried out with a partner; a register, a website of
+    somebody else, a customer, a buying company, the partner company and a company that has nothing to do with it."""
+    records, sale = business_records.Shop(call, shop['id'], {'workspace': shop['id'], 'token': shop['token']}), published_sale
+    pos_register(shop)
+    records.post('/capacity/pools', {'resourceKey': 'Hebebühne', 'totalCapacity': 6, 'unit': 'device'})
+    box, lift, power, fee = (records.product(label) for label in ('Werkzeugkoffer', 'Hebebühne für einen Tag', 'Strom der Werkstatt', 'Vermittlung'))
+    sold = sale.publish(records.call, records.owner, 'werkstatt-tag', [
+        sale.part(sale.LOAN, lift, 'Hebebühne'), sale.part(sale.USAGE, power, tariff=POWER), sale.shared_part(box, fee)])
+    people = {name: account(shop, name) for name in ('shopper', 'buyer', 'partner', 'stranger')}
+    company(shop, 'acme', 'Acme Bau', people['buyer'], ['buy', 'companyOrders'])
+    company(shop, 'hofladen', 'Hofladen Nord', people['partner'], ['payouts'])
+    company(shop, 'fremd', 'Fremd GmbH', people['stranger'], ['buy', 'companyOrders', 'payouts'])
+    tag = call('/store-api/commerce/tasks/werkstatt-tag', headers={'x-tenant': shop['id']})['embedTag']
+    Magazine.pages['/werkstatt'] = Magazine.document('Ein Tag in der Werkstatt', tag)
+    return {'people': people, 'page': f'http://localhost:{magazine.server_address[1]}/werkstatt', 'digest': sold['digest']}
 
 
 def as_owner(tenant, statement):
@@ -607,6 +650,8 @@ try:
     shops['tariff']['stage'] = prepare('model-release', lambda: new_tariff(shops['tariff']))
     shops['metered']['customer'] = prepare('offer-values', lambda: metered_offer(shops['metered']))
     shops['embedded']['page'] = prepare('embedded-offer', lambda: embedded_offer(shops['embedded']))
+    if not only or only & {'one-business', 'portal-surfaces'}:
+        shops['portals'].update(workshop_day(shops['portals']))
     prepare('interface-patterns', lambda: used_studio(shops['patterns']))
     started = time.monotonic()
     # Hook builds and interface reviews are the work of the real runner.
@@ -630,7 +675,7 @@ try:
           'prices, nested categories in the storefront, coupon in the cart, B2B quote, POS sale, App Studio template '
           'edited, previewed, installed in a sandbox and released, Wasm pricing app from the test bench to the '
           'storefront cart, service app from its sandbox service to the live one, checkout rule described in words and released after five reviews, system index with app capabilities, sandbox release, business model released with a new price, simulated business, AI sample catalogue, two needs answered in the workspace chat, operator platform AI settings, operator operations '
-          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, the values of an offer page and of the interface patterns against PostgreSQL, an offer bought from another website, a rental returned and a payout released from their lists, a flow on an open obligation with a named customer group, Studio navigation of '
+          'with a confirmed purge, merchant shop health, import centre, category drag and drop, offer sections, the values of an offer page and of the interface patterns against PostgreSQL, an offer bought from another website, one offer bought in the shop, at the counter, by a company and from another website with its partner share, every portal on a phone in four languages and by keyboard, a rental returned and a payout released from their lists, a flow on an open obligation with a named customer group, Studio navigation of '
           'retail, rental, energy, marketplace and hybrid businesses by role; deployed-safe '
           'storefront cart and Studio areas behind the write guard')
 finally:

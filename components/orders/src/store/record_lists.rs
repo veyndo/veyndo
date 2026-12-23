@@ -83,7 +83,7 @@ pub async fn count_rentals(conn: &mut PgConnection, tenant: &str, f: &RecordFilt
         tenant,
         f.models.as_deref(),
         f.states.as_deref(),
-        f.order.as_deref(),
+        f.orders.as_deref(),
         f.text.as_deref(),
         f.ends_before
     )
@@ -103,7 +103,7 @@ pub async fn rentals(
         tenant,
         f.models.as_deref(),
         f.states.as_deref(),
-        f.order.as_deref(),
+        f.orders.as_deref(),
         f.text.as_deref(),
         f.ends_before,
         f.after.as_deref(),
@@ -124,7 +124,7 @@ pub async fn count_entitlements(
         tenant,
         f.models.as_deref(),
         f.states.as_deref(),
-        f.order.as_deref(),
+        f.orders.as_deref(),
         f.text.as_deref()
     )
     .fetch_one(conn)
@@ -143,7 +143,7 @@ pub async fn entitlements(
         tenant,
         f.models.as_deref(),
         f.states.as_deref(),
-        f.order.as_deref(),
+        f.orders.as_deref(),
         f.text.as_deref(),
         f.after.as_deref(),
         f.fetch()
@@ -163,7 +163,7 @@ pub async fn count_agreements(
         tenant,
         f.models.as_deref(),
         f.states.as_deref(),
-        f.order.as_deref(),
+        f.orders.as_deref(),
         f.text.as_deref()
     )
     .fetch_one(conn)
@@ -182,7 +182,7 @@ pub async fn agreements(
         tenant,
         f.models.as_deref(),
         f.states.as_deref(),
-        f.order.as_deref(),
+        f.orders.as_deref(),
         f.text.as_deref(),
         f.after.as_deref(),
         f.fetch()

@@ -540,6 +540,10 @@
   color: var(--vy-color-text);
   font-weight: var(--vy-font-weight-medium);
 }
+.vy-sf-badge-late {
+  border-color: var(--vy-color-danger);
+  color: var(--vy-color-danger);
+}
 .vy-sf-orders-empty {
   padding: var(--vy-space-10) var(--vy-space-5);
   border: 1px dashed var(--vy-color-border);
@@ -700,6 +704,7 @@
   border: 1px solid var(--vy-color-border);
   border-radius: var(--vy-radius-md, 8px);
 }
+.vy-sf-directory,
 .vy-sf-offer-flow {
   display: grid;
   gap: var(--vy-space-4);

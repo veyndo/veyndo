@@ -10,6 +10,8 @@ pub struct Input {
     pub cart_token: Option<String>,
     pub revision: Option<i64>,
     pub items: Option<Vec<Item>>,
+    /// Lines that join the cart, such as those of a published offer.
+    pub add: Option<Vec<Item>>,
     pub checkout: Option<CheckoutSelection>,
     pub query: Option<String>,
     pub after: Option<String>,
@@ -18,6 +20,7 @@ pub struct Input {
     pub tender_minor: Option<String>,
     pub total_minor: Option<String>,
     pub product_id: Option<String>,
+    pub product_ids: Option<Vec<String>>,
     pub customer_id: Option<String>,
     #[serde(rename = "discount")]
     pub _discount: Option<Value>,

@@ -2990,7 +2990,193 @@ await journey("embedded-offer", "de-DE", async (page) => {
   assert.deepEqual(refused, []);
 });
 
-// 30. The interface patterns a business calls for in the Studio: prices, free rooms per day, bookings and usage are the
+/** Signs a customer in at the storefront and leaves the account open. */
+async function openAccount(page, shop, customer) {
+  await page.goto(`${base}/?shop=${shop.id}`);
+  await declineOptionalTracking(page);
+  await page.getByRole("button", { name: "Mein Konto" }).click();
+  await page.getByRole("textbox", { name: "E-Mail" }).fill(customer.email);
+  await page.getByLabel("Passwort", { exact: true }).fill(customer.password);
+  await page.locator("form").getByRole("button", { name: "Anmelden" }).click();
+  const account = page.getByRole("dialog", { name: "Mein Konto" });
+  await account.getByRole("heading", { name: /Record/ }).first().waitFor();
+  return account;
+}
+/** Reserves a time of the offer and puts the whole offer in the cart, as every surface lets its buyer do. */
+async function takeOffer(page, offer, day) {
+  const window = await chooseWindow(page, offer, `2027-06-${day}T09:00`, `2027-06-${day}T17:00`);
+  await offer.getByRole("button", { name: "Zeitfenster reservieren" }).click();
+  await offer.getByText(/ist für dich reserviert/).waitFor();
+  await offer.getByRole("button", { name: "In den Warenkorb", exact: true }).click();
+  return window;
+}
+async function placeOrder(page) {
+  const checkout = page.getByRole("dialog", { name: "Zur Kasse" });
+  await checkout.getByRole("button", { name: "Bestellung prüfen" }).click();
+  await checkout.getByRole("button", { name: /^Zahlungspflichtig bestellen/ }).click();
+  await page.getByRole("heading", { name: "Vorfreude steht dir gut." }).waitFor();
+}
+/** Runs `steps` for another person in a browser of their own. */
+async function apart(steps) {
+  const context = await browser.newContext({ locale: "de-DE" });
+  const page = await context.newPage();
+  page.setDefaultTimeout(20000);
+  try {
+    await steps(page);
+  } catch (error) {
+    await page
+      .screenshot({ path: path.join(screens, "one-business-person.png"), fullPage: true })
+      .catch(() => {});
+    throw error;
+  } finally {
+    await context.close();
+  }
+}
+
+// 30. One shop sells, rents and bills usage in one offer. A customer buys it in the shop, a cashier sells it at the counter,
+//     an employee orders it for a company and a reader of another website buys it there: four agreements of one published
+//     version. The partner sees its share of an order and nothing else, and a person of another company sees none of it.
+await journey("one-business", "de-DE", async (page) => {
+  const shop = shops.portals;
+  const { people } = shop;
+  const orders = () =>
+    stored(
+      shop,
+      "SELECT o.id, o.data->>'channel', k.model_lock_id FROM orders o JOIN kernel_agreements k ON k.tenant=o.tenant AND k.idempotency_key IN ('checkout:order:'||o.id, o.id) WHERE o.tenant=:'shop' ORDER BY o.created_at, k.id;",
+    );
+  const bought = async (count, how) =>
+    (await eventually(page, orders, (rows) => rows.length >= count, `${how} created no agreement`)).at(-1)[0];
+
+  // The shop: the page of bookable offers, then the account of the buyer.
+  let account = await openAccount(page, shop, people.shopper);
+  await page.goto("about:blank");
+  await page.goto(`${base}/?shop=${shop.id}#booking`);
+  await page.getByRole("link", { name: "Marktplatz" }).waitFor();
+  await takeOffer(page, page.getByRole("region", { name: "Buchen" }), "01");
+  await placeOrder(page);
+  await bought(1, "The shop");
+  await page.goto("about:blank");
+  await page.goto(`${base}/?shop=${shop.id}`);
+  await page.getByRole("button", { name: "Mein Konto" }).click();
+  account = page.getByRole("dialog", { name: "Mein Konto" });
+  await account.getByRole("region", { name: "Mieten und Rückgaben" }).getByText("Hebebühne").waitFor();
+  await account.getByRole("region", { name: "Verträge" }).getByText(/1\.0\.0/).first().waitFor();
+  // Nobody shared a payment with this person, so there is no partner portal.
+  assert.equal(await account.getByRole("button", { name: "Partnerportal" }).count(), 0);
+
+  // The counter sells the same offer with a time of its own.
+  await apart(async (counter) => {
+    await signIn(counter, shop, "pos");
+    await takeOffer(counter, counter.getByRole("region", { name: "Angebote", exact: true }), "02");
+    await counter.getByText("Teil eines Angebots").first().waitFor();
+    await counter.getByRole("textbox", { name: "Erhaltenes Bargeld" }).fill("500");
+    await counter.getByRole("button", { name: "Verkauf abschließen" }).click();
+    await counter.getByRole("heading", { name: "Verkauf erfasst" }).waitFor();
+  });
+  await bought(2, "The counter");
+
+  // An employee orders it for the company.
+  let companyOrder;
+  await apart(async (buyer) => {
+    const own = await openAccount(buyer, shop, people.buyer);
+    await own.getByRole("button", { name: "Firmeneinkauf" }).click();
+    await own.getByRole("button", { name: "Diese Einkaufsabteilung verwenden" }).click();
+    const offers = own.getByRole("region", { name: "Angebote für deine Firma" });
+    await takeOffer(buyer, offers, "03");
+    await placeOrder(buyer);
+    companyOrder = await bought(3, "The company portal");
+    await buyer.goto("about:blank");
+    await buyer.goto(`${base}/?shop=${shop.id}`);
+    await buyer.getByRole("button", { name: "Mein Konto" }).click();
+    const again = buyer.getByRole("dialog", { name: "Mein Konto" });
+    await again.getByRole("button", { name: "Firmeneinkauf" }).click();
+    await again.getByRole("region", { name: "Mieten und Rückgaben" }).getByText("Hebebühne").waitFor();
+  });
+
+  // A reader of another website buys it there.
+  await apart(async (reader) => {
+    await reader.goto(shop.page);
+    const element = reader.locator("veyndo-commerce-flow");
+    await takeOffer(reader, element, "04");
+    await element.getByRole("button", { name: /Zur Kasse/ }).click();
+    await reader.waitForURL((url) => url.origin === new URL(base).origin);
+    await declineOptionalTracking(reader);
+    await guestDetails(reader.getByRole("dialog", { name: "Zur Kasse" }), "workshop-reader@example.test");
+    await placeOrder(reader);
+  });
+  await bought(4, "The other website");
+
+  const made = orders();
+  assert.equal(made.length, 4, "Each purchase creates one agreement");
+  assert.equal(new Set(made.map(([id]) => id)).size, 4);
+  assert.deepEqual(
+    [...new Set(made.map(([, , lock]) => lock.split("#")[0].split(":")[0]))],
+    ["werkstatt-tag@1.0.0"],
+    JSON.stringify(made),
+  );
+  assert.equal(new Set(made.map(([, , lock]) => lock)).size, 1, "All four agree to the same version");
+  assert.equal(made.filter(([, channel]) => channel === "pos").length, 1);
+
+  // The merchant divides the payment of the company's order; the partner is chosen from the companies of the shop.
+  await apart(async (merchant) => {
+    await signIn(merchant, shop);
+    await merchant.goto(`${base}/?shop=${shop.id}&studio=modularCommerce&view=settlements#merchant`);
+    const list = merchant.getByRole("group", { name: /Händler und Auszahlungen/ }).first();
+    await list.getByRole("button").first().click();
+    const form = merchant.getByRole("dialog");
+    assert.ok((await form.locator("datalist option[value=hofladen]").count()) === 1);
+    await form.getByLabel("Bestellung").fill(companyOrder);
+    await form.getByLabel("Währung").fill("EUR");
+    await merchant.waitForTimeout(100);
+    await form.getByLabel(/^Gesamt/).fill("75,00");
+    await form.getByLabel("Partner", { exact: true }).fill("hofladen");
+    await form.getByLabel(/^Betrag/).fill("75,00");
+    await form.getByRole("button", { name: "Bestätigen" }).click();
+    await form.waitFor({ state: "hidden" });
+  });
+  const [[number]] = stored(shop, `SELECT data->>'orderNumber' FROM orders WHERE tenant=:'shop' AND id='${companyOrder}';`);
+  await apart(async (partner) => {
+    const own = await openAccount(partner, shop, people.partner);
+    await own.getByRole("button", { name: "Partnerportal" }).click();
+    const payouts = own.getByRole("region", { name: "Auszahlungen" });
+    await payouts.getByText(`Dein Anteil: ${euro(75)}`).waitFor();
+    await payouts.getByText(new RegExp(number)).waitFor();
+    assert.equal(await payouts.getByRole("listitem").count(), 1);
+    await own.getByRole("region", { name: "Angebote, an denen ihr beteiligt seid" }).getByText("Werkzeugkoffer").first().waitFor();
+    // The partner is not told who bought, what was rented or what the others ordered.
+    const text = await own.textContent();
+    for (const [id] of made) assert.ok(!text.includes(id));
+    assert.ok(!text.includes("Hebebühne · "));
+  });
+  await apart(async (stranger) => {
+    const own = await openAccount(stranger, shop, people.stranger);
+    await own.getByRole("button", { name: "Partnerportal" }).click();
+    await own.getByRole("region", { name: "Auszahlungen" }).getByRole("status").waitFor();
+    assert.equal(await own.getByRole("region", { name: "Auszahlungen" }).getByRole("listitem").count(), 0);
+    await own.getByRole("button", { name: "Firmeneinkauf" }).click();
+    const rentals = own.getByRole("region", { name: "Mieten und Rückgaben" });
+    await rentals.getByText("Hier ist noch nichts.").waitFor();
+    assert.equal(await rentals.getByRole("listitem").count(), 0);
+    const answers = await stranger.evaluate(
+      async ([id]) => {
+        const token = localStorage.getItem(`rac-customer:${id}`);
+        const read = async (company) => {
+          const answer = await fetch(`/store-api/account/commerce?company=${company}`, {
+            headers: { "x-tenant": id, "x-customer-token": token },
+          });
+          return [answer.status, await answer.json()];
+        };
+        return { own: await read("fremd"), other: await read("acme"), partner: await read("hofladen") };
+      },
+      [shop.id],
+    );
+    assert.equal(answers.own[0], 200);
+    assert.deepEqual([answers.own[1].rentals, answers.own[1].agreements, answers.own[1].shares], [[], [], []]);
+    assert.deepEqual([answers.other[0], answers.partner[0]], [403, 403], JSON.stringify(answers));
+  });
+});
+
+// 32. The interface patterns a business calls for in the Studio: prices, free rooms per day, bookings and usage are the
 //     stored ones, and a pattern without records says so.
 await journey("interface-patterns", "de-DE", async (page) => {
   const shop = shops.patterns;

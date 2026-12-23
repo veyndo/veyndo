@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- How many booked windows the filter of reservations.sql matches on all pages.\nSELECT count(*) AS \"total!\"\nFROM capacity_allocations a\nWHERE a.tenant=$1\n  AND ($2::text[] IS NULL OR coalesce((\n    SELECT split_part(k.model_lock_id,'@',1) FROM kernel_agreements k\n    WHERE k.tenant=a.tenant AND k.idempotency_key IN ('checkout:order:'||a.order_id, a.order_id)\n    ORDER BY k.idempotency_key=a.order_id LIMIT 1),'')=ANY($2))\n  AND ($3::text[] IS NULL OR a.state=ANY($3))\n  AND ($4::text[] IS NULL OR a.order_id=ANY($4))\n  AND ($5::text IS NULL OR strpos(lower(a.id||' '||coalesce(a.order_id,'')||' '||a.resource_key),lower($5))>0)\n  AND ($6::bigint IS NULL OR a.ends_at<$6)\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "dfadf3be16d551c27d2c84792799a4995a06050d8dee484604a1d2ced92745a1"
+}

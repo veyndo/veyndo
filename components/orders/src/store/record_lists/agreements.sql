@@ -14,7 +14,7 @@ LEFT JOIN LATERAL (
 WHERE a.tenant=$1
   AND ($2::text[] IS NULL OR a.model_id=ANY($2))
   AND ($3::text[] IS NULL OR a.status=ANY($3))
-  AND ($4::text IS NULL OR a.agreement_id IN ($4,'agr_'||$4))
+  AND ($4::text[] IS NULL OR a.agreement_id=ANY($4) OR (starts_with(a.agreement_id,'agr_') AND substr(a.agreement_id,5)=ANY($4)))
   AND ($5::text IS NULL OR strpos(lower(a.agreement_id||' '||a.model_id),lower($5))>0)
   AND ($6::text IS NULL OR (a.created_at,a.agreement_id)<(
     SELECT c.created_at,c.agreement_id FROM business_model_agreements c WHERE c.tenant=$1 AND c.agreement_id=$6))

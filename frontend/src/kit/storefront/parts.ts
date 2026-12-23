@@ -8,6 +8,7 @@ import { offerBundle } from "./OfferBundle";
 import { capacitySlot } from "./CapacitySlot";
 import { entitlementList } from "./EntitlementList";
 import { usageMeter } from "./UsageMeter";
+import { recordList } from "./RecordList";
 import type { AnyPart } from "./contract";
 /** Every storefront part, in builder order. */
 export const parts = [
@@ -21,6 +22,7 @@ export const parts = [
   capacitySlot,
   entitlementList,
   usageMeter,
+  recordList,
 ] as const;
 export type PartId = (typeof parts)[number]["id"];
 /** The part with `id`, if it exists. */

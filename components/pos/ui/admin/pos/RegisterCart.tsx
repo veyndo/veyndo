@@ -54,9 +54,10 @@ export default function RegisterCart({
             </div>
           ) : (
             r.cart.lineItems.map((i) => (
-              <article key={i.id}>
+              <article key={`${i.id}:${i.offer?.lineId ?? ""}`}>
                 <div>
                   <strong>{i.label}</strong>
+                  {i.offer && <small>{t("offerLine")}</small>}
                   <small>
                     {new Intl.NumberFormat(locale, {
                       style: "currency",
@@ -68,7 +69,7 @@ export default function RegisterCart({
                   <button
                     disabled={r.busy}
                     aria-label={`${t("remove")}: ${i.label}`}
-                    onClick={() => void r.quantity(i.referencedId ?? i.id, -1)}
+                    onClick={() => void r.quantity(i, -1)}
                   >
                     −
                   </button>
@@ -76,7 +77,7 @@ export default function RegisterCart({
                   <button
                     disabled={r.busy}
                     aria-label={`${t("add")}: ${i.label}`}
-                    onClick={() => void r.quantity(i.referencedId ?? i.id, 1)}
+                    onClick={() => void r.quantity(i, 1)}
                   >
                     +
                   </button>

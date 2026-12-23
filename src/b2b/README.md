@@ -21,7 +21,8 @@ releases the allocation through the shared state machine. Parent units organize
 access; they do not silently aggregate budgets or grant inherited employee rights.
 
 `b2b.read` and `b2b.manage` are merchant permissions. Employee permissions are
-separate current unit grants: `buy`, `approve`, `lists`, `quotes`, `companyOrders`.
+separate current unit grants: `buy`, `approve`, `lists`, `quotes`, `companyOrders`,
+`payouts` (what the shop pays the company as its partner).
 Employee administration additionally requires `customers.write`; company detail
 requires `customers.pii`. Apps need separately approved manifest/key permissions.
 

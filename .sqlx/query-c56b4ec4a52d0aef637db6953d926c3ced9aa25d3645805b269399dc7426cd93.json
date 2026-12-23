@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- How many metered periods the filter of periods.sql matches on all pages.\nWITH RECURSIVE measured AS (\n  (SELECT u.period_key, u.subscription_id FROM usage_measurements u WHERE u.tenant=$1\n   ORDER BY u.period_key DESC, u.subscription_id DESC LIMIT 1)\n  UNION ALL\n  SELECT n.period_key, n.subscription_id FROM measured m CROSS JOIN LATERAL (\n    SELECT u.period_key, u.subscription_id FROM usage_measurements u\n    WHERE u.tenant=$1 AND (u.period_key,u.subscription_id)<(m.period_key,m.subscription_id)\n    ORDER BY u.period_key DESC, u.subscription_id DESC LIMIT 1) n\n), periods AS (\n  SELECT period_key, subscription_id FROM measured\n  UNION SELECT r.period_key, r.subscription_id FROM usage_period_ratings r WHERE r.tenant=$1\n), matching AS (\n  SELECT p.period_key, p.subscription_id\n  FROM periods p\n  LEFT JOIN usage_period_ratings r ON r.tenant=$1 AND r.subscription_id=p.subscription_id AND r.period_key=p.period_key\n  WHERE ($2::text[] IS NULL OR coalesce((\n      SELECT split_part(k.model_lock_id,'@',1) FROM kernel_agreements k\n      WHERE k.tenant=$1 AND (k.id=p.subscription_id OR k.idempotency_key IN (\n        p.subscription_id, 'subscription:'||p.subscription_id, 'checkout:order:'||p.subscription_id,\n        'checkout:order:'||regexp_replace(p.subscription_id,'^agr_',''),\n        'checkout:order:'||(SELECT s.initial_order_id FROM payment_subscriptions s WHERE s.tenant=$1 AND s.id=p.subscription_id)))\n      ORDER BY k.idempotency_key<>'checkout:order:'||p.subscription_id, k.idempotency_key<>p.subscription_id, k.id LIMIT 1),'')=ANY($2))\n    AND ($3::text[] IS NULL OR (CASE WHEN r.period_key IS NULL THEN 'open' ELSE 'rated' END)=ANY($3))\n    AND ($4::text[] IS NULL OR p.subscription_id=ANY($4) OR regexp_replace(p.subscription_id,'^(agr_|subscription:|checkout:order:)','')=ANY($4) OR EXISTS(\n    SELECT 1 FROM payment_subscriptions s WHERE s.tenant=$1 AND s.id=p.subscription_id AND s.initial_order_id=ANY($4)))\n    AND ($5::text IS NULL OR strpos(lower(p.subscription_id||' '||p.period_key),lower($5))>0)\n)\nSELECT count(*) AS \"total!\" FROM matching\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "c56b4ec4a52d0aef637db6953d926c3ced9aa25d3645805b269399dc7426cd93"
+}

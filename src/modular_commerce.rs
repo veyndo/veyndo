@@ -83,6 +83,7 @@ use veyndo_shop::service::read_cache::config as shop_settings;
 use veyndo_shop::types::settings::BusinessModelRef;
 
 mod authority;
+mod buyer_records;
 mod checkout;
 pub(crate) mod due;
 mod duties;
@@ -2079,13 +2080,16 @@ fn collect_commitments_from_value(
     Ok(())
 }
 
-fn builtin_model_summary_json(p: &BusinessModelProfile) -> Result<Value> {
+/// `published` says whether the shop runs its business on the model, or only could: portals and pages show a surface when
+/// a published model has a use for it.
+fn builtin_model_summary_json(p: &BusinessModelProfile, published: bool) -> Result<Value> {
     let capabilities: Vec<&str> = p.capabilities.iter().map(|c| c.id.as_str()).collect();
     Ok(json!({
         "id": p.id,
         "title": p.title,
         "version": p.version,
         "source": "builtin",
+        "published": published,
         "capabilities": capabilities,
         "commitments": p.commitments,
         "parameters": p.parameters,
@@ -2108,6 +2112,7 @@ fn custom_model_summary_json(
                 "version": p.version,
                 "latestVersion": sold::newest(stored, &p.id),
                 "source": "custom",
+                "published": true,
                 "digest": p.parameters.get("compiledDigest"),
                 "capabilities": capabilities,
                 "commitments": p.commitments,
@@ -2158,6 +2163,7 @@ fn custom_model_summary_json(
                 "title": row.model_id,
                 "version": row.version,
                 "source": "custom",
+                "published": true,
                 "digest": row.compiled_digest,
                 "capabilities": capabilities,
                 "commitments": commitments,
@@ -2190,7 +2196,8 @@ async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Resu
     }
     for p in builtin_catalog()? {
         if seen.insert(p.id.clone()) {
-            list.push(builtin_model_summary_json(p)?);
+            let switched_on = active.iter().any(|sold| sold.id == p.id);
+            list.push(builtin_model_summary_json(p, switched_on)?);
         }
     }
     let list = offer_versions::on_sale_only(&mut tx, &t, &stored, list).await?;
@@ -2281,43 +2288,6 @@ async fn storefront_capacity_http(
         "pool": pool,
         "allocations": allocations,
     })))
-}
-
-/// `GET /store-api/account/commerce`: the signed-in customer's own entitlements and metered usage. The owner
-/// comes from the customer session alone; no parameter names another buyer.
-async fn buyer_commerce_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
-    let (t, email) = crate::accounts::identity(&a, &h).await?;
-    let customer = veyndo_customers::store::customers::active_id(&a, &t, &email).await?;
-    let mut tx = a.core.db.begin().await?;
-    let entitlements = order_store::list_entitlements_for_customer(&mut tx, &t, &customer).await?;
-    // Usage is recorded for an order, its checkout agreement or a payment subscription; the reply names the owner's record.
-    let mut owned = BTreeMap::new();
-    for order in order_store::order_ids_for_customer(&mut tx, &t, &customer).await? {
-        owned.insert(format!("checkout:order:{order}"), order.clone());
-        owned.insert(order.clone(), order);
-    }
-    for s in veyndo_payments::store::subscriptions::list(&mut *tx, &t, Some(&customer)).await? {
-        owned.insert(s.id.clone(), s.id);
-    }
-    let meters = owned.keys().cloned().collect::<Vec<_>>();
-    let usage = meter_store::list_usage(&mut tx, &t, &meters).await?;
-    tx.commit().await?;
-    let usage = usage
-        .iter()
-        .map(|u| {
-            json!({
-                "reference": owned.get(&u.subscription_id),
-                "periodKey": u.period_key,
-                "unit": u.meter_unit,
-                "consumed": u.total_units,
-                "included": u.included_units,
-                "totalMinor": u.total_minor,
-                "currency": u.currency,
-                "currencyScale": u.currency.as_deref().and_then(veyndo_pricing::types::currency::scale),
-            })
-        })
-        .collect::<Vec<_>>();
-    Ok(Json(json!({"entitlements": entitlements, "usage": usage})))
 }
 
 async fn discover_tools_http(
@@ -4235,7 +4205,10 @@ fn surface_and_eis_router() -> Router<App> {
             "/store-api/commerce/capacity/{resourceKey}",
             get(storefront_capacity_http),
         )
-        .route("/store-api/account/commerce", get(buyer_commerce_http))
+        .route(
+            "/store-api/account/commerce",
+            get(buyer_records::buyer_commerce_http),
+        )
         .route(
             "/store-api/commerce/capacity/reserve",
             post(holds::storefront_reserve_http),

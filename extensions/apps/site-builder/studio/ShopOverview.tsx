@@ -22,6 +22,15 @@ import StorefrontCanvas from "./StorefrontCanvas";
 import type { Designer } from "./useDesigner";
 import { overviewPages, overviewTheme } from "./overview-model";
 import { useOverviewText } from "./overview-i18n";
+import { useLocale } from "../../../../frontend/src/shared/i18n/i18n";
+import {
+  SURFACES,
+  surfaceParts,
+  usesSurface,
+} from "../../../../frontend/src/shared/commerce/surfaces";
+import { commerceDraft, commerceTitle } from "./commerce-layout-draft";
+import { nativeSurface } from "./native-surface";
+import type { OfferCommitmentLineInput } from "./section-library";
 import "./overview.css";
 export type OverviewProps = {
   d: Designer;
@@ -33,6 +42,8 @@ export type OverviewProps = {
   device: "desktop" | "tablet" | "mobile";
   onOpen: (page?: Page) => void;
   onLayout: (kind: CommerceLayout, previewId: string) => void;
+  /** The lines of the published offers; a surface they have no use for is not offered. */
+  offerPlanLines?: OfferCommitmentLineInput[];
 };
 function PagePreview({
   page,
@@ -87,6 +98,7 @@ function PagePreview({
 }
 export default function ShopOverview(props: OverviewProps) {
   const t = useOverviewText(),
+    { locale } = useLocale(),
     c = useCanvasText();
   const [productId, setProductId] = useState(""),
     [category, setCategory] = useState(""),
@@ -224,6 +236,62 @@ export default function ShopOverview(props: OverviewProps) {
     onOpen: () =>
       props.onLayout("category", category || categories[0]?.id || ""),
   });
+  const promised = (props.offerPlanLines ?? []).map((line) => line.commitment);
+  for (const surface of SURFACES) {
+    const own = commercePage(pages, d.channel, surface);
+    if (!own && !usesSurface(surface, promised)) continue;
+    const page =
+      own ??
+      commerceDraft(
+        surface,
+        d.channel,
+        props.mainLocale,
+        language,
+        surfaceParts(surface, promised),
+      );
+    const title = commerceTitle(surface, locale);
+    scenes.push({
+      id: `native-${surface}`,
+      title,
+      actionLabel: t("editSurface", { surface: title }),
+      detail: t("surfaceHint"),
+      badge: d.dirty && own?.id === d.draft?.id ? t("draft") : undefined,
+      preview: (
+        <StorefrontCanvas
+          previewOnly
+          request={request}
+          workspace={workspace}
+          shopName={props.shopName}
+          channel={d.channel}
+          language={language}
+          device={props.device}
+          appearance={overviewTheme(d.pages, d.channel, page, d.draft)}
+          products={products}
+          onHome={() => {}}
+        >
+          <main className="shop-content">
+            <SiteRenderer
+              page={page}
+              pages={pages}
+              products={products}
+              theme={overviewTheme(d.pages, d.channel, page, d.draft)}
+              language={language}
+              mainLocale={props.mainLocale}
+              channel={d.channel}
+              request={request}
+              nativeSections={nativeSurface(
+                surface,
+                language,
+                t("surfaceSample"),
+              )}
+              onSelect={() => {}}
+            />
+          </main>
+        </StorefrontCanvas>
+      ),
+      onOpen: () => props.onLayout(surface, ""),
+    });
+  }
   for (const page of pages.filter((p) => p.slug !== "home" && !layoutKind(p)))
     scenes.push({
       id: page.id,

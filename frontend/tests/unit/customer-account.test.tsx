@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import CustomerAccount from "../../../components/customers/ui/storefront/account/CustomerAccount";
-import { LocaleProvider } from "../../src/shared/i18n/i18n";
+import WithOffers from "./with-offers";
 import { cart } from "./fixtures";
 const email = "customer@example.test";
 const password = "Synthetic-account-2026!";
@@ -105,7 +105,7 @@ it.each([
         onClose={() => {}}
       />,
       {
-        wrapper: LocaleProvider,
+        wrapper: WithOffers,
       },
     );
     const user = userEvent.setup();
@@ -151,7 +151,7 @@ it("explains an existing registration and keeps the entered information without 
   );
   vi.stubGlobal("fetch", fetcher);
   render(<CustomerAccount cart={cart} onCart={() => {}} onClose={() => {}} />, {
-    wrapper: LocaleProvider,
+    wrapper: WithOffers,
   });
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "Create account" }));

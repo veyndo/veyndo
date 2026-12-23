@@ -232,7 +232,7 @@ it("restores the actual unit and PO while its parent mutation wrapper is busy", 
     );
   });
   expect(mutation).not.toHaveBeenCalled();
-  expect(api).toHaveBeenCalledWith("/store-api/b2b/contexts", {}, "synthetic");
+  expect(api).toHaveBeenCalledWith("/store-api/b2b/contexts", {});
 });
 it("shows lookup errors and loads existing member grants", async () => {
   const request = vi.fn(async () => {

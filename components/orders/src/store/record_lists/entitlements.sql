@@ -12,7 +12,7 @@ LEFT JOIN LATERAL (
   ORDER BY k.idempotency_key=e.order_id LIMIT 1) o ON true
 WHERE ($2::text[] IS NULL OR coalesce(split_part(o.model_lock_id,'@',1),'')=ANY($2))
   AND ($3::text[] IS NULL OR e.shown_state=ANY($3))
-  AND ($4::text IS NULL OR e.order_id=$4)
+  AND ($4::text[] IS NULL OR e.order_id=ANY($4))
   AND ($5::text IS NULL OR strpos(lower(e.id||' '||e.order_id||' '||e.subject_id||' '||e.holder_id),lower($5))>0)
   AND ($6::text IS NULL OR (e.created_at,e.id)<(SELECT c.created_at,c.id FROM order_entitlements c WHERE c.tenant=$1 AND c.id=$6))
 ORDER BY e.created_at DESC, e.id DESC LIMIT $7

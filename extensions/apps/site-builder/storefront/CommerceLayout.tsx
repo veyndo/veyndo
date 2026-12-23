@@ -1,52 +1,46 @@
 /** Render a published channel template around the storefront's original commerce controls. */
-import { Fragment, useContext, type ReactNode } from "react";
-import { getContentLocale } from "../../../../frontend/src/shared/api/shop-api";
+import { useContext, type ReactNode } from "react";
 import { useAppRegistry } from "../../../../frontend/src/shared/apps/AppSurfaces";
+import type { SurfacePart } from "../../../../frontend/src/shared/commerce/surfaces";
 import { StorefrontContext } from "../../../../frontend/src/storefront/shell/StorefrontContext";
 import { productURL } from "../../../../components/catalog/ui/storefront/catalog/product-url";
-import { inheritedTheme, explicitTheme } from "../model";
-import { commercePage, type CommerceLayout as Kind } from "../commerce-layout";
+import type { CommerceLayout as Kind } from "../commerce-layout";
 import { usePublishedSite } from "./PublishedSite";
-import SiteRenderer from "../Renderer";
+import SurfaceLayout from "./SurfaceLayout";
 
 export default function CommerceLayout({
   kind,
   sections,
+  parts,
 }: {
   kind: Kind;
   sections: Record<string, ReactNode>;
+  parts?: SurfacePart[];
 }) {
   const { pages } = usePublishedSite();
   const { request, mainLocale } = useAppRegistry();
   const shop = useContext(StorefrontContext);
-  const page = shop ? commercePage(pages, shop.salesChannel, kind) : undefined;
-  if (!page || !shop)
-    return (
-      <>
-        {Object.entries(sections).map(([id, section]) => (
-          <Fragment key={id}>{section}</Fragment>
-        ))}
-      </>
-    );
-  const { salesChannel, products, add } = shop;
   return (
-    <SiteRenderer
-      page={page}
-      products={products}
-      theme={{
-        ...inheritedTheme(pages, salesChannel),
-        ...explicitTheme(page.theme),
-      }}
-      language={getContentLocale()}
-      mainLocale={mainLocale}
-      channel={salesChannel}
-      request={request}
-      nativeSections={sections}
-      onProduct={(id) => {
-        const product = products.find((p) => p.id === id);
-        if (product) location.href = productURL(product);
-      }}
-      onAdd={(id, quantity = 1) => void add(id, quantity)}
+    <SurfaceLayout
+      kind={kind}
+      sections={sections}
+      parts={parts}
+      host={
+        shop
+          ? {
+              pages,
+              channel: shop.salesChannel,
+              products: shop.products,
+              request,
+              mainLocale,
+              onProduct: (id) => {
+                const product = shop.products.find((p) => p.id === id);
+                if (product) location.href = productURL(product);
+              },
+              onAdd: (id, quantity = 1) => void shop.add(id, quantity),
+            }
+          : undefined
+      }
     />
   );
 }

@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { withQuery } from "../../kit/api";
 import { useQuery, useQueryCache } from "../../kit/query";
 import type { RequestFn } from "../api/types";
 import { freeUnits, type Allocation, type Period } from "./capacity";
@@ -54,10 +55,78 @@ export type BuyerUsage = {
   currency: string | null;
   currencyScale: number | null;
 };
+/** The published version a record was made with; a model the shop no longer uses keeps its records without a name. */
+export type RecordModel = { id: string; version: string } | null;
+export type BuyerRental = {
+  id: string;
+  orderId: string;
+  resourceKey: string;
+  state: string;
+  startsAt: number | null;
+  dueAt: number | null;
+  depositMinor: number;
+  depositCapturedMinor: number;
+  currency: string | null;
+  currencyScale: number | null;
+  model: RecordModel;
+};
+export type BuyerBooking = {
+  id: string;
+  orderId: string;
+  resourceKey: string;
+  startsAt: number;
+  endsAt: number;
+  quantity: number;
+  state: string;
+  model: RecordModel;
+};
+export type BuyerAgreement = {
+  id: string;
+  orderId: string;
+  status: string;
+  openObligations: number;
+  createdAt: number;
+  model: RecordModel;
+};
+/** What the shop owes or paid the reader's company as a partner; shares of others are never part of the answer. */
+export type PartnerShare = {
+  orderNumber: string;
+  orderedAt: number;
+  orderState: string | null;
+  role: string;
+  shareMinor: number;
+  refundedMinor: number;
+  released: boolean;
+  currency: string;
+  currencyScale: number;
+  model: RecordModel;
+};
 export type BuyerCommerce = {
   entitlements: BuyerEntitlement[];
   usage: BuyerUsage[];
+  rentals: BuyerRental[];
+  reservations: BuyerBooking[];
+  agreements: BuyerAgreement[];
+  /** Only for an employee who may see what the shop pays the company. */
+  shares?: PartnerShare[];
+  /** The number of each order the records name. */
+  orderNumbers: Record<string, string | null>;
+  /** What the shop calls the states of an order, by state and language. */
+  orderStateLabels: Record<string, Record<string, string>>;
+  /** The kinds that have older records than these. */
+  more: string[];
 };
+const records = (answer: Partial<BuyerCommerce> | null): BuyerCommerce => ({
+  entitlements: answer?.entitlements ?? [],
+  usage: answer?.usage ?? [],
+  rentals: answer?.rentals ?? [],
+  reservations: answer?.reservations ?? [],
+  agreements: answer?.agreements ?? [],
+  shares: answer?.shares,
+  orderNumbers: answer?.orderNumbers ?? {},
+  orderStateLabels: answer?.orderStateLabels ?? {},
+  more: answer?.more ?? [],
+});
 
 export type CapacityHolds = {
   reserve: (window: {
@@ -74,8 +143,8 @@ type OfferShop = {
   scope: string;
   tenant: string;
   request: RequestFn;
-  /** `preview` only reads: a designer neither reserves nor buys, and has no records of its own. */
-  buyer: "customer" | "guest" | "preview";
+  /** `preview` only reads: a designer neither reserves nor buys, and has no records of its own. `counter` sells to somebody else, so it has none either. */
+  buyer: "customer" | "guest" | "counter" | "preview";
   addToCart?: (items: OfferCartItemPayload[]) => Promise<void>;
   /** Holds times for the shopper's cart, which opens with the first one; a preview has no cart. */
   holds?: CapacityHolds;
@@ -83,6 +152,10 @@ type OfferShop = {
   guestRights?: { cart: string; read: () => Promise<BuyerEntitlement[]> };
   /** Where the shopper signs in for steps a page on another origin cannot do; the storefront itself does them. */
   accountHref?: (profile: string) => string;
+  /** The company whose records the sections show; without one they show the person's own. */
+  company?: string;
+  /** Opens an order of the reader where the page can show one. */
+  openOrder?: (id: string) => void;
   windows: ReadonlyMap<string, ChosenWindow>;
   chooseWindow: (resource: string, window: ChosenWindow | undefined) => void;
   /** Reservations no cart line stands for yet, by pool. */
@@ -149,6 +222,42 @@ export function OfferSession({
       chooseWindow,
       reserved,
     ],
+  );
+  return <Shop.Provider value={value}>{children}</Shop.Provider>;
+}
+
+/** Everything below shows the records of one reader: of a company the signed-in person belongs to, or of the person, who can open the orders. The shop decides which records those are. */
+export function RecordReader({
+  company,
+  openOrder,
+  onAdded,
+  children,
+}: {
+  company?: string;
+  openOrder?: (id: string) => void;
+  /** Runs once an offer is in the cart, for a page that stands in front of it. */
+  onAdded?: () => void;
+  children: ReactNode;
+}) {
+  const shop = useOfferShop();
+  const calls = useRef({ openOrder, onAdded });
+  calls.current = { openOrder, onAdded };
+  const opens = !!openOrder;
+  const value = useMemo(
+    () => ({
+      ...shop,
+      company,
+      openOrder: opens
+        ? (id: string) => calls.current.openOrder?.(id)
+        : undefined,
+      addToCart:
+        shop.addToCart &&
+        (async (items: OfferCartItemPayload[]) => {
+          await shop.addToCart!(items);
+          calls.current.onAdded?.();
+        }),
+    }),
+    [shop, company, opens],
   );
   return <Shop.Provider value={value}>{children}</Shop.Provider>;
 }
@@ -378,23 +487,23 @@ export function useCapacity(resource: string) {
   };
 }
 
-/** The signed-in customer's own access rights and usage. A guest has the rights bought with the open cart and no usage; a preview has nothing to read. */
+/** The signed-in customer's own records, or those of the company the section stands for. A guest has the rights bought with the open cart and nothing else; a preview has nothing to read. */
 export function useBuyerCommerce() {
-  const { scope, request, buyer, guestRights } = useOfferShop();
+  const { scope, request, buyer, guestRights, company = "" } = useOfferShop();
   const guest = buyer === "guest" ? guestRights : undefined;
   const enabled = buyer === "customer" || guest !== undefined;
   const query = useQuery<BuyerCommerce>(
-    ["offers", scope, "buyer", guest?.cart ?? ""],
-    async () => {
-      if (guest) return { entitlements: await guest.read(), usage: [] };
-      const answer = (await request(
-        "/store-api/account/commerce",
-      )) as Partial<BuyerCommerce> | null;
-      return {
-        entitlements: answer?.entitlements ?? [],
-        usage: answer?.usage ?? [],
-      };
-    },
+    ["offers", scope, "buyer", guest?.cart ?? "", company],
+    async () =>
+      records(
+        guest
+          ? { entitlements: await guest.read() }
+          : await request(
+              withQuery("/store-api/account/commerce", {
+                company: company || undefined,
+              }),
+            ),
+      ),
     { enabled },
   );
   return {

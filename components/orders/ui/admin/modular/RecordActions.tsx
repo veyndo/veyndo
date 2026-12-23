@@ -1,5 +1,5 @@
 /** The steps the server offers for one record: each opens a form that names the record, says what happens and records only after the member confirms. */
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   Button,
   Checkbox,
@@ -15,6 +15,9 @@ import {
   minorUnitDigits,
 } from "../../../../../frontend/src/kit/api";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
+import { useQuery } from "../../../../../frontend/src/kit/query";
+import type { Company } from "../../../../../frontend/src/shared/b2b/types";
+import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { shareRoles, useRecordText } from "./record-i18n";
 import {
@@ -29,27 +32,51 @@ import {
   type OfferField,
 } from "./record-lists";
 
+/** The companies a partner can be; the portal of a company shows the shares that carry its ID. Another reference stays possible. */
+function PartnerCompanies({ id, request }: { id: string; request: RequestFn }) {
+  const { locale } = useLocale();
+  const found = useQuery<{ companies?: Company[]; mainLocale?: string }>(
+    ["partner-companies", id],
+    () => request("/api/b2b/companies", {}),
+    { staleMs: 60_000 },
+  );
+  return (
+    <datalist id={id}>
+      {found.data?.companies?.map((company) => (
+        <option key={company.id} value={company.id}>
+          {contentText(company.data.name, locale, found.data?.mainLocale ?? "")}
+        </option>
+      ))}
+    </datalist>
+  );
+}
+
 function Shares({
   field,
   value,
+  request,
   onChange,
 }: {
   field: OfferField;
+  request: RequestFn;
   value: EnteredShare[];
   onChange: (value: EnteredShare[]) => void;
 }) {
   const { r, roleName } = useRecordText();
+  const companies = useId();
   const change = (index: number, patch: Partial<EnteredShare>) =>
     onChange(
       value.map((share, at) => (at === index ? { ...share, ...patch } : share)),
     );
   return (
     <Stack>
+      <PartnerCompanies id={companies} request={request} />
       {value.map((share, index) => (
         <Stack key={index} gap="2">
           <Field label={r("partner")} required>
             <TextInput
               value={share.partyId}
+              list={companies}
               maxLength={200}
               onChange={(e) => change(index, { partyId: e.target.value })}
             />
@@ -104,8 +131,10 @@ function StepField({
   field,
   entered,
   problem,
+  request,
   onChange,
 }: {
+  request: RequestFn;
   field: OfferField;
   entered: Entered;
   problem?: EntryProblem;
@@ -148,6 +177,7 @@ function StepField({
         <Shares
           field={field}
           value={entered[field.name] as EnteredShare[]}
+          request={request}
           onChange={onChange}
         />
         {error && <p role="alert">{error}</p>}
@@ -271,6 +301,7 @@ function StepDialog({
         <StepField
           key={field.name}
           field={field}
+          request={request}
           entered={entered}
           problem={problems[field.name]}
           onChange={(value) =>

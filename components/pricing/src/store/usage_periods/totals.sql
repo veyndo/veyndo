@@ -22,8 +22,8 @@ WITH RECURSIVE measured AS (
         'checkout:order:'||(SELECT s.initial_order_id FROM payment_subscriptions s WHERE s.tenant=$1 AND s.id=p.subscription_id)))
       ORDER BY k.idempotency_key<>'checkout:order:'||p.subscription_id, k.idempotency_key<>p.subscription_id, k.id LIMIT 1),'')=ANY($2))
     AND ($3::text[] IS NULL OR (CASE WHEN r.period_key IS NULL THEN 'open' ELSE 'rated' END)=ANY($3))
-    AND ($4::text IS NULL OR p.subscription_id IN ($4,'agr_'||$4,'subscription:'||$4,'checkout:order:'||$4) OR EXISTS(
-    SELECT 1 FROM payment_subscriptions s WHERE s.tenant=$1 AND s.id=p.subscription_id AND s.initial_order_id=$4))
+    AND ($4::text[] IS NULL OR p.subscription_id=ANY($4) OR regexp_replace(p.subscription_id,'^(agr_|subscription:|checkout:order:)','')=ANY($4) OR EXISTS(
+    SELECT 1 FROM payment_subscriptions s WHERE s.tenant=$1 AND s.id=p.subscription_id AND s.initial_order_id=ANY($4)))
     AND ($5::text IS NULL OR strpos(lower(p.subscription_id||' '||p.period_key),lower($5))>0)
 )
 SELECT count(*) AS "total!" FROM matching

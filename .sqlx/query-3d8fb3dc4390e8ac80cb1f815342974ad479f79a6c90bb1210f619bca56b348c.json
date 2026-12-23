@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "-- One page of rentals, newest first, with the resource and window each was agreed for and the model and currency of its order.\nSELECT r.id, r.order_id, coalesce(w.resource_key,r.resource_key) AS \"resource_key!\", r.allocation_id, r.state, r.deposit_minor, r.deposit_captured_minor, r.revision,\n       extract(epoch FROM r.created_at)::bigint AS \"created_at!\", coalesce(r.starts_at,w.starts_at) AS \"starts_at?\",\n       coalesce(r.ends_at,w.ends_at) AS \"due_at?\",\n       o.model_lock_id AS \"model_lock?\", o.currency AS \"currency?\"\nFROM order_rentals r\nLEFT JOIN capacity_allocations w ON w.tenant=r.tenant AND w.id=r.allocation_id\nLEFT JOIN LATERAL (\n  SELECT k.model_lock_id, q.currency FROM kernel_agreements k JOIN kernel_quotes q ON q.tenant=k.tenant AND q.id=k.quote_id\n  WHERE k.tenant=r.tenant AND k.idempotency_key IN ('checkout:order:'||r.order_id, r.order_id)\n  ORDER BY k.idempotency_key=r.order_id LIMIT 1) o ON true\nWHERE r.tenant=$1\n  AND ($2::text[] IS NULL OR coalesce(split_part(o.model_lock_id,'@',1),'')=ANY($2))\n  AND ($3::text[] IS NULL OR r.state=ANY($3))\n  AND ($4::text IS NULL OR r.order_id=$4)\n  AND ($5::text IS NULL OR strpos(lower(r.id||' '||r.order_id||' '||coalesce(w.resource_key,r.resource_key)),lower($5))>0)\n  AND ($6::bigint IS NULL OR coalesce(r.ends_at,w.ends_at)<$6)\n  AND ($7::text IS NULL OR (r.created_at,r.id)<(SELECT c.created_at,c.id FROM order_rentals c WHERE c.tenant=$1 AND c.id=$7))\nORDER BY r.created_at DESC, r.id DESC LIMIT $8\n",
+  "query": "-- One page of rentals, newest first, with the resource and window each was agreed for and the model and currency of its order.\nSELECT r.id, r.order_id, coalesce(w.resource_key,r.resource_key) AS \"resource_key!\", r.allocation_id, r.state, r.deposit_minor, r.deposit_captured_minor, r.revision,\n       extract(epoch FROM r.created_at)::bigint AS \"created_at!\", coalesce(r.starts_at,w.starts_at) AS \"starts_at?\",\n       coalesce(r.ends_at,w.ends_at) AS \"due_at?\",\n       o.model_lock_id AS \"model_lock?\", o.currency AS \"currency?\"\nFROM order_rentals r\nLEFT JOIN capacity_allocations w ON w.tenant=r.tenant AND w.id=r.allocation_id\nLEFT JOIN LATERAL (\n  SELECT k.model_lock_id, q.currency FROM kernel_agreements k JOIN kernel_quotes q ON q.tenant=k.tenant AND q.id=k.quote_id\n  WHERE k.tenant=r.tenant AND k.idempotency_key IN ('checkout:order:'||r.order_id, r.order_id)\n  ORDER BY k.idempotency_key=r.order_id LIMIT 1) o ON true\nWHERE r.tenant=$1\n  AND ($2::text[] IS NULL OR coalesce(split_part(o.model_lock_id,'@',1),'')=ANY($2))\n  AND ($3::text[] IS NULL OR r.state=ANY($3))\n  AND ($4::text[] IS NULL OR r.order_id=ANY($4))\n  AND ($5::text IS NULL OR strpos(lower(r.id||' '||r.order_id||' '||coalesce(w.resource_key,r.resource_key)),lower($5))>0)\n  AND ($6::bigint IS NULL OR coalesce(r.ends_at,w.ends_at)<$6)\n  AND ($7::text IS NULL OR (r.created_at,r.id)<(SELECT c.created_at,c.id FROM order_rentals c WHERE c.tenant=$1 AND c.id=$7))\nORDER BY r.created_at DESC, r.id DESC LIMIT $8\n",
   "describe": {
     "columns": [
       {
@@ -132,7 +132,7 @@
         "Text",
         "TextArray",
         "TextArray",
-        "Text",
+        "TextArray",
         "Text",
         "Int8",
         "Text",
@@ -155,5 +155,5 @@
       false
     ]
   },
-  "hash": "a01bd5ab242a36e243f2412b44033ac84b2fbee020dff9c94d9a404249b5c8c9"
+  "hash": "3d8fb3dc4390e8ac80cb1f815342974ad479f79a6c90bb1210f619bca56b348c"
 }

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "-- One page of access rights, newest first, with the model of the order each belongs to. An active right whose time is over is\n-- expired; one that waits comes with what its order says about the payment.\nSELECT e.id, e.order_id, e.subject_id, e.holder_id, e.shown_state AS \"state!\", e.valid_from, e.valid_until, e.max_uses,\n       e.used_count, e.revision, extract(epoch FROM e.created_at)::bigint AS \"created_at!\", o.model_lock_id AS \"model_lock?\",\n       CASE WHEN e.state='pending' THEN (SELECT jsonb_build_object('state',s.data->'state','payment',s.data->'payment','money',s.data->'money')\n         FROM orders s WHERE s.tenant=e.tenant AND s.id=e.order_id) END AS \"awaited?\"\nFROM (SELECT *, CASE WHEN state='active' AND valid_until<=extract(epoch FROM now())::bigint THEN 'expired' ELSE state END AS shown_state\n      FROM order_entitlements WHERE tenant=$1) e\nLEFT JOIN LATERAL (\n  SELECT k.model_lock_id FROM kernel_agreements k\n  WHERE k.tenant=e.tenant AND k.idempotency_key IN ('checkout:order:'||e.order_id, e.order_id)\n  ORDER BY k.idempotency_key=e.order_id LIMIT 1) o ON true\nWHERE ($2::text[] IS NULL OR coalesce(split_part(o.model_lock_id,'@',1),'')=ANY($2))\n  AND ($3::text[] IS NULL OR e.shown_state=ANY($3))\n  AND ($4::text IS NULL OR e.order_id=$4)\n  AND ($5::text IS NULL OR strpos(lower(e.id||' '||e.order_id||' '||e.subject_id||' '||e.holder_id),lower($5))>0)\n  AND ($6::text IS NULL OR (e.created_at,e.id)<(SELECT c.created_at,c.id FROM order_entitlements c WHERE c.tenant=$1 AND c.id=$6))\nORDER BY e.created_at DESC, e.id DESC LIMIT $7\n",
+  "query": "-- One page of access rights, newest first, with the model of the order each belongs to. An active right whose time is over is\n-- expired; one that waits comes with what its order says about the payment.\nSELECT e.id, e.order_id, e.subject_id, e.holder_id, e.shown_state AS \"state!\", e.valid_from, e.valid_until, e.max_uses,\n       e.used_count, e.revision, extract(epoch FROM e.created_at)::bigint AS \"created_at!\", o.model_lock_id AS \"model_lock?\",\n       CASE WHEN e.state='pending' THEN (SELECT jsonb_build_object('state',s.data->'state','payment',s.data->'payment','money',s.data->'money')\n         FROM orders s WHERE s.tenant=e.tenant AND s.id=e.order_id) END AS \"awaited?\"\nFROM (SELECT *, CASE WHEN state='active' AND valid_until<=extract(epoch FROM now())::bigint THEN 'expired' ELSE state END AS shown_state\n      FROM order_entitlements WHERE tenant=$1) e\nLEFT JOIN LATERAL (\n  SELECT k.model_lock_id FROM kernel_agreements k\n  WHERE k.tenant=e.tenant AND k.idempotency_key IN ('checkout:order:'||e.order_id, e.order_id)\n  ORDER BY k.idempotency_key=e.order_id LIMIT 1) o ON true\nWHERE ($2::text[] IS NULL OR coalesce(split_part(o.model_lock_id,'@',1),'')=ANY($2))\n  AND ($3::text[] IS NULL OR e.shown_state=ANY($3))\n  AND ($4::text[] IS NULL OR e.order_id=ANY($4))\n  AND ($5::text IS NULL OR strpos(lower(e.id||' '||e.order_id||' '||e.subject_id||' '||e.holder_id),lower($5))>0)\n  AND ($6::text IS NULL OR (e.created_at,e.id)<(SELECT c.created_at,c.id FROM order_entitlements c WHERE c.tenant=$1 AND c.id=$6))\nORDER BY e.created_at DESC, e.id DESC LIMIT $7\n",
   "describe": {
     "columns": [
       {
@@ -137,7 +137,7 @@
         "Text",
         "TextArray",
         "TextArray",
-        "Text",
+        "TextArray",
         "Text",
         "Text",
         "Int8"
@@ -159,5 +159,5 @@
       null
     ]
   },
-  "hash": "8b9ccbf14e91afd882cc0e9beb62d412f267ae17890da7d19ae291b8061c7685"
+  "hash": "da1ba6d71acd1b6b2a16cea88dc4bd57db089405a2f275155806f801fa6b6716"
 }

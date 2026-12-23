@@ -217,6 +217,8 @@ export type Cart = {
     purchaseSteps: number;
     maxPurchase?: number;
     price: Price;
+    /** The published offer the line is part of. */
+    offer?: { lineId: string; offerId: string; offerVersion: number };
     appConfigurations?: ConfigurationSnapshot[];
     configuration?: ConfigurationSnapshot;
   }[];

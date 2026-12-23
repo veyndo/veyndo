@@ -5,6 +5,7 @@ import {
   offerBundle,
   productCard,
   productSummary,
+  recordList,
   usageMeter,
   type AnyPart,
 } from "../../../frontend/src/kit/storefront";
@@ -24,6 +25,7 @@ export const siteParts: readonly AnyPart[] = [
   capacitySlot,
   entitlementList,
   usageMeter,
+  recordList,
 ];
 export const sitePart = (id: string) => siteParts.find((p) => p.id === id);
 
@@ -170,6 +172,7 @@ export const partWords = {
   "capacity-slot": ["partCapacitySlot", "partCapacitySlotHint"],
   "entitlement-list": ["partEntitlementList", "partEntitlementListHint"],
   "usage-meter": ["partUsageMeter", "partUsageMeterHint"],
+  "record-list": ["partRecordList", "partRecordListHint"],
 } as const satisfies Record<string, readonly [string, string]>;
 /** The vocabulary key that names a section without its own heading: the placed part, else the kind of section. */
 export const blockWord = (block: Pick<Block, "kind" | "part">) =>
@@ -183,6 +186,15 @@ export const partFieldWords = {
   lineId: "partOfferLine",
   resourceKey: "partPool",
   holderLabel: "partHeading",
+  heading: "partHeading",
+  recordKind: "partRecordKind",
   periodKey: "partPeriod",
 } as const;
-export const partChoiceWords = { gross: "partGross", net: "partNet" } as const;
+export const partChoiceWords = {
+  gross: "partGross",
+  net: "partNet",
+  rentals: "partRentals",
+  bookings: "partBookings",
+  agreements: "partAgreements",
+  payouts: "partPayouts",
+} as const;

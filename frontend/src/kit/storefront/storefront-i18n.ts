@@ -584,6 +584,143 @@ const words = {
     "Choisir un produit",
     "Elige un producto",
   ],
+  booking: ["Booking", "Buchen", "Réserver", "Reservar"],
+  marketplace: ["Marketplace", "Marktplatz", "Place de marché", "Mercado"],
+  offersNone: [
+    "There is no offer here at the moment.",
+    "Hier gibt es zurzeit kein Angebot.",
+    "Aucune offre n’est proposée ici pour le moment.",
+    "Ahora mismo no hay ninguna oferta aquí.",
+  ],
+  recordRentals: [
+    "Rentals and returns",
+    "Mieten und Rückgaben",
+    "Locations et retours",
+    "Alquileres y devoluciones",
+  ],
+  recordBookings: [
+    "Booked times",
+    "Gebuchte Zeiten",
+    "Créneaux réservés",
+    "Horarios reservados",
+  ],
+  recordAgreements: ["Contracts", "Verträge", "Contrats", "Contratos"],
+  recordPayouts: ["Payouts", "Auszahlungen", "Versements", "Pagos"],
+  recordOrder: [
+    "Order {number}",
+    "Bestellung {number}",
+    "Commande {number}",
+    "Pedido {number}",
+  ],
+  recordCount: [
+    "{count} units",
+    "{count} Stück",
+    "{count} unités",
+    "{count} unidades",
+  ],
+  recordDueBack: [
+    "Due back {time}",
+    "Zurück bis {time}",
+    "À rendre le {time}",
+    "Devolver el {time}",
+  ],
+  recordSince: [
+    "Since {time}",
+    "Seit {time}",
+    "Depuis le {time}",
+    "Desde el {time}",
+  ],
+  recordOpen: [
+    "Open promises: {count}",
+    "Offene Zusagen: {count}",
+    "Engagements en cours : {count}",
+    "Compromisos pendientes: {count}",
+  ],
+  recordLate: ["Overdue", "Überfällig", "En retard", "Con retraso"],
+  recordDeposit: ["Deposit", "Kaution", "Caution", "Fianza"],
+  recordKept: ["Kept", "Einbehalten", "Retenu", "Retenido"],
+  recordShare: ["Your share", "Dein Anteil", "Votre part", "Tu parte"],
+  recordRefunded: ["Refunded", "Erstattet", "Remboursé", "Reembolsado"],
+  recordsAll: [
+    "Show all {count}",
+    "Alle {count} zeigen",
+    "Tout afficher ({count})",
+    "Mostrar los {count}",
+  ],
+  recordsFewer: [
+    "Show fewer",
+    "Weniger zeigen",
+    "Afficher moins",
+    "Mostrar menos",
+  ],
+  recordsOlder: [
+    "Older entries are not shown here.",
+    "Ältere Einträge stehen hier nicht.",
+    "Les entrées plus anciennes ne sont pas affichées ici.",
+    "Las entradas más antiguas no se muestran aquí.",
+  ],
+  recordsEmpty: [
+    "There is nothing here yet.",
+    "Hier ist noch nichts.",
+    "Il n’y a encore rien ici.",
+    "Todavía no hay nada aquí.",
+  ],
+  recordsSignIn: [
+    "Sign in to see your own records.",
+    "Melde dich an, um deine eigenen Vorgänge zu sehen.",
+    "Connectez-vous pour voir vos propres dossiers.",
+    "Inicia sesión para ver tus propios registros.",
+  ],
+  recordsPreview: [
+    "Signed-in customers see their own records here.",
+    "Angemeldete Kundinnen und Kunden sehen hier ihre eigenen Vorgänge.",
+    "Les clients connectés voient ici leurs propres dossiers.",
+    "Los clientes con sesión iniciada ven aquí sus propios registros.",
+  ],
+  recordsNoPayouts: [
+    "Your company account has no right to see payouts.",
+    "Dein Firmenzugang darf keine Auszahlungen sehen.",
+    "Votre accès d’entreprise ne permet pas de voir les versements.",
+    "Tu acceso de empresa no permite ver los pagos.",
+  ],
+  stateReserved: ["Reserved", "Reserviert", "Réservé", "Reservado"],
+  stateHandedOver: ["Handed over", "Ausgegeben", "Remis", "Entregado"],
+  stateReturned: ["Returned", "Zurückgegeben", "Rendu", "Devuelto"],
+  stateDamaged: [
+    "Returned damaged",
+    "Beschädigt zurückgegeben",
+    "Rendu endommagé",
+    "Devuelto con daños",
+  ],
+  stateClosed: ["Closed", "Abgeschlossen", "Clôturé", "Cerrado"],
+  stateHeld: ["Held", "Vorgemerkt", "Pré-réservé", "Apartado"],
+  stateBooked: ["Booked", "Gebucht", "Réservé", "Reservado"],
+  stateUsed: ["Used", "Genutzt", "Utilisé", "Utilizado"],
+  stateFreed: ["Given up", "Freigegeben", "Libéré", "Liberado"],
+  stateRunning: ["Running", "Läuft", "En cours", "En curso"],
+  stateKept: ["Fulfilled", "Erfüllt", "Rempli", "Cumplido"],
+  stateCancelled: ["Cancelled", "Storniert", "Annulé", "Cancelado"],
+  stateUnpaid: [
+    "Not paid out yet",
+    "Noch nicht ausgezahlt",
+    "Pas encore versé",
+    "Aún sin pagar",
+  ],
+  statePaidOut: ["Paid out", "Ausgezahlt", "Versé", "Pagado"],
+  stateRefunded: ["Refunded", "Erstattet", "Remboursé", "Reembolsado"],
+  roleExecutor: [
+    "Sells or delivers",
+    "Verkauft oder liefert",
+    "Vend ou livre",
+    "Vende o entrega",
+  ],
+  roleService: [
+    "Performs a service",
+    "Erbringt eine Leistung",
+    "Réalise une prestation",
+    "Presta un servicio",
+  ],
+  rolePlatform: ["Marketplace", "Marktplatz", "Place de marché", "Mercado"],
   customSlotStart: ["Start", "Start", "Début", "Inicio"],
   customSlotEnd: ["End", "Ende", "Fin", "Fin"],
   customSlotReserve: [
@@ -617,6 +754,81 @@ export function storefrontText(locale: string) {
     );
 }
 type StorefrontText = ReturnType<typeof storefrontText>;
+const recordKindWords = {
+  rentals: "recordRentals",
+  bookings: "recordBookings",
+  agreements: "recordAgreements",
+  payouts: "recordPayouts",
+} as const satisfies Record<string, StorefrontWord>;
+type RecordWords = keyof typeof recordKindWords;
+/** What a list of records is called, in the reader's language. */
+export const recordKindText = (t: StorefrontText, kind: RecordWords) =>
+  t(recordKindWords[kind]);
+/** Every state a rental, booked time, contract or payout can be in. */
+export const recordStates = [
+  "reserved",
+  "handed_over",
+  "returned",
+  "damaged",
+  "closed",
+  "tentative",
+  "committed",
+  "consumed",
+  "released",
+  "open",
+  "settled",
+  "cancelled",
+  "refunded",
+] as const;
+type RecordState = (typeof recordStates)[number];
+const recordStateWords = {
+  reserved: "stateReserved",
+  handed_over: "stateHandedOver",
+  returned: "stateReturned",
+  damaged: "stateDamaged",
+  closed: "stateClosed",
+  tentative: "stateHeld",
+  committed: "stateBooked",
+  consumed: "stateUsed",
+  released: "stateFreed",
+  open: "stateRunning",
+  settled: "stateKept",
+  cancelled: "stateCancelled",
+  refunded: "stateRefunded",
+} as const satisfies Record<RecordState, StorefrontWord>;
+/** The state of a record; an open or released payout is about money, not about a contract or a time. */
+export const recordStateText = (
+  t: StorefrontText,
+  kind: RecordWords,
+  state: RecordState,
+) =>
+  t(
+    kind === "payouts" && state === "open"
+      ? "stateUnpaid"
+      : kind === "payouts" && state === "released"
+        ? "statePaidOut"
+        : recordStateWords[state],
+  );
+const recordAmountWords = {
+  deposit: "recordDeposit",
+  kept: "recordKept",
+  share: "recordShare",
+  refunded: "recordRefunded",
+  total: "total",
+} as const satisfies Record<string, StorefrontWord>;
+/** What an amount of a record is. */
+export const recordAmountText = (
+  t: StorefrontText,
+  kind: keyof typeof recordAmountWords,
+) => t(recordAmountWords[kind]);
+const roleWords = {
+  executor: "roleExecutor",
+  service: "roleService",
+  platform: "rolePlatform",
+} as const;
+/** The part a partner plays in an order; a role without a name keeps its own. */
+export const recordRoleText = (t: StorefrontText, role: string) =>
+  named(roleWords, role) ? t(roleWords[role]) : role;
 const commitmentWords = {
   deliver: "physicalKind",
   grant_access: "digitalKind",

@@ -3,7 +3,7 @@ import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import CustomerAccount from "../../../components/customers/ui/storefront/account/CustomerAccount";
-import { LocaleProvider } from "../../src/shared/i18n/i18n";
+import WithOffers from "./with-offers";
 import { cart } from "./fixtures";
 const token = "synthetic-purchase-session";
 const response = (v: unknown, status = 200) => ({
@@ -94,6 +94,8 @@ function fixture(extra?: (path: string, init: RequestInit) => unknown) {
           defaultShippingAddressId: "home",
         },
       },
+      "/store-api/commerce/models": { models: [] },
+      "/store-api/account/commerce": {},
       "/store-api/checkout/options": { countries: ["DE"], payments: [] },
       "/store-api/account/downloads": { elements: [file] },
       "/store-api/account/orders": { elements: [order] },
@@ -112,7 +114,7 @@ function fixture(extra?: (path: string, init: RequestInit) => unknown) {
 }
 const mount = () =>
   render(<CustomerAccount cart={cart} onCart={() => {}} onClose={() => {}} />, {
-    wrapper: LocaleProvider,
+    wrapper: WithOffers,
   });
 it("opens a purchase, its address snapshots, current shipping and an authenticated invoice download", async () => {
   const fetcher = fixture((path) =>

@@ -518,7 +518,49 @@ const text = {
     es: "Liberado",
   },
   payoutOpen: { en: "Open", de: "Offen", fr: "En attente", es: "Pendiente" },
+  staffHandOver: {
+    en: "To hand over",
+    de: "Zu übergeben",
+    fr: "À remettre",
+    es: "Por entregar",
+  },
+  staffTakeBack: {
+    en: "To take back",
+    de: "Zurückzunehmen",
+    fr: "À reprendre",
+    es: "Por recoger",
+  },
+  staffArrivals: {
+    en: "Booked times",
+    de: "Gebuchte Zeiten",
+    fr: "Créneaux réservés",
+    es: "Horas reservadas",
+  },
+  staffAccess: {
+    en: "Who may come in",
+    de: "Wer Zutritt hat",
+    fr: "Qui peut entrer",
+    es: "Quién puede entrar",
+  },
+  staffServices: {
+    en: "Services to perform",
+    de: "Zu erbringende Leistungen",
+    fr: "Prestations à effectuer",
+    es: "Servicios por realizar",
+  },
+  staffNothing: {
+    en: "The published offers leave nothing to hand over, let in or perform.",
+    de: "Aus den veröffentlichten Angeboten ergibt sich nichts zu übergeben, einzulassen oder zu leisten.",
+    fr: "Les offres publiées ne demandent ni remise, ni accès, ni prestation.",
+    es: "Las ofertas publicadas no requieren entregas, accesos ni servicios.",
+  },
   views: {
+    staff: {
+      en: "Staff tasks",
+      de: "Aufgaben im Team",
+      fr: "Tâches de l’équipe",
+      es: "Tareas del equipo",
+    },
     reservations: {
       en: "Machines & reservations",
       de: "Maschinen & Reservierungen",
@@ -551,6 +593,12 @@ const text = {
     },
   },
   viewHints: {
+    staff: {
+      en: "What is to be handed over, taken back, let in or performed. You see the steps your role may take.",
+      de: "Was zu übergeben, zurückzunehmen, einzulassen oder zu leisten ist. Du siehst die Schritte, die deine Rolle erlaubt.",
+      fr: "Ce qui est à remettre, à reprendre, à laisser entrer ou à effectuer. Vous voyez les étapes que votre rôle permet.",
+      es: "Lo que hay que entregar, recoger, dejar entrar o realizar. Ves los pasos que permite tu rol.",
+    },
     reservations: {
       en: "What you lend or book out, when it is reserved and what has been handed over.",
       de: "Was du verleihst oder verbuchst, wann es reserviert ist und was übergeben wurde.",

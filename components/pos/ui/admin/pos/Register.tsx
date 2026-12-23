@@ -7,6 +7,9 @@ import Icon from "../../../../../frontend/src/shared/ui/Icon";
 import { usePosText } from "./pos-i18n";
 import { useRegister } from "./useRegister";
 import RegisterCatalog from "./RegisterCatalog";
+import RegisterOffers, { CounterOffers } from "./RegisterOffers";
+import StudioSurface from "../../../../../extensions/apps/site-builder/storefront/StudioSurface";
+import { forApps } from "../../../../../frontend/src/shared/api/types";
 import RegisterCart from "./RegisterCart";
 import RegisterReceipt from "./RegisterReceipt";
 import RegisterAssistant from "./RegisterAssistant";
@@ -167,7 +170,27 @@ export default function Register({
             </button>
           </nav>
           <div ref={pane} className="pos-register" data-panel={panel}>
-            <RegisterCatalog register={r} channel={channel} />
+            <CounterOffers
+              register={r}
+              request={props.request}
+              workspace={props.workspace}
+              channel={channel.id}
+              locale={locale}
+            >
+              <div className="pos-catalog">
+                <StudioSurface
+                  kind="counter"
+                  request={forApps(props.request)}
+                  workspace={props.workspace}
+                  channel={channel.id}
+                  language={locale}
+                  sections={{
+                    offers: <RegisterOffers locale={locale} />,
+                    goods: <RegisterCatalog register={r} channel={channel} />,
+                  }}
+                />
+              </div>
+            </CounterOffers>
             <RegisterCart
               register={r}
               channel={channel.id}

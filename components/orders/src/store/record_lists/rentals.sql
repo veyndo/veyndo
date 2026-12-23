@@ -12,7 +12,7 @@ LEFT JOIN LATERAL (
 WHERE r.tenant=$1
   AND ($2::text[] IS NULL OR coalesce(split_part(o.model_lock_id,'@',1),'')=ANY($2))
   AND ($3::text[] IS NULL OR r.state=ANY($3))
-  AND ($4::text IS NULL OR r.order_id=$4)
+  AND ($4::text[] IS NULL OR r.order_id=ANY($4))
   AND ($5::text IS NULL OR strpos(lower(r.id||' '||r.order_id||' '||coalesce(w.resource_key,r.resource_key)),lower($5))>0)
   AND ($6::bigint IS NULL OR coalesce(r.ends_at,w.ends_at)<$6)
   AND ($7::text IS NULL OR (r.created_at,r.id)<(SELECT c.created_at,c.id FROM order_rentals c WHERE c.tenant=$1 AND c.id=$7))

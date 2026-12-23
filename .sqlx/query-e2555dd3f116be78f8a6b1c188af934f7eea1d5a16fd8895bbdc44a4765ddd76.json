@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "-- One page of splits, newest first, with the model of the order each belongs to. A split is open while a share waits to be paid out;\n-- refunded when refunds took back all that waited.\nSELECT s.order_id, s.currency, s.currency_scale, s.gross_minor, s.shares, s.released_parties, s.refunded_minor, s.revision,\n       w.state AS \"state!\",\n       extract(epoch FROM s.created_at)::bigint AS \"created_at!\", o.model_lock_id AS \"model_lock?\"\nFROM order_settlement_splits s\nCROSS JOIN LATERAL (SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM jsonb_array_elements(s.shares) h\n    WHERE (h->>'shareMinor')::bigint>0 AND NOT s.released_parties ? (h->>'partyId')) THEN 'released'\n  WHEN s.refunded_minor>=s.gross_minor THEN 'refunded' ELSE 'open' END AS state) w\nLEFT JOIN LATERAL (\n  SELECT k.model_lock_id FROM kernel_agreements k\n  WHERE k.tenant=s.tenant AND k.idempotency_key IN ('checkout:order:'||s.order_id, s.order_id)\n  ORDER BY k.idempotency_key=s.order_id LIMIT 1) o ON true\nWHERE s.tenant=$1\n  AND ($2::text[] IS NULL OR coalesce(split_part(o.model_lock_id,'@',1),'')=ANY($2))\n  AND ($3::text[] IS NULL OR w.state=ANY($3))\n  AND ($4::text IS NULL OR s.order_id=$4)\n  AND ($5::text IS NULL OR strpos(lower(s.order_id||' '||coalesce(\n    (SELECT string_agg(h->>'partyId',' ') FROM jsonb_array_elements(s.shares) h),'')),lower($5))>0)\n  AND ($6::text IS NULL OR (s.created_at,s.order_id)<(\n    SELECT c.created_at,c.order_id FROM order_settlement_splits c WHERE c.tenant=$1 AND c.order_id=$6))\nORDER BY s.created_at DESC, s.order_id DESC LIMIT $7\n",
+  "query": "-- One page of splits, newest first, with the model of the order each belongs to. A split is open while a share waits to be paid out;\n-- refunded when refunds took back all that waited.\nSELECT s.order_id, s.currency, s.currency_scale, s.gross_minor, s.shares, s.released_parties, s.refunded_minor, s.revision,\n       w.state AS \"state!\",\n       extract(epoch FROM s.created_at)::bigint AS \"created_at!\", o.model_lock_id AS \"model_lock?\"\nFROM order_settlement_splits s\nCROSS JOIN LATERAL (SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM jsonb_array_elements(s.shares) h\n    WHERE (h->>'shareMinor')::bigint>0 AND NOT s.released_parties ? (h->>'partyId')) THEN 'released'\n  WHEN s.refunded_minor>=s.gross_minor THEN 'refunded' ELSE 'open' END AS state) w\nLEFT JOIN LATERAL (\n  SELECT k.model_lock_id FROM kernel_agreements k\n  WHERE k.tenant=s.tenant AND k.idempotency_key IN ('checkout:order:'||s.order_id, s.order_id)\n  ORDER BY k.idempotency_key=s.order_id LIMIT 1) o ON true\nWHERE s.tenant=$1\n  AND ($2::text[] IS NULL OR coalesce(split_part(o.model_lock_id,'@',1),'')=ANY($2))\n  AND ($3::text[] IS NULL OR w.state=ANY($3))\n  AND ($4::text[] IS NULL OR s.order_id=ANY($4))\n  AND ($5::text IS NULL OR strpos(lower(s.order_id||' '||coalesce(\n    (SELECT string_agg(h->>'partyId',' ') FROM jsonb_array_elements(s.shares) h),'')),lower($5))>0)\n  AND ($6::text IS NULL OR s.shares @> jsonb_build_array(jsonb_build_object('partyId',$6::text)))\n  AND ($7::text IS NULL OR (s.created_at,s.order_id)<(\n    SELECT c.created_at,c.order_id FROM order_settlement_splits c WHERE c.tenant=$1 AND c.order_id=$7))\nORDER BY s.created_at DESC, s.order_id DESC LIMIT $8\n",
   "describe": {
     "columns": [
       {
@@ -120,6 +120,7 @@
         "Text",
         "TextArray",
         "TextArray",
+        "TextArray",
         "Text",
         "Text",
         "Text",
@@ -140,5 +141,5 @@
       false
     ]
   },
-  "hash": "e7604c3134a1ec3452d629541ea70253873fc22d6a1ac0c62422ea13e7e83150"
+  "hash": "e2555dd3f116be78f8a6b1c188af934f7eea1d5a16fd8895bbdc44a4765ddd76"
 }

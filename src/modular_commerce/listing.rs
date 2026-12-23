@@ -162,7 +162,7 @@ impl ActiveModels {
         self.named(id, version.split('+').next().unwrap_or(version))
     }
 
-    fn named(&self, id: &str, version: &str) -> Option<ModelName> {
+    pub(super) fn named(&self, id: &str, version: &str) -> Option<ModelName> {
         (!self.unnamed().any(|name| name == id)).then(|| ModelName {
             id: id.into(),
             version: version.into(),
@@ -255,9 +255,10 @@ impl RecordQuery {
         Ok(RecordFilter {
             models: model.map(|model| active.names(kind, &model)),
             states,
-            order: text(&self.order),
+            orders: text(&self.order).map(|order| vec![order]),
             text: text(&self.query),
             ends_before: self.ends_before,
+            party: None,
             after: text(&self.after),
             limit,
         })

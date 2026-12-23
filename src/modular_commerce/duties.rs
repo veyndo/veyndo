@@ -93,7 +93,7 @@ impl Records {
         h: &RequestContext,
     ) -> Result<Self> {
         let filter = RecordFilter {
-            order: Some(order.into()),
+            orders: Some(vec![order.into()]),
             limit: RECORDS,
             ..RecordFilter::default()
         };

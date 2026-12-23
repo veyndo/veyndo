@@ -14,9 +14,10 @@ LEFT JOIN LATERAL (
 WHERE s.tenant=$1
   AND ($2::text[] IS NULL OR coalesce(split_part(o.model_lock_id,'@',1),'')=ANY($2))
   AND ($3::text[] IS NULL OR w.state=ANY($3))
-  AND ($4::text IS NULL OR s.order_id=$4)
+  AND ($4::text[] IS NULL OR s.order_id=ANY($4))
   AND ($5::text IS NULL OR strpos(lower(s.order_id||' '||coalesce(
     (SELECT string_agg(h->>'partyId',' ') FROM jsonb_array_elements(s.shares) h),'')),lower($5))>0)
-  AND ($6::text IS NULL OR (s.created_at,s.order_id)<(
-    SELECT c.created_at,c.order_id FROM order_settlement_splits c WHERE c.tenant=$1 AND c.order_id=$6))
-ORDER BY s.created_at DESC, s.order_id DESC LIMIT $7
+  AND ($6::text IS NULL OR s.shares @> jsonb_build_array(jsonb_build_object('partyId',$6::text)))
+  AND ($7::text IS NULL OR (s.created_at,s.order_id)<(
+    SELECT c.created_at,c.order_id FROM order_settlement_splits c WHERE c.tenant=$1 AND c.order_id=$7))
+ORDER BY s.created_at DESC, s.order_id DESC LIMIT $8

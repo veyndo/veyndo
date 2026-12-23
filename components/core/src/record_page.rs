@@ -10,8 +10,10 @@ pub struct RecordFilter {
     /// Model ids the agreement of the record's order may name; [`NO_MODEL`] stands for an order without an agreement.
     pub models: Option<Vec<String>>,
     pub states: Option<Vec<String>>,
-    /// The order, or for metered usage the subscription, the records belong to.
-    pub order: Option<String>,
+    /// The orders, or for metered usage the subscriptions, the records belong to.
+    pub orders: Option<Vec<String>>,
+    /// Only splits with a share of this party.
+    pub party: Option<String>,
     /// Text the names of a record contain, in any letter case.
     pub text: Option<String>,
     /// Only records whose agreed end lies before this moment, in seconds since 1970.

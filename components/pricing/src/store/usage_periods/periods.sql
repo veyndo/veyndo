@@ -38,8 +38,8 @@ LEFT JOIN LATERAL (
     AND e.entity_id IN (o.id||'|'||p.period_key, o.id||'|'||p.subscription_id||':'||p.period_key) LIMIT 1) c ON r.period_key IS NOT NULL
 WHERE ($2::text[] IS NULL OR coalesce(split_part(o.model_lock_id,'@',1),'')=ANY($2))
   AND ($3::text[] IS NULL OR (CASE WHEN r.period_key IS NULL THEN 'open' ELSE 'rated' END)=ANY($3))
-  AND ($4::text IS NULL OR p.subscription_id IN ($4,'agr_'||$4,'subscription:'||$4,'checkout:order:'||$4) OR EXISTS(
-    SELECT 1 FROM payment_subscriptions s WHERE s.tenant=$1 AND s.id=p.subscription_id AND s.initial_order_id=$4))
+  AND ($4::text[] IS NULL OR p.subscription_id=ANY($4) OR regexp_replace(p.subscription_id,'^(agr_|subscription:|checkout:order:)','')=ANY($4) OR EXISTS(
+    SELECT 1 FROM payment_subscriptions s WHERE s.tenant=$1 AND s.id=p.subscription_id AND s.initial_order_id=ANY($4)))
   AND ($5::text IS NULL OR strpos(lower(p.subscription_id||' '||p.period_key),lower($5))>0)
   AND ($6::text IS NULL OR (p.period_key,p.subscription_id)<($6,$7))
 ORDER BY p.period_key DESC, p.subscription_id DESC LIMIT $8
