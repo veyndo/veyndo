@@ -36,11 +36,21 @@ pub struct Mandate {
     pub approval_threshold_minor: Option<i64>,
     pub budget_ceiling_minor: Option<i64>,
     pub budget_unit: Option<String>,
+    /// The most a single action may bind, in `budget_unit`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action_ceiling_minor: Option<i64>,
+    /// The period the budget counts in, one of [`BUDGET_PERIODS`]; without one it counts for the whole life of the mandate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub budget_period: Option<String>,
+    /// What it has bound: with a period only in the current one, less what was given back.
     pub spent_minor: i64,
     pub expires_at_epoch_secs: Option<i64>,
     pub active: bool,
     pub revision: i64,
 }
+
+/// The periods a budget can count in. Each starts at its UTC boundary on the clock of the shop.
+pub const BUDGET_PERIODS: [&str; 5] = ["day", "week", "month", "quarter", "year"];
 
 impl Mandate {
     /// Whether the holder may use `action` under this mandate now. What it may bind is a question for [`Self::cover`].
@@ -77,10 +87,20 @@ impl Mandate {
     /// Whether what the mandate has left covers a positive amount of `unit`.
     pub fn cover(&self, amount_minor: i64, unit: &str) -> Result<(), KernelError> {
         let limited = self.budget_ceiling_minor.is_some();
-        if limited && self.budget_unit.as_deref() != Some(unit) {
+        if (limited || self.action_ceiling_minor.is_some())
+            && self.budget_unit.as_deref() != Some(unit)
+        {
             return Err(KernelError::validation(format!(
                 "mandate budget unit mismatch: expected '{}', got '{unit}'",
                 self.budget_unit.as_deref().unwrap_or("none")
+            )));
+        }
+        if let Some(most) = self
+            .action_ceiling_minor
+            .filter(|most| amount_minor > *most)
+        {
+            return Err(KernelError::unauthorized(format!(
+                "mandate allows at most {most} {unit} in one action: {amount_minor} requested"
             )));
         }
         // A negative ceiling allows nothing; a negative amount binds nothing and never passes.
@@ -102,8 +122,8 @@ impl Mandate {
 
     /// The first term in which `next` lets its holder do more than this mandate does, if there is one.
     ///
-    /// No limit is wider than any limit. A limit in another unit and another origin cannot be compared, so both count
-    /// as wider.
+    /// No limit is wider than any limit. A limit in another unit or period and another origin cannot be compared, so
+    /// they count as wider.
     pub fn widened_by(&self, next: &Self) -> Option<&'static str> {
         let above = |before: Option<i64>, after: Option<i64>| match (before, after) {
             (Some(before), Some(after)) => after > before,
@@ -119,6 +139,12 @@ impl Mandate {
             || (self.budget_ceiling_minor.is_some() && self.budget_unit != next.budget_unit)
         {
             Some("budgetCeilingMinor")
+        } else if self.budget_ceiling_minor.is_some() && self.budget_period != next.budget_period {
+            Some("budgetPeriod")
+        } else if above(self.action_ceiling_minor, next.action_ceiling_minor)
+            || (self.action_ceiling_minor.is_some() && self.budget_unit != next.budget_unit)
+        {
+            Some("actionCeilingMinor")
         } else if above(self.approval_threshold_minor, next.approval_threshold_minor) {
             Some("approvalThresholdMinor")
         } else if above(self.expires_at_epoch_secs, next.expires_at_epoch_secs) {
@@ -213,6 +239,8 @@ mod tests {
             approval_threshold_minor: Some(100),
             budget_ceiling_minor: ceiling,
             budget_unit: unit.map(Into::into),
+            action_ceiling_minor: None,
+            budget_period: None,
             spent_minor: spent,
             expires_at_epoch_secs: Some(10),
             active: true,
@@ -240,6 +268,12 @@ mod tests {
                 .contains("none")
         );
         assert!(mandate(None, None, 0).cover(i64::MAX, "USD").is_ok());
+        let one = Mandate {
+            action_ceiling_minor: Some(500),
+            ..mandate(None, Some("EUR"), 0)
+        };
+        assert!(one.cover(500, "EUR").is_ok() && one.cover(500, "USD").is_err());
+        assert!(one.cover(501, "EUR").unwrap_err().message.contains("500"));
     }
 
     #[test]
@@ -271,6 +305,8 @@ mod tests {
         type Change = dyn Fn(&mut Mandate);
         let before = Mandate {
             delegated_from: Some("origin".into()),
+            action_ceiling_minor: Some(9_000),
+            budget_period: Some("month".into()),
             ..mandate(Some(50_000), Some("EUR"), 40_000)
         };
         let widened = |change: &Change| {
@@ -278,9 +314,10 @@ mod tests {
             change(&mut next);
             before.widened_by(&next)
         };
-        let narrower: [&Change; 7] = [
+        let narrower: [&Change; 8] = [
             &|_| {},
             &|m| m.budget_ceiling_minor = Some(0),
+            &|m| m.action_ceiling_minor = Some(8_999),
             &|m| m.approval_threshold_minor = Some(99),
             &|m| m.expires_at_epoch_secs = Some(9),
             &|m| m.active = false,
@@ -290,7 +327,7 @@ mod tests {
         for change in narrower {
             assert_eq!(widened(change), None);
         }
-        let wider: [(&str, &Change); 9] = [
+        let wider: [(&str, &Change); 11] = [
             ("budgetCeilingMinor", &|m| {
                 m.budget_ceiling_minor = Some(50_001);
             }),
@@ -298,6 +335,8 @@ mod tests {
             ("budgetCeilingMinor", &|m| {
                 m.budget_unit = Some("JPY".into())
             }),
+            ("budgetPeriod", &|m| m.budget_period = Some("day".into())),
+            ("actionCeilingMinor", &|m| m.action_ceiling_minor = None),
             ("approvalThresholdMinor", &|m| {
                 m.approval_threshold_minor = Some(101);
             }),

@@ -303,6 +303,8 @@ async fn save_http(
         approval_threshold_minor: terms.approval_threshold_minor,
         budget_ceiling_minor: terms.budget_ceiling_minor,
         budget_unit: terms.budget_unit,
+        action_ceiling_minor: None,
+        budget_period: None,
         spent_minor: 0,
         expires_at_epoch_secs: terms.expires_at_epoch_secs,
         active: terms.active,

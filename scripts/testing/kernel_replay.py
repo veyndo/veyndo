@@ -2,7 +2,7 @@
 
 The SQL is written apart from `crates/kernel/src/store/replay.rs`, so an error there does not hide here: columns come
 from `kernel_state_events`, obligation states from walking the graph with the attestations, balances and revisions
-from the ledger entries, what a mandate has bound from its reservations, and closed readings from the recorded closes.
+from the ledger entries, what a mandate has bound from its reservations (with a period: in the current one), and closed readings from the recorded closes.
 """
 import json
 import subprocess
@@ -49,7 +49,25 @@ END $walk$;
 MANDATES = """
 UPDATE rebuilt_kernel_mandates m SET spent_minor = (
   SELECT COALESCE(SUM(s.amount_minor), 0) FROM rebuilt_kernel_mandate_spend s
-  WHERE s.tenant = m.tenant AND s.mandate_id = m.id AND s.unit = m.budget_unit);
+  WHERE s.tenant = m.tenant AND s.mandate_id = m.id AND s.unit = m.budget_unit)
+WHERE m.budget_period IS NULL;
+UPDATE rebuilt_kernel_mandates SET spent_minor = 0 WHERE budget_period IS NOT NULL;
+"""
+
+# What every limit with a period has bound in the current one: from the rebuilt rows, and as the shop is told. An amount
+# that was given back leaves the period it was counted in, whenever that happened.
+LIMITS = """
+INSERT INTO compared SELECT 'limits_per_period', count(*), count(*) FILTER (WHERE n.rebuilt = n.told),
+  COALESCE(jsonb_agg(n.id) FILTER (WHERE n.rebuilt IS DISTINCT FROM n.told), '[]')
+FROM (SELECT m.id, kernel_mandate_bound(m.tenant, m.id) AS told, (
+    SELECT COALESCE(SUM(s.amount_minor), 0) FROM rebuilt_kernel_mandate_spend s
+    LEFT JOIN rebuilt_kernel_mandate_spend o ON o.id = s.returns_id
+    WHERE s.mandate_id = m.id AND s.unit = m.budget_unit
+      AND to_char(COALESCE(o.recorded_at, s.recorded_at) AT TIME ZONE 'UTC', f.format) = to_char(economic_now() AT TIME ZONE 'UTC', f.format)
+  ) AS rebuilt
+  FROM rebuilt_kernel_mandates m CROSS JOIN LATERAL (SELECT CASE m.budget_period
+    WHEN 'day' THEN 'YYYY-MM-DD' WHEN 'week' THEN 'IYYY-IW' WHEN 'month' THEN 'YYYY-MM' WHEN 'quarter' THEN 'YYYY-Q' ELSE 'YYYY' END AS format) f
+  WHERE m.budget_period IS NOT NULL) n;
 """
 
 ACCOUNTS = """
@@ -88,6 +106,7 @@ def rebuild(tenant):
     """`{table: {"stored", "rebuilt", "different"}}` for one shop; `different` lists the ids of unequal rows."""
     sql = [
         "BEGIN ISOLATION LEVEL REPEATABLE READ;",
+        "SELECT set_config('rac.tenant', :'shop', true) \\gset",
         "CREATE TEMP TABLE compared (name text, stored bigint, rebuilt bigint, different jsonb) ON COMMIT DROP;",
     ]
     for kind, table in ENTITIES.items():
@@ -101,6 +120,7 @@ def rebuild(tenant):
         )
     sql += [EVALUATORS, MANDATES, OBLIGATIONS, ACCOUNTS, READINGS]
     sql += [compare(table) for table in [*ENTITIES.values(), "kernel_meter_readings"]]
+    sql.append(LIMITS)
     # Money: every transaction balances per unit.
     sql.append(
         "INSERT INTO compared SELECT 'unbalanced_transactions', count(*), count(*), COALESCE(jsonb_agg(u.transaction_id), '[]') FROM ("

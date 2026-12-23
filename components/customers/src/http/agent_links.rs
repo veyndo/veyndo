@@ -7,6 +7,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, view};
 use veyndo_core::shop_scope::{header, session_digest, tenant};
+use veyndo_core::store::history_context::context;
 use veyndo_core::{RequestContext, Result, State};
 use veyndo_identity::{merchant, permit};
 
@@ -172,6 +173,7 @@ pub async fn merchant_revoke(
     permit(&h, "customers.write")?;
     let t = merchant(&h)?;
     let mut tx = a.db.begin().await?;
+    context(&mut tx, &h, "customers.agent-link").await?;
     let revoked = crate::store::agent_links::revoke(&mut tx, &t, &id, None).await?;
     tx.commit().await?;
     Ok(Json(json!({"revoked":revoked})))

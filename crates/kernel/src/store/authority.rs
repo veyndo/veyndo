@@ -88,7 +88,8 @@ impl Authority {
             r#"
             SELECT m.id AS "id!", m.principal_id AS "principal_id!", m.role AS "role!", m.scope AS "scope!",
                    m.delegated_from, m.approval_threshold_minor, m.budget_ceiling_minor, m.budget_unit,
-                   m.spent_minor AS "spent_minor!", EXTRACT(EPOCH FROM m.expires_at)::bigint AS expires_at_secs,
+                   m.action_ceiling_minor, m.budget_period,
+                   public.kernel_mandate_bound(m.tenant, m.id) AS "spent_minor!", EXTRACT(EPOCH FROM m.expires_at)::bigint AS expires_at_secs,
                    m.active AS "active!", m.revision AS "revision!",
                    p.party_ref AS "party_ref!", p.display_kind AS "display_kind!", p.active AS "holder_active!",
                    p.revision AS "holder_revision!", EXTRACT(EPOCH FROM clock_timestamp())::bigint AS "now_secs!"
@@ -119,6 +120,8 @@ impl Authority {
                     approval_threshold_minor: row.approval_threshold_minor,
                     budget_ceiling_minor: row.budget_ceiling_minor,
                     budget_unit: row.budget_unit,
+                    action_ceiling_minor: row.action_ceiling_minor,
+                    budget_period: row.budget_period,
                     spent_minor: row.spent_minor,
                     expires_at_epoch_secs: row.expires_at_secs,
                     active: row.active,
@@ -547,7 +550,8 @@ impl BoundAction {
         ))
     }
 
-    /// Writes one row per mandate, adds them to the sums and marks the approval as used.
+    /// Writes one row per mandate, adds them to the sums and marks the approval as used. A mandate with a period has no
+    /// sum: it follows from the rows.
     async fn write(&mut self, grant: &Grant, binding: &Binding<'_>) -> Result<(), KernelError> {
         let ids: Vec<String> = grant
             .mandates
@@ -585,7 +589,7 @@ impl BoundAction {
         sqlx::query!(
             r#"
             UPDATE public.kernel_mandates SET spent_minor = spent_minor + $4
-            WHERE tenant = $1 AND id = ANY($2) AND budget_unit = $3
+            WHERE tenant = $1 AND id = ANY($2) AND budget_unit = $3 AND budget_period IS NULL
             "#,
             self.tenant,
             &grant.mandates,

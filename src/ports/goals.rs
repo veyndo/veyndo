@@ -121,6 +121,8 @@ impl GoalBudgets for Goals {
                     approval_threshold_minor: None,
                     budget_ceiling_minor: Some(terms.total_minor),
                     budget_unit: Some(terms.currency.into()),
+                    action_ceiling_minor: None,
+                    budget_period: None,
                     spent_minor: 0,
                     expires_at_epoch_secs: Some(terms.ends_at),
                     active: true,

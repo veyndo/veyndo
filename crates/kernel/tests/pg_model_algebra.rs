@@ -1593,6 +1593,8 @@ async fn approve_rfq_mandate(store: &PgKernelStore, tenant: &str, run_id: &str) 
         approval_threshold_minor: threshold,
         budget_ceiling_minor: Some(500_000),
         budget_unit: Some("EUR".into()),
+        action_ceiling_minor: None,
+        budget_period: None,
         spent_minor: 0,
         expires_at_epoch_secs: None,
         active: true,

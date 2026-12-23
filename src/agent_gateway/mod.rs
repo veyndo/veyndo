@@ -15,11 +15,14 @@ use metrics::{Event, record};
 use serde_json::Value;
 #[cfg(test)]
 pub(crate) use tools::link_scoped;
-pub(crate) use tools::{CAPABILITIES, cart_token_property, invoke, owns, schema, visible};
+pub(crate) use tools::{
+    CAPABILITIES, cart_token_property, invoke, order_id, owns, schema, summary, visible,
+};
 use veyndo_core::agent_purchase::{AgentIdentity, AgentLink};
 use veyndo_core::request_context::{CheckoutBuyer, RequestContext};
 use veyndo_core::shop_scope::{header as read_header, tenant};
 use veyndo_core::{Error, Result, hash};
+use veyndo_customers::domain::agent_links::Asked;
 use veyndo_customers::http::agent_links as account;
 use veyndo_customers::service::agent_links as links;
 
@@ -323,56 +326,53 @@ pub(crate) async fn purchase(a: &App, h: &RequestContext, key: &str) -> Result<V
     }
     let quoted = crate::cart_price::cart_json(a, &c).await?;
     let (amount, currency) = tools::total(&quoted)?;
-    let gate = links::gate(
-        &a.core,
-        &t,
-        &link.link_id,
-        (&c.id, c.revision),
-        (amount, &currency),
-        &tools::summary(&quoted),
-    )
-    .await?;
-    let reserved = match gate {
-        links::Gate::Admit(id) => {
-            record(Event::PurchaseAdmitted);
-            id
+    let asked = Asked {
+        cart: (&c.id, c.revision),
+        amount_minor: amount,
+        currency: &currency,
+        summary: &tools::summary(&quoted),
+    };
+    admitted(links::gate(&a.core, &t, &link.link_id, asked).await?)?;
+    record(Event::PurchaseAdmitted);
+    let link_id = link.link_id.clone();
+    let mut p = agent_checkout::purchase("mcp", h.agent_identity.clone());
+    p.link = Some(link);
+    // The order and what it counts against the limit are one transaction: both stand, or neither does.
+    let placed = agent_checkout::place(a, h, p, key).await;
+    record(match &placed {
+        Ok(_) => Event::PurchasePlaced,
+        Err(e) if e.0.is_server_error() => Event::PurchaseUncertain,
+        Err(_) => Event::PurchaseReleased,
+    });
+    match placed {
+        // Another purchase used the limit meanwhile: the shopper is asked, or the agent learns which limit it was.
+        Err(e) if e.1.starts_with(links::PASSED) => {
+            admitted(links::gate(&a.core, &t, &link_id, asked).await?)?;
+            Err(e)
         }
+        placed => placed,
+    }
+}
+
+/// What the agent is told when the shopper's limits do not admit a purchase.
+fn admitted(gate: links::Gate) -> Result<()> {
+    match gate {
+        links::Gate::Admit => Ok(()),
         links::Gate::Approval { id, reason } => {
             record(Event::PurchaseApprovalRequired);
-            return Err(Error(
+            Err(Error(
                 StatusCode::CONFLICT,
                 format!(
                     "link_approval_required: the shopper approves this purchase in their account before the agent retries ({reason}; approval {id})"
                 ),
-            ));
+            ))
         }
         links::Gate::Refuse(code) => {
             record(Event::PurchaseRefused);
-            return Err(Error(
+            Err(Error(
                 StatusCode::FORBIDDEN,
                 format!("{code}: the shopper's limits for this agent refuse the purchase"),
-            ));
+            ))
         }
-    };
-    let mut p = agent_checkout::purchase("mcp", h.agent_identity.clone());
-    p.link = Some(link);
-    let placed = agent_checkout::place(a, h, p, key).await;
-    let outcome = match &placed {
-        Ok(v) => match tools::order_id(v) {
-            Some(order) => Ok(order),
-            None => Err(false),
-        },
-        // A refusal before any order is definitive; a server failure may still have placed one.
-        Err(e) => Err(!e.0.is_server_error()),
-    };
-    record(match &outcome {
-        Ok(_) => Event::PurchasePlaced,
-        Err(true) => Event::PurchaseReleased,
-        Err(false) => Event::PurchaseUncertain,
-    });
-    match &outcome {
-        Ok(order) => links::settle(&a.core, &t, &reserved, Ok(order)).await?,
-        Err(definitive) => links::settle(&a.core, &t, &reserved, Err(*definitive)).await?,
     }
-    placed
 }

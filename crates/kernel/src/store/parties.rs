@@ -1,6 +1,7 @@
 //! Which party a kernel principal stands for and what it holds: the reads that decide ownership.
 use super::PgKernelStore;
 use super::history::{SHOP_WORKER, record};
+use super::limits;
 use crate::principal::Principal;
 use crate::references::reference;
 use crate::replay::EntityKind as Kind;
@@ -145,6 +146,7 @@ impl PgKernelStore {
                 "principalId '{SHOP_WORKER}' names the shop itself in the history"
             )));
         }
+        limits::kept_by_no_owner(&principal.id)?;
         reference("partyRef", &principal.party_ref)?;
         reference("displayKind", &principal.display_kind)
     }

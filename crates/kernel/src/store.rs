@@ -28,6 +28,7 @@ mod authority;
 mod deadlines;
 mod history;
 mod ledger_posting;
+mod limits;
 mod mandates;
 mod metering;
 mod offers;
@@ -46,6 +47,7 @@ pub use deadlines::{DuePeriod, PeriodClaim};
 pub use history::SHOP_WORKER;
 use history::record;
 pub use ledger_posting::LedgerReceipt;
+pub use limits::{CountedPurchase, agent_link_limit, company_unit_limit};
 pub use mandates::{MandateSaving, MandateStanding, MandateUse};
 pub use metering::{PeriodClose, PeriodCloseReceipt, PeriodSide, RuleLookup};
 pub use offers::OfferTerms;
@@ -53,7 +55,7 @@ pub use releases::OpenAgreements;
 pub use stock::{StockLine, StockPool, stock_allocation};
 
 /// The standalone kernel's own migrations in order: id, script and the statement that records it as applied.
-const KERNEL_MIGRATIONS: [(&str, &str, &str); 9] = [
+const KERNEL_MIGRATIONS: [(&str, &str, &str); 10] = [
     (
         "0001-kernel-atoms",
         include_str!("../../../migrations/kernel/0001-kernel-atoms.sql"),
@@ -98,6 +100,11 @@ const KERNEL_MIGRATIONS: [(&str, &str, &str); 9] = [
         "0036-agreement-terms-history",
         include_str!("../../../migrations/kernel/0036-agreement-terms-history.sql"),
         "INSERT INTO public.kernel_migrations (id, checksum) VALUES ('0036-agreement-terms-history', 'agreement-terms-history-0036') ON CONFLICT (id) DO NOTHING",
+    ),
+    (
+        "0046-purchase-limits",
+        include_str!("../../../migrations/kernel/0046-purchase-limits.sql"),
+        "INSERT INTO public.kernel_migrations (id, checksum) VALUES ('0046-purchase-limits', 'purchase-limits-0046') ON CONFLICT (id) DO NOTHING",
     ),
 ];
 
@@ -2910,7 +2917,8 @@ impl PgKernelStore {
             SELECT id AS "id!", principal_id AS "principal_id!", role AS "role!",
                    scope AS "scope!", delegated_from,
                    approval_threshold_minor, budget_ceiling_minor, budget_unit,
-                   spent_minor AS "spent_minor!",
+                   action_ceiling_minor, budget_period,
+                   public.kernel_mandate_bound(tenant, id) AS "spent_minor!",
                    EXTRACT(EPOCH FROM expires_at)::bigint AS expires_at_secs,
                    active AS "active!", revision AS "revision!"
             FROM public.kernel_mandates
@@ -2941,6 +2949,8 @@ impl PgKernelStore {
                     approval_threshold_minor: r.approval_threshold_minor,
                     budget_ceiling_minor: r.budget_ceiling_minor,
                     budget_unit: r.budget_unit,
+                    action_ceiling_minor: r.action_ceiling_minor,
+                    budget_period: r.budget_period,
                     spent_minor: r.spent_minor,
                     expires_at_epoch_secs: r.expires_at_secs,
                     active: r.active,

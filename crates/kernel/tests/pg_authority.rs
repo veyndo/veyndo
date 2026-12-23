@@ -12,7 +12,10 @@ use veyndo_kernel::obligation_dag::{ObligationNode, ObligationState};
 use veyndo_kernel::principal::{ApprovalRequest, Mandate, Principal};
 use veyndo_kernel::replay::EntityKind;
 use veyndo_kernel::server::{KernelServerState, kernel_router};
-use veyndo_kernel::store::{Binding, MandateSaving, MandateStanding, PgKernelStore};
+use veyndo_kernel::store::{
+    Binding, CountedPurchase, MandateSaving, MandateStanding, PgKernelStore, agent_link_limit,
+    company_unit_limit,
+};
 use veyndo_kernel::traits::{
     KernelError, KernelRegistry, ProjectSpec, canonical_sha256, compile_model, resolve_project,
 };
@@ -73,6 +76,8 @@ impl Shop {
             approval_threshold_minor: None,
             budget_ceiling_minor: ceiling,
             budget_unit: ceiling.map(|_| "EUR".into()),
+            action_ceiling_minor: None,
+            budget_period: None,
             spent_minor: 0,
             expires_at_epoch_secs: None,
             active: true,
@@ -974,6 +979,172 @@ async fn a_mandate_shows_how_it_stands_and_what_it_bound() {
     assert_eq!(
         shop.standings("chief").await["m"].ended.as_deref(),
         Some("revoked")
+    );
+}
+
+/// Counts a purchase of `order` against the mandate `m` in a transaction of its own.
+async fn buy(
+    shop: &Shop,
+    order: &str,
+    amount_minor: i64,
+    approved: bool,
+) -> Result<(), KernelError> {
+    let mut tx = shop.store.pool().begin().await.unwrap();
+    let purchase = CountedPurchase {
+        order,
+        reference: &format!("purchase-{order}"),
+        amount_minor,
+        unit: "EUR",
+        approved,
+    };
+    PgKernelStore::count_purchase_in_conn(&mut tx, &shop.tenant, "m", purchase).await?;
+    tx.commit().await.unwrap();
+    Ok(())
+}
+
+/// Gives back what `order` counted, and answers how many counts that were.
+async fn give_back(shop: &Shop, order: &str) -> usize {
+    let mut tx = shop.store.pool().begin().await.unwrap();
+    let returned = PgKernelStore::return_purchases_in_conn(&mut tx, &shop.tenant, order, &[])
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    returned
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_limit_per_period_counts_purchases_and_gives_them_back_once() {
+    let shop = Shop::open("period").await;
+    let monthly = Mandate {
+        action_ceiling_minor: Some(6_000),
+        budget_period: Some("month".into()),
+        allowed_actions: BTreeSet::from(["place_order".into(), "exceed_limit".into()]),
+        ..shop.mandate("m", "agent", Some(10_000))
+    };
+    shop.save(monthly.clone()).await;
+
+    // The second purchase waits for the first and then finds the limit used.
+    let mut held = shop.store.pool().begin().await.unwrap();
+    let open = CountedPurchase {
+        order: "a",
+        reference: "purchase-a",
+        amount_minor: 6_000,
+        unit: "EUR",
+        approved: false,
+    };
+    PgKernelStore::count_purchase_in_conn(&mut held, &shop.tenant, "m", open)
+        .await
+        .unwrap();
+    let (second, ()) = tokio::join!(buy(&shop, "b", 6_000, false), async {
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        held.commit().await.unwrap();
+    });
+    assert_eq!(second.unwrap_err().code, "unauthorized");
+    let (placed, refused) = ("a", "b");
+    buy(&shop, placed, 6_000, false).await.unwrap();
+    assert_eq!(
+        shop.spent("m").await,
+        6_000,
+        "the same purchase counts once"
+    );
+    assert_eq!(
+        buy(&shop, placed, 5_999, false).await.unwrap_err().code,
+        "conflict"
+    );
+    let above = buy(&shop, "above", 6_001, false).await.unwrap_err();
+    assert!(above.message.contains("in one action"), "{}", above.message);
+
+    // Two ends of the same order at once give back one amount, and it is free again.
+    let (one, other) = tokio::join!(give_back(&shop, placed), give_back(&shop, placed));
+    assert_eq!((one + other, give_back(&shop, placed).await), (1, 0));
+    assert_eq!(shop.spent("m").await, 0);
+    buy(&shop, refused, 6_000, false).await.unwrap();
+
+    // Only an approval passes the ceilings, and only where the mandate lets it.
+    buy(&shop, "approved", 7_000, true).await.unwrap();
+    assert_eq!(shop.spent("m").await, 13_000);
+    shop.save(Mandate {
+        allowed_actions: BTreeSet::from(["place_order".into()]),
+        approval_threshold_minor: Some(100),
+        budget_ceiling_minor: Some(20_000),
+        ..monthly.clone()
+    })
+    .await;
+    let unapproved = buy(&shop, "small", 101, false).await.unwrap_err();
+    assert!(
+        unapproved.message.contains("approval"),
+        "{}",
+        unapproved.message
+    );
+    buy(&shop, "small", 101, true).await.unwrap();
+    assert!(buy(&shop, "large", 6_001, true).await.is_err());
+    let stored: i64 = sqlx::query_scalar(
+        "SELECT spent_minor FROM public.kernel_mandates WHERE tenant=$1 AND id='m'",
+    )
+    .bind(&shop.tenant)
+    .fetch_one(shop.store.pool())
+    .await
+    .unwrap();
+    assert_eq!(stored, 0, "a mandate with a period keeps no second sum");
+    shop.assert_replay().await;
+
+    shop.store.revoke_mandate(&shop.tenant, "m").await.unwrap();
+    assert!(
+        buy(&shop, "late", 1, true)
+            .await
+            .unwrap_err()
+            .message
+            .contains("revoked")
+    );
+    assert_eq!(
+        give_back(&shop, "small").await,
+        1,
+        "an ended limit still gives back"
+    );
+    shop.assert_replay().await;
+}
+
+#[tokio::test]
+async fn the_limit_of_a_link_or_a_unit_is_changed_only_by_its_owner() {
+    let shop = Shop::open("owned").await;
+    for id in [agent_link_limit("l"), company_unit_limit("u")] {
+        let taken = shop.mandate(&id, "agent", None);
+        assert_eq!(
+            shop.store.upsert_mandate(&taken).await.unwrap_err().code,
+            "conflict"
+        );
+        assert_eq!(
+            shop.store
+                .revoke_mandate(&shop.tenant, &id)
+                .await
+                .unwrap_err()
+                .code,
+            "conflict"
+        );
+        let principal = Principal {
+            tenant: shop.tenant.clone(),
+            id: id.clone(),
+            party_ref: id,
+            display_kind: "external".into(),
+            active: true,
+            revision: 1,
+        };
+        assert_eq!(
+            shop.store
+                .upsert_principal(&principal)
+                .await
+                .unwrap_err()
+                .code,
+            "conflict"
+        );
+    }
+    let wrong = Mandate {
+        budget_period: Some("fortnight".into()),
+        ..shop.mandate("m", "agent", Some(1))
+    };
+    assert_eq!(
+        shop.store.upsert_mandate(&wrong).await.unwrap_err().code,
+        "validation_error"
     );
 }
 

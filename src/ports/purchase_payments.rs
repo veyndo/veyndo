@@ -1,10 +1,13 @@
 //! Bind payment admission to the checkout transaction. No provider request runs under these locks.
+use crate::agent_gateway;
 use crate::checkout::purchase::Server;
 use crate::{commerce, payments};
 use serde_json::Value;
 use sqlx::{PgConnection, Postgres, Transaction};
 use veyndo_checkout::ports::PurchasePayments;
 use veyndo_core::{PortFuture, RequestContext, Result, bad};
+use veyndo_customers::domain::agent_links::Asked;
+use veyndo_customers::service::agent_links;
 use veyndo_payments::service::{agent_payments, funding, risk, sessions};
 use veyndo_shop::types::cart::StoredCart;
 
@@ -88,8 +91,19 @@ impl PurchasePayments for Server<'_> {
         total: (i64, &'a str),
         categories: &'a [String],
     ) -> PortFuture<'a, ()> {
-        Box::pin(agent_payments::admit(
-            conn, h, cart, order, total, categories,
-        ))
+        Box::pin(async move {
+            agent_payments::admit(&mut *conn, h, cart, order, total, categories).await?;
+            let Some(link) = h.agent_purchase.as_ref().and_then(|p| p.link.as_ref()) else {
+                return Ok(());
+            };
+            let placed = agent_gateway::order_id(order).ok_or(bad("Order without an ID"))?;
+            let asked = Asked {
+                cart: (&cart.id, cart.revision),
+                amount_minor: total.0,
+                currency: total.1,
+                summary: &agent_gateway::summary(order),
+            };
+            agent_links::count(conn, &cart.tenant, &link.link_id, &placed, asked).await
+        })
     }
 }

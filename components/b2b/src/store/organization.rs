@@ -6,6 +6,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use veyndo_core::document::{lenient, view};
+use veyndo_core::store::purchase_limits::{self, company_unit_limit};
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict};
 use veyndo_shop::types::settings::MAX_NET_DAYS;
 /// The shop's companies by id as list rows (at most 100).
@@ -218,8 +219,8 @@ pub async fn save_tx(conn: &mut sqlx::PgConnection, t: &str, op: &str, v: &Value
         }
         // Currency/period changes cannot erase already reserved spending. Cancel/release or use a new unit.
         let budget: BudgetTerms = view(&data);
-        let locked:bool=sqlx::query_scalar!(r#"SELECT EXISTS(SELECT 1 FROM b2b_units u WHERE u.tenant=$1 AND u.id=$2 AND (u.data->>'currency' IS DISTINCT FROM $3::text OR u.data->>'budgetPeriod' IS DISTINCT FROM $4::text) AND EXISTS(SELECT 1 FROM b2b_budget_allocations b WHERE b.tenant=u.tenant AND b.unit_id=u.id AND NOT b.released)) AS "v!""#, t, id, budget.currency.as_str(), budget.budget_period.as_str()).fetch_one(&mut *conn).await?;
-        if locked {
+        let changed:bool=sqlx::query_scalar!(r#"SELECT EXISTS(SELECT 1 FROM b2b_units u WHERE u.tenant=$1 AND u.id=$2 AND (u.data->>'currency' IS DISTINCT FROM $3::text OR u.data->>'budgetPeriod' IS DISTINCT FROM $4::text)) AS "v!""#, t, id, budget.currency.as_str(), budget.budget_period.as_str()).fetch_one(&mut *conn).await?;
+        if changed && purchase_limits::used(conn, t, &company_unit_limit(id)).await? {
             return Err(conflict(
                 "Currency and budget period cannot change while spending allocations remain active",
             ));

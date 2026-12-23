@@ -47,6 +47,16 @@ pub(crate) async fn ensure_merchant(conn: &mut PgConnection, tenant: &str) -> Re
         .map_err(kernel_error)
 }
 
+/// What an ended order counted against the limit of a personal agent and the budget of a purchasing unit, given back once.
+async fn give_back_limits(conn: &mut PgConnection, tenant: &str, order: &str) -> Result<()> {
+    veyndo_customers::service::agent_links::returned(&mut *conn, tenant, order).await?;
+    #[cfg(feature = "b2b")]
+    if !crate::migrations::procurement_absent(&mut *conn).await? {
+        veyndo_b2b::store::purchase::release_budget(conn, tenant, order).await?;
+    }
+    Ok(())
+}
+
 /// The agreement of an order comes before one a merchant bound under the same id.
 async fn find(conn: &mut PgConnection, tenant: &str, reference: &str) -> Result<Option<Agreement>> {
     if reference.trim().is_empty() {
@@ -212,7 +222,11 @@ impl OrderKernel for KernelOrderAdapter {
         tenant: &'a str,
         order: &'a str,
     ) -> PortFuture<'a, usize> {
-        Box::pin(capacity::release_order(conn, tenant, order))
+        Box::pin(async move {
+            let freed = capacity::release_order(&mut *conn, tenant, order).await?;
+            give_back_limits(conn, tenant, order).await?;
+            Ok(freed)
+        })
     }
 
     fn cancel_open_obligations<'a>(

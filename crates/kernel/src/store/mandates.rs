@@ -1,8 +1,8 @@
 //! The administration of mandates: saving their terms without widening what the person who saves them may do, how each one stands now, and what it has bound.
 use super::authority::{APPROVE, Authority, undecided};
 use super::history::record;
-use super::{MandateScopeDoc, PgKernelStore};
-use crate::principal::{Mandate, Principal};
+use super::{MandateScopeDoc, PgKernelStore, limits};
+use crate::principal::{BUDGET_PERIODS, Mandate, Principal};
 use crate::references::impersonal;
 use crate::replay::EntityKind as Kind;
 use crate::traits::KernelError;
@@ -62,6 +62,7 @@ pub struct MandateUse {
 
 /// Admits the terms of a mandate and returns its origin and unit without blanks.
 fn admit(mandate: &Mandate) -> Result<(Option<String>, Option<String>), KernelError> {
+    limits::kept_by_no_owner(&mandate.id)?;
     impersonal("mandateId", &mandate.id)?;
     impersonal("role", &mandate.role)?;
     mandate
@@ -73,10 +74,21 @@ fn admit(mandate: &Mandate) -> Result<(Option<String>, Option<String>), KernelEr
         filled(&mandate.delegated_from),
         filled(&mandate.budget_unit),
     );
-    if mandate.budget_ceiling_minor.is_some() && budget_unit.is_none() {
+    let limited = mandate
+        .budget_ceiling_minor
+        .or(mandate.action_ceiling_minor);
+    if limited.is_some() && budget_unit.is_none() {
         return Err(KernelError::validation(
             "a budget ceiling needs the unit it counts (budgetUnit)",
         ));
+    }
+    if let Some(period) = &mandate.budget_period
+        && !BUDGET_PERIODS.contains(&period.as_str())
+    {
+        return Err(KernelError::validation(format!(
+            "a budget counts per {}, not per '{period}'",
+            BUDGET_PERIODS.join(", ")
+        )));
     }
     Ok((delegated_from, budget_unit))
 }
@@ -281,13 +293,13 @@ impl PgKernelStore {
             INSERT INTO public.kernel_mandates (
                 tenant, id, principal_id, role, scope, delegated_from,
                 approval_threshold_minor, budget_ceiling_minor, budget_unit,
-                spent_minor, expires_at, active, revision
+                spent_minor, expires_at, active, revision, action_ceiling_minor, budget_period
             )
             VALUES (
                 $1, $2, $3, $4, $5, $6,
                 $7, $8, $9,
                 0, CASE WHEN $10::bigint IS NULL THEN NULL ELSE to_timestamp(($10::bigint)::double precision) END,
-                $11, $12
+                $11, $12, $13, $14
             )
             ON CONFLICT (tenant, id) DO UPDATE SET
                 role = EXCLUDED.role,
@@ -296,8 +308,12 @@ impl PgKernelStore {
                 approval_threshold_minor = EXCLUDED.approval_threshold_minor,
                 budget_ceiling_minor = EXCLUDED.budget_ceiling_minor,
                 budget_unit = EXCLUDED.budget_unit,
+                action_ceiling_minor = EXCLUDED.action_ceiling_minor,
+                budget_period = EXCLUDED.budget_period,
                 spent_minor = CASE
-                    WHEN public.kernel_mandates.budget_unit IS NOT DISTINCT FROM EXCLUDED.budget_unit
+                    WHEN EXCLUDED.budget_period IS NOT NULL THEN 0
+                    WHEN public.kernel_mandates.budget_period IS NULL
+                         AND public.kernel_mandates.budget_unit IS NOT DISTINCT FROM EXCLUDED.budget_unit
                         THEN public.kernel_mandates.spent_minor
                     ELSE (SELECT COALESCE(SUM(s.amount_minor), 0)::bigint FROM public.kernel_mandate_spend s
                           WHERE s.tenant = $1 AND s.mandate_id = $2 AND s.unit = EXCLUDED.budget_unit)
@@ -319,7 +335,9 @@ impl PgKernelStore {
             budget_unit,
             mandate.expires_at_epoch_secs,
             mandate.active,
-            mandate.revision.max(1)
+            mandate.revision.max(1),
+            mandate.action_ceiling_minor,
+            mandate.budget_period
         )
         .fetch_optional(&mut *tx)
         .await
@@ -358,6 +376,7 @@ impl PgKernelStore {
 
     /// Atom 1: Revoke a mandate cleanly mid-lifecycle.
     pub async fn revoke_mandate(&self, tenant: &str, mandate_id: &str) -> Result<(), KernelError> {
+        limits::kept_by_no_owner(mandate_id)?;
         let mut tx = self.begin_tenant_tx(tenant).await?;
         let updated = sqlx::query_scalar!(
             r#"
@@ -391,7 +410,8 @@ impl PgKernelStore {
         Ok(())
     }
 
-    /// The mandates of the shop in the order of their ids, each with how it stands for the reader now.
+    /// The mandates of the shop in the order of their ids, each with how it stands for the reader now. The limits an
+    /// owner keeps in a table of its own are administered there and are left out.
     pub async fn mandate_standings(
         &self,
         tenant: &str,
@@ -401,10 +421,12 @@ impl PgKernelStore {
     ) -> Result<Vec<MandateStanding>, KernelError> {
         let mut tx = self.begin_tenant_tx(tenant).await?;
         let page = sqlx::query_scalar!(
-            r#"SELECT id AS "id!" FROM public.kernel_mandates WHERE tenant = $1 AND id > $2 ORDER BY id LIMIT $3"#,
+            r#"SELECT id AS "id!" FROM public.kernel_mandates
+               WHERE tenant = $1 AND id > $2 AND id NOT LIKE ALL ($4) ORDER BY id LIMIT $3"#,
             tenant,
             after,
-            limit
+            limit,
+            &limits::names()
         )
         .fetch_all(&mut *tx)
         .await
@@ -423,6 +445,9 @@ impl PgKernelStore {
         reader: &str,
         mandate_id: &str,
     ) -> Result<Option<MandateStanding>, KernelError> {
+        if limits::kept_by_no_owner(mandate_id).is_err() {
+            return Ok(None);
+        }
         let mut tx = self.begin_tenant_tx(tenant).await?;
         let found = Self::standings(&mut tx, tenant, reader, &[mandate_id.to_string()]).await?;
         tx.commit()
