@@ -208,7 +208,7 @@ def never_released(host, shop, binary):
         log, done = job.log(), recorded(host)
         assert code not in (0, 101) and code > 0 and 'panicked' not in log, (code, log[-2000:])
         *_, last = log.strip().splitlines()
-        assert last.startswith(f'Setup stopped. Migration core/0029-kernel-deadlines got no lock within the {seconds} s of BOOTSTRAP_LOCK_SECONDS.'), last
+        assert last.startswith(f'Setup stopped. Migration core/0029-kernel-deadlines, step 1 of 3 got no lock within the {seconds} s of BOOTSTRAP_LOCK_SECONDS.'), last
         assert re.search(rf'table kernel_obligations \(AccessExclusiveLock\), behind process {report.pid} \(idle in transaction, transaction open for \d+ s\)', last), last
         assert log.count('Setup stopped') == 1 and 'SELECT count' not in log, log[-2000:]
         assert job.took >= seconds - 5, (job.took, seconds)

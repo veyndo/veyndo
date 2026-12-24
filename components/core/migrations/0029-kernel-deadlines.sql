@@ -1,3 +1,4 @@
+-- veyndo:no-transaction
 -- Expand migration 0029 (core): what time makes due, and committed changes of agreements as shop events.
 --
 -- * `kernel_obligations.overdue_at` is the moment the shop noticed that a due obligation was not fulfilled.
@@ -12,10 +13,9 @@
 -- * Compatibility: the previous release neither reads nor writes the new columns and the table. Changes it makes while
 --   both serve reach the outbox too, because the trigger belongs to the table.
 ALTER TABLE public.kernel_obligations ADD COLUMN IF NOT EXISTS overdue_at timestamp with time zone;
-CREATE INDEX IF NOT EXISTS kernel_obligations_deadline_idx
-    ON public.kernel_obligations (tenant, due_at)
-    WHERE state = 'ready' AND due_at IS NOT NULL AND overdue_at IS NULL;
-
+-- veyndo:step
+CREATE INDEX CONCURRENTLY IF NOT EXISTS kernel_obligations_deadline_idx ON public.kernel_obligations USING btree (tenant, due_at) WHERE state = 'ready' AND due_at IS NOT NULL AND overdue_at IS NULL;
+-- veyndo:step
 ALTER TABLE public.kernel_state_events ADD COLUMN IF NOT EXISTS actor text;
 
 CREATE TABLE IF NOT EXISTS public.kernel_billing_schedule (

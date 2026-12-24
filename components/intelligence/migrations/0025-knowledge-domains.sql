@@ -1,3 +1,4 @@
+-- veyndo:no-transaction
 -- Knowledge domains and system-owned projections (expand, V5 INT1).
 --
 -- * `domain` names one of the four knowledge domains a source belongs to. Merchant sources are
@@ -31,16 +32,12 @@ ALTER TABLE public.knowledge_documents ALTER COLUMN updated_at SET DEFAULT now()
 ALTER TABLE public.knowledge_documents DROP CONSTRAINT IF EXISTS knowledge_documents_domain_check;
 
 ALTER TABLE public.knowledge_documents
-    ADD CONSTRAINT knowledge_documents_domain_check CHECK ((domain = ANY (ARRAY['enterprise'::text, 'business_model'::text, 'software_architecture'::text, 'experience'::text])));
+    ADD CONSTRAINT knowledge_documents_domain_check CHECK ((domain = ANY (ARRAY['enterprise'::text, 'business_model'::text, 'software_architecture'::text, 'experience'::text]))) NOT VALID;
 
 ALTER TABLE public.knowledge_documents DROP CONSTRAINT IF EXISTS knowledge_documents_origin_check;
 
 ALTER TABLE public.knowledge_documents
-    ADD CONSTRAINT knowledge_documents_origin_check CHECK ((((origin_kind IS NULL) AND (origin_id IS NULL) AND (origin_digest IS NULL)) OR ((origin_kind IS NOT NULL) AND (origin_id IS NOT NULL) AND (origin_digest IS NOT NULL) AND (visibility = 'private'::text) AND (product_id IS NULL))));
-
-CREATE UNIQUE INDEX IF NOT EXISTS knowledge_documents_origin ON public.knowledge_documents USING btree (tenant, origin_kind, origin_id) WHERE (origin_kind IS NOT NULL);
-
-CREATE INDEX IF NOT EXISTS knowledge_documents_domain ON public.knowledge_documents USING btree (tenant, domain, archived);
+    ADD CONSTRAINT knowledge_documents_origin_check CHECK ((((origin_kind IS NULL) AND (origin_id IS NULL) AND (origin_digest IS NULL)) OR ((origin_kind IS NOT NULL) AND (origin_id IS NOT NULL) AND (origin_digest IS NOT NULL) AND (visibility = 'private'::text) AND (product_id IS NULL)))) NOT VALID;
 
 DROP TRIGGER IF EXISTS history_before ON public.knowledge_documents;
 DROP TRIGGER IF EXISTS history_after ON public.knowledge_documents;
@@ -54,7 +51,13 @@ CREATE TRIGGER history_before_delete BEFORE DELETE ON public.knowledge_documents
 CREATE CONSTRAINT TRIGGER history_after AFTER INSERT OR UPDATE ON public.knowledge_documents DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.origin_kind IS NULL)) EXECUTE FUNCTION public.capture_entity_history('source', 'id');
 
 CREATE CONSTRAINT TRIGGER history_after_delete AFTER DELETE ON public.knowledge_documents DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((old.origin_kind IS NULL)) EXECUTE FUNCTION public.capture_entity_history('source', 'id');
-
+-- veyndo:step
+ALTER TABLE public.knowledge_documents VALIDATE CONSTRAINT knowledge_documents_domain_check, VALIDATE CONSTRAINT knowledge_documents_origin_check;
+-- veyndo:step
+CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS knowledge_documents_origin ON public.knowledge_documents USING btree (tenant, origin_kind, origin_id) WHERE (origin_kind IS NOT NULL);
+-- veyndo:step
+CREATE INDEX CONCURRENTLY IF NOT EXISTS knowledge_documents_domain ON public.knowledge_documents USING btree (tenant, domain, archived);
+-- veyndo:step
 CREATE TABLE IF NOT EXISTS public.knowledge_projections (
     tenant text NOT NULL,
     version integer NOT NULL,

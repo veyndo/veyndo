@@ -1,3 +1,4 @@
+-- veyndo:no-transaction
 -- The names an agreement is found by, with the model it follows (expand).
 --
 -- * A record of an order, and a metered period, carries a name and no agreement. The model a list filters by was read
@@ -7,7 +8,8 @@
 --   under exactly that name, 2 the agreement of a subscription, 3 the id of the agreement. The most direct one keeps a
 --   name that several could answer to; between equals the first id does.
 -- * An agreement never changes its key or its model, so one trigger on its insert is enough. The previous release writes
---   agreements too; the trigger covers them. The backfill runs in this transaction behind the lock CREATE TRIGGER takes.
+--   agreements too; the trigger covers them. The backfill follows in batches of 5000 agreements;
+--   both decide by the same rule who keeps a name, so their order does not matter.
 -- * The previous release never reads the table. Contract: none needed.
 CREATE TABLE IF NOT EXISTS public.kernel_agreement_names (
     tenant text NOT NULL,
@@ -27,7 +29,9 @@ CREATE INDEX IF NOT EXISTS kernel_agreement_names_order ON public.kernel_agreeme
 
 ALTER TABLE ONLY public.kernel_agreement_names FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.kernel_agreement_names ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS authenticated_scope ON public.kernel_agreement_names;
 CREATE POLICY authenticated_scope ON public.kernel_agreement_names AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+DROP POLICY IF EXISTS core_tenant_scope ON public.kernel_agreement_names;
 CREATE POLICY core_tenant_scope ON public.kernel_agreement_names USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE OR REPLACE FUNCTION public.kernel_names_of_agreement(p_id text, p_key text) RETURNS TABLE(name text, rank smallint)
@@ -58,13 +62,30 @@ END $$;
 
 DROP TRIGGER IF EXISTS kernel_agreements_names ON public.kernel_agreements;
 CREATE TRIGGER kernel_agreements_names AFTER INSERT ON public.kernel_agreements FOR EACH ROW EXECUTE FUNCTION public.kernel_keep_agreement_names();
-
-INSERT INTO public.kernel_agreement_names(tenant, name, agreement_id, model_id, rank)
-SELECT DISTINCT ON (a.tenant, n.name) a.tenant, n.name, a.id, split_part(a.model_lock_id, '@', 1), n.rank
-FROM public.kernel_agreements a CROSS JOIN LATERAL public.kernel_names_of_agreement(a.id, a.idempotency_key) n
-ORDER BY a.tenant, n.name, n.rank, a.id
-ON CONFLICT DO NOTHING;
-
+-- veyndo:step
+DO $$
+DECLARE
+    shop text := '';
+    agreement text := '';
+BEGIN
+    LOOP
+        WITH batch AS MATERIALIZED (
+            SELECT a.tenant, a.id, a.idempotency_key, a.model_lock_id FROM public.kernel_agreements a
+            WHERE (a.tenant, a.id) > (shop, agreement) ORDER BY a.tenant, a.id LIMIT 5000),
+        named AS (
+            INSERT INTO public.kernel_agreement_names AS k(tenant, name, agreement_id, model_id, rank)
+            SELECT DISTINCT ON (b.tenant, n.name) b.tenant, n.name, b.id, split_part(b.model_lock_id, '@', 1), n.rank
+            FROM batch b CROSS JOIN LATERAL public.kernel_names_of_agreement(b.id, b.idempotency_key) n
+            ORDER BY b.tenant, n.name, n.rank, b.id
+            ON CONFLICT (tenant, name) DO UPDATE SET agreement_id = EXCLUDED.agreement_id, model_id = EXCLUDED.model_id, rank = EXCLUDED.rank
+            WHERE (EXCLUDED.rank, EXCLUDED.agreement_id) < (k.rank, k.agreement_id))
+        SELECT b.tenant, b.id INTO shop, agreement FROM batch b ORDER BY b.tenant DESC, b.id DESC LIMIT 1;
+        COMMIT;
+        EXIT WHEN shop IS NULL;
+    END LOOP;
+END
+$$;
+-- veyndo:step
 -- The history of the terms an accepted amendment puts in force (expand).
 --
 -- * `kernel_state_events` learns the kind `agreement_terms`; the amendment names the row. Every kind another migration
@@ -85,9 +106,11 @@ BEGIN
     ) AS admitted(k);
     ALTER TABLE public.kernel_state_events DROP CONSTRAINT IF EXISTS kernel_state_events_kind_chk;
     EXECUTE format('ALTER TABLE public.kernel_state_events ADD CONSTRAINT kernel_state_events_kind_chk CHECK (entity_kind IN (%s)) NOT VALID', kinds);
-    ALTER TABLE public.kernel_state_events VALIDATE CONSTRAINT kernel_state_events_kind_chk;
 END
 $$;
+-- veyndo:step
+ALTER TABLE public.kernel_state_events VALIDATE CONSTRAINT kernel_state_events_kind_chk;
+-- veyndo:step
 
 CREATE OR REPLACE FUNCTION public.kernel_record_amended_terms() RETURNS trigger
     LANGUAGE plpgsql

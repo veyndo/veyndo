@@ -1,3 +1,4 @@
+-- veyndo:no-transaction
 -- Economic time (expand). What a business owes, holds and bills follows the calendar of the shop. A live shop
 -- lives on the system clock. A private sandbox can have a clock of its own, so that a year of its business
 -- runs in minutes. See docs/adr/0004-economic-time.md.
@@ -26,7 +27,11 @@ ALTER TABLE ONLY public.sandbox_clocks FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE public.sandbox_clocks ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS authenticated_scope ON public.sandbox_clocks;
+
 CREATE POLICY authenticated_scope ON public.sandbox_clocks AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+DROP POLICY IF EXISTS core_tenant_scope ON public.sandbox_clocks;
 
 CREATE POLICY core_tenant_scope ON public.sandbox_clocks USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -77,19 +82,31 @@ END;
 $$;
 
 CREATE OR REPLACE TRIGGER guard_sandbox_clock BEFORE INSERT OR DELETE OR UPDATE ON public.sandbox_clocks FOR EACH ROW EXECUTE FUNCTION public.guard_sandbox_clock();
-
+-- veyndo:step
 -- When something happened to an agreement decides what it owes, so these records carry the economic time.
+-- One table per step, because a purchase writes several of them in one transaction.
 ALTER TABLE public.kernel_agreements ALTER COLUMN created_at SET DEFAULT public.economic_now();
+-- veyndo:step
 ALTER TABLE public.kernel_agreement_acts ALTER COLUMN acted_at SET DEFAULT public.economic_now();
-ALTER TABLE public.kernel_agreement_terms ALTER COLUMN created_at SET DEFAULT public.economic_now();
-ALTER TABLE public.kernel_agreement_terms ALTER COLUMN effective_from SET DEFAULT public.economic_now();
+-- veyndo:step
+ALTER TABLE public.kernel_agreement_terms ALTER COLUMN created_at SET DEFAULT public.economic_now(), ALTER COLUMN effective_from SET DEFAULT public.economic_now();
+-- veyndo:step
 ALTER TABLE public.kernel_allocations ALTER COLUMN created_at SET DEFAULT public.economic_now();
+-- veyndo:step
 ALTER TABLE public.kernel_amendments ALTER COLUMN created_at SET DEFAULT public.economic_now();
+-- veyndo:step
 ALTER TABLE public.kernel_attestations ALTER COLUMN created_at SET DEFAULT public.economic_now();
+-- veyndo:step
 ALTER TABLE public.kernel_ledger_accounts ALTER COLUMN created_at SET DEFAULT public.economic_now();
+-- veyndo:step
 ALTER TABLE public.kernel_ledger_entries ALTER COLUMN created_at SET DEFAULT public.economic_now();
+-- veyndo:step
 ALTER TABLE public.kernel_ledger_transactions ALTER COLUMN created_at SET DEFAULT public.economic_now();
+-- veyndo:step
 ALTER TABLE public.kernel_meter_readings ALTER COLUMN recorded_at SET DEFAULT public.economic_now();
+-- veyndo:step
 ALTER TABLE public.kernel_obligations ALTER COLUMN created_at SET DEFAULT public.economic_now();
+-- veyndo:step
 ALTER TABLE public.kernel_quotes ALTER COLUMN created_at SET DEFAULT public.economic_now();
+-- veyndo:step
 ALTER TABLE public.kernel_state_events ALTER COLUMN recorded_at SET DEFAULT public.economic_now();

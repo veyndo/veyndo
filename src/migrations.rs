@@ -21,6 +21,7 @@ use veyndo_core::hash;
 use veyndo_intelligence::knowledge;
 
 pub(crate) mod locks;
+mod restated;
 mod schema;
 mod selection;
 
@@ -54,7 +55,7 @@ fn pending(
     for (index, ((version, source), recorded)) in schema::MIGRATIONS.iter().zip(applied).enumerate()
     {
         match recorded {
-            Some(recorded) if *recorded != hash(source) => {
+            Some(recorded) if !restated::has(version, recorded, source) => {
                 return Err(Stopped::new(format!(
                     "Migration {version} changed after it was applied; restore it and add a new migration instead"
                 )));
@@ -358,7 +359,7 @@ pub(crate) async fn ready(db: &veyndo::scoped_pool::ScopedPool) {
             continue;
         }
         assert!(
-            current.as_deref() == Some(hash(source).as_str()),
+            current.is_some_and(|recorded| restated::has(version, &recorded, source)),
             "Schema not ready: {version}; run BOOTSTRAP_MODE=migrate"
         );
     }
@@ -464,6 +465,48 @@ mod tests {
             }
         }
         assert!(found >= 2, "the category tree and the storefront listing");
+    }
+
+    /// Tables that stay small, or that the migrations of the same release created: an index on them is built at once.
+    const SMALL: &[&str] = &[
+        "developer_builds",
+        "glass_build_runs",
+        "intelligence_experiments",
+        "kernel_mandate_spend",
+        "kernel_offers",
+    ];
+
+    #[test]
+    fn an_index_on_a_table_that_grows_is_built_beside_its_writers() {
+        // The released files are as they are; the rule holds for every one after them.
+        let released = include_str!("migrations/history.sha256").lines().count();
+        for (version, source) in &schema::MIGRATIONS[released..] {
+            let whole = [*source];
+            for step in steps(source).as_deref().unwrap_or(&whole) {
+                let words: Vec<&str> = step
+                    .lines()
+                    .filter(|line| !line.trim_start().starts_with("--"))
+                    .flat_map(str::split_whitespace)
+                    .collect();
+                for (at, _) in words.iter().enumerate().filter(|(_, w)| **w == "INDEX") {
+                    let made = at > 0 && matches!(words[at - 1], "CREATE" | "UNIQUE");
+                    if !made || words[at + 1] == "CONCURRENTLY" {
+                        continue;
+                    }
+                    let on = words[at..].iter().position(|w| *w == "ON").unwrap() + at + 1;
+                    let table = words[on].trim_start_matches("public.");
+                    let new = [
+                        format!("CREATE TABLE public.{table} "),
+                        format!("CREATE TABLE IF NOT EXISTS public.{table} "),
+                    ];
+                    assert!(
+                        SMALL.contains(&table) || new.iter().any(|made| source.contains(made)),
+                        "{version} keeps every writer of {table} waiting while it builds {}",
+                        words[at + 1]
+                    );
+                }
+            }
+        }
     }
 
     #[test]

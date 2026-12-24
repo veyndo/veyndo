@@ -349,6 +349,7 @@ This lists every checked-in source module in these roots, including files with n
 | [src/mcp/transport.rs](../src/mcp/transport.rs) | MCP visibility and shared read-scope memoization, independent of internal planning tools. |
 | [src/mcp.rs](../src/mcp.rs) | Typed MCP schemas and JSON-RPC transport. |
 | [src/migrations/locks.rs](../src/migrations/locks.rs) | How the setup job takes its locks beside a release that is selling. A statement that needs a busy table stands in the |
+| [src/migrations/restated.rs](../src/migrations/restated.rs) | Migrations that were divided into short steps before their release. The development branch had them in one transaction, |
 | [src/migrations/schema.rs](../src/migrations/schema.rs) | The ordered schema migrations: the cross-cutting foundation, one baseline per component, then the |
 | [src/migrations/selection.rs](../src/migrations/selection.rs) | Separate optional DDL from immutable baseline files. A reduced installation gets its own |
 | [src/migrations.rs](../src/migrations.rs) | Schema setup, separate from serving: applies the component baselines and then the forward |
@@ -1532,16 +1533,16 @@ This lists every checked-in source module in these roots, including files with n
 | [components/core/migrations/0015-operations-telemetry.sql](../components/core/migrations/0015-operations-telemetry.sql) | Operations telemetry and expiring operator overrides (expand, R8a operator console). |
 | [components/core/migrations/0020-kernel-atoms.sql](../components/core/migrations/0020-kernel-atoms.sql) | Expand migration 0020 (core): Add the 18 authoritative 7-atom microkernel tables, |
 | [components/core/migrations/0023-conditional-scope-grants.sql](../components/core/migrations/0023-conditional-scope-grants.sql) | Preserve the signed authority and column grants when installing a subset of providers. |
-| [components/core/migrations/0025-kernel-state-events.sql](../components/core/migrations/0025-kernel-state-events.sql) | Expand migration 0025 (core): append-only history of every mutable microkernel row, so the state can be |
+| [components/core/migrations/0025-kernel-state-events.sql](../components/core/migrations/0025-kernel-state-events.sql) | veyndo:no-transaction |
 | [components/core/migrations/0026-kernel-agreement-terms.sql](../components/core/migrations/0026-kernel-agreement-terms.sql) | An agreement carries its terms (`kernel_agreements.terms`) and its obligations their due date from the |
 | [components/core/migrations/0027-mandate-authority.sql](../components/core/migrations/0027-mandate-authority.sql) | Expand migration 0027 (core): what a mandate has spent, which exact action another person approved, and which side |
-| [components/core/migrations/0029-kernel-deadlines.sql](../components/core/migrations/0029-kernel-deadlines.sql) | Expand migration 0029 (core): what time makes due, and committed changes of agreements as shop events. |
+| [components/core/migrations/0029-kernel-deadlines.sql](../components/core/migrations/0029-kernel-deadlines.sql) | veyndo:no-transaction |
 | [components/core/migrations/0030-offer-versions.sql](../components/core/migrations/0030-offer-versions.sql) | An offer has versions: a changed price is a new row beside the old one, and quotes and agreements keep theirs. |
-| [components/core/migrations/0031-kernel-aftermath.sql](../components/core/migrations/0031-kernel-aftermath.sql) | Expand migration 0031 (core): what the kernel needs after a purchase. |
-| [components/core/migrations/0033-agreements-by-model.sql](../components/core/migrations/0033-agreements-by-model.sql) | A release states how many agreements are open on the model version it replaces. |
-| [components/core/migrations/0036-agreement-names-and-terms-history.sql](../components/core/migrations/0036-agreement-names-and-terms-history.sql) | The names an agreement is found by, with the model it follows (expand). |
-| [components/core/migrations/0038-shop-moves.sql](../components/core/migrations/0038-shop-moves.sql) | A running shop leaves this installation with everything it owes, or arrives from another one. The status of the shop is |
-| [components/core/migrations/0039-economic-time.sql](../components/core/migrations/0039-economic-time.sql) | Economic time (expand). What a business owes, holds and bills follows the calendar of the shop. A live shop |
+| [components/core/migrations/0031-kernel-aftermath.sql](../components/core/migrations/0031-kernel-aftermath.sql) | veyndo:no-transaction |
+| [components/core/migrations/0033-agreements-by-model.sql](../components/core/migrations/0033-agreements-by-model.sql) | veyndo:no-transaction |
+| [components/core/migrations/0036-agreement-names-and-terms-history.sql](../components/core/migrations/0036-agreement-names-and-terms-history.sql) | veyndo:no-transaction |
+| [components/core/migrations/0038-shop-moves.sql](../components/core/migrations/0038-shop-moves.sql) | veyndo:no-transaction |
+| [components/core/migrations/0039-economic-time.sql](../components/core/migrations/0039-economic-time.sql) | veyndo:no-transaction |
 | [components/core/migrations/0046-purchase-limits.sql](../components/core/migrations/0046-purchase-limits.sql) | Limits per action and period, and amounts that are given back (expand). |
 | [components/core/src/access.rs](../components/core/src/access.rs) | Admission facts of one shop and sales channel, read once per request and shared by every later check. |
 | [components/core/src/admission/relay.rs](../components/core/src/admission/relay.rs) | Short, bounded relay admission waiting before contacting the independent Checkout service. |
@@ -1809,8 +1810,8 @@ This lists every checked-in source module in these roots, including files with n
 | [components/identity/ui/admin/team/workspace-create-i18n.ts](../components/identity/ui/admin/team/workspace-create-i18n.ts) | Shop creation guidance uses the current Studio interface language. |
 | [components/intelligence/migrations/0001-baseline.sql](../components/intelligence/migrations/0001-baseline.sql) | Baseline schema of the intelligence component (Shop memory, knowledge retrieval, agents, proposals and model inference): its tables, sequences, functions, |
 | [components/intelligence/migrations/0007-index-status-deltas.sql](../components/intelligence/migrations/0007-index-status-deltas.sql) | Knowledge index progress without a per-shop hot row (expand, R3 bulk writes). |
-| [components/intelligence/migrations/0025-knowledge-domains.sql](../components/intelligence/migrations/0025-knowledge-domains.sql) | Knowledge domains and system-owned projections (expand, V5 INT1). |
-| [components/intelligence/migrations/0026-paused-agent-runs.sql](../components/intelligence/migrations/0026-paused-agent-runs.sql) | Pause as a real state of a durable agent run (expand, V5 INT2). |
+| [components/intelligence/migrations/0025-knowledge-domains.sql](../components/intelligence/migrations/0025-knowledge-domains.sql) | veyndo:no-transaction |
+| [components/intelligence/migrations/0026-paused-agent-runs.sql](../components/intelligence/migrations/0026-paused-agent-runs.sql) | veyndo:no-transaction |
 | [components/intelligence/migrations/0028-failed-builds.sql](../components/intelligence/migrations/0028-failed-builds.sql) | Development attempts that ended without a build (expand, V5 INT2). |
 | [components/intelligence/migrations/0032-goals.sql](../components/intelligence/migrations/0032-goals.sql) | Goals with limits, a budget in the kernel and a deadline (expand, V5 AUT3). |
 | [components/intelligence/migrations/0033-index-error-deltas.sql](../components/intelligence/migrations/0033-index-error-deltas.sql) | Index errors without a per-shop hot row (expand). |
@@ -2085,9 +2086,9 @@ This lists every checked-in source module in these roots, including files with n
 | [components/inventory/migrations/0001-baseline.sql](../components/inventory/migrations/0001-baseline.sql) | Baseline schema of the inventory component (Stock, reservations and supply): its tables, sequences, functions, |
 | [components/inventory/migrations/0017-capacity-allocations.sql](../components/inventory/migrations/0017-capacity-allocations.sql) | Divisible time-window capacity pools and allocations (B03). |
 | [components/inventory/migrations/0026-record-pages.sql](../components/inventory/migrations/0026-record-pages.sql) | veyndo:no-transaction |
-| [components/inventory/migrations/0030-capacity-holds.sql](../components/inventory/migrations/0030-capacity-holds.sql) | A window held for a visitor belongs to a cart and ends after a day (expand). |
+| [components/inventory/migrations/0030-capacity-holds.sql](../components/inventory/migrations/0030-capacity-holds.sql) | veyndo:no-transaction |
 | [components/inventory/migrations/0036-open-windows.sql](../components/inventory/migrations/0036-open-windows.sql) | veyndo:no-transaction |
-| [components/inventory/migrations/0039-economic-defaults.sql](../components/inventory/migrations/0039-economic-defaults.sql) | Economic time of held and booked windows (expand). Defaults follow `public.economic_now()` of core 0039; a live shop keeps the |
+| [components/inventory/migrations/0039-economic-defaults.sql](../components/inventory/migrations/0039-economic-defaults.sql) | veyndo:no-transaction |
 | [components/inventory/src/domain/allocations.rs](../components/inventory/src/domain/allocations.rs) | Unified reservation state machine for discrete stock, time windows and divisible capacity (B03). |
 | [components/inventory/src/domain/lines.rs](../components/inventory/src/domain/lines.rs) | Checked item quantities for inventory writes. Availability and locks belong to the host. |
 | [components/inventory/src/domain/reorder.rs](../components/inventory/src/domain/reorder.rs) | Whether a supplier's signed offer is the reorder the merchant saved, and within the ceiling. |
@@ -2268,7 +2269,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/orders/migrations/0028-published-model-versions.sql](../components/orders/migrations/0028-published-model-versions.sql) | A published version of a business model keeps its content, whichever release writes (expand, V5 INV3). |
 | [components/orders/migrations/0030-write-authority.sql](../components/orders/migrations/0030-write-authority.sql) | Whether a shop writes rights, reservations, readings and payouts only on a kernel agreement (expand). |
 | [components/orders/migrations/0036-rental-risk.sql](../components/orders/migrations/0036-rental-risk.sql) | Why a rental needs attention now (expand): one rule for the list, its number of matches and a saved view. |
-| [components/orders/migrations/0039-economic-defaults.sql](../components/orders/migrations/0039-economic-defaults.sql) | Economic time of orders and what they granted (expand). Defaults follow `public.economic_now()` of core 0039; a live shop keeps the |
+| [components/orders/migrations/0039-economic-defaults.sql](../components/orders/migrations/0039-economic-defaults.sql) | veyndo:no-transaction |
 | [components/orders/src/domain/access_unlock.rs](../components/orders/src/domain/access_unlock.rs) | Whether what an order sold may be used already: its payment arrived, or the shop sells to this buyer on credit. |
 | [components/orders/src/domain/company_model.rs](../components/orders/src/domain/company_model.rs) | Company profile admission, sparse channel inheritance and structured-address print projection. |
 | [components/orders/src/domain/creation_schema.rs](../components/orders/src/domain/creation_schema.rs) | Domain-owned MCP schemas for safe CRM creation choices and explicitly reviewed manual orders. |
@@ -2426,9 +2427,9 @@ This lists every checked-in source module in these roots, including files with n
 | [components/payments/migrations/0005-agent-payments.sql](../components/payments/migrations/0005-agent-payments.sql) | Agent payments (expand): the shop's policy for purchases agents pay for themselves, the evidence |
 | [components/payments/migrations/0011-risk.sql](../components/payments/migrations/0011-risk.sql) | Fraud and risk (expand): the shop's risk policy (enabled, risk provider apps, score thresholds, |
 | [components/payments/migrations/0019-settlement-splits.sql](../components/payments/migrations/0019-settlement-splits.sql) | Currency-scoped multi-provider settlement splits and payout release tracking (C08, C09). |
-| [components/payments/migrations/0026-split-pages.sql](../components/payments/migrations/0026-split-pages.sql) | When a split was recorded, so its list has an order that a payout does not change (expand). |
-| [components/payments/migrations/0031-unclear-effects.sql](../components/payments/migrations/0031-unclear-effects.sql) | Payment effects whose result nobody heard are followed up (expand): since when a job is unclear, how often the |
-| [components/payments/migrations/0039-economic-defaults.sql](../components/payments/migrations/0039-economic-defaults.sql) | Economic time of subscriptions and shares (expand). Defaults follow `public.economic_now()` of core 0039; a live shop keeps the |
+| [components/payments/migrations/0026-split-pages.sql](../components/payments/migrations/0026-split-pages.sql) | veyndo:no-transaction |
+| [components/payments/migrations/0031-unclear-effects.sql](../components/payments/migrations/0031-unclear-effects.sql) | veyndo:no-transaction |
+| [components/payments/migrations/0039-economic-defaults.sql](../components/payments/migrations/0039-economic-defaults.sql) | veyndo:no-transaction |
 | [components/payments/migrations/0040-partner-shares.sql](../components/payments/migrations/0040-partner-shares.sql) | veyndo:no-transaction |
 | [components/payments/migrations/0049-refunds-to-recover.sql](../components/payments/migrations/0049-refunds-to-recover.sql) | veyndo:no-transaction |
 | [components/payments/src/domain/agent_policy.rs](../components/payments/src/domain/agent_policy.rs) | The merchant's policy for agent purchases and its verdict: allowed agents, per-order and per-day limits, a mandate for autonomous purchases, blocked categories and the approval threshold the operations graph marks for irreversible high-risk payments. Pure; it narrows checkout, never grants a right. |
@@ -2593,8 +2594,8 @@ This lists every checked-in source module in these roots, including files with n
 | [components/pricing/migrations/0016-usage-metering.sql](../components/pricing/migrations/0016-usage-metering.sql) | Metered usage measurements and tariffed period ratings (C04, C05). |
 | [components/pricing/migrations/0022-immutable-ratings.sql](../components/pricing/migrations/0022-immutable-ratings.sql) | Capture the exact tariff used to close a period. Legacy rows remain sealed with unknown terms. |
 | [components/pricing/migrations/0027-usage-period-pages.sql](../components/pricing/migrations/0027-usage-period-pages.sql) | veyndo:no-transaction |
-| [components/pricing/migrations/0036-usage-periods.sql](../components/pricing/migrations/0036-usage-periods.sql) | One row per metered period of a subscription (expand): the list of periods and its number of matches read this table |
-| [components/pricing/migrations/0039-economic-defaults.sql](../components/pricing/migrations/0039-economic-defaults.sql) | Economic time of measured and billed usage (expand). Defaults follow `public.economic_now()` of core 0039; a live shop keeps the |
+| [components/pricing/migrations/0036-usage-periods.sql](../components/pricing/migrations/0036-usage-periods.sql) | veyndo:no-transaction |
+| [components/pricing/migrations/0039-economic-defaults.sql](../components/pricing/migrations/0039-economic-defaults.sql) | veyndo:no-transaction |
 | [components/pricing/src/conversions.rs](../components/pricing/src/conversions.rs) | A rejected pricing input becomes a client error of the shared error contract. |
 | [components/pricing/src/domain/cart.rs](../components/pricing/src/domain/cart.rs) | Persisted cart data with explicit typed host contexts and no credential or storage authority. |
 | [components/pricing/src/domain/catalog.rs](../components/pricing/src/domain/catalog.rs) | Shared product snapshot and tier contracts, without database or transport authority. Prices and the tax |

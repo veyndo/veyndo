@@ -1,21 +1,29 @@
+-- veyndo:no-transaction
 -- A running shop leaves this installation with everything it owes, or arrives from another one. The status of the shop is
 -- the one switch: `leaving` starts nothing new and finishes what has begun, `moving` is frozen for writes, `moved` is
 -- closed for good, `arriving` is here and not open yet. Every table whose rows leave with a shop asks it before a row
 -- changes (`veyndo_shop_fence`), and every worker before it picks work (`veyndo_shop_open`). Which tables leave is said
--- in `move-tables.json`; the setup installs the fence.
-ALTER TABLE public.tenants DROP CONSTRAINT tenants_status_check;
+-- in `move-tables.json`; the setup installs the fence. `outbox` and `tenants` are changed
+-- in a step each: a purchase holds one of them while it waits for the other.
+-- The number an event had at the installation where it happened. The counter of events is shared by all shops, so an event
+-- that moves gets a new number; receivers outside know it by this one and recognise a repeated delivery.
+ALTER TABLE public.outbox ADD COLUMN IF NOT EXISTS first_id bigint;
+-- veyndo:step
+ALTER TABLE public.tenants DROP CONSTRAINT IF EXISTS tenants_status_check;
 
 ALTER TABLE public.tenants ADD CONSTRAINT tenants_status_check CHECK ((status = ANY (ARRAY['active'::text, 'paused'::text, 'archived'::text, 'leaving'::text, 'moving'::text, 'moved'::text, 'arriving'::text])));
 
 -- The functions below run as the owner of the tables and have to find a shop also for a login that sees no shop itself,
 -- such as the connector service.
+DROP POLICY IF EXISTS shop_registry_owner ON public.tenants;
+
 CREATE POLICY shop_registry_owner ON public.tenants FOR SELECT USING ((CURRENT_USER = ( SELECT pg_get_userbyid(c.relowner) AS pg_get_userbyid
    FROM pg_catalog.pg_class c
   WHERE (c.oid = 'public.tenants'::regclass))));
 
 -- One move of a shop, on the side it leaves (`out`) and on the side it reaches (`in`). It outlives the rows of the shop,
 -- so it has no reference to it. `report` names tables, counts, digests, open steps and the proof of the deletion.
-CREATE TABLE public.shop_moves (
+CREATE TABLE IF NOT EXISTS public.shop_moves (
     tenant text NOT NULL,
     id text NOT NULL,
     direction text NOT NULL,
@@ -44,52 +52,53 @@ CREATE TABLE public.shop_moves (
     CONSTRAINT shop_moves_direction_check CHECK ((((direction = 'out'::text) AND (state = ANY (ARRAY['freezing'::text, 'packing'::text, 'ready'::text, 'confirmed'::text, 'deleting'::text, 'deleted'::text, 'cancelled'::text, 'failed'::text]))) OR ((direction = 'in'::text) AND (state = ANY (ARRAY['receiving'::text, 'checking'::text, 'arrived'::text, 'open'::text, 'refused'::text]))))),
     CONSTRAINT shop_moves_id_check CHECK ((id ~ '^[a-f0-9]{32}$'::text)),
     CONSTRAINT shop_moves_retention_check CHECK (((retention_days >= 1) AND (retention_days <= 365))),
-    CONSTRAINT shop_moves_size_check CHECK ((size >= 0))
+    CONSTRAINT shop_moves_size_check CHECK ((size >= 0)),
+    CONSTRAINT shop_moves_pkey PRIMARY KEY (tenant, id, direction)
 );
 
-ALTER TABLE ONLY public.shop_moves ADD CONSTRAINT shop_moves_pkey PRIMARY KEY (tenant, id, direction);
+CREATE UNIQUE INDEX IF NOT EXISTS shop_moves_leaving ON public.shop_moves USING btree (tenant) WHERE ((direction = 'out'::text) AND (state <> ALL (ARRAY['cancelled'::text, 'deleted'::text])));
 
-CREATE UNIQUE INDEX shop_moves_leaving ON public.shop_moves USING btree (tenant) WHERE ((direction = 'out'::text) AND (state <> ALL (ARRAY['cancelled'::text, 'deleted'::text])));
-
-CREATE INDEX shop_moves_due ON public.shop_moves USING btree (available_at) WHERE (state = ANY (ARRAY['freezing'::text, 'packing'::text, 'checking'::text, 'confirmed'::text, 'deleting'::text]));
+CREATE INDEX IF NOT EXISTS shop_moves_due ON public.shop_moves USING btree (available_at) WHERE (state = ANY (ARRAY['freezing'::text, 'packing'::text, 'checking'::text, 'confirmed'::text, 'deleting'::text]));
 
 ALTER TABLE ONLY public.shop_moves FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE public.shop_moves ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS authenticated_scope ON public.shop_moves;
+
 CREATE POLICY authenticated_scope ON public.shop_moves AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+DROP POLICY IF EXISTS core_tenant_scope ON public.shop_moves;
 
 CREATE POLICY core_tenant_scope ON public.shop_moves USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 -- The sealed archive in pieces. The pieces go when the move is cancelled, confirmed or refused, and when it has arrived.
-CREATE TABLE public.shop_move_parts (
+CREATE TABLE IF NOT EXISTS public.shop_move_parts (
     tenant text NOT NULL,
     move_id text NOT NULL,
     direction text NOT NULL,
     seq integer NOT NULL,
     content bytea NOT NULL,
     CONSTRAINT shop_move_parts_content_check CHECK (((octet_length(content) >= 1) AND (octet_length(content) <= 4194304))),
-    CONSTRAINT shop_move_parts_seq_check CHECK ((seq >= 0))
+    CONSTRAINT shop_move_parts_seq_check CHECK ((seq >= 0)),
+    CONSTRAINT shop_move_parts_pkey PRIMARY KEY (tenant, move_id, direction, seq),
+    CONSTRAINT shop_move_parts_move_fkey FOREIGN KEY (tenant, move_id, direction) REFERENCES public.shop_moves(tenant, id, direction) ON DELETE CASCADE
 );
-
-ALTER TABLE ONLY public.shop_move_parts ADD CONSTRAINT shop_move_parts_pkey PRIMARY KEY (tenant, move_id, direction, seq);
-
-ALTER TABLE ONLY public.shop_move_parts ADD CONSTRAINT shop_move_parts_move_fkey FOREIGN KEY (tenant, move_id, direction) REFERENCES public.shop_moves(tenant, id, direction) ON DELETE CASCADE;
 
 ALTER TABLE ONLY public.shop_move_parts FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE public.shop_move_parts ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS authenticated_scope ON public.shop_move_parts;
+
 CREATE POLICY authenticated_scope ON public.shop_move_parts AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
+DROP POLICY IF EXISTS core_tenant_scope ON public.shop_move_parts;
 
 CREATE POLICY core_tenant_scope ON public.shop_move_parts USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
--- The number an event had at the installation where it happened. The counter of events is shared by all shops, so an event
--- that moves gets a new number; receivers outside know it by this one and recognise a repeated delivery.
-ALTER TABLE public.outbox ADD COLUMN first_id bigint;
-
 -- The shop itself: while it moves only its status changes, and a shop that has left does not come back to life here.
-CREATE FUNCTION public.veyndo_shop_row_fence() RETURNS trigger
+CREATE OR REPLACE FUNCTION public.veyndo_shop_row_fence() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 DECLARE switch text[]:=ARRAY['status','status_revision','status_updated_at'];
@@ -100,10 +109,10 @@ BEGIN
  RETURN NEW;
 END $$;
 
-CREATE TRIGGER a_shop_fence BEFORE UPDATE ON public.tenants FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_row_fence();
+CREATE OR REPLACE TRIGGER a_shop_fence BEFORE UPDATE ON public.tenants FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_row_fence();
 
 -- Whether work of a shop may be started. Workers ask it for each shop whose work they could pick.
-CREATE FUNCTION public.veyndo_shop_open(p_shop text) RETURNS boolean
+CREATE OR REPLACE FUNCTION public.veyndo_shop_open(p_shop text) RETURNS boolean
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
@@ -112,7 +121,7 @@ $$;
 
 -- Whether a copy of a shop here is being deleted: the last one, its test environments included, because the shop has
 -- arrived elsewhere, or one that arrived here and never opened. Only the signed system scope deletes one.
-CREATE FUNCTION public.veyndo_shop_leaving(p_shop text) RETURNS boolean
+CREATE OR REPLACE FUNCTION public.veyndo_shop_leaving(p_shop text) RETURNS boolean
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
@@ -127,7 +136,7 @@ $$;
 -- The row trigger of every table that leaves with a shop. The transaction takes its number before it reads the status:
 -- whoever freezes the shop waits until every transaction with an earlier number has ended, so nothing that read the
 -- older status is still writing. A shop is asked once per transaction.
-CREATE FUNCTION public.veyndo_shop_fence() RETURNS trigger
+CREATE OR REPLACE FUNCTION public.veyndo_shop_fence() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 DECLARE shop text; admitted text;
@@ -145,7 +154,7 @@ BEGIN
 END $$;
 
 -- The shop of a row that names it through another table.
-CREATE FUNCTION public.veyndo_shop_of(p_table text, p_key text, p_value text) RETURNS text
+CREATE OR REPLACE FUNCTION public.veyndo_shop_of(p_table text, p_key text, p_value text) RETURNS text
     LANGUAGE plpgsql STABLE SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
@@ -155,7 +164,7 @@ BEGIN
  RETURN shop;
 END $$;
 
-CREATE FUNCTION public.veyndo_admit_write(p_shop text, p_admitted text) RETURNS void
+CREATE OR REPLACE FUNCTION public.veyndo_admit_write(p_shop text, p_admitted text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
@@ -171,7 +180,7 @@ END $$;
 
 -- Setup of one table that leaves with a shop: its fence, and references that close a circle may wait for the end of the
 -- arrival. Nothing changes on a table that has both.
-CREATE FUNCTION public.veyndo_prepare_shop_move(p_table text, p_column text, p_through text, p_key text) RETURNS boolean
+CREATE OR REPLACE FUNCTION public.veyndo_prepare_shop_move(p_table text, p_column text, p_through text, p_key text) RETURNS boolean
     LANGUAGE plpgsql
     SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
@@ -200,7 +209,7 @@ END $$;
 
 -- The functions a move works with. They reach the tables of every service, so only the system scope may call them, and
 -- only for a shop that is in one of the named states.
-CREATE FUNCTION public.veyndo_move_scope(p_shop text, p_states text[]) RETURNS void
+CREATE OR REPLACE FUNCTION public.veyndo_move_scope(p_shop text, p_states text[]) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
@@ -215,7 +224,7 @@ BEGIN
 END $$;
 
 -- The condition that picks the rows of shop `$1` in a table.
-CREATE FUNCTION public.veyndo_move_filter(p_table text, p_column text, p_through text, p_key text) RETURNS text
+CREATE OR REPLACE FUNCTION public.veyndo_move_filter(p_table text, p_column text, p_through text, p_key text) RETURNS text
     LANGUAGE sql IMMUTABLE
     SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
@@ -226,7 +235,7 @@ $$;
 -- The rows of one shop in one table in the order of the primary key: the content as text, and the numbers beside it that
 -- another installation gives anew. A JSON column that holds `null` is named, because the row alone cannot tell it from
 -- an empty column. `p_origin` names the column that keeps the number a row had first; it is filled in on the way out.
-CREATE FUNCTION public.veyndo_move_rows(p_shop text, p_table text, p_column text, p_through text, p_key text, p_without text[], p_numbers text[], p_origin text) RETURNS TABLE(content text, numbers text)
+CREATE OR REPLACE FUNCTION public.veyndo_move_rows(p_shop text, p_table text, p_column text, p_through text, p_key text, p_without text[], p_numbers text[], p_origin text) RETURNS TABLE(content text, numbers text)
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
     SET timezone TO 'UTC'
@@ -253,7 +262,7 @@ END $$;
 -- Writes rows in the form `veyndo_move_rows` gives them, with the numbers put back into the row. Columns in `p_omit` keep
 -- what this installation gives them.
 -- The triggers of a table run with the search path of the one who writes, and some of them name tables without a schema.
-CREATE FUNCTION public.veyndo_move_write(p_shop text, p_table text, p_through text, p_column text, p_key text, p_omit text[], p_rows text) RETURNS bigint
+CREATE OR REPLACE FUNCTION public.veyndo_move_write(p_shop text, p_table text, p_through text, p_column text, p_key text, p_omit text[], p_rows text) RETURNS bigint
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'public', 'pg_temp'
     SET timezone TO 'UTC'
@@ -294,7 +303,7 @@ BEGIN
 END $$;
 
 -- Removes the rows of a shop from one table: what triggers made while it arrives, or its last copy after it has left.
-CREATE FUNCTION public.veyndo_move_clear(p_shop text, p_table text, p_column text, p_through text, p_key text) RETURNS bigint
+CREATE OR REPLACE FUNCTION public.veyndo_move_clear(p_shop text, p_table text, p_column text, p_through text, p_key text) RETURNS bigint
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'public', 'pg_temp'
     AS $$
@@ -308,7 +317,7 @@ BEGIN
 END $$;
 
 -- Names the first of the rows that is already known here under a key all shops share.
-CREATE FUNCTION public.veyndo_move_known(p_table text, p_rows text) RETURNS text
+CREATE OR REPLACE FUNCTION public.veyndo_move_known(p_table text, p_rows text) RETURNS text
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
@@ -331,7 +340,7 @@ BEGIN
 END $$;
 
 -- Work of a shop that somebody holds right now, by table. A lease that ran out is held by nobody.
-CREATE FUNCTION public.veyndo_move_leases(p_shop text, p_tables text[]) RETURNS TABLE(held text, amount bigint)
+CREATE OR REPLACE FUNCTION public.veyndo_move_leases(p_shop text, p_tables text[]) RETURNS TABLE(held text, amount bigint)
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
@@ -352,7 +361,7 @@ BEGIN
  END IF;
 END $$;
 
-CREATE FUNCTION public.veyndo_move_count(p_shop text, p_table text, p_column text, p_through text, p_key text) RETURNS bigint
+CREATE OR REPLACE FUNCTION public.veyndo_move_count(p_shop text, p_table text, p_column text, p_through text, p_key text) RETURNS bigint
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
@@ -368,7 +377,7 @@ END $$;
 
 -- Numbers of a counter all shops share, in rising order and above `p_after`, so that a receiver outside never sees a
 -- number twice. The distance leaves room for shops that draw numbers at the same moment.
-CREATE FUNCTION public.veyndo_move_numbers(p_table text, p_column text, p_count integer, p_after bigint) RETURNS bigint[]
+CREATE OR REPLACE FUNCTION public.veyndo_move_numbers(p_table text, p_column text, p_count integer, p_after bigint) RETURNS bigint[]
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$
@@ -386,7 +395,7 @@ END $$;
 
 -- What a shop owes and holds, item by item and written apart from the services that keep it: balances from the entries,
 -- open obligations, holds, bookings, payouts, payments without a result and usage that is not billed yet.
-CREATE FUNCTION public.veyndo_shop_statement(p_shop text) RETURNS TABLE(section text, item text, value text)
+CREATE OR REPLACE FUNCTION public.veyndo_shop_statement(p_shop text) RETURNS TABLE(section text, item text, value text)
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'public', 'pg_temp'
     SET timezone TO 'UTC'
@@ -420,7 +429,7 @@ END $$;
 
 -- What a shop uses that stays with its installation or with a provider: accounts, secrets, keys and people. The target
 -- gets the list and shows what is still to be connected again.
-CREATE FUNCTION public.veyndo_shop_access(p_shop text) RETURNS TABLE(kind text, ref text, label text, mark text)
+CREATE OR REPLACE FUNCTION public.veyndo_shop_access(p_shop text) RETURNS TABLE(kind text, ref text, label text, mark text)
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'public', 'pg_temp'
     AS $$
@@ -446,7 +455,7 @@ END $$;
 
 -- The same list on the side that received the shop, each entry with whether it is done. Nobody can tell from here
 -- whether an address points to this installation.
-CREATE FUNCTION public.veyndo_shop_reconnected(p_shop text) RETURNS TABLE(kind text, ref text, label text, done boolean)
+CREATE OR REPLACE FUNCTION public.veyndo_shop_reconnected(p_shop text) RETURNS TABLE(kind text, ref text, label text, done boolean)
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'public', 'pg_temp'
     AS $$
@@ -466,7 +475,7 @@ $$;
 
 -- Whether an app or a webhook of an arrived shop still waits for its secret. Its messages wait with it, so none is lost
 -- and none goes out unsigned.
-CREATE FUNCTION public.veyndo_awaits_secret(p_shop text, p_kinds text[], p_ref text) RETURNS boolean
+CREATE OR REPLACE FUNCTION public.veyndo_awaits_secret(p_shop text, p_kinds text[], p_ref text) RETURNS boolean
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'pg_catalog', 'pg_temp'
     AS $$

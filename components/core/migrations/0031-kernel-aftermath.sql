@@ -1,3 +1,4 @@
+-- veyndo:no-transaction
 -- Expand migration 0031 (core): what the kernel needs after a purchase.
 --
 -- * The effects nobody knows the result of yet, for the worker that settles them with the payment records.
@@ -6,16 +7,13 @@
 --   still rebuilds them; and it drops the history of the principal nothing refers to any more after that.
 -- * Who acted for a party that stands for several people.
 -- * Compatibility: new objects and a guard with the message it had; the previous release notices none of them.
-CREATE INDEX IF NOT EXISTS kernel_outbox_effects_open
-    ON public.kernel_outbox_effects (updated_at)
-    WHERE state IN ('dispatched', 'awaiting_reconciliation', 'unknown');
-
+CREATE INDEX CONCURRENTLY IF NOT EXISTS kernel_outbox_effects_open ON public.kernel_outbox_effects USING btree (updated_at) WHERE state IN ('dispatched', 'awaiting_reconciliation', 'unknown');
+-- veyndo:step
 -- The books of one agreement, read with every change of its money.
-CREATE INDEX IF NOT EXISTS kernel_ledger_transactions_agreement_idx
-    ON public.kernel_ledger_transactions (tenant, agreement_id);
-CREATE INDEX IF NOT EXISTS kernel_ledger_entries_transaction_idx
-    ON public.kernel_ledger_entries (tenant, transaction_id);
-
+CREATE INDEX CONCURRENTLY IF NOT EXISTS kernel_ledger_transactions_agreement_idx ON public.kernel_ledger_transactions USING btree (tenant, agreement_id);
+-- veyndo:step
+CREATE INDEX CONCURRENTLY IF NOT EXISTS kernel_ledger_entries_transaction_idx ON public.kernel_ledger_entries USING btree (tenant, transaction_id);
+-- veyndo:step
 -- A row or an event of a quote, an agreement or an account with the party `named` replaced by `reference`.
 CREATE OR REPLACE FUNCTION public.kernel_referred(entry jsonb, party jsonb)
 RETURNS jsonb

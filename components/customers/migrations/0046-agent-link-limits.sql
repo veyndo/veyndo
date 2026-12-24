@@ -8,7 +8,7 @@
 -- * A mandate that is new takes over the purchases that still count, dated when they were made.
 -- * `agent_link_purchases` keeps the consent and approval of single purchases. What the previous release reserves, places or
 --   releases there is counted by a trigger; this release counts in the kernel first, and the trigger finds its row.
--- * The second step does this for every link that stands. Running it again finds the mandates. A shop that is moving takes
+-- * The last step does this for every link that stands. Running it again finds the mandates. A shop that is moving takes
 --   no writes; its links are taken over by their first purchase after that.
 -- * Compatibility: the previous release sees purchases of this one as `placed`, and `released` when given back. Contract:
 --   drop `customers_adopt_link_purchase` with its trigger once no such release serves.
@@ -48,7 +48,7 @@ DROP TRIGGER IF EXISTS agent_links_limit ON public.agent_links;
 CREATE TRIGGER agent_links_limit
     AFTER INSERT OR DELETE OR UPDATE OF status, order_limit_minor, period, period_limit_minor, currency, approval_mode ON public.agent_links
     FOR EACH ROW EXECUTE FUNCTION public.customers_link_changed();
-
+-- veyndo:step
 -- A purchase counts from its reservation until it is released.
 CREATE OR REPLACE FUNCTION public.customers_adopt_link_purchase() RETURNS trigger
     LANGUAGE plpgsql
@@ -71,9 +71,9 @@ END $$;
 DROP TRIGGER IF EXISTS agent_link_purchases_limit ON public.agent_link_purchases;
 CREATE TRIGGER agent_link_purchases_limit AFTER INSERT OR UPDATE OF status ON public.agent_link_purchases
     FOR EACH ROW EXECUTE FUNCTION public.customers_adopt_link_purchase();
-
+-- veyndo:step
 -- The end of an order gives back what its purchase counted.
-CREATE INDEX IF NOT EXISTS agent_link_purchases_order ON public.agent_link_purchases USING btree (tenant, order_id) WHERE (order_id IS NOT NULL);
+CREATE INDEX CONCURRENTLY IF NOT EXISTS agent_link_purchases_order ON public.agent_link_purchases USING btree (tenant, order_id) WHERE (order_id IS NOT NULL);
 -- veyndo:step
 DO $$
 DECLARE taken integer;
