@@ -50,6 +50,9 @@ def verify(call, command, owner, member, foreign, address):
     call(f'/api/merchant/orders/{sale}/transition', {'revision': order['revision'], 'kind': 'return', 'state': 'received', **back}, foreign, status=404)
     would = move(sale, 'return', 'received', preview=True, **back)
     assert would['returns'][-1]['refundMinor'] == 5000 and read(sale)['revision'] == order['revision'] and (stock(mug), stock(vase)) == on_hand
+    # A wrong flag is named and never read as "take the step".
+    refused = move(sale, 'return', 'received', 400, preview='yes', **back)
+    assert 'preview' in refused['errors'][0]['detail'] and read(sale)['revision'] == order['revision'], refused
     request = {'revision': order['revision'], 'requestKey': 'back-' + tag, **back}
     first, again = (move(sale, 'return', 'received', **request) for _ in range(2))
     assert first == again and (stock(mug), stock(vase)) == (on_hand[0] + 1, on_hand[1])
@@ -62,7 +65,7 @@ def verify(call, command, owner, member, foreign, address):
     assert [part['quantity'] for part in entry['data']['coming']] == [2]
     assert any(entry['data'].get('kind') == 'payment' and entry['data'].get('state') == 'partially_refunded' for entry in order['activity']), order['activity']
     # An exchange: the vase comes back, nobody gets money, and the finished sale stays as it is.
-    move(sale, 'return', 'received', positions=[{'id': vase, 'quantity': 1}], restock=[{'id': vase, 'quantity': 1}])
+    move(sale, 'return', 'received', preview=None, positions=[{'id': vase, 'quantity': 1}], restock=[{'id': vase, 'quantity': 1}])
     assert (stock(mug), stock(vase)) == (on_hand[0] + 1, on_hand[1] + 1) and read(sale)['payment']['refundedMinor'] == 5000
     move(sale, 'return', 'received', 409, positions=[{'id': vase, 'quantity': 1}], restock=[{'id': vase, 'quantity': 1}])
     kernel_ledger.check(shop, [sale])

@@ -25,9 +25,10 @@ pub async fn transition_order(
     let mut tx = a.db.begin().await?;
     history_context::context(&mut tx, &h, "merchant").await?;
     let input: TransitionRequest = view(&v);
+    let preview = input.is_preview()?;
     let request_key = header(&h, "idempotency-key")
         .or(input.request_key.as_deref())
-        .filter(|_| !input.preview);
+        .filter(|_| !preview);
     let fingerprint = hash(&json!({"orderId":id,"body":v}).to_string());
     if let Some(key) = request_key
         && let Some(response) = order_mutation::replay(&mut tx, &t, key, &fingerprint).await?
@@ -47,7 +48,7 @@ pub async fn transition_order(
     .await?;
     merge(&mut response, Workflowed { workflow })?;
     // A preview takes the same way as the step and is rolled back, so it says what really would happen.
-    if input.preview {
+    if preview {
         tx.rollback().await?;
         return Ok(Json(response));
     }

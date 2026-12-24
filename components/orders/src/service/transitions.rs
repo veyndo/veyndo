@@ -71,8 +71,19 @@ pub struct TransitionRequest {
     /// The return whose goods are back or go into the stock. `domain::goods_back` reads what else such a step names.
     #[serde(deserialize_with = "lenient")]
     return_id: Option<String>,
-    /// Says what the step would do and changes nothing.
-    pub preview: bool,
+    preview: Value,
+}
+
+impl TransitionRequest {
+    /// Whether the caller only asks what the step would do. A flag that is neither left out nor true or false is refused,
+    /// because the step would otherwise be taken.
+    pub fn is_preview(&self) -> Result<bool> {
+        match self.preview {
+            Value::Null => Ok(false),
+            Value::Bool(asked) => Ok(asked),
+            _ => Err(bad("preview must be true or false")),
+        }
+    }
 }
 
 /// Moves the order itself along an admitted edge: the guards decide, an ended order gives everything back,
