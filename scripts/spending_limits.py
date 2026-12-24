@@ -460,9 +460,9 @@ KERNEL = f"""SELECT jsonb_build_object(
 
 
 def take_over(host):
-    """The step of both migrations that takes over what stands, as the migration runs it."""
+    """The last step of both migrations, which takes over what stands, as the migration runs it."""
     for step in (LINK_STEP, UNIT_STEP):
-        host.sql((ROOT / step).read_text().split('-- veyndo:step\n')[1])
+        host.sql((ROOT / step).read_text().split('-- veyndo:step\n')[-1])
 
 
 def previous_release(host):
