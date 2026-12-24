@@ -1,4 +1,5 @@
 //! Personal merchant sessions: only hashed opaque tokens persist, a second factor is honoured before one is issued, and sessions are listed and revoked here.
+use crate::store::merchant_accounts;
 use serde_json::{Value, json};
 use veyndo_core::document::merge;
 use veyndo_core::host_names::links;
@@ -15,6 +16,25 @@ pub enum SessionProof {
 pub async fn issue_session(a: &State, user: &str, tenant: &str) -> Result<Value> {
     issue_session_with_proof(a, user, tenant, None).await
 }
+/// Issues the session after a checked password. `checked` is the stored hash the password was checked against:
+/// a check of a password that changed in the meantime admits nobody.
+pub async fn issue_password_session(
+    a: &State,
+    user: &str,
+    tenant: &str,
+    checked: &str,
+) -> Result<Value> {
+    let mut tx = a.db.begin().await?;
+    if merchant_accounts::password_hash_for_update(&mut tx, user).await? != checked {
+        return Err(Error(
+            StatusCode::UNAUTHORIZED,
+            "Invalid credentials".into(),
+        ));
+    }
+    let value = issue_primary_tx(&mut tx, user, tenant).await?;
+    tx.commit().await?;
+    Ok(value)
+}
 pub async fn issue_session_with_proof(
     a: &State,
     user: &str,
@@ -22,19 +42,26 @@ pub async fn issue_session_with_proof(
     token: Option<&str>,
 ) -> Result<Value> {
     let mut tx = a.db.begin().await?;
-    sqlx::query!("SELECT id FROM merchant_users WHERE id=$1 FOR UPDATE", user)
-        .fetch_one(&mut *tx)
-        .await?;
+    merchant_accounts::lock(&mut tx, user).await?;
     let trusted = trusted_session_tx(&mut tx, user, token).await?;
     let value = if trusted {
         issue_verified_tx(&mut tx, user, tenant, SessionProof::PersonalHandoff).await?
-    } else if let Some(challenge) = challenge_tx(&mut tx, user, tenant).await? {
-        challenge
     } else {
-        issue_verified_tx(&mut tx, user, tenant, SessionProof::Primary).await?
+        issue_primary_tx(&mut tx, user, tenant).await?
     };
     tx.commit().await?;
     Ok(value)
+}
+/// The session of a person with one factor, or the challenge for the second one.
+async fn issue_primary_tx(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    user: &str,
+    tenant: &str,
+) -> Result<Value> {
+    match challenge_tx(tx, user, tenant).await? {
+        Some(challenge) => Ok(challenge),
+        None => issue_verified_tx(tx, user, tenant, SessionProof::Primary).await,
+    }
 }
 pub async fn issue_verified_tx(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
@@ -226,13 +253,10 @@ pub async fn revoke_all(tx: &mut sqlx::PgConnection, user: &str) -> Result<()> {
     Ok(())
 }
 
-/// Deletes the user's sessions and handoff tickets (password recovery keeps pending sign-in challenges).
-pub async fn revoke_sessions_and_handoffs(tx: &mut sqlx::PgConnection, user: &str) -> Result<()> {
-    sqlx::query!("DELETE FROM user_sessions WHERE user_id=$1", user)
-        .execute(&mut *tx)
-        .await?;
-    sqlx::query!("DELETE FROM merchant_handoffs WHERE user_id=$1", user)
-        .execute(&mut *tx)
+/// Ends the sessions that began in a shop which is no longer here.
+pub async fn end_of_shop(conn: &mut sqlx::PgConnection, tenant: &str) -> Result<()> {
+    sqlx::query!("DELETE FROM user_sessions WHERE default_tenant=$1", tenant)
+        .execute(conn)
         .await?;
     Ok(())
 }

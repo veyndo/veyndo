@@ -14,6 +14,13 @@
   justify-content: space-between;
   gap: 12px;
 }
+.automation-canvas > header {
+  margin-bottom: 14px;
+}
+select + .automation-canvas,
+.automation-node > select + .flow-action-fields:not(:empty) {
+  margin-top: 14px;
+}
 .automation-canvas > header h3 {
   margin: 0;
 }
@@ -128,12 +135,11 @@
   border: 1px solid var(--border, var(--vy-color-border));
   border-radius: 16px;
   overflow: auto;
-  max-height: 420px;
+  max-height: 620px;
 }
 .flow-topology svg {
-  width: 100%;
-  min-width: 600px;
   display: block;
+  margin: 0 auto;
 }
 .flow-topology rect {
   fill: var(--surface, var(--vy-color-accent-text));

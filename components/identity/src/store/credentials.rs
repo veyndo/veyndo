@@ -17,6 +17,8 @@ pub struct Identity {
     pub app_permissions: Option<Value>,
     pub agent_key: Option<String>,
     pub key_expiry: Option<i64>,
+    /// A role of a simulated business: valid in the sandbox named by `default` and nowhere else.
+    pub simulated: bool,
     pub tenant: Option<String>,
     pub parent: Option<String>,
     pub preview_owner: Option<String>,
@@ -35,6 +37,7 @@ struct IdentityRow {
     app_permissions: Option<Value>,
     agent_key: Option<String>,
     key_expiry: Option<i64>,
+    simulated: bool,
     tenant: Option<String>,
     memberships: Value,
 }
@@ -104,6 +107,7 @@ pub async fn resolve_identity_channel(
             app_permissions: r.app_permissions,
             agent_key: r.agent_key,
             key_expiry: r.key_expiry,
+            simulated: r.simulated,
             default: r.default_tenant,
             tenant: r.tenant,
             parent,
@@ -126,5 +130,12 @@ pub async fn resolve_credential(
     token: &str,
 ) -> Result<(String, String, Option<Vec<String>>)> {
     let identity = resolve_identity(a, token, None).await?;
+    // Callers grant instance rights to a person; a simulated role is nobody's account.
+    if identity.simulated {
+        return Err(Error(
+            StatusCode::FORBIDDEN,
+            "A simulated identity works only in its own sandbox".into(),
+        ));
+    }
     Ok((identity.user, identity.default, identity.scopes))
 }

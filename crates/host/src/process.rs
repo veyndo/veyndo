@@ -1,5 +1,6 @@
 //! Verify a process installation before starting services. The embedding binary supplies the catalog.
 use crate::plan::{self, ProjectSpec, Requirement};
+use crate::resolved_plan::Planner;
 use crate::{Catalog, Check, local::Registry};
 use std::io::Write;
 use std::time::Duration;
@@ -56,13 +57,13 @@ const USAGE: &str = "expected one of
   --agreement-retire-check FILE P V   Verify a superseded provider version has no open agreements
   --surface-plan PROFILE CHANNEL      Deterministically compile TaskSpec UI plan (agent|storefront|admin|embed)
   --design-plan PROFILE BRAND         Generate site map, 3 visual directions and quality audits on TaskSpec bindings
-  --handover-check PROFILE_JSON       Verify secret-free portable handover bundle and client distribution manifest
+  --handover-check PROFILE_JSON       Build the portable handover bundle of a profile and the client distribution manifest
   --release-check                     Verify operational placement, hot-path isolation, recovery and release ledger
   --project-tools LOCK                Describe installed local functions and their schemas
   --project-run LOCK NAME             Read JSON input and run a local function
-  --serve-project LOCK                Start the verified project";
+  --serve-project LOCK [--provision]  Start the verified project, or provision the database set up for it";
 
-fn command(catalog: &Catalog, local: &Registry, args: &[String]) -> Check<()> {
+fn command(catalog: &Catalog, local: &Registry, planner: Planner, args: &[String]) -> Check<()> {
     match args {
         [cmd] if cmd == "--help" || cmd == "-h" => println!("{USAGE}"),
         [cmd, rest @ ..]
@@ -85,24 +86,22 @@ fn command(catalog: &Catalog, local: &Registry, args: &[String]) -> Check<()> {
         [cmd, profile_id, channel] if cmd == "--surface-plan" => {
             let profile = crate::profile::BusinessModelProfile::builtin(profile_id)
                 .ok_or_else(|| format!("unknown builtin profile {profile_id}"))?;
-            let ch = match channel.as_str() {
-                "agent" => crate::tasks::SurfaceChannel::Agent,
-                "storefront" => crate::tasks::SurfaceChannel::Storefront,
-                "admin" => crate::tasks::SurfaceChannel::Admin,
-                "embed" => crate::tasks::SurfaceChannel::Embed,
-                _ => return Err(format!("unknown surface channel {channel}")),
-            };
-            let plan = crate::tasks::compile_surface_plan(&profile, ch, &[])?;
+            let ch = crate::tasks::SurfaceChannel::parse(channel)
+                .ok_or_else(|| format!("unknown surface channel {channel}"))?;
+            let plan = planner(&profile)?.surface(ch);
             println!(
                 "{}",
                 serde_json::to_string_pretty(&plan).map_err(|e| e.to_string())?
             );
         }
         [cmd, rest @ ..] if cmd == "--design-plan" => {
-            println!("{}", crate::design_system::run(rest.to_vec())?);
+            println!("{}", crate::design_system::run(planner, rest.to_vec())?);
         }
         [cmd, rest @ ..] if cmd == "--handover-check" => {
-            println!("{}", crate::autonomous::run(catalog, rest.to_vec())?);
+            println!(
+                "{}",
+                crate::autonomous::run(catalog, planner, rest.to_vec())?
+            );
         }
         [cmd, rest @ ..] if cmd == "--release-check" => {
             println!("{}", crate::operations::run_with_args(rest.to_vec())?);
@@ -164,17 +163,21 @@ fn command(catalog: &Catalog, local: &Registry, args: &[String]) -> Check<()> {
 fn start(
     catalog: &Catalog,
     local: &Registry,
+    planner: Planner,
     args: &[String],
     optional: fn(&str) -> bool,
 ) -> Check<Start> {
     let inspect = matches!(args, [cmd, _, flag] if cmd == "--project-check" && flag == "--runtime");
+    let provision = matches!(args, [_, _, job] if job == "--provision");
     let lock = match args {
         [cmd] if cmd == "dev" => plan::resolve(catalog, read("veyndo.json")?)?,
         [_, file, _] if inspect => plan::verified(catalog, read(file)?)?,
-        [cmd, file] if cmd == "--serve-project" => plan::verified(catalog, read(file)?)?,
+        [cmd, file, ..] if cmd == "--serve-project" && (args.len() == 2 || provision) => {
+            plan::verified(catalog, read(file)?)?
+        }
         [] => plan::resolve(catalog, project(catalog))?,
         _ => {
-            command(catalog, local, args)?;
+            command(catalog, local, planner, args)?;
             return Ok(Start::Printed);
         }
     };
@@ -220,7 +223,8 @@ fn start(
         ));
     }
     if !application {
-        if std::env::var_os("VEYNDO_PROJECTS_FILE").is_some()
+        if provision
+            || std::env::var_os("VEYNDO_PROJECTS_FILE").is_some()
             || std::env::var_os("PROCESS_ROLE").is_some_and(|role| role != "all" && role != "http")
             || std::env::var_os("BOOTSTRAP_MODE")
                 .is_some_and(|mode| mode != "serve" && mode != "auto")
@@ -243,9 +247,16 @@ pub fn enter(catalog: &Catalog, args: &[String]) -> bool {
     enter_with(catalog, &Registry::default(), args)
 }
 
-/// The default embedding has no support for partially installed application modules.
+/// The default embedding has no support for partially installed application modules, and no
+/// module of it declares the capabilities a business model needs.
 pub fn enter_with(catalog: &Catalog, local: &Registry, args: &[String]) -> bool {
-    enter_application(catalog, local, args, |_| false, |_| Ok(()))
+    let planner = |profile: &crate::profile::BusinessModelProfile| {
+        Err(format!(
+            "this build declares no capability for the business model {}",
+            profile.id
+        ))
+    };
+    enter_application(catalog, local, planner, args, |_| false, |_| Ok(()))
 }
 
 /// The embedding application must enforce this installation before it opens any service.
@@ -253,11 +264,12 @@ pub fn enter_with(catalog: &Catalog, local: &Registry, args: &[String]) -> bool 
 pub fn enter_application(
     catalog: &Catalog,
     local: &Registry,
+    planner: Planner,
     args: &[String],
     optional: fn(&str) -> bool,
     admit: impl FnOnce(plan::Contributions) -> Check<()>,
 ) -> bool {
-    match start(catalog, local, args, optional) {
+    match start(catalog, local, planner, args, optional) {
         Ok(Start::Printed) => false,
         Ok(Start::Application(selected)) => {
             if let Err(error) = admit(*selected) {

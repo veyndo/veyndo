@@ -1,5 +1,5 @@
 //! Conversions from library errors into the shared error contract; the wire messages are part of the public API.
-use crate::{Error, StatusCode, conflict};
+use crate::{Error, StatusCode, bad, conflict};
 
 impl From<sqlx::Error> for Error {
     fn from(e: sqlx::Error) -> Self {
@@ -7,6 +7,29 @@ impl From<sqlx::Error> for Error {
             return Error(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "Database capacity busy; retry later".into(),
+            );
+        }
+        if let sqlx::Error::Database(ref d) = e
+            && d.code().as_deref() == Some("55P03")
+        {
+            return Error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Another change of this shop is still being written; retry in a moment".into(),
+            );
+        }
+        // PostgreSQL stores no zero character, neither as text nor inside a document. That is the caller's to repair.
+        if let sqlx::Error::Database(ref d) = e
+            && matches!(d.code().as_deref(), Some("22021" | "22P05"))
+        {
+            return bad("The request holds a zero character, which cannot be stored");
+        }
+        // The shop moves to another installation: nobody writes here, and a provider that calls has to come back later.
+        if let sqlx::Error::Database(ref d) = e
+            && d.code().as_deref() == Some("VM001")
+        {
+            return Error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "This shop is moving to another installation; nothing was changed".into(),
             );
         }
         if let sqlx::Error::Database(ref d) = e

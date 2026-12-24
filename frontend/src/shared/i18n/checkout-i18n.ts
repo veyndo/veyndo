@@ -365,6 +365,24 @@ const text = {
     "Aucune option pour cette adresse. Vérifiez le pays ou contactez la boutique.",
     "No hay opciones para esta dirección. Revisa el país o contacta con la tienda.",
   ],
+  payWithin: [
+    "Payable within {days} days",
+    "Zahlbar innerhalb von {days} Tagen",
+    "Payable sous {days} jours",
+    "A pagar en {days} días",
+  ],
+  payWithinDay: [
+    "Payable within 1 day",
+    "Zahlbar innerhalb von 1 Tag",
+    "Payable sous 1 jour",
+    "A pagar en 1 día",
+  ],
+  payBy: [
+    "Payable by {date}",
+    "Zahlbar bis {date}",
+    "À payer au plus tard le {date}",
+    "A pagar hasta el {date}",
+  ],
   receiptUnavailable: [
     "This order could not be reopened. Return to your experience and try again.",
     "Die Bestellung konnte nicht geöffnet werden. Kehre zu deiner Experience zurück und versuche es erneut.",

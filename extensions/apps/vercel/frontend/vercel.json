@@ -1,5 +1,5 @@
 {
   "rewrites": [
-    {"source": "/store-api/:path*", "destination": "https://app.veyndo.ai/store-api/:path*"}
+    {"source": "/store-api/:path*", "destination": "https://your-commerce-server.example/store-api/:path*"}
   ]
 }

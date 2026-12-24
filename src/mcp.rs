@@ -16,9 +16,12 @@ use veyndo_core::Error;
 use veyndo_core::document::{Raw, lenient, view};
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::header;
+mod business_parts;
+mod business_views;
 mod catalog_documents;
 pub(crate) mod poppy;
 pub(crate) mod protocol;
+mod record_views;
 mod storefront_views;
 mod transport;
 use protocol::RpcError;
@@ -36,6 +39,7 @@ struct RpcParams {
     protocol_version: Value,
     uri: Value,
     name: Value,
+    arguments: Value,
     #[serde(deserialize_with = "lenient")]
     capabilities: ClientCapabilities,
 }
@@ -134,7 +138,8 @@ pub(crate) async fn mcp(State(a): State<App>, h: RequestContext, Json(v): Json<V
                 Ok(apps) => {
                     tools.extend(apps);
                     match crate::modular_commerce::eis_mcp_tools(&a, &h).await {
-                        Ok(eis) => {
+                        Ok(mut eis) => {
+                            eis.iter_mut().for_each(storefront_views::link_named);
                             tools.extend(eis);
                             Ok(json!({"tools":tools}))
                         }
@@ -146,7 +151,8 @@ pub(crate) async fn mcp(State(a): State<App>, h: RequestContext, Json(v): Json<V
         }
         "tools/call" => protocol::call(&a, &h, &params.raw).await.map(|mut result| {
             if let Some(name) = params.name.as_str() {
-                storefront_views::attach(&h, name, &mut result, public.as_deref());
+                let origin = public.as_deref();
+                storefront_views::attach(&h, name, &params.arguments, &mut result, origin);
                 // Additive, and only for a client that announced MCP App support on this call.
                 if catalog_documents::announced(&params.raw) {
                     catalog_documents::attach(&h, name, &mut result, public.as_deref());

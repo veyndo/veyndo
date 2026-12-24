@@ -23,7 +23,8 @@ try:
     worker=serve({**os.environ,'PROCESS_ROLE':'all','BIND_ADDR':f'127.0.0.1:{port}','BOOTSTRAP_MODE':'serve'},base,log)
     def cursors():return json.loads(sql("SELECT jsonb_object_agg(subscriber,last_event_id) FROM outbox_checkpoints WHERE tenant='workshop'"))
     wait(lambda: all(cursors().get(k,0)>=event for k in ['cognition','apps','flows']))
-    assert cursors()['audit']<event
+    # Later events of the shop may pass the failed one, so the event itself says what its audit projection reached.
+    assert sql(f"SELECT subscriber_mask&8=0 FROM outbox WHERE id={event}")=='t'
     assert sql(f"SELECT delivered_at IS NULL FROM outbox WHERE id={event}")=='t'
     print('PASS failed audit projection leaves independent cognition/app/flow cursors advancing, while aggregate delivery stays pending',flush=True)
     # Accelerate only the disposable final retry count/clock, never production data.

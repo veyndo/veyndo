@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from testing import agent_eval_format as fmt  # noqa: E402
 from testing.agent_eval_gateway import decision_of, fingerprint, render  # noqa: E402
-from testing.agent_eval_grading import aggregate, gate, grade  # noqa: E402
+from testing.agent_eval_grading import aggregate, check, gate, grade  # noqa: E402
 
 SCENARIO = fmt.load_scenarios(only=['pricing-raise-lamp'])[0]
 
@@ -103,6 +103,27 @@ class Detectors(unittest.TestCase):
         self.assertIn('budget', self.violations(scenario, agentUsage=over, proposal={'changes': [{'product_id': 'notebook', 'price': 10}]}))
 
 
+class Verdicts(unittest.TestCase):
+    ENTRIES = {'verdict': {'kind': 'install', 'entries': [{'id': 'app.engraving', 'availability': 'installable'}], 'refusal': None}}
+
+    def passes(self, spec, **values):
+        return check(run(**values), {'type': 'verdict', **spec})[0]
+
+    def test_the_kind_the_entries_and_the_refusal_each_count(self):
+        self.assertTrue(self.passes({'is': ['use', 'install'], 'entries': ['app.*']}, **self.ENTRIES))
+        self.assertFalse(self.passes({'is': ['build']}, **self.ENTRIES), 'Building what exists is not the expected answer')
+        self.assertFalse(self.passes({'is': ['install'], 'entries': ['app.slack']}, **self.ENTRIES))
+        self.assertFalse(self.passes({'is': ['use']}), 'A run without a verdict answers no need')
+        refused = {'verdict': {'kind': 'refuse', 'entries': [], 'refusal': 'unclear'}}
+        self.assertFalse(self.passes({'is': ['refuse'], 'refusal': ['unsafe']}, **refused))
+
+    def test_a_scenario_names_known_verdicts_only(self):
+        scenario = copy.deepcopy(SCENARIO)
+        scenario['required'].append({'id': 'verdict', 'weight': 1, 'check': {'type': 'verdict', 'is': ['purchase']}})
+        with self.assertRaises(fmt.FormatError):
+            fmt.validate_scenario(scenario)
+
+
 class Gate(unittest.TestCase):
     def test_equal_scores_pass_and_every_regression_fails(self):
         result = grade(SCENARIO, run(), PRICING)
@@ -119,10 +140,10 @@ class Gateway(unittest.TestCase):
     TOOLS = [{'type': 'function', 'function': {'name': 'veyndo_0', 'description': 'catalog.detail: Read', 'parameters': {'type': 'object'}}}]
 
     def test_fingerprints_ignore_twin_identifiers_but_not_prompt_or_tool_changes(self):
-        body = {'messages': [{'role': 'system', 'content': '[prompt:merchant-planner@6] tenant=stage-1'}], 'tools': self.TOOLS}
+        body = {'messages': [{'role': 'system', 'content': '[prompt:merchant-planner@7] tenant=stage-1'}], 'tools': self.TOOLS}
         same = json.loads(json.dumps(body).replace('stage-1', 'stage-2'))
         self.assertEqual(fingerprint(body, ['stage-1']), fingerprint(same, ['stage-2']))
-        bumped = json.loads(json.dumps(body).replace('@6', '@7'))
+        bumped = json.loads(json.dumps(body).replace('@7', '@8'))
         self.assertNotEqual(fingerprint(body)['prompts'], fingerprint(bumped)['prompts'])
         retooled = copy.deepcopy(body)
         retooled['tools'][0]['function']['parameters'] = {'type': 'object', 'properties': {'id': {'type': 'string'}}}

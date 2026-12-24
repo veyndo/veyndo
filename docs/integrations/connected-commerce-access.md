@@ -7,7 +7,7 @@ catalogue and checkout into Veyndo.
 
 ## Universal Checkout
 
-Shopify currently creates the checkout from carts belonging to Shopify merchants.
+Shopify creates the checkout from carts belonging to Shopify merchants.
 Its Checkout Kit documentation describes support for other merchants accepting
 Shop Pay as forthcoming. Universal Checkout itself requires early-access approval
 for a Catalog API key, with client credentials from the Dev Dashboard. Implementing
@@ -32,10 +32,10 @@ Meta's separate AI Connectors page describes limited developer preview and a lat
 public-discovery phase. It is not evidence that a Muse listing has been approved.
 [Meta AI Connectors](https://dev.meta.ai/products/connectors).
 
-Veyndo should reuse its existing scoped native MCP operations, revocable agent
-identity and approval paths. The remaining provider work is registration, exact
-transport/authentication validation and an observed Muse workflow. No connector
-submission or accepted listing is claimed here.
+Shoppers can link a registered assistant to their account over the shop's own OAuth
+server ([account linking](../chatgpt-plugin.md#account-linking-for-personal-agents)).
+Open on the provider side are registration, exact transport/authentication validation
+and an observed Muse workflow. No connector has been submitted and no listing accepted.
 
 ## Gemini
 
@@ -45,14 +45,15 @@ product discovery. This is not a registration route for a Veyndo connector.
 [Shopify connector for Gemini](https://help.shopify.com/en/manual/ai-powered-tools/connecting-ai-tools/shopify-connector-for-gemini).
 
 Veyndo's independent Gemini admission, discovery and supported checkout transport
-still require verification against Google's own merchant/developer documentation.
-Keep this task open; the existence of Shopify's connector is insufficient evidence.
+require verification against Google's own merchant/developer documentation.
+The existence of Shopify's connector is insufficient evidence.
 
 ## UCP Ask
 
 Ask is a draft Common capability, `dev.ucp.common.ask`, with MCP tool `ask_business`.
-It returns information and must not change a cart, order or other resource. Before
-implementing, pin the upstream draft and keep its discovery separate from dated
+It returns information and must not change a cart, order or other resource. Veyndo does
+not implement it ([what is not implemented](../chatgpt-plugin.md#not-implemented)). An
+implementation pins one upstream version and keeps its discovery separate from dated
 checkout profiles. Public answers must pass native source admission; context or
 resource IDs supplied by a caller never grant access to private data.
 [UCP Ask specification](https://ucp.dev/draft/specification/common/ask/),

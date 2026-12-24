@@ -28,14 +28,32 @@ pub async fn environments(a: &State, t: &str) -> Result<Vec<Environment>> {
 /// One published release.
 pub struct ReleaseRecord {
     pub id: String,
-    pub environment: String,
-    pub selections: Value,
+    /// The sandbox it came from; a release that came with the shop from another installation has none here.
+    pub environment: Option<String>,
+    pub selections: Option<Value>,
     pub created_at: String,
+    pub actor: String,
+    /// Whether a manifest states what the shop consisted of after it.
+    pub recorded: bool,
 }
 
-/// The live shop's 30 most recent releases.
+/// The live shop's 30 most recent releases: those its history states, and older ones without recorded contents.
 pub async fn releases(a: &State, t: &str) -> Result<Vec<ReleaseRecord>> {
-    Ok(sqlx::query_as!(ReleaseRecord, r#"SELECT id,environment,selections,created_at::text AS "created_at!" FROM shop_releases WHERE live_tenant=$1 ORDER BY created_at DESC LIMIT 30"#, t).fetch_all(&a.db).await?)
+    Ok(sqlx::query_as!(
+        ReleaseRecord,
+        r#"SELECT id AS "id!",environment AS "environment?",selections AS "selections?",created_at::text AS "created_at!",actor AS "actor!",recorded AS "recorded!" FROM (
+             SELECT m.id,r.environment,r.selections,m.created_at,m.actor,true AS recorded
+             FROM release_manifests m LEFT JOIN shop_releases r ON r.live_tenant=m.tenant AND r.id=m.id
+             WHERE m.tenant=$1 AND m.origin='release'
+             UNION ALL
+             SELECT r.id,r.environment,r.selections,r.created_at,r.actor,false
+             FROM shop_releases r
+             WHERE r.live_tenant=$1 AND NOT EXISTS(SELECT 1 FROM release_manifests m WHERE m.tenant=r.live_tenant AND m.id=r.id)
+           ) history ORDER BY created_at DESC LIMIT 30"#,
+        t
+    )
+    .fetch_all(&a.db)
+    .await?)
 }
 
 /// Takes the live shop's rule and promotion write locks (726, 727) in native order.
@@ -49,6 +67,14 @@ pub async fn lock_configuration(tx: &mut Tx<'_>, t: &str) -> Result<()> {
         .execute(&mut **tx)
         .await?;
     }
+    Ok(())
+}
+
+/// Takes the fence every installation and activation in a shop takes before its package fence.
+pub async fn lock_packages(tx: &mut Tx<'_>, t: &str) -> Result<()> {
+    sqlx::query!("SELECT pg_advisory_xact_lock(hashtextextended($1,543))", t)
+        .execute(&mut **tx)
+        .await?;
     Ok(())
 }
 
@@ -118,11 +144,6 @@ pub async fn replace_document(tx: &mut Tx<'_>, table: &str, t: &str, data: &Valu
         "experiences" => veyndo_intelligence::store::staging::replace_experience(tx, t, data).await,
         _ => Err(bad("Unsupported release unit")),
     }
-}
-
-/// A flow document.
-pub async fn flow(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<Value> {
-    veyndo_marketing::store::staging::flow(tx, t, id).await
 }
 
 /// The environment's baseline, locked; fails when the environment does not belong to the live shop.

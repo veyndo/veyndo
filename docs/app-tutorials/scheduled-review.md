@@ -8,17 +8,17 @@ The schedule is not a browser timer or an automatically generated stock analysis
 [Workshop setup and release steps](README.md) ·
 [Installable scheduled example](../../extensions/apps/assistant-examples/scheduled.json)
 
-![Current app entry includes the Scheduled automation assistant](../assets/product-tour-20261102/app-assistants.jpg)
-
-*Current shared workspace, captured 2 November 2026. The linked earlier worked examples preserve their original field definitions and outcomes.*
-
 ## 1. Create the scheduled contract
 
-Open **Developers → New app → Scheduled automation**. Enter **Daily shop review**,
-technical ID `tutorial_review`, placement **Own admin module**, and cron
-`0 0 8 * * *`. Leave MCP off. Choose **Create editable draft**.
+Open **Developers → New app → Scheduled automation**. Enter the app name **Daily shop
+review**, keep the placement **Own admin module** and set **Schedule in UTC (six cron
+fields)** to `0 0 8 * * *`. Under **Technical options & agent access**, set the
+**Technical app ID** `tutorial_review` and leave **Expose action to MCP / agents** off.
+Choose **Create editable draft**.
 
-[Earlier worked example: Daily shop review assistant with its explicit UTC schedule](https://github.com/sthamann/veyndo/blob/4b4a658058a2210d9d935f40da81ea57efee262c/docs/assets/app-tutorials/scheduled-assistant-current.png)
+![The nine kinds of app in App Studio, with Scheduled automation highlighted](../assets/screens/app-kinds.jpg)
+
+*Scheduled automation is the last of the nine kinds of app on the start page.*
 
 The six fields are **seconds, minutes, hours, day, month, weekday**. `0 0 8 * * *`
 means 08:00 UTC daily. It does not track a country's daylight-saving time.
@@ -27,12 +27,10 @@ minutes; `0 * * * * *` emits once per minute for a disposable local test.
 
 ## 2. Inspect the event and enabled schedule
 
-Under **Connections → Automation contract**, the generated schedule targets the
+Under **Connections → Events & Flow Builder → Automation contract**, the generated schedule targets the
 declared emit action `received`. For this technical ID, the emitted event is
 `app.tutorial_review.received`. Changing the app ID changes this event name; use
 the actual installed ID in the Flow Builder.
-
-[Earlier worked example: The native schedule and event name in Connections](https://github.com/sthamann/veyndo/blob/4b4a658058a2210d9d935f40da81ea57efee262c/docs/assets/app-tutorials/scheduled-connections-current.png)
 
 The equivalent contract fragment is:
 
@@ -54,8 +52,8 @@ at most eight schedules/app and commits a tick with its outbox event atomically.
 
 ## 3. Connect an explicit Flow action
 
-Save/review/install the package. Open **Connections → Open Flow Builder**, or
-**Rules & flows → Event flows**. Create a flow listening to the actual app event.
+Save the version and install it. Open **Connections → Events & Flow Builder → Open Flow
+Builder**, or **Rules & flows → Event flows**. Create a flow listening to the actual app event.
 Add an **Internal note** action, such as **Review products, low stock and today's
 orders**. Save the flow with translated title/message through the shared content
 language selector. Do not make the `received` emit action recursively call itself.
@@ -76,8 +74,8 @@ put SMTP calls, webhook secrets or a duplicate scheduler into the app Manifest.
 
 ## 4. Test the clock in the right environment
 
-Design/F5/staging can inspect and validate the contract; private environments do
-not run schedules or external deliveries. For clock acceptance, publish to a
+The design view, the preview and a sandbox can check the contract; they do not run
+schedules or external deliveries. For clock acceptance, publish to a
 **disposable live local test shop**, run the existing worker configuration, set
 the one-minute test expression and wait for a due tick. Inspect **Flow executions**
 for the saved internal note. Restart the owned test process and verify that the
@@ -102,9 +100,8 @@ Keep all resources under the app package. Return a reviewed Manifest edit.
 ## Ownership and regression evidence
 
 The generated app's schedule/actions belong to its Manifest. The shared scheduler,
-outbox and Flow owners execute the contract. `app_assistants` verifies actual
-persisted ticks, private-stage suppression, replay and cold restart; `automation`
-and `automation_lifecycle` cover the native Flow path. The current screenshots
-show a configured draft, not a delivered daily notification.
+outbox and Flow owners execute the contract. `app_assistants` verifies
+persisted ticks, no ticks in a sandbox, replay and cold restart; `automation`
+and `automation_lifecycle` cover the native Flow path.
 
 [Next: ERP handoff](erp-handoff.md) · [All five workshops](README.md)

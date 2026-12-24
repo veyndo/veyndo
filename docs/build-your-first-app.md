@@ -31,7 +31,7 @@ A personal session is your own merchant sign-in as a bearer token. Deploying
 an app needs it; an integration key cannot install apps.
 
 ```sh
-export VEYNDO_URL=https://api.veyndo.ai
+export VEYNDO_URL=https://shop.example.com   # your server; http://127.0.0.1:8788 for the local tour
 read -r VEYNDO_EMAIL
 read -rs VEYNDO_PASSWORD
 printf '{"email":"%s","password":"%s"}' "$VEYNDO_EMAIL" "$VEYNDO_PASSWORD" |
@@ -74,7 +74,7 @@ cp -R veyndo/templates/product-badge my-badge
 The [`veyndo` CLI](cli.md) offers a second set of starting
 points, the App Studio patterns, and deploys them through the native package review
 and install path: `veyndo app new advisor|returns|erp|edi|furniture <dir>`, then
-`veyndo app deploy`. It does not scaffold the four templates above yet.
+`veyndo app deploy`. The four templates above are copied, not created by the CLI.
 
 Then run the tests. They need no network and no account:
 
@@ -115,16 +115,16 @@ Installed my_badge 0.1.0 in sandbox stage-065ea58240864983ab1b.
 
 A sandbox has its own records and test data. Schedules and external delivery
 are off there, and anonymous Store API reads are refused, so a storefront or a
-Try-it panel cannot read it. Releasing to the live shop is a separate, reviewed
-step: [staging and releases](app-tutorials/README.md#the-same-release-steps-for-every-workshop).
+Try-it panel cannot read it. Releasing to the live shop is a separate step after five
+reviews: [release steps](app-tutorials/README.md#the-same-release-steps-for-every-workshop).
 
 ## 5. See it in Studio
 
 1. Open Studio (`$VEYNDO_URL/#merchant` locally, or your Studio link from
    Veyndo Start) and sign in.
 2. Choose the sandbox (named after the app, for example **Product badge
-   sandbox**) in the environment menu of the top bar, which shows **Live shop**
-   until you switch. A banner marks the private sandbox.
+   sandbox**) in the **Staging & releases** menu of the top bar, which shows **Live
+   shop** until you switch. A banner marks the private sandbox.
 3. The app's own pages appear in the navigation, for example **Badge
    settings** with the app ID and version in its header.
 4. Use it where the template shows it: open a product and its **Badge** tab,
@@ -144,5 +144,5 @@ against your shop ID and open `http://localhost:3000`.
 - Build the five longer [app workshops](app-tutorials/README.md), or let a
   coding agent extend your Manifest through [App Studio](app-studio.md).
 
-The previous connected playground page now redirects here; its legacy
-furniture walkthrough stays available as [the legacy playground](playground.md).
+A longer example is the [furniture configurator](furniture-configurator.md); an older
+walkthrough of it is kept on the [playground page](playground.md).

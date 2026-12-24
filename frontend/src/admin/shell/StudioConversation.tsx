@@ -17,8 +17,19 @@ import { draftWithAppFilter } from "../../shared/apps/conversation-app-context";
 import { conversationAppText } from "../../shared/i18n/conversation-app-i18n";
 import { useLocale } from "../../shared/i18n/i18n";
 import AssistantMarkdown from "../../shared/content/AssistantMarkdown";
+import {
+  NEW_VIEW,
+  openDescribed,
+  type DescribedView,
+} from "../../../../components/studio/ui/admin/views/view-model";
 import { openReviewedView } from "../../shared/grid/pinned-view";
 import ProposalCard from "./ProposalCard";
+import type { Tab } from "./navigation";
+import type { NeedSteps } from "../../../../components/intelligence/ui/admin/assistant/NeedVerdict";
+import {
+  rememberTarget,
+  type TakenBack,
+} from "../../../../components/intelligence/ui/admin/assistant/need-verdict-model";
 import "../styles/operations.css";
 import "../styles/studio.css";
 import "../styles/assistant-layout.css";
@@ -63,10 +74,14 @@ export default function StudioConversation({
     busy,
     run,
     apply,
+    mergeOf,
     bottom,
     savedRun,
     progressUnavailable,
     controlRun,
+    developNeed,
+    takeBack,
+    environments,
     request,
     draft,
     setDraft,
@@ -75,6 +90,36 @@ export default function StudioConversation({
     access,
   } = useStudio();
   const openCustomerTests = useScenarioNavigation();
+  const openApps = (app?: string) => {
+    if (app) rememberTarget("app", app);
+    selectTab("apps");
+  };
+  const openDraft = (described: DescribedView) => {
+    openDescribed(described);
+    selectTab("savedViews", NEW_VIEW);
+  };
+  const needSteps = (
+    taskId?: string,
+    described?: DescribedView | null,
+  ): NeedSteps => ({
+    open: (step) => {
+      if (step.kind === "open" && step.view === "savedViews" && described)
+        return openDraft(described);
+      if (step.kind === "open") selectTab(step.view as Tab);
+      if (step.kind === "workspace") selectTab("environments");
+      if (step.kind === "install" || step.kind === "activate")
+        openApps(step.app);
+      if (step.kind === "reuse") {
+        rememberTarget("capability", step.capability);
+        selectTab("developers");
+      }
+    },
+    workspaces: environment ? undefined : environments,
+    develop:
+      taskId && access.includes("developer.manage")
+        ? (workspace) => run(() => developNeed(taskId, workspace))
+        : undefined,
+  });
   const [workingView, setWorkingView] = useState<{
     view: WorkspaceView;
     document?: unknown;
@@ -254,6 +299,15 @@ export default function StudioConversation({
                     />
                     <ProposalCard
                       request={request}
+                      needSteps={needSteps(
+                        m.data.taskId,
+                        m.data.preview.proposal.saved_view,
+                      )}
+                      onOpenDraft={openDraft}
+                      developmentStarted={
+                        savedRun?.taskId === m.data.taskId &&
+                        !!savedRun?.development
+                      }
                       onTest={
                         environment && canTestCustomers(access) && m.data.taskId
                           ? () =>
@@ -278,6 +332,7 @@ export default function StudioConversation({
                         selectTab(tab);
                       }}
                       message={m}
+                      {...mergeOf(m.data.taskId)}
                       reviewLabel={
                         m.data.preview.appViews?.length &&
                         m.data.preview.proposal.changes.length
@@ -354,6 +409,22 @@ export default function StudioConversation({
               selectTab("commerce");
             }}
             control={(action) => run(() => controlRun(action))}
+            development={{
+              openBuild: (id) => {
+                rememberTarget("build", id);
+                selectTab("developers");
+              },
+              openApps,
+              takeBack: access.includes("apps.manage")
+                ? async () => {
+                    let taken: TakenBack | undefined;
+                    await run(async () => {
+                      taken = await takeBack(savedRun.taskId);
+                    });
+                    return taken;
+                  }
+                : undefined,
+            }}
           />
         )}
         {busy && !savedRun && (

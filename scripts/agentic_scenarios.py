@@ -299,7 +299,7 @@ with (ROOT / 'artifacts/scenarios.log').open('w') as log:
             mode['hold'] = None
             for _ in range(100):
                 # Wait specifically for the checkout stock lock (purchase_products.rs), not the earlier configuration recheck snapshot lock (staging.rs).
-                waiting = sql("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'SELECT p.id,p.active,%FROM products p%FOR UPDATE OF p%'")
+                waiting = sql("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'SELECT p.id,p.active,%FROM products p%FOR NO KEY UPDATE OF p%'")
                 if int(waiting) > 0:
                     break
                 time.sleep(.05)
@@ -346,7 +346,7 @@ with (ROOT / 'artifacts/scenarios.log').open('w') as log:
             task_lock = locked(f"SELECT id FROM tasks WHERE tenant='{stage}' AND id='{tid}' FOR UPDATE")
             release(cart_lock); cart_lock = None
             for _ in range(100):
-                if int(sql("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'SELECT * FROM tasks%FOR UPDATE%'")): break
+                if int(sql("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'SELECT %run_credential%FROM tasks%FOR UPDATE%'")): break
                 time.sleep(.02)
             else: raise AssertionError('Checkout did not reach task lock')
             task_lock.stdin.write(f"UPDATE tasks SET run_until=clock_timestamp()+interval '1 second' WHERE tenant='{stage}' AND id='{tid}'; SELECT 'shortened';\n")

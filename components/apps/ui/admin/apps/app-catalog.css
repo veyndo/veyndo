@@ -9,6 +9,9 @@
 .studio .app-library-intro p {
   max-width: 760px;
 }
+.app-package-import {
+  margin-top: 16px;
+}
 .studio .app-library-summary {
   display: flex;
   gap: 32px;

@@ -1,5 +1,6 @@
-/** Thirteen explicit service routes reuse native app consent or the documented HTTP setup; no fake connected state. */
+/** The explicit service routes reuse native app consent or the documented HTTP setup; no fake connected state. */
 import { Button } from "../../../../../frontend/src/kit/ui";
+import { documentation } from "../../../../../frontend/src/shared/api/installation";
 import type { Package } from "./app-types";
 import Icon from "../../../../../frontend/src/shared/ui/Icon";
 import { useIntegrationDirectoryText } from "./integration-directory-text";
@@ -39,7 +40,7 @@ export default function IntegrationDirectory({
         <Icon name="globe" />
         {t("title")}
       </summary>
-      <p>{t("intro")}</p>
+      <p>{t("intro").replace("{count}", String(integrationRoutes.length))}</p>
       <div className="integration-directory-grid">
         {integrationRoutes.map((r) => {
           const installed = packages.some((p) => p.id === r.app);
@@ -67,7 +68,7 @@ export default function IntegrationDirectory({
                 </Button>
               ) : (
                 <a
-                  href="https://www.veyndo.ai/docs/service-integrations.html#shopware-nexus"
+                  href={documentation("service-integrations", "shopware-nexus")}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

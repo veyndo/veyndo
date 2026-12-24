@@ -135,7 +135,7 @@ event! {
 }
 
 event! {
-    /// An experiment was saved or moved by an operation (start, stop, finish).
+    /// An experiment was saved or moved by an operation (start, stop, finish); a broken limit stops one by itself.
     #[event(kinds = ["intelligence.experiment.changed"], version = 1)]
     pub struct ExperimentChanged<'a> {
         id: &'a str => "id",
@@ -145,7 +145,8 @@ event! {
 }
 
 event! {
-    /// Experiment automation decided a settled experiment: the treatment was `published` or `kept`.
+    /// A settled experiment was decided: the tested layout was `published` or `refused`, or the layout before was `kept`.
+    /// After a publication its watch ends as `watched`, or a broken limit put the layout before back: `restored`.
     #[event(kinds = ["intelligence.experiment.changed"], version = 1)]
     pub struct ExperimentDecided<'a> {
         id: &'a str => "id",
@@ -156,7 +157,7 @@ event! {
 }
 
 event! {
-    /// A mature experiment readout was recorded for its channel.
+    /// The result of an experiment was recorded for its channel, or changed after a publication.
     #[event(kinds = ["intelligence.experiment.result"], version = 1)]
     pub struct ExperimentResult<'a> {
         id: &'a str => "id",
@@ -173,6 +174,23 @@ event! {
         task_id: &'a str => "taskId",
         state: &'a str => "state",
         revision: i64 => "revision",
+    }
+}
+
+event! {
+    /// A development attempt of the shop ended without a build; the attempt itself says why and what it cost.
+    #[event(kinds = ["intelligence.build.failed"], version = 1)]
+    pub struct BuildFailed<'a> {
+        id: &'a str => "id",
+    }
+}
+
+event! {
+    /// The indexing worker asked the cognition lane to rebuild a shop's system-owned knowledge
+    /// projections in this format version; an unchanged shop stays unchanged.
+    #[event(kinds = ["projection.knowledge.requested"], version = 1)]
+    pub struct ProjectionRequested {
+        version: i64 => "version",
     }
 }
 
@@ -195,6 +213,8 @@ pub const EVENTS: &[veyndo_core::events::Spec] = {
         ExperimentDecided::SPEC,
         ExperimentResult::SPEC,
         RunChanged::SPEC,
+        BuildFailed::SPEC,
+        ProjectionRequested::SPEC,
     ]
 };
 
@@ -342,6 +362,11 @@ mod tests {
                 }
                 .payload(),
                 json!({"id":"e","channelId":"web","causalUpliftProven":json!(false),"asOf":"2026-11-27T00:00:00+00:00"}),
+            ),
+            (BuildFailed { id: "f" }.payload(), json!({"id":"f"})),
+            (
+                ProjectionRequested { version: 1 }.payload(),
+                json!({"version":1}),
             ),
         ];
         for (new, old) in checks {

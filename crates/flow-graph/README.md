@@ -53,12 +53,13 @@ admission, deadlines, effect receipts and current permissions in your host.
 populate an editor. For a connected shop, compare the crate version with
 `flowCatalogVersion` from `GET /api/automation/catalog` or
 `automation.catalog` over MCP. Use the shop's discovery response for its
-installed apps and ask Core to validate any change.
+installed apps and ask Core to validate any change. `AGREEMENT_EVENTS` names the
+triggers about an agreement, which also run when it belongs to no order.
 
 ```rust
 use veyndo_flow_graph::catalog::{EVENTS, PIPELINE_ACTIONS, VERSION};
 
-assert_eq!(VERSION, 1);
+assert_eq!(VERSION, 3);
 assert!(EVENTS.contains(&"order.placed"));
 assert!(PIPELINE_ACTIONS.contains(&"action.generate.document"));
 ```

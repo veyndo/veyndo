@@ -67,6 +67,19 @@ pub(super) fn eval(request: &Request) -> Result<Value, String> {
             b("pending")?,
             b("current")?
         ))),
+        Some("mandate_budget_admissible") => Ok(json!(mandate_budget_admissible(
+            b("limited")?,
+            n("limit")?,
+            n("spent")?,
+            n("requested")?
+        ))),
+        Some("mandate_approval_admissible") => Ok(json!(mandate_approval_admissible(
+            b("other_person")?,
+            b("same_action")?,
+            b("granted")?,
+            b("in_time")?,
+            b("unused")?
+        ))),
         Some("pos_discount_admissible") => Ok(json!(pos_discount_admissible(
             b("actor")?,
             b("currency")?,

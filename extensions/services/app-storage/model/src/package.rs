@@ -100,6 +100,7 @@ pub(crate) fn validate<P: Policy>(m: &Contract<'_>, policy: &P) -> Result<()> {
             "jobs.read",
             "jobs.write",
             "commerce.hooks",
+            crate::price_rules::PERMISSION,
             "commerce.lifecycle",
             "assets.read",
             "assets.write",

@@ -1,5 +1,5 @@
 /** Import a bounded manifest through the same server review and approval as built-in apps. */
-import { Button, Notice } from "../../../../../frontend/src/kit/ui";
+import { Button, Notice, Stack } from "../../../../../frontend/src/kit/ui";
 import { useRef, useState } from "react";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import { useLibraryText } from "../../../../../frontend/src/shared/i18n/app-library-i18n";
@@ -50,9 +50,11 @@ export default function AppPackageImport({
           }
         }}
       />
-      <Button type="button" onClick={() => input.current?.click()}>
-        {l("importPackage")}
-      </Button>
+      <Stack direction="row" className="app-package-import">
+        <Button type="button" onClick={() => input.current?.click()}>
+          {l("importPackage")}
+        </Button>
+      </Stack>
       {error && <Notice tone="danger">{error}</Notice>}
       {manifest && (
         <AppConsent

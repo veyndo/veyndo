@@ -92,7 +92,7 @@ pub async fn rule_facts(conn: &mut sqlx::PgConnection, c: &StoredCart, q: &Value
     merge(&mut facts, addresses)?;
     let customer = customer(conn, c, &facts).await?;
     let now = sqlx::query_scalar!(
-        r#"SELECT to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "now!""#
+        r#"SELECT to_char(economic_now() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"') AS "now!""#
     )
     .fetch_one(&mut *conn)
     .await?;

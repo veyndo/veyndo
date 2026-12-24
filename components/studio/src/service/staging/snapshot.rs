@@ -1,4 +1,5 @@
 //! Fixed publishable units: product content/translations, settings, experience, page experiments and app packages.
+use super::origins;
 use crate::store::staging_clone::scope_app_records;
 use crate::store::staging_snapshot as db;
 use crate::store::{
@@ -7,12 +8,14 @@ use crate::store::{
 use crate::types::events::ProductPublished;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_platform::domain::core_extensions::configuration;
 use veyndo_app_platform::store::records::rows as record_rows;
 use veyndo_catalog::service::product_identity::assign_categories;
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::{Result, bad, conflict};
+use veyndo_identity::service::simulated_members::is_simulated_record;
 use veyndo_intelligence::knowledge::sync_product;
 use veyndo_orders::domain::order_machine::default_machine;
 use veyndo_orders::store::company_release as company;
@@ -32,12 +35,11 @@ pub async fn snapshot(
     assets::snapshot_assets(tx, t, &mut result).await?;
     company::snapshot(tx, t, &mut result).await?;
     snapshot_scopes(tx, t, &mut result).await?;
-    for value in db::products(tx, t).await? {
+    let products = db::products(tx, t).await?;
+    let mut details = ProductDetails::read(tx, t).await?;
+    for value in products {
         let id = view::<Identified>(&value).id.unwrap();
-        result.insert(
-            format!("product:{id}"),
-            product_projection(tx, t, value).await?,
-        );
+        result.insert(format!("product:{id}"), details.complete(value, &id)?);
     }
     categories::snapshot(tx, t, &mut result).await?;
     if let Some(data) = db::settings(tx, t).await? {
@@ -55,10 +57,11 @@ pub async fn snapshot(
         let manifest = package.manifest;
         let m: Manifest =
             serde_json::from_value(manifest.clone()).map_err(|_| bad("Invalid app"))?;
-        result.insert(
-            format!("app:{app}"),
-            json!({"manifest":manifest,"active":package.active}),
-        );
+        let mut unit = json!({"manifest":manifest,"active":package.active});
+        if let (Some(contract), Some(unit)) = (package.contract, unit.as_object_mut()) {
+            unit.insert("contract".into(), contract);
+        }
+        result.insert(format!("app:{app}"), unit);
         scope_app_records(tx, t).await?;
         for e in m.entities.iter().filter(|e| {
             configuration(e)
@@ -87,7 +90,7 @@ pub async fn snapshot(
             }
         }
     }
-    for kind in ["rule", "promotion", "flow", "channel"] {
+    for kind in ["rule", "promotion", "flow", "input", "channel"] {
         for (id, data) in db::units(tx, t, kind).await? {
             result.insert(format!("{kind}:{id}"), data);
         }
@@ -98,6 +101,9 @@ pub async fn snapshot(
         data.unwrap_or_else(|| json!(default_machine())),
     );
     documents::snapshot(tx, t, &mut result).await?;
+    origins::snapshot(tx, t, &mut result).await?;
+    // What a simulated business listed, offered or opened stays in the sandbox. An offer names the model it sells.
+    result.retain(|key, _| !key.split(':').any(is_simulated_record));
     Ok(Value::Object(result))
 }
 /// A document's string ID.
@@ -206,12 +212,14 @@ pub async fn product_content(tx: &mut Tx<'_>, t: &str, value: &Value) -> Result<
                 .await?;
         }
     }
-    for tr in staged
+    let texts = staged
         .translations
         .as_ref()
-        .ok_or(bad("Translations required"))?
-    {
-        let tr: StagedTranslation = view(tr);
+        .ok_or(bad("Translations required"))?;
+    let texts: Vec<StagedTranslation> = texts.iter().map(view).collect();
+    let languages: Vec<String> = texts.iter().filter_map(|t| t.language_id.clone()).collect();
+    db::retain_translations(tx, t, id, &languages).await?;
+    for tr in texts {
         db::upsert_translation(
             tx,
             t,
@@ -233,7 +241,7 @@ pub async fn product_content(tx: &mut Tx<'_>, t: &str, value: &Value) -> Result<
 }
 
 /// Local asset IDs clone unchanged; their delivery tenant changes from private staging to live.
-fn live_asset_urls(value: &mut Value, tenant: &str) {
+pub(super) fn live_asset_urls(value: &mut Value, tenant: &str) {
     match value {
         Value::String(s) if s.starts_with("/store-api/assets/") => {
             if let Ok(mut url) = reqwest::Url::parse(&format!("https://local{s}")) {
@@ -262,29 +270,47 @@ fn live_asset_urls(value: &mut Value, tenant: &str) {
         _ => {}
     }
 }
-/// Exact selected-product readback includes database defaults and the live asset delivery URLs, without a whole-shop rescan.
-pub async fn product_snapshot(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<Value> {
-    let value = db::product(tx, t, id).await?;
-    product_projection(tx, t, value).await
+/// The rows beside a product that belong to its unit, by product.
+#[derive(Default)]
+struct ProductDetails {
+    translations: BTreeMap<String, Vec<Value>>,
+    categories: BTreeMap<String, Vec<String>>,
+    channels: BTreeMap<String, Vec<Value>>,
 }
-async fn product_projection(tx: &mut Tx<'_>, t: &str, mut value: Value) -> Result<Value> {
-    let id = view::<Identified>(&value).id.unwrap();
-    let trs = db::translations(tx, t, &id).await?;
-    let translations = trs
-        .into_iter()
-        .map(|(language_id, name, description)| json!({"language_id":language_id,"name":name,"description":description}))
-        .collect::<Vec<_>>();
-    let category_ids = db::category_ids(tx, t, &id).await?;
-    let channel_visibility = db::channel_visibility(tx, t, &id)
-        .await?
-        .into_iter()
-        .map(|(id, visible)| json!({"id":id,"visible":visible}))
-        .collect::<Vec<_>>();
-    merge(
-        &mut value,
-        json!({"translations":translations,"categoryIds":category_ids,"channelVisibility":channel_visibility}),
-    )?;
-    Ok(value)
+impl ProductDetails {
+    async fn read(tx: &mut Tx<'_>, t: &str) -> Result<Self> {
+        let mut details = Self::default();
+        for row in db::translations(tx, t).await? {
+            details.translations.entry(row.product_id).or_default().push(
+                json!({"language_id":row.language_id,"name":row.name,"description":row.description}),
+            );
+        }
+        for (product, category) in db::category_ids(tx, t).await? {
+            details
+                .categories
+                .entry(product)
+                .or_default()
+                .push(category);
+        }
+        for (product, channel, visible) in db::channel_visibility(tx, t).await? {
+            details
+                .channels
+                .entry(product)
+                .or_default()
+                .push(json!({"id":channel,"visible":visible}));
+        }
+        Ok(details)
+    }
+    fn complete(&mut self, mut value: Value, id: &str) -> Result<Value> {
+        let translations = self.translations.remove(id).unwrap_or_default();
+        let categories = self.categories.remove(id).unwrap_or_default();
+        let channels = self.channels.remove(id).unwrap_or_default();
+        merge(
+            &mut value,
+            json!({"translations":translations,"categoryIds":categories,"channelVisibility":channels}),
+        )?;
+        Ok(value)
+    }
 }
 #[cfg(test)]
 mod tests {

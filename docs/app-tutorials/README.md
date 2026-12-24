@@ -1,7 +1,7 @@
 # Build five apps with Veyndo Commerce
 
 These workshops use App Studio: one visual designer,
-one Manifest, the same API/MCP gateway and an explicit staging/release workflow.
+one Manifest, the same API/MCP gateway and the same steps from private sandbox to live shop.
 Start with a working pattern or a guided assistant, then change its data and UI.
 No paid AI call is needed to follow the deterministic examples.
 
@@ -13,25 +13,23 @@ No paid AI call is needed to follow the deterministic examples.
 | [4. Daily review reminder](scheduled-review.md) | UTC schedule → event → graphical flow | Scheduled automation assistant | Only for optional Slack/email delivery |
 | [5. ERP order handoff](erp-handoff.md) | Managed mapping UI, order events and service action | ERP handoff pattern | Yes, for actual ERP synchronization |
 
-[Earlier worked example: Choose an app pattern or guided assistant in the actual Studio](https://github.com/sthamann/veyndo/blob/4b4a658058a2210d9d935f40da81ea57efee262c/docs/assets/app-tutorials/assistant.jpg)
+![The working patterns of App Studio: Product advisor, Returns workspace, ERP handoff, EDI procurement and Configurable furniture](../assets/screens/app-patterns.jpg)
 
-*The earlier worked-example links retain their October capture date. The inline workspace illustration above shows the current interface.*
-
-![Current App Studio entry with working patterns and AI description](../assets/product-tour-20261102/app-assistants.jpg)
-
-*Current shared workspace, captured 2 November 2026. The linked earlier worked examples preserve their original field definitions and outcomes.*
+*Workshops 1, 2 and 5 start from a pattern, workshops 3 and 4 from one of the [nine kinds of app](../assets/screens/app-kinds.jpg) below them.*
 
 ## Before you start
 
-1. [Run VEYNDO locally](../quickstart.md) or sign in to your merchant Studio.
+1. [Run Veyndo locally](../quickstart.md) or sign in to your merchant Studio.
    Use a synthetic shop when following the data-writing and automation examples.
-2. Open **Staging & releases**, create a private environment and select it in the
-   top bar. Return to **Developers → App Studio → New app**. Creation/version
-   management requires your account's app-management rights; data actions have
-   their own narrower rights. See [the access contract](../app-assistants.md#four-access-checks).
-3. Match the screenshots by choosing **Language → English**. This affects UI
-   labels. **Content language** separately selects which translation you edit.
-   The UI also supports German, Spanish and French. German navigation:
+2. Open **Staging & releases**, enter a **Sandbox name** and choose **Create sandbox**.
+   Then open **Developers → App Studio → New app**. In the editor, the **Sandbox**
+   field of the toolbar decides where versions are saved and installed. Saving,
+   reviewing and installing them there needs `developer.manage` and the rights the app
+   itself asks for; **Check before installing** also needs `apps.manage`. Data actions
+   have their own narrower rights. See [the access contract](../app-assistants.md#four-access-checks).
+3. The pictures show the English interface. Choose **Language → English** to match
+   them; this affects UI labels. **Content language** separately selects which
+   translation you edit. The UI also supports German, Spanish and French. German navigation:
    **Entwickler → Neue App → Gestaltung / Datenmodelle / Verbindungen / Coding-Agent**.
 4. Save a useful draft before choosing another example. **Replace current draft?**
    replaces the active draft; it does not delete saved immutable versions.
@@ -41,51 +39,60 @@ No paid AI call is needed to follow the deterministic examples.
 | View | What happens | What it establishes |
 | --- | --- | --- |
 | **Design preview · sample data** | Passive controls and model labels; no HTTP reads/writes | Layout, field binding and translated captions |
-| **F5 / Working sandbox preview** | Real app records in a fresh, actor-private, expiring environment | Bounded app behavior; no live commerce writes, external service calls or schedules |
-| **Installed staging app** | Approved immutable package in your selected environment | Object-editor integration and persistence with that environment's test data |
+| **Working sandbox preview** (F5) | Real app records in a fresh, actor-private, expiring environment | Bounded app behavior; no live commerce writes, external service calls or schedules |
+| **App installed in a sandbox** | Approved immutable package in your selected environment | Object-editor integration and persistence with that environment's test data |
 
 F5 does not promise copied orders or customers. An empty **Core object** picker is
 expected when that private environment has no matching fixture. To test an
-order/customer mount, install the package into a staging environment containing
-the matching synthetic object and open that environment's **Orders/Customers**
-editor. Never paste a live or another shop's ID to bypass this boundary.
+order/customer mount, install the package into a sandbox that contains the matching
+synthetic object, select that sandbox in the top bar and open its **Orders** or
+**Customers** editor. Never paste a live or another shop's ID to bypass this boundary.
 
 ## The same release steps for every workshop
 
-1. In **Design**, select a control and use **F4** for properties. Drag/resize in
-   the 12-column raster. Choose **Data models** for fields and **Connections** for
-   routes, placements, rights, events and AI access.
-2. Preview, then use **Save new version**. A version is immutable; change it by
-   opening **Edit as next version**, not by overwriting its package.
-3. In **Versions & releases**, inspect **View exact changes**, then **Approve &
-   install in sandbox** for the reviewed version and selected private environment.
-4. Exercise the installed app using synthetic data. In **Review this app’s
-   release**, use **Review changes**, select the package and publish through the
-   existing release dialog. Package and app-record data are separate selections.
-   Public advice needs selected data publication too; internal test notes usually do not.
-5. Reopen the live placement with the intended team role. Check both an allowed
+1. **Design** starts with an **Overview** of all placements. Open one and select a
+   control to see its **Properties** (**F4** jumps to them); **Elements** adds new
+   controls. The workshop workspaces use a 12-column raster in which you drag and resize.
+   Choose **Data models** for fields and **Connections** for routes, placements,
+   rights, events and AI access.
+2. Check the draft with **Working sandbox preview**, then use **Save new version**. A
+   version is immutable. To change it, open **Edit as next version** under **Versions &
+   releases**.
+3. In **Versions & releases**, use **Check before installing** at the version. When the
+   report is ready, choose **Approve & install in sandbox**.
+4. Select the sandbox in the top bar and exercise the installed app with synthetic data.
+5. Back at the version, open **Show the reviews** and choose **Run the reviews**. A version
+   goes live only when [all five reviews](../app-studio.md#five-reviews-before-a-release)
+   allow it.
+6. Under **Review this app's release**, choose **Review changes**, read **View exact
+   changes** and choose **Publish this app version**. This publishes the package without
+   its records.
+7. Publish records only when shoppers or colleagues need them: under **Staging &
+   releases**, select the sandbox, choose **Review changes**, tick the **App data**
+   entries and choose **Publish selected changes**. Public advice needs this step;
+   internal test notes usually do not.
+8. Reopen the live placement with the intended team role. Check both an allowed
    operation and a denied operation. A visible tab alone does not prove its backend
    permissions or that a remote provider works.
 
-[Earlier worked example: Immutable versions and explicit staging installation](https://github.com/sthamann/veyndo/blob/4b4a658058a2210d9d935f40da81ea57efee262c/docs/assets/app-tutorials/versions.jpg)
+![The five reviews of an app version: architecture, security, behaviour, interface and money](../assets/screens/app-release-reviews.jpg)
 
-*Actual saved versions from the local workshop. Installed versions, pending
-versions and package review are distinct; this capture is not a live release.*
+*The reviews of step 5 for a version of the Product advisor. All five allow the release.*
 
 ## Use AI or an external coding agent
 
-Each workshop includes a prompt. Open **Coding agent**, enter it and choose the
-configured provider/model. **Generate app draft** produces a proposal: review the
-models, UI and access changes before accepting it. Current-app editing uses
+Each workshop includes a prompt. Open **Coding agent**, choose **Veyndo AI**, enter the
+prompt and choose the configured provider and model. **Prepare a proposal** produces a
+proposal: under **Review the AI proposal**, check the models, UI and access changes, then
+choose **Use this proposal** or **Keep my current draft**. Editing the current app uses
 bounded JSON Patch; identity, versions and backend validation remain host-owned.
 Provider calls may consume your configured service's quota or balance.
 
-Alternatively, enter the task, choose **Codex** or **Claude Code** and **Export
-development task**. Work in the app's own directory; import the returned Manifest
-using **Apply agent JSON to canvas**, review it and follow the same release loop.
-The browser does not launch an unrestricted coding shell.
-
-[Earlier worked example: Coding-agent task and Manifest import use the existing contract](https://github.com/sthamann/veyndo/blob/4b4a658058a2210d9d935f40da81ea57efee262c/docs/assets/app-tutorials/coding-agent.jpg)
+Alternatively, choose **Codex** or **Claude Code**, enter the task and use **Prepare agent
+task**, then **Copy task** or **Download task**
+([the prepared task](../assets/screens/app-idea-agent.jpg)). Work in the app's own directory.
+Put the returned Manifest into **Paste the result** and choose **Review returned
+changes**, then follow the same release steps. The browser does not launch a coding shell.
 
 All app implementation, UI, styles, translations, templates and app-local tests
 stay in `extensions/apps/<your-app>/` or an independent private repository.
@@ -104,21 +111,19 @@ supported. [Translation workflow](../localization.md).
 
 | Symptom | Check |
 | --- | --- |
-| Pattern asks to replace a draft | Save/export the active work first; confirm only when replacing it is intended |
+| **Replace current draft?** appears | Save or download the active work first; confirm only when replacing it is intended |
 | Object picker is empty | Selected environment and actual object fixtures; F5 is a fresh private context |
 | Save is rejected | Required fields, core reference, current revision and action/team rights |
-| Generated app is rejected | Read native validation errors; preserve storage types and access; revise the task |
+| Generated app is rejected | Read the message; keep field types and access as they are; change the task |
+| **Publish this app version** is refused | The message names every review that is missing, running or not passed |
 | Public product card is missing | Installed active package, product context, public model/list action, surface and released records |
-| Timer/service does nothing in staging | Expected: external delivery and schedules are disabled there; use a disposable live test shop plus local fixtures |
+| Timer or event delivery does nothing in a sandbox | Expected: schedules and external deliveries are off there; use a disposable live test shop plus local fixtures |
 | ERP service is unavailable | Operator service URL, approved package digest, server credential and service health |
 
-The inline shared-workspace images were captured on 2 November. Exact earlier
-worked examples remain dated source links. [Current captures](../assets/product-tour-20261102/README.md) and
-[earlier workshop inventory](../assets/app-tutorials/README.md) distinguish
-draft/design views from saved records. The existing real PostgreSQL `app_assistants` suite covers
-installation, customer/order context, rights, public/MCP denial, service calls,
-signed webhooks, flows, cron and restart. The individual guides map to existing
-regressions. These checks do not certify an actual merchant ERP or paid provider.
+The `app_assistants` suite covers installation, customer/order context, rights,
+public/MCP denial, service calls, signed webhooks, flows, cron and restart against a real
+database. It does not certify an actual merchant
+ERP or a paid provider.
 
 [Visual editor reference](../app-studio.md) · [App platform](../app-platform.md) ·
 [Testing](../testing.md)

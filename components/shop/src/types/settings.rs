@@ -67,9 +67,20 @@ impl CheckoutSelection {
         }
     }
 }
+/// A business model the shop runs, pinned to the version the merchant activated.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BusinessModelRef {
+    pub id: String,
+    pub version: String,
+}
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Settings {
+    /// The business models the shop runs; Studio derives its business navigation from their commitments.
+    /// Written only when given, so a release that does not know the field still reads the stored settings.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub active_business_models: Vec<BusinessModelRef>,
     #[serde(default)]
     pub b2b: crate::types::b2b::Config,
     #[serde(default)]
@@ -128,7 +139,15 @@ pub struct Payment {
     pub provider_method: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capture_mode: Option<String>,
+    /// Days after the order in which its price is due, such as 30 for an invoice; without them it is due with the order.
+    /// Written only when given, so a release that does not know the field still reads the stored settings.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub net_days: Option<u16>,
 }
+
+/// The longest payment term a shop or a company can state, in days.
+pub const MAX_NET_DAYS: u16 = 365;
+
 pub fn main_locale() -> String {
     "en-GB".into()
 }

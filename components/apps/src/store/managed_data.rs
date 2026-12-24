@@ -6,13 +6,13 @@ use crate::store::asset_references::references;
 use crate::store::core_references::validate_references;
 use crate::store::languages::validate_languages;
 use crate::store::package_fence::lock_package_write;
-use crate::store::{locks, record_write, records};
+use crate::store::{locks, record_merge, record_write, records};
 use serde_json::Value;
 use veyndo_app_model::Entity;
 use veyndo_app_model::manifest::Manifest;
 use veyndo_core::document::view;
 use veyndo_core::store::history_context::context;
-use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad};
+use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict};
 
 /// The ontology projection a record page carries.
 #[derive(serde::Serialize)]
@@ -65,24 +65,77 @@ pub async fn list_scoped(
     }
     Ok(result)
 }
-/// A proposal binds one indexed record, including records beyond the first page.
-pub async fn record_revision(
-    a: &State,
-    t: &str,
-    m: &Manifest,
-    e: &Entity,
-    id: &str,
-) -> Result<i64> {
+/// One indexed record as saved, including records beyond the first page.
+async fn saved(a: &State, t: &str, m: &Manifest, e: &Entity, id: &str) -> Result<Option<Value>> {
     if !m.permissions.contains(&"data.read".into()) {
         return Err(Error(StatusCode::FORBIDDEN, "App needs data.read".into()));
     }
     let mut tx = a.db.begin().await?;
     locks::tenant_scope(&mut tx, t).await?;
-    let revision = records::get(&mut tx, t, &m.id, &e.name, id, false)
-        .await?
-        .and_then(|row| records::RecordMeta::of(&row).revision);
+    let row = records::get(&mut tx, t, &m.id, &e.name, id, false).await?;
     tx.commit().await?;
-    Ok(revision.unwrap_or(0))
+    Ok(row)
+}
+fn revision(row: Option<&Value>) -> i64 {
+    row.and_then(|row| records::RecordMeta::of(row).revision)
+        .unwrap_or(0)
+}
+/// The current version of a record a proposal may be based on: its revision, 0 without a record, and its fields.
+pub async fn readable(
+    a: &State,
+    t: &str,
+    m: &Manifest,
+    e: &Entity,
+    id: &str,
+) -> Result<(i64, Value)> {
+    if !m.permissions.contains(&"data.read".into()) {
+        return Err(Error(StatusCode::FORBIDDEN, "App needs data.read".into()));
+    }
+    let mut tx = a.db.begin().await?;
+    let now = record_merge::current(&mut tx, t, m, e, id).await?;
+    tx.commit().await?;
+    Ok(now)
+}
+/// Prepares a machine-written save of one record: puts back in `fields` what a person protected and names it.
+/// The returned revision is the one the comparison used, so a save bound to it cannot meet another state.
+pub async fn keep_protected(
+    a: &Platform,
+    t: &str,
+    m: &Manifest,
+    e: &Entity,
+    id: &str,
+    fields: &mut Value,
+) -> Result<(i64, Vec<String>)> {
+    let row = saved(a, t, m, e, id).await?;
+    let names = a
+        .rules
+        .keep_protected(m, row.as_ref().unwrap_or(&Value::Null), fields);
+    Ok((revision(row.as_ref()), names))
+}
+/// Saves one record an agent or integration sent. Unlike a proposal nobody reviews this write, so a change to
+/// a protected part is refused and named instead of being put back silently.
+pub async fn save_by_machine(
+    a: &Platform,
+    t: &str,
+    m: &Manifest,
+    e: &Entity,
+    v: &Value,
+    h: &RequestContext,
+) -> Result<Value> {
+    let mut input = v.clone();
+    if let (Some(id), Some(fields)) = (
+        records::RecordMeta::of(v).id.as_str(),
+        input.get_mut("fields"),
+    ) {
+        let (_, names) = keep_protected(a, t, m, e, id, fields).await?;
+        if !names.is_empty() {
+            return Err(conflict(&format!(
+                "Only a person may change protected parts of this record: {}",
+                names.join(", ")
+            )));
+        }
+    }
+    save(a, t, m, e, &input, h).await
 }
 /// Saves one record for an actor with the rights of its entity and records who did it.
 pub async fn save(

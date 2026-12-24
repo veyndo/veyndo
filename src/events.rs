@@ -123,7 +123,9 @@ fn consumers(kind: &str) -> Vec<String> {
     if veyndo_flow_graph::catalog::EVENTS.contains(&kind) || kind.starts_with("app.") {
         found.push("flows".into());
     }
-    if veyndo_intelligence::store::observations::OBSERVED_KINDS.contains(&kind) {
+    if veyndo_intelligence::store::observations::OBSERVED_KINDS.contains(&kind)
+        || crate::cognition::PROJECTED_KINDS.contains(&kind)
+    {
         found.push("cognition".into());
     }
     for app in BUNDLED_APPS {
@@ -328,9 +330,11 @@ mod tests {
         for kind in veyndo_flow_graph::catalog::EVENTS
             .iter()
             .chain(&veyndo_intelligence::store::observations::OBSERVED_KINDS)
+            .chain(&crate::cognition::PROJECTED_KINDS)
         {
             assert!(
-                all.iter().any(|s| veyndo_core::events::declares(s, kind)),
+                all.iter().any(|s| veyndo_core::events::declares(s, kind))
+                    || EXTERNAL.iter().any(|(external, ..)| external == kind),
                 "{kind} has no event contract"
             );
         }
@@ -362,6 +366,7 @@ mod tests {
     #[test]
     fn consumers_follow_their_own_sources() {
         assert!(consumers("order.placed").contains(&"cognition".to_owned()));
+        assert!(consumers("app.installed").contains(&"cognition".to_owned()));
         assert!(consumers("order.placed").contains(&"app:email".to_owned()));
         assert!(consumers("consumer.{kind}.requested").contains(&"app:email".to_owned()));
         assert!(!consumers("team.role_changed").contains(&"flows".to_owned()));

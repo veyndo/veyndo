@@ -52,6 +52,18 @@ export class IntelligenceApi {
   getAgentScenarioReadiness(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/agent/scenario-readiness", {}, options);
   }
+  /** `GET /api/agent/scenario-years` · permission `assistant.use` */
+  getAgentScenarioYears(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/agent/scenario-years", {}, options);
+  }
+  /** `GET /api/agent/scenario-years/{id}/comparison` · permission `assistant.use` */
+  getAgentScenarioYearsByIdComparison(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/agent/scenario-years/{id}/comparison", params, options);
+  }
+  /** `GET /api/agent/scenario-years/{id}/evidence` · permission `assistant.use` */
+  getAgentScenarioYearsByIdEvidence(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/agent/scenario-years/{id}/evidence", params, options);
+  }
   /** `GET /api/agent/scenarios` · permission `assistant.use` */
   getAgentScenarios(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/agent/scenarios", {}, options);
@@ -140,9 +152,25 @@ export class IntelligenceApi {
   postAgentRunsByIdCancel(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/agent/runs/{id}/cancel", params, options);
   }
+  /** `POST /api/agent/runs/{id}/develop` · permission `developer.manage` */
+  postAgentRunsByIdDevelop(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/agent/runs/{id}/develop", params, options);
+  }
+  /** `POST /api/agent/runs/{id}/pause` · permission `assistant.use` */
+  postAgentRunsByIdPause(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/agent/runs/{id}/pause", params, options);
+  }
   /** `POST /api/agent/runs/{id}/resume` · permission `assistant.use` */
   postAgentRunsByIdResume(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/agent/runs/{id}/resume", params, options);
+  }
+  /** `POST /api/agent/scenario-businesses` · permission `assistant.use` */
+  postAgentScenarioBusinesses(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/agent/scenario-businesses", {}, options);
+  }
+  /** `POST /api/agent/scenario-clock` · permission `environments.manage` */
+  postAgentScenarioClock(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/agent/scenario-clock", {}, options);
   }
   /** `POST /api/agent/scenario-probes` · permission `assistant.use` */
   postAgentScenarioProbes(options?: RequestOptions): Promise<JsonValue> {
@@ -152,13 +180,25 @@ export class IntelligenceApi {
   postAgentScenarioStock(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/agent/scenario-stock", {}, options);
   }
+  /** `POST /api/agent/scenario-years` · permission `assistant.use` */
+  postAgentScenarioYears(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/agent/scenario-years", {}, options);
+  }
   /** `POST /api/agent/scenarios` · permission `assistant.use` */
   postAgentScenarios(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/agent/scenarios", {}, options);
   }
+  /** `POST /api/agent/scenarios/{id}/stop` · permission `assistant.use` */
+  postAgentScenariosByIdStop(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/agent/scenarios/{id}/stop", params, options);
+  }
   /** `POST /api/agent/tasks/{id}/apply` · permission `catalog.write` */
   postAgentTasksByIdApply(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/agent/tasks/{id}/apply", params, options);
+  }
+  /** `POST /api/agent/tasks/{id}/merge` · permission `assistant.use` */
+  postAgentTasksByIdMerge(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/agent/tasks/{id}/merge", params, options);
   }
   /** `POST /api/concierge` · permission `public` */
   postConcierge(options?: RequestOptions): Promise<JsonValue> {
@@ -195,6 +235,10 @@ export class IntelligenceApi {
   /** `POST /api/knowledge/documents/upload` · permission `knowledge.write` */
   postKnowledgeDocumentsUpload(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/knowledge/documents/upload", {}, options);
+  }
+  /** `POST /api/knowledge/domains/search` · permission `knowledge.read` */
+  postKnowledgeDomainsSearch(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/knowledge/domains/search", {}, options);
   }
   /** `POST /api/knowledge/preview` · permission `knowledge.read` */
   postKnowledgePreview(options?: RequestOptions): Promise<JsonValue> {

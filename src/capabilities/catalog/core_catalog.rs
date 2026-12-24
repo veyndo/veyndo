@@ -132,11 +132,11 @@ pub(crate) const CORE: &[(&str, &str)] = &[
     ),
     (
         "automation.list",
-        "Read own rule, promotion and flow definitions and jobs",
+        "Read own rule, promotion and flow definitions, the named inputs with their values in this shop, and jobs",
     ),
     (
         "automation.save",
-        "Revision-bound rule, promotion, channel or Flow write",
+        "Revision-bound rule, promotion, channel, Flow or named input write; a rule or Flow gets names for the values that belong to this shop only",
     ),
     (
         "automation.dependencies",
@@ -193,7 +193,7 @@ pub(crate) const CORE: &[(&str, &str)] = &[
     ("merchant.order", "Read order detail and activity"),
     (
         "merchant.order.transition",
-        "Revision-checked order payment or delivery transition",
+        "Revision-checked order, payment, delivery or return transition",
     ),
     ("merchant.order.note", "Append an operational note"),
     (
@@ -281,6 +281,10 @@ pub(crate) const CORE: &[(&str, &str)] = &[
     (
         "knowledge.preview",
         "Preview scoped lexical evidence without provider calls or mutations",
+    ),
+    (
+        "knowledge.domain.search",
+        "Search one knowledge domain (enterprise, business_model, software_architecture, experience) with relations and retrieval completeness",
     ),
     (
         "knowledge.source.detail",

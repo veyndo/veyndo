@@ -197,6 +197,18 @@ export const b2bWords = {
     "Modifications enregistrées",
     "Cambios guardados",
   ],
+  netDays: [
+    "Payment term in days",
+    "Zahlungsziel in Tagen",
+    "Délai de paiement en jours",
+    "Plazo de pago en días",
+  ],
+  netDaysHint: [
+    "Replaces the term of payment methods that have one. 0 means: due with the order. Empty means: the term of the shop.",
+    "Ersetzt das Ziel von Zahlungsarten, die eines haben. 0 heißt: sofort fällig. Leer heißt: das Ziel des Shops.",
+    "Remplace le délai des modes de paiement qui en ont un. 0 : dû à la commande. Vide : le délai de la boutique.",
+    "Sustituye el plazo de los métodos de pago que tienen uno. 0: se paga con el pedido. Vacío: el plazo de la tienda.",
+  ],
   vat: [
     "VAT identifier",
     "Umsatzsteuerkennung",
@@ -304,6 +316,43 @@ export const b2bWords = {
     "Bestellhistorie der Abteilung",
     "Historique de l’unité",
     "Historial de la unidad",
+  ],
+  payouts: [
+    "Partner payouts",
+    "Partnerauszahlungen",
+    "Versements au partenaire",
+    "Pagos al socio",
+  ],
+  partnerPortal: [
+    "Partner portal",
+    "Partnerportal",
+    "Portail partenaire",
+    "Portal de socios",
+  ],
+  partnerCompany: ["Company", "Firma", "Entreprise", "Empresa"],
+  partnerOffers: [
+    "Offers you take part in",
+    "Angebote, an denen ihr beteiligt seid",
+    "Offres auxquelles vous participez",
+    "Ofertas en las que participáis",
+  ],
+  partnerOffersNone: [
+    "No published offer names your company as a partner at the moment.",
+    "Zurzeit nennt kein veröffentlichtes Angebot deine Firma als Partner.",
+    "Aucune offre publiée ne mentionne votre entreprise comme partenaire pour le moment.",
+    "Ahora mismo ninguna oferta publicada nombra a tu empresa como socia.",
+  ],
+  companyOffers: [
+    "Offers for your company",
+    "Angebote für deine Firma",
+    "Offres pour votre entreprise",
+    "Ofertas para tu empresa",
+  ],
+  companyOffersUnit: [
+    "Choose the purchasing unit you buy for. Then you can order the offers of this shop here.",
+    "Wähle die Einkaufsabteilung, für die du kaufst. Danach kannst du die Angebote dieses Shops hier bestellen.",
+    "Choisissez l’unité pour laquelle vous achetez. Vous pourrez ensuite commander ici les offres de cette boutique.",
+    "Elige la unidad para la que compras. Después podrás pedir aquí las ofertas de esta tienda.",
   ],
   manageMembers: [
     "Manage employees",
@@ -438,6 +487,19 @@ export const b2bWords = {
   refresh: ["Refresh", "Aktualisieren", "Actualiser", "Actualizar"],
   back: ["Companies", "Firmen", "Entreprises", "Empresas"],
   loading: ["Loading…", "Wird geladen…", "Chargement…", "Cargando…"],
+  again: ["Try again", "Erneut versuchen", "Réessayer", "Reintentar"],
+  namesFailed: [
+    "The names of the chosen products could not be read.",
+    "Die Namen der gewählten Produkte konnten nicht gelesen werden.",
+    "Les noms des produits choisis n’ont pas pu être lus.",
+    "No se pudieron leer los nombres de los productos elegidos.",
+  ],
+  missingProduct: [
+    "Not in the catalog",
+    "Nicht im Katalog",
+    "Absent du catalogue",
+    "No está en el catálogo",
+  ],
 } as const;
 export type B2BWord = keyof typeof b2bWords;
 export function useB2BText() {

@@ -7,7 +7,7 @@
   --catalog-line: var(--vy-color-border);
   --catalog-surface: var(--vy-color-panel);
 }
-.catalog-workspace label:not(.checkbox-label) {
+.catalog-workspace label:not(.checkbox-label, :has(> [type="checkbox"])) {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -22,12 +22,6 @@
   box-sizing: border-box;
   margin-top: 0;
   font: inherit;
-}
-.catalog-workspace .checkbox-label {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
 }
 .catalog-heading {
   display: flex;
@@ -141,6 +135,13 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
+}
+.product-assets-form,
+.product-assets-form + .shared-columns {
+  margin-top: 18px;
+}
+.product-assets-form > .vy-button {
+  justify-self: start;
 }
 .catalog-span {
   grid-column: 1/-1;

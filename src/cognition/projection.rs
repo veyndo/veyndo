@@ -1,4 +1,4 @@
-//! The cognition outbox lane: the experiment purchase reward of a placed order and the exactly-once local observation projection (owned by the intelligence component); the payment kind of an order is read here.
+//! The cognition outbox lane: the experiment purchase reward of a placed order, the knowledge projection of models, apps, experiments and runs, and the exactly-once local observation projection (owned by the intelligence component); the payment kind of an order is read here.
 use serde_json::Value;
 use veyndo_core::Result;
 pub(crate) async fn project(
@@ -9,6 +9,7 @@ pub(crate) async fn project(
     data: &Value,
 ) -> Result<()> {
     rewards(tx, t, kind, data).await?;
+    super::knowledge_origins::project(tx, t, kind, data).await?;
     veyndo_intelligence::store::observations::project(
         tx,
         t,

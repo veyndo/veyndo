@@ -1,7 +1,9 @@
 //! Rules of personal-agent links, free of I/O: consent scopes, OAuth redirect and PKCE checks, link token formats and the spending verdict (limits per order and period, approval mode). A verdict narrows a purchase; it never grants a right.
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 pub use veyndo_core::agent_purchase::LINK_SCOPES as SCOPES;
 use veyndo_identity::domain::jwk::sha256_b64url;
+use veyndo_kernel::principal::Mandate;
 
 /// Prefix of a link access token; the server recognises it before any merchant credential check.
 pub const ACCESS_PREFIX: &str = "val_";
@@ -124,12 +126,14 @@ impl Controls {
     }
 }
 
-/// The purchase a link verdict judges.
-pub struct Purchase<'a> {
+/// The cart revision a purchase under a link is about, its total and its currency.
+#[derive(Clone, Copy, Debug)]
+pub struct Asked<'a> {
+    pub cart: (&'a str, i64),
     pub amount_minor: i64,
     pub currency: &'a str,
-    /// What purchases under this link already reserved or placed in the current period, in the link currency.
-    pub spent_minor: i64,
+    /// The lines the shopper sees when asked to approve it.
+    pub summary: &'a Value,
 }
 
 /// The link's verdict; refusals carry the stable code the agent receives.
@@ -140,27 +144,25 @@ pub enum Verdict {
     Refuse(&'static str),
 }
 
-/// The first limit the purchase breaks, if any. A purchase in another currency than the limits is never within them.
-pub fn breach(c: &Controls, p: &Purchase<'_>) -> Option<&'static str> {
-    let limited = c.order_limit_minor.is_some() || c.period_limit_minor.is_some();
-    if limited && c.currency.as_deref() != Some(p.currency) {
+/// The first limit a purchase breaks, if any. The kernel's mandate holds the limits and what the period has bound, and its verified rule decides whether the rest covers the amount. An amount of zero binds nothing. A purchase in another currency than the limits is never within them.
+pub fn breach(limit: &Mandate, amount_minor: i64, currency: &str) -> Option<&'static str> {
+    let limited = limit.action_ceiling_minor.is_some() || limit.budget_ceiling_minor.is_some();
+    if limited && limit.budget_unit.as_deref() != Some(currency) {
         return Some("link_currency_mismatch");
     }
-    if c.order_limit_minor.is_some_and(|max| p.amount_minor > max) {
+    if limit
+        .action_ceiling_minor
+        .is_some_and(|most| amount_minor > most)
+    {
         return Some("link_order_limit_exceeded");
     }
-    if c.period_limit_minor
-        .is_some_and(|max| p.spent_minor.saturating_add(p.amount_minor) > max)
-    {
-        return Some("link_period_limit_exceeded");
-    }
-    None
+    (amount_minor > 0 && limit.cover(amount_minor, currency).is_err())
+        .then_some("link_period_limit_exceeded")
 }
 
 /// `always`: every purchase waits for the shopper. `over_limit`: within the limits it proceeds, above them it waits. `never`: within the limits it proceeds, above them it is refused.
-pub fn decide(c: &Controls, p: &Purchase<'_>) -> Verdict {
-    let breach = breach(c, p);
-    match (c.approval_mode.as_str(), breach) {
+pub fn decide(mode: &str, limit: &Mandate, amount_minor: i64, currency: &str) -> Verdict {
+    match (mode, breach(limit, amount_minor, currency)) {
         ("always", reason) => Verdict::Approval(reason.unwrap_or("link_approval_always")),
         (_, None) => Verdict::Admit,
         ("over_limit", Some(reason)) => Verdict::Approval(reason),
@@ -182,51 +184,60 @@ mod tests {
         }
     }
 
-    fn buy(amount: i64, spent: i64) -> Purchase<'static> {
-        Purchase {
-            amount_minor: amount,
-            currency: "EUR",
+    fn limit(spent: i64) -> Mandate {
+        Mandate {
+            tenant: "shop".into(),
+            id: "agent-link:l".into(),
+            principal_id: "agent-link:l".into(),
+            role: "personal_agent".into(),
+            allowed_actions: ["place_order".into()].into(),
+            delegated_from: None,
+            approval_threshold_minor: None,
+            budget_ceiling_minor: Some(8000),
+            budget_unit: Some("EUR".into()),
+            action_ceiling_minor: Some(5000),
+            budget_period: Some("month".into()),
             spent_minor: spent,
+            expires_at_epoch_secs: None,
+            active: true,
+            revision: 1,
         }
     }
 
     #[test]
     fn each_mode_turns_a_limit_breach_into_its_verdict() {
+        let judge = |mode, amount, spent| decide(mode, &limit(spent), amount, "EUR");
         assert_eq!(
-            decide(&controls("always"), &buy(100, 0)),
+            judge("always", 100, 0),
             Verdict::Approval("link_approval_always")
         );
+        assert_eq!(judge("over_limit", 100, 0), Verdict::Admit);
+        assert_eq!(judge("never", 5000, 3000), Verdict::Admit);
         assert_eq!(
-            decide(&controls("over_limit"), &buy(100, 0)),
-            Verdict::Admit
-        );
-        assert_eq!(decide(&controls("never"), &buy(5000, 3000)), Verdict::Admit);
-        assert_eq!(
-            decide(&controls("over_limit"), &buy(5001, 0)),
+            judge("over_limit", 5001, 0),
             Verdict::Approval("link_order_limit_exceeded")
         );
         assert_eq!(
-            decide(&controls("never"), &buy(5001, 0)),
+            judge("never", 5001, 0),
             Verdict::Refuse("link_order_limit_exceeded")
         );
         assert_eq!(
-            decide(&controls("never"), &buy(3000, 5001)),
+            judge("never", 3000, 5001),
             Verdict::Refuse("link_period_limit_exceeded")
         );
-        let usd = Purchase {
-            currency: "USD",
-            ..buy(1, 0)
-        };
+        // An approved purchase may have passed the limit; one that costs nothing still fits.
+        assert_eq!(judge("never", 0, 9000), Verdict::Admit);
         assert_eq!(
-            decide(&controls("never"), &usd),
+            decide("never", &limit(0), 1, "USD"),
             Verdict::Refuse("link_currency_mismatch")
         );
-        let open = Controls {
-            period: "day".into(),
-            approval_mode: "never".into(),
-            ..Controls::default()
+        let open = Mandate {
+            action_ceiling_minor: None,
+            budget_ceiling_minor: None,
+            budget_unit: None,
+            ..limit(0)
         };
-        assert_eq!(decide(&open, &usd), Verdict::Admit);
+        assert_eq!(decide("never", &open, 1, "USD"), Verdict::Admit);
     }
 
     #[test]

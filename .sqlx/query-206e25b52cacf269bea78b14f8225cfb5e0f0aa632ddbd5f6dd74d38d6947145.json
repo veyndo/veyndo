@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- How many metered periods the filter of periods.sql matches on all pages.\nSELECT count(*) AS \"total!\"\nFROM usage_periods p\nLEFT JOIN kernel_agreement_names m ON m.tenant=$1 AND m.name=p.subscription_id\nLEFT JOIN payment_subscriptions s ON s.tenant=$1 AND s.id=p.subscription_id\nLEFT JOIN kernel_agreement_names i ON i.tenant=$1 AND i.name=s.initial_order_id AND i.rank<=1\nWHERE p.tenant=$1\n  AND ($2::text[] IS NULL OR coalesce(m.model_id,i.model_id,'')=ANY($2))\n  AND ($3::text[] IS NULL OR (CASE WHEN p.rated THEN 'rated' ELSE 'open' END)=ANY($3))\n  AND ($4::text[] IS NULL OR p.subscription_id=ANY($4) OR regexp_replace(p.subscription_id,'^(agr_|subscription:|checkout:order:)','')=ANY($4) OR s.initial_order_id=ANY($4))\n  AND ($5::text IS NULL OR strpos(lower(p.subscription_id||' '||p.period_key),lower($5))>0)\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "206e25b52cacf269bea78b14f8225cfb5e0f0aa632ddbd5f6dd74d38d6947145"
+}

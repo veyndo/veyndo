@@ -1,5 +1,6 @@
 /** WYSIWYG canvas editing through typed commands: toolbar per breakpoint, spacing handle, inline text, layers with multi-select, clipboard, command palette, header/footer chrome, agent tracked changes, autosave and revision conflicts. */
 import {
+  act,
   render,
   screen,
   fireEvent,
@@ -11,7 +12,7 @@ import {
 } from "../../../../frontend/tests/unit/package-test-support";
 import { LocaleScope } from "../../../../frontend/src/shared/i18n/i18n";
 import ShopDesigner from "../studio/ShopDesigner";
-import { newBlock, newPage, type Page } from "../model";
+import { newBlock, newPage, pageFields, type Page } from "../model";
 import { applyCommands, type Command } from "../commands";
 
 localStorage.setItem("veyndo.designer.coach.v1", "done");
@@ -41,7 +42,17 @@ const context = {
   },
 };
 type Saved = { id: string; revision: number; fields: Record<string, unknown> };
-function server(options: { conflictOnce?: boolean; edit?: unknown } = {}) {
+function server(
+  options: {
+    conflictOnce?: boolean;
+    edit?: unknown;
+    /** The server's merge of an unsaved draft into the page saved elsewhere. */
+    merge?: (body: any, stored: Page) => unknown;
+    /** A design proposal changes the page this way; its approval is answered when `applying` resolves. */
+    propose?: (page: Page) => Page;
+    applying?: Promise<void>;
+  } = {},
+) {
   let stored = shop();
   const saves: Saved[] = [];
   let conflict = options.conflictOnce;
@@ -69,6 +80,26 @@ function server(options: { conflictOnce?: boolean; edit?: unknown } = {}) {
       };
       return { id: v.id, revision: stored.revision, fields: v.fields };
     }
+    if (path === "/api/merchant/site/plan")
+      return {
+        interpretation: "Calmer",
+        sources: [],
+        variants: [
+          {
+            taskId: "review",
+            fields: pageFields(options.propose!(structuredClone(stored))),
+            summary: "Calmer story",
+          },
+        ],
+      };
+    if (path === "/api/merchant/site/apply") {
+      const next = options.propose!(structuredClone(stored));
+      stored = { ...next, revision: stored.revision + 1 };
+      await options.applying;
+      return { applied: true, merged: [] };
+    }
+    if (path === "/api/merchant/site/merge")
+      return options.merge?.(body, structuredClone(stored));
     if (path === "/api/merchant/site/edit") return options.edit;
     return { elements: [] };
   });
@@ -328,7 +359,7 @@ it("shows agent commands as tracked changes, accepts some, rejects others throug
   });
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
   await screen.findByText(
-    "1 proposed changes were refused because they failed validation.",
+    "One proposed change was refused because it failed validation.",
   );
   const sent = request.mock.calls.find(
     ([p]) => p === "/api/merchant/site/edit",
@@ -374,9 +405,106 @@ it("shows agent commands as tracked changes, accepts some, rejects others throug
   expect(last.theme.accent).toBeUndefined();
 });
 
-it("autosaves the private draft and resolves a stale revision by replaying the unsaved commands on the newest version", async () => {
-  const s = server({ conflictOnce: true });
-  await openHome(s.request);
+it("protects a section from AI changes, names what the agent had to leave alone, and lifts the protection again", async () => {
+  const edit = {
+    summary: "Shorter headline",
+    revision: 5,
+    changes: [
+      {
+        id: "change_1",
+        command: {
+          op: "setText",
+          target: "story",
+          language: "en-GB",
+          value: "How we work",
+        },
+        reason: "Clearer",
+      },
+    ],
+    refused: [{ index: 0, code: "protectedSection", field: "hero" }],
+    explanation: { actions: [{}] },
+  };
+  const { request, saves } = server({ edit });
+  await openHome(request);
+  fireEvent.click(section("hero"));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Protect from AI changes" }),
+  );
+  expect(
+    screen.getByRole("button", { name: "Protected from AI changes" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  // The mark is part of the saved page, so the server can hold every AI writer to it.
+  await waitFor(() => expect(saves.length).toBeGreaterThan(0), {
+    timeout: 4000,
+  });
+  const saved = saves.at(-1)!.fields as unknown as Page;
+  expect(saved.content.blocks.map((b) => b.protected)).toEqual([
+    true,
+    undefined,
+    undefined,
+  ]);
+  // With only the protected section selected the agent has nothing to do.
+  fireEvent.click(screen.getByRole("button", { name: "Agent" }));
+  const box = await screen.findByRole("textbox", { name: "Your instruction" });
+  fireEvent.change(box, { target: { value: "Make it shorter" } });
+  expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+  expect(
+    screen.getAllByText(/“Spring collection” is protected from AI changes/)
+      .length,
+  ).toBeGreaterThan(0);
+  // On the whole page it works around the section and says so.
+  fireEvent.click(screen.getByRole("tab", { name: "Layers" }));
+  const layers = screen.getByRole("listbox", { name: "Layers" });
+  expect(
+    within(
+      within(layers).getByRole("option", { name: /Spring collection/ }),
+    ).getByLabelText("Protected from AI changes"),
+  ).toBeInTheDocument();
+  fireEvent.click(within(layers).getByRole("option", { name: /Our story/ }), {
+    shiftKey: true,
+  });
+  fireEvent.click(screen.getByRole("tab", { name: "Agent" }));
+  fireEvent.change(
+    await screen.findByRole("textbox", { name: "Your instruction" }),
+    { target: { value: "Make both shorter" } },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  expect(
+    await screen.findByText("Protected and left unchanged: Spring collection"),
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/failed validation/)).toBeNull();
+  // The merchant edits the protected section and lifts the protection.
+  fireEvent.click(screen.getByRole("tab", { name: "Layers" }));
+  fireEvent.click(
+    within(screen.getByRole("listbox", { name: "Layers" })).getByRole(
+      "option",
+      { name: /Spring collection/ },
+    ),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Protected from AI changes" }),
+  );
+  expect(
+    screen.getByRole("button", { name: "Protect from AI changes" }),
+  ).toHaveAttribute("aria-pressed", "false");
+});
+
+const mergedDraft = (stored: Page, draft: Page, conflicts: unknown[] = []) => ({
+  key: "draft",
+  kind: "page",
+  id: stored.id,
+  started: 4,
+  revision: stored.revision,
+  document: {
+    ...pageFields(stored),
+    content: draft.content,
+  },
+  conflicts,
+  protected: [],
+  open: conflicts.length > 0,
+});
+const editElsewhere = async (request: ReturnType<typeof server>["request"]) => {
+  await openHome(request);
   fireEvent.click(section("story"));
   fireEvent.click(
     within(screen.getByRole("toolbar", { name: "Section toolbar" })).getByRole(
@@ -384,24 +512,165 @@ it("autosaves the private draft and resolves a stale revision by replaying the u
       { name: "Align right" },
     ),
   );
-  const dialog = await screen.findByRole(
+  return screen.findByRole(
     "alertdialog",
     { name: "This page was saved somewhere else" },
     { timeout: 4000 },
   );
-  expect(dialog).toHaveTextContent("1 unsaved changes");
+};
+
+it("autosaves the private draft and takes over the server's merge with a page saved elsewhere", async () => {
+  const s = server({
+    conflictOnce: true,
+    merge: (body, stored) => mergedDraft(stored, body.fields),
+  });
+  const dialog = await editElsewhere(s.request);
+  expect(dialog).toHaveTextContent("one unsaved change.");
+  expect(within(dialog).queryByRole("radio")).toBeNull();
   fireEvent.click(
-    within(dialog).getByRole("button", {
-      name: "Load newest and reapply mine",
-    }),
+    within(dialog).getByRole("button", { name: "Merge both versions" }),
   );
-  await screen.findByText("Your changes were reapplied to the newest version.");
+  await screen.findByText("Your changes were merged with the newest version.");
   await waitFor(() => expect(s.saves).toHaveLength(1), { timeout: 4000 });
+  const merges = s.request.mock.calls.filter(([path]) =>
+    path.endsWith("/site/merge"),
+  );
+  // The server gets the version the draft started from; without it there is nothing to merge.
+  expect((merges[0][1] as any).base).toMatchObject({
+    revision: 4,
+    fields: { title: { "en-GB": "Home" } },
+  });
   const saved = s.saves[0];
   expect(saved.revision).toBe(5);
   const page = saved.fields as unknown as Page;
   expect(page.title["en-GB"]).toBe("Home (edited elsewhere)");
   expect(page.content.blocks[1].style).toEqual({ base: { align: "end" } });
+});
+
+it("shows both values where the draft and the saved page changed the same place and sends the choice to the server", async () => {
+  const pointer = "/content/blocks/story/style/base/align";
+  const s = server({
+    conflictOnce: true,
+    merge: (body, stored) => {
+      const side = body.merge?.draft;
+      const conflict = {
+        pointer,
+        kind: "changed",
+        human: "center",
+        ai: "end",
+        accepted: side?.decisions[pointer] === "ai",
+      };
+      const draft = structuredClone(body.fields) as Page;
+      if (!conflict.accepted)
+        draft.content.blocks[1].style = { base: { align: "center" } };
+      return {
+        ...mergedDraft(stored, draft, [conflict]),
+        open: side?.revision !== stored.revision,
+      };
+    },
+  });
+  const dialog = await editElsewhere(s.request);
+  const place = within(dialog).getByRole("group", { name: /Appearance/ });
+  expect(place).toHaveTextContent("Saved version");
+  expect(place).toHaveTextContent("center");
+  expect(place).toHaveTextContent("Your draft");
+  expect(place).toHaveTextContent("end");
+  const [saved, draft] = within(place).getAllByRole("radio");
+  expect(saved).toBeChecked();
+  fireEvent.click(draft);
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Merge both versions" }),
+  );
+  await waitFor(() => expect(s.saves).toHaveLength(1), { timeout: 4000 });
+  const last = s.request.mock.calls
+    .filter(([path]) => path.endsWith("/site/merge"))
+    .at(-1)![1] as any;
+  expect(last.merge).toEqual({
+    draft: { revision: 5, decisions: { [pointer]: "ai" } },
+  });
+  expect(
+    (s.saves[0].fields as unknown as Page).content.blocks[1].style,
+  ).toEqual({ base: { align: "end" } });
+});
+
+/** The editor while the server applies a proposal that rewrites the story; `finish` lets it answer. */
+async function whileApplying() {
+  let finish!: () => void;
+  const s = server({
+    applying: new Promise((resolve) => (finish = resolve)),
+    propose: (page) => {
+      page.content.blocks[1].text["en-GB"] = "A calmer story";
+      return page;
+    },
+    merge: (body, stored) => {
+      const [mine] = (body.fields as Page).content.blocks;
+      const [, ...theirs] = stored.content.blocks;
+      return mergedDraft(stored, {
+        ...stored,
+        content: { blocks: [mine, ...theirs] },
+      });
+    },
+  });
+  await openHome(s.request);
+  fireEvent.click(screen.getByRole("button", { name: "Agent" }));
+  fireEvent.change(
+    await screen.findByRole("textbox", {
+      name: "What would you like to change?",
+      hidden: true,
+    }),
+    { target: { value: "Calmer" } },
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Prepare a proposal", hidden: true }),
+  );
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Approve in sandbox",
+      hidden: true,
+    }),
+  );
+  await waitFor(() =>
+    expect(s.request).toHaveBeenCalledWith(
+      "/api/merchant/site/apply",
+      expect.anything(),
+    ),
+  );
+  return { ...s, finish: () => act(async () => finish()) };
+}
+
+it("keeps what a person types while a proposal is applied and saves both", async () => {
+  const s = await whileApplying();
+  fireEvent.click(section("hero"));
+  const heading = within(section("hero")).getByRole("heading", {
+    name: "Spring collection",
+  });
+  heading.textContent = "Typed meanwhile";
+  fireEvent.blur(heading);
+  await s.finish();
+  const dialog = await screen.findByRole(
+    "alertdialog",
+    { name: "This page was saved somewhere else" },
+    { timeout: 4000 },
+  );
+  expect(section("hero")).toHaveTextContent("Typed meanwhile");
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: "Merge both versions" }),
+  );
+  await waitFor(() => expect(s.saves).toHaveLength(1), { timeout: 4000 });
+  const { blocks } = (s.saves[0].fields as unknown as Page).content;
+  expect(blocks[0].text["en-GB"]).toBe("Typed meanwhile");
+  expect(blocks[1].text["en-GB"]).toBe("A calmer story");
+});
+
+it("shows an applied proposal and keeps the section a person selected meanwhile", async () => {
+  const s = await whileApplying();
+  fireEvent.click(section("grid"));
+  await s.finish();
+  await waitFor(() =>
+    expect(section("story")).toHaveTextContent("A calmer story"),
+  );
+  expect(section("grid")).toHaveClass("is-selected");
+  expect(s.saves).toHaveLength(0);
 });
 
 it("keeps the same command semantics for stored pages and rejects a tampered command list atomically", () => {

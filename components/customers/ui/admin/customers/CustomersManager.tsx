@@ -18,6 +18,7 @@ import CustomerCreate from "../../../../../frontend/src/shared/customer/Customer
 import { useAdminCreationText } from "../../../../../frontend/src/shared/i18n/admin-creation-i18n";
 import CustomerDirectory from "./CustomerDirectory";
 import GuestContact from "./GuestContact";
+import EraseCustomer from "./EraseCustomer";
 import AddressBook from "../../../../../frontend/src/shared/customer/AddressBook";
 import CustomerFields from "../../../../../frontend/src/shared/customer/CustomerFields";
 import { useCustomerText } from "../../../../../frontend/src/shared/i18n/customer-i18n";
@@ -91,6 +92,10 @@ export default function CustomersManager({
       .find(Boolean) ||
     "";
   const editable = canEdit && customer?.guest !== true;
+  const leave = () => {
+    if (onEntityBack) onEntityBack();
+    else setCustomer(undefined);
+  };
   const [addressDirty, setAddressDirty] = useState(false);
   const dirty =
     !!customer &&
@@ -163,16 +168,7 @@ export default function CustomersManager({
         />
       ) : customer ? (
         <>
-          <Button
-            onClick={() => {
-              navigate(() => {
-                if (onEntityBack) onEntityBack();
-                else {
-                  setCustomer(undefined);
-                }
-              });
-            }}
-          >
+          <Button onClick={() => navigate(leave)}>
             {onEntityBack ? r("back") : o("back")}
           </Button>
           <Card level={2}>
@@ -321,6 +317,17 @@ export default function CustomersManager({
                 revision={customer.revision}
                 dirty={dirty || busy}
                 onRestored={() => detail(customer.email)}
+              />
+            )}
+            {canEdit && permissions.includes("customers.pii") && (
+              <EraseCustomer
+                request={request}
+                email={customer.email}
+                revision={customer.revision}
+                guest={customer.guest === true}
+                disabled={dirty || addressDirty || busy}
+                onErased={leave}
+                onError={setError}
               />
             )}
           </Card>

@@ -157,12 +157,6 @@ export const appIntentWords = {
     "{count} cas de test enregistrés",
     "{count} situaciones de prueba guardadas",
   ],
-  expectedOnly: [
-    "Expected result · not a test result",
-    "Erwartetes Ergebnis · kein Prüfergebnis",
-    "Résultat attendu · pas un résultat de test",
-    "Resultado esperado · no es un resultado de prueba",
-  ],
   agentRequest: [
     "Develop the current app from this goal. Prepare a reviewable proposal; preserve existing permissions, stored requirements and confirmed test cases. Describe missing capabilities rather than inventing them.\n\nGoal:\n{goal}",
     "Entwickle die bestehende App anhand dieses Ziels weiter. Bereite einen prüfbaren Vorschlag vor; berücksichtige die hinterlegten Vorgaben und erhalte bestehende Rechte sowie bestätigte Testsituationen. Benenne fehlende Fähigkeiten, statt sie zu erfinden.\n\nZiel:\n{goal}",

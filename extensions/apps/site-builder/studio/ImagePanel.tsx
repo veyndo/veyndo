@@ -3,6 +3,7 @@ import { useState, type MouseEvent } from "react";
 import LocalizedField from "../../../../frontend/src/shared/i18n/LocalizedField";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
 import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
+import { useMeasures } from "../../../../frontend/src/shared/i18n/measures";
 import type { Block, SectionStyle } from "../model";
 import { effectiveStyle, safeImage, type Command } from "../commands";
 import { useCanvas } from "./canvas-context";
@@ -29,6 +30,7 @@ export default function ImagePanel({
 }) {
   const canvas = useCanvas()!,
     w = useWysiwygText(),
+    { rate } = useMeasures(),
     { language, mainLocale } = useContentLanguage();
   const style = effectiveStyle(block, canvas.breakpoint);
   const scope = useMediaScope(),
@@ -213,7 +215,7 @@ export default function ImagePanel({
           <button
             type="button"
             className="designer-focal-picker"
-            aria-label={`${w("focal")} (${focal.x} %, ${focal.y} %)`}
+            aria-label={`${w("focal")} (${rate(focal.x)}, ${rate(focal.y)})`}
             onClick={pick}
             onKeyDown={(e) => {
               const step = e.shiftKey ? 10 : 2;

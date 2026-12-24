@@ -237,13 +237,14 @@ pub fn agent(_: &Run, command: AgentCommand) -> Outcome {
     }
 }
 
-fn snippets(run: &Run, endpoint: &str, shop: &str) -> Vec<(McpClient, String)> {
+fn snippets(server: &str, shop: &str) -> Vec<(McpClient, String)> {
+    let endpoint = format!("{server}/mcp");
     let program = std::env::current_exe()
         .ok()
         .and_then(|p| p.to_str().map(String::from))
         .unwrap_or_else(|| "veyndo".into());
     let headers = json!({"Authorization": "Bearer ${VEYNDO_API_KEY}", "x-tenant": shop});
-    let desktop = json!({"mcpServers": {"veyndo": {"command": program, "args": ["mcp", "serve", "--shop", shop, "--server", run.context.server]}}});
+    let desktop = json!({"mcpServers": {"veyndo": {"command": program, "args": ["mcp", "serve", "--shop", shop, "--server", server]}}});
     let cursor = json!({"mcpServers": {"veyndo": {"url": endpoint, "headers": headers}}});
     vec![
         (
@@ -280,9 +281,10 @@ pub async fn mcp(run: &Run, mcp: Mcp) -> Outcome {
     if let Some(McpCommand::Serve) = mcp.command {
         return serve(run).await;
     }
-    let endpoint = format!("{}/mcp", run.context.server);
+    let server = run.context.server()?;
+    let endpoint = format!("{server}/mcp");
     let shop = run.context.shop.clone().unwrap_or_else(|| "<shop>".into());
-    let all = snippets(run, &endpoint, &shop);
+    let all = snippets(&server, &shop);
     let chosen: Vec<_> = all
         .iter()
         .filter(|(c, _)| mcp.client.is_none_or(|wanted| wanted == *c))
@@ -389,7 +391,7 @@ mod tests {
     fn a_blocked_plan_is_a_finding() {
         let run = Run {
             context: crate::profile::Context {
-                server: "https://api.veyndo.ai".into(),
+                server: Some("https://api.example.test".into()),
                 shop: Some("s".into()),
                 credential: None,
                 from_environment: false,
@@ -414,21 +416,10 @@ mod tests {
 
     #[test]
     fn mcp_snippets_reference_the_key_without_containing_it() {
-        let run = Run {
-            context: crate::profile::Context {
-                server: "https://api.veyndo.ai".into(),
-                shop: Some("s".into()),
-                credential: Some(crate::profile::Credential {
-                    kind: Kind::IntegrationKey,
-                    secret: "very-secret-key".into(),
-                    email: None,
-                }),
-                from_environment: false,
-            },
-            format: output::Format::Table,
-        };
-        for (_, text) in snippets(&run, "https://api.veyndo.ai/mcp", "s") {
-            assert!(!text.contains("very-secret-key"));
+        for (_, text) in snippets("https://api.example.test", "s") {
+            assert!(text.contains("https://api.example.test"));
+            let keyed = text.contains("Bearer");
+            assert_eq!(keyed, text.contains("VEYNDO_API_KEY"));
         }
     }
 }

@@ -41,7 +41,7 @@ Set these private deployment values alongside the existing App Data configuratio
 
 Keep the encryption key in the operator's secret manager and backup procedure.
 Never reuse the signed SQL key. Restart with the same encryption key to read
-existing configuration. This release provides no key-reencryption endpoint.
+existing configuration. There is no key-reencryption endpoint.
 Disabled settings and read-only profiles never adopt these extra grants silently.
 
 ## Current personal administrator
@@ -113,6 +113,7 @@ await client.tool('apps.settings.save', {
 fixture workflow. `tests/acceptance.py` runs the real Rust process and PostgreSQL
 with two shops, current authority, CAS races, package changes, late rollback,
 wrong keys, cross-shop ciphertext rejection and persistence across restart.
-Container CI repeats it using the nonroot Rust-only image. The installation profile is a separate opt-in. Settings alone do not provide
-transport-secret rotation, jobs, internal
+Container CI repeats it using the nonroot Rust-only image. [Installation](app-package-installation-service.md)
+and [jobs](app-job-supervision-service.md) are separate opt-ins. No profile provides
+transport-secret rotation, internal
 runtime setting resolution, restore or complete standalone release orchestration.

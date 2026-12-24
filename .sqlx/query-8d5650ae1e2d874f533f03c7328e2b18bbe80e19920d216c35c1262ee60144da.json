@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT 'rule:'||id AS \"key!\", name AS \"name!\" FROM commerce_rules WHERE tenant=$1 AND id=ANY($2)\n        UNION ALL SELECT 'flow:'||id, coalesce(data->'name','\"\"') FROM commerce_flows WHERE tenant=$1 AND id=ANY($2)\n        UNION ALL SELECT 'promotion:'||id, coalesce(data->'name','\"\"') FROM commerce_promotions WHERE tenant=$1 AND id=ANY($2)\n        UNION ALL SELECT 'channel:'||id, coalesce(data->'name','\"\"') FROM sales_channels WHERE tenant=$1 AND id=ANY($2)\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "8d5650ae1e2d874f533f03c7328e2b18bbe80e19920d216c35c1262ee60144da"
+}

@@ -218,7 +218,7 @@
 
 .intl-scope-bar {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 20px;
   padding: 22px 28px;
   border-bottom: 1px solid var(--border);
@@ -269,6 +269,13 @@
 .studio .intl-scope-bar > .intl-language-switcher label {
   flex: 1;
   min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: inherit;
+}
+.studio .intl-scope-bar > .intl-language-switcher select {
+  font-size: 14px;
+  font-weight: 400;
 }
 .studio .intl-scope-bar > .intl-language-switcher small {
   width: 100%;
@@ -297,5 +304,37 @@
   }
   .studio .intl-scope-bar > :is(label, .vy-field) {
     min-width: 0;
+  }
+}
+
+/* Records and their list narrow in the sheet that sets their columns, so the order in which sheets load does not matter. */
+@media (max-width: 1100px) {
+  .studio .intl-master-detail {
+    grid-template-columns: 150px minmax(0, 1fr);
+  }
+}
+@media (max-width: 800px) {
+  .studio .intl-master-detail {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .studio .intl-record-list {
+    display: flex;
+    overflow: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .studio .intl-record-list > button {
+    flex-shrink: 0;
+    max-width: 200px;
+  }
+}
+@media (max-width: 500px) {
+  .studio .intl-section,
+  .studio .intl-record {
+    padding: 18px;
+  }
+  .studio .intl-rule-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

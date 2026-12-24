@@ -8,6 +8,7 @@ import {
   partKey,
   payloadProps,
 } from "../../src/kit/storefront/mcp-app";
+import businessTools from "../../../fixtures/business-tool-views.json";
 
 type Message = Record<string, unknown>;
 function host() {
@@ -155,5 +156,46 @@ describe("storefront MCP App view", () => {
     expect(h.sent.some((m) => m.method === "ui/open-link")).toBe(false);
     await h.deliver({ method: "ui/notifications/tool-result", params: {} });
     expect(screen.getByRole("status")).toHaveTextContent("cannot be shown");
+  });
+
+  // The server test in src/mcp/business_views_tests.rs derives the same payloads from the tools' answers.
+  it.each(businessTools)(
+    "shows the answer of $tool",
+    async ({ payload, shows, button }) => {
+      const h = host();
+      const { container } = render(
+        <View send={h.send} subscribe={h.subscribe} />,
+      );
+      await h.deliver({
+        method: "ui/notifications/tool-result",
+        params: { _meta: { [partKey]: payload } },
+      });
+      const words = container.textContent?.replace(/\u00a0/g, " ");
+      for (const text of shows) expect(words).toContain(text);
+      // A control is there only where the shop has a page for it.
+      if (!button) {
+        expect(screen.queryAllByRole("button")).toHaveLength(0);
+        return;
+      }
+      fireEvent.click(screen.getByRole("button", { name: button }));
+      expect(h.sent.find((m) => m.method === "ui/open-link")?.params).toEqual({
+        url: "https://shop.example/?shop=s#commerce-flow/machine-hire",
+      });
+    },
+  );
+
+  it("speaks the host's language when the answer names none", async () => {
+    const h = host();
+    render(<View send={h.send} subscribe={h.subscribe} />);
+    await h.deliver({
+      id: "veyndo-init",
+      result: { hostContext: { locale: "es-ES" } },
+    });
+    const { locale: _, ...pools } = businessTools[4].payload;
+    await h.deliver({
+      method: "ui/notifications/tool-result",
+      params: { _meta: { [partKey]: pools } },
+    });
+    expect(screen.getByText("2 de 3 libres")).toBeInTheDocument();
   });
 });

@@ -117,6 +117,10 @@ export type Preview = {
       criteria: Record<string, string | boolean>;
       components?: import("../../shared/grid/workspace-view").WorkspaceComponent[];
     } | null;
+    /** A list to keep, described in a sentence; the member checks and saves it. */
+    saved_view?:
+      | import("../../../../components/studio/ui/admin/views/view-model").DescribedView
+      | null;
     /** The admitted view as the server's validated A2UI document of the native workspace controls. */
     view_document?: unknown;
     operations?: { name: string; label: string; arguments_json: string }[];
@@ -142,6 +146,14 @@ export type Preview = {
     | null;
   explanation?:
     | import("../../../../components/studio/ui/admin/proposals/proposal-simulation-model").Explanation
+    | null;
+  /** How the need ended; a question without work to do has none. */
+  verdict?:
+    | import("../../../../components/intelligence/ui/admin/assistant/need-verdict-model").Verdict
+    | null;
+  /** What this planning turn spent on models. */
+  cost?:
+    | import("../../../../components/intelligence/ui/admin/assistant/need-verdict-model").RunCost
     | null;
 };
 export type Message = {

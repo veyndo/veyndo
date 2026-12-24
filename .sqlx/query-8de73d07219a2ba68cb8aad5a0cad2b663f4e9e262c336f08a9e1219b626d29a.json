@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH next AS (\n            SELECT tenant, id FROM public.shared_capabilities\n            WHERE index_after<=now() AND public.veyndo_shop_open(tenant) AND (\n                state='shared' AND (index_state<>'published' OR index_model IS DISTINCT FROM $1)\n                OR state='withdrawn' AND index_state<>'removed' AND index_model IS NOT NULL\n            )\n            ORDER BY index_after, id LIMIT 1 FOR UPDATE SKIP LOCKED\n        )\n        UPDATE public.shared_capabilities s SET index_attempts=s.index_attempts+1,\n            index_after=now()+least(3600, 15*power(2, least(s.index_attempts, 8))::int)*interval '1 second',\n            index_model=CASE WHEN s.state='shared' THEN $1 ELSE s.index_model END,\n            index_state='waiting'\n        FROM next WHERE s.tenant=next.tenant AND s.id=next.id\n        RETURNING s.tenant, s.id, s.digest, s.sentences, s.state='shared' AS \"running!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "tenant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "digest"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "sentences",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "sentences"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "running!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "8de73d07219a2ba68cb8aad5a0cad2b663f4e9e262c336f08a9e1219b626d29a"
+}

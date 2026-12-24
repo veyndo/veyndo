@@ -6,8 +6,9 @@ work cards and agent suggestions.
 
 ## Build your overview
 
-1. Open **Shop today** and choose a period. Today, week, month, year, all time and
-   custom dates use the selected timezone. The end date is inclusive.
+1. Open **Shop today** and choose a period: a day, a week, a month, a year, the
+   last 7, 30 or 90 days, all time or custom dates. All of them use the selected
+   timezone. The end date is inclusive.
 2. Choose daily, weekly, monthly or yearly grouping. **Automatic** chooses a
    readable grouping. Compare with the immediately preceding period of equal length.
 3. Select a currency, channel type or individual sales channel. Online shops,
@@ -18,28 +19,51 @@ work cards and agent suggestions.
 6. Click **Save overview**. These choices belong to your personal account in this
    shop. Other team members retain their own overview.
 
-![Configurable merchant reports with synthetic orders](assets/merchant-reports-20261103/overview.jpg)
+![Report overview with period, grouping, currency and channel filters and a line chart of the order revenue by week](assets/screens/merchant-reports.jpg)
+
+*Order revenue of the last 90 days by week, compared with the period before. The orders are fictional.*
 
 For a separate reporting workspace, open **My workspace**, select or create an
 area and use **Add report** there. Save with the existing workspace save action.
 Each area can have its own filters and arrangement. Existing workspace revision
 history and conflict handling apply to both kinds of overview.
 
+## Figures of your business models
+
+With an active business model, **Shop today** starts with what that model leaves open. A figure
+opens the matching list in **Your business**.
+
+| Figure | What it counts |
+| --- | --- |
+| Returns due | Rented items due back within a day, those already overdue and how many are out |
+| Usage not billed yet | Units of open billing periods, per unit of measure |
+| Active access rights | Tickets, licences and memberships that are valid now |
+| Payouts due to partners | Open shares of partners per currency, without the share of the shop itself, and whether a payout provider is connected |
+
+![Overview with three figures of the business models: returns due, usage not billed yet and payouts due](assets/screens/business-figures.jpg)
+
+*A hire business with three returns due, two of them overdue, usage in three open billing periods and two open shares of partners.*
+
+Your rights decide which figures you see; the page names the ones it leaves out. The figures are read by
+`GET /api/merchant/reports/business` and are separate from the reports below, which rest on
+orders. Payment operations whose outcome is unclear have a card of their own
+([payments](payments.md)).
+
 ## Available reports
 
 | Report | Meaning |
 | --- | --- |
-| Ordered revenue | Original gross order totals, including original shipping and discounts |
+| Order revenue | Original gross order totals, including original shipping and discounts |
 | Orders | Number of eligible native orders |
-| Average order | Ordered revenue divided by eligible orders |
-| Refunds | Current recorded refunds on orders placed in the selected period |
+| Average order value | Order revenue divided by eligible orders |
+| Refunds on these orders | Current recorded refunds on orders placed in the selected period |
 | Best products | Top 20 products by original line gross value, with quantities |
-| Channel performance | Top 100 channels by ordered revenue, order counts, observed visits and conversion where permitted |
+| Channel performance | Top 100 channels by order revenue, order counts, observed visits and conversion where permitted |
 | Observed visits | Distinct native cart contexts with current analytics consent |
-| Observed conversion | Observed contexts matched to an eligible order in the selected currency, divided by observed contexts |
-| Purchase journey | Observed contexts at visit, product view, cart addition, checkout and converted order |
+| Observed conversion rate | Observed contexts matched to an eligible order in the selected currency, divided by observed contexts |
+| Shopping funnel | Observed contexts at visit, product view, cart addition, checkout and converted order |
 
-The journey counts contexts that reached each step independently. It is not a
+The funnel counts contexts that reached each step independently. It is not a
 strict sequence analysis. Repeated events from one context do not create new
 visitors. Missing visitor history appears as unavailable, rather than invented
 zeroes. Changing or withdrawing consent changes which observations remain eligible.
@@ -85,12 +109,10 @@ personal workspace preferences in the live shop, not publishable shop configurat
 They contain filters and card choices, never report rows or authority. Up to 12
 cards and 400 time buckets keep the interface bounded. Large date ranges need
 coarser grouping. Queries use the tenant/time order index and PostgreSQL numeric
-aggregation. This is an operational report, not a new warehouse or measured
-large merchant performance guarantee.
+aggregation. This is an operational report, not a data warehouse, and its speed for large
+shops is not measured.
 
 ## Acceptance
-
-![Public report matched to the simulated test purchase](assets/merchant-reports-20261103/public-overview.jpg)
 
 The native `merchant_reports` suite creates isolated local shops, performs a real
 native simulated checkout and cashier sale, and verifies exact totals, consent
@@ -99,9 +121,7 @@ workspace persistence and revision conflicts. Synthetic historical fixtures cove
 150 days, weekly/monthly grouping, cancellations, zero-decimal money and marketplace/
 headless attribution. These attribution fixtures do not contact marketplace providers.
 
-Targeted interface checks cover composing and reordering cards, changed filters,
-late responses after shop/permission changes and CSV escaping. The public native simulated EUR 169.00 purchase, matching reports, saved layouts,
-actual CSV download and private stage separation passed on 3 November.
-[Observed public journey](evidence/merchant-reports-2026-11-03.md) and
-[current status](status.md) retain exact delivery scope. Screenshots show
-labelled synthetic demonstration data.
+Interface checks cover composing and reordering cards, changed filters,
+late responses after shop/permission changes and CSV escaping. The
+[evidence of 3 November 2026](evidence/merchant-reports-2026-11-03.md) records one run on the
+public installation, in which the report matched a simulated test purchase.

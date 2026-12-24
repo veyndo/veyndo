@@ -50,6 +50,7 @@ export type CustomerOrder = Omit<Order, "cart"> & {
 };
 export type AccountPage =
   | "business"
+  | "partner"
   | "overview"
   | "profile"
   | "addresses"

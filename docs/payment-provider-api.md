@@ -2,7 +2,7 @@
 
 Payment apps declare their methods in the same versioned manifest edited in App Studio and produced by coding agents. The public core owns tenant/customer authorization, authoritative minor-unit invoices with explicit currency precision, immutable attempts, reservations, durable jobs, refund admission, verified receipts and order events. An isolated provider owns onboarding, provider-specific conversion, credentials and PSP calls. Shopware Payments implementations and partner attribution live exclusively in the private connector repository.
 
-The strict provider wire/grammar is shared by `veyndo-app-model` 0.11.0 and native
+The strict provider wire/grammar is shared by the crate `veyndo-app-model` and native
 Payments. Independent hosts can validate the same complete Manifest and declared
 capabilities. Native account readiness, current rights, minor-unit financial ledger,
 provider execution and receipt checks retain their existing owners.
@@ -10,14 +10,14 @@ provider execution and receipt checks retain their existing owners.
 
 ## Package and account lifecycle
 
-Use `runtime: service`, `category: payment`, `permissions: [payments.provider]` and `paymentProvider: {apiVersion: "1", methods: [...]}`. Each method defines `id`, localized `name`, `currencies`, `countries`, `capabilities`, `intent` and `checkout`. Capabilities include capture, authorize, void, refund, multi_capture, details, instructions, vault, recurring, disputes, payouts and terminal (at most 12 per method). `vault` admits the shared customer-owned saved-method contract described below; `recurring` admits off-session merchant-initiated charges of a saved method by the core [subscription executor](subscriptions.md); `disputes`, `payouts` and `terminal` admit the operations below. `checkout` is `redirect`, `embedded` or `terminal`; a `terminal` method must declare `terminal` (and only it may), and is offered only at POS registers. A declaration never replaces the provider implementation or actual acceptance. Reserved core identities cannot register as external providers.
+Use `runtime: service`, `category: payment`, `permissions: [payments.provider]` and `paymentProvider: {apiVersion: "1", methods: [...]}`. Each method defines `id`, localized `name`, `currencies`, `countries`, `capabilities`, `intent` and `checkout`. Capabilities include capture, authorize, void, refund, multi_capture, details, instructions, vault, recurring, disputes, payouts, terminal and delegated_credential (at most 12 per method). `vault` admits the shared customer-owned saved-method contract described below; `recurring` admits off-session merchant-initiated charges of a saved method by the core [subscription executor](subscriptions.md); `disputes`, `payouts` and `terminal` admit the operations below. `checkout` is `redirect`, `embedded` or `terminal`; a `terminal` method must declare `terminal` (and only it may), and is offered only at POS registers. A declaration never replaces the provider implementation or actual acceptance. Reserved core identities cannot register as external providers.
 
 [The neutral example](../extensions/apps/payment-provider/manifest.json) runs against the local synthetic service in `scripts/payment_providers.py`. It does not implement a PSP. The bundled [Stripe provider](stripe.md) (`extensions/apps/stripe`, hosted by the connector service) uses exactly this boundary: Connect onboarding, PaymentIntents, the Payment Element frame, signed webhook forwarding and the merchant operations below, with no core switch statement and no Stripe secret in the frontend.
 
 1. Install the immutable package through `POST /api/apps`. Its methods enter Settings inactive; installing a package cannot start collecting money.
 2. Configure a private versioned service on the operator's server. Tenant and model input cannot choose its URL or credential.
 3. App Studio → Payments chooses the business country, sales channel and test/live environment. `POST /api/payment-providers/{app}/onboarding` accepts `operation: start|status|disconnect`, channel, optional environment, country, approve and a bounded requestKey. Mutations require `payments.manage` and approval. The provider must echo exact provider/version/tenant/channel/environment identity, opaque accountRef, ready, status and enabled method IDs. Returned URLs require an operator-approved HTTPS origin. No arbitrary provider payload, credentials or company identity is forwarded to the merchant/model.
-4. Activate ready methods in Settings → Payment methods. Checkout discovery hides disconnected/uninstalled methods. Readiness is rechecked transactionally at order creation. A channel-specific connection overrides the default, including an explicitly disconnected override. The account panel opens in the saved channel environment. Inspecting or disconnecting a different environment/account cannot replace the active binding; replacement requires an approved `start`.
+4. Activate ready methods in Settings → Payment method. Checkout discovery hides disconnected/uninstalled methods. Readiness is rechecked transactionally at order creation. A channel-specific connection overrides the default, including an explicitly disconnected override. The account panel opens in the saved channel environment. Inspecting or disconnecting a different environment/account cannot replace the active binding; replacement requires an approved `start`.
 
 `GET /api/payment-providers` lists installed contracts and this tenant's account bindings. Onboarding does not trust a browser-supplied merchant ID. A private service must establish that mapping from verified provider evidence.
 
@@ -66,7 +66,50 @@ All financial replies echo the immutable identity and invoice plus a bounded pro
 | refunded | Confirmed exact `refund: {id, amountMinor, currency}` for the queued refund |
 | refund_pending | Does not change the refund balance; retry the same operation and poll the original provider refund |
 
-The core enforces global provider/environment/account receipt allocation, immutable capture IDs, serial bounded refund admission and once-only stock restoration. Unknown, mismatched or reused receipts cannot partially update the ledger. Lost or malformed results remain visible as uncertain jobs. A late verified capture after release is marked `captured_late` for review. Browser messages, redirects and general app responses never mark an order paid.
+The core enforces global provider/environment/account receipt allocation, immutable capture IDs, serial bounded refund admission and once-only stock restoration. Unknown, mismatched or reused receipts cannot partially update the ledger. Lost or malformed results remain visible as uncertain jobs, and the core [asks about them](#answer-for-an-operation-nobody-heard-about). A late verified capture after release is marked `captured_late` for review. Browser messages, redirects and general app responses never mark an order paid.
+
+## Answer for an operation nobody heard about
+
+An operation that moves or releases money (`capture`, `refund`, `authorize`, `void`, `cancel`, `terminal_collect`
+and a `create` without the buyer) is sent once. The HTTP status says what the core may do next:
+
+| Answer to `payments/execute` | Meaning for the core |
+| --- | --- |
+| 2xx with a valid receipt | Booked |
+| 4xx except 401, 403, 408 and 429 | Refused. The core asks once and then closes the operation as failed |
+| 401, 403, 429 or no connection | Not accepted; the same operation is sent again with its key, at most eight times |
+| 408, 5xx, a broken connection or an unreadable answer | Unknown. Nothing is sent again; the core asks |
+
+The question is the operation `reconcile` with a request key of its own and the operation in `input.effect`:
+
+```json
+{"operation": "reconcile", "requestKey": "…",
+ "input": {"effect": {"operation": "refund", "requestKey": "…", "amountMinor": 1250, "ageSeconds": 15}}}
+```
+
+`effect.requestKey` is the key the operation was sent with; `captureId` is present when it named one. Answer with
+the usual receipt of the payment and, when you know it, with `effect`:
+
+```json
+{"effect": {"requestKey": "…", "state": "confirmed"}}
+```
+
+| `state` | Meaning |
+| --- | --- |
+| `confirmed` | It took place. The core books only the receipt: `captures`, `refunds` or the payment state, with the request key |
+| `pending` | You still work on it |
+| `failed` | It ended without effect |
+| `none` | You do not know this request key. Say it only when your records are complete |
+
+Leave `effect` out when you cannot tell. The core then reads the receipt: a refund that is missing in the complete
+`refunds` list did not take place, unless a refund of the same amount without a request key could be it. A `create`
+the service itself does not know is answered with `none`, a `reference` such as `unissued:<attemptId>` and the
+echoed identity; the question carries the same delegated credential as the creation.
+
+The core asks after 5, 15 and 60 seconds, then after 5 and 15 minutes, 1, 3 and every 6 hours. `none` counts from
+60 seconds on, because an earlier request may still be on its way; the operation is then sent again with its key.
+After 24 hours without a statement, or 14 days of `pending`, a person decides
+([unclear operations](payments.md#operations-without-a-result)).
 
 ## Embedded checkout and subdomains
 
@@ -90,15 +133,15 @@ checks the original capture and inventory after replaying each approval.
 
 ## Evidence and limits
 
-Real HTTP/PostgreSQL tests cover the neutral provider, existing native PayPal behavior, immutable upgrades, capture/refund/authorization/void, hostile onboarding identities/URLs, receipt reuse, signed callbacks, disconnected discovery, ownership and MCP/app actions. Frontend tests exercise agent/visual manifest round trips and forged iframe messages. A new extracted Lean policy proves the exact stock-release decision; SQL, async execution, provider code, SDKs, browser behavior and the transport remain outside that proof.
+Real HTTP/PostgreSQL tests cover the neutral provider, existing native PayPal behavior, immutable upgrades, capture/refund/authorization/void, hostile onboarding identities/URLs, receipt reuse, signed callbacks, disconnected discovery, ownership and MCP/app actions. Frontend tests exercise agent/visual manifest round trips and forged iframe messages. An extracted Lean policy proves the exact stock-release decision; SQL, async execution, provider code, SDKs, browser behavior and the transport remain outside that proof.
 
-[Shopware Payments acceptance and remaining parity](shopware-payments-acceptance.md) are tracked separately. Private Shopware Payments tests additionally execute its Rust service with the public core, PayPal-shaped local wire responses, source-derived onboarding, hosted subdomain sessions, signed callback delivery, pending refund recovery and private process restart. These are **local synthetic contract tests**, not successful real PSP transactions. Merchant eligibility, partner credentials, wallet domain registration and observed Sandbox/Live outcomes are separate requirements. The public core now supports [multiple currencies](currencies.md), checks declared provider currency support, and exercises EUR/USD/JPY/KWD capture and refund with a local adapter fixture. Private provider support must be validated separately. General subscriptions/vaulting, multi-capture and every original provider management feature are not implied by this interface.
+[Shopware Payments acceptance](shopware-payments-acceptance.md) is tracked separately. Private Shopware Payments tests additionally execute its Rust service with the public core, PayPal-shaped local wire responses, source-derived onboarding, hosted subdomain sessions, signed callback delivery, pending refund recovery and private process restart. These are **local synthetic contract tests**, not successful real PSP transactions. Merchant eligibility, partner credentials, wallet domain registration and observed Sandbox/Live outcomes are separate requirements. The public core supports [multiple currencies](currencies.md), checks declared provider currency support, and exercises EUR/USD/JPY/KWD capture and refund with a local adapter fixture. Private provider support must be validated separately. Saved methods, renewals, multiple captures, disputes, payouts and terminals are optional: a provider offers only what its methods declare.
 
 Installed payment apps expose the same account setup in Apps → app details. The account controls are shared with App Studio, including channel/environment selection, status refresh and confirmed disconnect. Only the visual editor changes a provider draft.
 
 ## Shared Shopware Payments service
 
-The bundled `shopware_payments` package now contains the public, language-neutral
+The bundled `shopware_payments` package contains the public, language-neutral
 provider contract for PayPal, Apple Pay, Google Pay, Venmo, Pay Later, invoice,
 SEPA, Bancontact, EPS, BLIK, iDEAL, MyBank, Przelewy24, card, Swish, Afterpay and
 Klarna. The implementation, upstream source and partner attribution remain in
@@ -178,7 +221,7 @@ capture `requestKey` must name an owned native capture job with the exact amount
 one native job cannot acquire two capture IDs. Provider observations can complete
 that original pending/uncertain job. Providers return `capturePending: true`
 while a capture outcome is unresolved; the Core retains its reservation and
-polls the original identity. No new request identity is generated on a retry.
+asks about the original identity. No new request identity is generated on a retry.
 Internal capture/refund allocation maps never travel back to the provider RPC.
 
 Voiding a partially captured authorization returns its confirmed capture snapshot
@@ -277,17 +320,17 @@ codes only. Reading still requires the current shop and `payments.read`; financi
 actions retain their separate rights. Studio translates the code into the cause
 and recovery step in English, German, French and Spanish. The operational hint
 never changes captured money, order state, ownership or idempotency identity.
-A provider timeout remains uncertain until the original request is reconciled.
+A provider timeout remains uncertain until the provider answered the core's question about it.
 
 ## Provider routes beyond execute
 
-The Stripe provider also implements the account and terminal paths defined by the merchant
-operations contract: `POST /v1/payments/account` (`balances`, `payouts`, `payout`) and
+The Stripe provider service also implements the account and terminal paths: `POST /v1/payments/account` (`balances`, `payouts`, `payout`) and
 `POST /v1/terminal` (`register_reader`, `list_readers`, `remove_reader`, `connection_token`), plus
 the execute operations `dispute_sync`, `dispute_evidence`, `dispute_accept`, `terminal_collect`,
-`terminal_cancel` and `increment_authorization`. Every reply echoes the identity block. A provider
+`terminal_cancel` and `increment_authorization`. The core calls them only for methods that declare the
+capability, and has no command for `increment_authorization`. Every reply echoes the identity block. A provider
 that lacks an operation answers `400`. Forwarded notifications may carry `"topic":"dispute"`.
-See [Stripe payments](stripe.md#sibling-contracts-agent-payments-and-merchant-operations).
+See [Stripe payments](stripe.md#agent-payments-and-merchant-operations).
 
 ## Proposing another payment provider
 
@@ -377,6 +420,11 @@ adapterVersion, tenant, environment, accountRef`.
 `Payout = {id, amountMinor, currency, currencyScale, status (pending|in_transit|paid|failed|cancelled), createdAt, arrivalDate (YYYY-MM-DD), method (standard|instant), failureCode (exactly when failed), automatic}`.
 `Transaction = {id, type (charge|refund|dispute|dispute_reversal|fee|adjustment|payout|other), amountMinor (signed gross), feeMinor ≥ 0, netMinor = amountMinor − feeMinor, currency (the payout's), createdAt, attemptId?, sourceRef?, fees: [{category (provider|platform|tax), amountMinor, currency}]}` with `Σ fees = feeMinor`.
 Reads never change the ledger; see [payouts](payouts.md).
+
+Shares of a divided payment are released to partners only while one connected account can pay out:
+the account is `ready`, its package is active, and `status.payoutsEnabled` of its onboarding answer
+is `true`. When the account does not say, a method that declares `payouts` counts instead. The core
+checks this again in the transaction that releases the share.
 
 ## Off-session merchant-initiated charges
 

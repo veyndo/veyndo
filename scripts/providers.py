@@ -4,6 +4,7 @@ from testing.app_approval import consent
 from testing.database import psql
 import json, copy, os, pathlib, subprocess, threading, time, urllib.request, urllib.error, uuid, concurrent.futures
 from testing.native_tools import response as native_response
+from testing.runtime import await_ready,free_port
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 root = pathlib.Path(__file__).resolve().parents[1]
@@ -70,10 +71,11 @@ class Handler(BaseHTTPRequestHandler):
 server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 port=server.server_address[1]
-env={**os.environ,'OPENAI_API_KEY':'contract-openai','ANTHROPIC_API_KEY':'contract-claude','OPENAI_BASE_URL':f'http://127.0.0.1:{port}/v1','ANTHROPIC_BASE_URL':f'http://127.0.0.1:{port}/v1','FACT_SIGNING_SEED':'07'*32,'BIND_ADDR':'127.0.0.1:8789'}
+listening=free_port()
+env={**os.environ,'OPENAI_API_KEY':'contract-openai','ANTHROPIC_API_KEY':'contract-claude','OPENAI_BASE_URL':f'http://127.0.0.1:{port}/v1','ANTHROPIC_BASE_URL':f'http://127.0.0.1:{port}/v1','FACT_SIGNING_SEED':'07'*32,'BIND_ADDR':f'127.0.0.1:{listening}'}
 log=open(root/'.run/provider-contract.log','w')
 process=subprocess.Popen([str(root/'target/debug/veyndo')],cwd=root,env=env,stdout=log,stderr=log)
-base='http://127.0.0.1:8789'; ah={'Authorization':'Bearer '+os.environ['MERCHANT_TOKEN'],'x-tenant':'workshop'}
+base=f'http://127.0.0.1:{listening}'; ah={'Authorization':'Bearer '+os.environ['MERCHANT_TOKEN'],'x-tenant':'workshop'}
 def call(path,body=None,headers=None,expected=200,method=None):
     if path == '/api/apps' and isinstance(body,dict) and ('manifest' in body or 'builtIn' in body): body=consent(body)
     request=urllib.request.Request(base+path,data=None if body is None else json.dumps(body).encode(),headers={'Content-Type':'application/json',**(ah if headers is None else headers)},method=method)
@@ -84,10 +86,7 @@ def call(path,body=None,headers=None,expected=200,method=None):
     return value
 def passed(name): checks.append(name); print('PASS',name)
 try:
-    for _ in range(60):
-        if process.poll() is not None: raise RuntimeError('Contract app failed: inspect .run/provider-contract.log')
-        try: call('/health'); break
-        except OSError: time.sleep(.25)
+    await_ready(process,lambda:call('/health'),'see .run/provider-contract.log')
     call('/api/agent/providers',headers={},expected=401); passed('Provider configuration requires merchant authentication')
     config=call('/api/agent/providers'); assert all(p['configured'] for p in config['providers']); assert 'contract-openai' not in json.dumps(config); passed('Credentials never returned to frontend')
     graph_app=json.loads((root/'extensions/apps/ontology-care/manifest.json').read_text());graph_app['id']='planner_ontology';graph_app['views']=[];graph_app['surfaces']=[];graph_app['apiRoutes']=[]
@@ -388,9 +387,7 @@ try:
     process.terminate();process.wait(timeout=15)
     env.update(OPENAI_PROTOCOL='chat',INFERENCE_MODEL_PLANNER_OPENAI='self-hosted-planner',INFERENCE_PROMPT_CACHE='true')
     process=subprocess.Popen([str(root/'target/debug/veyndo')],cwd=root,env=env,stdout=log,stderr=log)
-    for _ in range(60):
-        try:call('/health');break
-        except OSError:time.sleep(.1)
+    await_ready(process,lambda:call('/health'),'see .run/provider-contract.log')
     streamed=call('/api/agent/chat',{'message':'Use routed self-hosted planner','inference':{'provider':'openai'}})
     path,_,body=next(c for c in reversed(captured) if c[0] != '/api/embed');assert path=='/v1/chat/completions' and body['model']=='self-hosted-planner' and body['response_format']['json_schema']['strict']
     assert not streamed['messages'][-1]['data'].get('error')

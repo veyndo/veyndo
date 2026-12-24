@@ -1,0 +1,107 @@
+{
+ "format": "veyndo-agent-recording@1",
+ "scenario": "operations-need-repair-bookings",
+ "runDigest": "df9e43896ade77d308530ef88fc5f5d2673c001be24f2f90459fdaaaa1f9a4e3",
+ "source": {
+  "kind": "authored",
+  "recordedAt": "2026-12-24T06:21:56+00:00",
+  "reason": "The tool list has the new tool commerce.splits.recover, which records what a partner paid back, and commerce.splits.release can set off what a partner owes and preview it",
+  "head": "c2a453f44b1165f91cd32edecb18115cecf94a1e"
+ },
+ "steps": [
+  {
+   "fingerprint": {
+    "phase": "read",
+    "prompts": [
+     "merchant-planner@8"
+    ],
+    "tools": [
+     "automation.catalog",
+     "automation.compare_history",
+     "automation.list",
+     "catalog.detail",
+     "catalog.search",
+     "commerce.authority.check",
+     "commerce.eis.discover_offers",
+     "commerce.eis.inspect_action_space",
+     "commerce.eis.inspect_project_lock",
+     "commerce.eis.read_ledger_statement",
+     "commerce.offers.list",
+     "commerce.reconcile",
+     "commerce.records.list",
+     "commerce.tasks.plan",
+     "commerce.tools.discover",
+     "knowledge.behavior",
+     "knowledge.claims",
+     "knowledge.domain.search",
+     "knowledge.experiment.report",
+     "knowledge.experiment.suggest",
+     "knowledge.experiments",
+     "knowledge.external",
+     "knowledge.goals",
+     "knowledge.product",
+     "knowledge.search",
+     "knowledge.source.detail",
+     "knowledge.workspace",
+     "merchant.apps.read",
+     "merchant.apps.search",
+     "merchant.catalog.context",
+     "merchant.commerce.read",
+     "merchant.company",
+     "merchant.operations.check",
+     "merchant.operations.index",
+     "merchant.operations.list",
+     "merchant.order",
+     "merchant.orders",
+     "merchant.product.content",
+     "merchant.products",
+     "merchant.reports.read",
+     "studio.workspace.work.read"
+    ],
+    "toolsDigest": "761521c6ed37442429eafc95fe777c444c9d0c554eb83fc9b4fd3fee89f8e7a3",
+    "schemaDigest": null
+   },
+   "decision": {
+    "tool_calls": []
+   },
+   "usage": {
+    "input": 6000,
+    "output": 20
+   }
+  },
+  {
+   "fingerprint": {
+    "phase": "final",
+    "prompts": [
+     "merchant-planner@8"
+    ],
+    "tools": [],
+    "toolsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "schemaDigest": "164fc0dd92b9cf1d67a2a906c00c19cc9b77a437fb857ba7b404d2825436f5c9"
+   },
+   "decision": {
+    "final": {
+     "summary": "Nothing in the shop keeps repair records. A small extension can; you approve its development before anything is built.",
+     "changes": [],
+     "verdict": {
+      "entries": [
+       "orders",
+       "customers"
+      ],
+      "kind": "build",
+      "reason": "Orders and customers hold no repair records with a mechanic, a date and parts.",
+      "refusal": null,
+      "work": {
+       "app": "repair_records",
+       "brief": "Keep one private record per furniture repair with the mechanic, the agreed date, the parts used and a done flag. Merchants list, filter and edit the records in the Studio."
+      }
+     }
+    }
+   },
+   "usage": {
+    "input": 7000,
+    "output": 180
+   }
+  }
+ ]
+}

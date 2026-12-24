@@ -41,9 +41,8 @@ price and delivery. The shopper confirms the cart change separately.
 To check variants, link the care record to the parent product and activate two
 variants with different prices. Review one, switch to the other and check that
 the cart button is replaced by a fresh review. Confirm the new offer and verify
-that the cart names the selected variant. With one variant out of stock, only
-the available variant appeared in the hosted picker.
-[Hosted variant acceptance](status.md#hosted-pilot-earlier-release).
+that the cart names the selected variant. Set one variant out of stock and check that
+the picker offers only the available one.
 
 In Studio, switch to a private sandbox before asking for an executable product
 proposal. The app can be present there without its private live records. Add a
@@ -51,13 +50,12 @@ synthetic private note in the sandbox and ask the assistant to read it and
 prepare a care description change. Review the actual proposal beside the App
 table. Choose **Approve changes** to apply the draft in that sandbox, and check
 the result in its product editor. The App table can only read; Studio owns
-approval and publication. [Hosted action verification](status.md#hosted-pilot-earlier-release).
+approval and publication.
 
 ## Reuse the tool and view in another host
 
-The hosted Lumen check exercised both filters with the real model and verified
-that a public request could not open private merchandising notes.
-[Live result and screenshots](status.md#hosted-pilot-earlier-release).
+A public request cannot open private merchandising notes.
+[Status](status.md#hosted-pilot-earlier-release) says what was tried on the hosted pilot.
 
 When an initial tool call already selects a priority, the view keeps that
 restriction. Ask for all priorities first to use the selector yourself. The
@@ -100,10 +98,10 @@ browser rendered it or that a customer completed an interaction.
 Tool discovery describes `filter.product_id` and `filter.segment`, including
 the `standard` and `priority` choice values. Translated text and unindexed
 fields are excluded from a generic native-list filter. The host derives this
-metadata from the installed model using Apps model 0.14.0; it does not alter
+metadata from the installed model; it does not alter
 the immutable package or create database indexes. Explicit app-authored filter
-schemas stay intact. The original data owner still checks every actual query.
-JavaScript clients receive this metadata through the existing SDK:
+schemas stay intact. The data owner checks every actual query.
+JavaScript clients receive this metadata through the SDK:
 
 ```js
 const { tools } = await client.tools();

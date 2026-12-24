@@ -4,7 +4,6 @@ use crate::SiteHost;
 use serde_json::Value;
 use serde_json::json;
 use veyndo_app_model::Entity;
-use veyndo_app_model::manifest::Manifest;
 use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_core::request_context::RequestContext;
@@ -29,13 +28,13 @@ pub(super) async fn export(
         .collect();
     let (settings, _) = settings(a, &tenant, "default").await?;
     Ok(
-        json!({"agent":v.agent,"task":format!("Edit this native Veyndo page in its private sandbox. Request: {}. Return the resultTemplate with content/theme edits only. Preserve all IDs, localized maps and product facts. If selected is nonempty, return only that block in content.blocks and preserve the theme. Use only the supplied registered app elements. No HTML/CSS/JS, copied code, secrets, direct writes or publication. Submit the returned JSON for merchant review through merchant.site.propose; only explicit merchant.site.apply may save the approved proposal. Publishing remains a separate selected release.",v.instruction),"resultTemplate":{"id":v.id,"revision":v.revision,"instruction":v.instruction,"selected":v.selected,"summary":"","fields":fields},"schema":crate::planning_contract(),"elements":elements,"locales":settings.locales,"mainLocale":settings.main_locale,"mcpEndpoint":"/mcp","mcpConfig":site.agent_connection(&tenant)?,"credentials":"No credentials are exported. Configure your personal session locally; the Python bridge is optional client tooling only."}),
+        json!({"agent":v.agent,"task":format!("Edit this native Veyndo page in its private sandbox. Request: {}. Return the resultTemplate with content/theme edits only. Preserve all IDs, localized maps and product facts. Return sections with protected=true unchanged and in place; the server restores them otherwise. If selected is nonempty, return only that block in content.blocks and preserve the theme. Use only the supplied registered app elements. No HTML/CSS/JS, copied code, secrets, direct writes or publication. Submit the returned JSON for merchant review through merchant.site.propose; only explicit merchant.site.apply may save the approved proposal. Publishing remains a separate selected release.",v.instruction),"resultTemplate":{"id":v.id,"revision":v.revision,"instruction":v.instruction,"selected":v.selected,"summary":"","fields":fields},"schema":crate::planning_contract(),"elements":elements,"locales":settings.locales,"mainLocale":settings.main_locale,"mcpEndpoint":"/mcp","mcpConfig":site.agent_connection(&tenant)?,"credentials":"No credentials are exported. Configure your personal session locally; the Python bridge is optional client tooling only."}),
     )
 }
 pub(super) async fn propose(
     site: &dyn SiteHost,
     h: &RequestContext,
-    (m, entity): (&Manifest, &Entity),
+    entity: &Entity,
     fields: &Value,
     v: &DesignRequest,
     instruction: &str,
@@ -59,7 +58,6 @@ pub(super) async fn propose(
     super::proposals::prepare(
         site.core(),
         h,
-        m,
         entity,
         fields,
         &input,

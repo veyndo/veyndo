@@ -1,7 +1,7 @@
 /** Single visible field for the editor's language, with main-language preview and explicit restore-to-inheritance. */
 import "./content-editors.css";
 import { useId } from "react";
-import { useContentLanguage } from "./ContentLanguage";
+import { languageName, useContentLanguage } from "./ContentLanguage";
 import { useInternationalText } from "./international-i18n";
 import {
   contentKey,
@@ -34,7 +34,7 @@ export default function LocalizedField({
   placeholder?: string;
 }) {
   const id = useId(),
-    { language, locales, mainLocale } = useContentLanguage(),
+    { language, locales, mainLocale, regions } = useContentLanguage(),
     { i, locale } = useInternationalText();
   const key = contentKey(value, language, locales),
     main = language === mainLocale;
@@ -86,7 +86,7 @@ export default function LocalizedField({
               ? externalLabel
               : i(inherited ? "inheritedFrom" : "customText")}
             {inherited && !externalLabel
-              ? ` ${new Intl.DisplayNames([locale], { type: "language" }).of(mainLocale) ?? mainLocale}`
+              ? ` ${languageName(mainLocale, regions, locale)}`
               : ""}{" "}
             ↗
           </button>

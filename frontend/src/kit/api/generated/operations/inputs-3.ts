@@ -3,21 +3,24 @@
 import type { JsonValue } from "./value";
 export interface Inputs3 {
   "automation.catalog": JsonValue;
-  "automation.list": JsonValue;
+  "automation.list": {
+    id?: string;
+    kind?: "rules" | "flows" | "promotions" | "channels";
+  };
   "automation.save": {
     data: JsonValue;
     id: string;
-    kind: "rules" | "flows" | "promotions" | "channels";
+    kind: "rules" | "flows" | "promotions" | "channels" | "inputs";
     revision: number;
     validateOnly?: boolean;
   };
   "automation.dependencies": {
     id: string;
-    kind: "rules" | "flows" | "promotions" | "channels";
+    kind: "rules" | "flows" | "promotions" | "channels" | "inputs";
   };
   "automation.delete": {
     id: string;
-    kind: "rules" | "flows" | "promotions" | "channels";
+    kind: "rules" | "flows" | "promotions" | "channels" | "inputs";
     revision: number;
   };
   "automation.preview": { condition: JsonValue };

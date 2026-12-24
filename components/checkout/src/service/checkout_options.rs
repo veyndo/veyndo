@@ -2,6 +2,7 @@
 use crate::ports::Quotes;
 use crate::service::delivery::priced_shipping;
 use crate::store::cart_load;
+use crate::store::payment_terms::agreed;
 use serde_json::{Value, json};
 use veyndo_core::shop_scope::{channel, header, tenant};
 use veyndo_core::{RequestContext, Result, State};
@@ -33,8 +34,11 @@ pub async fn options(a: &State, quotes: &dyn Quotes, h: &RequestContext) -> Resu
         .map(|v| priced_shipping(v, locale, &s, currency))
         .collect::<Result<Vec<Value>>>()?;
     let available = quotes.available(&t, channel(h), &code).await?;
-    let payments = s
-        .payments
+    let mut methods = s.payments.clone();
+    if let Some(cart) = &cart {
+        agreed(&mut *a.db.begin().await?, cart, Some(h), &mut methods).await?;
+    }
+    let payments = methods
         .iter()
         .filter(|v| {
             v.active

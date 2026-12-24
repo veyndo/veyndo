@@ -77,6 +77,10 @@ pub async fn candidate(
     if expected.is_some_and(|v| v != c.revision) {
         return Err(conflict("Cart revision changed; reload before editing"));
     }
+    // Every way into the cart ends here, so this is the one place that looks at the cart an edit results in.
+    policy()?
+        .admit_lines(a, &c.tenant, &c.data.items, &items)
+        .await?;
     let (locale, chain) = language_context(a, h).await?;
     let ps = quotes.products(&c.tenant, &chain, &items).await?;
     c.data.items = items
@@ -92,6 +96,22 @@ pub async fn candidate(
         .collect::<Result<Vec<_>>>()?;
     c.data.locale = locale;
     Ok(c)
+}
+
+/// The offer subjects of the stored lines that the edited cart has no more.
+fn removed_subjects(stored: Option<Value>, cart: &StoredCart) -> Vec<String> {
+    let mut subjects: Vec<String> = stored
+        .and_then(|subjects| serde_json::from_value(subjects).ok())
+        .unwrap_or_default();
+    subjects.retain(|subject| {
+        !cart
+            .data
+            .items
+            .iter()
+            .filter_map(|item| item.offer.as_ref())
+            .any(|offer| offer.subject.id == *subject)
+    });
+    subjects
 }
 
 /// Writes the edit when the cart is still open at the expected revision and the reviewed quote still holds.
@@ -122,7 +142,7 @@ pub async fn commit(
     }
     let mut tx = a.db.begin().await?;
     let locked = sqlx::query!(
-        "SELECT revision,status FROM carts WHERE tenant=$1 AND token=$2 FOR UPDATE",
+        "SELECT revision,status,jsonb_path_query_array(data,'$.items[*].offer.subject.id') AS subjects FROM carts WHERE tenant=$1 AND token=$2 FOR UPDATE",
         c.tenant,
         c.token
     )
@@ -145,7 +165,9 @@ pub async fn commit(
     )
     .execute(&mut *tx)
     .await?;
-    edits.committed(&mut tx, &c).await?;
+    edits
+        .committed(&mut tx, &c, &removed_subjects(locked.subjects, &c))
+        .await?;
     tx.commit().await?;
     Ok(c)
 }

@@ -43,6 +43,8 @@ pub enum Failure {
         /// The PaymentIntent a failed confirmation left behind, if any.
         intent: String,
     },
+    /// The delegated credential does not cover the payment; the code is the contract's reason.
+    Credential(&'static str),
     /// Local storage failed; nothing was confirmed.
     Storage,
 }
@@ -89,6 +91,10 @@ impl IntoResponse for Failure {
                     StatusCode::CONFLICT
                 },
                 json!({"error":"Stripe refused the request","type":kind,"stripeCode":code}),
+            ),
+            Self::Credential(refusal) => (
+                StatusCode::CONFLICT,
+                json!({"error":"The delegated credential does not cover this payment","refusal":refusal}),
             ),
             Self::Storage => (
                 StatusCode::SERVICE_UNAVAILABLE,

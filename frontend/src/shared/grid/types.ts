@@ -31,6 +31,11 @@ export type GridProps<Row> = {
   rows: Row[];
   rowKey: (row: Row) => string;
   onRow?: (row: Row) => void;
+  /**
+   * Exactly these columns in this order, for a list whose columns are chosen elsewhere. A member cannot rearrange
+   * them here, and no layout they saved applies.
+   */
+  shown?: string[];
   criteria: GridCriteria;
   onCriteria: (criteria: GridCriteria) => void;
   searchKey?: string;
@@ -39,6 +44,8 @@ export type GridProps<Row> = {
   filters?: GridFilter[];
   loading?: boolean;
   error?: string;
+  /** How many records match on all pages, when the server counts them. */
+  total?: number;
   next?: string;
   previous?: boolean;
   onNext?: () => void;
@@ -47,4 +54,6 @@ export type GridProps<Row> = {
   onPin?: () => void;
   emptyAction?: ReactNode;
   agent?: { entity: GridEntity; request: RequestFn; enabled: boolean };
+  /** On a phone every row becomes a card that names its values, so that nothing has to be scrolled sideways. */
+  cards?: boolean;
 };

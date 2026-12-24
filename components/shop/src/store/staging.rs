@@ -1,9 +1,11 @@
 //! Settings, company logos and overrides of a sandbox shop: copying, locked snapshot reads and release writes, inside the caller's transaction.
+use super::settings_turn::announce_change;
 use serde_json::Value;
 use veyndo_core::Result;
 
 /// Locks the settings row first, in the same order as native organization writes.
 pub async fn lock_settings(c: &mut sqlx::PgConnection, t: &str) -> Result<()> {
+    announce_change(&mut *c, t).await?;
     sqlx::query_scalar!(
         "SELECT revision FROM commerce_settings WHERE tenant=$1 FOR UPDATE",
         t
@@ -15,6 +17,7 @@ pub async fn lock_settings(c: &mut sqlx::PgConnection, t: &str) -> Result<()> {
 
 /// The settings document, locked.
 pub async fn locked_settings(c: &mut sqlx::PgConnection, t: &str) -> Result<Option<Value>> {
+    announce_change(&mut *c, t).await?;
     Ok(sqlx::query_scalar!(
         "SELECT data FROM commerce_settings WHERE tenant=$1 FOR UPDATE",
         t
@@ -58,7 +61,7 @@ pub async fn channel_overrides(
     .await?)
 }
 
-/// Copies the live settings document into the sandbox.
+/// Copies the live settings document and the capacity pools that shipping and offers count on into the sandbox.
 pub async fn copy_settings(c: &mut sqlx::PgConnection, t: &str, id: &str) -> Result<()> {
     sqlx::query!(
         "INSERT INTO commerce_settings(tenant,data) SELECT $2,data FROM commerce_settings WHERE tenant=$1",
@@ -67,7 +70,7 @@ pub async fn copy_settings(c: &mut sqlx::PgConnection, t: &str, id: &str) -> Res
     )
     .execute(&mut *c)
     .await?;
-    Ok(())
+    veyndo_inventory::store::allocations::copy_pools(c, t, id).await
 }
 
 /// Removes app payment methods from the sandbox settings; no external services or PSP configurations are registered for a sandbox.

@@ -2,8 +2,10 @@
 """Local model wire fixtures verify app generation, provenance and document privacy, without paid providers."""
 from testing.app_approval import consent
 from testing.database import psql
+from testing.runtime import await_ready
 import os,json,pathlib,subprocess,threading,time,urllib.request,urllib.error,uuid,socket
 from testing.native_tools import response as native_response
+from testing.app_brief_checks import RECORDS,is_triage
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 root=pathlib.Path(__file__).resolve().parents[1];captured=[];behavior={'mode':'app'}
 model_waiting=threading.Event();model_release=threading.Event()
@@ -24,6 +26,7 @@ class Model(BaseHTTPRequestHandler):
     answer={'answer':{'de-DE':'Die Tasse ist spülmaschinenfest.','fr-FR':'La tasse passe au lave-vaisselle.','es-ES':'La taza es apta para lavavajillas.'}.get(behavior['mode'],'The cup is dishwasher safe.'),'source_ids':[source] if source and not behavior.get('uncited') else [],'missing_information':source is None}
    schema=b.get('text',{}).get('format',{}).get('schema') or b.get('output_config',{}).get('format',{}).get('schema') or b.get('format',{})
    if 'patch' in schema.get('properties',{}):answer={'summary':labels,'patch':[{'op':'add','path':'/views/0/blocks/-','valueJson':json.dumps({'id':'edited_note','kind':'text','title':labels})}]}
+   if is_triage(b):answer=RECORDS
    if b.get('tools'):answer={'tool_calls':[]}
    out={'status':'completed','output':[{'content':[{'type':'output_text','text':json.dumps(answer)}]}]}
   if self.path.endswith('/messages'):out={'stop_reason':'end_turn','content':[{'type':'text','text':json.dumps(answer)}]}
@@ -89,11 +92,7 @@ def hold_embedding_slot(tenant,lease):
   time.sleep(.1)
  raise AssertionError('Fixture could not acquire embedding admission: '+fixture_sql(f"SELECT id,expires_at FROM resource_leases WHERE tenant='{tenant}' AND class='embedding'"))
 try:
- for _ in range(100):
-  try:call('/health');break
-  except OSError:
-   if proc.poll() is not None:raise RuntimeError('Fixture service failed')
-   time.sleep(.2)
+ await_ready(proc,lambda:call('/health'))
  slug='docs-'+uuid.uuid4().hex[:12];a=call('/api/auth/register',{'workspaceId':slug,'workspaceName':'Docs test','name':'Owner','email':slug+'@example.test','password':'Synthetic-tests-2026!'})
  e=call('/api/environments',{'name':'AI build sandbox'},a)
  b=call('/api/developer/generate',{'environment':e['id'],'prompt':'Create a multilingual care-guide app','inference':{'provider':'openai','model':'local-fixture'}},a)
@@ -141,10 +140,18 @@ try:
  held_lease='fixture-'+uuid.uuid4().hex
  hold_embedding_slot(slug,held_lease)
  try:
-  embeds=sum(p=='/api/embed' for p,_ in captured)
+  embedded=lambda text:sum(p=='/api/embed' and any(text in part for part in b['input']) for p,b in captured)
+  embeds=embedded('spülmaschinenfest?');assert embeds
+  # Slots belong to one shop: another one indexes meanwhile, so only this question counts.
+  other=call('/api/knowledge/documents',{'title':'Sandbox data sheet','content':'Indexed while the shop waits.'},a,e['id'])
+  call('/api/knowledge/documents/'+other['id']+'/index',{},a,e['id'])
+  for _ in range(300):
+   if embedded('Indexed while the shop waits.'):break
+   time.sleep(.1)
+  assert embedded('Indexed while the shop waits.')
   unavailable=call('/store-api/product/mug/questions',{'question':'spülmaschinenfest?','inference':{'provider':'openai','model':'local-fixture'}},tenant=slug,locale='fr-FR')
   assert not unavailable['sources'] and unavailable['missingInformation'],unavailable
-  assert sum(p=='/api/embed' for p,_ in captured)==embeds
+  assert embedded('spülmaschinenfest?')==embeds
  finally:fixture_sql(f"DELETE FROM resource_leases WHERE id='{held_lease}'")
  passed('Embedding contention preserves admission and reports missing source evidence instead of fabricating citations')
  for locale in ['de-DE','fr-FR','es-ES','en-GB']:

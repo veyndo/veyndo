@@ -9,6 +9,7 @@ pub fn check(m: &Manifest, e: &Entity) -> Result<()> {
         || m.configuration.is_some()
         || m.capability.is_some()
         || m.commerce_hooks.is_some()
+        || !m.price_rules.is_empty()
         || m.payment_provider.is_some()
         || !m.lifecycles.is_empty()
         || m.permissions

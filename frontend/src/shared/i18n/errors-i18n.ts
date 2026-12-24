@@ -5,16 +5,44 @@ import {
 } from "./catalog-intake-errors";
 import { getLocale } from "./i18n";
 import { configurationErrors } from "./configuration-errors-i18n";
-import { appUpgradeErrors } from "./app-upgrade-errors-i18n";
+import { appSwapErrors, appUpgradeErrors } from "./app-upgrade-errors-i18n";
+import { appStudioErrors } from "./app-studio-errors-i18n";
 import { appCapabilityWords } from "./app-capability-i18n";
+import { appCapabilityErrors } from "./app-capability-errors-i18n";
+import { glassError } from "./glass-errors-i18n";
 import { lifecycleValidationErrors } from "./native-lifecycle-i18n";
 import {
   agentAdmissionErrors,
   agentAllowanceExhausted,
 } from "./agent-errors-i18n";
 import { paymentErrors } from "./payment-errors-i18n";
+import { recordErrors } from "./record-errors-i18n";
+import { moveErrors } from "./move-errors-i18n";
+import { offerError, offerErrors } from "./offer-errors-i18n";
+import { packageError } from "./package-errors-i18n";
+import { ofWriter, releaseError, releaseErrors } from "./release-errors-i18n";
 import { modelErrors } from "../media/model-errors-i18n";
 const messages: Record<string, readonly string[]> = {
+  "Both sides changed the same place; a person decides which value stays": [
+    "This was changed after the proposal was made. Choose which value stays where both changed the same place.",
+    "Das wurde nach dem Vorschlag geändert. Wähle, welcher Wert bleibt, wo beide dieselbe Stelle geändert haben.",
+    "Ceci a été modifié après la proposition. Choisissez la valeur à conserver là où les deux ont modifié le même endroit.",
+    "Esto se cambió después de la propuesta. Elige qué valor se conserva donde ambos cambiaron el mismo lugar.",
+  ],
+  "App record changed since the proposal, and the version it started from is unknown; prepare it again":
+    [
+      "This was changed after the proposal was made, and the version it started from is no longer available. Ask for a new proposal; nothing was saved.",
+      "Das wurde nach dem Vorschlag geändert, und die Fassung, von der er ausging, ist nicht mehr vorhanden. Bitte um einen neuen Vorschlag. Es wurde nichts gespeichert.",
+      "Ceci a été modifié après la proposition, et sa version de départ n’est plus disponible. Demandez une nouvelle proposition ; rien n’a été enregistré.",
+      "Esto se cambió después de la propuesta y ya no está disponible la versión de la que partía. Pide una nueva propuesta; no se guardó nada.",
+    ],
+  "Configuration changed since the proposal, and the version it started from is unknown; prepare it again":
+    [
+      "This was changed after the proposal was made, and the version it started from is no longer available. Ask for a new proposal; nothing was saved.",
+      "Das wurde nach dem Vorschlag geändert, und die Fassung, von der er ausging, ist nicht mehr vorhanden. Bitte um einen neuen Vorschlag. Es wurde nichts gespeichert.",
+      "Ceci a été modifié après la proposition, et sa version de départ n’est plus disponible. Demandez une nouvelle proposition ; rien n’a été enregistré.",
+      "Esto se cambió después de la propuesta y ya no está disponible la versión de la que partía. Pide una nueva propuesta; no se guardó nada.",
+    ],
   "Consent contact data missing; enter the agreed email or phone, or withdraw marketing consent":
     [
       "Enter the email or phone required for your marketing choice, or withdraw optional marketing under Privacy choices before retrying. No order has been placed.",
@@ -55,9 +83,14 @@ const messages: Record<string, readonly string[]> = {
   ],
   ...modelErrors,
   ...paymentErrors,
+  ...releaseErrors,
+  ...recordErrors,
+  ...offerErrors,
+  ...moveErrors,
   ...agentAdmissionErrors,
   ...configurationErrors,
   ...appUpgradeErrors,
+  ...appCapabilityErrors,
   ...catalogIntakeErrors,
   ...lifecycleValidationErrors,
   "Configure seller details before creating receipts": [
@@ -196,6 +229,12 @@ const messages: Record<string, readonly string[]> = {
     "La boutique est occupée. Veuillez réessayer dans un instant.",
     "La tienda está ocupada. Inténtalo de nuevo en un momento.",
   ],
+  "Another change of this shop is still being written; retry in a moment": [
+    "Another change is still being saved. Try again in a moment.",
+    "Eine andere Änderung wird noch gespeichert. Versuche es gleich noch einmal.",
+    "Une autre modification est encore en cours d’enregistrement. Réessayez dans un instant.",
+    "Otro cambio se está guardando todavía. Inténtalo de nuevo en un momento.",
+  ],
   "Customer group is assigned to customers": [
     "Assign the customers to another group before removing this group.",
     "Ordne die Kunden einer anderen Gruppe zu, bevor du diese Gruppe entfernst.",
@@ -225,6 +264,12 @@ const messages: Record<string, readonly string[]> = {
     "Diese Produktnummer wird im Shop bereits verwendet. Wähle eine andere Nummer.",
     "Ce numéro de produit est déjà utilisé. Choisissez un autre numéro.",
     "Este número de producto ya está en uso. Elige otro número.",
+  ],
+  "No order matches the reference of this withdrawal": [
+    "No order of this shop has this number. Check it, or save the review without an order.",
+    "In diesem Shop gibt es keine Bestellung mit dieser Nummer. Prüfe sie oder speichere die Prüfung ohne Bestellung.",
+    "Aucune commande de cette boutique ne porte ce numéro. Vérifiez-le ou enregistrez l’examen sans commande.",
+    "Ningún pedido de esta tienda tiene este número. Compruébalo o guarda la revisión sin pedido.",
   ],
   "Product sources changed; ask again": [
     "The product or its sources changed while answering. Please ask again for current information.",
@@ -256,11 +301,11 @@ const messages: Record<string, readonly string[]> = {
     "Adresse e-mail ou mot de passe incorrect.",
     "El correo o la contraseña son incorrectos.",
   ],
-  "Insufficient stock": [
-    "This quantity is no longer available. Choose another quantity or variant.",
-    "Diese Menge ist nicht mehr verfügbar. Wähle eine andere Menge oder Variante.",
-    "Cette quantité n’est plus disponible. Choisissez une autre quantité ou variante.",
-    "Esta cantidad ya no está disponible. Elige otra cantidad o variante.",
+  "This confirmation link was used already or has expired": [
+    "This link was used already or is older than seven days. File the request again to get a new one.",
+    "Dieser Link wurde schon benutzt oder ist älter als sieben Tage. Stelle die Anfrage erneut, um einen neuen zu bekommen.",
+    "Ce lien a déjà été utilisé ou date de plus de sept jours. Renouvelez la demande pour en recevoir un nouveau.",
+    "Este enlace ya se ha usado o tiene más de siete días. Presenta la solicitud de nuevo para recibir otro.",
   ],
   "Cart revision changed; reload before editing": [
     "The cart has changed. Refresh it before continuing.",
@@ -322,7 +367,12 @@ const fallback: Record<string, readonly string[]> = {
 export function responseError(
   detail: string,
   status: number,
-  problem?: { pointer?: string; kind?: string },
+  problem?: {
+    pointer?: string;
+    kind?: string;
+    approval?: unknown;
+    documents?: unknown[];
+  },
 ): Error {
   const i = { "en-GB": 0, "de-DE": 1, "fr-FR": 2, "es-ES": 3 }[getLocale()];
   // Identify the declared field from structured metadata, never by parsing diagnostic prose.
@@ -359,12 +409,24 @@ export function responseError(
         : problem?.kind === "quota_exceeded" &&
             problem.pointer === "/agentBudget"
           ? agentAllowanceExhausted[i]
-          : (messages[detail] ?? fallback[String(status)] ?? fallback[500])[i];
+          : ((ofWriter(problem?.pointer) ? messages[detail]?.[i] : undefined) ??
+            releaseError(problem?.pointer, i) ??
+            packageError(problem?.pointer, i) ??
+            glassError(problem?.pointer, i) ??
+            offerError(problem?.pointer, i, getLocale()) ??
+            ((messages[detail] ??
+              appStudioErrors[`${problem?.kind} ${problem?.pointer}`] ??
+              (problem?.kind === "conflict" &&
+                appSwapErrors[problem.pointer ?? ""])) ||
+              (fallback[String(status)] ?? fallback[500]))[i]);
   const error = new Error(message);
   Object.assign(error, {
     diagnostic: detail,
     status,
     ...(problem?.pointer ? { pointer: problem.pointer } : {}),
+    ...(problem?.approval ? { approval: problem.approval } : {}),
+    // Documents that wait for a person because a proposal and their own edit changed the same place.
+    ...(problem?.documents ? { documents: problem.documents } : {}),
   });
   return error;
 }

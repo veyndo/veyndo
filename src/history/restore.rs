@@ -64,8 +64,8 @@ pub(super) async fn apply(
   let effective=commerce::restore_checkout_data(&base,data)?;
   commerce::save_scope(State(axum::extract::FromRef::from_ref(&a)),h,Path(id),Json(json!({"revision":revision,"baseRevision":base_revision,"data":effective}))).await
  },
- "rule"|"flow"|"promotion"|"channel"=>{
-  let kind=match entity{"rule"=>"rules","flow"=>"flows","promotion"=>"promotions",_=>"channels"};
+ "rule"|"flow"|"promotion"|"input"|"channel"=>{
+  let kind=match entity{"rule"=>"rules","flow"=>"flows","promotion"=>"promotions","input"=>"inputs",_=>"channels"};
   let data=if entity=="rule"{json!({"name":snapshot.name,"condition":snapshot.condition,"active":snapshot.active})}else{data};
   marketing::restore_config(State(a),h,Path((kind.into(),id)),Json(json!({"revision":revision,"data":data}))).await
  },

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { RequestFn } from "../../../../frontend/src/shared/api/types";
 import AppConsent from "../../../../components/apps/ui/admin/apps/AppConsent";
 import Icon from "../../../../frontend/src/shared/ui/Icon";
+import { commerceLayouts, type CommerceLayout } from "../commerce-layout";
 import { useSetupText } from "./setup-i18n";
 import "./setup.css";
 export type DesignIntent =
@@ -12,17 +13,18 @@ export type DesignIntent =
   | "blocks"
   | "hero"
   | "products"
-  | "product-layout"
-  | "category-layout";
-const intents = [
+  | `${CommerceLayout}-layout`;
+const intents: string[] = [
   "edit",
   "agent",
   "blocks",
   "hero",
   "products",
-  "product-layout",
-  "category-layout",
+  ...commerceLayouts.map((kind) => `${kind}-layout`),
 ];
+/** The commerce page an intent opens. */
+export const intendedLayout = (intent?: string) =>
+  commerceLayouts.find((kind) => intent === `${kind}-layout`);
 export function designIntent(): DesignIntent | undefined {
   const value = new URLSearchParams(location.search).get("designIntent");
   return intents.includes(value ?? "") ? (value as DesignIntent) : undefined;

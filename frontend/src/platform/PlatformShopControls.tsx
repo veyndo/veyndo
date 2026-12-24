@@ -11,6 +11,7 @@ import {
   TextInput,
 } from "../kit/ui";
 import { useLocale } from "../shared/i18n/i18n";
+import { useMeasures } from "../shared/i18n/measures";
 import {
   usePlatformOperationsText,
   type PlatformOperationsWord,
@@ -25,28 +26,9 @@ import {
   type Surface,
 } from "./operations-api";
 import { PlatformError, platformRequest as request } from "./platform-api";
+import { limitFields, limitSurfaces, purgeScopes } from "./limit-words";
 import { ResourceState } from "./PlatformOperations";
 
-const surfaces: [Surface, PlatformOperationsWord][] = [
-  ["store", "surfaceStore"],
-  ["admin", "surfaceAdmin"],
-  ["mcp", "surfaceMcp"],
-];
-const fields: [keyof Rule, PlatformOperationsWord][] = [
-  ["rate", "rate"],
-  ["burst", "burst"],
-  ["clientRate", "clientRate"],
-  ["clientBurst", "clientBurst"],
-];
-const scopes: [string, PlatformOperationsWord][] = [
-  ["shop", "purgeShop"],
-  ["channel", "purgeChannel"],
-  ["lists", "purgeLists"],
-  ["details", "purgeDetails"],
-  ["navigation", "purgeNavigation"],
-  ["apps", "purgeApps"],
-  ["product", "purgeProduct"],
-];
 type Overrides = Partial<Record<Surface, Partial<Record<keyof Rule, string>>>>;
 type Pending = {
   action: PlatformOperationsWord;
@@ -75,7 +57,7 @@ export function throttleOverrides(
   const f = percent / 100;
   const scale = (n: number) => Math.max(0.1, Math.round(n * f * 10) / 10);
   const out = {} as Record<Surface, Rule>;
-  for (const [s] of surfaces) {
+  for (const [s] of limitSurfaces) {
     const r = plan[s];
     const rate = scale(r.rate),
       clientRate = scale(r.clientRate);
@@ -90,8 +72,8 @@ export function throttleOverrides(
 }
 function toText(o: RateLimits["overrides"]): Overrides {
   const out: Overrides = {};
-  for (const [s] of surfaces)
-    for (const [f] of fields) {
+  for (const [s] of limitSurfaces)
+    for (const [f] of limitFields) {
       const v = o[s]?.[f];
       if (v !== undefined) out[s] = { ...out[s], [f]: String(v) };
     }
@@ -99,8 +81,8 @@ function toText(o: RateLimits["overrides"]): Overrides {
 }
 function fromText(o: Overrides): Record<string, Record<string, number>> {
   const out: Record<string, Record<string, number>> = {};
-  for (const [s] of surfaces)
-    for (const [f] of fields) {
+  for (const [s] of limitSurfaces)
+    for (const [f] of limitFields) {
       const v = o[s]?.[f]?.trim();
       if (v) out[s] = { ...out[s], [f]: Number(v) };
     }
@@ -117,7 +99,8 @@ export default function PlatformShopControls({
   onChanged?: () => void;
 }) {
   const o = usePlatformOperationsText(),
-    { number, date } = useLocale();
+    { number, date } = useLocale(),
+    { rate } = useMeasures();
   const limits = usePlatformResource<RateLimits>(
     token,
     `/api/platform/shops/${shop}/rate-limits`,
@@ -237,16 +220,16 @@ export default function PlatformShopControls({
                 <thead>
                   <tr>
                     <th>{o("surface")}</th>
-                    {fields.map(([f, w]) => (
+                    {limitFields.map(([f, w]) => (
                       <th key={f}>{o(w)}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {surfaces.map(([s, w]) => (
+                  {limitSurfaces.map(([s, w]) => (
                     <tr key={s}>
                       <td>{o(w)}</td>
-                      {fields.map(([f, label]) => (
+                      {limitFields.map(([f, label]) => (
                         <td key={f}>
                           <TextInput
                             inputMode="decimal"
@@ -319,6 +302,7 @@ export default function PlatformShopControls({
                     dailyAi: Number(dailyAi),
                     importRows: importRows.trim() ? Number(importRows) : null,
                     revision: quotas.data!.revision,
+                    reason: c.reason,
                   },
                   "PUT",
                 );
@@ -344,7 +328,7 @@ export default function PlatformShopControls({
                 setTarget("");
               }}
             >
-              {scopes.map(([k, w]) => (
+              {purgeScopes.map(([k, w]) => (
                 <option key={k} value={k}>
                   {o(w)}
                 </option>
@@ -394,7 +378,7 @@ export default function PlatformShopControls({
               >
                 {[1, 4, 24, 72].map((h) => (
                   <option key={h} value={h}>
-                    {o("hours", { count: h })}
+                    {o("hours", { count: number(h) })}
                   </option>
                 ))}
               </Select>
@@ -406,7 +390,7 @@ export default function PlatformShopControls({
               >
                 {[50, 25, 10, 1].map((p) => (
                   <option key={p} value={p}>
-                    {o("percent", { count: p })}
+                    {rate(p)}
                   </option>
                 ))}
               </Select>

@@ -1,0 +1,249 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT id, kind, source_id, source_version, source_digest, name, version, digest, publisher, license,\n            title, description, inputs, decisions, sentences, languages, state, offered_by, offered_at::text AS \"offered_at!\",\n            withdrawn_at::text AS withdrawn_at\n        FROM public.shared_capabilities WHERE tenant=$1 AND kind=$2 AND (digest=$3 OR (kind='app' AND source_digest=$4)) AND state='shared' LIMIT 1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "source_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "source_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "source_version",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "source_version"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "source_digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "source_digest"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "version",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "digest"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "publisher",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "publisher"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "license",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "license"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "title",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "description",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "inputs",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "inputs"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "decisions",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "decisions"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "sentences",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "sentences"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "languages",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "languages"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "offered_by",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "shared_capabilities",
+            "name": "offered_by"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "offered_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 19,
+        "name": "withdrawn_at",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "26eb416ece68597f30f9587d590d14fbed635c74c332deb374e6c0aa9394eb4d"
+}

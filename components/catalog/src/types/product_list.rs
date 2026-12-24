@@ -9,6 +9,9 @@ pub struct ProductCriteria {
     /// Filters contributed by apps; decoded and admitted by the app host.
     #[serde(default)]
     pub app_filter: String,
+    /// Only these products, variants included: up to 100 IDs with commas between them.
+    #[serde(default)]
+    pub ids: String,
     pub search: Option<String>,
     pub after: Option<String>,
     pub limit: Option<i64>,
@@ -36,6 +39,14 @@ impl ProductCriteria {
         {
             return Err(bad("Invalid product filters"));
         }
+        if self
+            .chosen()
+            .is_some_and(|ids| ids.len() > 100 || ids.iter().any(|id| id.len() > 100))
+        {
+            return Err(bad(
+                "Product ids must contain at most 100 comma-separated product IDs",
+            ));
+        }
         self.order()?;
         Ok(n)
     }
@@ -50,6 +61,11 @@ impl ProductCriteria {
             _ => return Err(bad("Unsupported product sort")),
         };
         Ok((sort, sort_direction(&self.direction, "ASC")?))
+    }
+    /// The products the list is limited to; `None` without such a limit.
+    pub fn chosen(&self) -> Option<Vec<&str>> {
+        let ids: Vec<_> = self.ids.split(',').filter(|id| !id.is_empty()).collect();
+        (!ids.is_empty()).then_some(ids)
     }
     /// The search text as a `LIKE` pattern with its wildcards escaped.
     pub fn pattern(&self) -> Option<String> {
@@ -112,6 +128,22 @@ mod tests {
         ] {
             assert!(broken.validate().is_err());
         }
+    }
+
+    #[test]
+    fn chosen_products_are_bounded() {
+        let named = |ids: String| ProductCriteria {
+            ids,
+            ..Default::default()
+        };
+        assert_eq!(named(String::new()).chosen(), None);
+        assert_eq!(
+            named("lamp,,mug,".into()).chosen(),
+            Some(vec!["lamp", "mug"])
+        );
+        assert!(named(vec!["a"; 100].join(",")).validate().is_ok());
+        assert!(named(vec!["a"; 101].join(",")).validate().is_err());
+        assert!(named("a".repeat(101)).validate().is_err());
     }
 
     #[test]

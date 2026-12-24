@@ -9,11 +9,14 @@ import gzip
 import json
 import os
 import pathlib
+import subprocess
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+
+from testing.database import psql
 
 BASE = os.environ['BASE_URL']
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -178,6 +181,10 @@ status, headers, raw = http('/v1')
 index = json.loads(raw)
 assert status == 200 and index['version'] == TABLE['version'] and len(index['routes']) == len(TABLE['routes'])
 assert {h['name'] for h in index['headers'].values()} == {SHOP, CHANNEL, CONTEXT, CUSTOMER}
+status, headers, raw = http(index['openapi'])
+assert status == 200 and headers['Content-Type'] == 'application/json' and headers['Veyndo-Api-Version'] == TABLE['version'], dict(headers)
+assert json.loads(raw) == json.loads((ROOT / 'contracts/http/v1.openapi.json').read_text())
+assert http(index['openapi'], {}, method='POST')[0] == 405
 status, headers, raw = http('/v1/storefront/nothing', headers=new)
 assert status == 404 and headers['Content-Type'] == 'application/problem+json'
 problem(json.loads(raw), 404)
@@ -189,7 +196,7 @@ status, headers, raw = http('/v1/storefront/products?limit=24', headers={**new, 
 assert status == 200 and headers.get('Content-Encoding') == 'gzip', (status, dict(headers))
 zipped = json.loads(gzip.decompress(raw))
 assert set(zipped) >= {'data', 'page'} and 'elements' not in zipped, list(zipped)[:5]
-check('GET /v1 lists every route and header; unknown paths and methods answer Problem JSON with Allow; compressed answers keep the v1 shape')
+check('GET /v1 lists every route and header and names the contract the server answers; unknown paths and methods answer Problem JSON with Allow; compressed answers keep the v1 shape')
 
 # --- Storefront reads equal the Store API --------------------------------------------------------------------
 listing = legacy('/store-api/product', {'limit': 3, 'facets': True}, {**old, **fresh})
@@ -262,6 +269,11 @@ again, again_headers = v1('POST', '/v1/storefront/carts', {'session': 'api-v1'},
 assert again == cart and again_headers.get('Idempotent-Replayed') == 'true' and not cart_headers.get('Idempotent-Replayed')
 value, _ = v1('POST', '/v1/storefront/carts', {'session': 'other'}, new, 422, key)
 assert value['pointer'] == '/headers/Idempotency-Key', value
+# An answer that another platform key sealed, as after a move to another installation, is not repeated and nothing runs again.
+subprocess.run(psql(os.environ['DB_CONTAINER'], 'commerce', os.environ['TEST_DATABASE'], '-v', 'ON_ERROR_STOP=1', '-qc',
+                    f"UPDATE api_idempotency_keys SET response='sealed-elsewhere' WHERE key='{key}' AND status IS NOT NULL"), check=True)
+value, _ = v1('POST', '/v1/storefront/carts', {'session': 'api-v1'}, new, 502, key)
+assert value['errors'][0]['retryable'] is False and 'read the resource' in value['detail'], value
 status, _, raw = http('/v1/storefront/carts', {'session': 'x'}, new)
 assert status == 400 and json.loads(raw)['pointer'] == '/headers/Idempotency-Key'
 other_caller, _ = v1('POST', '/v1/storefront/carts', {'session': 'api-v1'}, {**new, 'Authorization': 'Bearer ' + token_one}, 201, key)

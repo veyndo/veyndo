@@ -16,7 +16,7 @@ use veyndo_kernel::effects::{Attestation, EffectOutcome, EffectState};
 use veyndo_kernel::ledger::{LedgerAccount, LedgerEntry, LedgerTransaction};
 use veyndo_kernel::obligation_dag::{ObligationEdge, ObligationNode, ObligationState};
 use veyndo_kernel::principal::{Mandate, Principal};
-use veyndo_kernel::store::{NewOutboxEffect, PgKernelStore};
+use veyndo_kernel::store::{Binding, NewOutboxEffect, PgKernelStore};
 use veyndo_kernel::traits::{
     EffectAdapterPort, KernelRegistry, PortRuntimeKind, ProjectSpec, ValuationPort,
     VersionedPortId, canonical_sha256, compile_model, resolve_project,
@@ -119,6 +119,34 @@ impl EffectAdapterPort for HttpPspAdapter {
             EffectOutcome::Unknown {
                 detail: "not found at PSP".into(),
             }
+        }
+    }
+}
+
+/// The same new principal, saved by eight transactions at once, is one principal at its first revision for all of them.
+#[tokio::test]
+async fn concurrent_first_saves_of_one_principal_pg() {
+    let store = connect_store().await;
+    for _ in 0..60 {
+        let id = format!("goal:{}", uuid::Uuid::new_v4());
+        let mut saves = JoinSet::new();
+        for _ in 0..8 {
+            let (store, id) = (store.clone(), id.clone());
+            saves.spawn(async move {
+                store
+                    .upsert_principal(&Principal {
+                        tenant: "t-same-principal".into(),
+                        id: id.clone(),
+                        party_ref: id,
+                        display_kind: "goal".into(),
+                        active: true,
+                        revision: 1,
+                    })
+                    .await
+            });
+        }
+        for saved in saves.join_all().await {
+            assert_eq!(saved.expect("save the same principal").revision, 1);
         }
     }
 }
@@ -309,6 +337,8 @@ async fn seed_lifecycle_principals_and_mandate(
             approval_threshold_minor: Some(5_000),
             budget_ceiling_minor: Some(50_000),
             budget_unit: Some("EUR".into()),
+            action_ceiling_minor: None,
+            budget_period: None,
             spent_minor: 0,
             expires_at_epoch_secs: None,
             active: true,
@@ -316,32 +346,63 @@ async fn seed_lifecycle_principals_and_mandate(
         })
         .await
         .unwrap();
-    let needs_approval = store
-        .authorize_mandate(
-            tenant,
-            buyer,
-            "commit_agreement",
-            Some((8_000, "EUR")),
-            None,
-        )
-        .await
-        .expect_err("over threshold must fail before approval");
-    assert_eq!(needs_approval.code, "unauthorized");
-    let approval_digest = canonical_sha256(&("approve", run_id)).unwrap();
     store
-        .approve_mandate_action(tenant, &format!("mandate-{run_id}"), &approval_digest)
+        .upsert_mandate(&Mandate {
+            tenant: tenant.to_string(),
+            id: format!("mandate-approver-{run_id}"),
+            principal_id: seller.to_string(),
+            role: "approver".into(),
+            allowed_actions: BTreeSet::from(["approve_mandate_action".into()]),
+            delegated_from: None,
+            approval_threshold_minor: None,
+            budget_ceiling_minor: None,
+            budget_unit: None,
+            action_ceiling_minor: None,
+            budget_period: None,
+            spent_minor: 0,
+            expires_at_epoch_secs: None,
+            active: true,
+            revision: 1,
+        })
         .await
         .unwrap();
+    let bind = |approval: Option<String>| async move {
+        let action = store
+            .begin_action(tenant, buyer, "commit_agreement")
+            .await?;
+        action
+            .reserve(Binding {
+                subject: "quote:over-threshold",
+                amount_minor: 8_000,
+                unit: "EUR",
+                reference: "over-threshold",
+                approval_digest: approval.as_deref(),
+            })
+            .await?
+            .commit()
+            .await
+    };
+    let refused = bind(None)
+        .await
+        .expect_err("over threshold must fail before approval");
+    assert_eq!(refused.code, "approval_required");
+    let request = refused.approval.expect("the refusal names the request");
+    let mandate_id = format!("mandate-{run_id}");
+    assert_eq!(request.mandate_id, mandate_id);
     store
-        .authorize_mandate(
+        .approve_mandate_action(
             tenant,
-            buyer,
-            "commit_agreement",
-            Some((8_000, "EUR")),
-            Some(&approval_digest),
+            seller,
+            &mandate_id,
+            &request.approval_digest,
+            60,
+            "approve-invariants",
         )
         .await
-        .expect("explicit approval unlocks over-threshold mandate");
+        .unwrap();
+    bind(Some(request.approval_digest))
+        .await
+        .expect("another person's approval of this action unlocks it");
 }
 
 async fn verify_pg_ledger_triggers(store: &PgKernelStore) {
@@ -515,7 +576,8 @@ fn register_wasm_and_rust_ports() -> (Arc<WasmValuationPort>, Arc<ReferenceLinea
     );
     let rust_port = Arc::new(ReferenceLinearValuation::new("eval.linear", "1.0.0"));
     let mut reg = KernelRegistry::new();
-    reg.register_valuation(wasm_port.clone()).unwrap();
+    reg.register_shop_valuation("shop", wasm_port.clone())
+        .unwrap();
     reg.register_valuation(rust_port.clone()).unwrap();
     (wasm_port, rust_port)
 }
@@ -899,6 +961,13 @@ async fn crash_after_external_dispatch_reconcile_a3() {
         .await
         .unwrap();
     assert_eq!(marked.state, EffectState::Unknown);
+    let noted = store
+        .mark_effect_unknown(&tenant, &effect_id, "no answer for vera@example.test")
+        .await
+        .unwrap()
+        .last_error
+        .unwrap();
+    assert!(!noted.contains("vera"), "the record names nobody: {noted}");
 
     let reconciled = store
         .reconcile_effect_outside_tx(&tenant, &effect_id, &recovery_adapter)
@@ -939,4 +1008,123 @@ async fn crash_after_external_dispatch_reconcile_a3() {
         1
     );
     server_handle.abort();
+}
+
+/// The shop deactivates a buyer in the moment they first trade: the first purchase waits for that decision and keeps it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_first_purchase_keeps_a_principal_deactivated_meanwhile() {
+    let store = connect_store().await;
+    let tenant = format!("t-meanwhile-{}", uuid::Uuid::new_v4());
+    // The shop may use the name the checkout would give, or one of its own.
+    for (party, name) in [("acct-1", "principal:acct-1"), ("acct-2", "crm-2")] {
+        let mut shop = scoped(&store, &tenant).await;
+        PgKernelStore::upsert_principal_in_conn(
+            &mut shop,
+            &Principal {
+                tenant: tenant.clone(),
+                id: name.into(),
+                party_ref: party.into(),
+                display_kind: "customer".into(),
+                active: false,
+                revision: 1,
+            },
+        )
+        .await
+        .unwrap();
+        let mut purchase = scoped(&store, &tenant).await;
+        let trading = tokio::spawn({
+            let tenant = tenant.clone();
+            async move {
+                let found = PgKernelStore::party_principal_in_conn(
+                    &mut purchase,
+                    &tenant,
+                    party,
+                    "customer",
+                )
+                .await;
+                purchase.commit().await.unwrap();
+                found
+            }
+        });
+        tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+        assert!(!trading.is_finished(), "the purchase waits for the shop");
+        shop.commit().await.unwrap();
+        let principal = trading.await.unwrap().expect("the party has a principal");
+        assert_eq!(
+            (principal.id.as_str(), principal.active),
+            (name, false),
+            "{party}"
+        );
+    }
+}
+
+/// A model compiled elsewhere passes the same checks as one compiled here before it is stored.
+#[tokio::test]
+async fn a_model_from_elsewhere_is_checked_before_it_is_stored() {
+    let store = connect_store().await;
+    let tenant = format!("t-elsewhere-{}", uuid::Uuid::new_v4());
+    let lock = |change: fn(&mut ObligationNode)| {
+        let mut lock = compile_model(
+            ModelDefinition {
+                model_id: "elsewhere".into(),
+                version: "1.0.0".into(),
+                required_capabilities: Vec::new(),
+                parameters: BTreeMap::new(),
+                obligations: vec![ObligationNode {
+                    node_key: "deliver".into(),
+                    debtor_party: "merchant".into(),
+                    creditor_party: "buyer".into(),
+                    type_uri: "veyndo:test:deliver".into(),
+                    payload: serde_json::json!({}),
+                    state: ObligationState::Pending,
+                    trigger_kind: "manual".into(),
+                }],
+                edges: Vec::new(),
+            },
+            &resolve_project(
+                ProjectSpec {
+                    project_id: "elsewhere".into(),
+                    module_requirements: BTreeMap::new(),
+                    required_capabilities: Vec::new(),
+                },
+                &[],
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        change(&mut lock.definition.obligations[0]);
+        lock
+    };
+    for (what, changed) in [
+        (
+            "a trigger",
+            lock(|node| node.trigger_kind = "whenever".into()),
+        ),
+        (
+            "contact data",
+            lock(|node| node.payload = serde_json::json!({"notify": "vera@example.test"})),
+        ),
+        (
+            "contact data as a side",
+            lock(|node| node.creditor_party = "vera@example.test".into()),
+        ),
+    ] {
+        let refused = store.publish_model_lock(&tenant, &changed).await;
+        assert_eq!(refused.expect_err(what).code, "validation_error", "{what}");
+    }
+    store
+        .publish_model_lock(&tenant, &lock(|_| ()))
+        .await
+        .expect("nothing of a refused model is stored");
+}
+
+/// A transaction that sees and writes the rows of one shop.
+async fn scoped(store: &PgKernelStore, tenant: &str) -> sqlx::Transaction<'static, sqlx::Postgres> {
+    let mut tx = store.pool().begin().await.unwrap();
+    sqlx::query("SELECT set_config('rac.tenant', $1, true)")
+        .bind(tenant)
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    tx
 }

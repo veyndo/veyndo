@@ -13,9 +13,13 @@ pub struct QuoteRow {
     pub data: Value,
 }
 
-/// The shop's latest quotes (at most 100).
-pub async fn latest(conn: &mut PgConnection, tenant: &str) -> Result<Vec<QuoteRow>> {
-    Ok(sqlx::query_as!(QuoteRow, "SELECT id,unit_id,buyer_id,state,revision,data FROM b2b_quotes WHERE tenant=$1 ORDER BY created_at DESC LIMIT 100", tenant)
+/// The shop's latest quotes (at most 100), or only quote `id`.
+pub async fn latest(
+    conn: &mut PgConnection,
+    tenant: &str,
+    id: Option<&str>,
+) -> Result<Vec<QuoteRow>> {
+    Ok(sqlx::query_as!(QuoteRow, "SELECT id,unit_id,buyer_id,state,revision,data FROM b2b_quotes WHERE tenant=$1 AND ($2::text IS NULL OR id=$2) ORDER BY created_at DESC LIMIT 100", tenant, id)
         .fetch_all(conn)
         .await?)
 }
@@ -108,7 +112,7 @@ pub async fn offer_locked(
     tenant: &str,
     id: &str,
 ) -> Result<Option<LockedQuote>> {
-    Ok(sqlx::query_as!(LockedQuote, "SELECT unit_id,buyer_id,cart_id,state,revision,data,(data->>'validUntil')::timestamptz>now() AS valid FROM b2b_quotes WHERE tenant=$1 AND id=$2 FOR UPDATE", tenant, id)
+    Ok(sqlx::query_as!(LockedQuote, "SELECT unit_id,buyer_id,cart_id,state,revision,data,(data->>'validUntil')::timestamptz>economic_now() AS valid FROM b2b_quotes WHERE tenant=$1 AND id=$2 FOR UPDATE", tenant, id)
         .fetch_optional(conn)
         .await?)
 }
@@ -119,7 +123,7 @@ pub async fn shared(
     tenant: &str,
     id: &str,
 ) -> Result<Option<LockedQuote>> {
-    Ok(sqlx::query_as!(LockedQuote, "SELECT unit_id,buyer_id,cart_id,state,revision,data,(data->>'validUntil')::timestamptz>now() AS valid FROM b2b_quotes WHERE tenant=$1 AND id=$2 FOR SHARE", tenant, id)
+    Ok(sqlx::query_as!(LockedQuote, "SELECT unit_id,buyer_id,cart_id,state,revision,data,(data->>'validUntil')::timestamptz>economic_now() AS valid FROM b2b_quotes WHERE tenant=$1 AND id=$2 FOR SHARE", tenant, id)
         .fetch_optional(conn)
         .await?)
 }
@@ -168,7 +172,7 @@ pub async fn request(
 
 /// Whether an offer valid until `until` expires in the future, within one year.
 pub async fn offer_window(conn: &mut PgConnection, until: &str) -> Result<bool> {
-    Ok(sqlx::query_scalar!(r#"SELECT $1::text::timestamptz>now() AND $1::text::timestamptz<now()+interval '1 year' AS "valid!""#, until)
+    Ok(sqlx::query_scalar!(r#"SELECT $1::text::timestamptz>economic_now() AND $1::text::timestamptz<economic_now()+interval '1 year' AS "valid!""#, until)
         .fetch_one(conn)
         .await?)
 }
@@ -197,6 +201,25 @@ pub async fn release(
     .execute(conn)
     .await?;
     Ok(())
+}
+
+/// Takes the person who asked out of their quotes and returns the quote IDs: items, prices and decisions stay, contact
+/// data, addresses and the words of the negotiation go.
+pub async fn forget_buyer(
+    conn: &mut PgConnection,
+    tenant: &str,
+    buyer: &str,
+) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"UPDATE b2b_quotes q SET revision=revision+1,data=data||jsonb_build_object('message','',
+            'quote',(SELECT coalesce(jsonb_object_agg(kept.key,kept.value),'{}') FROM jsonb_each(q.data->'quote') kept WHERE kept.key=ANY('{status,customerGroup,lineItems,price,shippingCosts,discounts,currencyContext}')),
+            'messages',(SELECT coalesce(jsonb_agg(said.entry||'{"message":""}' ORDER BY said.n),'[]') FROM jsonb_array_elements(q.data->'messages') WITH ORDINALITY said(entry,n)))
+          WHERE tenant=$1 AND buyer_id=$2 RETURNING id"#,
+        tenant,
+        buyer
+    )
+    .fetch_all(conn)
+    .await?)
 }
 
 /// Marks an accepted quote ordered by `order`; returns whether it was still accepted.

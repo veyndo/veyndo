@@ -36,8 +36,9 @@ The Studio entry is preview-first: the existing native home is visible before a 
 store references, resolve through the public app registry and use read-only preview
 grants; `elements.rs` validates their tenant, active package and public native surface.
 
-Storefront-kit parts (`kind: "part"`, currently the product card and the buy box)
-are placed from the same palette. `site-parts.tsx` lists the placeable kit
+Storefront-kit parts (`kind: "part"`: the product card, the buy box, the four offer
+parts for bundles, bookable times, entitlements and metered usage, and the record list) are placed from the
+same palette. `site-parts.tsx` lists the placeable kit
 contracts, resolves their product from the page products and renders the kit
 component; the inspector form is the kit `PartForm` generated from the part's
 configuration schema. `part-schemas.json` is generated from those contracts by
@@ -45,6 +46,28 @@ configuration schema. `part-schemas.json` is generated from those contracts by
 drift; `part_schemas.rs` validates stored configurations against it on every save,
 and product IDs it names pass the same tenant ownership check as product blocks.
 The agent planning contract embeds the same schemas.
+`OfferPart.tsx` shows the offer parts with live data through the panels and hooks of
+`frontend/src/shared/commerce`, which the business-model page uses too; `Renderer.tsx`
+gives the designer preview a read-only session, so a preview reserves and sells nothing.
+`studio/section-library.ts` turns the published offer lines into complete section
+configurations (one whole-offer bundle per offer, one time picker per pool) and names
+commitments it has no section for; `studio/OfferReference.tsx` picks offers and bookable
+lines. A section names its offer: when that offer, line or product is gone it says so and
+never shows another one. `tests/offer-sections.json` holds what the palette writes for
+every commitment; `scripts/site_commands.py` saves it on the real server.
+Every commerce surface is a page document of its own: `commerce-layouts.json` lists the
+built-in controls of the product and category pages, account, company and partner portal,
+booking, marketplace, counter and staff app (`layout-<kind>`). The server requires each control
+exactly once, so a design can move but not lose it; `storefront/SurfaceLayout.tsx` renders the
+document for the shop, `storefront/StudioSurface.tsx` for the counter and the staff app.
+`scripts/document_merge.py` changes every one of them by hand and by an AI design.
+`protection.rs` owns protected sections (`protected: true` on a block): `keep` puts them
+back in a page a machine wrote, `admits` refuses typed machine commands on them. Every
+machine writer calls one of the two: `proposals.rs` (designs, coding agents), `edits.rs`
+(tracked changes and MCP commands) and, through the host port
+`RecordRules::keep_protected`, the generic record save and the assistant's bound save.
+`design_agent.rs` decides who writes: HTTP requests in a personal session are a person,
+everything else is a machine.
 `proposals.rs` owns shared proposal validation and persistence; `agent_handoff.rs`
 exports credential-free tasks and validates coding-agent results through that owner.
 Shared agent controls stay in the generic host; page business behavior stays here.

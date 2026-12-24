@@ -14,14 +14,20 @@
         "channel_metrics",
         "channel_metrics_hourly",
         "custom_types",
+        "kernel_agreement_acts",
+        "kernel_agreement_names",
+        "kernel_agreement_terms",
         "kernel_agreements",
         "kernel_allocations",
         "kernel_amendments",
         "kernel_attestations",
+        "kernel_billing_schedule",
         "kernel_evaluator_registry",
         "kernel_ledger_accounts",
         "kernel_ledger_entries",
         "kernel_ledger_transactions",
+        "kernel_mandate_approvals",
+        "kernel_mandate_spend",
         "kernel_mandates",
         "kernel_meter_readings",
         "kernel_model_locks",
@@ -32,6 +38,7 @@
         "kernel_principals",
         "kernel_quotes",
         "kernel_resource_pools",
+        "kernel_state_events",
         "outbox",
         "outbox_checkpoints",
         "outbox_subscriber_failures",
@@ -40,7 +47,10 @@
         "projections",
         "read_context_versions",
         "resource_leases",
+        "sandbox_clocks",
         "shop_environments",
+        "shop_move_parts",
+        "shop_moves",
         "tenant_ai_usage",
         "tenant_rate_limits",
         "tenant_resource_limits",
@@ -83,6 +93,7 @@
         "merchant_users",
         "oauth_clients",
         "oauth_tokens",
+        "simulated_members",
         "user_invites",
         "user_sessions",
         "workspace_roles"
@@ -98,6 +109,38 @@
       "contract": {
         "provides": "identity.principal",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Manage team roles",
+            "de": "Teamrollen verwalten",
+            "es": "Gestionar los roles del equipo",
+            "fr": "Gérer les rôles de l’équipe"
+          },
+          "pattern": "identity",
+          "states": [
+            "undefined",
+            "granted"
+          ],
+          "initialState": "undefined",
+          "primaryOperation": "team.role.save",
+          "transitions": [
+            {
+              "operation": "team.role.save",
+              "from": [
+                "undefined",
+                "granted"
+              ],
+              "to": "granted"
+            },
+            {
+              "operation": "team.role.delete",
+              "from": [
+                "granted"
+              ],
+              "to": "undefined"
+            }
+          ]
+        },
         "bindings": {
           "core": "required",
           "inference": "optional"
@@ -145,6 +188,38 @@
       "contract": {
         "provides": "shop.configuration",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Configure the shop",
+            "de": "Shop einrichten",
+            "es": "Configurar la tienda",
+            "fr": "Configurer la boutique"
+          },
+          "pattern": "process",
+          "states": [
+            "opened",
+            "saved"
+          ],
+          "initialState": "opened",
+          "primaryOperation": "merchant.commerce.save",
+          "transitions": [
+            {
+              "operation": "merchant.commerce.read",
+              "from": [
+                "opened",
+                "saved"
+              ],
+              "to": "opened"
+            },
+            {
+              "operation": "merchant.commerce.save",
+              "from": [
+                "opened"
+              ],
+              "to": "saved"
+            }
+          ]
+        },
         "bindings": {
           "catalog": "optional",
           "core": "required",
@@ -209,6 +284,40 @@
       "contract": {
         "provides": "catalog.resources",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Find products",
+            "de": "Produkte finden",
+            "es": "Encontrar productos",
+            "fr": "Trouver des produits"
+          },
+          "pattern": "discovery",
+          "states": [
+            "open",
+            "listed",
+            "selected"
+          ],
+          "initialState": "open",
+          "primaryOperation": "catalog.search",
+          "transitions": [
+            {
+              "operation": "catalog.search",
+              "from": [
+                "open",
+                "listed"
+              ],
+              "to": "listed"
+            },
+            {
+              "operation": "catalog.detail",
+              "from": [
+                "listed"
+              ],
+              "to": "selected"
+            }
+          ],
+          "agreementVerb": "discover_offers"
+        },
         "bindings": {
           "core": "required",
           "identity": "required",
@@ -236,7 +345,11 @@
         "core",
         "pricing"
       ],
-      "foreign_tables": {},
+      "foreign_tables": {
+        "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (record_lists/reservations.sql)",
+        "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/reservations.sql)",
+        "kernel_allocations": "read: which windows the kernel does not hold yet is asked in one statement (allocations.rs)"
+      },
       "glob_imports": 0,
       "untyped_access": 0,
       "sql_outside_store": 0,
@@ -244,6 +357,39 @@
       "contract": {
         "provides": "inventory.reservations",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Reserve capacity",
+            "de": "Kapazität reservieren",
+            "es": "Reservar capacidad",
+            "fr": "Réserver une capacité"
+          },
+          "pattern": "allocation",
+          "states": [
+            "available",
+            "committed",
+            "released"
+          ],
+          "initialState": "available",
+          "primaryOperation": "commerce.capacity.reserve",
+          "transitions": [
+            {
+              "operation": "commerce.capacity.reserve",
+              "from": [
+                "available",
+                "released"
+              ],
+              "to": "committed"
+            },
+            {
+              "operation": "commerce.capacity.release",
+              "from": [
+                "committed"
+              ],
+              "to": "released"
+            }
+          ]
+        },
         "bindings": {
           "catalog": "optional",
           "core": "required",
@@ -264,13 +410,21 @@
         "commerce_customer_groups",
         "currency_price_jobs",
         "usage_measurements",
-        "usage_period_ratings"
+        "usage_period_ratings",
+        "usage_periods"
       ],
       "uses": [
         "core",
         "identity"
       ],
-      "foreign_tables": {},
+      "foreign_tables": {
+        "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (usage_periods/periods.sql)",
+        "kernel_agreement_terms": "read: whether an agreement states a tariff decides if its period can be billed, inside the same paged statement (usage_periods/periods.sql)",
+        "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (usage_periods/periods.sql)",
+        "kernel_ledger_accounts": "read: what a buyer has paid of a bill stands on an account of the ledger, shown inside the same paged statement (usage_periods/periods.sql)",
+        "kernel_state_events": "read: whether the shop or a member closed a period, inside the same paged statement (usage_periods/periods.sql)",
+        "payment_subscriptions": "read: a metered period names its subscription, and the subscription names the order whose agreement carries the model (usage_periods/periods.sql)"
+      },
       "glob_imports": 0,
       "untyped_access": 0,
       "sql_outside_store": 0,
@@ -278,6 +432,40 @@
       "contract": {
         "provides": "pricing.quote",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Rate usage with price rules",
+            "de": "Verbrauch nach Preisregeln berechnen",
+            "es": "Tarificar el consumo con reglas de precio",
+            "fr": "Tarifer l’usage selon les règles de prix"
+          },
+          "pattern": "metering",
+          "states": [
+            "open",
+            "recorded",
+            "rated"
+          ],
+          "initialState": "open",
+          "primaryOperation": "commerce.metering.rate",
+          "transitions": [
+            {
+              "operation": "commerce.metering.record",
+              "from": [
+                "open",
+                "recorded"
+              ],
+              "to": "recorded"
+            },
+            {
+              "operation": "commerce.metering.rate",
+              "from": [
+                "recorded"
+              ],
+              "to": "rated"
+            }
+          ],
+          "agreementVerb": "request_quote"
+        },
         "bindings": {
           "core": "required",
           "identity": "optional"
@@ -308,6 +496,31 @@
       "contract": {
         "provides": "shipping.delivery",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Split a delivery",
+            "de": "Lieferung aufteilen",
+            "es": "Dividir un envío",
+            "fr": "Fractionner une livraison"
+          },
+          "pattern": "fulfillment",
+          "states": [
+            "open",
+            "split"
+          ],
+          "initialState": "open",
+          "primaryOperation": "merchant.delivery.split",
+          "transitions": [
+            {
+              "operation": "merchant.delivery.split",
+              "from": [
+                "open",
+                "split"
+              ],
+              "to": "split"
+            }
+          ]
+        },
         "bindings": {
           "core": "required",
           "identity": "optional",
@@ -346,6 +559,46 @@
       "contract": {
         "provides": "checkout.purchase",
         "version": "1.2.0",
+        "capability": {
+          "title": {
+            "en": "Complete the purchase",
+            "de": "Kauf abschließen",
+            "es": "Finalizar la compra",
+            "fr": "Finaliser l’achat"
+          },
+          "pattern": "settlement",
+          "states": [
+            "empty",
+            "open",
+            "reviewed",
+            "completed"
+          ],
+          "initialState": "empty",
+          "primaryOperation": "checkout.complete",
+          "transitions": [
+            {
+              "operation": "cart.create",
+              "from": [
+                "empty"
+              ],
+              "to": "open"
+            },
+            {
+              "operation": "checkout.select",
+              "from": [
+                "open"
+              ],
+              "to": "reviewed"
+            },
+            {
+              "operation": "checkout.complete",
+              "from": [
+                "reviewed"
+              ],
+              "to": "completed"
+            }
+          ]
+        },
         "portBindings": {
           "b2b": "veyndo_checkout::ports::Procurement",
           "inventory": "veyndo_checkout::ports::Stock",
@@ -406,6 +659,37 @@
       "contract": {
         "provides": "customers.accounts",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Manage customer accounts",
+            "de": "Kundenkonten verwalten",
+            "es": "Gestionar cuentas de clientes",
+            "fr": "Gérer les comptes clients"
+          },
+          "pattern": "identity",
+          "states": [
+            "unknown",
+            "registered"
+          ],
+          "initialState": "unknown",
+          "primaryOperation": "merchant.customer.save",
+          "transitions": [
+            {
+              "operation": "merchant.customer.create",
+              "from": [
+                "unknown"
+              ],
+              "to": "registered"
+            },
+            {
+              "operation": "merchant.customer.save",
+              "from": [
+                "registered"
+              ],
+              "to": "registered"
+            }
+          ]
+        },
         "bindings": {
           "core": "required",
           "identity": "required",
@@ -427,6 +711,7 @@
       "tables": [
         "business_model_agreements",
         "business_model_definitions",
+        "commerce_write_authority",
         "company_logos",
         "company_overrides",
         "order_activity",
@@ -452,6 +737,15 @@
         "shop"
       ],
       "foreign_tables": {
+        "capacity_allocations": "read: a rental is due back when the window held for it ends; the list filters by that moment in the paged statement (record_lists/rentals.sql)",
+        "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (record_lists/rentals.sql, record_lists/entitlements.sql)",
+        "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/rentals.sql, record_lists/entitlements.sql)",
+        "kernel_attestations": "read: a rental whose part of the offer was withdrawn is over, which only the fact on its agreement says, inside the one paged statement (record_lists/rentals.sql)",
+        "kernel_billing_schedule": "read: how many billing periods are over and still open, for the health of the shop (deadlines.rs)",
+        "kernel_meter_readings": "read: usage an agreement has not been billed for, for rules and flows (owed_facts.rs)",
+        "kernel_obligations": "read: the agreement list names the obligations that can be settled now next to each agreement (record_lists/agreements.sql)",
+        "kernel_quotes": "read: the deposit of a rental is in the currency the order was quoted in (record_lists/rentals.sql)",
+        "kernel_state_events": "read: how many billing periods of an agreement are closed, for rules and flows (owed_facts.rs)",
         "order_downloads": "read: reads download grants to project an order for the buyer (downloads.rs)",
         "product_assets": "read: reads product asset metadata in the same statement as product rows (downloads.rs)",
         "sales_channels": "read: reads the sales channel document (kind, activity, catalogue scope) to admit the request channel inside the same statement (company.rs, company_logos.rs)"
@@ -463,6 +757,48 @@
       "contract": {
         "provides": "orders.fulfilment",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Fulfil orders",
+            "de": "Bestellungen ausführen",
+            "es": "Gestionar pedidos",
+            "fr": "Traiter les commandes"
+          },
+          "pattern": "fulfillment",
+          "states": [
+            "placed",
+            "in_progress",
+            "completed",
+            "cancelled"
+          ],
+          "initialState": "placed",
+          "primaryOperation": "merchant.order.transition",
+          "transitions": [
+            {
+              "operation": "merchant.order.transition",
+              "from": [
+                "placed"
+              ],
+              "to": "in_progress"
+            },
+            {
+              "operation": "merchant.order.transition",
+              "from": [
+                "in_progress"
+              ],
+              "to": "completed"
+            },
+            {
+              "operation": "merchant.order.transition",
+              "from": [
+                "placed",
+                "in_progress"
+              ],
+              "to": "cancelled"
+            }
+          ],
+          "agreementVerb": "submit_attestation"
+        },
         "portBindings": {
           "b2b": "veyndo_orders::ports::PurchaseBudgets",
           "inventory": "veyndo_orders::ports::OrderReservations",
@@ -495,6 +831,7 @@
         "agent_payment_approvals",
         "agent_payment_policies",
         "agent_payments",
+        "order_settlement_repayments",
         "order_settlement_splits",
         "payment_attempts",
         "payment_consents",
@@ -523,6 +860,10 @@
       "foreign_tables": {
         "app_packages": "read: reads installed package manifests and their active flag to admit app-provided actions, tools or providers in the same transaction (capture_configuration.rs, provider_registry.rs, providers.rs, saved_instruments.rs)",
         "customers": "read: the merchant subscription list shows each subscriber's email next to the subscription in one statement (subscriptions.rs)",
+        "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (split_list/splits.sql)",
+        "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (split_list/splits.sql)",
+        "kernel_attestations": "read: the payments of a billed period name the split that divides them, so an order finds the splits of its periods (split_list.rs)",
+        "kernel_outbox_effects": "read: a kernel effect that moves money ends with its payment job, so the payment worker looks for open effects whose job has ended (kernel_effects.rs); the kernel store writes the result",
         "products": "read: subscription plans are keyed by product; a plan edit checks the product exists and plan and subscription lists show its name (subscriptions.rs)",
         "sales_channels": "read: method discovery reads whether the request channel is a POS register, inside the same provider registry statement, so card-terminal methods stay off storefronts (provider_registry.rs)"
       },
@@ -533,6 +874,57 @@
       "contract": {
         "provides": "payments.settlement",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Settle payments",
+            "de": "Zahlungen abwickeln",
+            "es": "Liquidar pagos",
+            "fr": "Régler les paiements"
+          },
+          "pattern": "settlement",
+          "states": [
+            "approved",
+            "authorized",
+            "captured",
+            "refunded",
+            "cancelled"
+          ],
+          "initialState": "approved",
+          "primaryOperation": "merchant.payment",
+          "transitions": [
+            {
+              "operation": "merchant.payment",
+              "from": [
+                "approved"
+              ],
+              "to": "authorized"
+            },
+            {
+              "operation": "merchant.payment",
+              "from": [
+                "approved",
+                "authorized"
+              ],
+              "to": "captured"
+            },
+            {
+              "operation": "merchant.payment",
+              "from": [
+                "captured"
+              ],
+              "to": "refunded"
+            },
+            {
+              "operation": "merchant.payment",
+              "from": [
+                "approved",
+                "authorized"
+              ],
+              "to": "cancelled"
+            }
+          ],
+          "agreementVerb": "commit_agreement"
+        },
         "portBindings": {
           "inventory": "veyndo_payments::ports::PaymentReservations"
         },
@@ -557,6 +949,7 @@
         "components/marketing"
       ],
       "tables": [
+        "automation_inputs",
         "channel_previews",
         "commerce_flows",
         "commerce_promotions",
@@ -577,7 +970,8 @@
       ],
       "foreign_tables": {
         "app_packages": "read: stays: the configuration digest covers every installed app revision in one statement with rules, flows and promotions (configuration_digest.rs)",
-        "commerce_overrides": "read: stays: merchant reports read channel settings overrides inside the report snapshot transaction (report_channels.rs)"
+        "commerce_overrides": "read: stays: merchant reports read channel settings overrides inside the report snapshot transaction (report_channels.rs)",
+        "outbox": "read: stays: a run has no time of its own; the runs since a release are counted by the time of their events in one statement (flow_jobs.rs)"
       },
       "glob_imports": 0,
       "untyped_access": 4,
@@ -586,6 +980,38 @@
       "contract": {
         "provides": "marketing.rules",
         "version": "1.1.0",
+        "capability": {
+          "title": {
+            "en": "Automate rules and promotions",
+            "de": "Regeln und Aktionen automatisieren",
+            "es": "Automatizar reglas y promociones",
+            "fr": "Automatiser les règles et promotions"
+          },
+          "pattern": "process",
+          "states": [
+            "absent",
+            "saved"
+          ],
+          "initialState": "absent",
+          "primaryOperation": "automation.save",
+          "transitions": [
+            {
+              "operation": "automation.save",
+              "from": [
+                "absent",
+                "saved"
+              ],
+              "to": "saved"
+            },
+            {
+              "operation": "automation.delete",
+              "from": [
+                "saved"
+              ],
+              "to": "absent"
+            }
+          ]
+        },
         "portBindings": {
           "b2b": "veyndo_marketing::ports::CompanyCatalog"
         },
@@ -634,6 +1060,47 @@
       "contract": {
         "provides": "procurement.approval",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Approve company purchases",
+            "de": "Firmeneinkäufe freigeben",
+            "es": "Aprobar compras de empresa",
+            "fr": "Approuver les achats d’entreprise"
+          },
+          "pattern": "approval",
+          "states": [
+            "quoted",
+            "pending",
+            "approved",
+            "rejected"
+          ],
+          "initialState": "quoted",
+          "primaryOperation": "b2b.approval.decide",
+          "transitions": [
+            {
+              "operation": "b2b.approval.request",
+              "from": [
+                "quoted"
+              ],
+              "to": "pending"
+            },
+            {
+              "operation": "b2b.approval.decide",
+              "from": [
+                "pending"
+              ],
+              "to": "approved"
+            },
+            {
+              "operation": "b2b.approval.decide",
+              "from": [
+                "pending"
+              ],
+              "to": "rejected"
+            }
+          ],
+          "agreementVerb": "approve_mandate_action"
+        },
         "bindings": {
           "core": "required",
           "identity": "required",
@@ -677,6 +1144,46 @@
       "contract": {
         "provides": "pos.register",
         "version": "1.1.0",
+        "capability": {
+          "title": {
+            "en": "Sell at the register",
+            "de": "An der Kasse verkaufen",
+            "es": "Vender en la caja",
+            "fr": "Vendre à la caisse"
+          },
+          "pattern": "settlement",
+          "states": [
+            "idle",
+            "open",
+            "reviewed",
+            "completed"
+          ],
+          "initialState": "idle",
+          "primaryOperation": "pos.complete",
+          "transitions": [
+            {
+              "operation": "pos.create",
+              "from": [
+                "idle"
+              ],
+              "to": "open"
+            },
+            {
+              "operation": "pos.select",
+              "from": [
+                "open"
+              ],
+              "to": "reviewed"
+            },
+            {
+              "operation": "pos.complete",
+              "from": [
+                "reviewed"
+              ],
+              "to": "completed"
+            }
+          ]
+        },
         "bindings": {
           "catalog": "optional",
           "checkout": "required",
@@ -725,10 +1232,16 @@
         "app_webhook_receipts",
         "developer_builds",
         "developer_drafts",
+        "developer_jobs",
+        "developer_modules",
+        "developer_reviews",
         "extensions",
         "onx_deliveries",
         "onx_partners",
         "onx_receipts",
+        "shared_capabilities",
+        "shared_capability_reviews",
+        "shared_capability_uses",
         "webhook_deliveries",
         "webhook_subscriptions"
       ],
@@ -745,6 +1258,9 @@
         "pricing",
         "shop"
       ],
+      "foreign_tables": {
+        "tenants": "read: stays: an offer of a suspended shop is offered to nobody, decided inside the one statement that lists or indexes the offers of all shops (shared_capabilities.rs)"
+      },
       "glob_imports": 0,
       "untyped_access": 0,
       "sql_outside_store": 0,
@@ -752,6 +1268,38 @@
       "contract": {
         "provides": "apps.extensions",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Extend the shop with apps",
+            "de": "Shop mit Apps erweitern",
+            "es": "Ampliar la tienda con aplicaciones",
+            "fr": "Étendre la boutique avec des applications"
+          },
+          "pattern": "process",
+          "states": [
+            "designed",
+            "imported",
+            "staged"
+          ],
+          "initialState": "designed",
+          "primaryOperation": "developer.import",
+          "transitions": [
+            {
+              "operation": "developer.import",
+              "from": [
+                "designed"
+              ],
+              "to": "imported"
+            },
+            {
+              "operation": "developer.stage",
+              "from": [
+                "imported"
+              ],
+              "to": "staged"
+            }
+          ]
+        },
         "bindings": {
           "b2b": "optional",
           "catalog": "optional",
@@ -843,16 +1391,20 @@
         "embedding_jobs",
         "embedding_turns",
         "experiences",
+        "failed_builds",
         "intelligence_assignments",
         "intelligence_experiments",
+        "intelligence_goals",
         "knowledge_chunk_lexemes",
         "knowledge_chunks",
         "knowledge_documents",
         "knowledge_hypotheses",
         "knowledge_index_deltas",
+        "knowledge_index_error_deltas",
         "knowledge_index_status",
         "knowledge_nodes",
         "knowledge_product_lexemes",
+        "knowledge_projections",
         "knowledge_receipts",
         "knowledge_relation_history",
         "knowledge_relations",
@@ -863,6 +1415,7 @@
         "semantic_products",
         "session_signal_events",
         "session_signals",
+        "simulated_bookings",
         "tasks",
         "vector_index_queue"
       ],
@@ -888,18 +1441,50 @@
         "order_projection_state": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
         "order_total_deltas": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
         "order_totals": "read: the shop overview reads the orders component's incremental order totals (folded rows, pending deltas, rebuild state) in its one statement (overview.sql)",
-        "orders": "read: behaviour, experiment and overview statements aggregate orders next to their own observations; evidence checks read order existence (behavior.rs, experiments_report.sql, observations.rs, overview.sql, product_reads.rs)",
-        "payment_attempts": "read: experiment reports and price suggestions join payment attempts of the experiment's orders in one statement (experiments.rs, experiments_report.sql)",
+        "orders": "read: behaviour, experiment and overview statements aggregate orders next to their own observations; evidence checks read order existence; goal limits and shop signals count orders with their decided payment (behavior.rs, experiment_figures.sql, experiments_report.sql, observations.rs, overview.sql, product_reads.rs, signals.rs, signals_behavior.sql)",
+        "payment_attempts": "read: experiment reports, goal limits, shop signals and suggestions join the payment attempts of the orders in one statement (experiment_figures.sql, experiments.rs, experiments_report.sql, signals.rs)",
         "product_reviews": "read: product facts and the knowledge inventory count published reviews in the same statement as their own records (documents.rs)",
         "products": "read: stays: retrieval, embeddings, relations, behavior and staging join products read-only inside their own statements (autonomy.rs, documents.rs, embedding_jobs.rs, relations.rs, search.sql, staging.rs)"
       },
       "glob_imports": 0,
       "untyped_access": 0,
       "sql_outside_store": 0,
-      "runtime_sql": 15,
+      "runtime_sql": 11,
       "contract": {
         "provides": "intelligence.proposals",
         "version": "1.0.0",
+        "capability": {
+          "title": {
+            "en": "Review proposed changes",
+            "de": "Änderungsvorschläge prüfen",
+            "es": "Revisar cambios propuestos",
+            "fr": "Vérifier les changements proposés"
+          },
+          "pattern": "approval",
+          "states": [
+            "requested",
+            "proposed",
+            "applied"
+          ],
+          "initialState": "requested",
+          "primaryOperation": "merchant.apply",
+          "transitions": [
+            {
+              "operation": "merchant.plan",
+              "from": [
+                "requested"
+              ],
+              "to": "proposed"
+            },
+            {
+              "operation": "merchant.apply",
+              "from": [
+                "proposed"
+              ],
+              "to": "applied"
+            }
+          ]
+        },
         "bindings": {
           "catalog": "projection",
           "checkout": "optional",
@@ -926,13 +1511,19 @@
       "tables": [
         "bulk_export_chunks",
         "bulk_exports",
+        "business_origins",
         "catalog_import_rows",
         "catalog_imports",
         "entity_history",
+        "glass_audit_screenshots",
+        "glass_browser_audits",
         "glass_build_runs",
         "glass_deployments",
         "glass_experience_artifacts",
+        "release_manifests",
+        "release_unit_values",
         "shop_releases",
+        "studio_views",
         "studio_workspace_versions",
         "studio_workspaces"
       ],
@@ -953,7 +1544,6 @@
       "foreign_tables": {
         "carts": "read: the merchant report source joins each order's cart for its channel attribution in one read-snapshot statement (reports/source.sql)",
         "customers": "read: the CRM directory page merges registered customers with guest order contacts in one keyset statement with optional filters and app extension predicates (customer_directory.sql, customer_directory_default.sql)",
-        "merchant_users": "read: history listings join the acting merchant's name to each recorded version in the same statement (history.rs)",
         "orders": "read: the CRM directory page derives guest contacts from orders and the report source aggregates orders, each in one statement (customer_directory.sql, customer_directory_default.sql, reports/source.sql)",
         "payment_attempts": "read: the report source joins refund and simulation state of each order's payment attempt in the same read-snapshot statement (reports/source.sql)",
         "sales_channels": "read: the report source joins the channel kind of each order in the same read-snapshot statement (reports/source.sql)"
@@ -965,6 +1555,38 @@
       "contract": {
         "provides": "studio.workspace",
         "version": "1.2.0",
+        "capability": {
+          "title": {
+            "en": "Design the shop in a private preview",
+            "de": "Shop in privater Vorschau gestalten",
+            "es": "Diseñar la tienda en una vista previa privada",
+            "fr": "Concevoir la boutique dans un aperçu privé"
+          },
+          "pattern": "process",
+          "states": [
+            "requested",
+            "proposed",
+            "applied"
+          ],
+          "initialState": "requested",
+          "primaryOperation": "merchant.site.apply",
+          "transitions": [
+            {
+              "operation": "merchant.site.plan",
+              "from": [
+                "requested"
+              ],
+              "to": "proposed"
+            },
+            {
+              "operation": "merchant.site.apply",
+              "from": [
+                "proposed"
+              ],
+              "to": "applied"
+            }
+          ]
+        },
         "bindings": {
           "apps": "optional",
           "b2b": "optional",
@@ -1028,6 +1650,39 @@
       "contract": {
         "provides": "protocols.dispatch",
         "version": "1.1.0",
+        "capability": {
+          "title": {
+            "en": "Discover and check operations",
+            "de": "Vorgänge finden und prüfen",
+            "es": "Descubrir y comprobar operaciones",
+            "fr": "Découvrir et vérifier les opérations"
+          },
+          "pattern": "discovery",
+          "states": [
+            "open",
+            "listed",
+            "checked"
+          ],
+          "initialState": "open",
+          "primaryOperation": "merchant.operations.list",
+          "transitions": [
+            {
+              "operation": "merchant.operations.list",
+              "from": [
+                "open",
+                "listed"
+              ],
+              "to": "listed"
+            },
+            {
+              "operation": "merchant.operations.check",
+              "from": [
+                "listed"
+              ],
+              "to": "checked"
+            }
+          ]
+        },
         "bindings": {
           "apps": "host",
           "catalog": "host",
@@ -1068,6 +1723,7 @@
         "src/bootstrap.rs",
         "src/brand_redirect.rs",
         "src/browser_reads.rs",
+        "src/business_packages",
         "src/cart_mutation.rs",
         "src/cart_price.rs",
         "src/cart_routes.rs",
@@ -1115,6 +1771,8 @@
         "src/demo_catalog.rs",
         "src/developer",
         "src/documents",
+        "src/eis_access",
+        "src/eis_access.rs",
         "src/events.rs",
         "src/experience.rs",
         "src/extensibility",
@@ -1123,6 +1781,11 @@
         "src/feeds.rs",
         "src/foundation.rs",
         "src/glass_ops.rs",
+        "src/glass_ops_build.rs",
+        "src/glass_ops_checks.rs",
+        "src/glass_ops_handover.rs",
+        "src/glass_ops_psp.rs",
+        "src/glass_ops_quality.rs",
         "src/glass_ops_studio.rs",
         "src/history",
         "src/legal",
@@ -1132,6 +1795,7 @@
         "src/marketing",
         "src/migrations",
         "src/migrations.rs",
+        "src/modular_commerce",
         "src/modular_commerce.rs",
         "src/modular_commerce_v4.rs",
         "src/operations",
@@ -1144,6 +1808,7 @@
         "src/outbox",
         "src/outbox.rs",
         "src/payments",
+        "src/page_shell.rs",
         "src/performance",
         "src/performance/delivery.rs",
         "src/planner.rs",
@@ -1157,8 +1822,11 @@
         "src/proposal_apply.rs",
         "src/proposal_routes.rs",
         "src/provision.rs",
+        "src/relocation",
+        "src/relocation.rs",
         "src/routes",
         "src/routes.rs",
+        "src/sharing",
         "src/runtime_config.rs",
         "src/sandbox_cache.rs",
         "src/security_headers.rs",
@@ -1206,6 +1874,38 @@
       "contract": {
         "provides": "host.composition",
         "version": "1.2.0",
+        "capability": {
+          "title": {
+            "en": "Agree on an offer",
+            "de": "Angebot vereinbaren",
+            "es": "Acordar una oferta",
+            "fr": "Convenir d’une offre"
+          },
+          "pattern": "valuation",
+          "states": [
+            "open",
+            "quoted",
+            "agreed"
+          ],
+          "initialState": "open",
+          "primaryOperation": "commerce.eis.commit_agreement",
+          "transitions": [
+            {
+              "operation": "commerce.eis.request_quote",
+              "from": [
+                "open"
+              ],
+              "to": "quoted"
+            },
+            {
+              "operation": "commerce.eis.commit_agreement",
+              "from": [
+                "quoted"
+              ],
+              "to": "agreed"
+            }
+          ]
+        },
         "bindings": {
           "apps": "host",
           "b2b": "host",

@@ -65,6 +65,7 @@ fn latency_and_keys_have_bounded_cardinality() {
     assert_eq!(class("/api/agent/chat"), "ai");
     assert_eq!(class("/api/agent/chat/stream"), "ai");
     assert_eq!(class("/store-api/product/mug/questions"), "ai");
+    assert_eq!(class("/api/experience"), "api");
 }
 
 #[tokio::test]

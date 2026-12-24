@@ -127,6 +127,34 @@ pub fn sign_put(
     ]
 }
 
+/// The headers of a signed DELETE of `path` on `host`.
+pub fn sign_delete(
+    c: &Credentials,
+    host: &str,
+    path: &str,
+    date: &str,
+) -> Vec<(&'static str, String)> {
+    let signed = "host;x-amz-content-sha256;x-amz-date";
+    let hash = payload_hash(&[]);
+    let canonical = format!(
+        "DELETE\n{}\n\nhost:{host}\nx-amz-content-sha256:{hash}\nx-amz-date:{date}\n\n{signed}\n{hash}",
+        encode(path, true)
+    );
+    vec![
+        (
+            "authorization",
+            format!(
+                "AWS4-HMAC-SHA256 Credential={}/{},SignedHeaders={signed},Signature={}",
+                c.access_key,
+                scope(c, date),
+                signature(c, date, &canonical)
+            ),
+        ),
+        ("x-amz-date", date.to_owned()),
+        ("x-amz-content-sha256", hash),
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

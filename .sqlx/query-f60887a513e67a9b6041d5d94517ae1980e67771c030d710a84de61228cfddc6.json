@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM failed_builds WHERE tenant=$1 AND id IN (SELECT id FROM failed_builds WHERE tenant=$1 ORDER BY created_at DESC,id OFFSET $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f60887a513e67a9b6041d5d94517ae1980e67771c030d710a84de61228cfddc6"
+}

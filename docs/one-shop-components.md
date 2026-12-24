@@ -153,33 +153,24 @@ purchase and check the original receipt with the typed Checkout SDK.
 [Read orders and download a receipt](merchant-operations.md#read-order-history-with-the-sdk) ·
 [Download purchased files](merchant-operations.md#download-purchased-files-with-the-sdk).
 
-Core supplies checkout to both the native storefront and Storyfront. In the
-public Lumen test shop, both browser routes completed a PayPal Sandbox capture
-through the private Checkout service and returned to an empty cart. Both use
-the same Commerce owner for quote, commit and receipt. Studio refunded both
-Sandbox captures. A separate demo order generated an invoice through the app
-worker. The hosted mail delivery test still needs a sender and transport.
-[Live pilot and verification](checkout-component.md#hosted-lumen-pilot-10-november-2026).
-[Current shared Cart rollout and public demo purchase](status.md#hosted-pilot-earlier-release).
-[Reproduce purchase recovery and compare the isolated Northflank runs](evidence/composed-release-rehearsal-2026-11-10.md#northflank-rehearsal-with-deployed-executables).
+Core supplies checkout to both the native storefront and Storyfront. Both use
+the same Commerce owner for quote, commit and receipt.
 
-The original Core and App Worker images also passed native purchase and
-invoice recovery as separate hosted services with restricted system and
-tenant database roles. [Hosted startup and isolation checks](evidence/composed-release-rehearsal-2026-11-10.md#run-the-original-images-with-restricted-database-roles).
+What was tried with earlier releases is recorded with its date and scope:
 
-Five separately hosted workloads now passed a private Northflank rehearsal.
-Independent Checkout recovered a demo purchase after a restart. A native
-purchase exercised the separate Payments simulator, signed callback,
-app worker, invoice, Connector, SMTP receiver and refund. The two tests
-shared the same Core with signed database scope. Core owned each order
-and stock movement. [Builds and results](evidence/composed-release-rehearsal-2026-11-10.md#run-five-separate-workloads-on-northflank).
-
-A paired Northflank run then measured the cost of forwarding confirmations to
-Checkout while Core served catalogue reads. A bounded wait before forwarding
-reduced confirmation p95 from 2.99 s to 1.07 s. Both settings produced one
-order, stock movement, invoice and test mail per purchase. Core kept the same
-transaction boundary and limits for checkout and its callbacks.
-[Load and recovery evidence](evidence/composed-release-rehearsal-2026-11-10.md#compare-confirmation-waits-across-separate-services).
+- Two PayPal Sandbox captures through the private Checkout service in the hosted
+  Lumen test shop, both refunded from the Studio, and an invoice from the app
+  worker. The hosted mail delivery test needs a sender and transport.
+  [Pilot and verification](checkout-component.md#hosted-lumen-pilot-10-november-2026) ·
+  [hosted pilot](status.md#hosted-pilot-earlier-release).
+- Purchase recovery and five separate workloads in a private rehearsal: Core,
+  Checkout, a payments simulator, app worker and Connector, with restricted
+  database roles.
+  [Recovery](evidence/composed-release-rehearsal-2026-11-10.md#northflank-rehearsal-with-deployed-executables) ·
+  [database roles](evidence/composed-release-rehearsal-2026-11-10.md#run-the-original-images-with-restricted-database-roles) ·
+  [five workloads](evidence/composed-release-rehearsal-2026-11-10.md#run-five-separate-workloads-on-northflank).
+- The cost of forwarding confirmations to Checkout under load.
+  [Measurement](evidence/composed-release-rehearsal-2026-11-10.md#compare-confirmation-waits-across-separate-services).
 
 The storefront and Studio use that same shop identity and transaction boundary. Provider calls run through durable jobs. Knowledge and reporting can be rebuilt from their sources. They add context and visibility without joining the purchase transaction. Agents use the same admitted operations as the team and prepare changes for review where approval is required.
 
@@ -192,7 +183,7 @@ transaction stay with the customers, orders and checkout components. Every
 component with a crate can be generated as a standalone mirror that builds and
 tests alone: [component mirrors](component-mirrors.md).
 
-The four public development repositories are linked below. The other links explain the component's contract and its place in the complete shop. Some have separate builds or access-controlled source, and some are still domains in the product repository. [Component repositories and release acceptance](commerce-components.md) separates the components inside the server from separately run services, and the [current status](status.md) records what has been released and tested.
+The four public development repositories are linked below. The other links explain the component's contract and its place in the complete shop. Some have separate builds or access-controlled source, and some are components of the product repository. [Component repositories and release acceptance](commerce-components.md) separates the components inside the server from separately run services, and the [current status](status.md) records what has been released and tested.
 
 The same release checker prepares a pinned update for any build-backed
 component while retaining every peer. A presentation update does not move
@@ -219,7 +210,7 @@ running on Northflank.
 | Catalog AI and agents | Import, enrich and translate catalog data. Agents prepare revision-bound proposals within their grants. [Catalog and agent workflows](agentic-commerce.md) · [Agent rights](agent-authority-controls.md) |
 | Simulator | Runs isolated shopper scenarios so teams can compare changes before release. [Simulator](customer-scenarios.md) |
 | Canvas and Experience | Visual shop editing and the original Storyfront experience use their own presentation. Commerce supplies catalog and checkout operations. [Canvas](visual-workspace-canvas.md) · [Storyfront](storyfront.md) |
-| Connectors | Nine provider adapters share encrypted settings, durable delivery and receipts. Run the service with Core or with its own database and scoped HTTP/MCP access. [Component guide](connector-component.md) |
+| Connectors | The provider adapters share encrypted settings, durable delivery and receipts. Run the service with Core or with its own database and scoped HTTP/MCP access. [Component guide](connector-component.md) |
 | Migration | Read source shops and hand reviewed imports to the target shop. [Migration guide](agentic-migration.md) |
 | B2B and EDI | Companies, budgets and approvals govern purchasing. EDI normalizes partner documents for the same purchasing workflow. [B2B](b2b-commerce.md) · [EDI](edi.md) |
 | POS | Cashier workspace and register protocol. Sales and refunds use the host's inventory, order and receipt rules. [Register guide](pos.md) |
@@ -240,7 +231,7 @@ Compare the same commerce operation through both entry points under equivalent l
 
 The [benchmarks](benchmarks.md) explain which paths, workloads and environments were measured. Local synthetic results and public reachability checks are reported separately from hosted capacity and provider acceptance.
 
-The hosted shop now runs its app worker separately from Core. The worker
+The hosted shop runs its app worker separately from Core. The worker
 owns Flow execution, app scheduling and delivery from the existing queues.
 The checkout and its original receipt still use the same Commerce owner.
 [Hosted cutover and measurements](status.md#hosted-pilot-earlier-release).

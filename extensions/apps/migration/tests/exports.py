@@ -1,8 +1,10 @@
 """Bounded immutable export CLI and actual authenticated HTTP reader; no live source or throughput claim."""
-import copy,hashlib,json,os,subprocess,tempfile,threading,time,unittest,urllib.error,urllib.request
+import copy,hashlib,json,os,subprocess,sys,tempfile,threading,unittest,urllib.error,urllib.request
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4];BIN=ROOT/'target/debug/migration-assistant'
+sys.path.insert(0,str(ROOT/'scripts'))
+from testing.runtime import await_ready
 class ExportTest(unittest.TestCase):
     def pack(self,directory,rows=125,source='woocommerce',kind='products',origin='https://source.example'):
         raw=''.join(json.dumps({'id':i+1,'name':'Original '+str(i),'price':'12.50','stock_quantity':3})+'\n' for i in range(rows))
@@ -87,9 +89,7 @@ class ExportTest(unittest.TestCase):
             with open(root/'service.log','w') as log:
                 p=subprocess.Popen([str(BIN),'serve'],env=env,stdout=log,stderr=log)
                 try:
-                    for _ in range(50):
-                        try:urllib.request.urlopen(f'http://127.0.0.1:{port}/health',timeout=.2);break
-                        except OSError:time.sleep(.1)
+                    await_ready(p,f'http://127.0.0.1:{port}')
                     def call(source='original',kind='products',cursor=None):
                         data={'sourceId':source,'kind':kind,**({'cursor':cursor} if cursor else {})}
                         req=urllib.request.Request(f'http://127.0.0.1:{port}/actions/extract',data=json.dumps(data).encode(),headers={'Authorization':'Bearer '+env['MIGRATION_GATEWAY_TOKEN'],'x-tenant':'tenant','Content-Type':'application/json'})

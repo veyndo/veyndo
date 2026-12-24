@@ -1,0 +1,57 @@
+{
+  "$id": "order.return_changed.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The shop accepted a withdrawal, or goods are back. `coming` lists the pieces that come or came back, `refundMinor` is what the buyer gets back for them. `restocked` lists the returned pieces that went into the stock again, once somebody decided that.",
+  "properties": {
+    "coming": {},
+    "orderId": {
+      "type": "string"
+    },
+    "positions": {},
+    "refundMinor": {
+      "type": "integer"
+    },
+    "restocked": {},
+    "returnId": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer"
+    },
+    "state": {
+      "type": "string"
+    },
+    "whole": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "coming",
+    "orderId",
+    "positions",
+    "refundMinor",
+    "returnId",
+    "revision",
+    "state",
+    "whole"
+  ],
+  "title": "order.return_changed",
+  "type": "object",
+  "x-veyndo-event": {
+    "consumers": [
+      "audit",
+      "apps"
+    ],
+    "kind": "order.return_changed",
+    "producers": [
+      {
+        "component": "orders",
+        "crate": "veyndo-orders",
+        "source": "rust",
+        "type": "ReturnChanged"
+      }
+    ],
+    "version": 1
+  }
+}

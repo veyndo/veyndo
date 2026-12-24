@@ -4,20 +4,28 @@ import { useState } from "react";
 import { useAgentRunText } from "../../shared/i18n/agent-runs-i18n";
 import { useBuildingText } from "../../shared/i18n/app-building-i18n";
 import Icon from "../../shared/ui/Icon";
-import type { SavedRun } from "./useChatTurns";
+import type { RunAction, SavedRun } from "./useChatTurns";
+import DevelopmentProgress, {
+  type DevelopmentActions,
+} from "../../../../components/intelligence/ui/admin/assistant/DevelopmentProgress";
+import { CostLine } from "../../../../components/intelligence/ui/admin/assistant/NeedVerdict";
+import { useNeedVerdictText } from "../../../../components/intelligence/ui/admin/assistant/need-verdict-i18n";
 export default function AgentRunCard({
   value,
   control,
   onTranslations,
   canControl = true,
+  development,
 }: {
   value: SavedRun;
+  /** Where a development result is reviewed and how it is taken back. */
+  development?: DevelopmentActions;
   canControl?: boolean;
   onTranslations?: (jobId: string) => void;
-  control: (action: "resume" | "cancel") => Promise<void>;
+  control: (action: RunAction) => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
-  const act = async (action: "resume" | "cancel") => {
+  const act = async (action: RunAction) => {
     setBusy(true);
     try {
       await control(action);
@@ -26,29 +34,52 @@ export default function AgentRunCard({
     }
   };
   const text = useAgentRunText(),
-    b = useBuildingText();
+    b = useBuildingText(),
+    { word } = useNeedVerdictText();
+  const active = value.state === "queued" || value.state === "running";
   const preparingDrafts =
-    (value.state === "queued" || value.state === "running") &&
+    active &&
     value.execution?.steps.some(
       (step) => step.translationJobId && !step.completed,
     );
+  // A build that works or ended says so itself; every other state is the run's.
+  const building =
+    value.development &&
+    (value.state === "ready" || (active && !value.pauseRequested));
   return (
     <aside className="agent-run-card" aria-live="polite">
       <div>
         <Icon name={value.state === "ready" ? "check" : "spark"} size={18} />
-        <strong>
-          {text(
-            preparingDrafts
-              ? "preparingDrafts"
-              : value.execution && value.state === "ready"
-                ? "workReady"
-                : value.execution && value.state === "uncertain"
-                  ? "workUncertain"
-                  : value.state,
-          )}
-        </strong>
+        {!building && (
+          <strong>
+            {text(
+              active && value.pauseRequested
+                ? "pausing"
+                : preparingDrafts
+                  ? "preparingDrafts"
+                  : value.execution && value.state === "ready"
+                    ? "workReady"
+                    : value.execution && value.state === "uncertain"
+                      ? "workUncertain"
+                      : value.state,
+            )}
+          </strong>
+        )}
       </div>
-      <p>{text(value.execution ? "workHint" : "hint")}</p>
+      {value.development && (
+        <section>
+          <DevelopmentProgress
+            value={value.development}
+            active={active}
+            actions={development}
+          />
+        </section>
+      )}
+      <p>
+        {value.development
+          ? word("developmentHint")
+          : text(value.execution ? "workHint" : "hint")}
+      </p>
       {value.execution && (
         <ol>
           {value.execution.steps.map((step, index) => (
@@ -67,12 +98,17 @@ export default function AgentRunCard({
           ))}
         </ol>
       )}
-      <small>
-        {text(value.execution ? "workSteps" : "steps").replace(
-          "{count}",
-          String(value.execution?.completed ?? value.completedModelSteps ?? 0),
-        )}
-      </small>
+      {!value.development && (
+        <small>
+          {text(value.execution ? "workSteps" : "steps").replace(
+            "{count}",
+            String(
+              value.execution?.completed ?? value.completedModelSteps ?? 0,
+            ),
+          )}
+        </small>
+      )}
+      <CostLine cost={value.cost} />
       {value.error && (
         <Notice tone="danger">
           {text(
@@ -85,10 +121,25 @@ export default function AgentRunCard({
         </Notice>
       )}
       {value.state === "uncertain" && (
-        <p>{text(value.execution ? "workAmbiguous" : "ambiguous")}</p>
+        <p>
+          {value.development
+            ? word("developmentUncertain")
+            : text(value.execution ? "workAmbiguous" : "ambiguous")}
+        </p>
       )}
+      {value.state === "paused" && <p>{text("pausedHint")}</p>}
       <div className="agent-run-actions">
-        {(value.state === "failed" || value.state === "uncertain") && (
+        {active && !value.pauseRequested && (
+          <button
+            disabled={busy || !canControl}
+            onClick={() => void act("pause")}
+          >
+            {text("pause")}
+          </button>
+        )}
+        {(value.state === "paused" ||
+          value.state === "failed" ||
+          value.state === "uncertain") && (
           <button
             className="primary"
             disabled={busy || !canControl}

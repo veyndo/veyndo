@@ -1,0 +1,501 @@
+{
+  "model": "qwen3.6:35b",
+  "brief": "Livraison gratuite pour le groupe de clients « club » à partir de 30 EUR d'achat.",
+  "passed": false,
+  "note": "Two real runs of this model: the answer to the triage belongs to the later one, the others to the run that missed its examples. Only the kind of the triage reaches the later requests, and both runs chose the same.",
+  "answers": [
+    {
+      "prompt": "app-brief-triage@2",
+      "answer": {
+        "analysis": "The merchant wants to provide free shipping for a specific customer group ('club') when the cart total reaches 30 EUR. This is a conditional calculation affecting delivery costs based on cart contents and customer attributes. According to the schema, a 'rule' is defined as 'one calculation at checkout that adds an amount to the goods, takes a discount off, changes the delivery cost...'. This request fits the definition of a rule perfectly.",
+        "answer": "build",
+        "entry": "",
+        "kind": "rule",
+        "reason": ""
+      }
+    },
+    {
+      "prompt": "app-hook-contract@1",
+      "answer": {
+        "asked": [
+          {
+            "condition": "pour le groupe de clients « club »",
+            "data": "customerGroup",
+            "decidedBy": "customer_group"
+          },
+          {
+            "condition": "à partir de 30 EUR d'achat",
+            "data": "goods value (sum of quantity * unitPriceMinor)",
+            "decidedBy": "goods_value"
+          }
+        ],
+        "assumptions": [
+          {
+            "de-DE": "Der Mindestbetrag von 30 EUR ist inklusive. Der Warenwert wird auf die nächste ganze Centzahl gerundet.",
+            "en-GB": "The minimum amount of 30 EUR is inclusive. The goods value is rounded to the nearest whole cent.",
+            "es-ES": "El importe mínimo de 30 EUR es inclusivo. El valor de los bienes se redondea al céntimo entero más cercano.",
+            "fr-FR": "Le montant minimum de 30 EUR est inclusif. La valeur des articles est arrondie au centime entier le plus proche."
+          }
+        ],
+        "examples": [
+          {
+            "at": "discount",
+            "cart": {
+              "customerGroup": "club",
+              "deliveryCostMinor": 500,
+              "lines": [
+                {
+                  "id": "item1",
+                  "quantity": 2,
+                  "stock": 10,
+                  "unitPriceMinor": 1500
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "Goods value = 2 * 1500 = 3000 cents (30.00 EUR). This meets the 'at least 30 EUR' condition. Discount applies.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": -500,
+              "reasonCode": "free_shipping_club"
+            },
+            "id": "club_cart_30_eur",
+            "label": {
+              "de-DE": "Gültig: 30 EUR Warenwert",
+              "en-GB": "Valid: 30 EUR goods value",
+              "es-ES": "Válido: 30 EUR valor de los bienes",
+              "fr-FR": "Valide : 30 EUR valeur des articles"
+            }
+          },
+          {
+            "at": "discount",
+            "cart": {
+              "customerGroup": "club",
+              "deliveryCostMinor": 500,
+              "lines": [
+                {
+                  "id": "item1",
+                  "quantity": 3,
+                  "stock": 10,
+                  "unitPriceMinor": 1000
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "Goods value = 3 * 1000 = 3000 cents (30.00 EUR). This meets the 'at least 30 EUR' condition. Discount applies.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": -500,
+              "reasonCode": "free_shipping_clb"
+            },
+            "id": "club_cart_30_eur_different_items",
+            "label": {
+              "de-DE": "Gültig: 30 EUR Warenwert (andere Artikel)",
+              "en-GB": "Valid: 30 EUR goods value (different items)",
+              "es-ES": "Válido: 30 EUR valor de los bienes (otros artículos)",
+              "fr-FR": "Valide : 30 EUR valeur des articles (autres articles)"
+            }
+          },
+          {
+            "at": "discount",
+            "cart": {
+              "customerGroup": "club",
+              "deliveryCostMinor": 500,
+              "lines": [
+                {
+                  "id": "item1",
+                  "quantity": 2,
+                  "stock": 10,
+                  "unitPriceMinor": 1499
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "Goods value = 2 * 1499 = 2998 cents (29.98 EUR). This is below the 30 EUR threshold.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": 0,
+              "reasonCode": "no_free_shipping"
+            },
+            "id": "club_cart_below_30_eur",
+            "label": {
+              "de-DE": "Ungültig: Unter 30 EUR",
+              "en-GB": "Invalid: Below 30 EUR",
+              "es-ES": "Inválido: Menos de 30 EUR",
+              "fr-FR": "Invalide : Moins de 30 EUR"
+            }
+          },
+          {
+            "at": "discount",
+            "cart": {
+              "customerGroup": "standard",
+              "deliveryCostMinor": 500,
+              "lines": [
+                {
+                  "id": "item1",
+                  "quantity": 10,
+                  "stock": 10,
+                  "unitPriceMinor": 3000
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "Customer group is 'standard', not 'club'. Rule does not apply.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": 0,
+              "reasonCode": "no_free_shipping"
+            },
+            "id": "non_club_cart",
+            "label": {
+              "de-DE": "Ungültig: Falsche Kundengruppe",
+              "en-GB": "Invalid: Wrong customer group",
+              "es-ES": "Inválido: Grupo de clientes incorrecto",
+              "fr-FR": "Invalide : Mauvais groupe de clients"
+            }
+          },
+          {
+            "at": "discount",
+            "cart": {
+              "customerGroup": "club",
+              "deliveryCostMinor": 200,
+              "lines": [
+                {
+                  "id": "item1",
+                  "quantity": 1,
+                  "stock": 10,
+                  "unitPriceMinor": 3000
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "Goods value = 3000 cents (30.00 EUR). Meets threshold. Delivery cost is 200. Discount is -200, resulting in 0 delivery cost.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": -200,
+              "reasonCode": "free_shipping_club"
+            },
+            "id": "club_cart_low_delivery",
+            "label": {
+              "de-DE": "Gültig: Niedrige Lieferkosten",
+              "en-GB": "Valid: Low delivery costs",
+              "es-ES": "Válido: Costes de entrega bajos",
+              "fr-FR": "Valide : Frais de livraison faibles"
+            }
+          },
+          {
+            "at": "discount",
+            "cart": {
+              "customerGroup": "club",
+              "deliveryCostMinor": 500,
+              "lines": [
+                {
+                  "id": "item1",
+                  "quantity": 1,
+                  "stock": 10,
+                  "unitPriceMinor": 3000
+                },
+                {
+                  "id": "item2",
+                  "quantity": 1,
+                  "stock": 10,
+                  "unitPriceMinor": 0
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "Goods value = (1 * 3000) + (1 * 0) = 3000 cents (30.00 EUR). Meets threshold.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": -500,
+              "reasonCode": "free_shipping_club"
+            },
+            "id": "club_cart_with_free_item",
+            "label": {
+              "de-DE": "Gültig: Mit kostenlosem Artikel",
+              "en-GB": "Valid: With free item",
+              "es-ES": "Válido: Con artículo gratuito",
+              "fr-FR": "Valide : Avec article gratuit"
+            }
+          }
+        ],
+        "intent": {
+          "de-DE": "Gewährt kostenlosen Versand für Kunden der Gruppe „club“ bei einem Warenwert von mindestens 30 EUR.",
+          "en-GB": "Grants free shipping for customers in the 'club' group with a goods value of at least 30 EUR.",
+          "es-ES": "Otorga envío gratuito para clientes del grupo «club» con un valor de los bienes de al menos 30 EUR.",
+          "fr-FR": "Accorde la livraison gratuite pour les clients du groupe « club » avec une valeur des articles d'au moins 30 EUR."
+        },
+        "name": {
+          "de-DE": "Kostenloser Versand für Club-Mitglieder ab 30 EUR",
+          "en-GB": "Free shipping for club members from 30 EUR",
+          "es-ES": "Envío gratuito para miembros del club desde 30 EUR",
+          "fr-FR": "Livraison gratuite pour les membres du club à partir de 30 EUR"
+        },
+        "summary": {
+          "de-DE": "Befreit Kunden der Gruppe „club“ von den Lieferkosten, wenn der Warenkorb mindestens 30 EUR wert ist.",
+          "en-GB": "Exempts customers in the 'club' group from delivery costs if the cart is worth at least 30 EUR.",
+          "es-ES": "Exime a los clientes del grupo «club» de los costes de entrega si el carrito vale al menos 30 EUR.",
+          "fr-FR": "Exonère les clients du groupe « club » des frais de livraison si le panier vaut au moins 30 EUR."
+        }
+      }
+    },
+    {
+      "prompt": "app-hook-contract@1",
+      "answer": {
+        "asked": [
+          {
+            "condition": "pour le groupe de clients « club »",
+            "data": "customerGroup",
+            "decidedBy": "customer_group"
+          },
+          {
+            "condition": "à partir de 30 EUR d'achat",
+            "data": "goods value (sum of quantity * unitPriceMinor)",
+            "decidedBy": "goods_value"
+          }
+        ],
+        "assumptions": [
+          {
+            "de-DE": "Der Mindestbetrag von 30 EUR ist inklusive. Der Warenwert wird auf die nächste ganze Centzahl gerundet.",
+            "en-GB": "The minimum amount of 30 EUR is inclusive. The goods value is rounded to the nearest whole cent.",
+            "es-ES": "El importe mínimo de 30 EUR es inclusivo. El valor de los bienes se redondea al céntimo entero más cercano.",
+            "fr-FR": "Le montant minimum de 30 EUR est inclusif. La valeur des articles est arrondie au centime entier le plus proche."
+          }
+        ],
+        "examples": [
+          {
+            "at": "shipping",
+            "cart": {
+              "customerGroup": "club",
+              "deliveryCostMinor": 500,
+              "lines": [
+                {
+                  "id": "item1",
+                  "quantity": 2,
+                  "stock": 10,
+                  "unitPriceMinor": 1500
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "Goods value = 2 * 1500 = 3000 cents (30.00 EUR). This meets the 'at least 30 EUR' condition. Shipping cost is reduced by 500.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": -500,
+              "reasonCode": "free_shipping_club"
+            },
+            "id": "club_cart_30_eur",
+            "label": {
+              "de-DE": "Gültig: 30 EUR Warenwert",
+              "en-GB": "Valid: 30 EUR goods value",
+              "es-ES": "Válido: 30 EUR valor de los bienes",
+              "fr-FR": "Valide : 30 EUR valeur des articles"
+            }
+          },
+          {
+            "at": "shipping",
+            "cart": {
+              "customerGroup": "club",
+              "deliveryCostMinor": 500,
+              "lines": [
+                {
+                  "id": "item1",
+                  "quantity": 3,
+                  "stock": 10,
+                  "unitPriceMinor": 1000
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "Goods value = 3 * 1000 = 3000 cents (30.00 EUR). This meets the 'at least 30 EUR' condition. Shipping cost is reduced by 500.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": -500,
+              "reasonCode": "free_shipping_club"
+            },
+            "id": "club_cart_30_eur_different_items",
+            "label": {
+              "de-DE": "Gültig: 30 EUR Warenwert (andere Artikel)",
+              "en-GB": "Valid: 30 EUR goods value (different items)",
+              "es-ES": "Válido: 30 EUR valor de los bienes (otros artículos)",
+              "fr-FR": "Valide : 30 EUR valeur des articles (autres articles)"
+            }
+          },
+          {
+            "at": "shipping",
+            "cart": {
+              "customerGroup": "club",
+              "deliveryCostMinor": 500,
+              "lines": [
+                {
+                  "id": "item1",
+                  "quantity": 2,
+                  "stock": 10,
+                  "unitPriceMinor": 1499
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "Goods value = 2 * 1499 = 2998 cents (29.98 EUR). This is below the 30 EUR threshold.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": 0,
+              "reasonCode": "no_free_shipping"
+            },
+            "id": "club_cart_below_30_eur",
+            "label": {
+              "de-DE": "Ungültig: Unter 30 EUR",
+              "en-GB": "Invalid: Below 30 EUR",
+              "es-ES": "Inválido: Menos de 30 EUR",
+              "fr-FR": "Invalide : Moins de 30 EUR"
+            }
+          },
+          {
+            "at": "shipping",
+            "cart": {
+              "customerGroup": "standard",
+              "deliveryCostMinor": 500,
+              "lines": [
+                {
+                  "id": "item1",
+                  "quantity": 10,
+                  "stock": 10,
+                  "unitPriceMinor": 3000
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "Customer group is 'standard', not 'club'. Rule does not apply.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": 0,
+              "reasonCode": "no_free_shipping"
+            },
+            "id": "non_club_cart",
+            "label": {
+              "de-DE": "Ungültig: Falsche Kundengruppe",
+              "en-GB": "Invalid: Wrong customer group",
+              "es-ES": "Inválido: Grupo de clientes incorrecto",
+              "fr-FR": "Invalide : Mauvais groupe de clients"
+            }
+          },
+          {
+            "at": "shipping",
+            "cart": {
+              "customerGroup": "club",
+              "deliveryCostMinor": 200,
+              "lines": [
+                {
+                  "id": "item1",
+                  "quantity": 1,
+                  "stock": 10,
+                  "unitPriceMinor": 3000
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "Goods value = 3000 cents (30.00 EUR). Meets threshold. Delivery cost is 200. Discount is -200, resulting in 0 delivery cost.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": -200,
+              "reasonCode": "free_shipping_club"
+            },
+            "id": "club_cart_low_delivery",
+            "label": {
+              "de-DE": "Gültig: Niedrige Lieferkosten",
+              "en-GB": "Valid: Low delivery costs",
+              "es-ES": "Válido: Costes de entrega bajos",
+              "fr-FR": "Valide : Frais de livraison faibles"
+            }
+          },
+          {
+            "at": "shipping",
+            "cart": {
+              "customerGroup": "club",
+              "deliveryCostMinor": 500,
+              "lines": [
+                {
+                  "id": "item1",
+                  "quantity": 1,
+                  "stock": 10,
+                  "unitPriceMinor": 3000
+                },
+                {
+                  "id": "item2",
+                  "quantity": 1,
+                  "stock": 10,
+                  "unitPriceMinor": 0
+                }
+              ],
+              "salesChannel": "default",
+              "taxStatus": "gross"
+            },
+            "derivation": "Goods value = (1 * 3000) + (1 * 0) = 3000 cents (30.00 EUR). Meets threshold.",
+            "expected": {
+              "accepted": true,
+              "adjustmentMinor": -500,
+              "reasonCode": "free_shipping_club"
+            },
+            "id": "club_cart_with_free_item",
+            "label": {
+              "de-DE": "Gültig: Mit kostenlosem Artikel",
+              "en-GB": "Valid: With free item",
+              "es-ES": "Válido: Con artículo gratuito",
+              "fr-FR": "Valide : Avec article gratuit"
+            }
+          }
+        ],
+        "intent": {
+          "de-DE": "Gewährt kostenlosen Versand für Kunden der Gruppe „club“ bei einem Warenwert von mindestens 30 EUR.",
+          "en-GB": "Grants free shipping for customers in the 'club' group with a goods value of at least 30 EUR.",
+          "es-ES": "Otorga envío gratuito para clientes del grupo «club» con un valor de los bienes de al menos 30 EUR.",
+          "fr-FR": "Accorde la livraison gratuite pour les clients du groupe « club » avec une valeur des articles d'au moins 30 EUR."
+        },
+        "name": {
+          "de-DE": "Kostenloser Versand für Club-Mitglieder ab 30 EUR",
+          "en-GB": "Free shipping for club members from 30 EUR",
+          "es-ES": "Envío gratuito para miembros del club desde 30 EUR",
+          "fr-FR": "Livraison gratuite pour les membres du club à partir de 30 EUR"
+        },
+        "summary": {
+          "de-DE": "Befreit Kunden der Gruppe „club“ von den Lieferkosten, wenn der Warenkorb mindestens 30 EUR wert ist.",
+          "en-GB": "Exempts customers in the 'club' group from delivery costs if the cart is worth at least 30 EUR.",
+          "es-ES": "Exime a los clientes del grupo «club» de los costes de entrega si el carrito vale al menos 30 EUR.",
+          "fr-FR": "Exonère les clients du groupe « club » des frais de livraison si le panier vaut au moins 30 EUR."
+        }
+      }
+    },
+    {
+      "prompt": "app-hook-program@1",
+      "answer": {
+        "approach": "The rule applies only to 'shipping' hooks for customers in the 'club' group with a subtotal in EUR. The goods value is calculated by summing (priceMinor * quantity) for all items, then rounding to the nearest whole cent using standard arithmetic rounding (adding half the scale unit before truncating). If this rounded value is at least 3000 cents (30 EUR), the existing shipping cost is waived by returning a negative adjustment equal to the current shipping costs. Otherwise, no adjustment is made.",
+        "program": "const TARGET_CURRENCY = \"EUR\";\nconst MIN_AMOUNT_MINOR = 3000;\nconst SCALE = 2;\nconst HALF_UNIT = Math.pow(10, SCALE - 1);\n\nfunction roundToNearestCent(subtotalMinor: number): number {\n  return Math.trunc(subtotalMinor + HALF_UNIT);\n}\n\nexport function evaluate(kind: HookKind, input: HookInput): HookOutcome {\n  if (kind !== \"shipping\") {\n    return { adjustment: 0, accepted: true, reasonCode: \"not_shipping_hook\" };\n  }\n\n  if (input.customerGroup !== \"club\") {\n    return { adjustment: 0, accepted: true, reasonCode: \"no_free_shipping\" };\n  }\n\n  const currentCart = cart();\n\n  if (currentCart.subtotal.currency !== TARGET_CURRENCY) {\n    return { adjustment: 0, accepted: true, reasonCode: \"wrong_currency\" };\n  }\n\n  const items = currentCart.items;\n  let rawTotal = 0;\n  for (let i = 0; i < items.length; i++) {\n    const item = items[i];\n    rawTotal += item.priceMinor * item.quantity;\n  }\n\n  const roundedTotal = roundToNearestCent(rawTotal);\n\n  if (roundedTotal < MIN_AMOUNT_MINOR) {\n    return { adjustment: 0, accepted: true, reasonCode: \"no_free_shipping\" };\n  }\n\n  const shippingCosts = input.shippingCosts;\n  const adjustment = -shippingCosts;\n\n  return { adjustment: adjustment, accepted: true, reasonCode: \"free_shipping_club\" };\n}"
+      }
+    },
+    {
+      "prompt": "app-hook-program@1",
+      "answer": {
+        "approach": "The rule grants free shipping for the 'club' customer group when the goods value is at least 30 EUR. The goods value must be rounded to the nearest cent before comparison. Since the compiler does not support `Math.pow`, we hardcode the rounding constant (50 for 2 decimals). We iterate through cart items to calculate the raw subtotal in minor units, then apply rounding. If conditions are met, the adjustment is the negative of the current shipping costs.",
+        "program": "const TARGET_CURRENCY = \"EUR\";\nconst MIN_AMOUNT_MINOR = 3000;\nconst ROUNDING_OFFSET = 50;\n\nexport function evaluate(kind: HookKind, input: HookInput): HookOutcome {\n  if (kind !== \"shipping\") {\n    return { adjustment: 0, accepted: true, reasonCode: \"not_shipping_hook\" };\n  }\n\n  if (input.customerGroup !== \"club\") {\n    return { adjustment: 0, accepted: true, reasonCode: \"no_free_shipping\" };\n  }\n\n  const currentCart = cart();\n\n  if (currentCart.subtotal.currency !== TARGET_CURRENCY) {\n    return { adjustment: 0, accepted: true, reasonCode: \"wrong_currency\" };\n  }\n\n  const items = currentCart.items;\n  let rawTotal = 0;\n  for (let i = 0; i < items.length; i++) {\n    const item = items[i];\n    rawTotal += item.price.minor * item.quantity;\n  }\n\n  const roundedTotal = Math.trunc(rawTotal + ROUNDING_OFFSET);\n\n  if (roundedTotal < MIN_AMOUNT_MINOR) {\n    return { adjustment: 0, accepted: true, reasonCode: \"no_free_shipping\" };\n  }\n\n  const adjustment = -input.shippingCosts;\n\n  return { adjustment: adjustment, accepted: true, reasonCode: \"free_shipping_club\" };\n}"
+      }
+    },
+    {
+      "prompt": "app-hook-program@1",
+      "answer": {
+        "approach": "The rule grants free shipping for 'club' customers in EUR when the goods value is at least 30 EUR. The contract specifies that the goods value is rounded to the nearest whole cent. We calculate the raw subtotal from items, add a rounding offset of 50 minor units (half of 100) before truncating to achieve standard rounding. If the rounded total meets or exceeds 3000 cents, we return an adjustment equal to the negative shipping cost. Otherwise, no adjustment is made.",
+        "program": "const TARGET_CURRENCY = \"EUR\";\nconst MIN_AMOUNT_MINOR = 3000;\nconst ROUNDING_OFFSET = 50;\n\nexport function evaluate(kind: HookKind, input: HookInput): HookOutcome {\n  if (kind !== \"shipping\") {\n    return { adjustment: 0, accepted: true, reasonCode: \"not_shipping_hook\" };\n  }\n\n  if (input.customerGroup !== \"club\") {\n    return { adjustment: 0, accepted: true, reasonCode: \"no_free_shipping\" };\n  }\n\n  const currentCart = cart();\n\n  if (currentCart.subtotal.currency !== TARGET_CURRENCY) {\n    return { adjustment: 0, accepted: true, reasonCode: \"wrong_currency\" };\n  }\n\n  const items = currentCart.items;\n  let rawTotal = 0;\n  for (let i = 0; i < items.length; i++) {\n    const item = items[i];\n    rawTotal += item.price.minor * item.quantity;\n  }\n\n  const roundedTotal = Math.trunc(rawTotal + ROUNDING_OFFSET);\n\n  if (roundedTotal < MIN_AMOUNT_MINOR) {\n    return { adjustment: 0, accepted: true, reasonCode: \"no_free_shipping\" };\n  }\n\n  const adjustment = -input.shippingCosts;\n\n  return { adjustment: adjustment, accepted: true, reasonCode: \"free_shipping_club\" };\n}"
+      }
+    }
+  ]
+}

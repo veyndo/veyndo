@@ -28,11 +28,11 @@ def products(query, tenant='workshop', actor='workshop', explain=False):
     operation = 'EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) ' if explain else ''
     out = sql('BEGIN; ' + scope(actor) + 'PREPARE native_product(text,text,jsonb,text) AS ' + product_query + operation + f"EXECUTE native_product('{tenant}','{query}','[]','fixture'); ROLLBACK;")
     return json.loads(out) if explain else [json.loads(line)['id'] for line in out.splitlines() if line]
-def sources(query, public=True, actor='workshop', explain=False, vectors=(), digests=(), model='fixture'):
+def sources(query, public=True, actor='workshop', explain=False, vectors=(), digests=(), model='fixture', domain='enterprise'):
     operation = 'EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) ' if explain else ''
     source = 'SELECT coalesce(jsonb_agg(to_jsonb(x)),\'[]\') FROM (' + source_query + ') x;'
     array = lambda xs: 'ARRAY[' + ','.join("'"+x.replace("'","''")+"'" for x in xs) + ']::text[]'
-    out = sql('BEGIN; ' + scope(actor) + 'PREPARE native_source(text,text,text,boolean,text[],text[],text,text,text) AS ' + source + operation + f"EXECUTE native_source('workshop','mug','{query}',{str(public).lower()},{array(vectors)},{array(digests)},'{model}','en-GB','en-GB'); ROLLBACK;")
+    out = sql('BEGIN; ' + scope(actor) + 'PREPARE native_source(text,text,text,boolean,text[],text[],text,text,text,text) AS ' + source + operation + f"EXECUTE native_source('workshop','mug','{query}',{str(public).lower()},{array(vectors)},{array(digests)},'{model}','en-GB','en-GB','{domain}'); ROLLBACK;")
     return json.loads(out)
 def nodes(plan):
     return [plan] + [node for child in plan.get('Plans', []) for node in nodes(child)]
@@ -72,6 +72,7 @@ try:
     assert sources('distinctivedocneedle nonexistent') == hits  # Documents intentionally match any query term.
     assert not sources('!!!')
     assert not sources('distinctivedocneedle', actor='atelier')
+    assert not sources('distinctivedocneedle', domain='business_model')
     indexed(sources('distinctivedocneedle', explain=True),'knowledge_chunk_lexemes_pkey',{'knowledge_chunks','knowledge_documents'})
     sql("UPDATE knowledge_chunks SET embedding_model='fixture' WHERE tenant='workshop' AND document_id='lexical-fixture-doc-123';")
     vector = {'vectors':['lexical-fixture-doc-123:0'],'digests':['fixture-hash-123']}
@@ -79,6 +80,7 @@ try:
     assert not sources('', vectors=vector['vectors'],digests=['old-digest'])
     assert not sources('', model='old-model', **vector)
     assert not sources('', actor='atelier', **vector)
+    assert not sources('', domain='experience', **vector)
     sql("INSERT INTO knowledge_documents(tenant,id,product_id,title,content_hash,content,visibility,source_type,locale) VALUES('workshop','lexical-fixture-doc:colon','mug','Colon ID','colon-hash','fixture','public','text','en-GB'); INSERT INTO knowledge_chunks(tenant,document_id,position,text,embedding_model) VALUES('workshop','lexical-fixture-doc:colon',7,'Native semantic content','fixture');")
     colon = {'vectors':['lexical-fixture-doc:colon:7'],'digests':['colon-hash']}
     assert sources('', **colon)[0]['id']=='lexical-fixture-doc:colon'

@@ -2,7 +2,7 @@
   "$id": "app.activated.v1.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A hosted frontend activated its inactive app package.",
+  "description": "An installed app package became active; `reason` is `merchant`, `release` or `hosted_frontend`.",
   "properties": {
     "app": {
       "type": "string"
@@ -21,7 +21,8 @@
     "consumers": [
       "audit",
       "apps",
-      "flows"
+      "flows",
+      "cognition"
     ],
     "kind": "app.activated",
     "producers": [

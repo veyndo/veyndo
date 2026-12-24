@@ -147,8 +147,11 @@ try:
 
     e = preview['explanation']
     kinds = [a['kind'] for a in e['actions']]
-    assert kinds == ['toolCall', 'proposal', 'simulation'], kinds
-    proposal_action = e['actions'][1]
+    assert kinds == ['toolCall', 'verdict', 'proposal', 'simulation'], kinds
+    settled, proposal_action = e['actions'][1:3]
+    # The recorded model stated no verdict, so the server named the operation the change belongs to.
+    assert settled['rationale']['origin'] == 'planner' and settled['rationale']['code'] == 'use', settled
+    assert [x['reference'] for x in e['sources'] if x['type'] == 'indexEntry' and x['id'] in settled['sourceIds']] == ['merchant.product.save'], e
     assert proposal_action['rationale']['untrusted'] and 'ten percent' in proposal_action['rationale']['text']
     cited = [next(x for x in e['sources'] if x['id'] == i) for i in proposal_action['sourceIds']]
     assert any(x['type'] == 'product' and x['reference'] == 'lamp' and x['revision'] == before['revision'] for x in cited), cited

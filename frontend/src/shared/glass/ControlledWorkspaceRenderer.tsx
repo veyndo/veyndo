@@ -13,6 +13,7 @@ import {
 import {
   createHeadlessEisBridge,
   formatMinorUnits,
+  neededApproval,
   type HeadlessActionEntry,
   type HeadlessActionSpace,
   type HeadlessOperationReceipt,
@@ -20,10 +21,12 @@ import {
 } from "../../kit/api";
 import { useLocale } from "../i18n/i18n";
 import { useGlassText } from "../i18n/glass-i18n";
-import {
-  PatternSurfaceRenderer,
-  type UniversalPatternId,
-} from "./PatternSurfaceRenderer";
+import type { DerivedPatterns } from "./pattern-catalog";
+import { readQuote, type Quote } from "./pattern-data";
+import { attestationArgs } from "./pattern-input";
+import type { ActionOutcome } from "./pattern-view";
+import { PatternSurfaceRenderer } from "./PatternSurfaceRenderer";
+import { MandateQueue } from "./MandateQueue";
 import "./glass.css";
 
 function humanizeFieldKey(key: string): string {
@@ -49,12 +52,16 @@ export function ControlledWorkspaceRenderer({
   initialAgreementId = "",
   role = "merchant",
   patterns,
+  modelId,
 }: {
   request: HeadlessRequest;
   initialPrincipalId?: string;
   initialAgreementId?: string;
   role?: string;
-  patterns?: readonly UniversalPatternId[];
+  /** What the tasks of the business call for, as `derivePatternsFromTasks` returns it. */
+  patterns?: DerivedPatterns;
+  /** The business in view; its offer is among those the patterns show. */
+  modelId?: string;
 }) {
   const t = useGlassText();
   const { locale } = useLocale();
@@ -64,7 +71,9 @@ export function ControlledWorkspaceRenderer({
   const [ledger, setLedger] = useState<LedgerStatement | null>(null);
   const [payloads, setPayloads] = useState<Record<string, string>>({});
   const [receipt, setReceipt] = useState<HeadlessOperationReceipt | null>(null);
+  const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState("");
+  const [waiting, setWaiting] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const loadWorkspace = useCallback(async () => {
@@ -83,6 +92,7 @@ export function ControlledWorkspaceRenderer({
         blockedActions: Array.isArray(rawSpace?.blockedActions)
           ? rawSpace.blockedActions
           : [],
+        approvals: Array.isArray(rawSpace?.approvals) ? rawSpace.approvals : [],
       };
       setSpace(nextSpace);
       setPayloads((prev) => {
@@ -119,9 +129,10 @@ export function ControlledWorkspaceRenderer({
   const executeEntry = async (
     entry: HeadlessActionEntry,
     extraArgs?: Record<string, unknown>,
-  ) => {
+  ): Promise<ActionOutcome> => {
     setBusy(true);
     setError("");
+    setWaiting(false);
     try {
       const rawJson =
         payloads[entry.actionId] ?? JSON.stringify(entry.defaults ?? {});
@@ -138,6 +149,9 @@ export function ControlledWorkspaceRenderer({
         role,
       });
       setReceipt(out);
+      const issued = readQuote(out.result);
+      if (issued) setQuote(issued);
+      else if (entry.verb === "commit_agreement") setQuote(null);
       const maybeAgr =
         (out.result?.agreement as { id?: string } | undefined)?.id ??
         (parsed.agreementId as string | undefined);
@@ -145,8 +159,19 @@ export function ControlledWorkspaceRenderer({
         setAgreementId(maybeAgr);
       }
       await loadWorkspace();
+      return { state: "done", receipt: out };
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      const approval = neededApproval(err);
+      if (approval) {
+        // The same action names the approval when it runs again.
+        updateDefaultField(entry, "approvalDigest", approval.approvalDigest);
+        await loadWorkspace();
+        setWaiting(true);
+        return { state: "waiting" };
+      }
+      const reason = err instanceof Error ? err.message : String(err);
+      setError(reason);
+      return { state: "refused", reason };
     } finally {
       setBusy(false);
     }
@@ -259,6 +284,7 @@ export function ControlledWorkspaceRenderer({
         )}
 
         {error && <Notice tone="danger">{error}</Notice>}
+        {waiting && <Notice tone="warning">{t("mandateNeededText")}</Notice>}
 
         {space && (
           <Stack gap="3">
@@ -272,7 +298,13 @@ export function ControlledWorkspaceRenderer({
                 <div className="vy-glass-grid">
                   {space.actions.map((entry) => {
                     const draft = readDraftObject(entry);
-                    const fieldEntries = Object.entries(entry.defaults ?? {});
+                    // A nested value has no single field; it is edited as JSON below.
+                    const fieldEntries = Object.entries(
+                      entry.defaults ?? {},
+                    ).filter(
+                      ([, value]) =>
+                        value === null || typeof value !== "object",
+                    );
                     return (
                       <article
                         key={entry.actionId}
@@ -400,7 +432,11 @@ export function ControlledWorkspaceRenderer({
                         type="button"
                         tone="secondary"
                         disabled={busy}
-                        onClick={() => void executeEntry(ob)}
+                        onClick={() =>
+                          void attestationArgs(ob, "").then((args) =>
+                            executeEntry(ob, args),
+                          )
+                        }
                       >
                         {t("attestReadyButton")}
                       </Button>
@@ -416,35 +452,33 @@ export function ControlledWorkspaceRenderer({
               )}
             </section>
 
-            {mandateActions.length > 0 && (
-              <section aria-label={t("mandateQueueHeading")}>
-                <h3>{t("mandateQueueHeading")}</h3>
-                {mandateActions.map((mAct) => (
-                  <Button
-                    key={mAct.actionId}
-                    type="button"
-                    tone="secondary"
-                    disabled={busy}
-                    onClick={() => void executeEntry(mAct)}
-                  >
-                    {t("approveMandateButton")}
-                  </Button>
-                ))}
-              </section>
-            )}
+            <MandateQueue
+              approvals={space.approvals}
+              actions={mandateActions}
+              busy={busy}
+              onApprove={(action) => void executeEntry(action)}
+            />
           </Stack>
         )}
 
-        {space && patterns && patterns.length > 0 && (
-          <PatternSurfaceRenderer
-            patterns={patterns}
-            actions={space.actions}
-            onExecute={(entry, extraArgs) =>
-              void executeEntry(entry, extraArgs)
-            }
-            events={receipt?.events ?? []}
-          />
-        )}
+        {space &&
+          patterns &&
+          (patterns.patterns.length > 0 || patterns.unknown.length > 0) && (
+            <PatternSurfaceRenderer
+              patterns={patterns.patterns}
+              unknown={patterns.unknown}
+              request={request}
+              modelId={modelId}
+              principalId={principalId || undefined}
+              agreementId={agreementId.trim()}
+              onChooseAgreement={setAgreementId}
+              actions={space.actions}
+              approvals={space.approvals}
+              quote={quote}
+              busy={busy}
+              onExecute={executeEntry}
+            />
+          )}
 
         {ledger && (
           <section

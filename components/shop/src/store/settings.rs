@@ -1,4 +1,5 @@
 //! The shop settings basis and its channel overrides: locked reads, revision-checked writes, the language registration and the dependency probes of a save. Columns checked at compile time.
+use super::settings_turn::{announce_change, let_change_pass};
 use crate::domain::defaults::decode;
 use crate::domain::patch;
 use crate::types::settings::Settings;
@@ -13,6 +14,7 @@ pub async fn scoped_locked(
     channel: &str,
     conditions: &(dyn Fn(&Value) -> Result<()> + Sync),
 ) -> Result<(Settings, i64)> {
+    let_change_pass(tx, t).await?;
     let row = sqlx::query!(
         "SELECT data,revision FROM commerce_settings WHERE tenant=$1 FOR SHARE",
         t
@@ -52,6 +54,7 @@ pub async fn scoped_locked(
 
 /// The basis settings of the shop under a share lock on the caller's connection.
 pub async fn shared(tx: &mut PgConnection, t: &str) -> Result<Settings> {
+    let_change_pass(&mut *tx, t).await?;
     let data = sqlx::query_scalar!(
         "SELECT data FROM commerce_settings WHERE tenant=$1 FOR SHARE",
         t
@@ -63,6 +66,7 @@ pub async fn shared(tx: &mut PgConnection, t: &str) -> Result<Settings> {
 
 /// The basis settings row and revision of the shop under an update lock on the caller's connection.
 pub async fn for_update(tx: &mut PgConnection, t: &str) -> Result<(Settings, i64)> {
+    announce_change(&mut *tx, t).await?;
     let row = sqlx::query!(
         "SELECT data,revision FROM commerce_settings WHERE tenant=$1 FOR UPDATE",
         t
@@ -74,7 +78,7 @@ pub async fn for_update(tx: &mut PgConnection, t: &str) -> Result<(Settings, i64
 
 /// Up to 50 shops after `cursor` whose currency rates refresh automatically, with their settings revision.
 pub async fn auto_refresh(a: &veyndo_core::State, cursor: &str) -> Result<Vec<(String, i64)>> {
-    let rows = sqlx::query!("SELECT tenant,revision FROM commerce_settings WHERE data->'currencies'->>'autoRefresh'='true' AND tenant>$1 ORDER BY tenant LIMIT 50", cursor)
+    let rows = sqlx::query!("SELECT tenant,revision FROM commerce_settings WHERE data->'currencies'->>'autoRefresh'='true' AND public.veyndo_shop_open(tenant) AND tenant>$1 ORDER BY tenant LIMIT 50", cursor)
         .fetch_all(&a.db)
         .await?;
     Ok(rows.into_iter().map(|r| (r.tenant, r.revision)).collect())
@@ -82,6 +86,7 @@ pub async fn auto_refresh(a: &veyndo_core::State, cursor: &str) -> Result<Vec<(S
 
 /// The stored basis settings document under an update lock, exactly as saved.
 pub async fn basis_for_update(tx: &mut PgConnection, t: &str) -> Result<Value> {
+    announce_change(&mut *tx, t).await?;
     Ok(sqlx::query_scalar!(
         "SELECT data FROM commerce_settings WHERE tenant=$1 FOR UPDATE",
         t

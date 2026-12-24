@@ -1,30 +1,19 @@
-/** Currency switching is a revision-bound server re-quote, scoped to tenant and sales channel. */
-import { shopApi, type Cart } from "../../shared/api/shop-api";
+/** Currency switching is a revision-bound server re-quote, scoped to tenant and sales channel; it takes its turn among the cart commands. */
 import { useCurrencyText } from "../../shared/i18n/currency-i18n";
 import { useStorefront } from "./StorefrontContext";
 export default function StorefrontCurrency() {
   const { c } = useCurrencyText();
-  const { cart, busy, run, save } = useStorefront();
+  const { cart, busy, run, actions } = useStorefront();
   if (!cart || (cart.availableCurrencies?.length ?? 0) < 2) return null;
   return (
-    <label className="shop-currency-picker">
-      <span className="sr-only">{c("select")}</span>
+    <div className="shop-currency-picker">
       <select
         aria-label={c("select")}
         value={cart.price.currency ?? "EUR"}
         disabled={busy || cart.status !== "open"}
         onChange={(e) => {
           const currency = e.target.value;
-          void run(async () =>
-            save(
-              await shopApi<Cart>(
-                "/store-api/checkout/currency",
-                { currency, revision: cart.revision },
-                cart.token,
-                "PUT",
-              ),
-            ),
-          );
+          void run(() => actions.changeCurrency(currency));
         }}
       >
         {cart.availableCurrencies?.map((code) => (
@@ -33,6 +22,6 @@ export default function StorefrontCurrency() {
           </option>
         ))}
       </select>
-    </label>
+    </div>
   );
 }

@@ -2,8 +2,8 @@
 use super::{CapabilityFuture, invoke_native};
 use crate::foundation::App;
 use crate::{
-    agent_runs, apps, assets, auth, b2b, cognition, commerce, currencies, developer, documents,
-    history, legal, marketing, operations, payments, pos, studio,
+    agent_runs, apps, assets, auth, b2b, business_packages, cognition, commerce, currencies,
+    developer, documents, history, legal, marketing, operations, payments, pos, studio,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -35,6 +35,8 @@ pub(super) enum Owner {
     Pos,
     Facts,
     Cognitive,
+    Packages,
+    Releases,
     Currencies,
     Legal,
     History,
@@ -87,6 +89,10 @@ impl Owner {
             Self::Facts
         } else if cognition::contracts::schema(name).is_some() {
             Self::Cognitive
+        } else if business_packages::owns(name) {
+            Self::Packages
+        } else if crate::staging::tools::permission(name).is_some() {
+            Self::Releases
         } else if currencies::schema(name).is_some() {
             Self::Currencies
         } else if legal::schema(name).is_some() {
@@ -156,6 +162,8 @@ impl Owner {
                 .await
             }),
             Self::Cognitive => Box::pin(cognition::contracts::invoke_contract(a, h, name, v)),
+            Self::Packages => Box::pin(business_packages::call(a, h, name, v)),
+            Self::Releases => Box::pin(crate::staging::tools::call(a, h, name, v)),
             Self::Currencies => Box::pin(currencies::invoke(a, h, name, v)),
             Self::Legal => Box::pin(legal::invoke(a, h, name, v)),
             Self::History => Box::pin(history::invoke(a, h, name, v)),

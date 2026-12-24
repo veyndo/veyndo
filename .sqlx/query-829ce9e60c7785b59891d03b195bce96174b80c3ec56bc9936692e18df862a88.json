@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT wanted.id AS \"id!\"\n            FROM unnest($2::text[]) WITH ORDINALITY AS wanted(id, position)\n            WHERE NOT EXISTS (\n                SELECT 1 FROM public.kernel_allocations a WHERE a.tenant = $1 AND a.id = wanted.id\n            )\n            ORDER BY wanted.position\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "829ce9e60c7785b59891d03b195bce96174b80c3ec56bc9936692e18df862a88"
+}

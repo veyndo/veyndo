@@ -2,11 +2,13 @@
 import { paymentEventWords } from "./payment-events-i18n";
 import { lifecycleOperationWords } from "./native-lifecycle-i18n";
 import { b2bEventWords } from "./b2b-events-i18n";
+import { orderObligationWords } from "./order-obligations-i18n";
 import { useLocale } from "./i18n";
 export const operationWords = {
   ...lifecycleOperationWords,
   ...paymentEventWords,
   ...b2bEventWords,
+  ...orderObligationWords,
   partially_captured: [
     "Partially captured",
     "Teilweise eingezogen",
@@ -98,6 +100,12 @@ export const operationWords = {
     "Traitement en cours. Vérifiez cette même opération.",
     "La operación sigue en curso. Consulta la misma solicitud.",
   ],
+  providerAsked: [
+    "The provider did not confirm this yet. The shop keeps asking and sends nothing a second time.",
+    "Der Anbieter hat das noch nicht bestätigt. Der Shop fragt weiter nach und sendet nichts ein zweites Mal.",
+    "Le prestataire n’a pas encore confirmé. La boutique continue de demander et n’envoie rien une seconde fois.",
+    "El proveedor aún no lo ha confirmado. La tienda sigue preguntando y no envía nada por segunda vez.",
+  ],
   checkOperation: [
     "Check operation",
     "Anfrage prüfen",
@@ -129,10 +137,10 @@ export const operationWords = {
     "Primero verifica o reembolsa el pago.",
   ],
   returnFirst: [
-    "A shipped order needs a return workflow.",
-    "Versendete Bestellungen benötigen einen Retourenprozess.",
-    "Une commande expédiée nécessite un retour.",
-    "Un pedido enviado necesita un proceso de devolución.",
+    "Something of this order is with the buyer. Record first that it came back.",
+    "Ein Teil dieser Bestellung ist beim Käufer. Trage zuerst ein, dass er zurück ist.",
+    "Une partie de cette commande est chez l’acheteur. Enregistrez d’abord son retour.",
+    "Parte de este pedido está en manos del comprador. Registra antes que ha vuelto.",
   ],
   paymentFirst: [
     "Confirm payment before completing this order.",
@@ -340,6 +348,18 @@ export const operationWords = {
   ],
   activity: ["Activity", "Verlauf", "Activité", "Actividad"],
   note: ["Internal note", "Interne Notiz", "Note interne", "Nota interna"],
+  "partner.paid_back": [
+    "Repayment of a partner recorded",
+    "Rückzahlung eines Partners erfasst",
+    "Argent rendu par un partenaire enregistré",
+    "Devolución de un socio registrada",
+  ],
+  "partner.set_off": [
+    "Debt of a partner set off against a payout",
+    "Schuld eines Partners mit einer Auszahlung verrechnet",
+    "Dette d’un partenaire compensée avec un versement",
+    "Deuda de un socio compensada con un pago",
+  ],
   addNote: ["Add note", "Notiz hinzufügen", "Ajouter une note", "Añadir nota"],
   placed: ["Placed", "Eingegangen", "Reçue", "Recibido"],
   in_progress: ["In progress", "In Bearbeitung", "En cours", "En proceso"],
@@ -584,6 +604,13 @@ export const operationWords = {
     "Dateien & Downloads",
     "Fichiers et téléchargements",
     "Archivos y descargas",
+  ],
+  assetFile: ["File", "Datei", "Fichier", "Archivo"],
+  assetKind: [
+    "Who gets the file",
+    "Wer die Datei bekommt",
+    "Qui reçoit le fichier",
+    "Quién recibe el archivo",
   ],
   attachment: [
     "Public product attachment",

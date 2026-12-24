@@ -36,6 +36,11 @@ pub(crate) fn router() -> Router<App> {
             get(agents::explanation),
         )
         .secure_route(
+            "/api/agent/runs/{id}/pause",
+            &[("POST", "assistant.use")],
+            post(agents::pause),
+        )
+        .secure_route(
             "/api/agent/runs/{id}/cancel",
             &[("POST", "assistant.use")],
             post(agents::cancel),
@@ -44,6 +49,11 @@ pub(crate) fn router() -> Router<App> {
             "/api/agent/runs/{id}/resume",
             &[("POST", "assistant.use")],
             post(agents::resume),
+        )
+        .secure_route(
+            "/api/agent/runs/{id}/develop",
+            &[("POST", "developer.manage")],
+            post(agents::develop),
         )
 }
 pub(crate) async fn invoke(a: &App, h: &RequestContext, name: &str, v: &Value) -> Result<Value> {

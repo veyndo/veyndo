@@ -1,6 +1,6 @@
 /** Deploy this app to a private Veyndo sandbox: create (or reuse) the environment, import the Manifest as a build, stage that exact digest, then save its flows there. */
 // Identical in every app template (templates/shared/scripts/deploy-sandbox.mjs; scripts/templates.py checks it).
-// Usage:  VEYNDO_URL=https://api.veyndo.ai VEYNDO_SHOP=<shop id> VEYNDO_TOKEN=<personal session> node scripts/deploy-sandbox.mjs
+// Usage:  VEYNDO_URL=https://your-server.example VEYNDO_SHOP=<shop id> VEYNDO_TOKEN=<personal session> node scripts/deploy-sandbox.mjs
 // Optional: VEYNDO_SANDBOX=<existing sandbox id> to reuse one; --dry-run prints the requests without sending them.
 // A sandbox is private to you and never touches the live shop, its orders or its customers.
 import { readdir, readFile } from "node:fs/promises";

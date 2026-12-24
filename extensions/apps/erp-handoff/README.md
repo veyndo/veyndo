@@ -1,9 +1,9 @@
 # ERP handoff
 
 An app-owned native order-mapping workspace and an independent Rust adapter.
-Version 0.2.0 includes real minimized order export, persistent receipts, signed
-incoming events and explicit reconciliation. It is a reference adapter, not a
-preconfigured connector for every commercial ERP.
+It has a real minimized order export, persistent receipts, signed incoming events and
+explicit reconciliation. It is a reference adapter, not a preconfigured connector for
+every commercial ERP.
 
 ## Ownership and configuration
 
@@ -61,16 +61,17 @@ manifest requests one order per delivery and no public/MCP exposure.
 
 ## Try and verify
 
-App Studio imports this exact package. F5/staging supports its native editor;
-remote effects remain blocked there. Actual exports need an approved separate
-adapter and a disposable local Live fixture. Run the registered `erp_handoff`
+App Studio imports this exact package. The F5 preview and a sandbox run its native editor;
+events are never delivered there. A sandbox calls the adapter only when the operator set a
+[separate test service](../../../docs/app-platform.md#service-apps-in-a-sandbox). Actual
+exports need an approved adapter and a disposable local shop. Run the registered `erp_handoff`
 suite through `scripts/verify_integration.py`; it exercises concurrent manual and
 event delivery, signed replay, cold restart, uncertainty/reconciliation, foreign
 orders, forced RLS and the app-only database role. No paid providers are called.
 
-**Upgrade:** 0.2.0 adds a required indexed `order_id` reference. Existing mapping
-records must be explicitly associated with owned orders before this schema can
-be approved; do not fabricate IDs or silently convert an old mapping store.
+**Upgrade from 0.1:** the model requires an indexed `order_id` reference. Mapping records
+without one must be associated with owned orders before the version can be approved; do not
+invent IDs or silently convert an old mapping store.
 
 [Full workshop](../../../docs/app-tutorials/erp-handoff.md) ·
 [Trust boundaries](../../../docs/app-security.md)

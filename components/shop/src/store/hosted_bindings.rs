@@ -1,4 +1,4 @@
-//! Whether a hosted frontend alias is bound to a shop's sales channel, read on the caller's connection.
+//! Whether a hosted frontend alias is bound to a shop's sales channel, and every address of a shop, read on the caller's connection.
 use sqlx::PgConnection;
 use veyndo_core::Result;
 
@@ -16,5 +16,15 @@ pub async fn bound(
         alias
     )
     .fetch_one(conn)
+    .await?)
+}
+
+/// The aliases and origins of the shop's hosted frontends.
+pub async fn addresses(conn: &mut PgConnection, tenant: &str) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT alias AS "address!" FROM hosted_frontends WHERE tenant=$1 UNION SELECT origin FROM hosted_frontends WHERE tenant=$1"#,
+        tenant
+    )
+    .fetch_all(conn)
     .await?)
 }

@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_disputes SET status=$3,reason=$4,amount_minor=$5,capture_id=coalesce($6,capture_id),withdrawn_minor=GREATEST(withdrawn_minor,$7),reinstated_minor=GREATEST(reinstated_minor,$8),fees=$9,evidence_due_by=coalesce($10::text::timestamptz,evidence_due_by),network_reason_code=coalesce($11,network_reason_code),evidence_submitted_at=coalesce(evidence_submitted_at,$12::text::timestamptz),closed_at=CASE WHEN $13 THEN coalesce(closed_at,now()) END,updated_at=now() WHERE tenant=$1 AND id=$2 RETURNING withdrawn_minor,reinstated_minor",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "withdrawn_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "withdrawn_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "reinstated_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "payment_disputes",
+            "name": "reinstated_minor"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Text",
+        "Int8",
+        "Int8",
+        "Jsonb",
+        "Text",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "3c454b3a4b570303452c51b033dee973685d566851c55436ae0c58ebd43f4f14"
+}

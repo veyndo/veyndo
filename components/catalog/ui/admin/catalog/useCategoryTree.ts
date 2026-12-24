@@ -155,7 +155,11 @@ export function useCategoryTree(request: RequestFn) {
     if (level?.next && !level.loading) void load(parent, level.next);
   };
 
-  return { rows, toggle, expand, more, reload, error };
+  const top = levels[TOP];
+  /** The top level is known, so a new category can take its place in it. */
+  const ready = !!top && !top.loading && (!!top.nodes.length || !error);
+
+  return { rows, toggle, expand, more, reload, error, ready };
 }
 
 /** Categories whose name contains `text` in any content language (at most 50), with their paths. */

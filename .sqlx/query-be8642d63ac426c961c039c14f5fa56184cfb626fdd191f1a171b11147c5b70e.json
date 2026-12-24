@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO public.kernel_evaluator_registry (\n                tenant, id, port_id, version, runtime_kind, artifact_digest, unit_schema, status, metadata\n            )\n            SELECT $2, id, port_id, version, runtime_kind, artifact_digest, unit_schema, status, metadata\n            FROM public.kernel_evaluator_registry WHERE tenant = $1\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "be8642d63ac426c961c039c14f5fa56184cfb626fdd191f1a171b11147c5b70e"
+}

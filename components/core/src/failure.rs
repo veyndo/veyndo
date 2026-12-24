@@ -1,4 +1,5 @@
 //! Stable safe error details shared by HTTP, MCP and agent streams; legacy constructors retain their wire message.
+use crate::document_merge::Met;
 use crate::observability::diagnostics::Rejection;
 use axum::{
     Json,
@@ -9,17 +10,38 @@ use serde::Serialize;
 use serde_json::{Value, json};
 #[derive(Debug)]
 pub struct Failure(pub StatusCode, pub String, Problem);
+/// Text and documents are boxed: every fallible function returns this by value.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Problem {
     kind: Kind,
     retryable: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    scope: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pointer: Option<String>,
+    scope: Option<Box<str>>,
+    #[serde(flatten)]
+    place: Option<Box<Place>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     current_revision: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    approval: Option<Box<Value>>,
+    /// The documents whose proposal waits for a person, with both values of every place both sides changed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    documents: Option<Box<Waiting>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reasons: Option<Box<Value>>,
+}
+/// Boxed, so that every other error stays small.
+#[derive(Debug, Serialize)]
+#[serde(transparent)]
+struct Waiting(Vec<Met>);
+/// What a refusal is about.
+#[derive(Debug, Default, Serialize)]
+struct Place {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pointer: Option<Box<str>>,
+    /// The unit of a shop the refusal comes from. A review that writes nothing offers to leave this one as it is.
+    #[serde(skip)]
+    unit: Option<Box<str>>,
 }
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -35,6 +57,7 @@ enum Kind {
     ProviderUnavailable,
     InternalError,
     RevisionConflict,
+    MergeConflict,
     OutputContractError,
 }
 impl Kind {
@@ -52,6 +75,7 @@ impl Kind {
             Self::ProviderUnavailable => "provider_unavailable",
             Self::InternalError => "internal_error",
             Self::RevisionConflict => "revision_conflict",
+            Self::MergeConflict => "merge_conflict",
             Self::OutputContractError => "output_contract_error",
         }
     }
@@ -67,8 +91,11 @@ impl Failure {
     pub fn exhausted(mut self, pointer: &str) -> Self {
         self.2.kind = Kind::QuotaExceeded;
         self.2.retryable = false;
-        self.2.pointer = Some(pointer.into());
+        self.place().pointer = Some(pointer.into());
         self
+    }
+    fn place(&mut self) -> &mut Place {
+        self.2.place.get_or_insert_default()
     }
     fn new(status: StatusCode, detail: String) -> Self {
         let kind = match status {
@@ -90,10 +117,19 @@ impl Failure {
                 kind,
                 retryable: matches!(status.as_u16(), 429 | 503),
                 scope: None,
-                pointer: None,
+                place: None,
                 current_revision: None,
+                approval: None,
+                documents: None,
+                reasons: None,
             },
         )
+    }
+    /// A refusal that another person can lift: `request` names the one action they would approve.
+    pub fn needs_approval(detail: String, request: Value) -> Self {
+        let mut error = Self::new(StatusCode::FORBIDDEN, detail);
+        error.2.approval = Some(Box::new(request));
+        error
     }
     /// `scope` is the permission the caller lacks, already resolved to its public name.
     pub fn permission(scope: &str) -> Self {
@@ -106,8 +142,59 @@ impl Failure {
     }
     pub fn validation(pointer: &str, detail: String) -> Self {
         let mut error = Self::new(StatusCode::BAD_REQUEST, detail);
-        error.2.pointer = Some(pointer.into());
+        error.place().pointer = Some(pointer.into());
         error
+    }
+    /// A conflict with one declared part of the request, so that clients can explain it in the reader's language.
+    pub fn conflict_at(pointer: &str, detail: String) -> Self {
+        let mut error = Self::new(StatusCode::CONFLICT, detail);
+        error.place().pointer = Some(pointer.into());
+        error
+    }
+    /// A conflict with several causes, each stated as data, so that clients can show and explain every one of them.
+    pub fn conflict_because(detail: String, reasons: impl Serialize) -> Self {
+        let mut error = Self::new(StatusCode::CONFLICT, detail);
+        error.2.reasons = Some(Box::new(json!(reasons)));
+        error
+    }
+    /// An input refused for several causes, each stated as data for the same purpose.
+    pub fn invalid_because(detail: String, reasons: impl Serialize) -> Self {
+        let mut error = Self::new(StatusCode::BAD_REQUEST, detail);
+        error.2.reasons = Some(Box::new(json!(reasons)));
+        error
+    }
+    /// A service the named part of the request needs is not running; the same request can succeed later.
+    pub fn unavailable_at(pointer: &str, detail: String) -> Self {
+        let mut error = Self::new(StatusCode::SERVICE_UNAVAILABLE, detail);
+        error.place().pointer = Some(pointer.into());
+        error
+    }
+    /// The same refusal, naming the part of the request it concerns.
+    pub fn at(mut self, pointer: &str) -> Self {
+        self.place().pointer = Some(pointer.into());
+        self
+    }
+    /// The same refusal, naming the part it concerns unless it names one already.
+    pub fn or_at(self, pointer: impl FnOnce() -> String) -> Self {
+        if self.pointer().is_some() {
+            self
+        } else {
+            self.at(&pointer())
+        }
+    }
+    /// The same refusal, coming from this unit unless it names one already. What the refusal says stays: it may speak of a
+    /// model while the unit in its way is an app.
+    pub fn about(mut self, unit: &str) -> Self {
+        self.place().unit.get_or_insert_with(|| unit.into());
+        self
+    }
+    /// The unit of a shop that would have to stay as it is.
+    pub fn unit(&self) -> Option<&str> {
+        self.2.place.as_ref()?.unit.as_deref()
+    }
+    /// Where in the request the refusal lies.
+    pub fn pointer(&self) -> Option<&str> {
+        self.2.place.as_ref()?.pointer.as_deref()
     }
     pub fn revision(current: i64, detail: &str) -> Self {
         let mut error = Self::new(StatusCode::CONFLICT, detail.into());
@@ -117,7 +204,20 @@ impl Failure {
     }
     pub fn revision_at(current: i64, pointer: &str, detail: &str) -> Self {
         let mut error = Self::revision(current, detail);
-        error.2.pointer = Some(pointer.into());
+        error.place().pointer = Some(pointer.into());
+        error
+    }
+    /// A proposal and a person changed the same places: nothing is written until a person chose a side for each.
+    pub fn merge(mut documents: Vec<Met>) -> Self {
+        let mut error = Self::new(
+            StatusCode::CONFLICT,
+            "Both sides changed the same place; a person decides which value stays".into(),
+        );
+        for met in &mut documents {
+            met.document = Value::Null;
+        }
+        error.2.kind = Kind::MergeConflict;
+        error.2.documents = Some(Box::new(Waiting(documents)));
         error
     }
     pub fn output_contract() -> Self {
@@ -146,7 +246,7 @@ impl IntoResponse for Failure {
         // The access log reads this extension (redacted, rate-limited); it never reaches the client.
         let rejection = Rejection {
             kind: self.2.kind.name(),
-            pointer: self.2.pointer.clone(),
+            pointer: self.pointer().map(str::to_owned),
             detail: self.1.clone(),
         };
         let mut response = (self.0, Json(json!({"errors":[self.problem()]}))).into_response();
@@ -181,6 +281,11 @@ mod tests {
             Failure::revision(7, "Changed").problem()["currentRevision"],
             7
         );
+        assert!(permission.get("approval").is_none());
+        let waiting = Failure::needs_approval("Above".into(), json!({"approvalDigest": "d"}));
+        assert_eq!(waiting.0, StatusCode::FORBIDDEN);
+        assert_eq!(waiting.problem()["kind"], "permission_denied");
+        assert_eq!(waiting.problem()["approval"]["approvalDigest"], "d");
         let result = Failure::validation("/items/0", "Invalid item".into()).tool_result();
         assert_eq!(result["content"][0]["text"], "Invalid item");
         assert_eq!(
@@ -194,6 +299,21 @@ mod tests {
         assert_eq!(
             Error(StatusCode::CONFLICT, "Changed".into()).problem()["retryable"],
             false
+        );
+    }
+    #[test]
+    fn a_conflict_states_its_reasons_on_every_channel() {
+        let reasons = json!([{"code":"missing_capability","capabilityId":"app.erp"}]);
+        let error = Failure::conflict_because("Not available".into(), &reasons);
+        assert_eq!(error.problem()["status"], 409);
+        assert_eq!(error.problem()["reasons"], reasons);
+        let tool = error.tool_result();
+        assert_eq!(tool["structuredContent"]["errors"][0]["reasons"], reasons);
+        assert!(
+            Error(StatusCode::CONFLICT, "Changed".into())
+                .problem()
+                .get("reasons")
+                .is_none()
         );
     }
     #[test]
@@ -214,5 +334,7 @@ mod tests {
         assert_eq!(json!(revision.2.kind), json!(revision.2.kind.name()));
         let contract = Failure::output_contract();
         assert_eq!(json!(contract.2.kind), json!(contract.2.kind.name()));
+        let merge = Failure::merge(vec![]);
+        assert_eq!(json!(merge.2.kind), json!(merge.2.kind.name()));
     }
 }

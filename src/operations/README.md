@@ -1,30 +1,37 @@
 # src/operations
 
-This folder owns the Rust modules listed below. Each source begins with its responsibility contract. The crate currently shares internal types/imports through a facade; APIs, MCP and UCP delegate to shared domain operations.
+Merchant CRM, receipts and company settings. The components `orders`, `customers`, `shop` and `studio` own the data; this folder keeps rights and the server side.
 
-- [`addresses.rs`](addresses.rs): Merchant/MCP address operations use identical customer ownership and revision checks to the Store API.
-- [`company_logo.rs`](../../components/orders/src/http/company_logo.rs): Tenant-owned logo uploads: bounded decoding, metadata stripping, immutable PNG storage and linked public delivery.
+The list names the modules with work of their own; those that only register a route or keep a short path to a component are in the source inventory.
+
 - [`company_model.rs`](company_model.rs): Company profile admission, sparse channel inheritance and structured-address print projection.
 - [`company_public.rs`](company_public.rs): Explicit public legal/brand projection; bank account, domestic tax ID and unlinked uploads remain private.
-- [`master_data.rs`](master_data.rs): Revisioned tenant company basis and sparse channel overrides, serialized with receipt issuance.
+- [`creation_schema.rs`](creation_schema.rs): Domain-owned MCP schemas for safe CRM creation choices and explicitly reviewed manual orders.
+- [`manual_orders.rs`](manual_orders.rs): Manual order route; the studio component owns the draft, review and approved completion through assisted checkout.
 - [`mod.rs`](mod.rs): Merchant CRM and fulfillment APIs, shared verbatim with MCP operations capabilities.
+- [`order_documents.rs`](order_documents.rs): Immutable private carrier documents belong to the existing order receipt store, never product assets.
 - [`receipt_pdf.rs`](receipt_pdf.rs): Minimal paginated PDF serializer with WinAnsi Helvetica; snapshot retains complete Unicode originals.
-- [`receipt_text.rs`](receipt_text.rs): Four-language document labels and authoritative snapshot-to-print projection.
 - [`receipts.rs`](receipts.rs): Idempotent immutable invoices/delivery notes with transactional per-shop number ranges.
-- [`workflow.rs`](../../components/studio/src/http/workflow.rs): Revision-bound workflow configuration used by installed apps and selective sandbox releases.
+- [`redacted_reads.rs`](redacted_reads.rs): Explicit non-PII domain read views for separately scoped app callbacks; never elevate an identity.
+- [`routes.rs`](routes.rs): HTTP/MCP rights for merchant CRM, fulfillment and company settings.
 
-The [source inventory](../../docs/module-inventory.md) is checked in CI. [The behavioral map](../../docs/source-map.md) identifies integration suites, and [testing](../../docs/testing.md) describes actual coverage and limits. Every file is limited to 320 lines; `main.rs` to 120.
+Owned by a component:
 
-Company profiles live in `company_model.rs` (admission/inheritance), `master_data.rs` (transactional scopes), `company_logo.rs` (immutable validated bytes) and `company_public.rs` (explicit public projection). `receipts.rs` consumes the same channel resolver. See [company settings](../../docs/company-settings.md).
+- [`company_logo.rs`](../../components/orders/src/http/company_logo.rs): Company logo transport: one multipart upload, a merchant preview and the public delivery of linked logos.
+- [`workflow.rs`](../../components/studio/src/http/workflow.rs): Revision-bound order workflow configuration used by installed apps and selective sandbox releases.
+
+The [source inventory](../../docs/module-inventory.md) is checked in CI. [The source map](../../docs/source-map.md) names the owners, and [testing](../../docs/testing.md) describes actual coverage and limits.
+
+Company profiles belong to the orders component: [`company_model.rs`](../../components/orders/src/domain/company_model.rs) (admission and inheritance), [`company.rs`](../../components/orders/src/store/company.rs) (the locked basis and its channel overrides) and [`company_logos.rs`](../../components/orders/src/store/company_logos.rs) (immutable validated bytes). [`company_public.rs`](company_public.rs) is the public projection. Receipts read the same resolved profile. See [company settings](../../docs/company-settings.md).
 
 Customer saves accept configured group IDs under the checkout-settings lock, revoke sessions and expose immutable order identity. Validated customer history restoration preserves current identity/login/purchase metadata. See [entity history](../../docs/entity-history.md).
 
 ## Grid reads and model plans
 
-`list_criteria.rs` owns bounded order/customer filters and allowlisted sort fields;
-`order_list.rs` binds values and stable tenant-local cursors. The default customer
+[`list_criteria.rs`](../../components/orders/src/types/list_criteria.rs) owns bounded order and customer filters and allowlisted sort fields;
+[`order_list.rs`](../../components/orders/src/store/order_list.rs) binds values and stable tenant-local cursors. The default customer
 email path preserves branch limits; additional sorts share the native contact union.
-`grid_schema.rs` owns supported HTTP/MCP/model field metadata and admission.
-`grid_plan.rs` uses central inference/leases and emits read-only suggestions with
-current assistant/domain/PII admission. No model SQL or alternate ledger is accepted.
+[`grid_criteria.rs`](../../components/studio/src/domain/grid_criteria.rs) owns the fields HTTP, MCP, model plans and saved views may use.
+[`grid_plan.rs`](grid_plan.rs) lends the planner a model and returns read-only suggestions, checked against the caller's
+rights to the assistant, the records and personal data. A model never supplies SQL.
 See [the grid contract](../../docs/agentic-grids.md).

@@ -1,4 +1,4 @@
-/** Merchant shop health: the shop's own measured requests and server times, status light, rate limits, AI quota, imports, background events and limit warnings from `/api/merchant/health`. */
+/** Merchant shop health: the shop's own measured requests and server times, status light, rate limits, AI quota, imports, background events, what agreements made due and limit warnings from `/api/merchant/health`. */
 import { useMemo, useState } from "react";
 import {
   Badge,
@@ -14,8 +14,10 @@ import {
 import { useStudio } from "../../../../../frontend/src/admin/shell/StudioContext";
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
+import { useMeasures } from "../../../../../frontend/src/shared/i18n/measures";
 import { useHealthText, type HealthWord } from "./health-i18n";
 import "../reports/reports.css";
+import "./health.css";
 
 type Light = "idle" | "healthy" | "degraded" | "breach";
 type Window = {
@@ -28,6 +30,7 @@ type Window = {
   maxMs: number;
 };
 type Rule = { rate: number; burst: number };
+type DueStep = { due: number; oldestSeconds: number | null; failing: number };
 export type ShopHealth = {
   hours: number;
   health: {
@@ -55,9 +58,20 @@ export type ShopHealth = {
   ai: { usedToday: number; dailyLimit: number };
   imports: { rowLimit: number; active: number; failed: number };
   background: { pending: number; retrying: number; quarantined: number };
+  due: {
+    billingPeriods: DueStep;
+    billingError: string | null;
+    overdueMarks: DueStep;
+  };
   warnings: {
     kind:
-      "aiQuota" | "rateLimited" | "objectives" | "quarantine" | "importFailed";
+      | "aiQuota"
+      | "rateLimited"
+      | "objectives"
+      | "quarantine"
+      | "importFailed"
+      | "billingPeriods"
+      | "overdueMarks";
     severity: "warning" | "critical";
     value: number;
     limit: number;
@@ -79,8 +93,6 @@ const lights: Record<
   degraded: ["lightDegraded", "warning"],
   breach: ["lightBreach", "danger"],
 };
-const pct = (v: number | null) =>
-  v === null ? "—" : `${(v * 100).toFixed(v < 0.01 ? 2 : 1)} %`;
 const mean = (w: { timedCalls: number; totalMs: number }) =>
   w.timedCalls ? w.totalMs / w.timedCalls : null;
 
@@ -139,7 +151,8 @@ const tile = { flex: "1 1 260px", minWidth: 0 } as const;
 export default function ShopHealthRoute() {
   const { request } = useStudio();
   const h = useHealthText(),
-    { number, date } = useLocale();
+    { number, date } = useLocale(),
+    { milliseconds, share } = useMeasures();
   const [hours, setHours] = useState(24);
   // The read key carries the request's shop, so switching shops reads again.
   const read = useRead<ShopHealth>(
@@ -186,28 +199,24 @@ export default function ShopHealthRoute() {
               </div>
               <div className="metric">
                 <span>{h("serverErrors")}</span>
-                <strong>{pct(data.health.errorRate)}</strong>
+                <strong>{share(data.health.errorRate)}</strong>
               </div>
               <div className="metric">
                 <span>{h("meanLatency")}</span>
-                <strong>
-                  {data.health.meanMs === null
-                    ? "—"
-                    : `${data.health.meanMs.toFixed(0)} ms`}
-                </strong>
+                <strong>{milliseconds(data.health.meanMs)}</strong>
               </div>
               <div className="metric">
                 <span>{h("throttled")}</span>
                 <strong>{number(data.usage.day.throttled)}</strong>
               </div>
             </Stack>
-            <p className="muted">
+            <p className="muted shop-health-objectives">
               {h("objectivesHint", {
-                errorWarn: pct(data.objectives.errorWarn),
-                errorBreach: pct(data.objectives.errorBreach),
-                latencyWarn: data.objectives.latencyWarnMs,
-                latencyBreach: data.objectives.latencyBreachMs,
-                minCalls: data.objectives.minCalls,
+                errorWarn: share(data.objectives.errorWarn),
+                errorBreach: share(data.objectives.errorBreach),
+                latencyWarn: number(data.objectives.latencyWarnMs),
+                latencyBreach: number(data.objectives.latencyBreachMs),
+                minCalls: number(data.objectives.minCalls),
               })}
             </p>
           </Card>
@@ -255,7 +264,7 @@ export default function ShopHealthRoute() {
                   {summary.hours.map(([hour, calls]) => (
                     <div
                       key={hour}
-                      title={`${date(hour)}: ${calls}`}
+                      title={`${date(hour)}: ${number(calls)}`}
                       style={{
                         ...bar,
                         height: `${Math.max(2, (calls / peak) * 100)}%`,
@@ -277,15 +286,11 @@ export default function ShopHealthRoute() {
                     <tbody>
                       {summary.channels.map(([channel, c]) => (
                         <tr key={channel}>
-                          <td>{channel}</td>
+                          <th scope="row">{channel}</th>
                           <td>{number(c.calls)}</td>
                           <td>{number(c.failures)}</td>
-                          <td>
-                            {mean(c) === null
-                              ? "—"
-                              : `${mean(c)!.toFixed(0)} ms`}
-                          </td>
-                          <td>{`${c.maxMs} ms`}</td>
+                          <td>{milliseconds(mean(c))}</td>
+                          <td>{milliseconds(c.maxMs)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -295,7 +300,7 @@ export default function ShopHealthRoute() {
             ) : (
               <EmptyState title={h("noTraffic")} />
             )}
-            <p className="muted">{h("scope")}</p>
+            <p className="muted shop-health-objectives">{h("scope")}</p>
           </Card>
           <Stack direction="row" wrap gap="4">
             <Card title={h("limits")} style={tile}>
@@ -307,32 +312,34 @@ export default function ShopHealthRoute() {
                   })}
                 </Notice>
               )}
-              <table className="report-table">
-                <thead>
-                  <tr>
-                    <th>{h("surface")}</th>
-                    <th>{h("perSecond")}</th>
-                    <th>{h("burst")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(["store", "admin", "mcp"] as const).map((s) => (
-                    <tr key={s}>
-                      <td>
-                        {h(
-                          s === "store"
-                            ? "surfaceStore"
-                            : s === "admin"
-                              ? "surfaceAdmin"
-                              : "surfaceMcp",
-                        )}
-                      </td>
-                      <td>{number(data.rateLimits.effective[s].rate)}</td>
-                      <td>{number(data.rateLimits.effective[s].burst)}</td>
+              <div className="report-table-wrap">
+                <table className="report-table shop-health-limits">
+                  <thead>
+                    <tr>
+                      <th>{h("surface")}</th>
+                      <th>{h("perSecond")}</th>
+                      <th>{h("burst")}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {(["store", "admin", "mcp"] as const).map((s) => (
+                      <tr key={s}>
+                        <th scope="row">
+                          {h(
+                            s === "store"
+                              ? "surfaceStore"
+                              : s === "admin"
+                                ? "surfaceAdmin"
+                                : "surfaceMcp",
+                          )}
+                        </th>
+                        <td>{number(data.rateLimits.effective[s].rate)}</td>
+                        <td>{number(data.rateLimits.effective[s].burst)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </Card>
             <Card title={h("ai")} style={tile}>
               <p>
@@ -362,6 +369,24 @@ export default function ShopHealthRoute() {
                   pending: number(data.background.pending),
                   retrying: number(data.background.retrying),
                   quarantined: number(data.background.quarantined),
+                })}
+              </p>
+            </Card>
+            <Card title={h("due")} style={tile} data-testid="shop-health-due">
+              <p>
+                {h("billingPeriodsLine", {
+                  due: number(data.due.billingPeriods.due),
+                  failing: number(data.due.billingPeriods.failing),
+                })}
+              </p>
+              {data.due.billingError && (
+                <p className="muted">
+                  {h("billingError", { reason: data.due.billingError })}
+                </p>
+              )}
+              <p>
+                {h("overdueMarksLine", {
+                  due: number(data.due.overdueMarks.due),
                 })}
               </p>
             </Card>

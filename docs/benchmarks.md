@@ -6,12 +6,14 @@ baseline comparison. Raw JSON includes every measured latency, errors, source an
 binary metadata. These are local synthetic HTTP/PostgreSQL measurements, not
 production capacity or an LLM speed claim. The browser clips are separate feature demonstrations.
 
-The later [read-context optimization](read-performance.md) has its own matched
+The [read-context optimization](read-performance.md) has its own matched
 debug-build comparison and raw report. It does not replace this release-build
 million-product measurement; its six-product improvement percentages have not
 been demonstrated at that scale.
 
-## R1 load harness: open-model runs against SLOs
+<a id="r1-load-harness-open-model-runs-against-slos"></a>
+
+## Load harness: open-model runs against SLOs
 
 `veyndo-load` ([crates/load](../crates/load/src/main.rs)) is a separate Rust client that offers
 load at a **fixed arrival rate**. Each stream schedules its arrivals in advance and
@@ -25,10 +27,10 @@ Everything is a file under [`fixtures/load`](../fixtures/load/slos.json):
 
 | File | Contents |
 | --- | --- |
-| `scenarios/*.json` | What one arrival does: `browse` (product list, category page, detail), `search` (substring search in ID order, half with a category filter), `facets` (`search-facets`: search with facet counts; `category-facets`: a category page with facets sorted by price; both read the [listing projection](storefront-listing.md)), `navigation` (mostly `GET /store-api/navigation?parentId=<dataset category>`, the bounded subtree read the navigation SLO applies to, and sometimes the parameterless root navigation as `navigation-root`), `cart` (create, add, change quantity), `checkout` (create, add, place order with the simulated payment and an `Idempotency-Key`), `merchant` (product and order lists), `import` (replays `/api/merchant/imports` bodies), `hot-sku` (one buyer racing for the hot SKU). |
-| `profiles/*.json` | Rates over time: `normal` (300 reads/s, 5 orders/s, cart edits, merchant lists, parallel import), `campaign` (reads ramp 300 → 3,000/s and orders 5 → 50/s within 2 minutes), `hot-sku` (500 buyers for 100 units within 2 s, with background browsing), `disruption` (normal load plus hooks), `soak` (normal for 4 h), `smoke` (local check), `listing` (browse, search and faceted reads for 2 minutes) and `production-reads`. |
-| `datasets/*.json` | The shop a run targets, named by the r1 dataset generator (`M`, `L`, `XL`): tenant, product id pattern or sample, categories, search terms, hot SKU and the *name* of the environment variable holding the merchant token. `builtin-demo` describes the local Nord Atelier demo and is refused for any non-local target. |
-| `slos.json` | Origin p95/p99 targets per endpoint: list 50/100 ms, detail 60/120, search and search with facets 120/250, navigation 40/80, cart change 60/120, order placement 150/300, merchant lists 120/250. |
+| `scenarios/*.json` | What one arrival does: `browse` (product list, category page, detail), `search` (substring search in ID order, half with a category filter), `facets` (`search-facets`: search with facet counts; `category-facets`: a category page with facets sorted by price; both read the [listing projection](storefront-listing.md)), `navigation` (mostly `GET /store-api/navigation?parentId=<dataset category>`, the bounded subtree read the navigation SLO applies to, and sometimes the parameterless root navigation as `navigation-root`), `cart` (create, add, change quantity), `checkout` (create, add, place order with the simulated payment and an `Idempotency-Key`), `merchant` (product and order lists and the dashboard overview), `import` (replays `/api/merchant/imports` bodies), `hot-sku` (one buyer racing for the hot SKU). |
+| `profiles/*.json` | Rates over time: `normal` (300 reads/s, 5 orders/s, cart edits, merchant lists, parallel import), `campaign` (reads ramp 300 → 3,000/s and orders 5 → 50/s within 2 minutes), `hot-sku` (500 buyers for 100 units within 2 s, with background browsing), `disruption` (normal load plus hooks), `soak` (normal for 4 h), `smoke` (local check), `client-limits` (eight buyers from eight addresses, see [several source addresses](#several-source-addresses)), `listing` (browse, search and faceted reads for 2 minutes), `merchant-reads` (merchant lists and dashboard for 1 minute) and `production-reads`. |
+| `datasets/*.json` | The shop a run targets, named by the [dataset generator](benchmark-datasets.md) (`M`, `L`, `XL`): tenant, product id pattern or sample, categories, search terms, hot SKU and the *name* of the environment variable holding the merchant token. `builtin-demo` describes the local Nord Atelier demo and is refused for any non-local target. |
+| `slos.json` | Origin p95/p99 targets per endpoint: list 50/100 ms, detail 60/120, search and search with facets 120/250, navigation 40/80, cart change 60/120, order placement 150/300, merchant lists 120/250, merchant overview 150/300. |
 
 `veyndo-load check` validates all of them (also a unit test). A scenario whose
 dataset lacks something (no categories, no merchant token, no import bodies) is
@@ -49,16 +51,18 @@ target/debug/veyndo-load run --base-url http://127.0.0.1:8787 --profile hot-sku 
 ```
 
 Measure SLOs only with a release server (`cargo build --release --bin veyndo`); a
-debug server exceeds most targets. Loopback targets are `local`; anything else must
-be declared with `--environment`.
+debug server exceeds most targets. Loopback targets and the documentation addresses of
+RFC 5737 (`203.0.113.0/24` and two more, which no Internet host has) are `local`;
+anything else must be declared with `--environment`.
 
 ### Result and comparison
 
 The result (`schema: veyndo-load-result/1`) records p50/p95/p99/max/mean per
-endpoint, errors by class (`http-409`, `rate-limited`, `timeout`, `connect`,
-`invalid-response`, …), offered, issued and achieved rates per stream, the start
-lag of the scheduler, the server `commit` and `version` from `/health`, the
-`datasetId`, hook timings and a correctness section. Correctness always checks
+endpoint, errors by class (`http-409`, `rate-limited` for a token bucket and
+`overloaded` for concurrency admission, `timeout`, `connect`, `invalid-response`, …)
+with the server's first explanation of each, offered, issued and achieved rates per
+stream, the start lag of the scheduler, the server `commit` and `version` from
+`/health`, the `datasetId`, hook timings and a correctness section. Correctness always checks
 that every confirmed order id is unique; the hot-SKU profile resets the hot SKU to
 its dataset stock through the merchant editor and then requires
 `ordersPlaced == stockBefore − stockAfter`, no oversell and a sold-out SKU when
@@ -75,6 +79,79 @@ than 2 ms), an error rate above `--max-error-rate` (default 1 %; hot-SKU refusal
 excluded), a failed or inconclusive correctness check, or a saturated generator.
 Endpoints with fewer than `--min-samples` (20) are shown but not judged. `run
 --baseline … --strict` does the same at the end of a run.
+
+### Several source addresses
+
+One generator process is one buyer address: it cannot show what the
+[per-client limit](capacity.md#rate-limits-per-shop-and-client) does, and that limit
+caps what it can offer. `run --client 3/8 --start-at <unix seconds>` therefore drives
+the third of eight equal shares of a profile. All clients start at the same instant,
+each with its own `--seed` and from its own address, and their results are joined:
+
+```sh
+veyndo-load compare client-1.json … client-8.json --limited-clients 3 \
+  --host-file host.json --out merged.json
+```
+
+The merged result keeps two things apart:
+
+- **the server's capacity**: percentiles and errors over the raw samples of all
+  clients, without the requests a token bucket refused;
+- **each client's limit** (`clients`): address, seed, requests, admitted requests,
+  refusals by its own and by the shop's limit, and the limit the server announced.
+
+It refuses results that are not one run: another server, profile, start or number of
+clients, a missing client, or two clients with one seed or one address. It fails when a
+client is limited that `--limited-clients` does not name, when a named one is not, when
+a limited client got more or fewer requests through than burst plus refill (5 %
+tolerance), and when the shop's plan refused anything. Order ids are compared across all
+clients, and the hot-SKU check adds up the sales of all clients.
+
+[`scripts/load_network.py`](../scripts/load_network.py) sets this up on one machine with
+Docker. It starts the production composition
+([`deploy/compose.yaml`](../deploy/compose.yaml) with
+[`compose.load.yaml`](../deploy/compose.load.yaml), restricted database login included) on
+a small network of its own, adds eight client containers built from
+[`deploy/Dockerfile.load`](../deploy/Dockerfile.load) with fixed addresses, and removes
+everything at the end:
+
+```sh
+python3 scripts/load_network.py --server-image veyndo:<tag> --load-image veyndo-load:<tag>
+```
+
+| Run | What has to hold |
+| --- | --- |
+| `hot-sku` | 500 buyers from eight addresses get exactly the 100 units, within the SLOs |
+| `client-limits` | One buyer reads twelve times as much as planned and reaches only its own limit; the other seven are never refused |
+| `same-order` | All clients confirm one cart at the same instant, with one idempotency key and with eight: one order, one unit |
+
+After each run PostgreSQL has to hold exactly the orders the clients were told about, and
+the stock those orders leave. The subnet defaults to `203.0.113.0/26`: Docker's automatic
+address pools are finite, and behind a private address a buyer has no client identity.
+Without the image options both images are built; a Docker VM with 8 GB was not enough for
+that next to other containers, 24 GB were. The results are in `artifacts/load-network/`,
+with CPU, memory and network of the machine and the share of the run in which the Docker
+host waited for its disk or a processor (`dockerHost`). Latencies of a host that waited
+say nothing about the server.
+
+Every result file states `"acceptance": {"twoHosts": false, …}` and the command ends with the
+same sentence: the server, PostgreSQL and all clients share one machine, so a run here is no
+acceptance for two hosts, whatever its numbers.
+
+The server runs with production defaults; `--server-env NAME=VALUE` changes one and is
+recorded in the result. With the defaults, the concurrency admission of one shop refuses most
+buyers of the hot SKU before they compete
+([finding 1](capacity.md#findings)), and a race that fewer buyers reached than units exist
+fails as inconclusive. To judge stock and orders alone, let more buyers in:
+
+```sh
+python3 scripts/load_network.py --correctness-only --server-env TENANT_CONCURRENCY=256 \
+  CHECKOUT_CONCURRENCY=256 HTTP_CONCURRENCY=512 DB_POOL_MAX=48
+```
+
+`--correctness-only` shows latencies and error rates without judging them; stock, orders
+and limits still decide. CI does not run this: it needs a release server image. The
+merge, its refusals and the database verdicts are unit-tested daily.
 
 ### Disruption hooks
 
@@ -212,7 +289,7 @@ test.
 
 ### Shorter wait after a refused Checkout request
 
-Core now returns `Retry-After: 1` when local or cluster admission refuses an
+Core returns `Retry-After: 1` when local or cluster admission refuses an
 independent Checkout request before it reaches the Checkout service. The four
 relay slots per shop still reserve Core capacity for callbacks. A lost or
 uncertain confirmation still follows the original receipt recovery path.
@@ -292,6 +369,7 @@ export MERCHANT_TOKEN='choose-a-local-benchmark-merchant-token'
 DB_PORT=15490 docker compose -p rust-commerce-performance up -d --build --wait postgres
 export DATABASE_URL="postgres://commerce:${DB_PASSWORD}@127.0.0.1:15490/commerce"
 export BIND_ADDR=127.0.0.1:8791
+export PUBLIC_RESPONSE_CACHE=false
 cargo build --release --locked
 BOOTSTRAP_MODE=migrate target/release/veyndo
 BOOTSTRAP_MODE=serve PROCESS_ROLE=http target/release/veyndo
@@ -325,7 +403,9 @@ BOOTSTRAP_MODE=serve PROCESS_ROLE=memory-worker target/release/veyndo
 
 The accepted million-product measurement uses these two independent processes.
 The worker consumes real committed events during the checkout workload. Diagnostic
-counter writes remain enabled. No response cache is added to bypass PostgreSQL.
+counter writes remain enabled. The measured binary had no response cache. The server has a
+[public response cache](public-response-cache.md) that is on by default; the setup above
+switches it off, so that every read still reaches PostgreSQL.
 
 ## What is timed and checked
 

@@ -1,18 +1,34 @@
-//! Anonymous cross-origin reads of the public Store API, limited to the operations in contracts/browser-reads.json.
+//! Cross-origin calls of the public Store API, limited to the operations in contracts/browser-reads.json.
 //!
-//! The handbook's Try-it panels and browser storefronts on another origin may read public catalog data.
-//! Only listed method/path templates qualify, never with a bearer credential, cart/buyer token or cookie,
-//! and a preflight may only ask for the listed headers. Credentials are never allowed (`*` origin), so a
-//! browser cannot attach cookies to a readable response. POST /mcp keeps its own origin policy.
+//! The handbook's Try-it panels and browser storefronts on another origin may read public catalog data, and the
+//! embeddable offer flow may fill a guest cart and hand it to the shop's own checkout.
+//! Only listed method/path templates qualify, never with a bearer credential, buyer token or cookie,
+//! and a preflight may only ask for the listed headers; the cart's own token is one of them for the cart operations
+//! alone. Credentials are never allowed (`*` origin), so a browser cannot attach cookies to a readable response.
+//! POST /mcp keeps its own origin policy.
 use axum::extract::Request;
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use std::sync::LazyLock;
 
+/// The header that carries the token of one cart.
+const CART: &str = "sw-context-token";
+
+type Operations = Vec<(Method, Vec<String>)>;
+
 struct Policy {
     headers: Vec<String>,
-    reads: Vec<(Method, Vec<String>)>,
+    reads: Operations,
+    cart: Operations,
+}
+
+/// What another origin may do with a listed operation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Admission {
+    Read,
+    /// Works on one guest cart, named by its token.
+    Cart,
 }
 
 static POLICY: LazyLock<Policy> =
@@ -22,11 +38,12 @@ static POLICY: LazyLock<Policy> =
 #[derive(serde::Deserialize)]
 struct Contract {
     headers: Vec<String>,
-    reads: Vec<Read>,
+    reads: Vec<Operation>,
+    cart: Vec<Operation>,
 }
 
 #[derive(serde::Deserialize)]
-struct Read {
+struct Operation {
     method: String,
     path: String,
 }
@@ -38,19 +55,25 @@ fn parse(text: &str) -> Policy {
         .iter()
         .map(|h| h.to_ascii_lowercase())
         .collect();
-    let reads = contract
-        .reads
+    Policy {
+        headers,
+        reads: operations(&contract.reads),
+        cart: operations(&contract.cart),
+    }
+}
+
+fn operations(listed: &[Operation]) -> Operations {
+    listed
         .iter()
-        .map(|read| {
-            let method = Method::from_bytes(read.method.as_bytes()).expect("HTTP method");
+        .map(|one| {
+            let method = Method::from_bytes(one.method.as_bytes()).expect("HTTP method");
             assert!(
                 method == Method::GET || method == Method::POST,
-                "browser reads are GET or POST"
+                "browser operations are GET or POST"
             );
-            (method, segments(&read.path).map(str::to_owned).collect())
+            (method, segments(&one.path).map(str::to_owned).collect())
         })
-        .collect();
-    Policy { headers, reads }
+        .collect()
 }
 
 fn segments(path: &str) -> impl Iterator<Item = &str> {
@@ -70,34 +93,53 @@ fn matches(template: &[String], path: &str) -> bool {
         })
 }
 
-fn admitted(policy: &Policy, method: &Method, path: &str) -> bool {
-    policy
-        .reads
-        .iter()
-        .any(|(m, template)| m == method && matches(template, path))
+fn admitted(policy: &Policy, method: &Method, path: &str) -> Option<Admission> {
+    let listed = |operations: &Operations| {
+        operations
+            .iter()
+            .any(|(m, template)| m == method && matches(template, path))
+    };
+    if listed(&policy.cart) {
+        Some(Admission::Cart)
+    } else {
+        listed(&policy.reads).then_some(Admission::Read)
+    }
 }
 
-fn credentialed(headers: &HeaderMap) -> bool {
+/// Whether the request names a person or a cart another origin has no business with here.
+fn credentialed(headers: &HeaderMap, admission: Admission) -> bool {
     headers.contains_key(header::AUTHORIZATION)
         || headers.contains_key(header::COOKIE)
-        || headers.contains_key("sw-context-token")
+        || headers.contains_key("x-customer-token")
+        || (admission != Admission::Cart && headers.contains_key(CART))
 }
 
-fn requested_headers_allowed(policy: &Policy, headers: &HeaderMap) -> bool {
+fn allowed_headers(policy: &Policy, admission: Admission) -> Vec<&str> {
+    let cart = (admission == Admission::Cart).then_some(CART);
+    policy
+        .headers
+        .iter()
+        .map(String::as_str)
+        .chain(cart)
+        .collect()
+}
+
+fn requested_headers_allowed(policy: &Policy, headers: &HeaderMap, admission: Admission) -> bool {
     let Some(requested) = headers.get(header::ACCESS_CONTROL_REQUEST_HEADERS) else {
         return true;
     };
     let Ok(requested) = requested.to_str() else {
         return false;
     };
+    let allowed = allowed_headers(policy, admission);
     requested
         .split(',')
         .map(|h| h.trim().to_ascii_lowercase())
         .filter(|h| !h.is_empty())
-        .all(|h| policy.headers.contains(&h))
+        .all(|h| allowed.contains(&h.as_str()))
 }
 
-fn preflight(policy: &Policy, method: &Method) -> Response {
+fn preflight(policy: &Policy, method: &Method, admission: Admission) -> Response {
     let mut response = StatusCode::NO_CONTENT.into_response();
     let headers = response.headers_mut();
     headers.insert(
@@ -110,7 +152,7 @@ fn preflight(policy: &Policy, method: &Method) -> Response {
     );
     headers.insert(
         header::ACCESS_CONTROL_ALLOW_HEADERS,
-        HeaderValue::from_str(&policy.headers.join(", ")).expect("header list"),
+        HeaderValue::from_str(&allowed_headers(policy, admission).join(", ")).expect("header list"),
     );
     headers.insert(
         header::ACCESS_CONTROL_MAX_AGE,
@@ -130,16 +172,18 @@ pub(crate) async fn apply(request: Request, next: Next) -> Response {
             .headers()
             .get(header::ACCESS_CONTROL_REQUEST_METHOD)
             .and_then(|v| Method::from_bytes(v.as_bytes()).ok());
-        if let Some(method) = asked.filter(|m| admitted(policy, m, &path)) {
-            if requested_headers_allowed(policy, request.headers()) {
-                return preflight(policy, &method);
+        let listed = asked.and_then(|m| Some((admitted(policy, &m, &path)?, m)));
+        if let Some((admission, method)) = listed {
+            if requested_headers_allowed(policy, request.headers(), admission) {
+                return preflight(policy, &method, admission);
             }
-            // A listed read asked for a credential or another header: refuse without CORS headers.
+            // A listed operation asked for a credential or another header: refuse without CORS headers.
             return StatusCode::FORBIDDEN.into_response();
         }
         return next.run(request).await;
     }
-    let open = !credentialed(request.headers()) && admitted(policy, request.method(), &path);
+    let open = admitted(policy, request.method(), &path)
+        .is_some_and(|admission| !credentialed(request.headers(), admission));
     let mut response = next.run(request).await;
     if open {
         response.headers_mut().insert(
@@ -159,7 +203,7 @@ mod tests {
     }
 
     #[test]
-    fn contract_parses_and_lists_only_reads() {
+    fn contract_parses_and_names_no_credential() {
         assert!(!policy().reads.is_empty());
         assert!(policy().headers.iter().any(|h| h == "x-tenant"));
         assert!(!policy().headers.iter().any(|h| h == "authorization"));
@@ -169,14 +213,66 @@ mod tests {
     #[test]
     fn templates_match_one_segment_per_parameter() {
         let p = policy();
-        assert!(admitted(p, &Method::POST, "/store-api/product"));
-        assert!(admitted(p, &Method::GET, "/store-api/product/coat-m"));
-        assert!(!admitted(p, &Method::GET, "/store-api/product/"));
-        assert!(!admitted(p, &Method::GET, "/store-api/product/a/b/c"));
-        assert!(!admitted(p, &Method::DELETE, "/store-api/product/coat-m"));
-        assert!(!admitted(p, &Method::GET, "/store-api/account/orders"));
-        assert!(!admitted(p, &Method::POST, "/store-api/checkout/order"));
-        assert!(!admitted(p, &Method::POST, "/mcp"));
+        let reads = |method, path| admitted(p, &method, path) == Some(Admission::Read);
+        let closed = |method, path| admitted(p, &method, path).is_none();
+        assert!(reads(Method::POST, "/store-api/product"));
+        assert!(reads(Method::GET, "/store-api/product/coat-m"));
+        assert!(reads(Method::GET, "/store-api/commerce/tasks/machine-hire"));
+        assert!(closed(Method::GET, "/store-api/product/"));
+        assert!(closed(Method::GET, "/store-api/product/a/b/c"));
+        assert!(closed(Method::DELETE, "/store-api/product/coat-m"));
+        assert!(closed(Method::GET, "/store-api/account/orders"));
+        assert!(closed(Method::POST, "/store-api/checkout/order"));
+        assert!(closed(Method::POST, "/mcp"));
+    }
+
+    #[test]
+    fn the_embedded_flow_fills_a_guest_cart_and_nothing_else() {
+        let p = policy();
+        for path in [
+            "/store-api/checkout/cart",
+            "/store-api/checkout/cart/line-item",
+            "/store-api/commerce/capacity/reserve",
+            "/store-api/commerce/capacity/release",
+            "/store-api/checkout/handoff",
+        ] {
+            assert_eq!(
+                admitted(p, &Method::POST, path),
+                Some(Admission::Cart),
+                "{path}"
+            );
+        }
+        for (method, path) in [
+            (Method::GET, "/store-api/checkout/cart"),
+            (Method::PUT, "/store-api/checkout/cart"),
+            (Method::POST, "/store-api/checkout/handoff/recover"),
+            (Method::POST, "/store-api/checkout/order"),
+            (Method::GET, "/store-api/account/commerce"),
+            (Method::POST, "/store-api/commerce/eis/execute"),
+            (Method::GET, "/store-api/commerce/entitlements/cart-1"),
+        ] {
+            assert_eq!(admitted(p, &method, path), None, "{method} {path}");
+        }
+        let sent = |name: &'static str| {
+            let mut headers = HeaderMap::new();
+            headers.insert(name, HeaderValue::from_static("a"));
+            headers
+        };
+        // Only a cart operation takes the token of a cart; no operation takes a person's credential.
+        assert!(!credentialed(&sent(CART), Admission::Cart));
+        assert!(credentialed(&sent(CART), Admission::Read));
+        for name in ["authorization", "cookie", "x-customer-token"] {
+            for admission in [Admission::Cart, Admission::Read] {
+                assert!(credentialed(&sent(name), admission), "{name}");
+            }
+        }
+        let mut asked = HeaderMap::new();
+        asked.insert(
+            header::ACCESS_CONTROL_REQUEST_HEADERS,
+            HeaderValue::from_static("content-type, x-tenant, sw-context-token"),
+        );
+        assert!(requested_headers_allowed(p, &asked, Admission::Cart));
+        assert!(!requested_headers_allowed(p, &asked, Admission::Read));
     }
 
     #[test]
@@ -187,20 +283,20 @@ mod tests {
             header::ACCESS_CONTROL_REQUEST_HEADERS,
             HeaderValue::from_static("content-type, x-tenant"),
         );
-        assert!(requested_headers_allowed(p, &headers));
+        assert!(requested_headers_allowed(p, &headers, Admission::Read));
         headers.insert(
             header::ACCESS_CONTROL_REQUEST_HEADERS,
             HeaderValue::from_static("x-tenant, authorization"),
         );
-        assert!(!requested_headers_allowed(p, &headers));
+        assert!(!requested_headers_allowed(p, &headers, Admission::Read));
         headers.insert(
             header::ACCESS_CONTROL_REQUEST_HEADERS,
             HeaderValue::from_static("sw-context-token"),
         );
-        assert!(!requested_headers_allowed(p, &headers));
+        assert!(!requested_headers_allowed(p, &headers, Admission::Read));
         let mut sent = HeaderMap::new();
-        assert!(!credentialed(&sent));
+        assert!(!credentialed(&sent, Admission::Read));
         sent.insert(header::COOKIE, HeaderValue::from_static("a=b"));
-        assert!(credentialed(&sent));
+        assert!(credentialed(&sent, Admission::Read));
     }
 }

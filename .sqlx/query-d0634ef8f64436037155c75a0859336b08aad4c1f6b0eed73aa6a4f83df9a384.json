@@ -1,0 +1,120 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT id AS \"id!\", obligation_id AS \"obligation_id!\",\n                   attester_principal_id AS \"attester_principal_id!\",\n                   attestation_type AS \"attestation_type!\",\n                   proof_digest AS \"proof_digest!\", evidence AS \"evidence!\",\n                   idempotency_key AS \"idempotency_key!\", satisfies AS \"satisfies!\",\n                   to_jsonb(created_at) #>> '{}' AS \"recorded_at!\"\n            FROM public.kernel_attestations\n            WHERE tenant = $1 AND agreement_id = $2\n            ORDER BY created_at, id\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_attestations",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "obligation_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_attestations",
+            "name": "obligation_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "attester_principal_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_attestations",
+            "name": "attester_principal_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "attestation_type!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_attestations",
+            "name": "attestation_type"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "proof_digest!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_attestations",
+            "name": "proof_digest"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "evidence!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "kernel_attestations",
+            "name": "evidence"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "idempotency_key!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_attestations",
+            "name": "idempotency_key"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "satisfies!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "kernel_attestations",
+            "name": "satisfies"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "recorded_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "d0634ef8f64436037155c75a0859336b08aad4c1f6b0eed73aa6a4f83df9a384"
+}

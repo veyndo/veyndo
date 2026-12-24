@@ -1,4 +1,4 @@
-/** ProposalCard keeps merchant interaction separate from workspace orchestration; approval waits for a usable shop twin simulation. */
+/** ProposalCard shows how a need ended and keeps the review of its changes separate from workspace orchestration; approval waits for a usable shop twin simulation. */
 import { Button, LinkButton, Notice } from "../../kit/ui";
 import { useAgentWorkspaceText } from "../../shared/i18n/agent-workspace-i18n";
 import { useAppText } from "../../shared/i18n/app-i18n";
@@ -18,6 +18,19 @@ import OperationFacts, {
 } from "../../shared/agents/OperationFacts";
 import type { RequestFn } from "./studio-types";
 import ProposalSimulation from "../../../../components/studio/ui/admin/proposals/ProposalSimulation";
+import MergeReview from "../../shared/merge/MergeReview";
+import {
+  settledMerge,
+  type MergeDecision,
+} from "../../shared/merge/useMergeDecision";
+import type { Met } from "../../shared/merge/merge";
+import { useMergeText } from "../../shared/i18n/merge-i18n";
+import NeedVerdict, {
+  type NeedSteps,
+} from "../../../../components/intelligence/ui/admin/assistant/NeedVerdict";
+import DescribedViewCard from "../../../../components/studio/ui/admin/views/DescribedViewCard";
+import type { DescribedView } from "../../../../components/studio/ui/admin/views/view-model";
+import { GoalReview } from "../../../../components/intelligence/ui/admin/intelligence/GoalTerms";
 import { approvable } from "../../../../components/studio/ui/admin/proposals/proposal-simulation-model";
 export default function ProposalCard({
   message,
@@ -28,11 +41,24 @@ export default function ProposalCard({
   reviewLabel,
   onOpenView,
   onOpenWorkspace,
+  onOpenDraft,
   onTest,
   request,
   operationFacts,
+  decision,
+  merged,
+  needSteps,
+  developmentStarted,
 }: {
   message: Message;
+  /** Documents of this proposal that wait for a person because both sides changed the same place. */
+  decision?: MergeDecision;
+  /** Documents this proposal was merged into when it was approved. */
+  merged?: Met[];
+  /** How the next step of the verdict is taken; without it the card only names the step. */
+  needSteps?: NeedSteps;
+  /** The development this verdict proposes was already approved. */
+  developmentStarted?: boolean;
   /** Loads the typed facts of each proposed operation for review; without it steps show no facts. */
   request?: RequestFn;
   /** Facts already loaded by the caller, keyed by operation name. */
@@ -44,6 +70,8 @@ export default function ProposalCard({
   reviewLabel?: string;
   onTest?: () => void;
   onOpenWorkspace?: (view: WorkspaceView, document?: unknown) => void;
+  /** Opens a described view in its editor, where the member checks and saves it. */
+  onOpenDraft?: (view: DescribedView) => void;
   onOpenView?: (
     view: NonNullable<
       NonNullable<Message["data"]["preview"]>["proposal"]["view"]
@@ -56,6 +84,7 @@ export default function ProposalCard({
   const b = useBuildingText(),
     aw = useAgentWorkspaceText();
   const { u } = useExperienceUIText();
+  const { m } = useMergeText();
   const { tabLabel } = useStudioNavigation();
   const preview = message.data.preview;
   const scenarioText = useScenarioText();
@@ -72,6 +101,23 @@ export default function ProposalCard({
   const viewMatches =
     !view || matchesWorkspaceNavigation(view, preview.proposal.navigation);
   const changes = preview.proposal.changes;
+  const verdict = (
+    <NeedVerdict
+      verdict={preview.verdict}
+      cost={preview.cost}
+      steps={needSteps}
+      busy={busy}
+      started={developmentStarted}
+    />
+  );
+  const described = preview.proposal.saved_view && (
+    <DescribedViewCard
+      described={preview.proposal.saved_view}
+      request={request}
+      busy={busy}
+      onOpen={onOpenDraft}
+    />
+  );
   const translations = new URL(location.href);
   translations.searchParams.set("studio", "commerce");
   translations.searchParams.set("settings", "languages");
@@ -85,7 +131,12 @@ export default function ProposalCard({
     !preview.proposal.operations?.length &&
     !preview.proposal.view
   )
-    return null;
+    return (
+      <>
+        {verdict}
+        {described}
+      </>
+    );
   const review = (
     <section
       className={`proposal-review ${message.applied ? "is-applied" : ""}`}
@@ -111,6 +162,9 @@ export default function ProposalCard({
             operation={factsIndex[step.name]}
             known={!factsReady || step.name in factsIndex}
           />
+          {step.name === "knowledge.goal.create" && (
+            <GoalReview value={step.arguments_json} />
+          )}
           <details>
             <summary>{step.name}</summary>
             <pre>{step.arguments_json}</pre>
@@ -258,6 +312,10 @@ export default function ProposalCard({
           preview.catalogBefore.map((p) => [p.id, p.name]),
         )}
       />
+      {decision && <MergeReview decision={decision} disabled={busy} />}
+      {!decision?.documents.length && !!merged?.length && (
+        <MergeReview decision={settledMerge(merged)} disabled />
+      )}
       {!message.applied && !approvalStarted && !preview.proposal.view && (
         <footer>
           <span>
@@ -270,7 +328,7 @@ export default function ProposalCard({
             disabled={busy || !canApply || !approvable(preview.simulation)}
             onClick={onApply}
           >
-            {t("approve")}
+            {decision?.documents.length ? m("decide") : t("approve")}
             <Icon name="check" size={18} />
           </Button>
         </footer>
@@ -285,12 +343,18 @@ export default function ProposalCard({
       )}
     </section>
   );
-  return reviewLabel ? (
-    <details className="verified-facts">
-      <summary>{reviewLabel}</summary>
-      {review}
-    </details>
-  ) : (
-    review
+  return (
+    <>
+      {verdict}
+      {described}
+      {reviewLabel ? (
+        <details className="verified-facts">
+          <summary>{reviewLabel}</summary>
+          {review}
+        </details>
+      ) : (
+        review
+      )}
+    </>
   );
 }

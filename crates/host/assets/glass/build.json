@@ -1,0 +1,33 @@
+{
+  "typescript": "5.9.3",
+  "sources": {
+    "experience.ts": "e668e9000b6e46a34292e31acde37ff8c83af88966f7833e30f12368fc498fdc",
+    "experience.js": "99f4a7cb04872790f4a0199255e4c4495b80980b73f81d4d877dcb53c4434434"
+  },
+  "libraries": [
+    {
+      "name": "@veyndo/headless",
+      "version": "1.0.0",
+      "license": "Apache-2.0",
+      "integrity": "sha256-45c9d0f5323946dbea50980ccbc21085dfa2b561527f5efb2dc32c53e892ba02"
+    },
+    {
+      "name": "react",
+      "version": "19.3.0",
+      "license": "MIT",
+      "integrity": "sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog=="
+    },
+    {
+      "name": "react-dom",
+      "version": "19.3.0",
+      "license": "MIT",
+      "integrity": "sha512-JDk8dgif51OjFoDE70+OT9ICyYr+69HlmihNwp1+Nsfbna3t5sIiCa9ZJktDmQ4/1b/rn26hIAR2uYXDMr5r0Q=="
+    },
+    {
+      "name": "scheduler",
+      "version": "0.28.0",
+      "license": "MIT",
+      "integrity": "sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw=="
+    }
+  ]
+}

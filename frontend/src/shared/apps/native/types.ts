@@ -135,6 +135,10 @@ export type Manifest = {
   runtime: string;
   name: Text;
   category?: string;
+  /** SPDX expression. */
+  license?: string;
+  /** The published release this package was made from. */
+  origin?: { publisher: string; name: string; version: string; digest: string };
   presentation?: { icon?: string; cover?: string; description?: Text };
   paymentProvider?: {
     apiVersion: "1";
@@ -152,7 +156,35 @@ export type Manifest = {
     source: string;
     hooks: ("price" | "shipping" | "discount" | "validation")[];
     records?: { entity: string; id: string }[];
+    /** The readable source the component was built from in the locked container. */
+    program?: { language: "typescript"; source: string };
   };
+  /** Price rules the host registers for this shop while the app is active. */
+  priceRules?: {
+    name: string;
+    version: string;
+    label: Text;
+    source: string;
+    unitSchema?: Record<string, unknown>;
+    examples: {
+      id: string;
+      label: Text;
+      input: {
+        selectionKey: string;
+        unitMinor: number;
+        quantity: number;
+        usageUnits: number;
+        taxBps: number;
+        currency: string;
+      };
+      expected: {
+        accepted: boolean;
+        totalMinor: number;
+        taxMinor: number;
+        reasonCode: string;
+      };
+    }[];
+  }[];
   distribution?: {
     publisher: string;
     keyId: string;
@@ -202,6 +234,10 @@ export type Manifest = {
     enabled: boolean;
   }[];
   webhooks?: { id: string; action: string }[];
+  schemaMigrations?: {
+    fromVersion: string;
+    steps: Record<string, unknown>[];
+  }[];
   entities: Entity[];
   slots: { location: string; component: string; label: Text }[];
   actions?: Action[];

@@ -81,6 +81,8 @@ Runtime 0.2.0 uses the shared pure `veyndo-app-model` contracts:
 - `business_examples::verify` executes admitted capability examples through the
   same bounded `Sandbox` and preserves `/capability/examples/.../expected` errors.
   First run the model validators with real host policies and validate the ABI.
+- `business_examples::run` executes the same cases for their author. Each case
+  reports the expected and the observed decision, or why there is no answer.
 - `configuration::run` executes the existing integer contribution function or fee
   probe, retaining its exact result bounds. Validate and select fields with the
   shared model configuration functions before calling it.

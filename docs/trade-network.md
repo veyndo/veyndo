@@ -6,15 +6,11 @@ against a ceiling you set, and shows you the proposal. You approve, and Veyndo
 opens the supplier's checkout with the basket ready. **Nothing is ordered by
 itself.**
 
-![Reorder proposal in Studio](assets/roadmap/trade-network-studio.jpg)
-
-*Local Studio, two synthetic shops, 18 November 2026.*
-
 ## Set it up
 
 1. Open **Sales channels → AI channels & imports** and scroll to **Reorder in
    the Veyndo network**.
-2. Enter the **ceiling per reorder** in your shop currency. Without a ceiling
+2. Enter the **Ceiling per reorder** in your shop currency. Without a ceiling
    nothing can be approved.
 3. Choose **Add supplier link** and fill in:
 
@@ -28,6 +24,11 @@ itself.**
 
 4. Choose **Save supplier links**. They are part of the shop settings, with
    their revision and sandbox review.
+
+![Settings for reordering in the Veyndo network: ceiling per reorder and two products linked to a supplier shop](assets/screens/supplier-links.jpg)
+
+*Two products are linked to the shop `halden-textiles`, each with a reorder point and a quantity.
+The ceiling is 500 euros per reorder.*
 
 ## Get a proposal and approve it
 
@@ -55,7 +56,7 @@ basket, and the line shows the supplier's answer.
 ## Limits
 
 - **Same installation only.** A supplier on another Veyndo host, or on another
-  shop system, is not supported yet.
+  shop system, is not supported.
 - **No automatic order, no purchase order record.** Approval records an event
   (`supply.reorder.approved`) and opens the checkout; the order exists only once
   you complete it there, and your stock is not increased by it.
@@ -71,4 +72,4 @@ basket, and the line shows the supplier's answer.
 | `POST /api/merchant/supply/proposal` | `settings.read`, `catalog.read` | Fetch signed supplier offers for products at or below their reorder point |
 | `POST /api/merchant/supply/approve` | `settings.write`, `catalog.read` | Re-check one offer against the saved link and ceiling and return the supplier checkout link |
 
-These two operations are not exposed as MCP tools yet.
+These two operations are not MCP tools.

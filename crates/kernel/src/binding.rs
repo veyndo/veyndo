@@ -1,7 +1,8 @@
 //! Atom 4 (Binding): ModelLock, OfferVersion, Quote, immutable Agreement, and Amendment snapshots.
-use crate::effects::OutboxEffect;
+use crate::effects::{OutboxEffect, RecordedAttestation};
 use crate::ledger::LedgerAccount;
 use crate::obligation_dag::{ObligationEdge, ObligationNode};
+use crate::terms::AgreedTerms;
 use crate::traits::{KernelError, canonical_sha256};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -47,6 +48,21 @@ pub struct OfferVersion {
     pub active: bool,
 }
 
+impl ModelLock {
+    /// Whether the model is a composition: its lines are bought together as one offer named after this version of it.
+    pub fn is_composition(&self) -> bool {
+        self.definition.parameters.contains_key("composedOf")
+    }
+}
+
+impl OfferVersion {
+    /// Whether the offer only stands behind an agreement on its model and was never put on sale: it carries the name of one
+    /// model version that is no composition.
+    pub fn records_only(&self, lock: &ModelLock) -> bool {
+        !lock.is_composition() && self.id == format!("offer:{}", lock.id)
+    }
+}
+
 /// Time-limited server-computed Quote bound to OfferVersion + ValuationPort digest.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -85,6 +101,9 @@ pub struct Agreement {
     pub revision: i64,
 }
 
+/// The side a merchant account acts for: the seller, whichever of the shop's people signs in.
+pub const SELLER_PARTY: &str = "merchant";
+
 /// Append-only change proposal / executed amendment on an active Agreement.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -97,9 +116,29 @@ pub struct Amendment {
     pub delta_ledger: serde_json::Value,
     pub state: String,
     pub proposer_principal_id: String,
+    /// The side that proposed; only another party accepts. Missing on proposals from before the rule.
+    #[serde(default)]
+    pub proposer_party: Option<String>,
     pub approved_by_principal_id: Option<String>,
+    /// What an acceptance names: the stored change with its place in the agreement and its proposing side.
     pub digest: String,
     pub idempotency_key: String,
+}
+
+impl Amendment {
+    /// The digest of the change as stored.
+    pub fn proposal_digest(&self) -> Result<String, KernelError> {
+        canonical_sha256(&serde_json::json!({
+            "tenant": self.tenant,
+            "amendmentId": self.id,
+            "agreementId": self.agreement_id,
+            "amendmentSeq": self.amendment_seq,
+            "proposerParty": self.proposer_party,
+            "deltaDag": self.delta_dag,
+            "deltaLedger": self.delta_ledger,
+        }))
+        .map_err(KernelError::internal)
+    }
 }
 
 /// Compute cryptographic Agreement digest binding (OfferVersionDigest, ModelLockDigest, QuoteDigest, PinnedProviderDigests).
@@ -177,4 +216,9 @@ pub struct AgreementProjection {
     pub edges: Vec<ObligationEdge>,
     pub ledger_accounts: Vec<LedgerAccount>,
     pub outbox_effects: Vec<OutboxEffect>,
+    #[serde(default)]
+    pub attestations: Vec<RecordedAttestation>,
+    /// The terms both sides agreed on and when the obligations are due.
+    #[serde(default)]
+    pub agreed: AgreedTerms,
 }

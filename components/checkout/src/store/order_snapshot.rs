@@ -3,26 +3,8 @@ use serde_json::Value;
 use sqlx::PgConnection;
 use veyndo_core::{Result, State};
 
-/// Replaces the cart's order snapshot with the order document.
+/// Replaces the cart's order snapshot; a compact one stays the reference to its order that it is.
 pub async fn mirror(
-    conn: &mut PgConnection,
-    tenant: &str,
-    cart: &str,
-    order: &Value,
-) -> Result<()> {
-    sqlx::query!(
-        "UPDATE carts SET data=jsonb_set(data,'{order}',$1) WHERE tenant=$2 AND id=$3",
-        order,
-        tenant,
-        cart
-    )
-    .execute(conn)
-    .await?;
-    Ok(())
-}
-
-/// Replaces the cart's order snapshot unless the order snapshot is marked compact.
-pub async fn mirror_if_not_compact(
     conn: &mut PgConnection,
     tenant: &str,
     cart: &str,

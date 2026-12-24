@@ -14,12 +14,17 @@ import AppJobs from "./AppJobs";
 import { useEffect, useState } from "react";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import ConfirmDialog from "../../../../../frontend/src/shared/ui/ConfirmDialog";
+import { useActorName } from "../../../../../frontend/src/shared/history/actor-name";
 import { useAppOperationsText } from "../../../../../frontend/src/shared/i18n/app-operations-i18n";
+import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
+import { useMeasures } from "../../../../../frontend/src/shared/i18n/measures";
 type Activity = {
   calls: {
     id: number;
     action: string;
     actor: string;
+    /** The person behind the actor; none for the system or a visitor of the shop. */
+    actorName: string | null;
     status: number;
     durationMs: number;
     at: string;
@@ -45,7 +50,10 @@ export default function AppActivity({
   app: string;
   request: RequestFn;
 }) {
-  const t = useAppOperationsText();
+  const t = useAppOperationsText(),
+    { locale, number } = useLocale(),
+    { milliseconds } = useMeasures(),
+    actorName = useActorName();
   const [error, setError] = useState(""),
     [cursor, setCursor] = useState("0"),
     [confirm, setConfirm] = useState(false),
@@ -110,7 +118,7 @@ export default function AppActivity({
               return (
                 <div key={k}>
                   <strong>
-                    {value.toLocaleString()} / {limit.toLocaleString()}
+                    {number(value)} / {number(limit)}
                   </strong>
                   <span>{t(k)}</span>
                   <meter value={value} max={limit} />
@@ -125,9 +133,11 @@ export default function AppActivity({
           </summary>
           {data?.calls.map((c) => (
             <p key={c.id}>
-              <code>{c.action}</code> · {c.status} · {c.durationMs} ms ·{" "}
-              {c.actor} ·{" "}
-              <time dateTime={c.at}>{new Date(c.at).toLocaleString()}</time>
+              <code>{c.action}</code> · {c.status} ·{" "}
+              {milliseconds(c.durationMs)} · {actorName(c.actor, c.actorName)} ·{" "}
+              <time dateTime={c.at}>
+                {new Date(c.at).toLocaleString(locale)}
+              </time>
             </p>
           ))}
           {!data?.calls.length && <p>{t("empty")}</p>}

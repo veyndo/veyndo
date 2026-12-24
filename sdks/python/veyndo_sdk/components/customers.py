@@ -13,6 +13,11 @@ class CustomersApi:
     def __init__(self, transport: Transport):
         self._transport = transport
 
+    def delete_merchant_customers_by_email(self, email: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`DELETE /api/merchant/customers/{email}`. Permission `customers.write`."""
+        return self._transport.request("DELETE", "/api/merchant/customers/{email}", {"email": email}, body=body, query=query, headers=headers)
+
     def delete_merchant_customers_by_email_addresses_by_id(self, email: str, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`DELETE /api/merchant/customers/{email}/addresses/{id}`. Permission `customers.write`."""
@@ -73,6 +78,11 @@ class CustomersApi:
         """`GET /store-api/account/agent-links/requests/{id}`."""
         return self._transport.request("GET", "/store-api/account/agent-links/requests/{id}", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_store_account_commerce(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /store-api/account/commerce`."""
+        return self._transport.request("GET", "/store-api/account/commerce", {}, body=body, query=query, headers=headers)
+
     def get_store_account_profile(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /store-api/account/profile`."""
@@ -112,6 +122,11 @@ class CustomersApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /store-api/account/agent-links/requests/{id}`."""
         return self._transport.request("POST", "/store-api/account/agent-links/requests/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_store_account_erasure(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /store-api/account/erasure`."""
+        return self._transport.request("POST", "/store-api/account/erasure", {}, body=body, query=query, headers=headers)
 
     def post_store_account_login(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

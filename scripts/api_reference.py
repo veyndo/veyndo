@@ -43,12 +43,13 @@ def browser_reads(paths):
     """The browser-read contract must name existing public routes only."""
     policy = json.loads(BROWSER.read_text())
     reads = {}
-    for read in policy['reads']:
-        method, path = read['method'].lower(), read['path']
+    for one in [*policy['reads'], *policy['cart']]:
+        method, path = one['method'].lower(), one['path']
         op = paths.get(path, {}).get(method)
-        assert op, f'browser read {method.upper()} {path} is not a contract route'
-        assert op.get('x-veyndo-permission') in (None, 'public'), f'browser read {path} is not public'
-        reads[(method, path)] = read
+        assert op, f'browser operation {method.upper()} {path} is not a contract route'
+        assert op.get('x-veyndo-permission') in (None, 'public'), f'browser operation {path} is not public'
+        if one in policy['reads']:
+            reads[(method, path)] = one
     assert not {'authorization', 'cookie', 'sw-context-token'} & {h.lower() for h in policy['headers']}
     return reads
 
@@ -252,7 +253,7 @@ def setup_block(component):
     return ['## Set up a client', '',
             'Every example below uses these three values. `VEYNDO_TOKEN` is needed only for merchant operations; '
             'keep it on your server.', '',
-            '```sh', 'export VEYNDO_URL=https://api.veyndo.ai', 'export VEYNDO_SHOP=<your-shop-id>',
+            '```sh', 'export VEYNDO_URL=https://your-server.example', 'export VEYNDO_SHOP=<your-shop-id>',
             'export VEYNDO_TOKEN=<personal-session-or-integration-key>', '```', '',
             *example_block({
                 'curl': 'curl -fsS "$VEYNDO_URL/health"',
@@ -351,7 +352,7 @@ def index_page(docs, combined, browser):
               '| Credential | Header | Get it |', '| --- | --- | --- |',
               '| None (public) | `x-tenant: <shop id>` | The shop ID from Studio or your sandbox |',
               '| Personal session | `authorization: Bearer <token>` | `POST /api/auth/login` or `/api/auth/register` |',
-              '| Integration key | `authorization: Bearer <key>` | **Developer → API & integrations**, server-side only |', '',
+              '| Integration key | `authorization: Bearer <key>` | **Developers → API & integrations**, server-side only |', '',
               '## Errors', '',
               'Every failure is `{"errors":[Problem, …]}` on HTTP and inside `structuredContent.errors` of an MCP result '
               'with `isError: true`. The SDKs raise both as one error type.', '',
@@ -421,7 +422,7 @@ def graphql_page():
              'owner\'s editor document (`productSave`, `categorySave`, `customerSave`) take that document as `JSON`.', '',
              '## Errors', '',
              'A failed field is `null` and adds an entry to `errors`. Its `extensions` carry the same Problem as REST '
-             '(`kind`, `status`, `retryable`, `pointer`, `scope`, `currentRevision`); `code` is the kind in capitals, '
+             '(`kind`, `status`, `retryable`, `pointer`, `scope`, `currentRevision`, `approval`); `code` is the kind in capitals, '
              'for example `REVISION_CONFLICT` with `pointer: "/contentRevision"`. A request refused before execution '
              '(missing credential, wrong shop, rate limit) answers with the HTTP status and REST error envelope.', '',
              '## Revisions and idempotency', '',
@@ -437,7 +438,7 @@ def graphql_page():
              'customers, checkout, mutations, mixed queries and any request with a credential bypass it. Merchant '
              'GraphQL reads never drop cached entries; its writes renew them like the REST writes.', '',
              '## Example', '', '```bash',
-             "curl -s https://api.veyndo.ai/graphql -H 'x-tenant: <shop id>' -H 'content-type: application/json' \\",
+             "curl -s https://your-server.example/graphql -H 'x-tenant: <shop id>' -H 'content-type: application/json' \\",
              "  -d '{\"query\":\"{ products(input: {search: \\\"lamp\\\", facets: true}) { total elements { id name price currency } } }\"}'",
              '```', '',
              'A typed TypeScript client is in [`sdks/typescript/examples/graphql.ts`](../../sdks/typescript/examples/graphql.ts).', '']

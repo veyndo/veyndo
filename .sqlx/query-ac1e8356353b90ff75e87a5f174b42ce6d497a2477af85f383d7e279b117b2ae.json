@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO public.kernel_model_locks (\n                tenant, id, model_id, version, digest, project_lock_digest, canonical_json, status\n            )\n            SELECT $2, id, model_id, version, digest, project_lock_digest, canonical_json, status\n            FROM public.kernel_model_locks WHERE tenant = $1\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ac1e8356353b90ff75e87a5f174b42ce6d497a2477af85f383d7e279b117b2ae"
+}

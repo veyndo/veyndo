@@ -1,8 +1,9 @@
 # Benchmark datasets: M, L and XL shops through the real schema
 
 `veyndo-dataset` (source in `tools/dataset`) creates one disposable shop and
-loads a deterministic synthetic dataset into it. The R1 load harness and the
-hot-path work use these shops. The tool is a development and operator tool.
+loads a deterministic synthetic dataset into it. The
+[load harness](benchmarks.md#load-harness-open-model-runs-against-slos) and the
+measurements of the read paths use these shops. The tool is a development and operator tool.
 It is built into its own image (`deploy/Dockerfile.dataset`) and never into
 the commerce server image.
 
@@ -14,13 +15,11 @@ the commerce server image.
 
 `S` (500 products) exists to test the tool itself.
 
-M keeps the whole category tree at 2,000 nodes including the root. That is the
-storefront's navigation limit: a `categoryId` filter loads and checks the shop's
-whole active tree, and refuses a tree above 2,000 nodes. L and XL exceed it on
-purpose (10,000 and 50,000 categories), so their category-id filters answer
-HTTP 400 until the navigation read is bounded (proposed in veyndo/veyndo#534).
-The tool records exactly that refusal as a limit, not as a failed check; once
-navigation is bounded, the category-id filter must pass for every size.
+M keeps the whole category tree at 2,000 nodes including the root, which is the most
+categories one navigation response returns. L and XL exceed it on purpose (10,000 and
+50,000 categories). A `categoryId` filter reads its subtree from the `category_tree`
+projection and works at every size; a larger navigation is read level by level with
+`parentId`.
 
 ## What the data looks like
 
@@ -149,12 +148,12 @@ started from an empty shop and finished with every check passing.
 | B2B onboarding, ANALYZE, shop setup | 15 | 27 | |
 | **Total** | **282** | **1,394** | |
 
-Before R3 the product and variant phases ran on one connection: every product insert enqueued
+In this run the product and variant phases used one connection: every product insert enqueued
 an embedding job, and the queue's row trigger updated the shop's single `knowledge_index_status`
 row, so all catalogue writes of one shop serialized on that row (12 loaders: 626 variant rows per
-second, one loader: 1,399). Since `intelligence/0007` the status counts statements in an
+second, one loader: 1,399). The current schema (`intelligence/0007`) counts statements in an
 append-only delta table and the phases run in parallel; see
-[history and storage after R3](#history-and-storage-after-r3).
+[history and storage with compact rows](#history-and-storage-with-compact-rows).
 
 Database growth, from `pg_database_size` before VACUUM (L is the difference
 between the database with M and L and the database with M):
@@ -169,8 +168,9 @@ between the database with M and L and the database with M):
 | customers, addresses, translations, categories, queue | 0.3 / 0.4 GB | 1.1 / 1.1 GB |
 | **Database** | **9.7 GB** | **37.5 GB** |
 
-Order history dominates: each order is stored three times, in `orders`, in its
-completed cart and in the history row of its insert. Dropping a shop runs the
+Order history dominated this run: each order was stored three times, in `orders`, in its
+completed cart and in the history row of its insert. Compact history rows and compacted carts
+[need far less](#history-and-storage-with-compact-rows). Dropping a shop runs the
 delete triggers too. A partial M shop (1.5 million entities, 5.9 million
 lexemes) took 8.5 minutes to purge.
 
@@ -190,13 +190,15 @@ The current staging template gives `staging-postgres` 6 GB of storage on
 `nf-compute-50`. That is too small even for M. Seeding staging needs a larger
 addon first: about 15 GB for M, 50 GB for L and 250 GB for XL.
 
-## History and storage after R3
+<a id="history-and-storage-after-r3"></a>
+
+## History and storage with compact rows
 
 Measured on 30 November 2026 on the same MacBook with a release Core and release tools, but a
 smaller PostgreSQL 17 container (`shared_buffers=512MB`, the Docker VM's 7.6 GB were shared with
-other benchmark databases), 6 loader connections. Before: the R1 database above (old triggers).
+other benchmark databases), 6 loader connections. Before: the database above with the old triggers.
 
-| | Before (R1, old code) | After (R3) |
+| | Before (old code) | After |
 | --- | ---: | ---: |
 | Product phase, 250,000 parents | serial, ≈1,400 rows/s | 5,988 rows/s (6 loaders; 8,548 with 8) |
 | Variant phase, 1,000,000 rows | serial | 4,213 rows/s (6 loaders) |

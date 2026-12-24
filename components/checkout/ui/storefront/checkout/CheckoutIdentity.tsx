@@ -5,6 +5,7 @@ import {
   shopApi,
   type Cart,
 } from "../../../../../frontend/src/shared/api/shop-api";
+import { signIn } from "../../../../../frontend/src/shared/commerce/browser-carts";
 import { useCustomerText } from "../../../../../frontend/src/shared/i18n/customer-i18n";
 import { useShopText } from "../../../../../frontend/src/shared/i18n/shop-i18n";
 import { useWorkbenchText } from "../../../../../frontend/src/shared/i18n/workbench-i18n";
@@ -67,13 +68,7 @@ export default function CheckoutIdentity({
                       firstName: f.get("firstName"),
                       lastName: f.get("lastName"),
                     });
-                  const next = await shopApi<Cart & { customerToken: string }>(
-                    "/store-api/account/login",
-                    { email, password },
-                    cart.token,
-                  );
-
-                  onCart(next);
+                  onCart(await signIn(email, password, cart.token));
                   onSigned();
                 } catch (e) {
                   setError((e as Error).message);

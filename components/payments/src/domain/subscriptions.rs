@@ -1,6 +1,7 @@
 //! Core-driven subscriptions, free of I/O: plan terms, billing periods (month ends clamp to the anchor day), the dunning schedule, cycle outcomes from the payment ledger and the self-service commands. Proration is explicitly none: a plan never changes mid-period and cancellation never refunds automatically.
 use chrono::{DateTime, Datelike, Duration, Months, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use veyndo_core::{Result, bad, conflict};
 
 /// The subscription terms of one product.
@@ -46,6 +47,31 @@ impl Plan {
             return Err(bad("Invalid subscription plan"));
         }
         Ok(())
+    }
+}
+
+/// The field of a payment's funding choice that holds the plan the buyer agreed to.
+pub const AGREED_PLAN: &str = "agreedPlan";
+
+/// The plan a buyer agreed to with the consent to later charges, with the terms the checkout judged. The subscription starts
+/// from it, whatever the merchant changes until the payment is captured.
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct AgreedPlan {
+    pub product_id: String,
+    pub plan: Plan,
+}
+
+impl AgreedPlan {
+    /// What the checkout recorded in the context of a payment: `Some(None)` when no product of the order had a plan, and
+    /// nothing on a payment that a release without this record took.
+    pub fn recorded(context: &Value) -> Result<Option<Option<Self>>> {
+        context
+            .get("funding")
+            .and_then(|funding| funding.get(AGREED_PLAN))
+            .map(|agreed| serde_json::from_value(agreed.clone()))
+            .transpose()
+            .map_err(|_| bad("The subscription plan recorded with this payment cannot be read"))
     }
 }
 
@@ -258,6 +284,35 @@ mod tests {
         p.retry_days = vec![2];
         p.interval_count = 37;
         assert!(p.validate().is_err());
+    }
+
+    #[test]
+    fn a_payment_states_the_agreed_plan_that_there_was_none_or_nothing() {
+        let plan: Plan =
+            serde_json::from_value(serde_json::json!({"intervalUnit":"month","trialDays":7}))
+                .unwrap();
+        let agreed = AgreedPlan {
+            product_id: "box".into(),
+            plan,
+        };
+        let taken = |funding: Value| serde_json::json!({ "funding": funding });
+        let recorded = |context: Value| AgreedPlan::recorded(&context).unwrap();
+        assert_eq!(
+            recorded(taken(serde_json::json!({"agreedPlan":&agreed}))),
+            Some(Some(agreed))
+        );
+        assert_eq!(
+            recorded(taken(serde_json::json!({ "agreedPlan": null }))),
+            Some(None)
+        );
+        assert_eq!(recorded(taken(serde_json::json!({"save":true}))), None);
+        assert_eq!(recorded(Value::Null), None);
+        assert!(
+            AgreedPlan::recorded(&taken(
+                serde_json::json!({"agreedPlan":{"productId":"box"}})
+            ))
+            .is_err()
+        );
     }
 
     #[test]

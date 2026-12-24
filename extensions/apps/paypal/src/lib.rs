@@ -2,4 +2,5 @@
 pub mod adapter;
 pub mod compatibility;
 pub mod receipts;
+pub mod refunds;
 pub mod webhooks;

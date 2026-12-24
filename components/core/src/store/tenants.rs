@@ -3,10 +3,17 @@ use crate::Result;
 use sqlx::{Executor, Postgres};
 
 /// Locks the shop row; every membership, key and lifecycle change of the shop serializes on it. A missing shop is an error.
+///
+/// Shop row locks are `FOR NO KEY UPDATE`: they exclude each other, but not the reference check of a row another
+/// transaction inserts for this shop, which would otherwise wait here while holding its own locks. A transaction
+/// that also needs an app package locks the shop row first, then the package fence, then records.
 pub async fn lock<'e>(db: impl Executor<'e, Database = Postgres>, tenant: &str) -> Result<()> {
-    sqlx::query!("SELECT id FROM tenants WHERE id=$1 FOR UPDATE", tenant)
-        .fetch_one(db)
-        .await?;
+    sqlx::query!(
+        "SELECT id FROM tenants WHERE id=$1 FOR NO KEY UPDATE",
+        tenant
+    )
+    .fetch_one(db)
+    .await?;
     Ok(())
 }
 
@@ -15,11 +22,21 @@ pub async fn lock_if_exists<'e>(
     db: impl Executor<'e, Database = Postgres>,
     tenant: &str,
 ) -> Result<Option<String>> {
-    Ok(
-        sqlx::query_scalar!("SELECT id FROM tenants WHERE id=$1 FOR UPDATE", tenant)
-            .fetch_optional(db)
-            .await?,
+    Ok(sqlx::query_scalar!(
+        "SELECT id FROM tenants WHERE id=$1 FOR NO KEY UPDATE",
+        tenant
     )
+    .fetch_optional(db)
+    .await?)
+}
+
+/// Keeps the shop row for writers that reach it by a foreign key only after they locked other rows. Taken first, it
+/// makes them wait for a transaction that holds [`lock`] instead of waiting for each other.
+pub async fn keep<'e>(db: impl Executor<'e, Database = Postgres>, tenant: &str) -> Result<()> {
+    sqlx::query!("SELECT id FROM tenants WHERE id=$1 FOR KEY SHARE", tenant)
+        .fetch_optional(db)
+        .await?;
+    Ok(())
 }
 
 /// Whether a shop with this ID exists.
@@ -44,7 +61,7 @@ pub async fn name<'e>(
     )
 }
 
-/// The lifecycle status of a shop (`active`, `paused`, `archived`).
+/// The lifecycle status of a shop (`active`, `paused`, `archived`; while it moves `leaving`, `moving`, `moved`, `arriving`).
 pub async fn status<'e>(
     db: impl Executor<'e, Database = Postgres>,
     tenant: &str,
@@ -80,6 +97,15 @@ pub async fn all<'e>(db: impl Executor<'e, Database = Postgres>) -> Result<Vec<(
         .into_iter()
         .map(|row| (row.id, row.name))
         .collect())
+}
+
+/// Whether work of a shop may be started. A shop on its way to another installation starts none.
+pub async fn takes_work<'e>(db: impl Executor<'e, Database = Postgres>, id: &str) -> Result<bool> {
+    Ok(
+        sqlx::query_scalar!(r#"SELECT public.veyndo_shop_open($1) AS "open!""#, id)
+            .fetch_one(db)
+            .await?,
+    )
 }
 
 /// Active live shop IDs (excluding sandboxes/previews).
@@ -167,7 +193,7 @@ pub async fn live_status_locked<'e>(
 ) -> Result<Option<LiveStatus>> {
     Ok(sqlx::query_as!(
         LiveStatus,
-        "SELECT status,status_revision FROM tenants t WHERE id=$1 AND NOT EXISTS(SELECT 1 FROM shop_environments e WHERE e.tenant=t.id) FOR UPDATE",
+        "SELECT status,status_revision FROM tenants t WHERE id=$1 AND NOT EXISTS(SELECT 1 FROM shop_environments e WHERE e.tenant=t.id) FOR NO KEY UPDATE",
         id
     )
     .fetch_optional(db)

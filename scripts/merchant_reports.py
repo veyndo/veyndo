@@ -74,6 +74,12 @@ call('/store-api/privacy/consent',{'policyVersion':policy['policyVersion'],'choi
 assert report()['traffic']['totals']==[]
 from testing.report_history import verify
 verify(a['workspace'],report)
+# The figures of the active business models stand beside the sales report and follow the rights to their records.
+from testing import business_figures
+from testing.database import psql,target
+def owner_sql(tenant,statement):
+    subprocess.run(psql(*target(),'-v','ON_ERROR_STOP=1','-v','shop='+tenant),input=statement,text=True,check=True,stdout=subprocess.DEVNULL)
+business_figures.verify(call,owner_sql)
 if os.environ.get('REPORT_FIXTURE_OUT'):
     pathlib.Path(os.environ['REPORT_FIXTURE_OUT']).write_text(json.dumps({'shop':a['workspace'],'token':a['token'],'email':a['user']['email']}))
 print('PASS native checkout/POS reports, consent withdrawal, exact currency sums, filters, periods, MCP, private layouts, CAS and current rights')

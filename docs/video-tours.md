@@ -1,6 +1,6 @@
 # Veyndo Commerce product films and video tours
 
-Four Full HD films recorded on 2 November 2026 cover the platform, product workflow, shared canvas and Product Advisor app. The films have English titles and captions, with no audio. The [latest hosted screenshots](status.md#hosted-pilot-earlier-release) show cart review and private Studio approval from 11 November.
+Four Full HD films recorded on 2 November 2026 cover the platform, product workflow, shared canvas and Product Advisor app. The films have English titles and captions, with no audio. They show the interface of that day; the sidebar that follows your business model, saved views and the portals are not in them ([feature overview](features.md#your-business-in-studio)). The [hosted screenshots](status.md#hosted-pilot-earlier-release) show cart review and private Studio approval from 11 November.
 
 Use the player captions while watching, or download the WebVTT or SRT file below each film.
 
@@ -66,7 +66,7 @@ App placements, graphical editing, the contextual coding assistant, installation
 
 The films are editorial sequences of actual interface stills captured on **2 November** from the native Rust/PostgreSQL application and compiled Studio. All records are fictional; purchases are simulated. The capture run includes a completed coat purchase, private app record, selected product publication and explicit content restoration. The films show the available agent controls; no new external model request was made for this recording. Source images remain unchanged, with editorial framing and timing.
 
-[Current screenshot and animation library](assets/product-tour-20261102/README.md) · [Current status](status.md) · [Publication checks](evidence/product-media-2026-11-02.md).
+[Screenshot and animation library](assets/product-tour-20261102/README.md) · [Current status](status.md) · [Publication checks](evidence/product-media-2026-11-02.md).
 
 Earlier films remain below with their original dates. Their presence is historical evidence, not a fresh recording or provider acceptance.
 
@@ -173,8 +173,7 @@ Duration: 17.6 seconds. Actual UI source: Core `5b2ebb5`.
 
 [File hashes, sizes and media metadata](assets/showcase/manifest.json) and
 [chaptered tour provenance](assets/showcase/tours.json) identify the published files.
-The captures were produced on the verified rebrand branch; their existence does
-not establish that the branch has been merged or deployed. Raw recordings and
+Raw recordings and
 credentials are excluded from the public repository.
 
 [Team briefing](https://team.veyndo.ai/#tours) · [Complete feature guide](features.md).

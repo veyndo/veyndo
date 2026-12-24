@@ -1,7 +1,8 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { shippedPackages } from "./scripts/shipped-packages";
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), shippedPackages("main")],
   resolve: {
     // Component UI folders (components/*/ui) resolve packages from this frontend.
     dedupe: [
@@ -31,7 +32,7 @@ export default defineConfig({
       // The app, plus the storefront-kit web elements under stable names for embedding hosts.
       input: {
         main: new URL("./index.html", import.meta.url).pathname,
-        elements: new URL("./src/kit/catalog/embed.ts", import.meta.url)
+        elements: new URL("./src/storefront/embed/elements.ts", import.meta.url)
           .pathname,
       },
       output: {

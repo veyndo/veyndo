@@ -68,6 +68,9 @@ where
     if instance == "/v1" || instance == "/v1/" {
         return response::index(request.method());
     }
+    if instance == response::CONTRACT_PATH {
+        return response::contract(request.method());
+    }
     let head = request.method() == axum::http::Method::HEAD;
     let matched = match table::TABLE.find(request.method().as_str(), &instance) {
         table::Lookup::Found(matched) => matched,

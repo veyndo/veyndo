@@ -12,6 +12,7 @@ import {
   type Cart,
 } from "../../../../../frontend/src/shared/api/shop-api";
 import { shopScope } from "../../../../../frontend/src/shared/api/shop-scope";
+import { signOut } from "../../../../../frontend/src/shared/commerce/browser-carts";
 import { downloadFile } from "../../../../../frontend/src/shared/api/download";
 import { useAccountText } from "../../../../../frontend/src/shared/i18n/account-i18n";
 import type {
@@ -189,7 +190,7 @@ export function useCustomerAccount(
     );
   const logout = () =>
     run(async () => {
-      await shopApi("/store-api/account/logout", {}, cart?.token);
+      await signOut(cart?.token);
       clear();
       onCart(await shopApi<Cart>("/store-api/checkout/cart", {}));
     });

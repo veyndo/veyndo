@@ -6,7 +6,7 @@ Comment on the task before starting so two people do not do the same work.
 
 Useful first contributions include an additional operating-system setup report,
 a precise translation correction, an illustrated sandbox walkthrough or a small
-app built from the existing [workshops](app-studio.md). An observed
+app built from the [workshops](app-tutorials/README.md). An observed
 problem with exact reproduction steps is useful even without a code change.
 
 ## What a small contribution should contain
@@ -28,7 +28,7 @@ goal, not a support SLA. Read the existing task before creating another one.
 | Native agent work | Restricted identities get consistent HTTP/MCP tools and denied writes | Small reproducible role/operation cases |
 | Apps | A useful example runs through the existing Manifest and private preview | App workshops and documented examples |
 | International use | Accurate UI copy and content-language inheritance | Small EN/DE/FR/ES corrections with screenshots |
-| Reliability | Complete app-data history and stronger operational acceptance | Discuss scoped designs before implementation |
+| Reliability | Stronger operational acceptance, for example a load run on two hosts | Discuss scoped designs before implementation |
 
 The last row remains development work, not a delivered feature. The
 [current status](status.md) and [source map](source-map.md)

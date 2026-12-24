@@ -308,6 +308,12 @@ apps and upgrades breaking active dependants. Supply only current tenant-scoped,
 locked active packages from the trusted host. Signature validity does not grant
 service access, current user rights or installation consent.
 
+`license` is an optional SPDX expression. `origin` optionally names the release a
+package was made from: `publisher`, `name`, `version` and the SHA-256 `digest` of that
+release. `origin::validate` checks the grammar and that a signed package names its own
+signer. The `unsigned_namespace` port refuses an unsigned package that names a
+registered publisher. Both fields are left out when absent, so older digests stay valid.
+
 ```sh
 cargo run --locked --example package_contracts
 ```
@@ -321,9 +327,9 @@ native compiler/policy ports and actual host effects.
 ## Complete standard package compiler
 
 Apps 0.16.0/model 0.12.0 provides `compiler::compile(&Manifest, &Policy)`.
-It runs all 19 standard domain stages in their original native order: native
+It runs all 20 standard domain stages in their original native order: native
 object bindings, order/quote lifecycles, settings, configuration, artwork,
-ontology, schema evolution, publisher distribution, commerce hooks, business
+ontology, schema evolution, licence and origin, publisher distribution, commerce hooks, business
 examples, payment declarations, common grammar, subscriptions, event delivery,
 schedules, incoming webhooks, surfaces, intelligence metadata and native views.
 An exhaustive Manifest pattern forces a compiler review when new package fields

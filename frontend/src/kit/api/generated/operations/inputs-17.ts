@@ -2,184 +2,112 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs17 {
-  "b2b.quote.message": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
+  "pos.catalog": {
+    after?: string;
+    barcode?: string;
+    cartToken?: string;
+    channelId: string;
     productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
+    query?: string;
   };
-  "b2b.quote.reject": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
+  "pos.context": { channelId: string };
+  "pos.detail": {
+    after?: string;
+    cartToken?: string;
+    channelId: string;
+    productId: string;
   };
-  "b2b.quote.accept": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
+  "pos.currency": {
+    cartToken: string;
+    channelId: string;
+    currency: string;
+    revision: number;
   };
-  "b2b.quote.release": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
+  "pos.coupons": {
+    cartToken: string;
+    channelId: string;
+    codes: Array<string>;
+    revision: number;
   };
-  "b2b.lists": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
+  "pos.create": { channelId: string };
+  "pos.cart": { cartToken: string; channelId: string };
+  "pos.replace": {
+    add?: Array<{
+      id: string;
+      offer?: {
+        charge: {
+          included?: number;
+          kind: string;
+          period?: string;
+          schedule?: string;
+          timing?: string;
+          unit?: string;
+        };
+        commitment: { code?: string; kind: string };
+        lineId: string;
+        offerId: string;
+        offerVersion: number;
+        subject: {
+          id: string;
+          resourceType: string;
+          source: string;
+          tenant: string;
+          version: string;
+        };
+        term?: { endEpochSecs: number; startEpochSecs: number };
+      };
+      quantity: number;
+    }>;
+    cartToken: string;
+    channelId: string;
+    items?: Array<{
+      id: string;
+      offer?: {
+        charge: {
+          included?: number;
+          kind: string;
+          period?: string;
+          schedule?: string;
+          timing?: string;
+          unit?: string;
+        };
+        commitment: { code?: string; kind: string };
+        lineId: string;
+        offerId: string;
+        offerVersion: number;
+        subject: {
+          id: string;
+          resourceType: string;
+          source: string;
+          tenant: string;
+          version: string;
+        };
+        term?: { endEpochSecs: number; startEpochSecs: number };
+      };
+      quantity: number;
+    }>;
+    revision: number;
   };
-  "b2b.list.save": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
+  "pos.select": {
+    cartToken: string;
+    channelId: string;
+    checkout: JsonValue;
+    revision: number;
   };
-  "b2b.list.delete": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
+  "pos.accept": {
+    cartToken: string;
+    channelId: string;
+    digitalImmediate: boolean;
+    policyVersion: string;
+    terms: boolean;
   };
-  "b2b.list.apply": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
+  "pos.complete": {
+    cartToken: string;
+    channelId: string;
+    requestKey: string;
+    revision: number;
+    tenderMinor?: string;
+    totalMinor: string;
   };
-  "b2b.quick-order": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
-  };
-  "b2b.companies": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
-  };
-  "b2b.company": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
-  };
-  "b2b.company.save": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
-  };
+  "pos.held": { channelId: string };
 }

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE order_settlement_splits\n           SET owed_back=$4, revision=revision+1, updated_at=now()\n           WHERE tenant=$1 AND order_id=$2 AND revision=$3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Int8",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9290eec59062e31c60b7180de3a7dc3c374dbe6e6dafc3702a8fe9267df3ff53"
+}

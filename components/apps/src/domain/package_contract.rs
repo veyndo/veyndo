@@ -4,14 +4,18 @@ use crate::domain::app_facts::{
     AppFacts, Audience, Condition, Data, Entity, Reversibility, Risk, SideEffect,
 };
 use crate::domain::approval::canonical_digest;
-use base64::{Engine as _, engine::general_purpose::STANDARD};
+use crate::domain::distribution;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashSet};
 use veyndo_app_model::Action;
 use veyndo_app_model::evolution::Step;
 use veyndo_app_model::manifest::{Manifest, value_digest};
+use veyndo_core::document_release::child;
 use veyndo_core::{Error, Result, StatusCode, bad};
+
+/// The member under which a document that leaves a shop holds the contract of an app.
+const BESIDE: &str = "contract";
 
 /// The contract of one package version. Bundled apps keep it as `contract.json` next to their manifest.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -125,6 +129,55 @@ pub fn digest(c: &Contract) -> String {
     value_digest(&serde_json::to_value(c).expect("Serializable contract"))
 }
 
+/// An app as it leaves a shop: its definition with the contract of that version beside it, as the member no definition
+/// has. An app without a contract is its definition alone.
+pub fn together(mut manifest: Value, contract: Option<Value>) -> Value {
+    if let Some(fields) = manifest.as_object_mut()
+        && let Some(contract) = contract.filter(|contract| !contract.is_null())
+    {
+        fields.insert(BESIDE.into(), contract);
+    }
+    manifest
+}
+/// The definition and the contract of an app that left a shop.
+pub fn apart(mut app: Value) -> (Value, Option<Value>) {
+    let contract = app.as_object_mut().and_then(|fields| fields.remove(BESIDE));
+    (app, contract)
+}
+/// Reads the contract that arrives beside a definition and checks it as an installation does. It has to be written the way
+/// this installation stores it, so that what a person read is what the shop keeps.
+pub fn beside(m: &Manifest, contract: &Value, publishers: &Value) -> Result<Contract> {
+    let read: Contract = serde_json::from_value(contract.clone())
+        .map_err(|wrong| bad(format!("This is no package contract: {wrong}")))?;
+    if serde_json::to_value(&read).ok().as_ref() != Some(contract) {
+        return Err(bad(
+            "The package contract is not written as a shop keeps it",
+        ));
+    }
+    validate(m, &read, publishers)?;
+    Ok(read)
+}
+/// The statements of a contract, each with its place in it: a tool, a port, a rollback or the documents of a view.
+pub fn statements(contract: &Value) -> Vec<(String, Value)> {
+    let mut found = Vec::new();
+    for (name, part) in contract.as_object().into_iter().flatten() {
+        let place = child("", name);
+        match part {
+            Value::Object(parts) => {
+                let parts = parts.iter();
+                found.extend(parts.map(|(name, part)| (child(&place, name), part.clone())));
+            }
+            Value::Array(parts) => {
+                let parts = parts.iter().enumerate();
+                found.extend(parts.map(|(at, part)| (format!("{place}/{at}"), part.clone())));
+            }
+            // The app and the version it is about stand in the definition as well.
+            _ => {}
+        }
+    }
+    found
+}
+
 /// Checks a contract against its Manifest and, for a signed package, the publisher's signature.
 pub fn validate(m: &Manifest, c: &Contract, publishers: &Value) -> Result<()> {
     if c.app != m.id || c.version != m.version {
@@ -195,20 +248,13 @@ fn signature(m: &Manifest, c: &Contract, publishers: &Value) -> Result<()> {
         (None, None) => Ok(()),
         (None, Some(_)) => Err(bad("An unsigned package cannot carry a contract signature")),
         (Some(_), None) => Err(forbidden("A signed package requires a signed contract")),
-        (Some(d), Some(signature)) => {
-            let public = publishers[&d.publisher][&d.key_id]
-                .as_str()
-                .ok_or(forbidden("Publisher key is not registered by the operator"))?;
-            let key = STANDARD
-                .decode(public)
-                .map_err(|_| bad("Invalid registered publisher public key"))?;
-            let signature = STANDARD
-                .decode(signature)
-                .map_err(|_| bad("Invalid contract signature encoding"))?;
-            ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, key)
-                .verify(&message(m, c), &signature)
-                .map_err(|_| forbidden("Package contract signature does not match its content"))
-        }
+        (Some(d), Some(signature)) => distribution::signed_by(
+            publishers,
+            (&d.publisher, &d.key_id),
+            &message(m, c),
+            signature,
+            "Package contract signature does not match its content",
+        ),
     }
 }
 
@@ -333,6 +379,7 @@ const BUILT_IN: &[(&str, &str)] = &[(
 mod tests {
     use super::*;
     use crate::domain::approval;
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
     use ring::signature::KeyPair;
     use serde_json::json;
     use veyndo_app_model::distribution::Distribution;
@@ -347,6 +394,35 @@ mod tests {
     fn the_bundled_contract_matches_its_manifest() {
         let (m, c) = engraving();
         validate(&m, &c, &json!({})).unwrap();
+    }
+
+    #[test]
+    fn a_contract_leaves_beside_its_definition_and_is_read_only_as_a_shop_keeps_it() {
+        let (m, c) = engraving();
+        let (manifest, contract) = (json!(m), json!(c));
+        assert_eq!(together(manifest.clone(), None), manifest);
+        let both = together(manifest.clone(), Some(contract.clone()));
+        assert_eq!(apart(both), (manifest.clone(), Some(contract.clone())));
+        assert_eq!(apart(manifest.clone()), (manifest, None));
+        assert_eq!(beside(&m, &contract, &json!({})).unwrap(), c);
+        let places: Vec<_> = statements(&contract)
+            .into_iter()
+            .map(|(at, _)| at)
+            .collect();
+        assert_eq!(
+            places,
+            ["/tools/orders", "/tools/rules", "/tools/save_rules"]
+        );
+        for (place, value) in [
+            // A default a shop does not store, a member no contract has, and another version than the definition.
+            ("provides", json!([])),
+            ("grants", json!(["orders.write"])),
+            ("version", json!("9.0.0")),
+        ] {
+            let mut other = contract.clone();
+            other[place] = value;
+            assert!(beside(&m, &other, &json!({})).is_err(), "{place}");
+        }
     }
 
     #[test]

@@ -187,7 +187,7 @@ it("shows the replayed diff, projected impact and rule findings side by side and
   ).toBeGreaterThan(0);
   expect(within(columns[1] as HTMLElement).getByText(/-€142.80/)).toBeVisible();
   expect(
-    within(columns[2] as HTMLElement).getByText(/AI price guardrails/),
+    within(columns[2] as HTMLElement).getByText(/AI boundaries/),
   ).toBeVisible();
   expect(screen.getByText(/Not checked: promotions/)).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: /approve/i }));

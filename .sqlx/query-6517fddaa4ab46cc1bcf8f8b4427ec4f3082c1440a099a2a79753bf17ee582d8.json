@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT origin_digest,archived FROM knowledge_documents WHERE tenant=$1 AND origin_kind=$2 AND origin_id=$3 FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "origin_digest",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "knowledge_documents",
+            "name": "origin_digest"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "archived",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "knowledge_documents",
+            "name": "archived"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      true,
+      false
+    ]
+  },
+  "hash": "6517fddaa4ab46cc1bcf8f8b4427ec4f3082c1440a099a2a79753bf17ee582d8"
+}

@@ -6,8 +6,9 @@ use sqlx::PgConnection;
 use std::collections::{HashMap, HashSet};
 use veyndo_catalog::store::{channels, product_bulk, product_edit};
 use veyndo_catalog::types::product_edit::Edit;
-use veyndo_core::{Result, State, bad, uid};
+use veyndo_core::{Error, Result, State, StatusCode, bad, uid};
 use veyndo_marketing::domain::metadata::validate as validate_metadata;
+use veyndo_marketing::store::channel_ids;
 use veyndo_pricing::service::conversion::validate_prices;
 use veyndo_runtime::tenant_scope::{self, Scope};
 use veyndo_shop::Settings;
@@ -20,6 +21,11 @@ pub const VALIDATE_BATCH: i64 = 1_000;
 pub const PUBLISH_BATCH: i64 = 500;
 /// Rows one upload request may stage.
 pub const UPLOAD_LIMIT: usize = 1_000;
+/// How many steps in a row may fail before the import ends; with the growing pauses about three hours.
+const MAX_ATTEMPTS: i32 = 10;
+/// The pause after the first failed step; every further one doubles it up to an hour.
+const FIRST_PAUSE_SECONDS: f64 = 30.0;
+const LONGEST_PAUSE_SECONDS: f64 = 3_600.0;
 
 /// A row's fields after the editor's checks, ready for the set-based write.
 pub struct Checked {
@@ -121,16 +127,38 @@ pub fn check(settings: &Settings, payload: &Value) -> Result<Checked> {
     })
 }
 
+/// A batch of rows after its checks.
+struct Judged {
+    kept: Vec<(i32, Checked)>,
+    rejected: Vec<Verdict>,
+    /// All sales channels of the shop, as soon as one row names the channels it is sold in; publication holds them.
+    channels: Vec<String>,
+}
+
+/// The sales channels a row names that the shop does not have, as the merchant reads them.
+fn channel_error(named: &[String], known: &[String]) -> Option<String> {
+    if named.len() > 100 {
+        return Some("Too many product sales channels".to_owned());
+    }
+    let unknown: Vec<&str> = named
+        .iter()
+        .filter(|id| !known.contains(id))
+        .take(5)
+        .map(String::as_str)
+        .collect();
+    (!unknown.is_empty()).then(|| format!("Unknown product sales channel: {}", unknown.join(", ")))
+}
+
 /// Rows of one batch checked against the shop: IDs, numbers, parents, option combinations,
-/// categories, cross-selling targets and 3D media. Rows `published_parents` names may use parents
-/// that are rows of this import.
+/// categories, sales channels, cross-selling targets and 3D media. Rows `published_parents` names may
+/// use parents that are rows of this import.
 async fn judge(
     tx: &mut PgConnection,
     job: &Job,
     settings: &Settings,
     rows: &[Row],
     staged_parents: bool,
-) -> Result<(Vec<(i32, Checked)>, Vec<Verdict>)> {
+) -> Result<Judged> {
     let t = &job.tenant;
     let mut ok = Vec::new();
     let mut rejected = Vec::new();
@@ -189,6 +217,14 @@ async fn judge(
         .await?
         .into_iter()
         .collect();
+    let named = ok
+        .iter()
+        .any(|(_, c)| c.product.sales_channel_ids.is_some());
+    let channels = match (named, staged_parents) {
+        (false, _) => Vec::new(),
+        (true, true) => channel_ids::ids(&mut *tx, t).await?,
+        (true, false) => channels::lock_all(tx, t).await?,
+    };
     let variants = json!(
         ok.iter()
             .filter(|(_, c)| c.product.parent_id.is_some())
@@ -227,6 +263,11 @@ async fn judge(
         {
             errors.push("Category unavailable in this shop".to_owned());
         }
+        errors.extend(
+            p.sales_channel_ids
+                .as_deref()
+                .and_then(|named| channel_error(named, &channels)),
+        );
         if c.cross_selling.iter().any(|t| !known_targets.contains(t)) {
             errors.push("Invalid cross-selling product".to_owned());
         }
@@ -246,7 +287,11 @@ async fn judge(
             });
         }
     }
-    Ok((kept, rejected))
+    Ok(Judged {
+        kept,
+        rejected,
+        channels,
+    })
 }
 
 /// The shop settings, shared-locked like the editor does for one save.
@@ -295,7 +340,11 @@ async fn validate(a: &State, job: &Job, lease: &str) -> Result<()> {
         })
         .map(|r| r.row_no)
         .collect();
-    let (kept, mut verdicts) = judge(&mut tx, job, &settings, &rows, true).await?;
+    let Judged {
+        kept,
+        rejected: mut verdicts,
+        ..
+    } = judge(&mut tx, job, &settings, &rows, true).await?;
     for (row_no, _) in kept {
         verdicts.push(Verdict {
             row_no,
@@ -345,7 +394,11 @@ async fn publish(a: &State, job: &Job, lease: &str) -> Result<()> {
     // The editor's per-shop product lock keeps numbers and option combinations unique.
     product_edit::lock_numbers(&mut tx, t).await?;
     let settings = settings(&mut tx, t).await?;
-    let (kept, mut rejected) = judge(&mut tx, job, &settings, &rows, false).await?;
+    let Judged {
+        kept,
+        mut rejected,
+        channels,
+    } = judge(&mut tx, job, &settings, &rows, false).await?;
     let mut languages = HashMap::new();
     let registries = veyndo_catalog::ports::registries()?;
     let mut products = Vec::with_capacity(kept.len());
@@ -367,20 +420,7 @@ async fn publish(a: &State, job: &Job, lease: &str) -> Result<()> {
         row_of.insert(product.id.clone(), row_no);
         products.push(product);
     }
-    let all_channels = if products.iter().any(|p| p.sales_channel_ids.is_some()) {
-        let all = channels::lock_all(&mut tx, t).await?;
-        for p in &products {
-            if let Some(ids) = &p.sales_channel_ids
-                && (ids.len() > 100 || ids.iter().any(|id| !all.contains(id)))
-            {
-                return Err(bad("Unknown product sales channel"));
-            }
-        }
-        all
-    } else {
-        Vec::new()
-    };
-    let created = product_bulk::create(&mut tx, t, &products, &all_channels).await?;
+    let created = product_bulk::create(&mut tx, t, &products, &channels).await?;
     let made: HashSet<&str> = created.iter().map(String::as_str).collect();
     let mut published = Vec::with_capacity(created.len());
     for p in &products {
@@ -430,10 +470,49 @@ async fn announce(conn: &mut PgConnection, job: &Job, kind: &str) -> Result<()> 
     veyndo_core::events::emit_as(conn, &job.tenant, kind, &event).await
 }
 
+/// Whether a step that was refused is refused the same way every time: the rows, the approval or the settings have to
+/// change first. A conflict, a lock, a limit or a fault of the server may be over at the next attempt.
+fn lasting(status: StatusCode) -> bool {
+    status.is_client_error()
+        && !matches!(
+            status,
+            StatusCode::REQUEST_TIMEOUT
+                | StatusCode::CONFLICT
+                | StatusCode::LOCKED
+                | StatusCode::TOO_EARLY
+                | StatusCode::TOO_MANY_REQUESTS
+        )
+}
+
+/// The pause before the next attempt after `attempts` steps in a row that failed; `None` when the import ends.
+fn pause(status: StatusCode, attempts: i32) -> Option<f64> {
+    if lasting(status) || attempts >= MAX_ATTEMPTS {
+        return None;
+    }
+    let doubled = FIRST_PAUSE_SECONDS * 2f64.powi(attempts.max(1) - 1);
+    Some(doubled.min(LONGEST_PAUSE_SECONDS))
+}
+
+/// Records why a step failed: the job waits for its next attempt, or ends as failed and says so.
+async fn failed(a: &State, job: &Job, lease: &str, attempts: i32, error: Error) -> Result<()> {
+    let (t, id) = (&job.tenant, &job.id);
+    if let Some(seconds) = pause(error.0, attempts) {
+        return db::retry_later(a, t, id, lease, &error.1, seconds).await;
+    }
+    let mut tx = a.db.begin().await?;
+    if db::fail(&mut tx, t, id, lease, &error.1).await? {
+        let mut ended = job.clone();
+        ended.state = "failed".into();
+        announce(&mut tx, &ended, "catalog.import.progressed").await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
 /// One worker step: advances the runnable job whose turn it is by one bounded batch.
 pub async fn once(a: &State) -> Result<bool> {
     let lease = uid();
-    let Some(job) = db::lease(a, &lease).await? else {
+    let Some((job, attempts)) = db::lease(a, &lease).await? else {
         return Ok(false);
     };
     // The import runs with the shop scope of the merchant who approved (or started) it.
@@ -445,26 +524,66 @@ pub async fn once(a: &State) -> Result<bool> {
         _ => Scope::Tenant(job.tenant.clone()),
     };
     let step = async {
+        if attempts > MAX_ATTEMPTS {
+            return Err(Error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "The worker stopped every time before it finished a step of this import".into(),
+            ));
+        }
         match job.state.as_str() {
             "validating" => validate(a, &job, &lease).await,
             _ => publish(a, &job, &lease).await,
         }
     };
+    // A step that fails is recorded in a transaction of its own; its rows went back.
     let result = tenant_scope::scoped(scope.clone(), step).await;
-    let error = result.err().map(|e| e.1);
-    tenant_scope::scoped(
-        scope,
-        db::release(a, &job.tenant, &job.id, &lease, error.as_deref()),
-    )
-    .await?;
+    let settle = async {
+        match result {
+            Ok(()) => db::release(a, &job.tenant, &job.id, &lease).await,
+            Err(error) => failed(a, &job, &lease, attempts, error).await,
+        }
+    };
+    tenant_scope::scoped(scope, settle).await?;
     Ok(true)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::check;
+    use super::{MAX_ATTEMPTS, channel_error, check, pause};
     use serde_json::json;
+    use veyndo_core::StatusCode;
     use veyndo_shop::Settings;
+
+    #[test]
+    fn a_refusal_ends_the_import_at_once_and_a_fault_after_ten_attempts() {
+        for lasting in [400, 403, 404, 413, 422] {
+            assert_eq!(pause(StatusCode::from_u16(lasting).unwrap(), 1), None);
+        }
+        for passing in [408, 409, 423, 429, 500, 502, 503] {
+            let status = StatusCode::from_u16(passing).unwrap();
+            assert_eq!(pause(status, 1), Some(30.0), "{passing}");
+            assert_eq!(pause(status, 3), Some(120.0), "{passing}");
+            assert_eq!(pause(status, MAX_ATTEMPTS - 1), Some(3_600.0), "{passing}");
+            assert_eq!(pause(status, MAX_ATTEMPTS), None, "{passing}");
+            assert_eq!(pause(status, MAX_ATTEMPTS + 1), None, "{passing}");
+        }
+    }
+
+    #[test]
+    fn a_row_names_the_channels_the_shop_does_not_have() {
+        let named = |ids: &[&str]| ids.iter().map(|id| (*id).to_owned()).collect::<Vec<_>>();
+        let known = named(&["web", "outlet"]);
+        assert_eq!(channel_error(&named(&["outlet", "web"]), &known), None);
+        assert_eq!(channel_error(&[], &known), None);
+        assert_eq!(
+            channel_error(&named(&["web", "fair", "kiosk"]), &known).unwrap(),
+            "Unknown product sales channel: fair, kiosk"
+        );
+        assert_eq!(
+            channel_error(&vec!["web".to_owned(); 101], &known).unwrap(),
+            "Too many product sales channels"
+        );
+    }
 
     fn settings() -> Settings {
         veyndo_shop::domain::defaults::decode(

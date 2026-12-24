@@ -1,4 +1,5 @@
 //! Versioned business-model profile definitions compiled through the same deterministic project planner without hardcoded model names (D01/D02).
+use crate::model_relations::{Composition, ModelRelation, OpenParts, is_in, shared_bookings};
 use crate::plan::{self, Frozen, Preview, ProjectSpec, Requirement};
 use crate::{Catalog, Check};
 use semver::Version;
@@ -22,6 +23,9 @@ pub struct CommitmentSpec {
     pub resource_key: Option<String>,
     #[serde(default)]
     pub requires_slot: bool,
+    /// What metered usage of the line costs. An agreement on the model takes this tariff over.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tariff: Option<Value>,
 }
 
 /// Backend-compiled economic offer plan consumed verbatim by Storefront, Admin, and Agents.
@@ -33,6 +37,30 @@ pub struct CompiledOfferPlan {
     pub authority: String,
     pub requires_catalog_product: bool,
     pub lines: Vec<CommitmentSpec>,
+    /// The groups of parts of which a buyer takes exactly one; the lines of a part carry its name in front.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub choices: Vec<Vec<String>>,
+    /// The parts a fact after the purchase adds; nobody orders their lines.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub later: Vec<String>,
+    /// The lines that use one booking together: one reservation stands for all of them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub same_booking: Vec<Vec<String>>,
+}
+
+/// The lines of a composition that use one booking together, by the relations between its parts.
+pub fn joined_lines(relations: &[ModelRelation], lines: &[CommitmentSpec]) -> Vec<Vec<String>> {
+    let mut joined = Vec::new();
+    for booking in shared_bookings(relations) {
+        let books = |line: &&CommitmentSpec| {
+            line.resource_type == "capacity_window"
+                && line.resource_key.as_ref() == Some(&booking.resource_key)
+                && (booking.parts.iter()).any(|part| is_in(&line.line_id, part))
+        };
+        let of_booking = lines.iter().filter(books);
+        joined.push(of_booking.map(|line| line.line_id.clone()).collect());
+    }
+    joined
 }
 
 const VALID_COMMITMENTS: &[&str] = &[
@@ -132,26 +160,6 @@ impl BusinessModelProfile {
     }
 
     #[cfg(test)]
-    pub(crate) fn physical_goods() -> Self {
-        Self::builtin("physical-goods").expect("embedded physical-goods profile")
-    }
-
-    #[cfg(test)]
-    pub(crate) fn digital_access() -> Self {
-        Self::builtin("digital-access").expect("embedded digital-access profile")
-    }
-
-    #[cfg(test)]
-    pub(crate) fn rental() -> Self {
-        Self::builtin("rental").expect("embedded rental profile")
-    }
-
-    #[cfg(test)]
-    pub(crate) fn subscription() -> Self {
-        Self::builtin("subscription").expect("embedded subscription profile")
-    }
-
-    #[cfg(test)]
     pub(crate) fn usage_billing() -> Self {
         Self::builtin("usage-billing").expect("embedded usage-billing profile")
     }
@@ -211,6 +219,15 @@ impl BusinessModelProfile {
             if !VALID_RESOURCE_TYPES.contains(&c.resource_type.as_str()) {
                 return Err(format!("unknown resourceType '{}'", c.resource_type));
             }
+            if c.tariff
+                .as_ref()
+                .is_some_and(|tariff| c.charge != "usage" || !tariff.is_object())
+            {
+                return Err(format!(
+                    "commitment '{}' has a tariff but does not charge for usage",
+                    c.line_id
+                ));
+            }
         }
         Ok(())
     }
@@ -223,6 +240,9 @@ impl BusinessModelProfile {
         } else {
             "declared_model"
         };
+        let composition = Composition::of(&|name| self.parameters.get(name))
+            .map_err(|e| format!("{}: {e}", self.id))?;
+        let OpenParts { choices, later } = composition.open();
         Ok(CompiledOfferPlan {
             profile_id: self.id.clone(),
             profile_version: self.version.clone(),
@@ -232,6 +252,9 @@ impl BusinessModelProfile {
                 .iter()
                 .any(|c| c.resource_type == "catalog_product"),
             lines: self.commitments.clone(),
+            choices,
+            later,
+            same_booking: joined_lines(&composition.relations, &self.commitments),
         })
     }
 
@@ -241,11 +264,7 @@ impl BusinessModelProfile {
         let mut seen = BTreeSet::new();
         let mut normalized = Vec::new();
         for req in &self.capabilities {
-            // Map finer semantic sub-capabilities (like metered tariffs) onto their owning module capability.
-            let mapped = match req.id.as_str() {
-                "pricing.metering" => "pricing.quote",
-                other => other,
-            };
+            let mapped = owning_capability(&req.id);
             if seen.insert(mapped.to_string()) {
                 normalized.push(Requirement {
                     id: mapped.to_string(),
@@ -274,6 +293,14 @@ impl BusinessModelProfile {
     pub fn freeze(&self, catalog: &Catalog) -> Check<Frozen> {
         let desired = self.to_project_spec()?;
         plan::freeze(catalog, desired)
+    }
+}
+
+/// The module capability behind a finer one a model may name, such as metered tariffs.
+pub fn owning_capability(id: &str) -> &str {
+    match id {
+        "pricing.metering" => "pricing.quote",
+        other => other,
     }
 }
 
@@ -323,6 +350,7 @@ mod tests {
             contract_hash: "a".repeat(64),
             source_hash: "b".repeat(64),
             package: None,
+            capability: None,
         }
     }
 
@@ -476,6 +504,7 @@ mod tests {
                 resource_type: "entitlement".into(),
                 resource_key: None,
                 requires_slot: false,
+                tariff: None,
             }],
             parameters: BTreeMap::new(),
         };

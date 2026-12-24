@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM public.kernel_state_events WHERE tenant = $1 AND entity_kind = 'principal' AND entity_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ec808e85814bbc311def73fcf15c1678bcce8321edf98fa526bc30c4c83c47b7"
+}

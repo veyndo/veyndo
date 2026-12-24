@@ -1,6 +1,6 @@
 # Playground: moved to Build your first app
 
-> **This page moved.** The playground for developers is now
+> **This page moved.** The playground for developers is
 > [Build your first app in 10 minutes](build-your-first-app.md): account, private
 > sandbox, template, deploy and Studio. To try API calls from the browser, use the
 > **Try it** panels of the [API reference](reference/README.md#try-it-from-this-page), and from a
@@ -11,8 +11,8 @@
 ## Legacy: try the connected commerce playground
 
 This is the **legacy furniture compatibility walkthrough**. The shipping default
-is now [Nord Atelier](fashion-demo.md); see [the current illustrated feature tour](features.md)
-for its coats, size variants and photographs. The setup CLI below still uses
+is [Nord Atelier](fashion-demo.md); see [the illustrated feature tour](features.md)
+for its coats, size variants and photographs. The setup CLI below uses
 fixed mug/lamp/chair IDs and needs `DEMO_CATALOG=legacy-furniture` in the local
 server configuration **before** creating this playground. It does not translate
 a fashion shop into the legacy catalog or rewrite an existing shop.
@@ -93,13 +93,14 @@ checking **Orders → Documents**. Browser reloads do not discard persisted jobs
 
 - **Products:** select one product, maintain its enabled content languages,
   specifications, rich description/media blocks, SEO metadata and cross-selling.
-- **Shop knowledge:** upload a UTF-8 data sheet or searchable PDF, assign a product
+- **Shop intelligence:** upload a UTF-8 data sheet or searchable PDF, assign a product
   and explicitly publish it. Product questions then use that eligible source when
   a configured model is available. Import/publication does not require a model;
   answer generation does. No OCR or learned model weights are claimed.
 - **Staging & releases:** create a private environment, edit a product or rule,
-  inspect changes and publish only that selected unit. Staging checkout and
-  external service delivery are disabled. A playground is an independent shop;
+  inspect changes and publish only that selected unit. Business models, their offers
+  and capacity pools are released the same way. You can place a synthetic guest order in the
+  sandbox; app payment methods and live external services are disabled there. A playground is an independent shop;
   staging is a private environment within that shop.
 - **Apps:** engraving is installed by setup. Install Email Delivery, Slack,
   Google Analytics, Gmail, Product Lab or Storyfront separately and follow their
@@ -110,7 +111,7 @@ checking **Orders → Documents**. Browser reloads do not discard persisted jobs
   the same Rust tenant/channel. Scenes and questions may call its configured
   model provider; setup does not provision another Storyfront or run those calls.
 - **Developers:** import a reviewed declarative app, or explicitly select a model
-  to generate a draft. Inspect its version/digest, install in staging and publish
+  to generate a draft. Inspect its version/digest, install it in a sandbox, run its reviews and publish
   selected app/data units. External Codex/Claude Code use the authorized exported
   task/MCP path; arbitrary service compilation/deployment stays external.
 - **Team & access:** create a reader invitation or scoped API/MCP key and compare
@@ -134,11 +135,10 @@ backend; localhost cannot serve a remote ChatGPT/Claude account directly.
 
 ### What “try everything” means here
 
-This tour covers the implemented prototype. Disabled rules, complete original
-FlowSequence import/export, all upstream triggers/configurations, production
-identity recovery, Shopware Payments and production checkout certification remain
-outside it. [Automation contracts](automation.md), [feature inventory](features.md)
-and [feature overview](features.md) give precise boundaries.
+This tour covers the furniture sample only. Business models with rentals, bookings, usage or access
+rights have [their own guide](modular-business-models.md).
+Real payment providers and a certified checkout are outside it. [Automation contracts](automation.md)
+and the [feature overview](features.md) give precise boundaries.
 
 `scripts/automation.py`, in the isolated integration suite, runs the same setup
 CLI, edits a rule, repeats setup to prove that the edit survives, and places both

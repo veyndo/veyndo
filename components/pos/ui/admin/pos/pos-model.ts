@@ -26,6 +26,8 @@ export type PosCart = {
     minPurchase?: number;
     purchaseSteps?: number;
     price: { totalPrice: number };
+    /** The published offer the line is part of. */
+    offer?: { lineId: string; offerId: string; offerVersion: number };
   }[];
   price: {
     totalPrice: number;

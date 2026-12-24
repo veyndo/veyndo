@@ -1,6 +1,6 @@
 {
   "id": "workshop_notes",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "coreApi": "1",
   "runtime": "service",
   "name": {
@@ -19,9 +19,21 @@
   "entities": [
     {
       "name": "notes",
+      "label": {
+        "en": "Notes",
+        "de": "Notizen",
+        "fr": "Notes",
+        "es": "Notas"
+      },
       "fields": [
         {
           "name": "title",
+          "label": {
+            "en": "Title",
+            "de": "Titel",
+            "fr": "Titre",
+            "es": "Título"
+          },
           "kind": "string",
           "required": true,
           "indexed": true
@@ -30,9 +42,21 @@
     },
     {
       "name": "tickets",
+      "label": {
+        "en": "Tickets",
+        "de": "Tickets",
+        "fr": "Tickets",
+        "es": "Tickets"
+      },
       "fields": [
         {
           "name": "note_id",
+          "label": {
+            "en": "Note",
+            "de": "Notiz",
+            "fr": "Note",
+            "es": "Nota"
+          },
           "kind": "string",
           "required": true,
           "indexed": true,
@@ -40,6 +64,12 @@
         },
         {
           "name": "title",
+          "label": {
+            "en": "Title",
+            "de": "Titel",
+            "fr": "Titre",
+            "es": "Título"
+          },
           "kind": "string",
           "required": true
         }

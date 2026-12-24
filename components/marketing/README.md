@@ -1,6 +1,6 @@
 # veyndo-marketing
 
-Rules, coupons, promotions, flows and sales channels. The server routes in
+Rules, coupons, promotions, flows, the named inputs of a shop and sales channels. The server routes in
 [`src/marketing`](../../src/marketing/README.md) delegate to this crate; the
 automation guide in [`docs/automation.md`](../../docs/automation.md) describes
 the contracts.
@@ -18,9 +18,16 @@ on purpose:
 | `src/domain/rule_match.rs`, `Condition::checked_at` (`Source`) | `q["ruleFacts"]` is handed unchanged to the vendored source rules engine (`veyndo_automation::rules::evaluate`), whose input is the whole fact document. |
 | `src/domain/rule_match.rs`, `Condition::checked_at` (`EventField`) | Event field conditions walk a merchant-declared dot path through the event document, starting at `q["event"]`. |
 
+## Proposed definitions
+
+`src/service/configuration_merge.rs` merges a proposed rule, flow, promotion or channel
+with the version saved now, through `veyndo_core::document_merge`. The caller names the
+version the proposal started from; without it a changed definition is refused. The Studio
+component calls it for the `automation.save` steps of a work plan.
+
 ## Records of other components
 
-Marketing owns rules, promotions, flows, flow jobs and sales channels. It reads and
+Marketing owns rules, promotions, flows, flow jobs, named inputs and sales channels. It reads and
 changes other components' rows only through their owners:
 
 - Components it depends on are called directly on marketing's connection: catalog

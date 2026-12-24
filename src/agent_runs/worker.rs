@@ -10,6 +10,7 @@ use veyndo_core::Error;
 use veyndo_core::Result;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::uid;
+use veyndo_intelligence::service::development;
 use veyndo_intelligence::store::agent_runs as store;
 /// The stored run request fields the worker dispatches on.
 #[derive(Deserialize, Default)]
@@ -18,6 +19,7 @@ struct RunRequest {
     workspace_context: Value,
     scenario: Value,
     execution: Value,
+    development: Value,
     #[serde(deserialize_with = "lenient")]
     instruction: Option<String>,
     #[serde(deserialize_with = "lenient")]
@@ -71,6 +73,16 @@ pub(crate) async fn once(a: &App) -> Result<bool> {
                         }
                         if fields.execution.is_array() {
                             return Box::pin(work_plan::execute(a, &t, &id, &h, &request)).await;
+                        }
+                        if fields.development.is_object() {
+                            return Box::pin(development::execute(
+                                &crate::agent_host::Host(a),
+                                &t,
+                                &id,
+                                &h,
+                                &request,
+                            ))
+                            .await;
                         }
                         let choice = veyndo_intelligence::service::models::choice(&request)?;
                         let turn = veyndo_intelligence::service::planner::Turn {

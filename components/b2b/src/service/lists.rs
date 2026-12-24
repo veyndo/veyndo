@@ -6,25 +6,25 @@ use crate::store::{catalog, organization};
 use crate::types::events::ListChanged;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use veyndo_app_model::declarations::identifier;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::shop_scope::{channel, tenant};
 use veyndo_core::store::history_context::{context, customer_context};
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict};
-use veyndo_shop::domain::cart_lines::validate as validate_items;
+use veyndo_shop::domain::cart_lines::{EarlierLine, validate as validate_items};
 use veyndo_shop::domain::configuration_selection::{Selection, selection_shape};
 use veyndo_shop::ports::Carts;
 use veyndo_shop::service::read_cache::conditions;
 use veyndo_shop::store::settings::scoped_locked;
-use veyndo_shop::types::cart::Item;
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-/// A saved list: localized name, sharing, lines and app configuration selections.
-struct ListData {
+/// A saved list: localized name, sharing, lines and app configuration selections. A line names the part of an offer it stands
+/// for; the rest of an offer is read from the version on sale whenever the list is saved or applied.
+struct ListData<Line> {
     name: HashMap<String, String>,
     shared: bool,
-    items: Vec<Item>,
+    items: Vec<Line>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     configurations: Vec<Selection>,
 }
@@ -63,8 +63,14 @@ pub async fn invoke(
     let input: ListInput = view(v);
     let unit = input.unit_id.as_deref().ok_or(bad("Unit required"))?;
     let candidate = if op == "list.save" {
-        let data: ListData =
+        let data: ListData<EarlierLine> =
             serde_json::from_value(input.data.clone()).map_err(|_| bad("Invalid list fields"))?;
+        let data = ListData {
+            items: lists.on_sale(&t, data.items).await?,
+            name: data.name,
+            shared: data.shared,
+            configurations: data.configurations,
+        };
         validate_items(&data.items)?;
         selection_shape(&data.items, &data.configurations)?;
         let mut admission = a.db.begin().await?;
@@ -115,9 +121,10 @@ pub async fn invoke(
     }
     if op == "list.apply" {
         let r = row.ok_or(Error(StatusCode::NOT_FOUND, "List not found".into()))?;
-        let data: ListData =
+        let data: ListData<EarlierLine> =
             serde_json::from_value(r.data).map_err(|_| bad("Invalid saved list"))?;
         tx.commit().await?;
+        let items = lists.on_sale(&t, data.items).await?;
         let c = carts.load(h).await?;
         if c.data.b2b.as_ref().is_none_or(|c| c.unit_id != unit) {
             return Err(bad("Select the list's purchasing unit before applying it"));
@@ -125,9 +132,7 @@ pub async fn invoke(
         let expected = args
             .cart_revision
             .ok_or(bad("Current cart revision required"))?;
-        return lists
-            .apply(h, data.items, expected, &data.configurations)
-            .await;
+        return lists.apply(h, items, expected, &data.configurations).await;
     }
     // Shared lists are readable by peers, but only their owner can edit/delete them.
     if row.as_ref().is_some_and(|r| r.owner_id != customer) {
@@ -147,9 +152,11 @@ pub async fn invoke(
         organization::name(&data.name, &settings)?;
         validate_items(&data.items)?;
         selection_shape(&data.items, &data.configurations)?;
-        let ids: Vec<_> = data.items.iter().map(|i| i.id.clone()).collect();
+        // An offer can price several of its parts with one product.
+        let ids: BTreeSet<_> = data.items.iter().map(|i| i.id.clone()).collect();
+        let ids: Vec<_> = ids.into_iter().collect();
         let count = list_rows::products_found(&mut tx, &t, &ids).await?;
-        if count != data.items.len() as i64 {
+        if count != ids.len() as i64 {
             return Err(bad("List contains missing, duplicate or foreign products"));
         }
         let owner = list_rows::Owner {

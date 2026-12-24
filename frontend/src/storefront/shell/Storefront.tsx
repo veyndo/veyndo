@@ -17,6 +17,7 @@ import Icon from "../../shared/ui/Icon";
 import CustomerAccount from "../../../../components/customers/ui/storefront/account/CustomerAccount";
 import PrivacyProvider from "../../../../components/shop/ui/storefront/legal/PrivacyProvider";
 import LegalDocument from "../../../../components/shop/ui/storefront/legal/LegalDocument";
+import ConfirmErasure from "../../../../components/shop/ui/storefront/legal/ConfirmErasure";
 import ConsumerRequestForm from "../../../../components/shop/ui/storefront/legal/ConsumerRequestForm";
 import BehaviorAnalytics from "./BehaviorAnalytics";
 import ShopAnalytics from "../../../../extensions/apps/google-analytics/storefront/ShopAnalytics";
@@ -37,8 +38,13 @@ import StorefrontHome from "./StorefrontHome";
 import PublishedSite from "../../../../extensions/apps/site-builder/storefront/PublishedSite";
 import ShopSite from "../../../../extensions/apps/site-builder/storefront/ShopSite";
 import ModularStorefrontPage from "./ModularStorefrontPage";
+import OfferSurfacePage, { offerRoute } from "./OfferSurfacePage";
+import StorefrontOffers from "./StorefrontOffers";
+import SeparateOrderDialog from "./SeparateOrderDialog";
+import WaitingCarts from "./WaitingCarts";
 import { useLocale } from "../../shared/i18n/i18n";
 import { useStorefrontController } from "./useStorefrontController";
+import VisitorLanguage from "./VisitorLanguage";
 import "../styles/storefront-polish.css";
 import "../styles/experience-polish.css";
 import ChannelPreview, { channelPreview } from "./ChannelPreview";
@@ -46,6 +52,13 @@ import { ShopBrandProvider } from "../../shared/content/shop-brand";
 import { useEffect, useRef } from "react";
 import { observeReveal, playPageEnter } from "../../kit/tokens";
 export default function Storefront(props: { onMerchant: () => void }) {
+  return (
+    <VisitorLanguage>
+      <Shop {...props} />
+    </VisitorLanguage>
+  );
+}
+function Shop(props: { onMerchant: () => void }) {
   const { locale } = useLocale();
   const c = useStorefrontController(props);
   const returnedAttempt = paymentReturnAttempt(location.hash);
@@ -71,10 +84,24 @@ export default function Storefront(props: { onMerchant: () => void }) {
     quantity,
     selection,
     buy,
+    separate,
   } = c;
+  const waiting = !checkoutParent() && separate.waiting.length > 0 && (
+    <WaitingCarts
+      carts={separate.waiting}
+      busy={busy}
+      onOpen={(other) => {
+        separate.open(other);
+        c.setOrder(undefined);
+        setError("");
+        setBag(true);
+      }}
+    />
+  );
   // Motion language: reveal marked sections on scroll, and enter each route with the shop's page transition.
   const shop = useRef<HTMLDivElement>(null);
   useEffect(() => (shop.current ? observeReveal(shop.current) : undefined), []);
+  const offers = offerRoute(appPath);
   const route = `${appPath}:${id ?? ""}`;
   const shown = useRef(route);
   useEffect(() => {
@@ -94,137 +121,150 @@ export default function Storefront(props: { onMerchant: () => void }) {
               )}
               scopeKey={`${shopTenant}:${salesChannel}`}
             >
-              <PublishedSite>
-                <div className="shop" ref={shop}>
-                  <ChannelPreview />
-                  <BehaviorAnalytics
-                    shop={shopTenant}
-                    channel={salesChannel}
-                    cart={cart}
-                    id={id}
-                    bag={bag}
-                    query={c.query}
-                    route={appPath}
-                  />
-                  {!channelPreview() && (
-                    <ShopAnalytics
+              <StorefrontOffers>
+                <PublishedSite>
+                  <div className="shop" ref={shop}>
+                    <ChannelPreview />
+                    <BehaviorAnalytics
                       shop={shopTenant}
                       channel={salesChannel}
-                      products={products}
                       cart={cart}
-                      bag={bag}
-                      order={order}
-                    />
-                  )}
-                  {new URLSearchParams(location.search).get("sandbox") ===
-                    "1" && (
-                    <div className="sandbox-banner">
-                      {w("stage")} · {w("exclusion")}
-                    </div>
-                  )}
-                  {!checkoutParent() && <StorefrontHeader />}
-                  <AppSurfaceSlot
-                    location="storefront.header"
-                    context={{ salesChannel }}
-                  />
-                  {error && (
-                    <div role="alert" className="shop-error">
-                      {error}
-                      <button
-                        aria-label={s("close")}
-                        onClick={() => setError("")}
-                      >
-                        <Icon name="close" />
-                      </button>
-                    </div>
-                  )}
-                  {appPath === "#order-confirmed" && order ? (
-                    <OrderCompletion
-                      order={order}
-                      onBack={returnToCollection}
-                    />
-                  ) : returnedAttempt &&
-                    localStorage.getItem(
-                      `rac-payment-token:${returnedAttempt}`,
-                    ) ? (
-                    <main className="shop-content">
-                      <PaymentSession
-                        id={returnedAttempt}
-                        token={localStorage.getItem(
-                          `rac-payment-token:${returnedAttempt}`,
-                        )!}
-                      />
-                    </main>
-                  ) : appPath.startsWith("#app/") ? (
-                    <StorefrontAppPage path={appPath} />
-                  ) : appPath === "#commerce-flow" ||
-                    appPath.startsWith("#commerce-flow/") ? (
-                    <ModularStorefrontPage
-                      initialProfile={
-                        appPath.startsWith("#commerce-flow/")
-                          ? appPath.slice("#commerce-flow/".length)
-                          : "combined-messdienst"
-                      }
-                      locale={locale}
-                    />
-                  ) : appPath === "#withdrawal" ||
-                    appPath === "#privacy-rights" ? (
-                    <ConsumerRequestForm
-                      token={cart?.token}
-                      withdrawal={appPath === "#withdrawal"}
-                    />
-                  ) : appPath.startsWith("#legal/") ? (
-                    <LegalDocument kind={appPath.slice(7)} />
-                  ) : appPath === "#legal" ? (
-                    <CompanyLegalPage />
-                  ) : checkoutParent() ? null : id ? (
-                    <ProductPage
                       id={id}
-                      cart={cart}
-                      busy={busy}
-                      onAdd={add}
-                      onConfigure={c.actions.configureProduct}
+                      bag={bag}
+                      query={c.query}
+                      route={appPath}
                     />
-                  ) : (
-                    <ShopSite fallback={<StorefrontHome />} />
-                  )}
-                  {!checkoutParent() && <StorefrontFooter name={c.brand} />}
-                  {account && !channelPreview() && (
-                    <CustomerAccount
-                      initialPage={account}
-                      cart={cart}
-                      onCart={save}
-                      onClose={() => setAccount(false)}
+                    {!channelPreview() && (
+                      <ShopAnalytics
+                        shop={shopTenant}
+                        channel={salesChannel}
+                        products={products}
+                        cart={cart}
+                        bag={bag}
+                        order={order}
+                      />
+                    )}
+                    {new URLSearchParams(location.search).get("sandbox") ===
+                      "1" && (
+                      <div className="sandbox-banner">
+                        {w("stage")} · {w("exclusion")}
+                      </div>
+                    )}
+                    {!checkoutParent() && <StorefrontHeader />}
+                    <AppSurfaceSlot
+                      location="storefront.header"
+                      context={{ salesChannel }}
                     />
-                  )}
-                  {bag && (
-                    <CheckoutPanel
-                      cart={cart}
-                      requestError={error}
-                      order={order}
-                      busy={busy}
-                      onClose={() => {
-                        returnFromCheckout();
-                        setBag(false);
-                      }}
-                      onQuantity={quantity}
-                      onSelection={selection}
-                      onCart={save}
-                      preview={channelPreview()}
-                      onBuy={buy}
-                      onCoupons={async (codes) => {
-                        const result = await shopApi<Cart>(
-                          "/store-api/checkout/coupons",
-                          { codes, revision: cart?.revision },
-                          cart?.token,
-                          "PUT",
-                        );
-                        save(result);
-                      }}
-                    />
-                  )}
-                </div>
-              </PublishedSite>
+                    {error && (
+                      <div role="alert" className="shop-error">
+                        {error}
+                        <button
+                          aria-label={s("close")}
+                          onClick={() => setError("")}
+                        >
+                          <Icon name="close" />
+                        </button>
+                      </div>
+                    )}
+                    {appPath === "#order-confirmed" && order ? (
+                      <OrderCompletion
+                        order={order}
+                        onBack={returnToCollection}
+                        notice={waiting}
+                      />
+                    ) : returnedAttempt &&
+                      localStorage.getItem(
+                        `rac-payment-token:${returnedAttempt}`,
+                      ) ? (
+                      <main className="shop-content">
+                        <PaymentSession
+                          id={returnedAttempt}
+                          token={localStorage.getItem(
+                            `rac-payment-token:${returnedAttempt}`,
+                          )!}
+                        />
+                      </main>
+                    ) : appPath.startsWith("#app/") ? (
+                      <StorefrontAppPage path={appPath} />
+                    ) : appPath === "#commerce-flow" ||
+                      appPath.startsWith("#commerce-flow/") ? (
+                      <ModularStorefrontPage
+                        initialProfile={
+                          appPath.startsWith("#commerce-flow/")
+                            ? appPath.slice("#commerce-flow/".length)
+                            : "combined-messdienst"
+                        }
+                        locale={locale}
+                      />
+                    ) : offers ? (
+                      <OfferSurfacePage {...offers} locale={locale} />
+                    ) : appPath === "#withdrawal" ||
+                      appPath === "#privacy-rights" ? (
+                      <ConsumerRequestForm
+                        token={cart?.token}
+                        withdrawal={appPath === "#withdrawal"}
+                      />
+                    ) : appPath.startsWith("#privacy-erase/") ? (
+                      <ConfirmErasure path={appPath} />
+                    ) : appPath.startsWith("#legal/") ? (
+                      <LegalDocument kind={appPath.slice(7)} />
+                    ) : appPath === "#legal" ? (
+                      <CompanyLegalPage />
+                    ) : checkoutParent() ? null : id ? (
+                      <ProductPage
+                        id={id}
+                        cart={cart}
+                        onAdd={add}
+                        onConfigure={c.configure}
+                      />
+                    ) : (
+                      <ShopSite fallback={<StorefrontHome />} />
+                    )}
+                    {!checkoutParent() && <StorefrontFooter name={c.brand} />}
+                    {account && !channelPreview() && (
+                      <CustomerAccount
+                        initialPage={account}
+                        cart={cart}
+                        onCart={save}
+                        onClose={() => setAccount(false)}
+                      />
+                    )}
+                    {separate.question && (
+                      <SeparateOrderDialog
+                        question={separate.question}
+                        onStart={separate.start}
+                      />
+                    )}
+                    {bag && (
+                      <CheckoutPanel
+                        cart={cart}
+                        requestError={error}
+                        notice={waiting}
+                        order={order}
+                        busy={busy}
+                        onClose={() => {
+                          returnFromCheckout();
+                          setBag(false);
+                        }}
+                        onQuantity={quantity}
+                        onSelection={selection}
+                        onCart={save}
+                        preview={channelPreview()}
+                        onBuy={buy}
+                        onCoupons={async (codes) => {
+                          const result = await shopApi<Cart>(
+                            "/store-api/checkout/coupons",
+                            { codes, revision: cart?.revision },
+                            cart?.token,
+                            "PUT",
+                          );
+                          save(result);
+                        }}
+                      />
+                    )}
+                  </div>
+                </PublishedSite>
+              </StorefrontOffers>
             </AppSurfaceProvider>
           </PrivacyProvider>
         </ShopBrandProvider>

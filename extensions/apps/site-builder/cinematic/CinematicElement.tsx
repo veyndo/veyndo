@@ -472,6 +472,7 @@ function Hotspot({
           </a>
           <button
             type="button"
+            className="cine-cta"
             disabled={preview || product.stock === 0}
             onClick={() => onAdd?.(product.id, 1)}
           >

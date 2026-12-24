@@ -18,10 +18,30 @@ class OrdersApi:
         """`GET /api/merchant/commerce/agreements/{id}`. Permission `orders.read`."""
         return self._transport.request("GET", "/api/merchant/commerce/agreements/{id}", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_merchant_commerce_authority(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/authority`. Permission `settings.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/authority", {}, body=body, query=query, headers=headers)
+
+    def get_merchant_commerce_offers(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/offers`. Permission `settings.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/offers", {}, body=body, query=query, headers=headers)
+
+    def get_merchant_commerce_orders_by_id_obligations(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/orders/{id}/obligations`. Permission `orders.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/orders/{id}/obligations", {"id": id}, body=body, query=query, headers=headers)
+
     def get_merchant_commerce_orders_by_id_projection(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/commerce/orders/{id}/projection`. Permission `orders.read`."""
         return self._transport.request("GET", "/api/merchant/commerce/orders/{id}/projection", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_merchant_commerce_records_by_kind(self, kind: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/records/{kind}`. Permission `orders.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/records/{kind}", {"kind": kind}, body=body, query=query, headers=headers)
 
     def get_merchant_order_state_machine(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -113,6 +133,11 @@ class OrdersApi:
         """`POST /api/merchant/commerce/agreements`. Permission `orders.write`."""
         return self._transport.request("POST", "/api/merchant/commerce/agreements", {}, body=body, query=query, headers=headers)
 
+    def post_merchant_commerce_agreements_end_part(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/agreements/end-part`. Permission `orders.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/agreements/end-part", {}, body=body, query=query, headers=headers)
+
     def post_merchant_commerce_agreements_retire_check(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/commerce/agreements/retire-check`. Permission `settings.read`."""
@@ -122,6 +147,11 @@ class OrdersApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/commerce/agreements/settle`. Permission `orders.write`."""
         return self._transport.request("POST", "/api/merchant/commerce/agreements/settle", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_authority_take_over(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/authority/take-over`. Permission `settings.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/authority/take-over", {}, body=body, query=query, headers=headers)
 
     def post_merchant_commerce_entitlements(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -137,6 +167,16 @@ class OrdersApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/commerce/entitlements/transition`. Permission `orders.write`."""
         return self._transport.request("POST", "/api/merchant/commerce/entitlements/transition", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_offers_revise(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/offers/revise`. Permission `settings.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/offers/revise", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_offers_withdraw(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/offers/withdraw`. Permission `settings.write`."""
+        return self._transport.request("POST", "/api/merchant/commerce/offers/withdraw", {}, body=body, query=query, headers=headers)
 
     def post_merchant_commerce_reconcile(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -182,6 +222,11 @@ class OrdersApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/settings/company-logo`. Permission `settings.write`."""
         return self._transport.request("POST", "/api/settings/company-logo", {}, body=body, query=query, headers=headers)
+
+    def put_merchant_commerce_authority(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /api/merchant/commerce/authority`. Permission `settings.write`."""
+        return self._transport.request("PUT", "/api/merchant/commerce/authority", {}, body=body, query=query, headers=headers)
 
     def put_merchant_order_state_machine(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

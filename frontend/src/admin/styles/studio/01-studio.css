@@ -55,11 +55,8 @@
   cursor: default;
   opacity: 0.45;
 }
-.studio button:focus-visible,
-.studio a:focus-visible,
-.studio input:focus-visible,
-.studio textarea:focus-visible,
-.studio select:focus-visible,
+.studio :is(button, a, summary, input, textarea, select):focus-visible,
+.studio [tabindex]:focus-visible,
 .studio-dialog :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;

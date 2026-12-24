@@ -3,7 +3,10 @@
 import json
 import tempfile
 import copy
+import importlib.util
+import re
 from pathlib import Path
+from types import SimpleNamespace
 import subprocess
 import sys
 import unittest
@@ -60,6 +63,49 @@ class OwnedRuntime(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError,'already occupied'):
                     runtime.serve({},f'http://127.0.0.1:{listener.getsockname()[1]}',None)
                 spawn.assert_not_called()
+
+    def test_a_started_server_gets_the_common_time_and_a_stopped_one_none(self):
+        class Child:
+            def __init__(self, *states):
+                self.states = list(states)
+
+            def poll(self):
+                return self.states.pop(0) if len(self.states) > 1 else self.states[0]
+
+        clock = [0.0]
+        def wait(seconds):
+            clock[0] += seconds
+        def answers_after(seconds):
+            def ask():
+                if clock[0] < seconds:
+                    raise ConnectionRefusedError
+            return ask
+        with patch.object(runtime.time, 'monotonic', lambda: clock[0]), patch.object(runtime.time, 'sleep', wait):
+            slow = Child(None)
+            self.assertIs(runtime.await_ready(slow, answers_after(runtime.READY_SECONDS - 1)), slow)
+            clock[0] = 0.0
+            with self.assertRaisesRegex(RuntimeError, 'stopped during startup; see its log'):
+                runtime.await_ready(Child(1), answers_after(5), 'see its log')
+            self.assertEqual(clock[0], 0.0)
+            with self.assertRaisesRegex(RuntimeError, 'exited before readiness'):
+                runtime.await_ready(Child(None, 1), answers_after(0))
+            with self.assertRaisesRegex(RuntimeError, 'did not become ready within'):
+                runtime.await_ready(Child(None), answers_after(10 * runtime.READY_SECONDS))
+
+    def test_no_registered_suite_has_a_start_limit_of_its_own(self):
+        root = Path(__file__).resolve().parents[2]
+        # A loop that counts its attempts to reach a health or readiness address is a start limit.
+        counted = re.compile(r'for \w+ in range\((?:(?!\n[ \t]*\n|await_ready)[^#]){0,400}?/(?:health|ready)[\'"]')
+        self.assertTrue(counted.search("for _ in range(60):\n  try:call('/health');break"))
+        self.assertFalse(counted.search("await_ready(process,lambda:call('/health'))"))
+        shared = [*(root / 'scripts').rglob('*.py'), *(root / 'extensions/apps').glob('*/tests/*.py')]
+        # Two local tools and a check of a built image start no server of a registered suite.
+        tools = {'connectors.py', 'product_lab.py', 'hosting_container.py'}
+        # The marketplaces app is a pinned copy of its own repository and changes there.
+        pinned = root / 'extensions/apps/marketplaces'
+        own = [path.name for path in shared if path.name not in tools and pinned not in path.parents and path != Path(__file__).resolve()
+               and counted.search(path.read_text())]
+        self.assertEqual(own, [])
 
 
 class ComponentCoverageFloors(unittest.TestCase):
@@ -340,6 +386,174 @@ class BuildProjectServerFlags(unittest.TestCase):
             self.assertIn('commerce', features)
             self.assertIn('pos', features)
             self.assertNotIn('b2b', features)
+
+
+class DerivedLists(unittest.TestCase):
+    """A list of what the server or the connector offers is read from its source and never kept a second time."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+    def test_a_static_host_sends_every_path_of_the_server_to_it(self):
+        import prepare_vercel
+        origin = 'https://commerce.example.test'
+        config = prepare_vercel.configuration(origin)
+
+        def destination(path):
+            for rule in config['rewrites']:
+                source = rule['source']
+                below = source.removesuffix('/:path*')
+                if path == source or source != below and path.startswith(below + '/'):
+                    return rule['destination'].split('/:path*')[0]
+            return None
+
+        for path in ('/v1/storefront/products', '/v1/openapi.json', '/graphql', '/onx/mcp', '/oauth/agent/token', '/feeds/shop/id/token',
+                     '/app-ui/mcp-view', '/channel-preview/end', '/products/mug', '/products/mug/blue-mug', '/api', '/store-api/product',
+                     '/mcp', '/ucp/checkout-sessions', '/.well-known/oauth-protected-resource/mcp', '/media/mug-front.svg', '/health'):
+            with self.subTest(path=path):
+                self.assertEqual(destination(path), origin + '/' + path.split('/')[1])
+        for path in ('/', '/studio', '/apiary', '/collection/mugs'):
+            with self.subTest(path=path):
+                self.assertEqual(destination(path), '/index.html')
+        for path in prepare_vercel.served():
+            with self.subTest(path=path):
+                self.assertTrue(destination(path).startswith(origin))
+
+    def test_the_local_service_map_names_every_app_the_connector_hosts(self):
+        import connectors
+        apps = connectors.hosted()
+        self.assertEqual(len(apps), len(set(apps)))
+        self.assertTrue({'email', 'webhooks', 'slack'} <= set(apps))
+        with tempfile.TemporaryDirectory() as directory:
+            run = Path(directory)
+            with patch.object(connectors, 'RUNTIME', run), patch.object(connectors, 'STATE', run / 'connector-env.json'):
+                connectors.configuration()
+            written = json.loads((run / 'connector-services.json').read_text())
+        self.assertEqual(set(written), set(apps))
+        self.assertTrue(all(row['url'].endswith('/' + app) and row['token'] for app, row in written.items()))
+
+
+def loose_claims(sql):
+    """Row-locking selections with a limit that stand beside the changed table. The planner may run such a selection once per
+    row it compares, and each run locks rows of its own."""
+    import re
+    return re.findall(r'\b(?:FROM|USING|JOIN|,)\s*\(\s*SELECT\b(?:(?!\bSELECT\b)[^;"])*?\bLIMIT\b(?:(?!\bSELECT\b)[^;"])*?\bFOR\s+(?:NO\s+KEY\s+)?UPDATE\b', sql, re.S | re.I)
+
+
+class OwnInstallations(unittest.TestCase):
+    def test_an_installation_has_public_addresses_only_when_its_suite_names_them(self):
+        import os
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from testing.installation import Installation
+        around = {'SHOP_DOMAIN_SUFFIX': 'shops.example.test', 'CANONICAL_DOMAIN': 'example.test', 'LEGACY_DOMAINS': 'old.example.test'}
+        with patch.dict(os.environ, around):
+            self.assertEqual(around.keys() & Installation('loopback', '11' * 32).env.keys(), set())
+            asked = Installation('named', '11' * 32, SHOP_DOMAIN_SUFFIX='mine.example.test')
+            self.assertEqual(asked.env['SHOP_DOMAIN_SUFFIX'], 'mine.example.test')
+
+
+class QueueClaims(unittest.TestCase):
+    def test_a_claim_locks_only_the_jobs_it_returns(self):
+        loose = 'UPDATE q SET s=1 FROM (SELECT id FROM q WHERE s=0 ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED) n WHERE q.id=n.id'
+        kept = 'WITH n AS MATERIALIZED (SELECT id FROM q WHERE s=0 ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE q SET s=1 FROM n WHERE q.id=n.id'
+        self.assertEqual(len(loose_claims(loose)), 1)
+        self.assertEqual(len(loose_claims(loose.replace('UPDATE q SET s=1 FROM', 'DELETE FROM q USING'))), 1)
+        self.assertEqual(loose_claims(kept), [])
+        root = Path(__file__).resolve().parents[2]
+        files = [p for folder in ('src', 'components', 'crates', 'extensions') for kind in ('*.rs', '*.sql')
+                 for p in (root / folder).rglob(kind) if not {'node_modules', 'target'} & set(p.parts)]
+        self.assertGreater(len(files), 1000)
+        found = [str(p.relative_to(root)) for p in files if loose_claims(p.read_text())]
+        self.assertEqual(found, [], 'Write the selection as WITH next AS MATERIALIZED (...)')
+
+
+class WorkerRoles(unittest.TestCase):
+    def test_no_background_job_decides_by_itself_which_role_runs_it(self):
+        root = Path(__file__).resolve().parents[2]
+        readers = [str(p.relative_to(root)) for folder in ('src', 'components', 'crates') for p in (root / folder).rglob('*.rs')
+                   if '"PROCESS_ROLE"' in p.read_text()]
+        # The start of the process reads its role; an empty project asks whether one was set and then refuses to start.
+        self.assertEqual(sorted(readers), ['crates/host/src/process.rs', 'src/bootstrap.rs'],
+                         'src/workers/jobs.rs names the role of every background job')
+
+
+class DatabaseClient(unittest.TestCase):
+    def test_a_url_of_another_server_never_reaches_the_test_container(self):
+        from database import client
+        ours = {'TEST_DB_CONTAINER': 'pg', 'DATABASE_URL': 'postgres://u:p@127.0.0.1:15432/commerce'}
+        with patch.dict('os.environ', ours, clear=True):
+            command = client('postgres://u:p@127.0.0.1:15432/scratch', 'pg_dump')
+            self.assertEqual(command[:4], ['docker', 'exec', '-i', 'pg'])
+            self.assertIn('postgres://u:p@127.0.0.1:5432/scratch', command)
+            for other in ('postgres://u:p@127.0.0.1:15433/scratch', 'postgres://u:p@db.example:15432/scratch'):
+                with self.subTest(url=other), self.assertRaises(ValueError):
+                    client(other)
+
+
+class LoadNetworkVerdicts(unittest.TestCase):
+    """The database side of scripts/load_network.py, without Docker."""
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location('load_network', runtime.ROOT / 'scripts/load_network.py')
+        cls.module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.module)
+
+    def test_server_and_clients_get_distinct_fixed_addresses(self):
+        plan = self.module.addresses('203.0.113.0/26', 8)
+        fixed = [plan['server'], *plan['clients']]
+        self.assertEqual((fixed[0], fixed[1], fixed[-1]), ('203.0.113.2', '203.0.113.3', '203.0.113.10'))
+        self.assertEqual((len(set(fixed)), plan['dynamic']), (9, '203.0.113.32/27'))
+        for subnet, clients in (('203.0.113.0/28', 8), ('203.0.113.0/26', 40)):
+            with self.subTest(subnet=subnet), self.assertRaises(SystemExit):
+                self.module.addresses(subnet, clients)
+
+    def test_a_result_of_one_machine_says_that_it_is_no_acceptance_for_two_hosts(self):
+        network = self.module.LoadNetwork.__new__(self.module.LoadNetwork)
+        network.args = SimpleNamespace(subnet='203.0.113.0/26', server_image='server', server_env=[])
+        network.plan = {'server': '203.0.113.2', 'clients': ['203.0.113.3']}
+        network.container = lambda service: service
+        with patch.object(self.module, 'docker', return_value='{}'):
+            host = network.host({'plan': 'standard'}, {})
+        self.assertIs(host['acceptance']['twoHosts'], False)
+        self.assertIn('one Docker host', host['acceptance']['reason'])
+
+    def test_the_database_must_hold_exactly_the_confirmed_orders_and_their_stock(self):
+        findings = self.module.database_findings
+        before = {'stock': 3, 'orders': ['old']}
+        sold = {'stock': 0, 'orders': ['old', 'a', 'b', 'c']}
+        self.assertEqual(findings(before, sold, ['a', 'b', 'c'], 3), [])
+        for message, after, confirmed, units in (
+                ('stock 3 -> 1', {**sold, 'stock': 1}, ['a', 'b', 'c'], 3),
+                ('stock 3 -> -1', {**sold, 'stock': -1}, ['a', 'b', 'c'], 4),
+                ('already named', sold, ['a', 'b', 'c', 'c'], 3),
+                ('never confirmed', sold, ['a', 'b'], 3),
+                ('not in the database', {**sold, 'orders': ['old', 'a', 'b']}, ['a', 'b', 'c'], 3)):
+            with self.subTest(message):
+                self.assertIn(message, ' '.join(findings(before, after, confirmed, units)))
+
+    def test_the_result_says_how_long_the_docker_host_waited(self):
+        reading = 'io:full avg10=1.00 avg60=2.00 avg300=3.00 total={}\ncpu:some avg10=9.00 avg60=8.00 avg300=7.00 total={}'
+        stalled = self.module.stalled
+        self.assertEqual(stalled(reading.format(1_000_000, 0), reading.format(31_000_000, 600_000), 60),
+                         {'ioStalledPercent': 50.0, 'cpuStalledPercent': 1.0})
+        self.assertEqual(stalled('', '', 60), {})  # a kernel without pressure accounting
+
+    def test_one_cart_confirmed_by_every_client_is_one_order(self):
+        findings = self.module.same_order_findings
+        answers = [{'address': f'203.0.113.{n}', 'status': 200, 'orderId': 'a'} for n in (3, 4)]
+        self.assertEqual(findings(answers, ['a'], True), [])
+        refused = [answers[0], {**answers[1], 'status': 409, 'orderId': None}]
+        self.assertEqual(findings(refused, ['a'], False), [])
+        for message, changed, orders, one_key in (
+                ('same key was refused', refused, ['a'], True),
+                ('2 orders for one cart', [answers[0], {**answers[1], 'orderId': 'b'}], ['a', 'b'], True),
+                ('told about 1 orders', answers, ['a', 'b'], False),
+                ('server errors', [answers[0], {**answers[1], 'status': 500, 'orderId': None}], ['a'], False),
+                ('shared an address', [answers[0], answers[0]], ['a'], True)):
+            with self.subTest(message):
+                self.assertIn(message, ' '.join(findings(changed, orders, one_key)))
 
 
 if __name__ == '__main__':

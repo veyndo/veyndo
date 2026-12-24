@@ -18,7 +18,7 @@ which is generated from the committed schemas in `contracts/graphql/`.
 ## For developers: first query
 
 ```bash
-curl -s https://api.veyndo.ai/graphql \
+curl -s https://shop.example.com/graphql \
   -H 'x-tenant: <shop id>' -H 'content-type: application/json' \
   -d '{"query":"{ products(input: {search: \"lamp\", facets: true}) { total elements { id name price currency } facets { properties { name values { value count } } } } }"}'
 ```
@@ -29,7 +29,7 @@ next requests. `cartSetItems` and `checkoutSelect` take the cart `revision` you 
 `x-customer-token` from `POST /store-api/account/login`; sign-in itself stays a REST route because
 it carries its own throttling.
 
-For merchant tools, create an integration key in Studio under **Developer → API & integrations**
+For merchant tools, create an integration key in Studio under **Developers → API & integrations**
 with the permissions the tool needs (for example `catalog.read` and `orders.read`), keep it on your
 server, and send it to `/api/graphql`. A field outside the key's permissions returns `null` with a
 `PERMISSION_DENIED` error; the other fields of the same query still answer.

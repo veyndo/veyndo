@@ -23,7 +23,7 @@ same native job, current permission and verified receipt path.
 
 ### Configure when payment is collected
 
-Open **Settings → Payment methods** and choose an installed provider method. For
+Open **Settings → Payment method** and choose an installed provider method. For
 methods that support authorization, **When to collect payment** offers the
 provider default, immediate capture, or authorization followed by capture from the
 order. The setting belongs to the revisioned shop/channel settings and their
@@ -65,6 +65,30 @@ cannot add money again or change its immutable amount. Browser callbacks cannot
 supply capture amounts or select captures: they request native reconciliation, and
 merchant commands own collection and refund allocation.
 
+### Operations without a result
+
+When the provider does not answer, nobody knows whether money moved. The shop then sends nothing a second time. It
+asks the provider about the original operation, with growing pauses, and one of three things happens:
+
+- The provider confirms it: the capture or refund is booked once, under the provider's receipt.
+- The provider reports that it did not take place or refused it: the operation ends as failed. One that never
+  arrived is sent again with its original key, not before a minute has passed.
+- The provider says nothing for 24 hours, or works on it for more than 14 days: a person decides.
+
+**Payments → Unclear** lists these operations, first the ones that wait for a decision; the dashboard names them
+too, and the event `payment.clarification_required` reports each one once to flows, webhooks and apps. **Ask the
+provider now** repeats the question. **Did not take place** closes the operation as failed after you checked the
+provider account; its amount is free again. That an operation *did* take place is only ever taken from the
+provider's own receipt. Both need `payments.manage` and are also available as `GET /api/payments/unclear` and
+`POST /api/payments/unclear/{id}` with `{"decision": "ask" | "not_executed", "approve": true}`.
+
+Refunds made in the provider's own dashboard are booked with the next receipt of the payment, for PayPal, Stripe
+and private providers alike. They settle the refund an order still owes in the same way as one started in Veyndo
+([withdrawals, returns and refunds](merchant-operations.md#withdrawals-returns-and-refunds)).
+
+Evidence submissions, the revocation of a saved method and risk checks move no money. They are repeated with their
+key and stay uncertain for review when the provider keeps silent.
+
 The ledger uses the payment attempt, job and receipt-claim tables of the `payments`
 component; there is no parallel financial ledger and no table per payment. The
 capture budget and state-transition decisions are proved in Lean
@@ -89,7 +113,7 @@ amount stays absent; the interface never invents one.
 The shop history comes from durable order history, projected to payment state and
 recorded capture/refund totals. Reading neither reconciles the ledger nor creates
 capture, refund or reconciliation jobs. Results contain the latest 100 native
-transitions and 100 operations; they are not an accounting export.
+transitions and operations; they are not an accounting export.
 
 An owned payment ID never grants access to another shop. Payment inspection neither
 requires nor grants customer PII access. The provider service projects only a
@@ -106,7 +130,7 @@ in the customer account, and a later checkout can select it without copying paym
 credentials into the storefront.
 
 1. Sign in and select a payment method that supports saving.
-2. Select **Save this payment method for future purchases** if desired.
+2. Select **Save this payment method for my next purchase** if desired.
 3. Complete the provider's approval and the purchase. Saving can finish later than
    the payment itself.
 4. On the next purchase, select the saved method. The provider can still require
@@ -159,8 +183,12 @@ purchase.
 * [Subscriptions and recurring billing](subscriptions.md): core-driven plans, renewals
   charged off-session, SCA hand-off, dunning and customer self-service.
 
-The three share **Payments** in the Studio sidebar (`payments.read`). Card terminals at
+They share **Payments** in the Studio sidebar (`payments.read`) with the
+[operations without a result](#operations-without-a-result). Card terminals at
 the register are in [point of sale](pos.md#card-terminals).
+
+Disputes, payouts and card terminals appear only for methods whose installed package declares them.
+The bundled [Stripe](stripe.md) and Shopware Payments packages do not declare them.
 
 ## Invoice payment and recipient details
 
@@ -195,7 +223,7 @@ amount, currency scale, recipient and reference. The Flow Builder can target
 after checking current rights. Choose either the automatic notification or a Flow
 for the same message to avoid duplicate sends ([email delivery](email-delivery.md)).
 
-![German invoice message templates in the Studio email component](assets/payment-invoice-20261103/email-templates-desktop.png)
+![Mail template Invoice payment details with subject, message and the variable for the payment instructions](assets/screens/email-invoice-details-template.jpg)
 
 A stable private handle exists before the provider order. A committed payload digest
 prevents a lost response from being retried with changed input, and the same request

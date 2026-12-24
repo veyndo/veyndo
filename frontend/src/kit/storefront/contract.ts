@@ -22,8 +22,11 @@ export type PartEvents = {
   slot?: (
     name: "beforeTotals" | "afterTotals" | "end" | "beforeBuy",
   ) => ReactNode;
-  /** A buyer asked to add a product; hosts decide how (cart API, chat, app). */
-  onAddToCart?: (detail: { productId: string; quantity: number }) => void;
+  /** A buyer asked to add a product; hosts decide how (cart API, chat, app). The button stays busy until a returned promise settles. */
+  onAddToCart?: (detail: {
+    productId: string;
+    quantity: number;
+  }) => void | Promise<unknown>;
   /** A buyer asked to continue to checkout. */
   onCheckout?: () => void;
 };
@@ -126,6 +129,12 @@ export const productId = z
   .min(1)
   .max(200)
   .meta({ format: "product-id" });
+/** A published offer of this shop, by the ID of its business model; hosts render an offer picker for it. */
+export const modelId = z
+  .string()
+  .min(1)
+  .max(200)
+  .meta({ format: "offer-model" });
 /** A relative or https URL; the pattern also travels in the JSON Schema. */
 export const url = z
   .string()

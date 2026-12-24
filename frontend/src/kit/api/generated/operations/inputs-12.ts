@@ -2,72 +2,65 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs12 {
-  "catalog.lookup": {
-    country?: string;
-    limit?: number;
-    postalCode?: string;
-    productId: string;
+  "knowledge.autonomy.status": JsonValue;
+  "knowledge.claims": { productId?: string };
+  "knowledge.claim.propose": {
+    confidence?: number;
+    contentHash?: string;
+    locale?: string;
+    nodeType?:
+      | "product"
+      | "variant"
+      | "material"
+      | "property"
+      | "intent"
+      | "problem"
+      | "occasion"
+      | "audience"
+      | "claim"
+      | "return_reason"
+      | "supplier"
+      | "policy"
+      | "document"
+      | "support";
+    productId?: string;
+    quote?: string;
+    sourceId?: string;
+    text?: string;
   };
-  "checkout.continue": { cartToken?: string };
-  "account.orders": { after?: string; query?: string };
-  "account.reorder": {
-    cartToken?: string;
-    lineItemId?: string;
-    orderId: string;
-    quantity?: number;
-  };
-  "account.profile": JsonValue;
-  "merchant.app.history": {
-    app: string;
+  "knowledge.claim.review": {
     approve?: boolean;
-    entity: string;
-    id: string;
+    id?: string;
     revision?: number;
-    version?: number;
+    state?: "evidenced" | "confirmed" | "rejected";
   };
-  "merchant.app.restore": {
-    app: string;
+  "knowledge.extract": {
+    inference?: JsonValue;
+    locale?: string;
+    productId?: string;
+    sourceId?: string;
+  };
+  "knowledge.compile": {
+    claims?: Array<{ id: string; text: string }>;
+    productId?: string;
+  };
+  "checkout.payment.methods": JsonValue;
+  "checkout.payment.method.revoke": {
     approve: boolean;
-    entity: string;
     id: string;
-    revision: number;
-    version: number;
+    requestKey: string;
   };
-  "merchant.site.task": {
-    agent?: "codex" | "claude_code";
+  "checkout.payment.instructions": { id: string };
+  "merchant.payment.instructions": { id: string };
+  "merchant.payment": {
+    amountMinor?: number;
+    approve: boolean;
+    captureId?: string;
+    finalCapture?: boolean;
     id: string;
-    instruction: string;
-    revision: number;
-    selected?: string;
+    operation:
+      "capture" | "authorize" | "void" | "refund" | "reconcile" | "cancel";
+    requestKey: string;
   };
-  "merchant.site.propose": {
-    fields: JsonValue;
-    id: string;
-    instruction: string;
-    revision: number;
-    selected?: string;
-    summary?: string;
-  };
-  "merchant.site.plan": {
-    content?: boolean;
-    id: string;
-    images?: Array<string>;
-    instruction: string;
-    revision: number;
-    selected?: string;
-    structure?: boolean;
-    style?: boolean;
-    urls?: Array<string>;
-  };
-  "merchant.site.apply": { approve: boolean; taskId: string };
-  "merchant.site.edit": {
-    breakpoint?: "base" | "tablet" | "mobile";
-    id: string;
-    instruction: string;
-    language?: string;
-    mode?: "edit" | "create";
-    revision: number;
-    selection?: Array<string>;
-    variants?: number;
-  };
+  "merchant.payment.details": { id: string };
 }

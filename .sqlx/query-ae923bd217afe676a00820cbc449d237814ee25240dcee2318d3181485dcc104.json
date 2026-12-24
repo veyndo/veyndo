@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE public.glass_build_runs SET checks = checks || $3 WHERE tenant = $1 AND id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ae923bd217afe676a00820cbc449d237814ee25240dcee2318d3181485dcc104"
+}

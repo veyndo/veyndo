@@ -3,7 +3,7 @@ import subprocess,threading,time,socket,base64,tempfile
 export_files={}
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
-from testing.runtime import ROOT,serve,stop
+from testing.runtime import ROOT,await_ready,serve,stop
 from testing.database import psql
 from testing.app_approval import consent
 exec(compile((ROOT/'extensions/apps/migration/tests/crm_sources.py').read_text(),'crm_sources.py','exec'))
@@ -121,10 +121,7 @@ core_log=open(ROOT/'artifacts/migration-live-core.log','w')
 core_env={**os.environ,'BIND_ADDR':f'127.0.0.1:{core_port}','BASE_URL':core_url,'APP_SERVICES':json.dumps({'migration':{'url':service,'token':gateway}}),'PROCESS_ROLE':'all'}
 core_process=None
 try:
-    for _ in range(50):
-        try:
-            with urllib.request.urlopen(service+'/health',timeout=.2):break
-        except OSError:time.sleep(.1)
+    await_ready(process,service,'see artifacts/migration-live-service.log')
     core_process=serve(core_env,core_url,core_log)
     BASE=core_url
     started=time.monotonic()

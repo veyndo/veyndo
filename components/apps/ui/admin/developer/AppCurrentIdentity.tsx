@@ -17,7 +17,7 @@ export default function AppCurrentIdentity({
         <Icon name="layers" size={20} />
       </span>
       <div>
-        <h1>{title}</h1>
+        <h1 title={title}>{title}</h1>
         <small>
           {id} · {version} · {status}
         </small>

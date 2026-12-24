@@ -1,7 +1,9 @@
 # Intelligence component
 
 Shop memory, knowledge retrieval, agent runs and planning, proposals, scenarios,
-consent-bound behaviour signals and platform inference administration. Module
+experiments, goals with a budget in the kernel ([`goals.rs`](src/service/goals.rs)), simulated years
+([`simulated_year.rs`](src/store/simulated_year.rs)), consent-bound behaviour signals and platform
+inference administration. Module
 ownership is listed in [the source map](../../docs/source-map.md); the component
 boundary and its declared foreign tables are in `components.json`.
 

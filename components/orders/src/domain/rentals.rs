@@ -1,4 +1,4 @@
-//! Reusable resource handover, timed possession, return inspection and deposit settlement lifecycle (C02).
+//! Reusable resource handover, timed possession, return inspection and deposit settlement lifecycle.
 use serde::{Deserialize, Serialize};
 use veyndo_core::{Result, bad, conflict};
 use veyndo_pricing::offer::{SubjectRef, TermWindow};

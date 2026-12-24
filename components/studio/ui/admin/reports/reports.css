@@ -358,7 +358,7 @@
     flex: 1 1 100%;
   }
   .report-actions button {
-    flex: 1;
+    flex: 1 0 auto;
   }
   .report-total strong {
     font-size: 26px;

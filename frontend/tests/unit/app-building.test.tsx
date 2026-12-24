@@ -143,7 +143,10 @@ it("requires explicit AI review and denies applying after a concurrent draft edi
     proposal: {
       base: JSON.stringify(before),
       build: { manifest: after, summary: { en: "Add approval" } },
+      accept: [],
     },
+    run: (task: () => Promise<void>) => task(),
+    mergeProposal: vi.fn(),
     acceptProposal: vi.fn(),
     discardProposal: vi.fn(),
   } as unknown as AppStudio;
@@ -158,8 +161,10 @@ it("requires explicit AI review and denies applying after a concurrent draft edi
   expect(screen.getByText(/\(documents.read\)/)).toBeVisible();
   expect(proposalChanges(before, after)).toContainEqual({
     group: "workflows",
-    id: "order",
+    pointer: "/lifecycles/order",
     kind: "added",
+    before: undefined,
+    after: after.lifecycles[0],
   });
   expect(proposalChanges(before, after).some((c) => c.group === "models")).toBe(
     true,
@@ -174,6 +179,9 @@ it("requires explicit AI review and denies applying after a concurrent draft edi
     screen.getByRole("button", { name: "Use this proposal" }),
   ).toBeDisabled();
   expect(screen.getByRole("alert")).toHaveTextContent(/draft changed/);
+  // The overtaken proposal is merged again, not thrown away.
+  await userEvent.click(screen.getByRole("button", { name: "Merge again" }));
+  expect(studio.mergeProposal).toHaveBeenCalledOnce();
   await userEvent.click(
     screen.getByRole("button", { name: "Keep my current draft" }),
   );

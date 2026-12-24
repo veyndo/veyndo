@@ -136,8 +136,14 @@ impl Purchase for Server<'_> {
                     order,
                     "dtc-retail",
                 );
-            crate::modular_commerce::bind_checkout_obligations(tx, &cart.tenant, &draft, order)
-                .await
+            crate::modular_commerce::bind_checkout_obligations(
+                tx,
+                &cart.tenant,
+                &draft,
+                &cart.data.items,
+                order,
+            )
+            .await
         })
     }
     fn fence<'a, 'c: 'a>(&'a self, tx: &'a mut Tx<'c>) -> PortFuture<'a, ()> {

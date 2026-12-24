@@ -1,10 +1,10 @@
 /** Order workspace: server actions, exact-once commands, provider progress and visible event history. */
 import { forApps } from "../../../../../frontend/src/shared/api/types";
 
-import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
 import CoreExtensions from "../../../../../frontend/src/shared/apps/CoreExtensions";
 import { useCrmText } from "../../../../../frontend/src/shared/i18n/crm-i18n";
 import EntityHistory from "../../../../../frontend/src/shared/history/EntityHistory";
+import { useActorName } from "../../../../../frontend/src/shared/history/actor-name";
 import AddressCard from "../../../../../frontend/src/shared/customer/AddressCard";
 import { useCustomerText } from "../../../../../frontend/src/shared/i18n/customer-i18n";
 import "../../../../../frontend/src/shared/styles/customers.css";
@@ -13,8 +13,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useOperationsText } from "../../../../../frontend/src/shared/i18n/operations-i18n";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import OrderPaymentDelivery from "./OrderPaymentDelivery";
-import OrderWorkflow, { type OrderAction } from "./OrderWorkflow";
-import { useShipmentText } from "../../../../../frontend/src/shared/i18n/shipment-i18n";
+import type { Pieces, Quote, RecordedGoods } from "./GoodsBack";
+import OrderReturns from "./OrderReturns";
+import OrderWorkflow, {
+  type OpenObligation,
+  type OrderAction,
+} from "./OrderWorkflow";
+import { useOrderEventText } from "../../../../../frontend/src/shared/i18n/order-event-text";
 import type { ShipmentPosition } from "./ShipmentSplit";
 import ReceiptPanel from "./ReceiptPanel";
 import ConfigurationSummary from "../../../../../frontend/src/shared/apps/ConfigurationSummary";
@@ -30,6 +35,12 @@ import {
   TextArea,
 } from "../../../../../frontend/src/kit/ui";
 import "./orders.css";
+/** What an order still has to pay back for the goods of its returns, in minor units. */
+const owedBack = (order: any) =>
+  ((order.workflow?.openObligations ?? []) as OpenObligation[]).reduce(
+    (sum, step) => sum + (step.owed?.amountMinor ?? 0),
+    0,
+  );
 export default function OrderDetail({
   id,
   request,
@@ -51,7 +62,8 @@ export default function OrderDetail({
 }) {
   const { o, locale } = useOperationsText();
   const { r } = useCrmText();
-  const shipmentText = useShipmentText();
+  const eventText = useOrderEventText();
+  const actorName = useActorName();
   const { c } = useCustomerText();
   const [order, setOrder] = useState<any>(),
     [error, setError] = useState(""),
@@ -83,7 +95,12 @@ export default function OrderDetail({
       if (done !== false) setFeedback(o("applied"));
       return done !== false;
     } catch (e) {
-      setError((e as Error).message);
+      // The reloaded order lists the steps this refusal names.
+      setError(
+        (e as Error & { pointer?: string }).pointer === "/openObligations"
+          ? o("openObligations")
+          : o((e as Error).message),
+      );
       if ((e as Error & { status?: number }).status === 409)
         retry.current = undefined;
       setFeedback("");
@@ -94,13 +111,19 @@ export default function OrderDetail({
       setBusy(false);
     }
   };
-  const transition = (a: OrderAction, tracking = "", trackingUrl = "") =>
-    void run(async () => {
+  const transition = (
+    a: OrderAction,
+    tracking = "",
+    trackingUrl = "",
+    named: { amountMinor?: number } & Partial<RecordedGoods> = {},
+  ) =>
+    run(async () => {
       const signature = JSON.stringify({
         id,
         action: a.id,
         tracking,
         trackingUrl,
+        named,
       });
       if (retry.current?.signature !== signature)
         retry.current = {
@@ -110,10 +133,13 @@ export default function OrderDetail({
             revision: order.revision,
             kind: a.kind,
             state: a.state,
-            action: a.kind === "order" ? a.id : undefined,
+            action:
+              a.kind === "order" || a.id === "hand_over" ? a.id : undefined,
             deliveryIndex: a.deliveryIndex,
             trackingCode: tracking,
             trackingUrl: a.kind === "delivery" ? trackingUrl : undefined,
+            returnId: a.returnId,
+            ...named,
           },
         };
       const current = retry.current;
@@ -123,6 +149,42 @@ export default function OrderDetail({
       });
       setOrder({ ...order, ...result });
       retry.current = undefined;
+    });
+  /** Asks what is still to be paid for these pieces; the server answers with the order as it would be and changes nothing. Money that went back before counts, so it is what the order would owe more than now. */
+  const quote = async (a: OrderAction, positions: Pieces[]): Promise<Quote> => {
+    const would = await request(`/api/merchant/orders/${id}/transition`, {
+      revision: order.revision,
+      kind: a.kind,
+      state: a.state,
+      positions,
+      refund: "owed",
+      preview: true,
+    });
+    return {
+      refundMinor: Math.max(0, owedBack(would) - owedBack(order)),
+      creditMinor: would.returns.at(-1).creditMinor,
+    };
+  };
+  /** The merchant confirms a step nothing else records; the rental behind a step moves on instead. */
+  const confirmStep = ({ nodeKey, confirm }: OpenObligation) =>
+    void run(async () => {
+      if (confirm?.kind === "rental") {
+        const { id: rental, action, revision } = confirm;
+        await request("/api/merchant/commerce/rentals/transition", {
+          id: rental,
+          action,
+          revision,
+        });
+        return;
+      }
+      const agreement = await request(
+        `/api/merchant/commerce/agreements/${id}`,
+      );
+      await request("/api/merchant/commerce/agreements/settle", {
+        agreementId: id,
+        revision: agreement.revision ?? agreement.settlementRevision,
+        obligation: nodeKey,
+      });
     });
   const money = (n: number) =>
     new Intl.NumberFormat(locale, {
@@ -191,7 +253,8 @@ export default function OrderDetail({
         order={order}
         busy={busy}
         canEdit={rights.includes("orders.write")}
-        onAction={transition}
+        onAction={(action) => void transition(action)}
+        onConfirm={confirmStep}
       />
       <div className="orders-detail-grid">
         <Card
@@ -199,7 +262,7 @@ export default function OrderDetail({
           title={o("items")}
           actions={<Badge>{order.cart.lineItems.length}</Badge>}
         >
-          <div className="operations-table">
+          <div className="orders-items shared-columns">
             {order.cart.lineItems.map((item: any) => (
               <div className="operation-row" key={item.id}>
                 <div>
@@ -237,12 +300,17 @@ export default function OrderDetail({
                 }
               />
             </div>
-            <div>
-              <small className="orders-eyebrow">{c("shippingAddress")}</small>
-              <AddressCard
-                address={order.shippingAddress ?? order.cart.checkout?.address}
-              />
-            </div>
+            {/* The buyer of a sale that was paid at the register took the goods along. */}
+            {!order.workflow?.atRegister && (
+              <div>
+                <small className="orders-eyebrow">{c("shippingAddress")}</small>
+                <AddressCard
+                  address={
+                    order.shippingAddress ?? order.cart.checkout?.address
+                  }
+                />
+              </div>
+            )}
           </div>
           <small>{c("snapshotHint")}</small>
         </Card>
@@ -250,7 +318,9 @@ export default function OrderDetail({
           order={order}
           busy={busy}
           rights={rights}
-          onAction={transition}
+          onAction={(action, tracking, trackingUrl) =>
+            void transition(action, tracking, trackingUrl)
+          }
           onSplit={(index: number, positions: ShipmentPosition[]) =>
             run(async () => {
               const signature = JSON.stringify({
@@ -280,6 +350,16 @@ export default function OrderDetail({
           onChanged={load}
         />
       </div>
+      <OrderReturns
+        order={order}
+        busy={busy}
+        canEdit={rights.includes("orders.write")}
+        onRecord={(action, goods) => transition(action, "", "", goods)}
+        onQuote={quote}
+        onRefunded={(action, amountMinor) =>
+          void transition(action, "", "", { amountMinor })
+        }
+      />
       {rights.includes("documents.read") && (
         <ReceiptPanel
           order={order}
@@ -329,17 +409,9 @@ export default function OrderDetail({
               <div>
                 <small>
                   {new Date(event.createdAt).toLocaleString(locale)} ·{" "}
-                  {event.actor}
+                  {actorName(event.actor, event.actorName)}
                 </small>
-                <p>
-                  {["note", "flow"].includes(event.kind)
-                    ? event.data.text
-                    : event.kind === "delivery.split"
-                      ? shipmentText("splitEvent")
-                      : event.kind === "receipt"
-                        ? `${o(event.data.kind)} ${event.data.number}`
-                        : `${o(event.data.kind)} → ${contentText(order.workflow.states.find((s: any) => s.id === event.data.state)?.label ?? {}, locale, order.workflow.mainLocale ?? "en-GB") || o(event.data.state)}`}
-                </p>
+                <p>{eventText(event, order.workflow)}</p>
                 {event.kind === "flow" && (
                   <Badge>
                     {o("flow")} · {event.data.event}

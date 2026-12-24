@@ -1,7 +1,6 @@
-/** Deterministic TaskSpec flow renderer for Storefront & external embedded hosts (zero runtime AI). */
-import { useEffect, useState } from "react";
+/** The steps a published offer declares for shoppers, each with the actions the shop admits; what an action does is the host's. */
 import { Button } from "../ui";
-import { storefrontText } from "./storefront-i18n";
+import { actionText, stepText, storefrontText } from "./storefront-i18n";
 
 export interface StorefrontTaskAction {
   id: string;
@@ -10,9 +9,10 @@ export interface StorefrontTaskAction {
 
 export interface StorefrontTaskItem {
   id: string;
+  /** The pattern token or the capability the step belongs to. */
   capability: string;
-  goal: string;
-  state: string;
+  goal?: string;
+  state?: string;
   allowedActions?: StorefrontTaskAction[];
   actions?: StorefrontTaskAction[];
 }
@@ -33,126 +33,87 @@ export interface StorefrontTaskBundle {
   blocks?: StorefrontBlockItem[];
 }
 
+const steps = (bundle: StorefrontTaskBundle): StorefrontTaskItem[] =>
+  bundle.tasks ??
+  (bundle.blocks ?? []).map((block) => ({
+    id: block.blockId || block.taskId,
+    capability: block.pattern,
+    allowedActions: block.operation
+      ? [{ id: block.blockId || block.taskId, operation: block.operation }]
+      : [],
+  }));
+
 export function CommerceFlow({
-  profileId,
-  tenant,
+  bundle,
+  failed = false,
+  busy = false,
   locale,
-  initialBundle,
   onSelectAction,
 }: {
-  profileId: string;
-  tenant: string;
+  /** The steps as `/store-api/commerce/tasks/{profile}` answers them; nothing while they load. */
+  bundle?: StorefrontTaskBundle;
+  failed?: boolean;
+  /** An action is running; the next one waits for its result. */
+  busy?: boolean;
   locale: string;
-  initialBundle?: StorefrontTaskBundle;
   onSelectAction?: (
     task: StorefrontTaskItem,
     action: StorefrontTaskAction,
   ) => unknown;
 }) {
   const t = storefrontText(locale);
-  const [bundle, setBundle] = useState<StorefrontTaskBundle | undefined>(
-    initialBundle,
-  );
-  const [error, setError] = useState("");
-  const [lastSelected, setLastSelected] = useState("");
-
-  useEffect(() => {
-    if (initialBundle) {
-      setBundle(initialBundle);
-      return;
-    }
-    let cancelled = false;
-    fetch(`/store-api/commerce/tasks/${encodeURIComponent(profileId)}`, {
-      headers: { "x-tenant": tenant },
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error(`${res.status}`);
-        return res.json() as Promise<StorefrontTaskBundle>;
-      })
-      .then((data) => {
-        if (!cancelled) {
-          setBundle(data);
-          setError("");
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setError(t("loadFlowFailed"));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [profileId, tenant, initialBundle, locale]);
-
-  if (error) {
+  if (!bundle)
     return (
-      <div className="vy-sf-flow" role="alert">
-        <p>{error}</p>
+      <div className="vy-sf-flow" role={failed ? "alert" : "status"}>
+        <p>{t(failed ? "loadFlowFailed" : "loading")}</p>
       </div>
     );
-  }
-  if (!bundle) {
-    return (
-      <div className="vy-sf-flow" role="status">
-        <p>{t("loading")}</p>
-      </div>
-    );
-  }
-
-  const normalizedTasks: StorefrontTaskItem[] =
-    bundle.tasks ??
-    (bundle.blocks ?? []).map((b) => ({
-      id: b.blockId || b.taskId,
-      capability: b.pattern,
-      goal: b.taskId,
-      state: "ready",
-      allowedActions: b.operation
-        ? [{ id: b.blockId || b.taskId, operation: b.operation }]
-        : [],
-    }));
-
   return (
     <section
       className="vy-sf-flow"
-      aria-label={`${t("commerceFlowTitle")} · ${bundle.profileId}`}
+      aria-label={t("commerceFlowTitle")}
+      aria-busy={busy}
     >
       <div className="vy-sf-flow-head">
-        <span className="vy-sf-kicker">{bundle.profileId}</span>
         <h2>{t("commerceFlowTitle")}</h2>
       </div>
       <div className="vy-sf-flow-steps">
-        {normalizedTasks.map((task) => {
+        {steps(bundle).map((task) => {
           const actions = task.allowedActions ?? task.actions ?? [];
           return (
             <article key={task.id} className="vy-sf-flow-step">
               <header>
-                <strong>{task.goal}</strong>
-                <span className="vy-sf-badge">
-                  {t("stepState", { state: task.state })}
-                </span>
+                <strong>{task.goal ?? stepText(t, task.capability)}</strong>
+                {task.state && (
+                  <span className="vy-sf-badge">
+                    {t("stepState", { state: task.state })}
+                  </span>
+                )}
               </header>
-              <small>{task.capability}</small>
               {actions.length > 0 && (
                 <div
                   className="vy-sf-flow-actions"
+                  role="group"
                   aria-label={t("taskActions")}
                 >
-                  {actions.map((act) => (
-                    <Button
-                      key={act.id}
-                      type="button"
-                      tone={
-                        lastSelected === `${task.id}:${act.id}`
-                          ? "primary"
-                          : "secondary"
-                      }
-                      onClick={() => {
-                        setLastSelected(`${task.id}:${act.id}`);
-                        onSelectAction?.(task, act);
-                      }}
-                    >
-                      {act.operation}
-                    </Button>
-                  ))}
+                  {actions.map((action) =>
+                    onSelectAction ? (
+                      <Button
+                        key={action.id}
+                        type="button"
+                        tone="secondary"
+                        disabled={busy}
+                        onClick={() => onSelectAction(task, action)}
+                      >
+                        {actionText(t, action.operation)}
+                      </Button>
+                    ) : (
+                      // Where nothing can run an action, the step only names it.
+                      <span key={action.id} className="vy-sf-badge">
+                        {actionText(t, action.operation)}
+                      </span>
+                    ),
+                  )}
                 </div>
               )}
             </article>

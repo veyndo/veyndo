@@ -33,9 +33,16 @@ interface inputs {
     %reference: string,
     %request-key: string,
   }
+  record merchant-legal-review-input-positions-item {
+    %id: string,
+    %quantity: s64,
+  }
   record merchant-legal-review-input {
+    %goods-received: option<bool>,
     %id: string,
     %note: string,
+    %order-reference: option<string>,
+    %positions: option<list<merchant-legal-review-input-positions-item>>,
     %revision: s64,
     %state: string,
   }
@@ -176,6 +183,10 @@ interface inputs {
     %category: merchant-category-save-input-category,
     %id: string,
   }
+  record automation-list-input {
+    %id: option<string>,
+    %kind: option<string>,
+  }
   record automation-save-input {
     %data: string,
     %id: string,
@@ -254,12 +265,26 @@ interface inputs {
   record merchant-order-input {
     %id: string,
   }
+  record merchant-order-transition-input-positions-item {
+    %id: string,
+    %quantity: s64,
+  }
+  record merchant-order-transition-input-restock-item {
+    %id: string,
+    %quantity: s64,
+  }
   record merchant-order-transition-input {
     %action: option<string>,
+    %amount-minor: option<s64>,
     %delivery-index: option<s64>,
     %id: string,
     %kind: string,
+    %positions: option<list<merchant-order-transition-input-positions-item>>,
+    %preview: option<bool>,
+    %refund: option<string>,
     %request-key: option<string>,
+    %restock: option<list<merchant-order-transition-input-restock-item>>,
+    %return-id: option<string>,
     %revision: s64,
     %state: string,
     %tracking-code: option<string>,
@@ -330,14 +355,17 @@ interface inputs {
     %archived: bool,
   }
   record developer-import-input {
+    %current: option<string>,
     %environment: string,
     %manifest: string,
+    %parent: option<string>,
     %prompt: string,
     %summary: string,
   }
   record developer-stage-input {
     %approve: bool,
     %build-id: string,
+    %contract-digest: option<string>,
     %digest: string,
   }
   record developer-task-input-context {
@@ -355,6 +383,7 @@ interface inputs {
     %context: option<developer-task-input-context>,
     %environment: string,
     %manifest: option<string>,
+    %parent: option<string>,
     %prompt: string,
     %references: option<developer-task-input-references>,
   }
@@ -408,6 +437,10 @@ interface inputs {
   record knowledge-preview-input {
     %audience: option<string>,
     %product-id: option<string>,
+    %query: option<string>,
+  }
+  record knowledge-domain-search-input {
+    %domain: option<string>,
     %query: option<string>,
   }
   record knowledge-source-detail-input {
@@ -563,6 +596,27 @@ interface inputs {
     %revision: option<s64>,
     %workspace-context: option<merchant-run-explain-input-workspace-context>,
   }
+  record merchant-run-pause-input-inference {
+    %model: option<option<string>>,
+    %provider: string,
+  }
+  record merchant-run-pause-input-workspace-context-selected {
+    %id: string,
+    %kind: string,
+  }
+  record merchant-run-pause-input-workspace-context {
+    %selected: option<merchant-run-pause-input-workspace-context-selected>,
+    %view: string,
+  }
+  record merchant-run-pause-input {
+    %approve: bool,
+    %id: string,
+    %inference: option<merchant-run-pause-input-inference>,
+    %instruction: option<string>,
+    %request-id: option<string>,
+    %revision: s64,
+    %workspace-context: option<merchant-run-pause-input-workspace-context>,
+  }
   record merchant-run-cancel-input-inference {
     %model: option<option<string>>,
     %provider: string,
@@ -605,6 +659,12 @@ interface inputs {
     %revision: s64,
     %workspace-context: option<merchant-run-resume-input-workspace-context>,
   }
+  record merchant-run-develop-input {
+    %approve: bool,
+    %environment: option<option<string>>,
+    %id: string,
+    %revision: s64,
+  }
   record merchant-scenario-create-input-inference {
     %model: option<option<string>>,
     %provider: string,
@@ -626,12 +686,79 @@ interface inputs {
     %source-task-id: option<string>,
     %title: string,
   }
+  record merchant-scenario-business-input-inference {
+    %model: option<option<string>>,
+    %provider: string,
+  }
+  record merchant-scenario-business-input {
+    %ai-call-limit: option<s64>,
+    %business: string,
+    %decision: string,
+    %inference: option<merchant-scenario-business-input-inference>,
+    %instruction: option<string>,
+    %request-id: string,
+    %roles: list<string>,
+    %seconds: s64,
+    %seed: s64,
+    %step-limit: s64,
+    %title: string,
+  }
+  record merchant-scenario-stop-input {
+    %id: string,
+  }
   record merchant-scenario-status-input {
     %id: string,
   }
   record merchant-scenario-stock-input {
     %approve: bool,
     %quantity: s64,
+  }
+  record merchant-scenario-year-input-assumptions-item-source {
+    %kind: string,
+    %note: option<string>,
+  }
+  record merchant-scenario-year-input-assumptions-item {
+    %high: s64,
+    %low: s64,
+    %name: string,
+    %source: merchant-scenario-year-input-assumptions-item-source,
+    %unit: string,
+    %value: s64,
+  }
+  record merchant-scenario-year-input-shares-item-source {
+    %kind: string,
+    %note: option<string>,
+  }
+  record merchant-scenario-year-input-shares-item {
+    %high: s64,
+    %low: s64,
+    %part: string,
+    %source: merchant-scenario-year-input-shares-item-source,
+    %value: s64,
+  }
+  record merchant-scenario-year-input {
+    %assumptions: list<merchant-scenario-year-input-assumptions-item>,
+    %days: s64,
+    %offer: string,
+    %request-id: string,
+    %seed: s64,
+    %shares: option<list<merchant-scenario-year-input-shares-item>>,
+    %start-date: string,
+    %title: string,
+  }
+  record merchant-scenario-year-evidence-input {
+    %after: option<s64>,
+    %figure: option<string>,
+    %id: string,
+    %part: option<string>,
+  }
+  record merchant-scenario-year-compare-input {
+    %id: string,
+    %other-id: string,
+    %other-shop: string,
+  }
+  record merchant-scenario-clock-set-input {
+    %at: s64,
   }
   record merchant-apps-search-input {
     %after: option<string>,
@@ -709,11 +836,43 @@ interface inputs {
   record knowledge-behavior-journey-input {
     %session: option<string>,
   }
+  record knowledge-goal-create-input-goal-budget {
+    %currency: option<string>,
+    %step-minor: option<s64>,
+    %total-minor: s64,
+  }
+  record knowledge-goal-create-input-goal-limits {
+    %failed-checkouts-max-bps: option<s64>,
+    %margin-min-bps: option<s64>,
+    %minimum-orders: option<s64>,
+    %refund-rate-max-bps: option<s64>,
+  }
+  record knowledge-goal-create-input-goal {
+    %budget: knowledge-goal-create-input-goal-budget,
+    %channel: option<string>,
+    %deadline: string,
+    %limits: knowledge-goal-create-input-goal-limits,
+    %measure: option<string>,
+    %title: string,
+    %watch-days: option<s64>,
+  }
+  record knowledge-goal-create-input {
+    %approve: option<bool>,
+    %goal: knowledge-goal-create-input-goal,
+    %id: option<string>,
+  }
+  record knowledge-goal-close-input {
+    %approve: option<bool>,
+    %id: option<string>,
+    %revision: option<s64>,
+  }
   record knowledge-experiment-create-input {
     %approve: option<bool>,
     %design: option<string>,
+    %goal-id: option<string>,
   }
   record knowledge-experiment-start-input {
+    %approval-digest: option<string>,
     %approve: option<bool>,
     %id: option<string>,
     %revision: option<s64>,
@@ -724,6 +883,15 @@ interface inputs {
     %revision: option<s64>,
   }
   record knowledge-experiment-finish-input {
+    %approve: option<bool>,
+    %id: option<string>,
+    %revision: option<s64>,
+  }
+  record knowledge-experiment-suggest-input {
+    %goal-id: option<string>,
+  }
+  record knowledge-experiment-publish-input {
+    %approval-digest: option<string>,
     %approve: option<bool>,
     %id: option<string>,
     %revision: option<s64>,
@@ -740,6 +908,7 @@ interface inputs {
   record knowledge-autonomy-revert-input {
     %approve: option<bool>,
     %product-id: option<string>,
+    %task-id: option<string>,
   }
   record knowledge-claims-input {
     %product-id: option<string>,
@@ -907,6 +1076,113 @@ interface inputs {
     %data: string,
     %revision: s64,
   }
+  record studio-workspace-view-read-input {
+    %after: option<string>,
+    %id: string,
+    %limit: option<s64>,
+    %zone: option<string>,
+  }
+  record studio-workspace-view-preview-input-definition-order {
+    %by: string,
+    %direction: option<string>,
+  }
+  record studio-workspace-view-preview-input-definition {
+    %actions: option<list<string>>,
+    %columns: list<string>,
+    %filter: option<string>,
+    %order: option<studio-workspace-view-preview-input-definition-order>,
+    %source: string,
+  }
+  record studio-workspace-view-preview-input {
+    %after: option<string>,
+    %definition: studio-workspace-view-preview-input-definition,
+    %limit: option<s64>,
+    %zone: option<string>,
+  }
+  record studio-workspace-view-save-input-definition-order {
+    %by: string,
+    %direction: option<string>,
+  }
+  record studio-workspace-view-save-input-definition {
+    %actions: option<list<string>>,
+    %columns: list<string>,
+    %filter: option<string>,
+    %order: option<studio-workspace-view-save-input-definition-order>,
+    %source: string,
+  }
+  record studio-workspace-view-save-input {
+    %definition: studio-workspace-view-save-input-definition,
+    %id: string,
+    %revision: s64,
+    %shared-role: option<option<string>>,
+    %titles: string,
+  }
+  record studio-workspace-view-delete-input {
+    %id: string,
+    %revision: s64,
+  }
+  record merchant-package-preview-input-business-card {
+    %description: option<string>,
+    %license: string,
+    %title: string,
+  }
+  record merchant-package-preview-input-business {
+    %card: option<merchant-package-preview-input-business-card>,
+    %decisions: option<string>,
+    %name: string,
+    %publisher: string,
+    %together: option<list<string>>,
+    %version: option<string>,
+    %with: option<list<string>>,
+    %without: option<list<string>>,
+  }
+  record merchant-package-preview-input {
+    %business: merchant-package-preview-input-business,
+  }
+  record merchant-package-export-input-business-card {
+    %description: option<string>,
+    %license: string,
+    %title: string,
+  }
+  record merchant-package-export-input-business {
+    %card: option<merchant-package-export-input-business-card>,
+    %decisions: option<string>,
+    %name: string,
+    %publisher: string,
+    %together: option<list<string>>,
+    %version: option<string>,
+    %with: option<list<string>>,
+    %without: option<list<string>>,
+  }
+  record merchant-package-export-input {
+    %approve: bool,
+    %business: merchant-package-export-input-business,
+    %digest: string,
+  }
+  record merchant-package-review-input {
+    %decisions: option<string>,
+    %files: string,
+    %id: string,
+    %inputs: option<string>,
+    %keep: option<list<string>>,
+  }
+  record merchant-package-import-input {
+    %approve: bool,
+    %approved: option<list<string>>,
+    %decisions: option<string>,
+    %digest: string,
+    %files: string,
+    %id: string,
+    %inputs: option<string>,
+    %keep: option<list<string>>,
+    %upgrade: option<string>,
+  }
+  record merchant-release-review-take-back-input {
+    %apps: option<string>,
+    %decisions: option<string>,
+    %id: string,
+    %keep: option<list<string>>,
+  }
   record merchant-import-inspect-input-options {
     %acknowledged-warnings: option<list<string>>,
     %channel-id: option<string>,
@@ -1063,6 +1339,7 @@ interface inputs {
     %barcode: option<string>,
     %cart-token: option<string>,
     %channel-id: string,
+    %product-ids: option<list<string>>,
     %query: option<string>,
   }
   record pos-context-input {
@@ -1093,14 +1370,85 @@ interface inputs {
     %cart-token: string,
     %channel-id: string,
   }
+  record pos-replace-input-add-item-offer-charge {
+    %included: option<s64>,
+    %kind: string,
+    %period: option<string>,
+    %schedule: option<string>,
+    %timing: option<string>,
+    %unit: option<string>,
+  }
+  record pos-replace-input-add-item-offer-commitment {
+    %code: option<string>,
+    %kind: string,
+  }
+  record pos-replace-input-add-item-offer-subject {
+    %id: string,
+    %resource-type: string,
+    %source: string,
+    %tenant: string,
+    %version: string,
+  }
+  record pos-replace-input-add-item-offer-term {
+    %end-epoch-secs: s64,
+    %start-epoch-secs: s64,
+  }
+  record pos-replace-input-add-item-offer {
+    %charge: pos-replace-input-add-item-offer-charge,
+    %commitment: pos-replace-input-add-item-offer-commitment,
+    %line-id: string,
+    %offer-id: string,
+    %offer-version: s64,
+    %subject: pos-replace-input-add-item-offer-subject,
+    %term: option<pos-replace-input-add-item-offer-term>,
+  }
+  record pos-replace-input-add-item {
+    %id: string,
+    %offer: option<pos-replace-input-add-item-offer>,
+    %quantity: s64,
+  }
+  record pos-replace-input-items-item-offer-charge {
+    %included: option<s64>,
+    %kind: string,
+    %period: option<string>,
+    %schedule: option<string>,
+    %timing: option<string>,
+    %unit: option<string>,
+  }
+  record pos-replace-input-items-item-offer-commitment {
+    %code: option<string>,
+    %kind: string,
+  }
+  record pos-replace-input-items-item-offer-subject {
+    %id: string,
+    %resource-type: string,
+    %source: string,
+    %tenant: string,
+    %version: string,
+  }
+  record pos-replace-input-items-item-offer-term {
+    %end-epoch-secs: s64,
+    %start-epoch-secs: s64,
+  }
+  record pos-replace-input-items-item-offer {
+    %charge: pos-replace-input-items-item-offer-charge,
+    %commitment: pos-replace-input-items-item-offer-commitment,
+    %line-id: string,
+    %offer-id: string,
+    %offer-version: s64,
+    %subject: pos-replace-input-items-item-offer-subject,
+    %term: option<pos-replace-input-items-item-offer-term>,
+  }
   record pos-replace-input-items-item {
     %id: string,
+    %offer: option<pos-replace-input-items-item-offer>,
     %quantity: s64,
   }
   record pos-replace-input {
+    %add: option<list<pos-replace-input-add-item>>,
     %cart-token: string,
     %channel-id: string,
-    %items: list<pos-replace-input-items-item>,
+    %items: option<list<pos-replace-input-items-item>>,
     %revision: s64,
   }
   record pos-select-input {
@@ -1737,10 +2085,66 @@ interface inputs {
     %id: string,
     %revision: s64,
   }
+  record commerce-models-compile-input-bind-apps-item {
+    %app: string,
+    %version: option<string>,
+  }
+  record commerce-models-compile-input-compose-profiles-item-resources-item {
+    %line-id: string,
+    %resource-key: string,
+  }
+  record commerce-models-compile-input-compose-profiles-item {
+    %billing-periods: option<string>,
+    %id: string,
+    %products: option<string>,
+    %resources: option<list<commerce-models-compile-input-compose-profiles-item-resources-item>>,
+    %tariffs: option<string>,
+    %version: string,
+  }
+  record commerce-models-compile-input-relations-item-shares-item {
+    %party-id: string,
+    %role: string,
+    %share-bps: s64,
+  }
+  record commerce-models-compile-input-relations-item {
+    %compensation-policy: option<string>,
+    %condition: option<string>,
+    %from: string,
+    %kind: string,
+    %offset-secs: option<s64>,
+    %resource-key: option<string>,
+    %settlement-group: option<string>,
+    %shares: option<list<commerce-models-compile-input-relations-item-shares-item>>,
+    %temporal-anchor: option<string>,
+    %to: string,
+  }
   record commerce-models-compile-input {
+    %bind-apps: option<list<commerce-models-compile-input-bind-apps-item>>,
+    %compose-profiles: option<list<commerce-models-compile-input-compose-profiles-item>>,
     %definitions: list<string>,
+    %preview-only: option<bool>,
+    %relations: option<list<commerce-models-compile-input-relations-item>>,
+    %reviewed-digest: option<string>,
     %root-id: string,
+    %translations: option<string>,
     %version-req: option<string>,
+  }
+  record commerce-offers-revise-input {
+    %access-terms: option<string>,
+    %currency: option<string>,
+    %expected-version: option<s64>,
+    %offer-id: string,
+    %price-products: option<string>,
+    %tax-bps: option<s64>,
+    %translations: option<string>,
+    %unit-minor: option<s64>,
+  }
+  record commerce-offers-withdraw-input {
+    %expected-version: option<s64>,
+    %offer-id: string,
+  }
+  record commerce-authority-switch-input {
+    %strict: bool,
   }
   record commerce-agreements-bind-input {
     %agreement-id: option<string>,
@@ -1751,6 +2155,13 @@ interface inputs {
   }
   record commerce-agreements-settle-input {
     %agreement-id: string,
+    %obligation: option<string>,
+    %revision: s64,
+  }
+  record commerce-parts-end-input {
+    %order-id: string,
+    %part: string,
+    %preview: option<bool>,
     %revision: s64,
   }
   record commerce-capacity-pool-save-input {
@@ -1759,6 +2170,7 @@ interface inputs {
     %unit: option<string>,
   }
   record commerce-capacity-reserve-input {
+    %cart-id: option<string>,
     %ends-at: s64,
     %id: option<string>,
     %order-id: option<string>,
@@ -1773,22 +2185,26 @@ interface inputs {
     %holder-id: string,
     %max-uses: option<s64>,
     %order-id: string,
-    %paid: bool,
+    %paid: option<bool>,
     %subject-id: string,
   }
   record commerce-entitlements-transition-input {
     %action: string,
     %id: string,
+    %new-valid-until: option<s64>,
     %revision: s64,
   }
   record commerce-rentals-create-input {
     %allocation-id: option<string>,
     %deposit-minor: s64,
+    %ends-at: option<s64>,
     %order-id: string,
     %resource-key: string,
+    %starts-at: option<s64>,
   }
   record commerce-rentals-transition-input {
     %action: string,
+    %damage-minor: option<s64>,
     %id: string,
     %revision: s64,
   }
@@ -1801,12 +2217,9 @@ interface inputs {
     %subscription-id: string,
   }
   record commerce-metering-rate-input {
-    %currency: string,
-    %meter-unit: string,
+    %approval-digest: option<option<string>>,
     %period-key: string,
     %subscription-id: string,
-    %tariff: string,
-    %tariff-version: string,
   }
   record commerce-splits-record-input {
     %order-id: string,
@@ -1815,12 +2228,45 @@ interface inputs {
   record commerce-splits-release-input {
     %order-id: string,
     %party-id: string,
+    %preview: option<bool>,
+    %revision: s64,
+    %set-off-minor: option<s64>,
+  }
+  record commerce-splits-recover-input {
+    %amount-minor: s64,
+    %id: string,
+    %order-id: string,
+    %party-id: string,
+    %reference: option<string>,
     %revision: s64,
   }
   record commerce-splits-refund-input {
     %order-id: string,
     %refund-minor: s64,
     %revision: s64,
+  }
+  record commerce-usage-payment-record-input {
+    %amount-minor: s64,
+    %kind: string,
+    %order-id: string,
+    %period-key: string,
+    %receipt: string,
+  }
+  record commerce-records-list-input {
+    %after: option<string>,
+    %direction: option<string>,
+    %due: option<string>,
+    %ends-before: option<s64>,
+    %ends-from: option<s64>,
+    %kind: string,
+    %limit: option<s64>,
+    %model: option<string>,
+    %order: option<string>,
+    %query: option<string>,
+    %risk: option<string>,
+    %sort: option<string>,
+    %state: option<string>,
+    %zone: option<string>,
   }
   record commerce-reconcile-input {
     %open-balance-minor: option<s64>,
@@ -1856,7 +2302,7 @@ interface inputs {
     %quantity: s64,
     %selection-key: string,
     %tax-bps: s64,
-    %time-epoch-secs: s64,
+    %time-epoch-secs: option<s64>,
     %unit-minor: s64,
     %usage-units: s64,
   }
@@ -1880,14 +2326,17 @@ interface inputs {
   record commerce-eis-propose-amendment-input {
     %agreement-id: string,
     %amendment-id: option<option<string>>,
+    %approval-digest: option<option<string>>,
     %delta-dag: option<option<string>>,
     %delta-ledger: option<option<string>>,
     %reason: string,
+    %terms: option<option<string>>,
   }
   record commerce-eis-accept-amendment-input {
     %agreement-id: string,
     %amendment-id: string,
     %approval-digest: option<option<string>>,
+    %proposal-digest: string,
   }
   record commerce-eis-submit-attestation-input {
     %agreement-id: string,
@@ -1908,20 +2357,14 @@ interface inputs {
   record commerce-eis-close-billing-period-input {
     %agreement-id: string,
     %approval-digest: option<option<string>>,
-    %buyer-account-id: option<option<string>>,
-    %currency: option<option<string>>,
     %period-key: string,
-    %seller-account-id: option<option<string>>,
-    %tax-bps: option<option<s64>>,
-    %unit-minor-per-unit: option<option<s64>>,
-    %valuation-port-id: option<option<string>>,
   }
   record commerce-eis-approve-mandate-action-input {
     %approval-digest: string,
     %mandate-id: string,
+    %ttl-seconds: option<option<s64>>,
   }
   record commerce-eis-reconcile-effect-input {
-    %approval-digest: option<option<string>>,
     %effect-id: string,
   }
   record merchant-project-resolve-input-desired-capabilities-item {
@@ -1957,6 +2400,15 @@ interface inputs {
   }
   record merchant-operations-check-input {
     %steps: list<merchant-operations-check-input-steps-item>,
+  }
+  record merchant-operations-index-input {
+    %availability: option<string>,
+    %kind: option<string>,
+    %limit: option<s64>,
+    %module: option<string>,
+    %need: option<string>,
+    %offset: option<s64>,
+    %operation: option<string>,
   }
   currency-list: func(input: string) -> result<string, string>;
   currency-select: func(input: currency-select-input) -> result<string, string>;
@@ -1995,7 +2447,7 @@ interface inputs {
   merchant-category-create: func(input: merchant-category-create-input) -> result<string, string>;
   merchant-category-save: func(input: merchant-category-save-input) -> result<string, string>;
   automation-catalog: func(input: string) -> result<string, string>;
-  automation-list: func(input: string) -> result<string, string>;
+  automation-list: func(input: automation-list-input) -> result<string, string>;
   automation-save: func(input: automation-save-input) -> result<string, string>;
   automation-dependencies: func(input: automation-dependencies-input) -> result<string, string>;
   automation-delete: func(input: automation-delete-input) -> result<string, string>;
@@ -2039,6 +2491,7 @@ interface inputs {
   knowledge-product: func(input: knowledge-product-input) -> result<string, string>;
   knowledge-workspace: func(input: knowledge-workspace-input) -> result<string, string>;
   knowledge-preview: func(input: knowledge-preview-input) -> result<string, string>;
+  knowledge-domain-search: func(input: knowledge-domain-search-input) -> result<string, string>;
   knowledge-source-detail: func(input: knowledge-source-detail-input) -> result<string, string>;
   knowledge-source-create: func(input: knowledge-source-create-input) -> result<string, string>;
   knowledge-source-edit: func(input: knowledge-source-edit-input) -> result<string, string>;
@@ -2057,15 +2510,24 @@ interface inputs {
   merchant-run-create: func(input: merchant-run-create-input) -> result<string, string>;
   merchant-run-status: func(input: merchant-run-status-input) -> result<string, string>;
   merchant-run-explain: func(input: merchant-run-explain-input) -> result<string, string>;
+  merchant-run-pause: func(input: merchant-run-pause-input) -> result<string, string>;
   merchant-run-cancel: func(input: merchant-run-cancel-input) -> result<string, string>;
   merchant-run-resume: func(input: merchant-run-resume-input) -> result<string, string>;
+  merchant-run-develop: func(input: merchant-run-develop-input) -> result<string, string>;
   merchant-scenario-create: func(input: merchant-scenario-create-input) -> result<string, string>;
+  merchant-scenario-business: func(input: merchant-scenario-business-input) -> result<string, string>;
+  merchant-scenario-stop: func(input: merchant-scenario-stop-input) -> result<string, string>;
   merchant-scenario-status: func(input: merchant-scenario-status-input) -> result<string, string>;
   merchant-scenario-list: func(input: string) -> result<string, string>;
   merchant-scenario-readiness: func(input: string) -> result<string, string>;
   merchant-scenario-stock: func(input: merchant-scenario-stock-input) -> result<string, string>;
   merchant-scenario-attacks: func(input: string) -> result<string, string>;
   merchant-scenario-probe: func(input: string) -> result<string, string>;
+  merchant-scenario-year: func(input: merchant-scenario-year-input) -> result<string, string>;
+  merchant-scenario-year-plan: func(input: string) -> result<string, string>;
+  merchant-scenario-year-evidence: func(input: merchant-scenario-year-evidence-input) -> result<string, string>;
+  merchant-scenario-year-compare: func(input: merchant-scenario-year-compare-input) -> result<string, string>;
+  merchant-scenario-clock-set: func(input: merchant-scenario-clock-set-input) -> result<string, string>;
   merchant-apps-search: func(input: merchant-apps-search-input) -> result<string, string>;
   merchant-apps-read: func(input: merchant-apps-read-input) -> result<string, string>;
   merchant-agents-status: func(input: string) -> result<string, string>;
@@ -2078,12 +2540,16 @@ interface inputs {
   team-role-delete: func(input: team-role-delete-input) -> result<string, string>;
   knowledge-behavior: func(input: knowledge-behavior-input) -> result<string, string>;
   knowledge-behavior-journey: func(input: knowledge-behavior-journey-input) -> result<string, string>;
+  knowledge-goals: func(input: string) -> result<string, string>;
+  knowledge-goal-create: func(input: knowledge-goal-create-input) -> result<string, string>;
+  knowledge-goal-close: func(input: knowledge-goal-close-input) -> result<string, string>;
   knowledge-experiments: func(input: string) -> result<string, string>;
   knowledge-experiment-create: func(input: knowledge-experiment-create-input) -> result<string, string>;
   knowledge-experiment-start: func(input: knowledge-experiment-start-input) -> result<string, string>;
   knowledge-experiment-stop: func(input: knowledge-experiment-stop-input) -> result<string, string>;
   knowledge-experiment-finish: func(input: knowledge-experiment-finish-input) -> result<string, string>;
-  knowledge-experiment-suggest: func(input: string) -> result<string, string>;
+  knowledge-experiment-suggest: func(input: knowledge-experiment-suggest-input) -> result<string, string>;
+  knowledge-experiment-publish: func(input: knowledge-experiment-publish-input) -> result<string, string>;
   knowledge-experiment-report: func(input: knowledge-experiment-report-input) -> result<string, string>;
   catalog-facts: func(input: catalog-facts-input) -> result<string, string>;
   knowledge-autonomy-apply: func(input: knowledge-autonomy-apply-input) -> result<string, string>;
@@ -2119,6 +2585,18 @@ interface inputs {
   studio-workspace-work-read: func(input: string) -> result<string, string>;
   studio-workspace-read: func(input: string) -> result<string, string>;
   studio-workspace-save: func(input: studio-workspace-save-input) -> result<string, string>;
+  studio-workspace-views: func(input: string) -> result<string, string>;
+  studio-workspace-view-sources: func(input: string) -> result<string, string>;
+  studio-workspace-view-read: func(input: studio-workspace-view-read-input) -> result<string, string>;
+  studio-workspace-view-preview: func(input: studio-workspace-view-preview-input) -> result<string, string>;
+  studio-workspace-view-save: func(input: studio-workspace-view-save-input) -> result<string, string>;
+  studio-workspace-view-delete: func(input: studio-workspace-view-delete-input) -> result<string, string>;
+  merchant-package-preview: func(input: merchant-package-preview-input) -> result<string, string>;
+  merchant-package-export: func(input: merchant-package-export-input) -> result<string, string>;
+  merchant-package-review: func(input: merchant-package-review-input) -> result<string, string>;
+  merchant-package-import: func(input: merchant-package-import-input) -> result<string, string>;
+  merchant-release-list: func(input: string) -> result<string, string>;
+  merchant-release-review-take-back: func(input: merchant-release-review-take-back-input) -> result<string, string>;
   merchant-import-inspect: func(input: merchant-import-inspect-input) -> result<string, string>;
   merchant-import-record: func(input: merchant-import-record-input) -> result<string, string>;
   merchant-customer-creation: func(input: string) -> result<string, string>;
@@ -2184,8 +2662,15 @@ interface inputs {
   automation-compare-history: func(input: automation-compare-history-input) -> result<string, string>;
   automation-validate-flow: func(input: automation-validate-flow-input) -> result<string, string>;
   commerce-models-compile: func(input: commerce-models-compile-input) -> result<string, string>;
+  commerce-offers-list: func(input: string) -> result<string, string>;
+  commerce-offers-revise: func(input: commerce-offers-revise-input) -> result<string, string>;
+  commerce-offers-withdraw: func(input: commerce-offers-withdraw-input) -> result<string, string>;
+  commerce-authority-check: func(input: string) -> result<string, string>;
+  commerce-authority-take-over: func(input: string) -> result<string, string>;
+  commerce-authority-switch: func(input: commerce-authority-switch-input) -> result<string, string>;
   commerce-agreements-bind: func(input: commerce-agreements-bind-input) -> result<string, string>;
   commerce-agreements-settle: func(input: commerce-agreements-settle-input) -> result<string, string>;
+  commerce-parts-end: func(input: commerce-parts-end-input) -> result<string, string>;
   commerce-capacity-pool-save: func(input: commerce-capacity-pool-save-input) -> result<string, string>;
   commerce-capacity-reserve: func(input: commerce-capacity-reserve-input) -> result<string, string>;
   commerce-capacity-release: func(input: commerce-capacity-release-input) -> result<string, string>;
@@ -2197,7 +2682,10 @@ interface inputs {
   commerce-metering-rate: func(input: commerce-metering-rate-input) -> result<string, string>;
   commerce-splits-record: func(input: commerce-splits-record-input) -> result<string, string>;
   commerce-splits-release: func(input: commerce-splits-release-input) -> result<string, string>;
+  commerce-splits-recover: func(input: commerce-splits-recover-input) -> result<string, string>;
   commerce-splits-refund: func(input: commerce-splits-refund-input) -> result<string, string>;
+  commerce-usage-payment-record: func(input: commerce-usage-payment-record-input) -> result<string, string>;
+  commerce-records-list: func(input: commerce-records-list-input) -> result<string, string>;
   commerce-reconcile: func(input: commerce-reconcile-input) -> result<string, string>;
   commerce-tasks-plan: func(input: commerce-tasks-plan-input) -> result<string, string>;
   commerce-tools-discover: func(input: commerce-tools-discover-input) -> result<string, string>;
@@ -2218,10 +2706,11 @@ interface inputs {
   merchant-project-resolve: func(input: merchant-project-resolve-input) -> result<string, string>;
   merchant-operations-list: func(input: merchant-operations-list-input) -> result<string, string>;
   merchant-operations-check: func(input: merchant-operations-check-input) -> result<string, string>;
+  merchant-operations-index: func(input: merchant-operations-index-input) -> result<string, string>;
 }
 
 interface typed-results {
-  use inputs.{currency-list-input, currency-select-input, merchant-currencies-refresh-input, merchant-currencies-generate-input, merchant-currencies-jobs-input, merchant-currencies-job-input, privacy-policy-input, privacy-consent-input, legal-accept-input, legal-request-input, merchant-legal-requests-input, merchant-legal-review-input, merchant-history-input, merchant-history-version-input, merchant-history-restore-input, merchant-customer-groups-input, merchant-media-list-input, merchant-commerce-dependencies-input, merchant-media-provider-input, merchant-media-create-input, merchant-media-detail-input, merchant-media-apply-input, merchant-company-input, merchant-company-save-input, merchant-commerce-read-input, merchant-commerce-save-input, merchant-translations-list-input, merchant-translations-create-input, merchant-translations-detail-input, merchant-translations-control-input, merchant-translations-apply-input, merchant-products-input, merchant-product-create-input, merchant-categories-input, merchant-category-create-input, merchant-category-save-input, automation-catalog-input, automation-list-input, automation-save-input, automation-dependencies-input, automation-delete-input, automation-preview-input, automation-import-input, merchant-workflow-input, merchant-workflow-save-input, merchant-product-content-input, merchant-product-save-input, merchant-product-assets-input, merchant-asset-publish-input, merchant-customer-addresses-input, merchant-customer-address-save-input, merchant-customer-address-delete-input, merchant-customers-input, merchant-customer-input, merchant-customer-save-input, merchant-order-input, merchant-order-transition-input, merchant-order-note-input, merchant-delivery-split-input, merchant-receipts-input, merchant-receipt-create-input, merchant-custom-types-input, merchant-custom-type-save-input, merchant-custom-values-input, merchant-custom-values-set-input, merchant-custom-search-input, developer-archive-input, developer-builds-input, developer-import-input, developer-stage-input, developer-task-input, catalog-search-input, catalog-detail-input, checkout-options-input, checkout-select-input, knowledge-graph-input, knowledge-search-input, knowledge-external-input, knowledge-product-input, knowledge-workspace-input, knowledge-preview-input, knowledge-source-detail-input, knowledge-source-create-input, knowledge-source-edit-input, knowledge-source-visibility-input, knowledge-source-archive-input, cart-create-input, cart-replace-input, cart-quote-input, cart-offer-input, offer-verify-input, checkout-complete-input, merchant-plan-input, merchant-apply-input, merchant-orders-input, merchant-media-caption-input, merchant-run-create-input, merchant-run-status-input, merchant-run-explain-input, merchant-run-cancel-input, merchant-run-resume-input, merchant-scenario-create-input, merchant-scenario-status-input, merchant-scenario-list-input, merchant-scenario-readiness-input, merchant-scenario-stock-input, merchant-scenario-attacks-input, merchant-scenario-probe-input, merchant-apps-search-input, merchant-apps-read-input, merchant-agents-status-input, merchant-agents-control-input, merchant-grid-plan-input, merchant-customer-lookup-input, team-roles-input, team-role-save-input, team-role-dependencies-input, team-role-delete-input, knowledge-behavior-input, knowledge-behavior-journey-input, knowledge-experiments-input, knowledge-experiment-create-input, knowledge-experiment-start-input, knowledge-experiment-stop-input, knowledge-experiment-finish-input, knowledge-experiment-suggest-input, knowledge-experiment-report-input, catalog-facts-input, knowledge-autonomy-apply-input, knowledge-autonomy-revert-input, knowledge-autonomy-status-input, knowledge-claims-input, knowledge-claim-propose-input, knowledge-claim-review-input, knowledge-extract-input, knowledge-compile-input, checkout-payment-methods-input, checkout-payment-method-revoke-input, checkout-payment-instructions-input, merchant-payment-instructions-input, merchant-payment-input, merchant-payment-details-input, merchant-payment-providers-input, merchant-payment-onboarding-input, catalog-lookup-input, checkout-continue-input, account-orders-input, account-reorder-input, account-profile-input, merchant-app-history-input, merchant-app-restore-input, merchant-site-task-input, merchant-site-propose-input, merchant-site-plan-input, merchant-site-apply-input, merchant-site-edit-input, merchant-site-commands-input, merchant-reports-read-input, studio-workspace-work-read-input, studio-workspace-read-input, studio-workspace-save-input, merchant-import-inspect-input, merchant-import-record-input, merchant-customer-creation-input, merchant-customer-create-input, merchant-order-context-input, merchant-order-review-input, merchant-order-complete-input, merchant-catalog-context-input, merchant-catalog-prepare-input, merchant-catalog-save-input, pos-customers-input, pos-customer-input, pos-discount-input, pos-receipt-input, pos-channels-input, pos-payment-input, pos-reconcile-input, pos-catalog-input, pos-context-input, pos-detail-input, pos-currency-input, pos-coupons-input, pos-create-input, pos-cart-input, pos-replace-input, pos-select-input, pos-accept-input, pos-complete-input, pos-held-input, pos-sales-input, b2b-company-create-input, b2b-settings-save-input, b2b-configuration-input, b2b-requisition-import-input, b2b-unit-orders-input, b2b-catalog-save-input, b2b-quotes-input, b2b-quote-get-input, b2b-quote-current-input, b2b-quotes-merchant-input, b2b-quote-request-input, b2b-quote-offer-input, b2b-quote-transition-input, b2b-quote-message-input, b2b-quote-reject-input, b2b-quote-accept-input, b2b-quote-release-input, b2b-lists-input, b2b-list-save-input, b2b-list-delete-input, b2b-list-apply-input, b2b-quick-order-input, b2b-companies-input, b2b-company-input, b2b-company-save-input, b2b-unit-save-input, b2b-member-save-input, b2b-contexts-input, b2b-select-input, b2b-approval-request-input, b2b-approvals-input, b2b-approval-decide-input, automation-compare-history-input, automation-validate-flow-input, commerce-models-compile-input, commerce-agreements-bind-input, commerce-agreements-settle-input, commerce-capacity-pool-save-input, commerce-capacity-reserve-input, commerce-capacity-release-input, commerce-entitlements-grant-input, commerce-entitlements-transition-input, commerce-rentals-create-input, commerce-rentals-transition-input, commerce-metering-record-input, commerce-metering-rate-input, commerce-splits-record-input, commerce-splits-release-input, commerce-splits-refund-input, commerce-reconcile-input, commerce-tasks-plan-input, commerce-tools-discover-input, commerce-eis-inspect-project-lock-input, commerce-eis-discover-offers-input, commerce-eis-inspect-action-space-input, commerce-eis-read-ledger-statement-input, commerce-eis-reserve-allocation-input, commerce-eis-request-quote-input, commerce-eis-commit-agreement-input, commerce-eis-propose-amendment-input, commerce-eis-accept-amendment-input, commerce-eis-submit-attestation-input, commerce-eis-record-meter-reading-input, commerce-eis-close-billing-period-input, commerce-eis-approve-mandate-action-input, commerce-eis-reconcile-effect-input, merchant-project-resolve-input, merchant-operations-list-input, merchant-operations-check-input};
+  use inputs.{currency-list-input, currency-select-input, merchant-currencies-refresh-input, merchant-currencies-generate-input, merchant-currencies-jobs-input, merchant-currencies-job-input, privacy-policy-input, privacy-consent-input, legal-accept-input, legal-request-input, merchant-legal-requests-input, merchant-legal-review-input, merchant-history-input, merchant-history-version-input, merchant-history-restore-input, merchant-customer-groups-input, merchant-media-list-input, merchant-commerce-dependencies-input, merchant-media-provider-input, merchant-media-create-input, merchant-media-detail-input, merchant-media-apply-input, merchant-company-input, merchant-company-save-input, merchant-commerce-read-input, merchant-commerce-save-input, merchant-translations-list-input, merchant-translations-create-input, merchant-translations-detail-input, merchant-translations-control-input, merchant-translations-apply-input, merchant-products-input, merchant-product-create-input, merchant-categories-input, merchant-category-create-input, merchant-category-save-input, automation-catalog-input, automation-list-input, automation-save-input, automation-dependencies-input, automation-delete-input, automation-preview-input, automation-import-input, merchant-workflow-input, merchant-workflow-save-input, merchant-product-content-input, merchant-product-save-input, merchant-product-assets-input, merchant-asset-publish-input, merchant-customer-addresses-input, merchant-customer-address-save-input, merchant-customer-address-delete-input, merchant-customers-input, merchant-customer-input, merchant-customer-save-input, merchant-order-input, merchant-order-transition-input, merchant-order-note-input, merchant-delivery-split-input, merchant-receipts-input, merchant-receipt-create-input, merchant-custom-types-input, merchant-custom-type-save-input, merchant-custom-values-input, merchant-custom-values-set-input, merchant-custom-search-input, developer-archive-input, developer-builds-input, developer-import-input, developer-stage-input, developer-task-input, catalog-search-input, catalog-detail-input, checkout-options-input, checkout-select-input, knowledge-graph-input, knowledge-search-input, knowledge-external-input, knowledge-product-input, knowledge-workspace-input, knowledge-preview-input, knowledge-domain-search-input, knowledge-source-detail-input, knowledge-source-create-input, knowledge-source-edit-input, knowledge-source-visibility-input, knowledge-source-archive-input, cart-create-input, cart-replace-input, cart-quote-input, cart-offer-input, offer-verify-input, checkout-complete-input, merchant-plan-input, merchant-apply-input, merchant-orders-input, merchant-media-caption-input, merchant-run-create-input, merchant-run-status-input, merchant-run-explain-input, merchant-run-pause-input, merchant-run-cancel-input, merchant-run-resume-input, merchant-run-develop-input, merchant-scenario-create-input, merchant-scenario-business-input, merchant-scenario-stop-input, merchant-scenario-status-input, merchant-scenario-list-input, merchant-scenario-readiness-input, merchant-scenario-stock-input, merchant-scenario-attacks-input, merchant-scenario-probe-input, merchant-scenario-year-input, merchant-scenario-year-plan-input, merchant-scenario-year-evidence-input, merchant-scenario-year-compare-input, merchant-scenario-clock-set-input, merchant-apps-search-input, merchant-apps-read-input, merchant-agents-status-input, merchant-agents-control-input, merchant-grid-plan-input, merchant-customer-lookup-input, team-roles-input, team-role-save-input, team-role-dependencies-input, team-role-delete-input, knowledge-behavior-input, knowledge-behavior-journey-input, knowledge-goals-input, knowledge-goal-create-input, knowledge-goal-close-input, knowledge-experiments-input, knowledge-experiment-create-input, knowledge-experiment-start-input, knowledge-experiment-stop-input, knowledge-experiment-finish-input, knowledge-experiment-suggest-input, knowledge-experiment-publish-input, knowledge-experiment-report-input, catalog-facts-input, knowledge-autonomy-apply-input, knowledge-autonomy-revert-input, knowledge-autonomy-status-input, knowledge-claims-input, knowledge-claim-propose-input, knowledge-claim-review-input, knowledge-extract-input, knowledge-compile-input, checkout-payment-methods-input, checkout-payment-method-revoke-input, checkout-payment-instructions-input, merchant-payment-instructions-input, merchant-payment-input, merchant-payment-details-input, merchant-payment-providers-input, merchant-payment-onboarding-input, catalog-lookup-input, checkout-continue-input, account-orders-input, account-reorder-input, account-profile-input, merchant-app-history-input, merchant-app-restore-input, merchant-site-task-input, merchant-site-propose-input, merchant-site-plan-input, merchant-site-apply-input, merchant-site-edit-input, merchant-site-commands-input, merchant-reports-read-input, studio-workspace-work-read-input, studio-workspace-read-input, studio-workspace-save-input, studio-workspace-views-input, studio-workspace-view-sources-input, studio-workspace-view-read-input, studio-workspace-view-preview-input, studio-workspace-view-save-input, studio-workspace-view-delete-input, merchant-package-preview-input, merchant-package-export-input, merchant-package-review-input, merchant-package-import-input, merchant-release-list-input, merchant-release-review-take-back-input, merchant-import-inspect-input, merchant-import-record-input, merchant-customer-creation-input, merchant-customer-create-input, merchant-order-context-input, merchant-order-review-input, merchant-order-complete-input, merchant-catalog-context-input, merchant-catalog-prepare-input, merchant-catalog-save-input, pos-customers-input, pos-customer-input, pos-discount-input, pos-receipt-input, pos-channels-input, pos-payment-input, pos-reconcile-input, pos-catalog-input, pos-context-input, pos-detail-input, pos-currency-input, pos-coupons-input, pos-create-input, pos-cart-input, pos-replace-input, pos-select-input, pos-accept-input, pos-complete-input, pos-held-input, pos-sales-input, b2b-company-create-input, b2b-settings-save-input, b2b-configuration-input, b2b-requisition-import-input, b2b-unit-orders-input, b2b-catalog-save-input, b2b-quotes-input, b2b-quote-get-input, b2b-quote-current-input, b2b-quotes-merchant-input, b2b-quote-request-input, b2b-quote-offer-input, b2b-quote-transition-input, b2b-quote-message-input, b2b-quote-reject-input, b2b-quote-accept-input, b2b-quote-release-input, b2b-lists-input, b2b-list-save-input, b2b-list-delete-input, b2b-list-apply-input, b2b-quick-order-input, b2b-companies-input, b2b-company-input, b2b-company-save-input, b2b-unit-save-input, b2b-member-save-input, b2b-contexts-input, b2b-select-input, b2b-approval-request-input, b2b-approvals-input, b2b-approval-decide-input, automation-compare-history-input, automation-validate-flow-input, commerce-models-compile-input, commerce-offers-list-input, commerce-offers-revise-input, commerce-offers-withdraw-input, commerce-authority-check-input, commerce-authority-take-over-input, commerce-authority-switch-input, commerce-agreements-bind-input, commerce-agreements-settle-input, commerce-parts-end-input, commerce-capacity-pool-save-input, commerce-capacity-reserve-input, commerce-capacity-release-input, commerce-entitlements-grant-input, commerce-entitlements-transition-input, commerce-rentals-create-input, commerce-rentals-transition-input, commerce-metering-record-input, commerce-metering-rate-input, commerce-splits-record-input, commerce-splits-release-input, commerce-splits-recover-input, commerce-splits-refund-input, commerce-usage-payment-record-input, commerce-records-list-input, commerce-reconcile-input, commerce-tasks-plan-input, commerce-tools-discover-input, commerce-eis-inspect-project-lock-input, commerce-eis-discover-offers-input, commerce-eis-inspect-action-space-input, commerce-eis-read-ledger-statement-input, commerce-eis-reserve-allocation-input, commerce-eis-request-quote-input, commerce-eis-commit-agreement-input, commerce-eis-propose-amendment-input, commerce-eis-accept-amendment-input, commerce-eis-submit-attestation-input, commerce-eis-record-meter-reading-input, commerce-eis-close-billing-period-input, commerce-eis-approve-mandate-action-input, commerce-eis-reconcile-effect-input, merchant-project-resolve-input, merchant-operations-list-input, merchant-operations-check-input, merchant-operations-index-input};
   record currency-list-output {
     %base: option<string>,
     %currencies: option<string>,
@@ -2505,10 +2994,10 @@ interface typed-results {
     %complete-upstream-condition-catalog: option<bool>,
     %conditions: list<string>,
     %events: list<string>,
+    %field-kinds: option<string>,
     %fields: option<list<string>>,
     %flow-catalog-version: option<s64>,
-    %kernel-bridge: option<string>,
-    %kernel-lifecycle-events: option<list<string>>,
+    %input-kinds: option<list<string>>,
     %pipeline-contract: option<string>,
     %rules: option<list<string>>,
     %source-actions: list<string>,
@@ -2516,48 +3005,60 @@ interface typed-results {
     %upstream: option<string>,
   }
   record automation-list-output {
+    %data: option<string>,
     %flows: option<list<string>>,
     %id: option<string>,
+    %inputs: option<list<string>>,
     %items: option<list<string>>,
     %revision: option<s64>,
     %rules: option<list<string>>,
     %valid: option<bool>,
   }
   record automation-save-output {
+    %data: option<string>,
     %flows: option<list<string>>,
     %id: option<string>,
+    %inputs: option<list<string>>,
     %items: option<list<string>>,
     %revision: option<s64>,
     %rules: option<list<string>>,
     %valid: option<bool>,
   }
   record automation-dependencies-output {
+    %data: option<string>,
     %flows: option<list<string>>,
     %id: option<string>,
+    %inputs: option<list<string>>,
     %items: option<list<string>>,
     %revision: option<s64>,
     %rules: option<list<string>>,
     %valid: option<bool>,
   }
   record automation-delete-output {
+    %data: option<string>,
     %flows: option<list<string>>,
     %id: option<string>,
+    %inputs: option<list<string>>,
     %items: option<list<string>>,
     %revision: option<s64>,
     %rules: option<list<string>>,
     %valid: option<bool>,
   }
   record automation-preview-output {
+    %data: option<string>,
     %flows: option<list<string>>,
     %id: option<string>,
+    %inputs: option<list<string>>,
     %items: option<list<string>>,
     %revision: option<s64>,
     %rules: option<list<string>>,
     %valid: option<bool>,
   }
   record automation-import-output {
+    %data: option<string>,
     %flows: option<list<string>>,
     %id: option<string>,
+    %inputs: option<list<string>>,
     %items: option<list<string>>,
     %revision: option<s64>,
     %rules: option<list<string>>,
@@ -2887,6 +3388,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -2895,6 +3397,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -2903,6 +3406,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -2911,6 +3415,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -2919,6 +3424,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -2927,6 +3433,16 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-domain-search-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -2935,6 +3451,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -2943,6 +3460,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -2951,6 +3469,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -2959,6 +3478,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -2967,6 +3487,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -3142,6 +3663,17 @@ interface typed-results {
     %state: option<string>,
     %status: option<string>,
   }
+  record merchant-run-pause-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
   record merchant-run-cancel-output {
     %elements: option<list<string>>,
     %has-more: option<bool>,
@@ -3164,7 +3696,40 @@ interface typed-results {
     %state: option<string>,
     %status: option<string>,
   }
+  record merchant-run-develop-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
   record merchant-scenario-create-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-scenario-business-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-scenario-stop-output {
     %elements: option<list<string>>,
     %has-more: option<bool>,
     %id: option<string>,
@@ -3231,6 +3796,61 @@ interface typed-results {
     %status: option<string>,
   }
   record merchant-scenario-probe-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-scenario-year-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-scenario-year-plan-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-scenario-year-evidence-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-scenario-year-compare-output {
+    %elements: option<list<string>>,
+    %has-more: option<bool>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %next-cursor: option<option<string>>,
+    %run-id: option<string>,
+    %runs: option<list<string>>,
+    %state: option<string>,
+    %status: option<string>,
+  }
+  record merchant-scenario-clock-set-output {
     %elements: option<list<string>>,
     %has-more: option<bool>,
     %id: option<string>,
@@ -3338,6 +3958,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -3346,6 +3967,34 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-goals-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %goals: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-goal-create-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %goals: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-goal-close-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -3354,6 +4003,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -3362,6 +4012,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -3370,6 +4021,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -3378,6 +4030,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -3386,6 +4039,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -3394,6 +4048,16 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %status: option<string>,
+  }
+  record knowledge-experiment-publish-output {
+    %claims: option<list<string>>,
+    %documents: option<list<string>>,
+    %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -3402,6 +4066,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -3420,6 +4085,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -3428,6 +4094,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -3436,6 +4103,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -3444,6 +4112,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -3452,6 +4121,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -3460,6 +4130,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -3468,6 +4139,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -3476,6 +4148,7 @@ interface typed-results {
     %claims: option<list<string>>,
     %documents: option<list<string>>,
     %experiments: option<list<string>>,
+    %goals: option<list<string>>,
     %id: option<string>,
     %items: option<list<string>>,
     %status: option<string>,
@@ -3698,6 +4371,90 @@ interface typed-results {
     %document: option<string>,
     %id: option<string>,
     %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record studio-workspace-views-output {
+    %document: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record studio-workspace-view-sources-output {
+    %document: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record studio-workspace-view-read-output {
+    %document: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record studio-workspace-view-preview-output {
+    %document: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record studio-workspace-view-save-output {
+    %document: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record studio-workspace-view-delete-output {
+    %document: option<string>,
+    %id: option<string>,
+    %items: option<list<string>>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-package-preview-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-package-export-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-package-review-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-package-import-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-release-list-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record merchant-release-review-take-back-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
     %revision: option<s64>,
     %status: option<string>,
   }
@@ -4206,8 +4963,10 @@ interface typed-results {
     %unit-id: option<string>,
   }
   record automation-compare-history-output {
+    %data: option<string>,
     %flows: option<list<string>>,
     %id: option<string>,
+    %inputs: option<list<string>>,
     %items: option<list<string>>,
     %revision: option<s64>,
     %rules: option<list<string>>,
@@ -4225,6 +4984,48 @@ interface typed-results {
     %revision: option<s64>,
     %status: option<string>,
   }
+  record commerce-offers-list-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-offers-revise-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-offers-withdraw-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-authority-check-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-authority-take-over-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-authority-switch-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
   record commerce-agreements-bind-output {
     %id: option<string>,
     %items: option<list<string>>,
@@ -4233,6 +5034,13 @@ interface typed-results {
     %status: option<string>,
   }
   record commerce-agreements-settle-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-parts-end-output {
     %id: option<string>,
     %items: option<list<string>>,
     %ok: option<bool>,
@@ -4316,7 +5124,28 @@ interface typed-results {
     %revision: option<s64>,
     %status: option<string>,
   }
+  record commerce-splits-recover-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
   record commerce-splits-refund-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-usage-payment-record-output {
+    %id: option<string>,
+    %items: option<list<string>>,
+    %ok: option<bool>,
+    %revision: option<s64>,
+    %status: option<string>,
+  }
+  record commerce-records-list-output {
     %id: option<string>,
     %items: option<list<string>>,
     %ok: option<bool>,
@@ -4578,6 +5407,85 @@ interface typed-results {
     %executable: bool,
     %steps: list<merchant-operations-check-output-steps-item>,
   }
+  record merchant-operations-index-output-duplicates-item-participants-item {
+    %active: bool,
+    %id: string,
+    %module: string,
+  }
+  record merchant-operations-index-output-duplicates-item {
+    %participants: list<merchant-operations-index-output-duplicates-item-participants-item>,
+    %reason: string,
+    %subject: string,
+  }
+  record merchant-operations-index-output-modules-item-operations-item {
+    %available: bool,
+    %has-output: bool,
+    %name: string,
+    %permissions: list<string>,
+    %requires: list<string>,
+    %requires-approval: bool,
+    %schema-hash: string,
+  }
+  record merchant-operations-index-output-modules-item-origin {
+    %digest: string,
+    %name: string,
+    %publisher: string,
+    %verified: bool,
+    %version: string,
+  }
+  record merchant-operations-index-output-modules-item {
+    %availability: string,
+    %bindings: string,
+    %contract-hash: string,
+    %events: list<string>,
+    %id: string,
+    %kind: string,
+    %license: option<string>,
+    %name: string,
+    %operations: list<merchant-operations-index-output-modules-item-operations-item>,
+    %origin: option<merchant-operations-index-output-modules-item-origin>,
+    %ports: list<string>,
+    %purpose: option<string>,
+    %routes: list<string>,
+    %source-hash: string,
+    %studio: list<string>,
+    %surfaces: list<string>,
+    %tables: list<string>,
+    %title: string,
+    %unresolved: option<string>,
+    %version: string,
+  }
+  record merchant-operations-index-output-services-item {
+    %digest-pinned: bool,
+    %health: string,
+    %id: string,
+    %module: string,
+    %state: string,
+  }
+  record merchant-operations-index-output-shared-item {
+    %availability: string,
+    %description: string,
+    %digest: string,
+    %id: string,
+    %kind: string,
+    %languages: option<list<string>>,
+    %license: string,
+    %name: string,
+    %publisher: string,
+    %title: string,
+    %version: string,
+  }
+  record merchant-operations-index-output {
+    %admitted: list<string>,
+    %digest: string,
+    %duplicates: list<merchant-operations-index-output-duplicates-item>,
+    %modules: list<merchant-operations-index-output-modules-item>,
+    %next-offset: option<s64>,
+    %services: list<merchant-operations-index-output-services-item>,
+    %shared: list<merchant-operations-index-output-shared-item>,
+    %total-modules: s64,
+    %version: s64,
+  }
   currency-list: func(input: currency-list-input) -> result<currency-list-output, string>;
   currency-select: func(input: currency-select-input) -> result<currency-select-output, string>;
   merchant-currencies-refresh: func(input: merchant-currencies-refresh-input) -> result<merchant-currencies-refresh-output, string>;
@@ -4659,6 +5567,7 @@ interface typed-results {
   knowledge-product: func(input: knowledge-product-input) -> result<knowledge-product-output, string>;
   knowledge-workspace: func(input: knowledge-workspace-input) -> result<knowledge-workspace-output, string>;
   knowledge-preview: func(input: knowledge-preview-input) -> result<knowledge-preview-output, string>;
+  knowledge-domain-search: func(input: knowledge-domain-search-input) -> result<knowledge-domain-search-output, string>;
   knowledge-source-detail: func(input: knowledge-source-detail-input) -> result<knowledge-source-detail-output, string>;
   knowledge-source-create: func(input: knowledge-source-create-input) -> result<knowledge-source-create-output, string>;
   knowledge-source-edit: func(input: knowledge-source-edit-input) -> result<knowledge-source-edit-output, string>;
@@ -4677,15 +5586,24 @@ interface typed-results {
   merchant-run-create: func(input: merchant-run-create-input) -> result<merchant-run-create-output, string>;
   merchant-run-status: func(input: merchant-run-status-input) -> result<merchant-run-status-output, string>;
   merchant-run-explain: func(input: merchant-run-explain-input) -> result<merchant-run-explain-output, string>;
+  merchant-run-pause: func(input: merchant-run-pause-input) -> result<merchant-run-pause-output, string>;
   merchant-run-cancel: func(input: merchant-run-cancel-input) -> result<merchant-run-cancel-output, string>;
   merchant-run-resume: func(input: merchant-run-resume-input) -> result<merchant-run-resume-output, string>;
+  merchant-run-develop: func(input: merchant-run-develop-input) -> result<merchant-run-develop-output, string>;
   merchant-scenario-create: func(input: merchant-scenario-create-input) -> result<merchant-scenario-create-output, string>;
+  merchant-scenario-business: func(input: merchant-scenario-business-input) -> result<merchant-scenario-business-output, string>;
+  merchant-scenario-stop: func(input: merchant-scenario-stop-input) -> result<merchant-scenario-stop-output, string>;
   merchant-scenario-status: func(input: merchant-scenario-status-input) -> result<merchant-scenario-status-output, string>;
   merchant-scenario-list: func(input: merchant-scenario-list-input) -> result<merchant-scenario-list-output, string>;
   merchant-scenario-readiness: func(input: merchant-scenario-readiness-input) -> result<merchant-scenario-readiness-output, string>;
   merchant-scenario-stock: func(input: merchant-scenario-stock-input) -> result<merchant-scenario-stock-output, string>;
   merchant-scenario-attacks: func(input: merchant-scenario-attacks-input) -> result<merchant-scenario-attacks-output, string>;
   merchant-scenario-probe: func(input: merchant-scenario-probe-input) -> result<merchant-scenario-probe-output, string>;
+  merchant-scenario-year: func(input: merchant-scenario-year-input) -> result<merchant-scenario-year-output, string>;
+  merchant-scenario-year-plan: func(input: merchant-scenario-year-plan-input) -> result<merchant-scenario-year-plan-output, string>;
+  merchant-scenario-year-evidence: func(input: merchant-scenario-year-evidence-input) -> result<merchant-scenario-year-evidence-output, string>;
+  merchant-scenario-year-compare: func(input: merchant-scenario-year-compare-input) -> result<merchant-scenario-year-compare-output, string>;
+  merchant-scenario-clock-set: func(input: merchant-scenario-clock-set-input) -> result<merchant-scenario-clock-set-output, string>;
   merchant-apps-search: func(input: merchant-apps-search-input) -> result<merchant-apps-search-output, string>;
   merchant-apps-read: func(input: merchant-apps-read-input) -> result<merchant-apps-read-output, string>;
   merchant-agents-status: func(input: merchant-agents-status-input) -> result<merchant-agents-status-output, string>;
@@ -4698,12 +5616,16 @@ interface typed-results {
   team-role-delete: func(input: team-role-delete-input) -> result<team-role-delete-output, string>;
   knowledge-behavior: func(input: knowledge-behavior-input) -> result<knowledge-behavior-output, string>;
   knowledge-behavior-journey: func(input: knowledge-behavior-journey-input) -> result<knowledge-behavior-journey-output, string>;
+  knowledge-goals: func(input: knowledge-goals-input) -> result<knowledge-goals-output, string>;
+  knowledge-goal-create: func(input: knowledge-goal-create-input) -> result<knowledge-goal-create-output, string>;
+  knowledge-goal-close: func(input: knowledge-goal-close-input) -> result<knowledge-goal-close-output, string>;
   knowledge-experiments: func(input: knowledge-experiments-input) -> result<knowledge-experiments-output, string>;
   knowledge-experiment-create: func(input: knowledge-experiment-create-input) -> result<knowledge-experiment-create-output, string>;
   knowledge-experiment-start: func(input: knowledge-experiment-start-input) -> result<knowledge-experiment-start-output, string>;
   knowledge-experiment-stop: func(input: knowledge-experiment-stop-input) -> result<knowledge-experiment-stop-output, string>;
   knowledge-experiment-finish: func(input: knowledge-experiment-finish-input) -> result<knowledge-experiment-finish-output, string>;
   knowledge-experiment-suggest: func(input: knowledge-experiment-suggest-input) -> result<knowledge-experiment-suggest-output, string>;
+  knowledge-experiment-publish: func(input: knowledge-experiment-publish-input) -> result<knowledge-experiment-publish-output, string>;
   knowledge-experiment-report: func(input: knowledge-experiment-report-input) -> result<knowledge-experiment-report-output, string>;
   catalog-facts: func(input: catalog-facts-input) -> result<catalog-facts-output, string>;
   knowledge-autonomy-apply: func(input: knowledge-autonomy-apply-input) -> result<knowledge-autonomy-apply-output, string>;
@@ -4739,6 +5661,18 @@ interface typed-results {
   studio-workspace-work-read: func(input: studio-workspace-work-read-input) -> result<studio-workspace-work-read-output, string>;
   studio-workspace-read: func(input: studio-workspace-read-input) -> result<studio-workspace-read-output, string>;
   studio-workspace-save: func(input: studio-workspace-save-input) -> result<studio-workspace-save-output, string>;
+  studio-workspace-views: func(input: studio-workspace-views-input) -> result<studio-workspace-views-output, string>;
+  studio-workspace-view-sources: func(input: studio-workspace-view-sources-input) -> result<studio-workspace-view-sources-output, string>;
+  studio-workspace-view-read: func(input: studio-workspace-view-read-input) -> result<studio-workspace-view-read-output, string>;
+  studio-workspace-view-preview: func(input: studio-workspace-view-preview-input) -> result<studio-workspace-view-preview-output, string>;
+  studio-workspace-view-save: func(input: studio-workspace-view-save-input) -> result<studio-workspace-view-save-output, string>;
+  studio-workspace-view-delete: func(input: studio-workspace-view-delete-input) -> result<studio-workspace-view-delete-output, string>;
+  merchant-package-preview: func(input: merchant-package-preview-input) -> result<merchant-package-preview-output, string>;
+  merchant-package-export: func(input: merchant-package-export-input) -> result<merchant-package-export-output, string>;
+  merchant-package-review: func(input: merchant-package-review-input) -> result<merchant-package-review-output, string>;
+  merchant-package-import: func(input: merchant-package-import-input) -> result<merchant-package-import-output, string>;
+  merchant-release-list: func(input: merchant-release-list-input) -> result<merchant-release-list-output, string>;
+  merchant-release-review-take-back: func(input: merchant-release-review-take-back-input) -> result<merchant-release-review-take-back-output, string>;
   merchant-import-inspect: func(input: merchant-import-inspect-input) -> result<merchant-import-inspect-output, string>;
   merchant-import-record: func(input: merchant-import-record-input) -> result<merchant-import-record-output, string>;
   merchant-customer-creation: func(input: merchant-customer-creation-input) -> result<merchant-customer-creation-output, string>;
@@ -4804,8 +5738,15 @@ interface typed-results {
   automation-compare-history: func(input: automation-compare-history-input) -> result<automation-compare-history-output, string>;
   automation-validate-flow: func(input: automation-validate-flow-input) -> result<automation-validate-flow-output, string>;
   commerce-models-compile: func(input: commerce-models-compile-input) -> result<commerce-models-compile-output, string>;
+  commerce-offers-list: func(input: commerce-offers-list-input) -> result<commerce-offers-list-output, string>;
+  commerce-offers-revise: func(input: commerce-offers-revise-input) -> result<commerce-offers-revise-output, string>;
+  commerce-offers-withdraw: func(input: commerce-offers-withdraw-input) -> result<commerce-offers-withdraw-output, string>;
+  commerce-authority-check: func(input: commerce-authority-check-input) -> result<commerce-authority-check-output, string>;
+  commerce-authority-take-over: func(input: commerce-authority-take-over-input) -> result<commerce-authority-take-over-output, string>;
+  commerce-authority-switch: func(input: commerce-authority-switch-input) -> result<commerce-authority-switch-output, string>;
   commerce-agreements-bind: func(input: commerce-agreements-bind-input) -> result<commerce-agreements-bind-output, string>;
   commerce-agreements-settle: func(input: commerce-agreements-settle-input) -> result<commerce-agreements-settle-output, string>;
+  commerce-parts-end: func(input: commerce-parts-end-input) -> result<commerce-parts-end-output, string>;
   commerce-capacity-pool-save: func(input: commerce-capacity-pool-save-input) -> result<commerce-capacity-pool-save-output, string>;
   commerce-capacity-reserve: func(input: commerce-capacity-reserve-input) -> result<commerce-capacity-reserve-output, string>;
   commerce-capacity-release: func(input: commerce-capacity-release-input) -> result<commerce-capacity-release-output, string>;
@@ -4817,7 +5758,10 @@ interface typed-results {
   commerce-metering-rate: func(input: commerce-metering-rate-input) -> result<commerce-metering-rate-output, string>;
   commerce-splits-record: func(input: commerce-splits-record-input) -> result<commerce-splits-record-output, string>;
   commerce-splits-release: func(input: commerce-splits-release-input) -> result<commerce-splits-release-output, string>;
+  commerce-splits-recover: func(input: commerce-splits-recover-input) -> result<commerce-splits-recover-output, string>;
   commerce-splits-refund: func(input: commerce-splits-refund-input) -> result<commerce-splits-refund-output, string>;
+  commerce-usage-payment-record: func(input: commerce-usage-payment-record-input) -> result<commerce-usage-payment-record-output, string>;
+  commerce-records-list: func(input: commerce-records-list-input) -> result<commerce-records-list-output, string>;
   commerce-reconcile: func(input: commerce-reconcile-input) -> result<commerce-reconcile-output, string>;
   commerce-tasks-plan: func(input: commerce-tasks-plan-input) -> result<commerce-tasks-plan-output, string>;
   commerce-tools-discover: func(input: commerce-tools-discover-input) -> result<commerce-tools-discover-output, string>;
@@ -4838,4 +5782,5 @@ interface typed-results {
   merchant-project-resolve: func(input: merchant-project-resolve-input) -> result<merchant-project-resolve-output, string>;
   merchant-operations-list: func(input: merchant-operations-list-input) -> result<merchant-operations-list-output, string>;
   merchant-operations-check: func(input: merchant-operations-check-input) -> result<merchant-operations-check-output, string>;
+  merchant-operations-index: func(input: merchant-operations-index-input) -> result<merchant-operations-index-output, string>;
 }

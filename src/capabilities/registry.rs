@@ -11,6 +11,7 @@ use std::sync::LazyLock;
 use veyndo_core::Result;
 use veyndo_core::operation_facts::{Cost, OperationFacts};
 use veyndo_core::request_context::RequestContext;
+use veyndo_intelligence::service::development::DEVELOP;
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Effect {
     Read,
@@ -109,17 +110,23 @@ fn assemble(
                     | "automation.catalog"
                     | "automation.compare_history"
                     | "knowledge.claims"
+                    | "knowledge.goals"
                     | "knowledge.experiments"
                     | "knowledge.experiment.report"
                     | "knowledge.experiment.suggest"
                     | "knowledge.search"
                     | "knowledge.external"
+                    | "knowledge.domain.search"
                     | "knowledge.workspace"
                     | "knowledge.product"
                     | "knowledge.source.detail"
                     | "merchant.operations.list"
                     | "merchant.operations.check"
+                    | "merchant.operations.index"
+                    | "commerce.offers.list"
+                    | "commerce.authority.check"
                     | "commerce.reconcile"
+                    | "commerce.records.list"
                     | "commerce.tasks.plan"
                     | "commerce.tools.discover"
                     | "commerce.eis.inspect_project_lock"
@@ -138,6 +145,9 @@ fn assemble(
                 || name == "merchant.scenario.list"
                 || name == "merchant.scenario.readiness"
                 || name == "merchant.scenario.attacks"
+                || name == "merchant.scenario.year.plan"
+                || name == "merchant.scenario.year.evidence"
+                || name == "merchant.scenario.year.compare"
                 || name == "knowledge.autonomy.status"
                 || name == "merchant.agents.status"
                 || [
@@ -202,7 +212,7 @@ fn assemble(
     }
     Ok(operations)
 }
-pub(super) fn find(name: &str) -> Option<&'static Operation> {
+pub(crate) fn find(name: &str) -> Option<&'static Operation> {
     OPERATIONS.iter().find(|operation| operation.name == name)
 }
 pub(crate) fn tool_schema(name: &str) -> Value {
@@ -220,8 +230,22 @@ pub(crate) fn agent_reads(a: &App, h: &RequestContext) -> Vec<Value> {
         .collect()
 }
 impl Operation {
+    /// What the operation does, in the words every consumer shows.
+    pub(crate) fn purpose(&self) -> &'static str {
+        self.description
+    }
     pub(crate) fn input_schema(&self) -> Value {
         self.input.clone()
+    }
+    pub(crate) fn output_schema(&self) -> Option<&Value> {
+        self.output.as_ref()
+    }
+    /// The declared planner facts; inventories and contracts read them instead of deriving their own.
+    pub(crate) fn facts(&self) -> &OperationFacts {
+        &self.facts
+    }
+    pub(crate) fn summary(&self) -> &'static str {
+        self.description
     }
     /// Bind the offline module contract to the schemas actually served by this build.
     pub(crate) fn matches_contract(
@@ -263,13 +287,13 @@ impl Operation {
         self.admitted_now(h)
     }
     /// Current installation and principal admission; agent credentials stay limited to reads.
-    pub(super) fn admitted_now(&self, h: &RequestContext) -> bool {
+    pub(crate) fn admitted_now(&self, h: &RequestContext) -> bool {
         if !crate::project::operation_available(h, self.name) {
             return false;
         }
         if h.principal.agent_key.is_some()
             && self.effect != Effect::Read
-            && !self.name.starts_with("merchant.run.")
+            && (!self.name.starts_with("merchant.run.") || self.name == DEVELOP)
         {
             return false;
         }
@@ -355,6 +379,36 @@ mod tests {
     use super::*;
     use crate::marketing;
     use veyndo_catalog::types::catalog_page::CatalogCriteria;
+    #[test]
+    fn planning_prompts_name_only_registered_operations() {
+        let owners = OPERATIONS
+            .iter()
+            .filter_map(|o| o.name.split('.').next())
+            .collect::<std::collections::BTreeSet<_>>();
+        for text in [
+            include_str!("../../crates/cognition/prompts/merchant-planner.v7.txt"),
+            include_str!("../../crates/cognition/prompts/merchant-repair.v1.txt"),
+        ] {
+            let named = text
+                .split(|c: char| !(c.is_ascii_alphanumeric() || c == '.' || c == '_'))
+                .map(|word| word.trim_matches('.'))
+                .filter(|word| word.contains('.'))
+                .filter(|word| word.split('.').next().is_some_and(|o| owners.contains(o)));
+            for name in named {
+                assert!(
+                    OPERATIONS.iter().any(|o| o.name == name),
+                    "a planning prompt describes {name}, which no contract declares"
+                );
+            }
+        }
+        for name in veyndo_studio::domain::proposal::NATIVE {
+            let operation = OPERATIONS.iter().find(|o| o.name == *name).unwrap();
+            assert!(
+                operation.facts.writes && !operation.description.is_empty(),
+                "{name} is proposed as work"
+            );
+        }
+    }
     #[test]
     fn export_matches_the_indexed_shape() {
         let indexed = OPERATIONS

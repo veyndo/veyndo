@@ -42,6 +42,31 @@ pub fn card_present(pi: &Value) -> Option<Value> {
     Some(v)
 }
 
+/// The place a new reader stands at: the one the shop named, else the only one its Stripe account has.
+async fn location(stripe: &Stripe<'_>, named: Option<&str>) -> Outcome<String> {
+    if let Some(named) = named {
+        return Some(named)
+            .filter(|l| l.starts_with("tml_"))
+            .map(str::to_owned)
+            .ok_or(Failure::Rejected("Invalid Stripe Terminal location"));
+    }
+    let mut q = Form::new();
+    q.set("limit", 2);
+    let list = stripe.get("/v1/terminal/locations", &q).await?;
+    match list["data"].as_array().map(Vec::as_slice) {
+        Some([only]) => only["id"]
+            .as_str()
+            .map(str::to_owned)
+            .ok_or(Failure::Rejected("Stripe did not return a location")),
+        Some([]) | None => Err(Failure::Rejected(
+            "The Stripe account has no Terminal location yet",
+        )),
+        _ => Err(Failure::Rejected(
+            "The Stripe account has several Terminal locations; name one",
+        )),
+    }
+}
+
 /// Handles `POST /v1/terminal` reader management for one authenticated environment.
 pub async fn handle(store: &Store, env: &Environment, body: &Value) -> Outcome<Value> {
     let t = body["tenant"].as_str().unwrap_or_default();
@@ -62,6 +87,7 @@ pub async fn handle(store: &Store, env: &Environment, body: &Value) -> Outcome<V
     let mut v = json!({"apiVersion":"1","provider":body["provider"],"adapterVersion":body["adapterVersion"],"tenant":t,"channel":body["channel"],"environment":env.name,"accountRef":reference});
     match body["operation"].as_str().unwrap_or("") {
         "register_reader" => {
+            let place = location(&stripe, input["location"].as_str()).await?;
             let mut f = Form::new();
             f.set(
                 "registration_code",
@@ -79,15 +105,7 @@ pub async fn handle(store: &Store, env: &Environment, body: &Value) -> Outcome<V
                     .take(100)
                     .collect::<String>(),
             )
-            .set(
-                "location",
-                input["location"]
-                    .as_str()
-                    .filter(|l| l.starts_with("tml_"))
-                    .ok_or(Failure::Rejected(
-                        "A Stripe Terminal location (tml_...) is required",
-                    ))?,
-            );
+            .set("location", place);
             let r = stripe
                 .post(
                     "/v1/terminal/readers",

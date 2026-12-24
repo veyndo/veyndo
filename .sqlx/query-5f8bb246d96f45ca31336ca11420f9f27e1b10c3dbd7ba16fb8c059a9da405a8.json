@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT data FROM knowledge_relations WHERE tenant=$1 AND kind='EXPERIMENT_RESULT' AND target_id=$2 AND state='evidenced' ORDER BY recorded_from DESC,source_id LIMIT 100",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "data",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "knowledge_relations",
+            "name": "data"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5f8bb246d96f45ca31336ca11420f9f27e1b10c3dbd7ba16fb8c059a9da405a8"
+}

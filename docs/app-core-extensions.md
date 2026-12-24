@@ -5,13 +5,6 @@ schema or replacing their business rules. The optional version-1 `extends`
 contract binds one app record to one native object. Each app keeps its own field
 names, revision, history and package version.
 
-This guide describes the implementation and registered local acceptance. Hosted
-acceptance remains recorded separately in [current status](status.md).
-
-![Current App Studio data model and product relationship](assets/product-tour-20261102/app-data-models.jpg)
-
-*Current interface, 2 November 2026, fictional local shop. Earlier outcome-specific examples below retain their original evidence links.*
-
 ## Start in App Studio
 
 1. Open **Data models** and select the model you want to attach.
@@ -19,11 +12,16 @@ acceptance remains recorded separately in [current status](status.md).
 3. Add the business fields: for example a segment, an internal note or a typed
    approval classification. The editor creates the unique native anchor and
    compiles the appropriate native read/write permissions.
-4. Save a version and test in the existing private environment. Installation and
-   publication still require explicit consent and current permissions.
+4. Save a version, install it in a sandbox and test it. Installation and publication
+   require explicit consent and current permissions, see the
+   [release steps](app-tutorials/README.md#the-same-release-steps-for-every-workshop).
 5. Open the native object's administration page. Its fields use the existing
    typed app-record form and the shop's content-language picker. There is no
    technical record-ID chooser in this single-object editor.
+
+![A data model with Extend a shop object set to Product and the fields Segment and Note](assets/screens/app-core-extension.jpg)
+
+*The model Product context extends the product with the fields Segment and Note. Its third field, the link to the product, is not listed, and access for shoppers cannot be switched on.*
 
 An installed binding cannot silently switch to another object or another anchor.
 That requires an explicit offline data migration. Adding optional ordinary fields
@@ -52,7 +50,7 @@ key checks the target. The fixed shared unique index prevents two app records fo
 the same object in this model, including concurrent writers. Separate apps can
 extend the same native object without overwriting each other.
 
-The four existing physical app tables remain unchanged. There is no table,
+The fields live in the four shared app tables. There is no table,
 column or index per installed app, merchant, model or package version. See
 [shared storage and quotas](app-data-storage.md). Saves, stale-revision rejection,
 record history, language validation and the atomic `app.record.changed` outbox
@@ -102,20 +100,6 @@ metadata. Select them in the existing column picker and arrange them with the
 same layout controls. Exact manual filters use the shared native predicate before
 pagination, rather than filtering the current browser page.
 
-[Dated example from the earlier interface: Native product grid: saved app segment, optional column and exact server filter](https://github.com/sthamann/veyndo/blob/4b4a658058a2210d9d935f40da81ea57efee262c/docs/assets/core-extensions-20261017/native-product-filter.png)
-
-*17 October: actual browser acceptance in an isolated synthetic shop. The product
-was edited through its native app form and then found by this server filter. This
-is a local acceptance image, not a hosted-payment or capacity claim.*
-
-[Dated example from the earlier interface: New App Studio extension installed privately and saved in the native product form](https://github.com/sthamann/veyndo/blob/4b4a658058a2210d9d935f40da81ea57efee262c/docs/assets/core-extensions-20261017/native-app-created-in-sandbox.png)
-
-*Actual local browser flow: create an Admin app, bind its model to Product, save
-its immutable version, install in the selected private sandbox, then write its
-fields directly on the native product. The internal anchor stays hidden in this
-product form. The existing model labels, including its actual content languages,
-are retained for the generated anchor so the saved package passes server admission.*
-
 `appFilter` is a JSON array encoded as a query-string value, with one to four
 conjoined predicates:
 
@@ -129,8 +113,8 @@ All identifiers and values are bound parameters; caller identity and SQL are not
 accepted. The admitted package digest fences the predicate against a changed
 package. The existing fixed app index/reference projections do the lookup.
 There is no app-field range sort, arbitrary SQL or implicit full-text index.
-Company data is available through native B2B list/detail; it does not yet have the
-same generic grid/filter presentation as the three existing directories.
+Company data is available through the B2B list and detail operations. The company
+directory has no app columns and no `appFilter`.
 
 Reviewed grid plans receive only current readable app field definitions, never
 private record values. The versioned `grid-filter@1` prompt can propose exact app
@@ -179,15 +163,8 @@ writes and all four native object projections; exact filters; public and foreign
 shop denial; native/custom read scopes; immediate role revocation; read-only
 writes; unique anchors; incompatible upgrades; private clone and selected release
 without copying live customer/order records. Frontend tests exercise actual form
-submission, CAS continuation, read-only controls and typed grid filters. Existing
-app/schema/relation/ontology/staging/tenant/B2B suites remain required.
+submission, CAS continuation, read-only controls and typed grid filters.
 
-## Hosted product acceptance — 17 October
-
-The [source-bound public receipt](evidence/native-app-fields-hosted-2026-10-17.md)
-records visual creation, real native field writes, a compatible 0.1.0 → 0.1.1
-upgrade with retained values, optional columns, exact positive/negative filters
-and selected package/record publication into the live synthetic shop. Customer,
-Order and Company remain locally/CI accepted, not separately walked through in
-that public receipt. Its screenshots also show the repeated original embedded
-Storyfront purchase, return and cleared bag; payment remained simulated.
+A dated [hosted walkthrough](evidence/native-app-fields-hosted-2026-10-17.md) shows product
+fields from creation to publication. Customer, order and company fields are tested
+against a real server and database, without a hosted walkthrough.

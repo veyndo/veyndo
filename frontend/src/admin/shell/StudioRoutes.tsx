@@ -14,6 +14,7 @@ export default function StudioRoutes() {
     auth,
     appSurface,
     tab,
+    view,
     environment,
     setEnvironment,
     connected,
@@ -54,7 +55,7 @@ export default function StudioRoutes() {
         )}
       </div>
     );
-  if (!appSurface && !canOpenStudio(tab, access))
+  if (!appSurface && !canOpenStudio(tab, access, view))
     return (
       <div className="studio-empty" role="alert">
         <Icon name="lock" size={32} />

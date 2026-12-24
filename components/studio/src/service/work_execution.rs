@@ -1,4 +1,5 @@
 //! Approved work runs under the existing task lease; each native write is fenced against cancellation and recorded before advancing. Translation steps reuse native draft storage and yield the worker while drafts are prepared.
+use super::proposal_merge::{decided, settle};
 use crate::domain::proposal::Step;
 use crate::domain::views::{Provider, Providers};
 use crate::ports::WorkHost;
@@ -11,6 +12,7 @@ use veyndo_catalog::http::translation_jobs;
 use veyndo_catalog::service::translation_apply::admit_selection;
 use veyndo_cognition::inference::{Choice, Inference};
 use veyndo_core::document::{lenient, view};
+use veyndo_core::document_merge::Decisions;
 use veyndo_core::store::history_context::context;
 use veyndo_core::{RequestContext, Result, State, bad, conflict};
 use veyndo_identity::permit;
@@ -92,6 +94,8 @@ pub async fn execute<H: WorkHost>(
         if changed != 1 {
             return Err(conflict("Work cancelled before operation"));
         }
+        // Reads the current definition on a connection of its own, so before this step holds one.
+        let args = arguments(host, t, h, step).await?;
         let mut tx = a.db.begin().await?;
         // This transaction admits one operation. Managed saves and their receipts
         // commit together; native owners keep their own transaction below.
@@ -99,12 +103,11 @@ pub async fn execute<H: WorkHost>(
         if !locked {
             return Err(conflict("Work lost its operation lease"));
         }
-        let args: Value = serde_json::from_str(&step.arguments_json)
-            .map_err(|_| bad("Invalid approved arguments"))?;
         let admission = format!("admission-{key}");
         if let Some(change) = &step.binding {
             context(&mut tx, h, "agent-work").await?;
-            host.apply_change(&mut tx, t, change, h).await?;
+            // An edit after the approval is merged too; one that meets the work stops it for a new review.
+            host.apply_change(&mut tx, t, change, h, None).await?;
         } else {
             // Do not hold a backend while a native owner acquires its own one.
             // Retain an admission token across cancellation so an admitted native
@@ -154,6 +157,23 @@ pub async fn execute<H: WorkHost>(
     }
     tx.commit().await?;
     Ok(json!({"taskId":id,"applied":true}))
+}
+/// The arguments a step runs with: a definition somebody changed after the approval is merged once more, and work
+/// that meets such a change stops for a new review instead of replacing it.
+async fn arguments<H: WorkHost>(
+    host: &H,
+    t: &str,
+    h: &RequestContext,
+    step: &Step,
+) -> Result<Value> {
+    let mut arguments = step.arguments_json.clone();
+    if step.base.is_some() {
+        let (mut steps, changed) =
+            settle(host, t, h, std::slice::from_ref(step), &Decisions::new()).await?;
+        decided(&changed)?;
+        arguments = steps.remove(0).arguments_json;
+    }
+    serde_json::from_str(&arguments).map_err(|_| bad("Invalid approved arguments"))
 }
 /// The JSON fields `request` reads, typed as it reads them.
 #[derive(Deserialize, Default)]
@@ -217,13 +237,22 @@ pub async fn validate_translation<H: WorkHost>(
     admit_selection(&mut tx, t, Some(&existing)).await
 }
 
-/// The saved authority of a work task with a running translation step.
-pub async fn task_headers(a: &State, t: &str, task: &str) -> Result<RequestContext> {
-    Ok(task_context(a, t, task).await?.0)
+/// Whether the parent work may still receive the result of a translation call that was already made.
+pub async fn admit_result(a: &State, t: &str, task: &str) -> Result<()> {
+    parent(a, t, task, true).await.map(|_| ())
 }
-/// The saved authority and trace of a work task with a running translation step.
+/// The saved authority and trace of a work task whose translation step may start its next call.
 pub async fn task_context(a: &State, t: &str, task: &str) -> Result<(RequestContext, String)> {
-    let row = db::work_task(a, t, task)
+    parent(a, t, task, false).await
+}
+/// The rechecked authority and trace of the work task a translation job belongs to.
+async fn parent(
+    a: &State,
+    t: &str,
+    task: &str,
+    settling: bool,
+) -> Result<(RequestContext, String)> {
+    let row = db::work_task(a, t, task, settling)
         .await?
         .ok_or(conflict("Parent work is stopped"))?;
     let h = authority(a, &row).await?;

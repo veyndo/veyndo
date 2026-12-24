@@ -3,6 +3,7 @@ import {
   Button,
   Field,
   Select,
+  Stack,
   TextInput,
 } from "../../../../../frontend/src/kit/ui";
 import { useMemo, useState, useEffect } from "react";
@@ -30,7 +31,7 @@ import AppDataEditor from "./AppDataEditor";
 import AppEditorNavigation from "./AppEditorNavigation";
 import AppPayments from "./AppPayments";
 import AppConnections from "./AppConnections";
-import { useAppAgentEntry } from "./AppAgentDrawer";
+import { useAppAgentEntry } from "./useAppAgentEntry";
 import { useAppWorkspaceText } from "../../../../../frontend/src/shared/i18n/app-workspace-i18n";
 import AppVersions from "./AppVersions";
 import AppLibrary from "./AppLibrary";
@@ -47,7 +48,6 @@ import "./app-studio-panels.css";
 import "./app-studio-responsive.css";
 import "./app-studio-preview.css";
 import "./app-workspace.css";
-import "./app-agent-drawer.css";
 export default function DeveloperView({
   request,
   environments,
@@ -118,6 +118,18 @@ export default function DeveloperView({
     setSelected("");
     setSection(build.manifest.capability ? "capability" : "design");
   };
+  // An address may name the build to review, as a run does that built it.
+  const wanted = new URLSearchParams(location.search).get("build");
+  const linked = studio.builds.find((b) => b.id === wanted);
+  useEffect(() => {
+    if (!linked) return;
+    const url = new URL(location.href);
+    url.searchParams.delete("build");
+    history.replaceState(null, "", url);
+    studio.adopt(linked);
+    setAssistant(false);
+    setSection(linked.manifest.capability ? "capability" : "design");
+  }, [linked]);
   const pureCapability = !!m.capability && !m.views?.length;
   useEffect(() => {
     if (pureCapability) setSection("capability");
@@ -150,7 +162,7 @@ export default function DeveloperView({
             mainLocale={studio.mainLocale}
           >
             <AppDraftEntry
-              key={agent.drawer.key}
+              key={agent.dock.key}
               studio={studio}
               show={agent.show}
               onClose={() => setAssistant(false)}
@@ -216,7 +228,7 @@ export default function DeveloperView({
                 <Button
                   type="button"
                   className="app-agent-toggle"
-                  aria-expanded={agent.drawer.open}
+                  aria-expanded={agent.dock.open}
                   onClick={() => {
                     setSection("design");
                     agent.show();
@@ -288,7 +300,13 @@ export default function DeveloperView({
               <div className="app-language-toolbar">
                 <ContentLanguagePicker />
                 {section === "design" && (
-                  <div className="app-canvas-actions">
+                  <Stack
+                    className="app-canvas-actions"
+                    direction="row"
+                    align="center"
+                    gap="2"
+                    wrap
+                  >
                     <button
                       className="app-icon-button"
                       disabled={!studio.history.past.length}
@@ -321,7 +339,7 @@ export default function DeveloperView({
                     >
                       {a(preview && canPreview ? "design" : "realPreview")}
                     </Button>
-                  </div>
+                  </Stack>
                 )}
               </div>
               <div hidden={section !== "design"}>
@@ -339,17 +357,17 @@ export default function DeveloperView({
                   }
                   onEditFields={() => setSection("data")}
                   onSettings={() => setSection("settings")}
-                  agentOpen={agent.drawer.open}
+                  agentOpen={agent.dock.open}
                   onAgent={() => agent.show()}
-                  onAgentClose={agent.drawer.onClose}
+                  onAgentClose={agent.dock.onClose}
                   comparison={comparison}
                   onComparison={setComparison}
                   agent={
                     <AppCanvasAgent
-                      {...agent.drawer}
+                      {...agent.dock}
                       view={view?.id ?? ""}
                       selected={selected}
-                      onClose={agent.drawer.onClose}
+                      onClose={agent.dock.onClose}
                       comparing={comparison}
                       onPreview={setComparison}
                     />
@@ -376,6 +394,7 @@ export default function DeveloperView({
                   manifest={m}
                   onChange={studio.edit}
                   onFlows={onFlows}
+                  request={request}
                 />
               )}
               {section === "payments" && (
@@ -393,6 +412,7 @@ export default function DeveloperView({
                   onEdit={openForEditing}
                   onNavigate={setSection}
                   onAssist={showAgent}
+                  sandboxRequest={sandboxRequest}
                 />
               )}
             </ContentLanguage>

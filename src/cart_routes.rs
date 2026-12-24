@@ -14,6 +14,7 @@ use veyndo_core::bad;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::header;
+use veyndo_shop::domain::cart_lines;
 use veyndo_shop::types::cart::Item;
 
 /// A storefront cart request: its session, items and the revision they were edited at.
@@ -27,7 +28,7 @@ struct CartRequest {
     revision: Option<i64>,
 }
 
-/// One item added to the cart by product reference and quantity.
+/// One item added to the cart by product reference and quantity, or as a line of an offer.
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct AddedItem {
@@ -77,7 +78,7 @@ pub(crate) async fn edit_cart(
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
     let input: CartRequest = view(&v);
-    let items: Vec<Item> = serde_json::from_value(input.items).map_err(|e| bad(e.to_string()))?;
+    let items = cart_mutation::sent_lines(&a, &h, &input.items).await?;
     let c = if let Some(review) = v.get("review") {
         let review = review
             .as_str()
@@ -96,7 +97,7 @@ pub(crate) async fn preview_cart(
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
     let input: CartRequest = view(&v);
-    let items: Vec<Item> = serde_json::from_value(input.items).map_err(|e| bad(e.to_string()))?;
+    let items = cart_mutation::sent_lines(&a, &h, &input.items).await?;
     let revision = input.revision.ok_or(bad("Cart revision required"))?;
     Ok(Json(
         cart_mutation::preview_items(&a, &h, items, revision).await?,
@@ -108,48 +109,29 @@ pub(crate) async fn add_items(
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
     let c = load_cart(&a, &h).await?;
-    let mut items = c.data.items;
     let rows = view::<CartRequest>(&v)
         .items
         .as_array()
         .ok_or(bad("items array required"))?
         .iter()
-        .map(view::<AddedItem>)
-        .collect::<Vec<_>>();
-    for row in &rows {
-        let id = row
-            .referenced_id
-            .as_deref()
-            .or(row.id.as_deref())
-            .ok_or(bad("referencedId required"))?;
-        let qty = row.quantity.unwrap_or(1);
-        if qty > 10000 {
-            return Err(bad("Quantity too large"));
-        }
-        if let Some(offer) = &row.offer {
-            offer.validate().map_err(|e| bad(e.to_string()))?;
-        }
-        let match_idx = items.iter().position(|i| {
-            i.id == id
-                && match (&i.offer, &row.offer) {
-                    (None, None) => true,
-                    (Some(a), Some(b)) => a.line_id == b.line_id,
-                    _ => false,
-                }
-        });
-        if let Some(idx) = match_idx {
-            items[idx].quantity = items[idx]
-                .quantity
-                .checked_add(qty as u32)
-                .ok_or(bad("Quantity overflow"))?;
-        } else {
-            items.push(Item {
-                id: id.into(),
-                quantity: qty as u32,
-                offer: row.offer.clone(),
-            });
-        }
-    }
+        .map(|line| {
+            cart_lines::refuse_price(line)?;
+            let row = AddedItem::deserialize(line).map_err(|e| bad(e.to_string()))?;
+            let quantity = row.quantity.unwrap_or(1);
+            if quantity > 10000 {
+                return Err(bad("Quantity too large"));
+            }
+            Ok(Item {
+                id: row
+                    .referenced_id
+                    .or(row.id)
+                    .ok_or(bad("referencedId required"))?,
+                quantity: quantity as u32,
+                offer: row.offer,
+            })
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let items = cart_lines::add(&c.data.items, rows)?;
     let changed = set_items(&a, &h, items, Some(c.revision)).await?;
     Ok(Json(cart_json(&a, &changed).await?))
 }

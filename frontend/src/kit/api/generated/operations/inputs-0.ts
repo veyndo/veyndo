@@ -32,8 +32,11 @@ export interface Inputs0 {
   };
   "merchant.legal.requests": JsonValue;
   "merchant.legal.review": {
+    goodsReceived?: boolean;
     id: string;
     note: string;
+    orderReference?: string;
+    positions?: Array<{ id: string; quantity: number }>;
     revision: number;
     state: string;
   };

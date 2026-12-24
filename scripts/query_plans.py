@@ -5,7 +5,7 @@ The suite creates its own database in the selected PostgreSQL container, lets th
 migrate it, places one real order through the storefront API and loads dataset M
 (`scripts/testing/query_plans_dataset.sql`). It then enables PostgreSQL's `auto_explain` (JSON, no
 ANALYZE) for that database only, restarts the server and sends the hot-path requests of the R1 SLO
-table plus the Studio product, category, order and customer lists. Every plan PostgreSQL chose for the
+table plus the Studio product, category, order, customer and business record lists. Every plan PostgreSQL chose for the
 real statements is read back from the container log, so the guard checks the queries the code runs,
 not copies of them.
 
@@ -13,9 +13,11 @@ It fails when
 * a plan reads a large table with a sequential scan (unless the snapshot allows it with a reason),
 * a snapshotted query's plan shape (node types, tables, indexes in pre-order) differs from the
   snapshot by more than the threshold (similarity below `SHAPE_THRESHOLD`; statements cheaper than
-  `SHAPE_COST_FLOOR` are only reported), or
+  `SHAPE_COST_FLOOR` are only reported),
+* a statement of a record list with a model filter takes longer than `RECORD_BUDGET_MS` at its best of
+  `RECORD_ROUNDS` runs, or
 * fewer than `MINIMUM_CAPTURED` snapshotted queries were seen at all (the capture broke).
-Smaller shape changes, new and missing queries are reported. `--write` records the 30 most
+Smaller shape changes, new and missing queries are reported. `--write` records the 40 most
 expensive queries (by planner cost) as the new snapshot `scripts/testing/query-plans.json`.
 Plans are keyed by workload and normalized statement. To make them repeatable, M's statistics are
 taken from every row (statistics target 1000) and the database forces custom plans; generic plans
@@ -43,7 +45,7 @@ from testing.runtime import ROOT, artifact_path, require_fresh_binary, serve, st
 
 SNAPSHOT = ROOT / 'scripts/testing/query-plans.json'
 DATASET = ROOT / 'scripts/testing/query_plans_dataset.sql'
-TOP = 30
+TOP = 40
 SHAPE_THRESHOLD = 0.75
 # Below this planner cost a statement is a lookup on a tiny table whose index choice flips on cost
 # ties; its shape changes are reported, not failed.
@@ -54,6 +56,12 @@ MINIMUM_CAPTURED = 20
 LARGE_ROWS = 5000
 LARGE = set()
 TENANT = 'plans-m'
+# The lists of a business model's records, 50,000 of each kind. Each statement of a list with a model filter answers
+# within the budget; its best of `RECORD_ROUNDS` runs counts, so another program on the machine does not decide.
+RECORDS = 'studio.records.'
+RECORD_KINDS = [('rentals', 'tool-rental'), ('reservations', 'tool-rental'), ('splits', 'tool-rental'), ('entitlements', 'music'), ('usage', 'music')]
+RECORD_BUDGET_MS = 100
+RECORD_ROUNDS = 5
 
 
 def workloads():
@@ -82,6 +90,10 @@ def workloads():
         ('studio.customers', 'GET', '/api/merchant/customers?limit=50', None, m),
         ('studio.customers.search', 'GET', '/api/merchant/customers?limit=50&query=last97', None, m),
         ('studio.overview', 'GET', '/api/merchant/overview', None, m),
+        *((f'{RECORDS}{kind}', 'GET', f'/api/merchant/commerce/records/{kind}?limit=50&model={model}', None, m) for kind, model in RECORD_KINDS),
+        (f'{RECORDS}rentals.rare', 'GET', '/api/merchant/commerce/records/rentals?limit=50&model=bikes', None, m),
+        (f'{RECORDS}rentals.attention', 'GET', '/api/merchant/commerce/records/rentals?limit=50&model=tool-rental&risk=overdue,needed,not_collected', None, m),
+        (f'{RECORDS}rentals.end', 'GET', '/api/merchant/commerce/records/rentals?limit=50&model=tool-rental&sort=end&direction=asc', None, m),
     ]
 
 
@@ -139,9 +151,9 @@ def seq_scans(plan):
 
 
 def captured(log_text):
-    """auto_explain JSON entries of the log: {fingerprint: {query, plan, cost}} (most expensive per query)."""
+    """auto_explain JSON entries of the log: {fingerprint: {query, plan, cost, ms}} (most expensive per query, longest run)."""
     plans = {}
-    for match in re.finditer(r'duration: [0-9.]+ ms\s+plan:\s*\n', log_text):
+    for match in re.finditer(r'duration: ([0-9.]+) ms\s+plan:\s*\n', log_text):
         start = log_text.find('{', match.end())
         depth, i = 0, start
         while i < len(log_text):
@@ -166,9 +178,17 @@ def captured(log_text):
             continue
         key = fingerprint(query)
         cost = float(plan.get('Total Cost', 0))
+        took = max(float(match[1]), plans.get(key, {}).get('ms', 0))
         if key not in plans or cost > plans[key]['cost']:
             plans[key] = {'query': normalize(query)[:240], 'plan': plan, 'cost': cost}
+        plans[key]['ms'] = took
     return plans
+
+
+def over_budget(current):
+    """The statements of the record lists that take longer than their budget."""
+    return [f'{key}: {entry["ms"]:.0f} ms is over the budget of {RECORD_BUDGET_MS} ms: {entry["query"][:120]}'
+            for key, entry in sorted(current.items()) if key.startswith(RECORDS) and entry['ms'] > RECORD_BUDGET_MS]
 
 
 def compare(current, snapshot):
@@ -179,6 +199,8 @@ def compare(current, snapshot):
         scans = [t for t in seq_scans(entry['plan']) if t not in allowed.get(key, {}).get('tables', [])]
         if scans:
             failures.append(f'{key}: sequential scan of {", ".join(sorted(set(scans)))} in {entry["query"][:160]}')
+    # An exception names one statement. Once that statement is written differently, its exception would hide the next scan.
+    failures += [f'{key}: allowed to scan, but no longer executed; remove the exception' for key in sorted(allowed) if key not in current]
     seen = 0
     for key, recorded in snapshot.get('queries', {}).items():
         if key not in current:
@@ -203,7 +225,7 @@ def compare(current, snapshot):
 
 
 def record(current, snapshot):
-    """The 30 most expensive distinct statements, each under the workload where it cost most."""
+    """The most expensive distinct statements, each under the workload where it cost most."""
     top, statements = [], set()
     for key, entry in sorted(current.items(), key=lambda kv: (-kv[1]['cost'], kv[0])):
         statement = key.rsplit(':', 1)[-1]
@@ -211,7 +233,7 @@ def record(current, snapshot):
             statements.add(statement)
             top.append((key, entry))
     return {
-        'about': 'Plan shapes of the 30 most expensive hot-path statements on dataset M; written by scripts/query_plans.py --write.',
+        'about': 'Plan shapes of the 40 most expensive hot-path statements on dataset M; written by scripts/query_plans.py --write.',
         'threshold': SHAPE_THRESHOLD,
         'costFloor': SHAPE_COST_FLOOR,
         'allowedSequentialScans': snapshot.get('allowedSequentialScans', {}),
@@ -229,6 +251,9 @@ def self_test():
     got = captured(log)
     assert len(got) == 1, got
     key = next(iter(got))
+    assert got[key]['ms'] == 0.2, got
+    assert not over_budget({RECORDS + 'usage:' + key: got[key], 'studio.orders:' + key: {**got[key], 'ms': 101.0}})
+    assert over_budget({RECORDS + 'usage:' + key: {**got[key], 'ms': 101.0}})
     snap = record(got, {})
     assert compare(got, snap) == ([], []), compare(got, snap)
     snap['queries'][key]['cost'] = SHAPE_COST_FLOOR
@@ -238,6 +263,7 @@ def self_test():
     assert any('similarity' in f for f in failures), failures
     allowed = {**snap, 'allowedSequentialScans': {key: {'tables': ['products'], 'reason': 'test'}}}
     assert not any('sequential' in f for f in compare(changed, allowed)[0])
+    assert any('remove the exception' in f for f in compare({}, allowed)[0])
     assert any('only 0 of 1' in f for f in compare({}, snap)[0])
     LARGE.clear()
     print('PASS query plan guard self-test')
@@ -306,32 +332,43 @@ ALTER DATABASE "{name}" SET plan_cache_mode = 'force_custom_plan';''')
                 for label, method, path, body, audience in workloads():
                     call(base, path, body, studio if audience == 'studio' else store, method)
                 for label, method, path, body, audience in workloads():
-                    since = subprocess.run(['docker', 'exec', container, 'date', '-u', '+%Y-%m-%dT%H:%M:%S.%NZ'],
-                                           capture_output=True, text=True, check=True).stdout.strip()
-                    call(base, path, body, studio if audience == 'studio' else store, method)
-                    time.sleep(0.3)
-                    logs = subprocess.run(['docker', 'logs', '--since', since, container], capture_output=True, text=True, check=True)
-                    for key, entry in captured(logs.stdout + logs.stderr).items():
-                        current.setdefault(label + ':' + key, entry)
+                    for _ in range(RECORD_ROUNDS if label.startswith(RECORDS) else 1):
+                        since = subprocess.run(['docker', 'exec', container, 'date', '-u', '+%Y-%m-%dT%H:%M:%S.%NZ'],
+                                               capture_output=True, text=True, check=True).stdout.strip()
+                        call(base, path, body, studio if audience == 'studio' else store, method)
+                        time.sleep(0.3)
+                        logs = subprocess.run(['docker', 'logs', '--since', since, container], capture_output=True, text=True, check=True)
+                        for key, entry in captured(logs.stdout + logs.stderr).items():
+                            known = current.setdefault(label + ':' + key, entry)
+                            known['ms'] = min(known['ms'], entry['ms'])
             finally:
                 stop(server)
         report = artifact_path('query-plans/plans.json')
-        report.write_text(json.dumps({k: {'query': v['query'], 'cost': v['cost'], 'shape': shape(v['plan']), 'plan': v['plan']}
+        report.write_text(json.dumps({k: {'query': v['query'], 'cost': v['cost'], 'ms': v['ms'], 'shape': shape(v['plan']), 'plan': v['plan']}
                                       for k, v in sorted(current.items(), key=lambda kv: -kv[1]['cost'])}, indent=1))
         print(f'captured {len(current)} distinct statements; full plans in {report}', flush=True)
+        slowest = {}
+        for key, entry in current.items():
+            label = key.rsplit(':', 1)[0]
+            if label.startswith(RECORDS):
+                slowest[label] = max(slowest.get(label, 0), entry['ms'])
+        for label, took in sorted(slowest.items()):
+            print(f'{label}: slowest statement {took:.0f} ms of {RECORD_BUDGET_MS} ms', flush=True)
         snapshot = json.loads(SNAPSHOT.read_text()) if SNAPSHOT.exists() else {}
         if args.write:
             SNAPSHOT.write_text(json.dumps(record(current, snapshot), indent=1, ensure_ascii=False) + '\n')
             print(f'PASS wrote {SNAPSHOT.relative_to(ROOT)}')
             return
         failures, notes = compare(current, snapshot)
+        assert len(slowest) == sum(label.startswith(RECORDS) for label, *_ in workloads()), slowest
+        failures += over_budget(current)
         for note in notes:
             print('NOTE', note)
         if failures:
             for failure in failures:
                 print('FAIL', failure)
             raise SystemExit(f'{len(failures)} query plan regressions (see {report}); a deliberate change: --write')
-        print(f'PASS {len(snapshot.get("queries", {}))} snapshotted query plans keep their shape; no unallowed sequential scans of large tables')
+        print(f'PASS {len(snapshot.get("queries", {}))} snapshotted query plans keep their shape; no unallowed sequential scans of large tables; every record list with a model filter stays below {RECORD_BUDGET_MS} ms')
     finally:
         sql('postgres', f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')
 

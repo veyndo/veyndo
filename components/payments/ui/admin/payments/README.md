@@ -25,6 +25,15 @@ issued by loading or refreshing this section. It is available with `payments.rea
 including members who cannot manage payments or read customer PII. Historical
 orders without a capture summary retain their exact native refund form.
 
+`PaymentsRoute` is the Studio area **Payments**. Beside the **Unclear** and **Risk** tabs described below it has
+`PayoutsView` (balances, payouts and the accounting export, read-only), `DisputesView` (open cases and their
+evidence) and `SubscriptionsView` (subscribers, billing cycles and the plan terms of products).
+
+`UnclearView` is the **Unclear** tab. It lists the payment operations whose result nobody knows, says when the
+provider is asked next, repeats the question at once or records, after a confirmation, that an operation did not
+take place (`payments.manage`). `UnclearCard` names waiting decisions on the dashboard and shows nothing otherwise.
+The server asks, books and closes; see `docs/payments.md`.
+
 `AgentPaymentsRoute` is the Studio area **Agent payments** (`studio-extension.ts`
 registers it with `payments.read`). It reads `/api/agent-payments` once: the
 shop's agent policy rows, registered agent keys (Visa TAP, Web Bot Auth, AP2

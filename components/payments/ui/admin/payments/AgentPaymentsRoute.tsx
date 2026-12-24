@@ -200,8 +200,10 @@ export default function AgentPaymentsRoute() {
 
   if (!data)
     return (
-      <Stack as="section" gap="4" aria-busy={!error}>
-        <h2>{a("title")}</h2>
+      <Stack as="section" gap="4" className="studio-page" aria-busy={!error}>
+        <div className="page-intro">
+          <h1>{a("title")}</h1>
+        </div>
         {error ? (
           <Notice tone="danger">{error}</Notice>
         ) : (
@@ -280,11 +282,11 @@ export default function AgentPaymentsRoute() {
   const pending = data.approvals.filter((x) => x.state === "pending");
 
   return (
-    <Stack as="section" gap="4">
-      <header>
-        <h2>{a("title")}</h2>
+    <Stack as="section" gap="4" className="studio-page">
+      <div className="page-intro">
+        <h1>{a("title")}</h1>
         <p>{a("intro")}</p>
-      </header>
+      </div>
       {!manage && <Notice>{a("readOnly")}</Notice>}
       {error && <Notice tone="danger">{error}</Notice>}
       {status && <p role="status">{status}</p>}

@@ -2,6 +2,12 @@
 
 Baseline: `feat/v4-p5-autonomous-dev` (PR #575 auto-merge enabled; full `verify.yml` dispatch `50751760681` running on `bf265aab`).
 
+> **Superseded on 22 December 2026.** `crates/host/src/autonomous_opt.rs` and its route
+> `POST /api/merchant/commerce/optimization/evaluate` were removed. Goals, signals and results are
+> described in [goals and experiments](../../knowledge-workspace.md#goals-and-experiments), the run for
+> unknown models in [testing](../../testing.md#business-models-nobody-here-has-seen). The text below
+> records what existed on 21 December 2026.
+
 ## Implemented P6 Work Items (5 of 5)
 
 ### 1. `OPT1_BUSINESS_FRICTION_TELEMETRY`

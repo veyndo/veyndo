@@ -7,10 +7,253 @@
   },
   "servers": [
     {
-      "url": "https://api.veyndo.ai"
+      "url": "/"
     }
   ],
   "paths": {
+    "/api/business-packages": {
+      "get": {
+        "operationId": "getBusinessPackages",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/business_packages/mod.rs",
+        "x-veyndo-permission": "environments.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/business-packages/export": {
+      "post": {
+        "operationId": "postBusinessPackagesExport",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/business_packages/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "environments.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/business-packages/pages": {
+      "get": {
+        "operationId": "getBusinessPackagesPages",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/business_packages/mod.rs",
+        "x-veyndo-permission": "channels.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "postBusinessPackagesPages",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/business_packages/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "channels.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/business-packages/preview": {
+      "post": {
+        "operationId": "postBusinessPackagesPreview",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/business_packages/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "environments.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/environments": {
       "get": {
         "operationId": "getEnvironments",
@@ -146,6 +389,128 @@
         },
         "x-veyndo-source": "src/staging/mod.rs",
         "x-veyndo-permission": "environments.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/environments/{id}/package": {
+      "post": {
+        "operationId": "postEnvironmentsByIdPackage",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/business_packages/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "environments.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/environments/{id}/package/review": {
+      "post": {
+        "operationId": "postEnvironmentsByIdPackageReview",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/business_packages/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "environments.manage",
         "security": [
           {
             "personalSession": []
@@ -1415,6 +1780,49 @@
         ]
       }
     },
+    "/api/merchant/reports/business": {
+      "get": {
+        "operationId": "getMerchantReportsBusiness",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/studio/reports.rs",
+        "x-veyndo-permission": "read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/merchant/site/apply": {
       "post": {
         "operationId": "postMerchantSiteApply",
@@ -1617,6 +2025,59 @@
         ]
       }
     },
+    "/api/merchant/site/merge": {
+      "post": {
+        "operationId": "postMerchantSiteMerge",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "extensions/apps/site-builder/design_agent.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "channels.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/merchant/site/plan": {
       "post": {
         "operationId": "postMerchantSitePlan",
@@ -1766,6 +2227,232 @@
           }
         },
         "x-veyndo-permission": "channels.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/releases": {
+      "post": {
+        "operationId": "postReleases",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/staging/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "environments.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/releases/{id}": {
+      "get": {
+        "operationId": "getReleasesById",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/staging/mod.rs",
+        "x-veyndo-permission": "environments.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/releases/{id}/take-back": {
+      "post": {
+        "operationId": "postReleasesByIdTakeBack",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/staging/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "environments.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/releases/{id}/take-back/review": {
+      "post": {
+        "operationId": "postReleasesByIdTakeBackReview",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/staging/mod.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "environments.manage",
         "security": [
           {
             "personalSession": []
@@ -2029,6 +2716,304 @@
         ]
       }
     },
+    "/api/studio/views": {
+      "get": {
+        "operationId": "getStudioViews",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/studio/personal.rs",
+        "x-veyndo-permission": "read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/studio/views/preview": {
+      "post": {
+        "operationId": "postStudioViewsPreview",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/studio/personal.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/studio/views/sources": {
+      "get": {
+        "operationId": "getStudioViewsSources",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/studio/personal.rs",
+        "x-veyndo-permission": "read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/studio/views/{id}": {
+      "delete": {
+        "operationId": "deleteStudioViewsById",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/studio/personal.rs",
+        "x-veyndo-permission": "read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "getStudioViewsById",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/studio/personal.rs",
+        "x-veyndo-permission": "read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "putStudioViewsById",
+        "tags": [
+          "studio"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/studio/personal.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/studio/work": {
       "get": {
         "operationId": "getStudioWork",
@@ -2194,6 +3179,7 @@
               "provider_unavailable",
               "internal_error",
               "revision_conflict",
+              "merge_conflict",
               "output_contract_error"
             ]
           },
@@ -2208,6 +3194,95 @@
           },
           "currentRevision": {
             "type": "integer"
+          },
+          "approval": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "kind",
+                "id",
+                "revision",
+                "conflicts"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "integer"
+                },
+                "conflicts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "pointer",
+                      "kind",
+                      "human",
+                      "ai"
+                    ],
+                    "properties": {
+                      "pointer": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "changed",
+                          "removed",
+                          "restored",
+                          "order"
+                        ]
+                      },
+                      "human": {
+                        "description": "The value a person saved."
+                      },
+                      "ai": {
+                        "description": "The proposed value."
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "On `merge_conflict`: the documents that wait for a person."
+          },
+          "reasons": {
+            "type": "array",
+            "description": "Every cause of a conflict that has several, for example why a business model has no plan in this shop.",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "capabilityId"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "capabilityId": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "requiredBy": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "code": {
             "type": "string",
@@ -2255,6 +3330,7 @@
               "rule",
               "flow",
               "promotion",
+              "input",
               "channel",
               "source",
               "b2bCompany",
@@ -2315,6 +3391,7 @@
               "rule",
               "flow",
               "promotion",
+              "input",
               "channel",
               "source",
               "b2bCompany",
@@ -2384,6 +3461,7 @@
               "rule",
               "flow",
               "promotion",
+              "input",
               "channel",
               "source",
               "b2bCompany",
@@ -3430,6 +4508,27 @@
                 {
                   "additionalProperties": false,
                   "properties": {
+                    "op": {
+                      "const": "setProtected"
+                    },
+                    "protected": {
+                      "type": "boolean"
+                    },
+                    "target": {
+                      "maxLength": 32,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "target",
+                    "protected"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
                     "language": {
                       "maxLength": 35,
                       "type": "string"
@@ -3804,6 +4903,853 @@
           },
           "items": {
             "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StudioWorkspaceViewsInput": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "StudioWorkspaceViewsOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StudioWorkspaceViewSourcesInput": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "StudioWorkspaceViewSourcesOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StudioWorkspaceViewReadInput": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "description": "The nextCursor of the page before.",
+            "maxLength": 400,
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 63,
+            "minLength": 1,
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "zone": {
+            "description": "The IANA time zone whose days the view counts; UTC without one.",
+            "maxLength": 60,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "StudioWorkspaceViewReadOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StudioWorkspaceViewPreviewInput": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "description": "The nextCursor of the page before.",
+            "maxLength": 400,
+            "type": "string"
+          },
+          "definition": {
+            "additionalProperties": false,
+            "properties": {
+              "actions": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 24,
+                "type": "array"
+              },
+              "columns": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 24,
+                "type": "array"
+              },
+              "filter": {
+                "type": "object"
+              },
+              "order": {
+                "additionalProperties": false,
+                "properties": {
+                  "by": {
+                    "maxLength": 63,
+                    "type": "string"
+                  },
+                  "direction": {
+                    "enum": [
+                      "asc",
+                      "desc"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "by"
+                ],
+                "type": "object"
+              },
+              "source": {
+                "maxLength": 63,
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "columns"
+            ],
+            "type": "object"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "zone": {
+            "description": "The IANA time zone whose days the view counts; UTC without one.",
+            "maxLength": 60,
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition"
+        ],
+        "type": "object"
+      },
+      "StudioWorkspaceViewPreviewOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StudioWorkspaceViewSaveInput": {
+        "additionalProperties": false,
+        "properties": {
+          "definition": {
+            "additionalProperties": false,
+            "properties": {
+              "actions": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 24,
+                "type": "array"
+              },
+              "columns": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 24,
+                "type": "array"
+              },
+              "filter": {
+                "type": "object"
+              },
+              "order": {
+                "additionalProperties": false,
+                "properties": {
+                  "by": {
+                    "maxLength": 63,
+                    "type": "string"
+                  },
+                  "direction": {
+                    "enum": [
+                      "asc",
+                      "desc"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "by"
+                ],
+                "type": "object"
+              },
+              "source": {
+                "maxLength": 63,
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "columns"
+            ],
+            "type": "object"
+          },
+          "id": {
+            "maxLength": 63,
+            "minLength": 1,
+            "type": "string"
+          },
+          "revision": {
+            "description": "0 for a new view, otherwise the revision it was read at.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sharedRole": {
+            "description": "The role that sees the view too; needs team.manage.",
+            "maxLength": 63,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "titles": {
+            "additionalProperties": {
+              "maxLength": 120,
+              "type": "string"
+            },
+            "description": "The title in one or more content languages of the shop.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "titles",
+          "definition"
+        ],
+        "type": "object"
+      },
+      "StudioWorkspaceViewSaveOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StudioWorkspaceViewDeleteInput": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "maxLength": 63,
+            "minLength": 1,
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "StudioWorkspaceViewDeleteOutput": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MerchantPackagePreviewInput": {
+        "additionalProperties": false,
+        "properties": {
+          "business": {
+            "additionalProperties": false,
+            "properties": {
+              "card": {
+                "additionalProperties": false,
+                "properties": {
+                  "description": {
+                    "additionalProperties": {
+                      "maxLength": 160,
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "license": {
+                    "maxLength": 60,
+                    "type": "string"
+                  },
+                  "title": {
+                    "additionalProperties": {
+                      "maxLength": 160,
+                      "type": "string"
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "title",
+                  "license"
+                ],
+                "type": "object"
+              },
+              "decisions": {
+                "additionalProperties": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "description": "The decisions about single places by unit key, each with the pointer and reason of a finding.",
+                "type": "object"
+              },
+              "name": {
+                "maxLength": 64,
+                "type": "string"
+              },
+              "publisher": {
+                "maxLength": 64,
+                "type": "string"
+              },
+              "together": {
+                "items": {
+                  "enum": [
+                    "freeText",
+                    "terms"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 2,
+                "type": "array"
+              },
+              "version": {
+                "maxLength": 64,
+                "type": "string"
+              },
+              "with": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              "without": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 2000,
+                "type": "array"
+              }
+            },
+            "required": [
+              "publisher",
+              "name"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "business"
+        ],
+        "type": "object"
+      },
+      "MerchantPackagePreviewOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MerchantPackageExportInput": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "business": {
+            "additionalProperties": false,
+            "properties": {
+              "card": {
+                "additionalProperties": false,
+                "properties": {
+                  "description": {
+                    "additionalProperties": {
+                      "maxLength": 160,
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "license": {
+                    "maxLength": 60,
+                    "type": "string"
+                  },
+                  "title": {
+                    "additionalProperties": {
+                      "maxLength": 160,
+                      "type": "string"
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "title",
+                  "license"
+                ],
+                "type": "object"
+              },
+              "decisions": {
+                "additionalProperties": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "description": "The decisions about single places by unit key, each with the pointer and reason of a finding.",
+                "type": "object"
+              },
+              "name": {
+                "maxLength": 64,
+                "type": "string"
+              },
+              "publisher": {
+                "maxLength": 64,
+                "type": "string"
+              },
+              "together": {
+                "items": {
+                  "enum": [
+                    "freeText",
+                    "terms"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 2,
+                "type": "array"
+              },
+              "version": {
+                "maxLength": 64,
+                "type": "string"
+              },
+              "with": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              "without": {
+                "items": {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                "maxItems": 2000,
+                "type": "array"
+              }
+            },
+            "required": [
+              "publisher",
+              "name"
+            ],
+            "type": "object"
+          },
+          "digest": {
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "business",
+          "digest",
+          "approve"
+        ],
+        "type": "object"
+      },
+      "MerchantPackageExportOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MerchantPackageReviewInput": {
+        "additionalProperties": false,
+        "properties": {
+          "decisions": {
+            "additionalProperties": {
+              "type": "object"
+            },
+            "description": "The choice of a person for units that wait: `{unit: {revision: 0, decisions: {pointer: \"mine\" or \"ai\"}}}`. `mine` keeps what the shop has, `ai` takes what the publisher signed.",
+            "type": "object"
+          },
+          "files": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The files of the package by their path inside it.",
+            "type": "object"
+          },
+          "id": {
+            "description": "The private environment.",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "inputs": {
+            "additionalProperties": {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "keep": {
+            "description": "Units that stay as they are in the shop.",
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "maxItems": 2000,
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "files"
+        ],
+        "type": "object"
+      },
+      "MerchantPackageReviewOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MerchantPackageImportInput": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          },
+          "approved": {
+            "description": "The ids of the permissions, prices, addresses, contract statements and page sources that were approved.",
+            "items": {
+              "maxLength": 64,
+              "minLength": 64,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "decisions": {
+            "additionalProperties": {
+              "type": "object"
+            },
+            "description": "The choice of a person for units that wait: `{unit: {revision: 0, decisions: {pointer: \"mine\" or \"ai\"}}}`. `mine` keeps what the shop has, `ai` takes what the publisher signed.",
+            "type": "object"
+          },
+          "digest": {
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
+          },
+          "files": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The files of the package by their path inside it.",
+            "type": "object"
+          },
+          "id": {
+            "description": "The private environment.",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "inputs": {
+            "additionalProperties": {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "keep": {
+            "description": "Units that stay as they are in the shop.",
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "maxItems": 2000,
+            "type": "array"
+          },
+          "upgrade": {
+            "description": "`upgrade.digest` of the review with the same choices, needed when the shop has something the package meets.",
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "files",
+          "digest",
+          "approve"
+        ],
+        "type": "object"
+      },
+      "MerchantPackageImportOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MerchantReleaseListInput": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "MerchantReleaseListOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "MerchantReleaseReviewTakeBackInput": {
+        "additionalProperties": false,
+        "properties": {
+          "apps": {
+            "additionalProperties": {
+              "enum": [
+                "back",
+                "stay"
+              ],
+              "type": "string"
+            },
+            "description": "Apps whose earlier version does not know every value: `back` deletes these values, `stay` keeps the app.",
+            "type": "object"
+          },
+          "decisions": {
+            "additionalProperties": {
+              "type": "object"
+            },
+            "description": "For units that were changed again since: `{unit: {revision: 0, decisions: {pointer: \"mine\" or \"ai\"}}}`. `mine` keeps what the shop has now, `ai` takes what it had before the release.",
+            "type": "object"
+          },
+          "id": {
+            "description": "The release.",
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "keep": {
+            "description": "Units that stay as they are now.",
+            "items": {
+              "maxLength": 200,
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "type": "array"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "MerchantReleaseReviewTakeBackOutput": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
           },
           "revision": {
             "minimum": 0,
@@ -4656,6 +6602,466 @@
       },
       "output": {
         "$ref": "#/components/schemas/StudioWorkspaceSaveOutput"
+      }
+    },
+    {
+      "name": "studio.workspace.views",
+      "description": "List the saved views of the person and those shared with their role",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewsInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession"
+        ],
+        "data": {
+          "entities": [
+            "workspace"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewsOutput"
+      }
+    },
+    {
+      "name": "studio.workspace.view.sources",
+      "description": "Read the lists, filters, columns, orders and steps the person can put into a saved view",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewSourcesInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession"
+        ],
+        "data": {
+          "entities": [
+            "workspace"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewSourcesOutput"
+      }
+    },
+    {
+      "name": "studio.workspace.view.read",
+      "description": "Open a saved view: its records with the steps the person may take, and every part that is lost with its reason",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewReadInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession"
+        ],
+        "data": {
+          "entities": [
+            "workspace",
+            "order",
+            "customer",
+            "product"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "studio.workspace.views"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewReadOutput"
+      }
+    },
+    {
+      "name": "studio.workspace.view.preview",
+      "description": "Read what a view definition would show, without saving it",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewPreviewInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession"
+        ],
+        "data": {
+          "entities": [
+            "workspace",
+            "order",
+            "customer",
+            "product"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "studio.workspace.view.sources"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewPreviewOutput"
+      }
+    },
+    {
+      "name": "studio.workspace.view.save",
+      "description": "Save a view of a list for the person, or share it with a role",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewSaveInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession"
+        ],
+        "data": {
+          "entities": [
+            "workspace"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "studio.workspace.view.sources"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewSaveOutput"
+      }
+    },
+    {
+      "name": "studio.workspace.view.delete",
+      "description": "Remove a saved view",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewDeleteInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "personalSession"
+        ],
+        "data": {
+          "entities": [
+            "workspace"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [],
+        "requires": [
+          "studio.workspace.views"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/StudioWorkspaceViewDeleteOutput"
+      }
+    },
+    {
+      "name": "merchant.package.preview",
+      "description": "Read what would leave this shop when its business is packed for another installation: every unit with the fields that wait for a decision, the inputs the other shop states and what stays",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantPackagePreviewInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "app",
+            "automation",
+            "product",
+            "site"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "environments.manage"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantPackagePreviewOutput"
+      }
+    },
+    {
+      "name": "merchant.package.export",
+      "description": "Pack the business of this shop as readable files after the preview with this digest was approved; the publisher signs them outside the server",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantPackageExportInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "app",
+            "automation",
+            "product",
+            "site"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "environments.manage"
+        ],
+        "requires": [
+          "merchant.package.preview"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantPackageExportOutput"
+      }
+    },
+    {
+      "name": "merchant.package.review",
+      "description": "Check a signed business package against a private environment: what arrives, what the shop changed since the version it has, every place that waits for a choice, every permission, price, address, statement of an app contract and page source to approve, the inputs to state and every reason against it. Writes nothing",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantPackageReviewInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "app",
+            "automation",
+            "product",
+            "site"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "environments.manage"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantPackageReviewOutput"
+      }
+    },
+    {
+      "name": "merchant.package.import",
+      "description": "Import a reviewed business package, the first or a later version, into a private environment with the approved permissions, prices, addresses, contract statements and page sources and the choice of a person at every place that waits; the live shop changes only with a release",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantPackageImportInput"
+      },
+      "cost": "standard",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [
+          "sandbox"
+        ],
+        "data": {
+          "entities": [
+            "app",
+            "automation",
+            "product",
+            "site"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "environments.manage"
+        ],
+        "requires": [
+          "merchant.package.review"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "medium",
+        "writes": true
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantPackageImportOutput"
+      }
+    },
+    {
+      "name": "merchant.release.list",
+      "description": "List the recent releases of the live shop, newest first: what each one changed, who released it and whether it was taken back",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantReleaseListInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "app",
+            "automation",
+            "product",
+            "site"
+          ],
+          "money": false,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "environments.manage"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantReleaseListOutput"
+      }
+    },
+    {
+      "name": "merchant.release.review_take_back",
+      "description": "Read what taking a release of the live shop back would do: what returns, what somebody changed since and has to decide, what is switched off, what stays and what it means for buyers. Writes nothing; a person takes the release back in Studio",
+      "readOnly": false,
+      "input": {
+        "$ref": "#/components/schemas/MerchantReleaseReviewTakeBackInput"
+      },
+      "cost": "free",
+      "requiresApproval": false,
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "app",
+            "automation",
+            "product",
+            "site"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "environments.manage"
+        ],
+        "requires": [
+          "merchant.release.list"
+        ],
+        "reversibility": {
+          "kind": "reversible"
+        },
+        "risk": "low",
+        "writes": false
+      },
+      "output": {
+        "$ref": "#/components/schemas/MerchantReleaseReviewTakeBackOutput"
       }
     },
     {

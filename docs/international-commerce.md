@@ -1,6 +1,6 @@
 # International commerce: countries, destination taxes and translations
 
-These are native Rust prototype features, shared by Studio, Store API and MCP.
+Studio, Store API and MCP share these features.
 They are Veyndo's own model of countries, destination taxes and translations; they
 do not establish current tax law.
 
@@ -23,7 +23,9 @@ explicit tax coverage, active shipping and an active consumer payment method.
 Countries, taxes, methods and languages share one revisioned draft across the
 settings navigation. Save the complete aggregate once; conflicting saves fail.
 
-![Current country catalogue and enabled delivery-country controls](assets/product-tour-20261102/countries.jpg)
+![Country settings with 250 countries in the catalogue and six chosen delivery countries](assets/screens/delivery-countries.jpg)
+
+*This shop delivers to six of 250 countries. A country card opens its definition; **Add custom country** adds an entry of your own.*
 
 ## Tax classes and destination rules
 
@@ -56,7 +58,9 @@ available nowhere. Legacy empty lists without this flag retain their historical
 A subdivision is required when the destination definition has subdivisions; region
 codes from another country are rejected in registration, address book and checkout.
 
-![Current tax classes and destination-rule workspace](assets/product-tour-20261102/tax.jpg)
+![Tax settings with two tax classes, two destination rules and the rates of six countries](assets/screens/tax-destination-rules.jpg)
+
+*The standard class with one rate per delivery country and two destination rules, for Heligoland and the Canary Islands, that take precedence. The rates are example values.*
 
 The bundled dataset contains geography, **not a worldwide tax-rate service**.
 Merchant-entered rates, thresholds, exemptions and Rule Builder choices need the
@@ -88,7 +92,7 @@ main-language behaviour are tested by the `international_commerce` suite.
 
 ### Translate the whole product catalogue with AI
 
-Save the new target language first. Under **Languages → AI translation**, choose
+Save the new target language first. Under **Settings → Languages → AI catalogue translation**, choose
 Ollama, OpenAI or Claude from the server-configured providers. Start a job, inspect
 progress and source/target drafts, then apply one product or all remaining drafts.
 Each provider uses the existing inference adapter; API credentials stay on the
@@ -153,14 +157,13 @@ calls or real tax-law validation are part of these checks.
 
 The mandatory [project rule](../AGENTS.md#internationalization-contract-mandatory-for-every-new-module)
 and `npm run localization` reject new untranslated UI literals and incomplete
-bundled EN/DE/FR/ES country/method/class content. The legacy UI-literal inventory
-has been removed; conditional and template copy is checked as well. See
+bundled EN/DE/FR/ES country/method/class content. Conditional and template copy is checked as well. See
 [the translation guide](localization.md) for translator export/import, app SDK
 context, main-language inheritance and the exact static-check boundaries.
 The destination guard is extracted to Lean with every Boolean combination and
 negative guard mutations. Database transactions, tax-law choices, model output
 quality and the surrounding server remain outside that proof boundary.
 
-## Channel settings and media workspaces (2026-10-05)
+## Channel settings and media workspaces
 
-See [the settings/media guide](settings-media.md) for the current single-language editor, field-level checkout overrides, dependency-safe method removal, gallery and optional private image jobs. These are native prototype extensions; they do not establish current tax law, paid-provider quality or whole-system formal certification.
+See [the settings/media guide](settings-media.md) for the single-language editor, field-level checkout overrides, dependency-safe method removal, gallery and optional private image jobs.

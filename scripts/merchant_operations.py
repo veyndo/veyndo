@@ -102,7 +102,7 @@ req('/api/merchant/orders/'+id+'/transition',{'revision':order['revision'],'kind
 order=req('/api/merchant/orders/'+id,h=h);order=req('/api/merchant/orders/'+id+'/transition',{'revision':order['revision'],'kind':'order','state':'in_progress'},sh)
 audited=req('/api/merchant/orders/'+id,h=h)
 assert audited['state']=='in_progress'
-assert len([event for event in audited['activity'] if event['kind']=='transition' and event['data']['state']=='in_progress' and event['actor']==support['user']['id']])==1
+assert len([event for event in audited['activity'] if event['kind']=='transition' and event['data']['state']=='in_progress' and event['actor']==support['user']['id'] and event['actorName']=='Support'])==1
 check('revision-bound notes/status mutations are audited and stale changes fail')
 seller_name='Synthetic Seller – „Möbel“ — l’été • 129,00 €'
 req('/api/merchant/receipts/settings',{'revision':3,'data':{'name':seller_name,'address':'Teststrasse 1, Berlin','taxId':'TEST-ONLY'}},h,'PUT')
@@ -181,7 +181,8 @@ for _ in range(100):
 assert len(matches)==1 and matches[0]['state']=='completed'
 current=req('/api/merchant/orders/'+id,h=h);assert len([event for event in current['activity']if event['kind']=='transition'and event['data']['state']=='packed'])==1
 assert len([event for event in current['activity']if event['kind']=='flow'and event['data']['text']=='Packing flow confirmed en'])==1
-assert current['workflow']['actions']==[]
+# Nothing moves a completed order on; money the shop pays back itself can still be recorded.
+assert [action['id'] for action in current['workflow']['actions']]==['record_refund'],current['workflow']['actions']
 # Terminal business states must reject direct HTTP commands, not only hide buttons.
 for kind,state in [('payment','paid'),('delivery','shipped')]:
     denied=req('/api/merchant/orders/'+id+'/transition',{'revision':current['revision'],'kind':kind,'state':state},h,expected=409)
@@ -193,8 +194,15 @@ check('custom translated workflow, concurrent exact-once transition and snapshot
 custom=copy.deepcopy(wf);custom['states'].append({'id':'sealed','label':{l:'Sealed' for l in ['en','de','fr','es']},'terminal':True});custom['transitions'].append({'id':'seal','from':'placed','to':'sealed','label':{l:'Seal order' for l in ['en','de','fr','es']}})
 req('/api/merchant/order-state-machine',{'revision':1,'data':custom},h,'PUT')
 sealed_cart=req('/store-api/checkout/cart',{'session':'sealed-'+suffix},pub);sealed_h={**pub,'sw-context-token':sealed_cart['token']};req('/store-api/checkout/cart/line-item',{'items':[{'referencedId':'notebook','quantity':1}]},sealed_h)
-sealed=req('/store-api/checkout/order',{}, {**sealed_h,'Idempotency-Key':'sealed-'+suffix});sealed=req('/api/merchant/orders/'+sealed['id']+'/transition',{'revision':sealed['revision'],'kind':'order','state':'sealed'},h)
-assert sealed['workflow']['actions']==[]
+sealed=req('/store-api/checkout/order',{}, {**sealed_h,'Idempotency-Key':'sealed-'+suffix});
+# A final state owes nothing any more: it is refused until the order is delivered and paid, like completion.
+seal=lambda kind,state,expected=200:req('/api/merchant/orders/'+sealed['id']+'/transition',{'revision':req('/api/merchant/orders/'+sealed['id'],h=h)['revision'],'kind':kind,'state':state},h,expected=expected)
+assert 'openObligations' in json.dumps(seal('order','sealed',409))
+seal('delivery','shipped');seal('delivery','delivered')
+if req('/api/merchant/orders/'+sealed['id'],h=h)['payment']['state']!='authorized':seal('payment','paid')
+sealed=seal('order','sealed')
+# What a finished order still offers is about money and goods that go back.
+assert [action['id'] for action in sealed['workflow']['actions']]==['record_refund','goods_back'],sealed['workflow']['actions']
 for kind,state in [('payment','paid'),('delivery','shipped')]:
     denied=req('/api/merchant/orders/'+sealed['id']+'/transition',{'revision':sealed['revision'],'kind':kind,'state':state},h,expected=409)
     assert 'terminalOrder' in json.dumps(denied)

@@ -1,4 +1,5 @@
 //! Settings, channel overrides and hosted frontend bindings as other components read them inside their own transactions: single fields, documents and usage counts of one channel. Columns checked at compile time.
+use super::settings_turn::announce_change;
 use serde_json::Value;
 use sqlx::PgConnection;
 use veyndo_core::{Result, State};
@@ -15,6 +16,7 @@ pub async fn main_locale(conn: &mut PgConnection, tenant: &str) -> Result<Value>
 
 /// Locks the shop settings row so a channel save and checkout see the same settings.
 pub async fn lock_basis(conn: &mut PgConnection, tenant: &str) -> Result<()> {
+    announce_change(&mut *conn, tenant).await?;
     sqlx::query_scalar!(
         "SELECT revision FROM commerce_settings WHERE tenant=$1 FOR UPDATE",
         tenant

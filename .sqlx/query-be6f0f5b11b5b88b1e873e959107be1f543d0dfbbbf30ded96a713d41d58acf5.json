@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE knowledge_relations r SET data=data||'{\"causalUpliftProven\":false,\"finalLook\":false,\"interval95\":null}'::jsonb\n            ||CASE WHEN data->'outcome'->>'result'='takenBack' THEN '{}'::jsonb ELSE '{\"phase\":null,\"outcome\":{\"result\":\"notProvable\",\"reason\":\"consentWithdrawn\"}}'::jsonb END\n           WHERE r.tenant=$1 AND r.kind='EXPERIMENT_RESULT' AND EXISTS(SELECT 1 FROM intelligence_experiments e WHERE e.tenant=r.tenant AND e.id=r.source_id AND e.withdrawn>0)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "be6f0f5b11b5b88b1e873e959107be1f543d0dfbbbf30ded96a713d41d58acf5"
+}

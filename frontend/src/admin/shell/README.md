@@ -44,6 +44,20 @@ expiry dialog. Old-token replies cannot expire a new session.
 - [`useStudioController.ts`](useStudioController.ts): Studio session/controller: authentication context, tenant/staging state and chat commands.
 - [`useRead.ts`](useRead.ts): Server reads of Studio areas through `kit/query`, keyed by the request's tenant (live shop or stage), path, body, transport options and an optional version; `useSetRead` writes a response into the cache and `useInvalidateRead` reloads a path. Areas never call the request function from an effect to read: the architecture check counts such effects and allows only `write-effect:`, `probe-effect:` and `shell-effect:` with a written reason.
 - [`useStudioSession.ts`](useStudioSession.ts): Revalidate visible Studio sessions and route authenticated failures to the active controller.
+- [`AgentRunCard.tsx`](AgentRunCard.tsx): Saved native run progress and explicit continuation share the conversation's permission-scoped request owner.
+- [`AppReviewFrame.tsx`](AppReviewFrame.tsx): The Studio look around one app view, without sidebar, session or shop data; the interface review measures the view in it.
+- [`PasswordRecovery.tsx`](PasswordRecovery.tsx): Password recovery by mail: asks for the account's address, or sets the password a mailed link admits. It never signs anyone in.
+- [`StudioCommerceRoute.tsx`](StudioCommerceRoute.tsx): Installed app surfaces (including the marketplace workspace) stay within the active Studio workspace.
+- [`permissions.ts`](permissions.ts): Presentation admission from the rights each Studio extension declares. API/domain checks remain authoritative.
+- [`resume-browser-session.ts`](resume-browser-session.ts): Explicit same-account resume reads the existing ledger, without adopting ambient identity or replaying writes.
+- [`useAgentWorkspaceContext.ts`](useAgentWorkspaceContext.ts): Preserve the originating editor selection as a bounded hint, fenced to the current account/shop/stage.
+- [`useB2BNavigation.ts`](useB2BNavigation.ts): Display business navigation only after the active workspace confirms its feature switches.
+- [`useChatTurns.ts`](useChatTurns.ts): Durable chat commands reuse native conversations; late responses cannot cross an account/shop/stage boundary.
+- [`useDesignHandoff.ts`](useDesignHandoff.ts): Ephemeral design navigation survives route remounts without putting reference URLs or Glass proposals in browser storage or another identity.
+- [`useStudioEnvironment.ts`](useStudioEnvironment.ts): Remember only the selected environment ID per live shop/tab; native requests still revalidate access.
+- [`useStudioPermissions.ts`](useStudioPermissions.ts): Recheck current server grants; discard previously loaded views when a live role changes.
+- [`useStudioTheme.ts`](useStudioTheme.ts): Persist only the presentation theme; account, agent context and commerce state never enter this preference.
+- [`useTaskExecution.ts`](useTaskExecution.ts): Observe the original task worker; an accepted command is not a completed write.
 
 ## Verification
 

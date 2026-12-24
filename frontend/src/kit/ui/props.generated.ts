@@ -337,6 +337,7 @@ export type OrderListDocumentProps = {
 export type OfferBundleDocumentProps = {
   bundleId: string;
   title: string;
+  description?: string;
   lines: {
     id: string;
     label: string;
@@ -351,11 +352,13 @@ export type OfferBundleDocumentProps = {
       | "split_settlement"
       | "quote_agreement";
     charge?: "once" | "recurring" | "metered" | "usage" | "milestone";
-    price: number;
-    currency: string;
+    price?: number;
+    currency?: string;
   }[];
-  totalPrice: number;
-  currency: string;
+  totalPrice?: number;
+  currency?: string;
+  stage?: "quote" | "agreement";
+  validUntil?: number;
 };
 
 /** Bookable time-window capacity slots backed by PostgreSQL FOR UPDATE pools. */
@@ -364,9 +367,12 @@ export type CapacitySlotDocumentProps = {
   title: string;
   slots: {
     id: string;
-    label: string;
-    remaining: number;
-    total: number;
+    label?: string;
+    startsAt?: number;
+    endsAt?: number;
+    remaining?: number;
+    total?: number;
+    held?: number;
     selected?: boolean;
   }[];
 };
@@ -377,10 +383,61 @@ export type EntitlementListDocumentProps = {
   entitlements: {
     id: string;
     subjectLabel: string;
-    state: "pending" | "active" | "suspended" | "revoked" | "expired";
+    state: "pending" | "active" | "suspended" | "revoked" | "expired" | "ended";
+    note?: string;
     usedCount?: number;
     maxUses?: number;
   }[];
+};
+
+/** What a customer, company or partner keeps after the purchase: rentals with returns and deposits, booked times, contracts and payouts. */
+export type RecordListDocumentProps = {
+  kind: "rentals" | "bookings" | "agreements" | "payouts";
+  heading?: string;
+  records: {
+    id: string;
+    title: string;
+    state:
+      | "reserved"
+      | "handed_over"
+      | "returned"
+      | "damaged"
+      | "closed"
+      | "tentative"
+      | "committed"
+      | "consumed"
+      | "released"
+      | "open"
+      | "settled"
+      | "cancelled"
+      | "refunded"
+      | "to_recover";
+    late?: boolean;
+    startsAt?: number;
+    endsAt?: number;
+    since?: number;
+    count?: number;
+    open?: number;
+    role?: string;
+    orderNumber?: string;
+    orderState?: string;
+    orderId?: string;
+    model?: string;
+    amounts?: {
+      kind:
+        | "deposit"
+        | "kept"
+        | "share"
+        | "refunded"
+        | "owed_back"
+        | "paid_back"
+        | "set_off"
+        | "total";
+      amount: number;
+      currency: string;
+    }[];
+  }[];
+  more?: boolean;
 };
 
 /** Verified metered consumption readout with free quota allowance and rated charge. */
@@ -390,8 +447,9 @@ export type UsageMeterDocumentProps = {
   unit: string;
   consumed: number;
   included?: number;
-  ratedCharge: number;
-  currency: string;
+  ratedCharge?: number;
+  chargeWithheld?: boolean;
+  currency?: string;
 };
 
 /** An action a document binds to an interactive component; the host admits its name. */
@@ -515,6 +573,11 @@ export type DocumentNode =
   | {
       component: "EntitlementList";
       props?: Bindable<EntitlementListDocumentProps>;
+      action?: DocumentAction;
+    }
+  | {
+      component: "RecordList";
+      props?: Bindable<RecordListDocumentProps>;
       action?: DocumentAction;
     }
   | { component: "UsageMeter"; props?: Bindable<UsageMeterDocumentProps> };

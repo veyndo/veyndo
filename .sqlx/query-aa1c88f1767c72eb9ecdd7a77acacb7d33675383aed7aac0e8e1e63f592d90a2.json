@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH held AS (\n             SELECT resource_key,starts_at,ends_at,quantity::bigint AS quantity FROM capacity_allocations\n             WHERE tenant=$1 AND resource_key=ANY($2) AND state<>'released'\n               AND (order_id IS NOT NULL OR expires_at IS NULL OR expires_at > (SELECT economic_now()))\n             UNION ALL SELECT resource_key,starts_at,ends_at,quantity\n             FROM unnest($3::text[],$4::bigint[],$5::bigint[],$6::bigint[]) AS other(resource_key,starts_at,ends_at,quantity)\n           ), taken AS (\n             SELECT * FROM held WHERE ends_at>(SELECT EXTRACT(EPOCH FROM economic_now())::bigint)\n           ), changes AS (\n             SELECT resource_key,starts_at AS point,quantity AS delta FROM taken\n             UNION ALL SELECT resource_key,ends_at,-quantity FROM taken\n           ), used AS (\n             SELECT resource_key,sum(delta) OVER (PARTITION BY resource_key ORDER BY point RANGE UNBOUNDED PRECEDING) AS total FROM changes\n           )\n           SELECT resource_key AS \"resource_key!\",max(total)::bigint AS \"most!\" FROM used GROUP BY 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "resource_key!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "most!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "TextArray",
+        "Int8Array",
+        "Int8Array",
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "aa1c88f1767c72eb9ecdd7a77acacb7d33675383aed7aac0e8e1e63f592d90a2"
+}

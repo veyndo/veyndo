@@ -13,6 +13,9 @@ pub struct Limits {
     pub max_error_rate: f64,
     /// Endpoints with fewer samples are reported but not judged.
     pub min_samples: u64,
+    /// Latencies, error rates and regressions are only shown: a debug server or a busy machine says
+    /// nothing about them. Stock, orders, limits and a saturated generator still decide.
+    pub correctness_only: bool,
 }
 
 impl Default for Limits {
@@ -22,6 +25,7 @@ impl Default for Limits {
             min_delta_ms: 2.0,
             max_error_rate: 0.01,
             min_samples: 20,
+            correctness_only: false,
         }
     }
 }
@@ -109,6 +113,13 @@ fn header(out: &mut String, current: &RunResult, baseline: Option<&RunResult>) {
 
 fn footer(out: &mut String, current: &RunResult, failures: &mut Vec<String>) {
     let rates = &current.rates;
+    if !current.error_reasons.is_empty() {
+        let _ = writeln!(out);
+    }
+    for (class, reason) in &current.error_reasons {
+        let _ = writeln!(out, "first {class}: {reason}");
+    }
+    crate::clients::table(out, current);
     let _ = writeln!(
         out,
         "\noffered {}/s · issued {}/s · achieved {}/s",
@@ -179,6 +190,11 @@ pub fn compare(
                 status.join(", ")
             },
         );
+    }
+    if limits.correctness_only {
+        for shown in failures.drain(..) {
+            let _ = writeln!(out, "not judged: {shown}");
+        }
     }
     footer(&mut out, current, &mut failures);
     (out, failures)
@@ -252,6 +268,17 @@ mod tests {
         let mut broken = run(40.0, 80.0, 0.0);
         broken.correctness.checks[0].passed = false;
         assert_eq!(compare(&broken, None, &slos(), &limits).1.len(), 1);
+        let correctness_only = Limits {
+            correctness_only: true,
+            ..Limits::default()
+        };
+        let (text, failures) = compare(&run(60.0, 80.0, 0.05), None, &slos(), &correctness_only);
+        assert!(failures.is_empty(), "{failures:?}");
+        assert_eq!(text.matches("not judged: product-list").count(), 2);
+        assert_eq!(
+            compare(&broken, None, &slos(), &correctness_only).1.len(),
+            1
+        );
         let mut inconclusive = run(40.0, 80.0, 0.0);
         inconclusive.correctness.checks[0].conclusive = Some(false);
         assert_eq!(compare(&inconclusive, None, &slos(), &limits).1.len(), 1);

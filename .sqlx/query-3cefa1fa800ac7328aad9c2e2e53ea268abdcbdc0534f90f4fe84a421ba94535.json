@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE public.kernel_agreements a\n               SET parties = public.kernel_referred(jsonb_build_object('parties', a.parties), $3)->'parties'\n               WHERE a.tenant = $1 AND a.id = $2 AND a.parties->0 = $3::jsonb->'namedPrincipal'\n               RETURNING a.quote_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "quote_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_agreements",
+            "name": "quote_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3cefa1fa800ac7328aad9c2e2e53ea268abdcbdc0534f90f4fe84a421ba94535"
+}

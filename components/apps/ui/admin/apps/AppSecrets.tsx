@@ -15,6 +15,7 @@ import {
 } from "../../../../../frontend/src/admin/shell/useRead";
 import ConfirmDialog from "../../../../../frontend/src/shared/ui/ConfirmDialog";
 import { useAppAccessText } from "../../../../../frontend/src/shared/i18n/app-access-i18n";
+import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 type Kind = "service" | "webhook" | "outbound";
 type Secrets = {
   digest: string;
@@ -36,6 +37,7 @@ export default function AppSecrets({
   request: RequestFn;
 }) {
   const t = useAppAccessText();
+  const { locale } = useLocale();
   const [kind, setKind] = useState<Kind>("service"),
     [secret, setSecret] = useState(""),
     [busy, setBusy] = useState(false),
@@ -140,7 +142,7 @@ export default function AppSecrets({
           <strong>{t(s.kind)}</strong>
           <code>v{s.revision}</code>
           <time dateTime={s.rotatedAt}>
-            {new Date(s.rotatedAt).toLocaleString()}
+            {new Date(s.rotatedAt).toLocaleString(locale)}
           </time>
           {s.packageDigest !== data.digest && <small>{t("expired")}</small>}
         </div>

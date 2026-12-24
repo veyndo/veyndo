@@ -1,4 +1,5 @@
-//! Where purchasing units refer to a method or a currency, for the guards of the shipping and pricing components.
+//! Where purchasing units refer to a method or a currency, for the guards of the shipping and pricing components, and
+//! what the companies of a shop are called.
 use sqlx::PgConnection;
 use veyndo_core::Result;
 
@@ -24,4 +25,17 @@ pub async fn currency_units(tx: &mut PgConnection, tenant: &str, codes: &[String
 /// One existing company suffices to prevent an unsafe change of installation.
 pub async fn unused(a: &veyndo_core::State, t: &str) -> Result<bool> {
     Ok(sqlx::query!("SELECT id,data,revision,created_at::text AS created FROM b2b_companies WHERE tenant=$1 ORDER BY id LIMIT 100", t).fetch_optional(&a.db).await?.is_none())
+}
+
+/// Ids and names of the companies and their units.
+pub async fn names(conn: &mut PgConnection, tenant: &str) -> Result<Vec<(String, String)>> {
+    Ok(sqlx::query!(
+        r#"SELECT id AS "id!", coalesce(data->>'name','') AS "name!" FROM b2b_companies WHERE tenant=$1 UNION ALL SELECT id, coalesce(data->>'name','') FROM b2b_units WHERE tenant=$1"#,
+        tenant
+    )
+    .fetch_all(conn)
+    .await?
+    .into_iter()
+    .map(|row| (row.id, row.name))
+    .collect())
 }

@@ -3,16 +3,19 @@ pub mod action_space;
 pub mod agent_surface;
 pub mod agreement;
 pub mod autonomous;
-pub mod autonomous_dev;
-pub mod autonomous_opt;
+pub mod business_package;
 pub mod capability_contract;
 pub mod composition;
 pub mod design_system;
 mod edit;
-pub mod extensions;
 pub mod glass;
-pub mod glass_render;
+pub mod glass_definition;
+pub mod glass_operations;
+pub mod glass_regions;
+mod glass_render;
 pub mod glass_studio;
+pub mod glass_text;
+pub mod goal_spec;
 pub mod lifecycle;
 pub mod local;
 pub mod model_relations;
@@ -23,6 +26,7 @@ pub mod process;
 pub mod profile;
 #[cfg(feature = "kernel")]
 pub mod registry;
+pub mod resolved_plan;
 pub mod surface_channels;
 pub mod tasks;
 pub mod templates;
@@ -71,6 +75,34 @@ pub struct Module {
     pub source_hash: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub package: Option<PackageRef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capability: Option<ModuleCapability>,
+}
+
+/// What a native module is for: its localized title and the states its own operations move between.
+/// A module without operations has none, so nothing can present it as a callable capability.
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ModuleCapability {
+    /// Title by interface language.
+    pub title: BTreeMap<String, String>,
+    pub pattern: String,
+    pub states: Vec<String>,
+    pub initial_state: String,
+    pub primary_operation: String,
+    pub transitions: Vec<ModuleTransition>,
+    /// The agreement verb (`commerce.eis.<verb>`) through which a buyer or merchant uses this capability.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agreement_verb: Option<String>,
+}
+
+/// One state change and the module operation that performs it.
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ModuleTransition {
+    pub operation: String,
+    pub from: Vec<String>,
+    pub to: String,
 }
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]

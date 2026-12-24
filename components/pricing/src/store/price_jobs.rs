@@ -16,7 +16,14 @@ pub async fn find(a: &State, tenant: &str, id: &str) -> Result<Option<PriceJob>>
         .await?)
 }
 
+/// How many runs of the shop are waiting. Until the transaction ends nobody else counts them, so the number holds for the run it adds.
 pub async fn queued(tx: &mut PgConnection, tenant: &str) -> Result<i64> {
+    sqlx::query!(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1,752))",
+        tenant
+    )
+    .execute(&mut *tx)
+    .await?;
     Ok(sqlx::query_scalar!(r#"SELECT count(*) AS "count!" FROM currency_price_jobs WHERE tenant=$1 AND state='queued'"#, tenant)
     .fetch_one(tx)
     .await?)
@@ -43,7 +50,7 @@ pub async fn insert(
 
 /// Claims the oldest queued job of any shop; another replica skips it while this transaction holds it.
 pub async fn claim(tx: &mut PgConnection) -> Result<Option<QueuedJob>> {
-    Ok(sqlx::query_as!(QueuedJob, r#"SELECT tenant,id,data,cursor,ceiling,created_at::text AS "snapshot!" FROM currency_price_jobs WHERE state='queued' ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1"#)
+    Ok(sqlx::query_as!(QueuedJob, r#"SELECT tenant,id,data,cursor,ceiling,created_at::text AS "snapshot!" FROM currency_price_jobs WHERE state='queued' AND public.veyndo_shop_open(tenant) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1"#)
         .fetch_optional(tx)
         .await?)
 }

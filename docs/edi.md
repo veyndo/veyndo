@@ -18,7 +18,7 @@ Neither installation nor release copies app files into core system directories.
 This is **bounded syntax/profile support**, not arbitrary trading-partner equivalence,
 EN16931/Peppol validation, certified transport or automatic regulatory compliance.
 XML parsing/escaping is tested; complete official UBL XSD and partner business-rule
-validation are not yet an acceptance gate. No AS2/AS4, SFTP, VAN or Peppol connection
+validation are not part of the tests. No AS2/AS4, SFTP, VAN or Peppol connection
 is bundled. Add these as app-owned transports with explicit partner configuration,
 credentials, signatures, acknowledgements and uncertainty handling.
 
@@ -26,7 +26,7 @@ Imported prices/totals are informational: the buyer's actual checkout uses nativ
 prices, taxes, stock, payment/shipping methods and B2B approval/budget policies.
 Unsupported EDIFACT segments/terms fail explicitly. The XML profiles do not preserve
 all possible source extensions; review required partner terms before adoption.
-Invoice export currently requires native net-tax mode, consistent positive VAT
+Invoice export requires native net-tax mode, consistent positive VAT
 and line totals matching the native net total. Mixed/zero/exempt VAT or unrepresented
 shipping/discount charges are rejected until a corresponding profile is implemented.
 Older order snapshots lacking supplier SKU are rejected rather than reading mutable
@@ -34,7 +34,7 @@ current catalog data. A delivery note is not proof of a physical shipment. Cance
 
 ## Install and configure
 
-1. In App Studio choose **EDI procurement**; keep its private partners/messages/inputs entities and reviewed service actions. The default package ID is `edi`; clones need a matching server `APP_ID`.
+1. In App Studio choose **EDI workspace**; keep its private partners/messages/inputs entities and reviewed service actions. The default package ID is `edi`; clones need a matching server `APP_ID`.
 2. Install into a controlled workspace and approve its exact immutable digest. Grant `data.read`, `data.write`, `b2b.read`, `b2b.manage`; outbound documents additionally require `orders.read`, `documents.read`, `customers.pii`. The current creator must hold the matching native rights.
 3. Create the app callback credential with those explicit permissions and an expiry. Store it only in the app service's server configuration. Revocation or package upgrades invalidate it.
 4. Run `cargo build --locked --bin edi-gateway`. Set `APP_BIND_ADDR` (default `0.0.0.0:8798`), strong `APP_TOKEN`, optional `APP_ID` and `APP_EDI_TENANTS` as described in the app README. Register the service using the existing `APP_SERVICES` operator configuration; secrets stay server-side.

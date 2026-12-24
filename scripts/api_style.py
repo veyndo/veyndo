@@ -26,6 +26,10 @@ METHODS = {'GET', 'POST', 'PUT', 'DELETE'}
 KINDS = {'read', 'list', 'create', 'update', 'delete', 'action'}
 MODES = {'replay', 'header', 'field'}
 NOTICE = datetime.timedelta(days=365)
+# A failure the adapter states itself: the status and the kind next to it.
+ADAPTER_KIND = re.compile(r'StatusCode::[A-Z_]+,\s*"([a-z_]+)"')
+GUIDE = (ROOT / 'docs/api-style.md').read_text()
+GUIDE_LINK = re.compile(r'docs/api-style\.md#([\w-]+)')
 RAW_ROUTE = re.compile(r'\.(?:secure_)?route\(\s*"/v1')
 
 
@@ -33,6 +37,16 @@ def routes_ts():
     """`METHOD /path` of every existing route, with path parameters normalised."""
     keys = re.findall(r'^\s*"([A-Z]+ /[^"]*)":', ROUTES_TS.read_text(), re.M)
     return {normal(key) for key in keys}
+
+
+def guide_kinds():
+    """The problem kinds a client can read about."""
+    return set(re.findall(r'`([a-z_]+)`', GUIDE.split('\n## Errors: Problem JSON\n')[1].split('\n## ')[0]))
+
+
+def guide_anchors():
+    titles = re.findall(r'^#+ (.+)$', GUIDE, re.M)
+    return {re.sub(r'\s+', '-', re.sub(r'[^\w\s-]', '', title.lower()).strip()) for title in titles}
 
 
 def normal(key):
@@ -154,6 +168,11 @@ def findings(table, existing, sources):
     for file, text in sorted(sources.items()):
         if RAW_ROUTE.search(text):
             problems.append(f'{file}: /v1 routes are declared in src/api_v1/routes.json, not with .route')
+        if file.startswith('src/api_v1/'):
+            problems.extend(f'{file}: problem kind {kind} is not described in docs/api-style.md'
+                            for kind in ADAPTER_KIND.findall(text) if kind not in guide_kinds())
+            problems.extend(f'{file}: docs/api-style.md has no section #{anchor}'
+                            for anchor in GUIDE_LINK.findall(text) if anchor not in guide_anchors())
     return problems
 
 
@@ -192,7 +211,11 @@ def negative_controls(table, existing, sources):
     broken(lambda t: t['schemas']['Cart'].update({'$ref': '#/components/schemas/Missing'}), 'unresolved')
     broken(lambda t: None, '/v1 routes are declared in src/api_v1/routes.json',
            {**sources, 'src/rogue.rs': 'Router::new().route("/v1/merchant/x", get(handler))'})
-    return 17
+    rogue = 'src/api_v1/rogue.rs'
+    broken(lambda t: None, 'problem kind on_holiday',
+           {**sources, rogue: 'refusal(StatusCode::SERVICE_UNAVAILABLE, "on_holiday", "closed", true)'})
+    broken(lambda t: None, 'has no section #nowhere', {**sources, rogue: '/// See docs/api-style.md#nowhere.'})
+    return 19
 
 
 def main():

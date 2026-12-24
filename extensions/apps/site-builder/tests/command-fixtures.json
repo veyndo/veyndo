@@ -391,6 +391,98 @@
       "seo": null,
       "author": null,
       "category": null
+    },
+    "guarded": {
+      "channel": "default",
+      "slug": "story",
+      "title": {
+        "en-GB": "Home"
+      },
+      "kind": "page",
+      "status": "draft",
+      "starts_at": null,
+      "content": {
+        "blocks": [
+          {
+            "id": "hero",
+            "kind": "hero",
+            "text": {
+              "en-GB": "hero text"
+            },
+            "rich": null,
+            "image": "",
+            "products": [],
+            "fields": [],
+            "protected": true
+          },
+          {
+            "id": "split",
+            "kind": "columns",
+            "text": {
+              "en-GB": "split text"
+            },
+            "rich": null,
+            "image": "",
+            "products": [],
+            "fields": [],
+            "cells": [
+              {
+                "id": "left",
+                "span": {
+                  "base": 4
+                },
+                "blocks": [
+                  {
+                    "id": "inside_a",
+                    "kind": "text",
+                    "text": {
+                      "en-GB": "inside_a text"
+                    },
+                    "rich": null,
+                    "image": "",
+                    "products": [],
+                    "fields": [],
+                    "protected": true
+                  }
+                ]
+              },
+              {
+                "id": "right",
+                "blocks": [
+                  {
+                    "id": "inside_b",
+                    "kind": "image",
+                    "text": {
+                      "en-GB": "inside_b text"
+                    },
+                    "rich": null,
+                    "image": "",
+                    "products": [],
+                    "fields": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "story",
+            "kind": "text",
+            "text": {
+              "en-GB": "story text"
+            },
+            "rich": null,
+            "image": "",
+            "products": [],
+            "fields": []
+          }
+        ]
+      },
+      "theme": {
+        "accent": "#0877e8"
+      },
+      "seo": null,
+      "author": null,
+      "category": null
     }
   },
   "cases": [
@@ -4370,6 +4462,669 @@
         "fields": []
       },
       "error": "wrongKind"
+    },
+    {
+      "name": "protect a section",
+      "page": "home",
+      "command": {
+        "op": "setProtected",
+        "target": "hero",
+        "protected": true
+      },
+      "result": {
+        "channel": "default",
+        "slug": "home",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "hero",
+              "kind": "hero",
+              "text": {
+                "en-GB": "Welcome",
+                "de-DE": "Willkommen"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "protected": true
+            },
+            {
+              "id": "intro",
+              "kind": "text",
+              "text": {
+                "en-GB": "intro text"
+              },
+              "rich": {
+                "en-GB": [
+                  {
+                    "type": "paragraph",
+                    "text": "Hello"
+                  }
+                ]
+              },
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "grid",
+              "kind": "products",
+              "text": {
+                "en-GB": "grid text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [
+                "bag"
+              ],
+              "fields": [],
+              "productMode": "selected"
+            },
+            {
+              "id": "photo",
+              "kind": "image",
+              "text": {
+                "en-GB": "photo text"
+              },
+              "rich": null,
+              "image": "https://images.example/chair.jpg",
+              "products": [],
+              "fields": [],
+              "imageAlt": {
+                "en-GB": "Chair"
+              }
+            },
+            {
+              "id": "signup",
+              "kind": "form",
+              "text": {
+                "en-GB": "signup text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [
+                {
+                  "id": "email",
+                  "kind": "email",
+                  "required": true,
+                  "label": {
+                    "en-GB": "Email"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "spot",
+              "kind": "part",
+              "text": {
+                "en-GB": "spot text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "part": {
+                "id": "product-card",
+                "version": 1,
+                "config": {
+                  "productId": "bag"
+                }
+              }
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "setProtected",
+        "target": "hero",
+        "protected": false
+      }
+    },
+    {
+      "name": "protect a native section",
+      "page": "layout",
+      "command": {
+        "op": "setProtected",
+        "target": "reviews",
+        "protected": true
+      },
+      "result": {
+        "channel": "default",
+        "slug": "layout-product",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "purchase",
+              "kind": "native",
+              "text": {
+                "en-GB": "purchase text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "details",
+              "kind": "native",
+              "text": {
+                "en-GB": "details text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "assistance",
+              "kind": "native",
+              "text": {
+                "en-GB": "assistance text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "reviews",
+              "kind": "native",
+              "text": {
+                "en-GB": "reviews text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "protected": true
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "setProtected",
+        "target": "reviews",
+        "protected": false
+      }
+    },
+    {
+      "name": "lift the protection of a section in a column",
+      "page": "guarded",
+      "command": {
+        "op": "setProtected",
+        "target": "inside_a",
+        "protected": false
+      },
+      "result": {
+        "channel": "default",
+        "slug": "story",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "hero",
+              "kind": "hero",
+              "text": {
+                "en-GB": "hero text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "protected": true
+            },
+            {
+              "id": "split",
+              "kind": "columns",
+              "text": {
+                "en-GB": "split text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "cells": [
+                {
+                  "id": "left",
+                  "span": {
+                    "base": 4
+                  },
+                  "blocks": [
+                    {
+                      "id": "inside_a",
+                      "kind": "text",
+                      "text": {
+                        "en-GB": "inside_a text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                },
+                {
+                  "id": "right",
+                  "blocks": [
+                    {
+                      "id": "inside_b",
+                      "kind": "image",
+                      "text": {
+                        "en-GB": "inside_b text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "story",
+              "kind": "text",
+              "text": {
+                "en-GB": "story text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "setProtected",
+        "target": "inside_a",
+        "protected": true
+      }
+    },
+    {
+      "name": "protect without a clear choice",
+      "page": "home",
+      "command": {
+        "op": "setProtected",
+        "target": "hero",
+        "protected": "yes"
+      },
+      "error": "invalidValue"
+    },
+    {
+      "name": "protect unknown",
+      "page": "home",
+      "command": {
+        "op": "setProtected",
+        "target": "ghost",
+        "protected": true
+      },
+      "error": "unknownTarget"
+    },
+    {
+      "name": "edit a protected section by hand",
+      "page": "guarded",
+      "command": {
+        "op": "setText",
+        "target": "hero",
+        "language": "en-GB",
+        "value": "By hand"
+      },
+      "result": {
+        "channel": "default",
+        "slug": "story",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "hero",
+              "kind": "hero",
+              "text": {
+                "en-GB": "By hand"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "protected": true
+            },
+            {
+              "id": "split",
+              "kind": "columns",
+              "text": {
+                "en-GB": "split text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "cells": [
+                {
+                  "id": "left",
+                  "span": {
+                    "base": 4
+                  },
+                  "blocks": [
+                    {
+                      "id": "inside_a",
+                      "kind": "text",
+                      "text": {
+                        "en-GB": "inside_a text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": [],
+                      "protected": true
+                    }
+                  ]
+                },
+                {
+                  "id": "right",
+                  "blocks": [
+                    {
+                      "id": "inside_b",
+                      "kind": "image",
+                      "text": {
+                        "en-GB": "inside_b text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "story",
+              "kind": "text",
+              "text": {
+                "en-GB": "story text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "setText",
+        "target": "hero",
+        "language": "en-GB",
+        "value": "hero text"
+      }
+    },
+    {
+      "name": "duplicate a protected section",
+      "page": "guarded",
+      "command": {
+        "op": "duplicateSection",
+        "target": "hero",
+        "id": "hero_copy"
+      },
+      "result": {
+        "channel": "default",
+        "slug": "story",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "hero",
+              "kind": "hero",
+              "text": {
+                "en-GB": "hero text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "protected": true
+            },
+            {
+              "id": "hero_copy",
+              "kind": "hero",
+              "text": {
+                "en-GB": "hero text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            },
+            {
+              "id": "split",
+              "kind": "columns",
+              "text": {
+                "en-GB": "split text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "cells": [
+                {
+                  "id": "left",
+                  "span": {
+                    "base": 4
+                  },
+                  "blocks": [
+                    {
+                      "id": "inside_a",
+                      "kind": "text",
+                      "text": {
+                        "en-GB": "inside_a text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": [],
+                      "protected": true
+                    }
+                  ]
+                },
+                {
+                  "id": "right",
+                  "blocks": [
+                    {
+                      "id": "inside_b",
+                      "kind": "image",
+                      "text": {
+                        "en-GB": "inside_b text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "story",
+              "kind": "text",
+              "text": {
+                "en-GB": "story text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "removeSection",
+        "target": "hero_copy"
+      }
+    },
+    {
+      "name": "remove a protected section",
+      "page": "guarded",
+      "command": {
+        "op": "removeSection",
+        "target": "hero"
+      },
+      "result": {
+        "channel": "default",
+        "slug": "story",
+        "title": {
+          "en-GB": "Home"
+        },
+        "kind": "page",
+        "status": "draft",
+        "starts_at": null,
+        "content": {
+          "blocks": [
+            {
+              "id": "split",
+              "kind": "columns",
+              "text": {
+                "en-GB": "split text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": [],
+              "cells": [
+                {
+                  "id": "left",
+                  "span": {
+                    "base": 4
+                  },
+                  "blocks": [
+                    {
+                      "id": "inside_a",
+                      "kind": "text",
+                      "text": {
+                        "en-GB": "inside_a text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": [],
+                      "protected": true
+                    }
+                  ]
+                },
+                {
+                  "id": "right",
+                  "blocks": [
+                    {
+                      "id": "inside_b",
+                      "kind": "image",
+                      "text": {
+                        "en-GB": "inside_b text"
+                      },
+                      "rich": null,
+                      "image": "",
+                      "products": [],
+                      "fields": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "story",
+              "kind": "text",
+              "text": {
+                "en-GB": "story text"
+              },
+              "rich": null,
+              "image": "",
+              "products": [],
+              "fields": []
+            }
+          ]
+        },
+        "theme": {
+          "accent": "#0877e8"
+        },
+        "seo": null,
+        "author": null,
+        "category": null
+      },
+      "inverse": {
+        "op": "insertSection",
+        "at": 0,
+        "block": {
+          "id": "hero",
+          "kind": "hero",
+          "text": {
+            "en-GB": "hero text"
+          },
+          "rich": null,
+          "image": "",
+          "products": [],
+          "fields": [],
+          "protected": true
+        }
+      }
     },
     {
       "name": "announcement",

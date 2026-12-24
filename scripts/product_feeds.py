@@ -10,8 +10,9 @@ tombstones from committed product changes, push and diagnostics, per-product dec
 enrichment and tenant isolation. `--record` (or PRODUCT_FEEDS_RECORD=1) rewrites the recorded fixtures after a deliberate change.
 """
 from testing.database import psql
+from testing.held_lock import Held
 from testing.mail_contracts.wire import http
-from testing.runtime import ROOT, serve, stop
+from testing.runtime import ROOT, await_ready, serve, stop
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import base64, json, os, signal, socket, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 
@@ -220,7 +221,7 @@ def main():
                 logs.append(log)
                 process = subprocess.Popen([binary], env={**ce, 'CONNECTOR_PORT': str(p)}, stdout=log, stderr=log)
                 services.append(process)
-                wait(lambda: http(f'http://127.0.0.1:{p}/health') if process.poll() is None else False, 'connector health')
+                await_ready(process, f'http://127.0.0.1:{p}', 'the connector')
             run(base, provider, directory)
             print(f'PASS product feeds: {len(checks)} checks')
         finally:
@@ -351,7 +352,20 @@ def run(base, provider, directory):
     gone = wait(lambda: (lambda d: d if d['deleted'] else None)(call(f'/api/merchant/feeds/{openai["id"]}/export?since={delta["nextSince"]}')), 'tombstone')
     assert gone['deleted'] == ['fd-sofa-blue'] and gone['items'] == []
     wait(lambda: 'fd-sofa-blue' not in raw(base + urllib.parse.urlsplit(rotated['fileUrl']).path)[2], 'file without deleted item')
-    ok('Delta export carries only changed items (a stock change within stock adds nothing) and tombstones; the file drops deleted items')
+    # Two people save the same product at once. The second one waits for nobody, and the feed follows both.
+    since, soon = gone['nextSince'], "SET LOCAL lock_timeout='5s'"
+    hide = f"INSERT INTO product_channel_visibility(tenant,product_id,channel_id,visible) VALUES('{t}','fd-lamp','{channel}',false) ON CONFLICT(tenant,product_id,channel_id) DO UPDATE SET visible=false"
+    first = Held(f"{soon};UPDATE products SET price_decimal=22 WHERE tenant='{t}' AND id='fd-lamp'")
+    second = Held(f'{soon};{hide}')
+    first.commit()
+    delta = wait(lambda: (lambda d: d if d['items'] else None)(call(f'/api/merchant/feeds/{openai["id"]}/export?since={since}')), 'the first of two savers')
+    assert [(i['id'], i['price']['amount']) for i in delta['items']] == [('fd-lamp', '22.00')] and delta['deleted'] == [], delta
+    second.commit()
+    gone = wait(lambda: (lambda d: d if d['deleted'] else None)(call(f'/api/merchant/feeds/{openai["id"]}/export?since={delta["nextSince"]}')), 'the second of two savers')
+    assert gone['deleted'] == ['fd-lamp'], gone
+    sql(f"UPDATE product_channel_visibility SET visible=true WHERE tenant='{t}' AND product_id='fd-lamp' AND channel_id='{channel}'; UPDATE products SET price_decimal=21 WHERE tenant='{t}' AND id='fd-lamp'")
+    wait(lambda: any(i['id'] == 'fd-lamp' and i['price']['amount'] == '21.00' for i in call(f'/api/merchant/feeds/{openai["id"]}/export?since=0')['items']), 'the lamp is back')
+    ok('Delta export carries only changed items (a stock change within stock adds nothing) and tombstones; the file drops deleted items; two savers of one product both arrive')
 
     # Push to Google through a service-account token, and to Meta through items_batch.
     call('/api/apps/google_merchant/actions/configure', {'revision': 0, 'settings': {'enabled': True, 'merchantId': '123', 'dataSource': '789'},

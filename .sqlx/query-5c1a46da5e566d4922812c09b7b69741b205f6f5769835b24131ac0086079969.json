@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"windows!\", coalesce(sum(quantity), 0)::bigint AS \"units!\"\n           FROM capacity_allocations\n           WHERE tenant=$1 AND visitor=$2 AND state <> 'released' AND order_id IS NULL AND expires_at > (SELECT economic_now())",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "windows!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "units!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "5c1a46da5e566d4922812c09b7b69741b205f6f5769835b24131ac0086079969"
+}

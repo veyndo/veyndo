@@ -7,13 +7,9 @@ This app handles cases; financial refunds remain in the payment state machine.
 [Workshop setup and release steps](README.md) ·
 [Canonical starting package](../../extensions/apps/returns-workspace/manifest.json)
 
-![Current connection and app-workflow editor; the exact returns example is linked below](../assets/product-tour-20261102/app-connections.jpg)
-
-*Current shared workspace, captured 2 November 2026. The linked earlier worked examples preserve their original field definitions and outcomes.*
-
 ## 1. Choose the order-bound pattern
 
-Open **Developers → New app → Returns workspace**. In **Data models**, inspect the
+Open **Developers → New app → Returns workspace** under **Start with a working pattern**. In **Data models**, inspect the
 six existing fields before adding anything:
 
 | Field | Purpose | Contract |
@@ -25,16 +21,10 @@ six existing fields before adding anything:
 | `received_on` | Date received | Optional date |
 | `notes` | Internal working notes | Private plain text |
 
-[Earlier worked example: App-owned initial state, permitted transitions and immutable order reference](https://github.com/sthamann/veyndo/blob/4b4a658058a2210d9d935f40da81ea57efee262c/docs/assets/app-tutorials/returns-workflow-editor.png)
-
-*Actual 12 October local editor. The app owns its states and immutable order
-reference; the shared API enforces the same contract. No returns implementation
-files or arbitrary columns are added to the core order module.*
-
 ## 2. Edit the workflow visually
 
-In **Data models → Record workflow**, inspect the initial state, allowed transitions
-and immutable order reference. The package already owns `new → review → received → closed`
+In **Data models → Record workflow**, inspect the status field, the initial status, the
+allowed transitions and the fields that are **Fixed after creation**. The package already owns `new → review → received → closed`
 and the alternative `review → closed`. These are enforced by the host transaction;
 a payload cannot skip them.
 
@@ -54,33 +44,32 @@ and **Review case** through the current content-language selector.
 
 In **Connections**, retain **Order · additional section**, `orders.read` for the
 surface/list action and `orders.write` for save. Model public access, public
-routes and MCP exposure stay off. Enable a Flow action only deliberately; a Flow
-still needs current action rights and a valid order reference.
+routes and MCP exposure stay off. The package allows `save_entries` in flows; a flow
+still needs current action rights and a valid order reference. Clear **Allow this action
+in flows** under **Events & Flow Builder** if you do not need it.
 
-## 3. Exercise the installed staging app
+![Connections of the Returns workspace: placed in the order, with the permission orders.read](../assets/screens/app-studio-connections.jpg)
+
+*The surface under **Connections → Menus & surfaces**: its place in the order, the permission to open it and the two actions it may call.*
+
+## 3. Exercise the installed app
 
 F5 verifies the private runtime, but a fresh F5 environment may have no orders.
-For the complete order integration, use a staging environment with a synthetic
-order, save the app version and approve its installation there. Open
+For the complete order integration, save the app version, install it in a sandbox with
+a synthetic order and select that sandbox in the top bar. Open
 **Orders → that order → Returns workspace**.
 
 Enter **Size exchange**, reason **The ordered size does not fit**, status **New**
 and an internal note. Save, reopen the order and confirm persistence. Change the
-status to **Under review**, save, then select Received and Closed with one save per transition. No page
-reopening is needed; the form retains the confirmed revision. The record selector
+status to **Under review**, save, then select **Goods received** and **Closed** with one save
+per transition. You do not have to reopen the page between them. The record selector
 also lets you create another case for that order. This is the case status; the
 original order/payment status and amounts must remain unchanged.
 
-[Earlier worked example: Closed return case with received date preserved after a browser reload](https://github.com/sthamann/veyndo/blob/4b4a658058a2210d9d935f40da81ea57efee262c/docs/assets/app-tutorials/returns-case-confirmed.png)
-
-*Actual local app at order RAC-cbcfc9f0. New, Under review, Goods received and
-Closed each required one save. The received date and Closed state survived
-reload; the original order and simulated authorization were unchanged.*
-
 Try the app with a read-only teammate. The editor must not authorize saving.
 Attempting a foreign order reference must fail at the backend, without creating
-a case for the other shop. Follow the common release steps and release the
-package separately from synthetic case data.
+a case for the other shop. Follow the [common release steps](README.md#the-same-release-steps-for-every-workshop)
+and leave the synthetic cases in the sandbox.
 
 ## Ask the coding agent
 

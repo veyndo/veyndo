@@ -15,6 +15,15 @@ panel there, so a component whose screen embeds another component's UI receives 
 contribution instead of importing it (the architecture check refuses UI imports against
 the `components.json` dependency direction).
 
+The sidebar is derived here and nowhere else. A route, or a view of a route, may declare a
+`business` placement: the commitment kinds that make it part of the daily work, and its
+position among them. `navigation(rights, commitments)` puts the matching entries the
+rights open into the group `business` at the top and leaves every other area in its own
+group. The commitments are those of the shop's active business models
+(`GET /api/merchant/commerce/models/active`). A shop without an active model has no such
+group and keeps the default sidebar. `canOpen` and `firstEntry` use the same declarations,
+so an address opens exactly what the sidebar offers.
+
 Route views are code-split: a descriptor registers its view with `lazy(import(...))`.
 The architecture check does not count these registration loaders as initialisation
 edges, so a route view may use shell helpers that read the registry; static cycles

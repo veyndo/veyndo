@@ -114,18 +114,10 @@ pub async fn product(
     tenant: &str,
     id: &str,
 ) -> Result<Option<(veyndo_pricing::catalog::Product, Option<String>)>> {
-    use sqlx::Row;
-    // runtime SQL: the whole row goes to veyndo_catalog::store::products::product, which maps a PgRow.
-    let row = sqlx::query("SELECT * FROM products WHERE tenant=$1 AND id=$2")
-        .bind(tenant)
-        .bind(id)
-        .fetch_optional(&a.db)
-        .await?;
-    Ok(row.map(|r| {
-        (
-            veyndo_catalog::store::products::product(&r),
-            r.get("parent_id"),
-        )
+    let found = veyndo_catalog::store::products::find(&a.db, tenant, id).await?;
+    Ok(found.map(|p| {
+        let parent = p.parent_id.clone();
+        (p, parent)
     }))
 }
 
@@ -199,9 +191,9 @@ pub struct SourceRef {
     pub locale: String,
 }
 
-/// An unarchived knowledge source.
+/// An unarchived merchant source; system projections never back a product claim.
 pub async fn source(e: impl PgExecutor<'_>, tenant: &str, id: &str) -> Result<Option<SourceRef>> {
-    Ok(sqlx::query_as!(SourceRef, "SELECT content_hash,product_id,locale FROM knowledge_documents WHERE tenant=$1 AND id=$2 AND NOT archived",
+    Ok(sqlx::query_as!(SourceRef, "SELECT content_hash,product_id,locale FROM knowledge_documents WHERE tenant=$1 AND id=$2 AND NOT archived AND origin_kind IS NULL",
         tenant, id).fetch_optional(e).await?)
 }
 

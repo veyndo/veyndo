@@ -115,6 +115,12 @@ export const connectedWords: Record<string, readonly string[]> = {
     "Statut du paiement modifié",
     "Estado del pago cambiado",
   ],
+  "order.return_changed": [
+    "Withdrawal or return changed",
+    "Widerruf oder Rücksendung geändert",
+    "Rétractation ou retour modifié",
+    "Desistimiento o devolución modificados",
+  ],
   "delivery.state_changed": [
     "Delivery status changed",
     "Lieferstatus geändert",

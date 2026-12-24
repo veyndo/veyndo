@@ -671,6 +671,10 @@ pub(super) const FACTS: &[(&str, F)] = &[
         F::read(Audience::Merchant, &["knowledge.read"]).on(&[E::Knowledge]),
     ),
     (
+        "knowledge.domain.search",
+        F::read(Audience::Merchant, &["knowledge.read"]).on(&[E::Knowledge]),
+    ),
+    (
         "knowledge.source.detail",
         F::read(Audience::Merchant, &["knowledge.read"]).on(&[E::Knowledge]),
     ),
@@ -899,6 +903,25 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .requires(&["merchant.run.create"]),
     ),
     (
+        "merchant.run.pause",
+        F::write(
+            Audience::Merchant,
+            &[
+                "assistant.use",
+                "catalog.read",
+                "orders.read",
+                "knowledge.read",
+            ],
+            Reversibility::Compensatable {
+                by: "merchant.run.resume",
+            },
+            Risk::Low,
+        )
+        .on(&[E::Run])
+        .effects(&[S::Event])
+        .requires(&["merchant.run.create"]),
+    ),
+    (
         "merchant.run.cancel",
         F::write(
             Audience::Merchant,
@@ -933,6 +956,26 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .requires(&["merchant.run.create"]),
     ),
     (
+        "merchant.run.develop",
+        F::write(
+            Audience::Merchant,
+            &[
+                "assistant.use",
+                "catalog.read",
+                "orders.read",
+                "knowledge.read",
+                "developer.manage",
+            ],
+            Reversibility::Compensatable {
+                by: "merchant.run.cancel",
+            },
+            Risk::Medium,
+        )
+        .on(&[E::Run, E::App])
+        .effects(&[S::ModelCall, S::BackgroundJob, S::Event])
+        .requires(&["merchant.run.create"]),
+    ),
+    (
         "merchant.scenario.create",
         F::write(
             Audience::Merchant,
@@ -951,6 +994,48 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .on(&[E::Run, E::Cart, E::Order])
         .effects(&[S::ModelCall, S::BackgroundJob])
         .requires(&["merchant.scenario.readiness"])
+        .when(&[C::Sandbox]),
+    ),
+    (
+        "merchant.scenario.business",
+        F::write(
+            Audience::Merchant,
+            &[
+                "assistant.use",
+                "channels.read",
+                "environments.manage",
+                "catalog.read",
+                "orders.read",
+                "orders.write",
+                "knowledge.read",
+            ],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Run, E::Product, E::Cart, E::Order])
+        .money()
+        .effects(&[S::ModelCall, S::BackgroundJob])
+        .requires(&["merchant.scenario.readiness"])
+        .when(&[C::Sandbox]),
+    ),
+    (
+        "merchant.scenario.stop",
+        F::write(
+            Audience::Merchant,
+            &[
+                "assistant.use",
+                "channels.read",
+                "environments.manage",
+                "catalog.read",
+                "orders.read",
+                "orders.write",
+                "knowledge.read",
+            ],
+            Reversibility::Irreversible,
+            Risk::Medium,
+        )
+        .on(&[E::Run])
+        .requires(&["merchant.scenario.list"])
         .when(&[C::Sandbox]),
     ),
     (
@@ -1068,6 +1153,101 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .when(&[C::Sandbox]),
     ),
     (
+        "merchant.scenario.year",
+        F::write(
+            Audience::Merchant,
+            &[
+                "assistant.use",
+                "channels.read",
+                "environments.manage",
+                "catalog.read",
+                "orders.read",
+                "orders.write",
+                "knowledge.read",
+            ],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Run, E::Cart, E::Order])
+        .money()
+        .effects(&[S::BackgroundJob])
+        .requires(&["merchant.scenario.year.plan"])
+        .when(&[C::Sandbox]),
+    ),
+    (
+        "merchant.scenario.year.plan",
+        F::read(
+            Audience::Merchant,
+            &[
+                "assistant.use",
+                "channels.read",
+                "environments.manage",
+                "catalog.read",
+                "orders.read",
+                "orders.write",
+                "knowledge.read",
+            ],
+        )
+        .on(&[E::Run, E::Product])
+        .when(&[C::Sandbox]),
+    ),
+    (
+        "merchant.scenario.year.evidence",
+        F::read(
+            Audience::Merchant,
+            &[
+                "assistant.use",
+                "channels.read",
+                "environments.manage",
+                "catalog.read",
+                "orders.read",
+                "orders.write",
+                "knowledge.read",
+            ],
+        )
+        .on(&[E::Run, E::Order])
+        .requires(&["merchant.scenario.year"])
+        .when(&[C::Sandbox]),
+    ),
+    (
+        "merchant.scenario.year.compare",
+        F::read(
+            Audience::Merchant,
+            &[
+                "assistant.use",
+                "channels.read",
+                "environments.manage",
+                "catalog.read",
+                "orders.read",
+                "orders.write",
+                "knowledge.read",
+            ],
+        )
+        .on(&[E::Run])
+        .requires(&["merchant.scenario.year.plan"])
+        .when(&[C::Sandbox]),
+    ),
+    (
+        "merchant.scenario.clock.set",
+        F::write(
+            Audience::Merchant,
+            &[
+                "assistant.use",
+                "channels.read",
+                "environments.manage",
+                "catalog.read",
+                "orders.read",
+                "orders.write",
+                "knowledge.read",
+            ],
+            Reversibility::Irreversible,
+            Risk::Medium,
+        )
+        .on(&[E::Run, E::Order])
+        .requires(&["merchant.scenario.year.plan"])
+        .when(&[C::Sandbox]),
+    ),
+    (
         "merchant.apps.search",
         F::read(Audience::Merchant, &["apps.read"]).on(&[E::App]),
     ),
@@ -1149,6 +1329,37 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .pii(),
     ),
     (
+        "knowledge.goals",
+        F::read(Audience::Merchant, &["knowledge.read"])
+            .on(&[E::Experiment])
+            .money(),
+    ),
+    (
+        "knowledge.goal.create",
+        F::write(
+            Audience::Merchant,
+            &["knowledge.read"],
+            Reversibility::Compensatable {
+                by: "knowledge.goal.close",
+            },
+            Risk::High,
+        )
+        .on(&[E::Experiment])
+        .money(),
+    ),
+    (
+        "knowledge.goal.close",
+        F::write(
+            Audience::Merchant,
+            &["knowledge.read"],
+            Reversibility::Irreversible,
+            Risk::Medium,
+        )
+        .on(&[E::Experiment])
+        .effects(&[S::Event])
+        .requires(&["knowledge.goal.create"]),
+    ),
+    (
         "knowledge.experiments",
         F::read(Audience::Merchant, &["knowledge.read"]).on(&[E::Experiment]),
     ),
@@ -1202,6 +1413,19 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .on(&[E::Experiment])
         .effects(&[S::Event])
         .requires(&["knowledge.experiment.start"]),
+    ),
+    (
+        "knowledge.experiment.publish",
+        F::write(
+            Audience::Merchant,
+            &["knowledge.read"],
+            Reversibility::Irreversible,
+            Risk::High,
+        )
+        .on(&[E::Experiment])
+        .money()
+        .effects(&[S::Publication, S::Event])
+        .requires(&["knowledge.goal.create", "knowledge.experiment.finish"]),
     ),
     (
         "knowledge.experiment.suggest",
@@ -1483,6 +1707,106 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .on(&[E::Workspace])
         .requires(&["studio.workspace.read"])
         .when(&[C::PersonalSession]),
+    ),
+    (
+        "studio.workspace.views",
+        F::read(Audience::Merchant, &[])
+            .on(&[E::Workspace])
+            .when(&[C::PersonalSession]),
+    ),
+    (
+        "studio.workspace.view.sources",
+        F::read(Audience::Merchant, &[])
+            .on(&[E::Workspace])
+            .when(&[C::PersonalSession]),
+    ),
+    (
+        "studio.workspace.view.read",
+        F::read(Audience::Merchant, &[])
+            .on(&[E::Workspace, E::Order, E::Customer, E::Product])
+            .money()
+            .requires(&["studio.workspace.views"])
+            .when(&[C::PersonalSession]),
+    ),
+    (
+        "studio.workspace.view.preview",
+        F::read(Audience::Merchant, &[])
+            .on(&[E::Workspace, E::Order, E::Customer, E::Product])
+            .money()
+            .requires(&["studio.workspace.view.sources"])
+            .when(&[C::PersonalSession]),
+    ),
+    (
+        "studio.workspace.view.save",
+        F::write(
+            Audience::Merchant,
+            &[],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Workspace])
+        .requires(&["studio.workspace.view.sources"])
+        .when(&[C::PersonalSession]),
+    ),
+    (
+        "studio.workspace.view.delete",
+        F::write(
+            Audience::Merchant,
+            &[],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Workspace])
+        .requires(&["studio.workspace.views"])
+        .when(&[C::PersonalSession]),
+    ),
+    (
+        "merchant.release.list",
+        F::read(Audience::Merchant, &["environments.manage"]).on(&[
+            E::App,
+            E::Automation,
+            E::Product,
+            E::Site,
+        ]),
+    ),
+    (
+        "merchant.release.review_take_back",
+        F::read(Audience::Merchant, &["environments.manage"])
+            .on(&[E::App, E::Automation, E::Product, E::Site])
+            .money()
+            .requires(&["merchant.release.list"]),
+    ),
+    (
+        "merchant.package.preview",
+        F::read(Audience::Merchant, &["environments.manage"])
+            .on(&[E::App, E::Automation, E::Product, E::Site])
+            .money(),
+    ),
+    (
+        "merchant.package.export",
+        F::read(Audience::Merchant, &["environments.manage"])
+            .on(&[E::App, E::Automation, E::Product, E::Site])
+            .money()
+            .requires(&["merchant.package.preview"]),
+    ),
+    (
+        "merchant.package.review",
+        F::read(Audience::Merchant, &["environments.manage"])
+            .on(&[E::App, E::Automation, E::Product, E::Site])
+            .money(),
+    ),
+    (
+        "merchant.package.import",
+        F::write(
+            Audience::Merchant,
+            &["environments.manage"],
+            Reversibility::Reversible,
+            Risk::Medium,
+        )
+        .on(&[E::App, E::Automation, E::Product, E::Site])
+        .money()
+        .requires(&["merchant.package.review"])
+        .when(&[C::Sandbox]),
     ),
     (
         "merchant.import.inspect",
@@ -2161,6 +2485,10 @@ pub(super) const FACTS: &[(&str, F)] = &[
             .requires(&["merchant.operations.list"]),
     ),
     (
+        "merchant.operations.index",
+        F::read(Audience::Merchant, &["apps.read"]).on(&[E::App, E::Operation]),
+    ),
+    (
         "commerce.models.compile",
         F::write(
             Audience::Merchant,
@@ -2169,6 +2497,57 @@ pub(super) const FACTS: &[(&str, F)] = &[
             Risk::Low,
         )
         .on(&[E::Operation]),
+    ),
+    (
+        "commerce.offers.list",
+        F::read(Audience::Merchant, &["settings.read"]).on(&[E::Quote, E::Product]),
+    ),
+    (
+        "commerce.offers.revise",
+        F::write(
+            Audience::Merchant,
+            &["settings.write"],
+            Reversibility::Reversible,
+            Risk::Medium,
+        )
+        .on(&[E::Quote, E::Product])
+        .money(),
+    ),
+    (
+        "commerce.offers.withdraw",
+        F::write(
+            Audience::Merchant,
+            &["settings.write"],
+            Reversibility::Compensatable {
+                by: "commerce.offers.revise",
+            },
+            Risk::Medium,
+        )
+        .on(&[E::Quote, E::Product]),
+    ),
+    (
+        "commerce.authority.check",
+        F::read(Audience::Merchant, &["settings.read"]).on(&[E::Settings, E::Order]),
+    ),
+    (
+        "commerce.authority.take_over",
+        F::write(
+            Audience::Merchant,
+            &["settings.write"],
+            Reversibility::Reversible,
+            Risk::Low,
+        )
+        .on(&[E::Order, E::Product]),
+    ),
+    (
+        "commerce.authority.switch",
+        F::write(
+            Audience::Merchant,
+            &["settings.write"],
+            Reversibility::Reversible,
+            Risk::Medium,
+        )
+        .on(&[E::Settings]),
     ),
     (
         "commerce.agreements.bind",
@@ -2187,6 +2566,16 @@ pub(super) const FACTS: &[(&str, F)] = &[
             &["orders.write"],
             Reversibility::Reversible,
             Risk::Low,
+        )
+        .on(&[E::Order]),
+    ),
+    (
+        "commerce.parts.end",
+        F::write(
+            Audience::Merchant,
+            &["orders.write"],
+            Reversibility::Irreversible,
+            Risk::High,
         )
         .on(&[E::Order]),
     ),
@@ -2307,6 +2696,17 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .effects(&[S::ExternalCall]),
     ),
     (
+        "commerce.splits.recover",
+        F::write(
+            Audience::Merchant,
+            &["payments.manage"],
+            Reversibility::Irreversible,
+            Risk::High,
+        )
+        .on(&[E::Order, E::Payment])
+        .money(),
+    ),
+    (
         "commerce.splits.refund",
         F::write(
             Audience::Merchant,
@@ -2317,6 +2717,23 @@ pub(super) const FACTS: &[(&str, F)] = &[
         .on(&[E::Order, E::Payment])
         .money()
         .effects(&[S::ExternalCall]),
+    ),
+    (
+        "commerce.usage.payment.record",
+        F::write(
+            Audience::Merchant,
+            &["payments.manage"],
+            Reversibility::Irreversible,
+            Risk::High,
+        )
+        .on(&[E::Order, E::Payment])
+        .money(),
+    ),
+    (
+        "commerce.records.list",
+        F::read(Audience::Merchant, &["orders.read"])
+            .on(&[E::Order, E::Payment])
+            .money(),
     ),
     (
         "commerce.reconcile",

@@ -1,14 +1,20 @@
-//! Takes today's automatic price changes back to the day's baseline, by request or when the daily exposure limit is exceeded.
+//! Takes results of agent runs back: today's automatic price changes to the day's baseline, by request or when the
+//! daily exposure limit is exceeded, the released build of a development run out of the live shop, and a published
+//! layout to the setting it replaced.
 use super::autonomy::today;
+use crate::domain::development::{self, Outcome, Work};
+use crate::domain::experiment_outcome::Publication;
 use crate::knowledge;
-use crate::store::autonomy as store;
+use crate::ports::{DevelopmentHost, TakenBack};
+use crate::store::personalization::replace_layout;
+use crate::store::{agent_runs, autonomy as store};
 use crate::types::events::{AutonomyReverted, PriceReverted};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::sync::atomic::{AtomicU64, Ordering};
 use veyndo_core::document::{lenient, view};
 use veyndo_core::shop_scope::header;
-use veyndo_core::{Error, RequestContext, Result, State, bad};
+use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict};
 use veyndo_identity::permit;
 use veyndo_pricing::decimal::Decimal;
 use veyndo_pricing::money::{Currency, Money};
@@ -27,17 +33,24 @@ fn minor(s: &Settings, code: &str, price: Decimal) -> Result<(i64, u8)> {
         .scale;
     Ok((exact_amount(price, code, scale)?.minor(), scale))
 }
+/// Which of today's changes are taken back; nothing named means all of them.
+#[derive(Clone, Copy, Default)]
+pub struct Selection<'a> {
+    pub product: Option<&'a str>,
+    /// The run that made the change last.
+    pub task: Option<&'a str>,
+}
 /// A product is only restored while it still carries the price the autopilot set; a later manual edit wins.
 pub async fn revert(
     a: &State,
     t: &str,
     actor: &str,
-    only: Option<&str>,
+    only: Selection<'_>,
     automatic: bool,
 ) -> Result<Value> {
     let (s, _) = config(a, t).await?;
     let mut tx = a.db.begin().await?;
-    let rows = store::changed_locked(&mut tx, t, only).await?;
+    let rows = store::changed_locked(&mut tx, t, only.product, only.task).await?;
     let (mut reverted, mut skipped) = (Vec::new(), Vec::new());
     for row in rows {
         let (id, code) = (row.product_id, row.currency);
@@ -98,24 +111,83 @@ struct RequestInput {
     approve: Option<bool>,
     #[serde(deserialize_with = "lenient")]
     product_id: Option<String>,
+    #[serde(deserialize_with = "lenient")]
+    task_id: Option<String>,
 }
 
-/// Takes back today's automatic changes on explicit request.
-pub async fn request(a: &State, t: &str, h: &RequestContext, v: &Value) -> Result<Value> {
+/// Takes back results on explicit request: today's automatic changes, or what one run released.
+pub async fn request<H: DevelopmentHost>(
+    host: &H,
+    t: &str,
+    h: &RequestContext,
+    v: &Value,
+) -> Result<Value> {
+    let a = host.models().core;
     let input: RequestInput = view(v);
-    permit(h, "catalog.write")?;
-    permit(h, "settings.write")?;
     if input.approve != Some(true) {
         return Err(bad("Explicit approve=true required"));
     }
-    revert(
-        a,
-        t,
-        header(h, "x-rac-user").unwrap_or("integration"),
-        input.product_id.as_deref(),
-        false,
-    )
-    .await
+    if let Some(task) = input.task_id.as_deref() {
+        let run = agent_runs::get(&a.db, t, task)
+            .await?
+            .ok_or(Error(StatusCode::NOT_FOUND, "Agent run not found".into()))?;
+        if let Some(work) = development::work(&run.run_request) {
+            return released(host, t, h, &run, &work).await;
+        }
+    }
+    permit(h, "catalog.write")?;
+    permit(h, "settings.write")?;
+    let only = Selection {
+        product: input.product_id.as_deref(),
+        task: input.task_id.as_deref(),
+    };
+    let actor = header(h, "x-rac-user").unwrap_or("integration");
+    revert(a, t, actor, only, false).await
+}
+/// Takes the released build of a development run back and notes it with the run.
+async fn released<H: DevelopmentHost>(
+    host: &H,
+    t: &str,
+    h: &RequestContext,
+    run: &agent_runs::TaskRun,
+    work: &Work,
+) -> Result<Value> {
+    permit(h, "apps.manage")?;
+    let Some(Outcome::Build { build_id, .. }) =
+        development::finished(&run.run_checkpoint).map(|f| f.outcome)
+    else {
+        return Err(conflict("This run has built nothing to take back"));
+    };
+    let entry = |app: &str| format!("app.{app}");
+    let resting = agent_runs::Resting {
+        tenant: t,
+        id: &run.id,
+        state: &run.run_state,
+    };
+    let taken = host.take_back(h, &work.live, &build_id, resting).await?;
+    let result = match &taken {
+        TakenBack::Kept { app, reason } => {
+            return Ok(
+                json!({"taskId":run.id,"reverted":[],"skipped":[{"app":app,"reason":reason}],"automatic":false}),
+            );
+        }
+        TakenBack::Deactivated { app } => {
+            json!({"taskId":run.id,"reverted":[entry(app)],"skipped":[],"automatic":false})
+        }
+        TakenBack::Restored { app, version } => {
+            json!({"taskId":run.id,"reverted":[entry(app)],"skipped":[],"automatic":false,"restoredVersion":version})
+        }
+    };
+    Ok(result)
+}
+/// Puts the layout setting back that a publication replaced. A shop that no longer carries the published layout keeps
+/// what a person set since; the answer is false then.
+pub async fn restore_layout(
+    tx: &mut sqlx::PgConnection,
+    t: &str,
+    published: &Publication,
+) -> Result<bool> {
+    replace_layout(tx, t, &published.after, &published.before).await
 }
 /// Worker guard: at most every 30 seconds per process, restore shops whose exposure today is above their limit.
 pub async fn guard_once(a: &State) -> Result<bool> {
@@ -143,7 +215,7 @@ pub async fn guard_once(a: &State) -> Result<bool> {
             if total <= u128::from(limit) {
                 return Ok(false);
             }
-            let outcome = revert(a, &t, "autopilot-guard", None, true).await?;
+            let outcome = revert(a, &t, "autopilot-guard", Selection::default(), true).await?;
             Ok::<_, Error>(
                 view::<Reverted>(&outcome)
                     .reverted

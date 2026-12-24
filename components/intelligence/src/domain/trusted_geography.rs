@@ -44,6 +44,8 @@ mod tests {
             strict: false,
             http_api_only: false,
             shop_domain_suffix: String::new(),
+            addresses: veyndo_core::process_config::Addresses::default(),
+            account_mail_shop: None,
             listener_url: String::new(),
             allow_bootstrap: false,
             paypal_accounts: json!({}),

@@ -11,18 +11,17 @@ trusted fact collection, checkout and Flow execution.
 
 The Rust library depends on JSON/calendar support and the existing pinned pure
 kernel library. It imports no Core server, SQL, provider or model runtime.
-Core imports the pure sources and registry from Automation `c4e50f6`, the
-revision running in the private preview. The import points Cargo to the local
+Core imports the pure sources and registry from the Automation commit that
+`components.lock.json` pins. The import points Cargo to the local
 kernel and verifies that its Automation policy source matches the pinned
 standalone policy. All rule source and catalog files retain their upstream
-bytes. The Core build uses its own dependency lock. The preview retains its
+bytes. The Core build uses its own dependency lock. The preview service keeps its
 separate lock and runtime.
 
-The 10 November local comparison exercised the Core-linked evaluator and the
-standalone build of that preview revision. All 440 HTTP cases and three MCP
-calls agreed, including large integers, floating-point boundaries and missing
-facts.
-These results cover the tested inputs and both resolved dependency builds.
+A local comparison of the Core-linked evaluator with the standalone build of that
+commit agreed on all HTTP and MCP cases, including large integers, floating-point
+boundaries and missing facts. It covers the tested inputs and both resolved
+dependency builds.
 
 Future updates go through `scripts/component_sources.py --import-source
 automation --checkout PATH --commit SHA` against a clean reviewed revision. The
@@ -91,38 +90,23 @@ verified that revocation took effect on the next call.
 
 ### Private Northflank pilot
 
-On 10 November the private service started one replica from Automation
-`c4e50f6`. The project image import preserved the digest from the
+The private service ran on Northflank beside the earlier release, from the image digest of the
 [tested GitHub build](https://github.com/veyndo/automation/actions/runs/42792827027).
-Port 8808 stays inside the project. The service has no database and uses Core's
+Its port 8808 stayed inside the project. The service has no database and uses Core's
 HTTPS access endpoint for current authorization.
 
-Through a private tunnel, health returned HTTP 204 and OpenAPI returned 200.
-Anonymous access and invalid Core keys were refused with 401. An unexpected
-browser origin was refused with 403. Both HTTP and MCP were exercised. Core
-and the public Lumen Storyfront still responded.
-
-A separate private Northflank run used the same Automation image and a
-synthetic shop with its own Core and database. The two services communicated
-through the fixture's private relay using the supported loopback profile.
-The driver checked 48 eligible and ineligible evaluations per transport.
-HTTP and MCP agreed on every result and reported no effects. Valid calls
-took 14.48 ms at p95 over HTTP and 12.67 ms over MCP. A key with extra
-catalogue permission returned 403. After revoking the narrow
-`automation.read` key in Core, the next request on each transport returned
-401. The timings describe this private test path.
-[Image and test setup](evidence/composed-release-rehearsal-2026-11-10.md#verify-scoped-automation-in-the-private-composition).
-
-The same hosted service was then checked against the live Lumen demo shop.
-A key limited to `automation.read` evaluated the cart amount rule over
-HTTP and MCP. Both matched an amount of 100, rejected 99.99 and reported
-no effects. After the test key was revoked in Studio, both transports
-returned 401 on their next request.
+Health returned HTTP 204 and OpenAPI returned 200. Anonymous access and invalid
+Core keys were refused with 401, an unexpected browser origin with 403. HTTP and MCP
+agreed on every evaluation and reported no effects, both in a private composition with a
+synthetic shop and against the public demo shop. A key with extra catalogue permission
+returned 403. After revoking the narrow `automation.read` key in Core, the next request on
+each transport returned 401.
+[Image, timings and test setup](evidence/composed-release-rehearsal-2026-11-10.md#verify-scoped-automation-in-the-private-composition).
 
 ## Agent and host composition
 
 The service advertises both operations as deterministic read tools. A trusted
-host can bind the simulation to SDK 0.3.0's common workspace contract and compose
+host can bind the simulation to the SDK's common workspace contract and compose
 it with another component. The actual Rust process is tested through that SDK
 path. Agents select registered views; endpoints, credentials and operation bindings
 remain host code. [Shared host contract](agentic-component-ui.md#shared-sdk-composition).
@@ -146,12 +130,6 @@ one order, one stock decrement, one coupon redemption and one invoice.
 The repeated order request returned the original order. The independent
 service was restarted and continued evaluating rules with the same registry.
 
-In a local loopback comparison of two development builds, 192 HTTP previews
-per build completed with identical results. The 95th percentile went from
-7.83 ms to 0.68 ms after caching the fingerprint. This measures the
-supplied-fact preview with synthetic identity, separate from hosted capacity
-and checkout latency.
-
 ## Flow graph contract
 
 The public `veyndo-flow-graph` Rust crate validates how the nodes of a Flow
@@ -166,11 +144,6 @@ current actor rights and installed actions, persists delays and handles
 side effects and replay. The crate has no database, provider or HTTP client.
 External Rust hosts can use the graph validator directly.
 [Crate README and example](https://github.com/veyndo/veyndo/tree/main/crates/flow-graph).
-
-In a local optimized Rust comparison, validating and walking a chain of
-100 nodes took a median of 12.6 microseconds with the index, compared with
-38.5 microseconds with repeated scans. Each median came from 21 batches
-of 2,000 runs. The comparison covers graph work only.
 
 ## Check a Flow draft before saving
 
@@ -213,14 +186,14 @@ without a native shop write.
 The graph crate also exposes the built-in trigger and action names. Core
 uses those names when saving and matching flows. The same catalog is
 available over `GET /api/automation/catalog` and `automation.catalog` in MCP.
-Version 1 preserves the existing ordered arrays of 50 triggers and 20
-pipeline actions. Core rejects an unsupported action in a queued Flow
-and records the failure.
+Version 3 names 76 triggers and 20 pipeline actions, among the triggers disputes,
+subscriptions and [what an order still owes](automation.md#what-an-order-still-owes).
+Core rejects an unsupported action in a queued Flow and records the failure.
 
-The isolated test used the new Core with the independent preview process.
-Both returned the same rule decisions on real cart inputs. After stopping
-the preview process, Core applied the eligible coupon, purchased the cart
-and generated one invoice. Repeating the request returned the same order.
+The isolated test runs Core with the independent preview process.
+Both return the same rule decisions on real cart inputs. After the preview
+process stops, Core applies the eligible coupon, purchases the cart
+and generates one invoice. Repeating the request returns the same order.
 
 `flowCatalogVersion` identifies the built-in names. Use the authenticated
 shop response for installed app metadata and let Core check each write
@@ -231,7 +204,7 @@ built-in identifiers change and preserve the names already in use.
 
 ## Durable Flow job storage
 
-Core's [Flow job adapter](https://github.com/veyndo/veyndo/blob/main/src/marketing/flow_jobs.rs)
+Core's [Flow job adapter](../components/marketing/src/store/flow_jobs.rs)
 owns claiming, renewing, saving progress, deferring and finishing a job in
 PostgreSQL. It claims one ready job and returns its cursor and checkpoint
 in one statement. Each later update is scoped to the same shop, job and
@@ -239,7 +212,6 @@ attempt. An older worker cannot replace a newer attempt's checkpoint or
 result. A delay saves its deadline and releases the claim. The worker
 finishes a final delay only after the next claim and a current access check.
 
-Existing queued jobs, step receipts and effect keys keep their format.
 An expired running attempt still becomes uncertain. Recovery of external
 effects follows the current provider and step receipt contracts. Core
 keeps the action handlers and authorization close to the commerce owners.
@@ -249,9 +221,7 @@ on Flow worker availability.
 Two local Core workers shared one isolated PostgreSQL test database.
 Six concurrent purchases and their replays produced six orders, six
 stock decrements and six invoices. Every Flow ran its delay and resumed
-once. With those purchases in flight, 96 catalog reads completed without
-errors. The median was 40.4 ms and the 95th percentile was 75.7 ms in
-this local debug build with four catalog clients and four purchase clients.
+once, while concurrent catalog reads completed without errors.
 The current [public status](status.md) records the separate hosted checks.
 
 ## Portable Flow directives
@@ -276,10 +246,8 @@ despite an edit to the merchant's current Flow, and created one invoice.
 
 A second isolated run placed six new orders with the app worker offline.
 All six exact replays returned their original orders. After the worker
-started, it produced one invoice per order. With four concurrent buyers
-and four catalog clients, 96 catalog reads completed without errors.
-The median was 22.5 ms and the 95th percentile was 55.4 ms in that local
-debug build. This measures the test environment with split HTTP and workers.
+started, it produced one invoice per order, and concurrent catalog reads
+completed without errors.
 
 ## Move the app worker out of Core
 
@@ -322,12 +290,10 @@ Core then completed. Both orders and the original invoice remained
 available. The test used separate restricted system and tenant database
 roles with signed scope enforcement.
 
-In a local comparison, each configuration handled six purchases and exact
-replays while four catalog clients made 96 reads. Both produced six orders,
-six stock decrements and six invoices without a catalog error. Median and
-95th percentile catalog response times were 36.5 and 69.3 ms with combined
-Core, and 22.7 and 61.5 ms with a dedicated app worker. These timings apply to
-this debug build and isolated test database.
+A local comparison ran the same purchases, exact replays and concurrent catalog reads
+against a combined Core and against one with a dedicated app worker. Both produced the same
+orders, stock decrements and invoices without a catalog error, and catalog reads were faster
+with the dedicated worker. This describes a debug build and an isolated test database.
 
 ## Read the worker queue logs
 
@@ -353,11 +319,8 @@ invoice. A healthy sample cannot establish that result.
 
 ## Remaining Automation work
 
-Northflank now runs the app worker separately from Core. The public demo
-purchase and queue diagnostics were checked after cutover. Reading the
-saved trace of a hosted test order requires current merchant access.
-Independent Flow authoring, event delivery and scheduler extraction remain
-open under AUTO-02/03.
-[Live cutover](status.md#hosted-pilot-earlier-release).
+The hosted earlier release runs the app worker separately from Core
+([record](status.md#hosted-pilot-earlier-release)). Independent Flow authoring, event
+delivery and scheduler extraction are open.
 [Current task list](commerce-components.md#automation-and-connectors),
 [acceptance evidence](evidence/automation-component-2026-11-06.md).

@@ -1,0 +1,55 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT meter_key AS \"meter_key!\", quantity AS \"quantity!\", unit AS \"unit!\"\n            FROM public.kernel_meter_readings\n            WHERE tenant = $1 AND agreement_id = $2 AND period_key = $3 AND idempotency_key = $4\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "meter_key!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_meter_readings",
+            "name": "meter_key"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "quantity!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_meter_readings",
+            "name": "quantity"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "unit!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_meter_readings",
+            "name": "unit"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "22b92a72bbe9fd0fbcc98193ede9cb95b00016601a58c0b94fe3068ab0954f0f"
+}

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            UPDATE public.kernel_mandates SET spent_minor = spent_minor + $4\n            WHERE tenant = $1 AND id = ANY($2) AND budget_unit = $3 AND budget_period IS NULL\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "99f02e0268d0b557859a7b7fdd7d8a621bb6827c41d5333b5ec5da82e67aeabd"
+}

@@ -41,9 +41,4 @@
   .shipment-split-editor {
     padding: 0.75rem;
   }
-  .shipment-split-editor .studio-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-  }
 }

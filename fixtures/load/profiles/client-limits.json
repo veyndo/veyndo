@@ -1,0 +1,12 @@
+{
+  "schema": "veyndo-load-profile/1",
+  "name": "client-limits",
+  "description": "Eight buyers from eight addresses at 8 reads/s each on the standard plan (20/s, burst 80 per client; 200/s per shop); one of them runs at a higher scale and must reach only its own limit",
+  "durationSeconds": 60,
+  "streams": [
+    {
+      "scenario": "browse",
+      "rate": 64
+    }
+  ]
+}

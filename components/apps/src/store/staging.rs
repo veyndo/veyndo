@@ -7,6 +7,8 @@ pub struct Package {
     pub id: String,
     pub manifest: Value,
     pub active: bool,
+    /// The contract this version was installed with: its ports, tool facts, views and ways back.
+    pub contract: Option<Value>,
 }
 
 /// Manifests of the live shop's active apps, by ID.
@@ -23,29 +25,35 @@ pub async fn active_manifests(c: &mut sqlx::PgConnection, t: &str) -> Result<Vec
 pub async fn packages(c: &mut sqlx::PgConnection, t: &str) -> Result<Vec<Package>> {
     Ok(sqlx::query_as!(
         Package,
-        "SELECT id,manifest,active FROM app_packages WHERE tenant=$1 ORDER BY id FOR UPDATE",
+        r#"SELECT id,manifest,active,CASE WHEN contract->>'version'=version THEN contract END AS contract FROM app_packages WHERE tenant=$1 ORDER BY id FOR NO KEY UPDATE"#,
         t
     )
     .fetch_all(&mut *c)
     .await?)
 }
 
-/// Sets whether an installed app package is active.
+/// Sets whether an installed app package is active and announces a change.
 pub async fn set_app_active(
     c: &mut sqlx::PgConnection,
     t: &str,
     app: &str,
     active: Option<bool>,
 ) -> Result<()> {
-    sqlx::query!(
-        "UPDATE app_packages SET active=$1 WHERE tenant=$2 AND id=$3",
+    let changed = sqlx::query!(
+        "UPDATE app_packages SET active=$1 WHERE tenant=$2 AND id=$3 AND active IS DISTINCT FROM $1",
         active,
         t,
         app
     )
     .execute(&mut *c)
-    .await?;
-    Ok(())
+    .await?
+    .rows_affected();
+    match active {
+        Some(active) if changed == 1 => {
+            crate::types::events::activation(c, t, app, active, "release").await
+        }
+        _ => Ok(()),
+    }
 }
 
 /// The manifest of an installed app package.

@@ -8,6 +8,10 @@ export class CustomersApi {
   constructor(transport: Transport) {
     this.#transport = transport;
   }
+  /** `DELETE /api/merchant/customers/{email}` · permission `customers.write` */
+  deleteMerchantCustomersByEmail(params: { "email": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("DELETE", "/api/merchant/customers/{email}", params, options);
+  }
   /** `DELETE /api/merchant/customers/{email}/addresses/{id}` · permission `customers.write` */
   deleteMerchantCustomersByEmailAddressesById(params: { "email": string; "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("DELETE", "/api/merchant/customers/{email}/addresses/{id}", params, options);
@@ -56,6 +60,10 @@ export class CustomersApi {
   getStoreAccountAgentLinksRequestsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/account/agent-links/requests/{id}", params, options);
   }
+  /** `GET /store-api/account/commerce` */
+  getStoreAccountCommerce(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/store-api/account/commerce", {}, options);
+  }
   /** `GET /store-api/account/profile` */
   getStoreAccountProfile(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/store-api/account/profile", {}, options);
@@ -87,6 +95,10 @@ export class CustomersApi {
   /** `POST /store-api/account/agent-links/requests/{id}` */
   postStoreAccountAgentLinksRequestsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/store-api/account/agent-links/requests/{id}", params, options);
+  }
+  /** `POST /store-api/account/erasure` */
+  postStoreAccountErasure(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/store-api/account/erasure", {}, options);
   }
   /** `POST /store-api/account/login` */
   postStoreAccountLogin(options?: RequestOptions): Promise<JsonValue> {

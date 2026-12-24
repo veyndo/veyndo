@@ -1,5 +1,7 @@
-//! The runtime's SQL: the database scope functions (key, ticket, configure, activate, rotate, status) and the replica lag probes. Pools and signing stay in their modules.
+//! The runtime's SQL: the database scope functions (key, ticket, configure, activate, rotate, status) and the replica lag probes. Pools and signing stay in their modules. `economic_time` is the clock a shop does business by.
 use sqlx::{PgConnection, PgPool, Postgres};
+
+pub mod economic_time;
 
 /// The tenant login role of the current scope key.
 pub async fn scope_login<'e>(

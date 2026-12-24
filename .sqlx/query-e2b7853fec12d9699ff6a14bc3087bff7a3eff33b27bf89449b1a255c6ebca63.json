@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE public.developer_jobs\n        SET lease_until = now() + make_interval(secs => $4::int4), updated_at = now()\n        WHERE tenant = $1 AND id = $2 AND state = 'running' AND lease_owner = $3 AND lease_until > now()\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e2b7853fec12d9699ff6a14bc3087bff7a3eff33b27bf89449b1a255c6ebca63"
+}

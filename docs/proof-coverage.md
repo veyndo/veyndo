@@ -6,19 +6,19 @@ This page answers one question per source file of the commerce core: is its
 rule proved by machine, does it call a proved rule, or neither? It is
 generated from the same manifest the proof check uses, so it cannot say more
 than the check verifies. **It is not a claim that the shop is free of errors:**
-95.1 % of the Rust source files are unproved.
+95.7 % of the Rust source files are unproved.
 
 ## In numbers
 
 | | Count | Share of source files | Meaning |
 | --- | ---: | ---: | --- |
-| **Proved rules** | 74 | | Small pure decisions, translated from the production Rust source to Lean and proved there |
-| **Proved properties** | 217 | | Statements about those rules that hold for every possible input |
-| Rule files | 8 | 0.4 % | The files that contain the proved rules |
-| Reviewed callers | 84 | 4.1 % | Files that call a proved rule; a person reviewed how the rule is fed, the surrounding code is not proved |
+| **Proved rules** | 76 | | Small pure decisions, translated from the production Rust source to Lean and proved there |
+| **Proved properties** | 224 | | Statements about those rules that hold for every possible input |
+| Rule files | 8 | 0.3 % | The files that contain the proved rules |
+| Reviewed callers | 86 | 3.6 % | Files that call a proved rule; a person reviewed how the rule is fed, the surrounding code is not proved |
 | Comparison drivers | 9 | 0.4 % | Test programs that compare the compiled Rust rules with the Lean versions |
-| **Unproved files** | 1963 | 95.1 % | Everything else: database access, HTTP, providers, the user interface server |
-| All Rust source files | 2064 | 100 % | |
+| **Unproved files** | 2294 | 95.7 % | Everything else: database access, HTTP, providers, the user interface server |
+| All Rust source files | 2397 | 100 % | |
 
 A proved rule looks like this one, which caps a discount at the amount it is
 taken from:
@@ -43,17 +43,17 @@ rounding still has to be argued by tests rather than by the type.
 | Area | Files | Call a proved rule | Unproved | Use floating point |
 | --- | ---: | ---: | ---: | ---: |
 | Money primitives and discounts | 18 | 6 | 12 | 2 |
-| Cart and prices | 12 | 3 | 9 | 2 |
-| Checkout, delivery and orders | 37 | 6 | 31 | 4 |
+| Cart and prices | 13 | 3 | 10 | 2 |
+| Checkout, delivery and orders | 48 | 7 | 41 | 5 |
 | Promotions | 1 | 0 | 1 | 1 |
-| Payments and refunds | 51 | 3 | 48 | 2 |
+| Payments and refunds | 54 | 3 | 51 | 2 |
 | Currencies and taxes | 16 | 1 | 15 | 4 |
 | Stock | 5 | 1 | 4 | 0 |
-| **Money path in total** | **140** | **20** | **120** | **15** |
+| **Money path in total** | **155** | **21** | **134** | **16** |
 
 The money path is also checked by tests that are not shown here: the
-differential comparison against the original PHP price calculation and the
-registered HTTP and PostgreSQL suites. [Testing](testing.md) describes them.
+property tests and the registered HTTP and PostgreSQL suites.
+[Testing](testing.md) describes them.
 This page does not show test coverage per file.
 
 ## Every proved rule
@@ -63,7 +63,7 @@ that call it.
 
 ### Prices, stock, payments and refunds
 
-23 rules, 94 proved properties.
+25 rules, 101 proved properties.
 [Source](https://github.com/veyndo/veyndo/blob/main/crates/kernel/src/verified_kernel/commerce.rs).
 
 | Rule | What the source says about it | Proved properties | Used in |
@@ -81,6 +81,8 @@ that call it.
 | `external_amount_admissible` | Source amounts are bounded; a zero rate cannot carry nonzero tax. No tax-law inference. | 2: `external_amount_exact`, `external_amount_tax_bounded` | `components/pricing/src/domain/external_order.rs` |
 | `external_paid_total_admissible` | Paid imports require a positive, exactly reconciled source total. | 2: `external_paid_total_exact`, `external_unpaid_denied` | `components/pricing/src/domain/external_order.rs` |
 | `line_total` | The amount of `quantity` units at `unit` minor units each; it never wraps around. | 6: `line_total_exact`, `line_total_bounded`, `line_total_zero`, `line_total_one`, `line_total_split`, `line_total_monotone` | `components/pricing/src/domain/money.rs`, `components/pricing/src/domain/pricing.rs` |
+| `mandate_approval_admissible` | An approval counts once: someone else granted it for exactly this action, in time, and nothing has used it. | 3: `mandate_approval_exact`, `mandate_approval_used_denied`, `mandate_approval_own_denied` | `crates/kernel/src/store/authority.rs` |
+| `mandate_budget_admissible` | An action binds a positive amount that a limited mandate still has left; an unlimited mandate has no sum to exceed. | 4: `mandate_budget_exact`, `mandate_budget_conserves`, `mandate_budget_sequence_bounded`, `mandate_budget_second_denied` | `crates/kernel/src/principal.rs` |
 | `net_amount` | The net part of a gross amount in minor units; it is never negative. | 2: `net_plus_tax_is_gross`, `net_not_above_gross` | `components/checkout/src/domain/cart_quote.rs`, `components/checkout/src/service/delivery.rs`, `components/pricing/src/domain/quote.rs` |
 | `offer_honoured` | A signed offer is honoured only before it expires and only for the same cart, revision and total. | 4: `offer_honoured_exact`, `offer_expired_denied`, `offer_changed_total_denied`, `offer_changed_revision_denied` | `components/intelligence/src/service/signed_offer.rs` |
 | `pos_cash_admissible` | Cash change is bounded and nonnegative only under cashier authorization and a reviewed total. | 3: `pos_cash_exact`, `pos_cash_conserves`, `pos_cash_unauthorized_denied` | `components/pos/src/service/settlement.rs` |
@@ -88,7 +90,7 @@ that call it.
 | `refund_admissible` | No comment in the source | 6: `refund_bounded`, `refund_zero_denied`, `refund_exact`, `refund_sequence_bounded`, `refund_lowered_capture_denied`, `refund_run_bounded` | `components/payments/src/store/commands.rs`, `components/payments/src/domain/refunds.rs` |
 | `replay_admissible` | No comment in the source | 3: `replay_same_cart`, `replay_open_fingerprint`, `replay_exact` | `components/checkout/src/service/purchase/lock.rs` |
 | `reservation_admissible` | An order holds at most what it ordered: what it already holds plus a new reservation stays within the ordered quantity. | 9: `reservation_exact`, `reservation_zero_denied`, `reservation_over_denied`, `reservation_step_bounded`, `reservation_run_bounded`, `reservation_step_conserves`, `reservation_run_conserves`, `reservation_release_idempotent`, `reservation_release_restores` | `components/inventory/src/domain/lines.rs` |
-| `revision_admissible` | No comment in the source | 4: `revision_exact`, `revision_exact_behavior`, `revision_run_monotone`, `revision_reuse_denied` | `components/orders/src/http/transitions.rs`, `components/catalog/src/service/translation_apply.rs`, `components/intelligence/src/service/platform_ai.rs`, `components/shop/src/http/operator_quotas.rs`, `components/shop/src/http/operator_lifecycle.rs`, `components/orders/src/http/delivery_split.rs`, `components/intelligence/src/store/evidence.rs`, `components/checkout/src/domain/review_binding.rs` |
+| `revision_admissible` | No comment in the source | 4: `revision_exact`, `revision_exact_behavior`, `revision_run_monotone`, `revision_reuse_denied` | `components/orders/src/service/transitions.rs`, `components/catalog/src/service/translation_apply.rs`, `components/intelligence/src/service/platform_ai.rs`, `components/shop/src/http/operator_quotas.rs`, `components/shop/src/http/operator_lifecycle.rs`, `components/orders/src/http/delivery_split.rs`, `components/intelligence/src/store/evidence.rs`, `components/checkout/src/domain/review_binding.rs` |
 | `rounded_quotient` | `numerator / denominator` in whole minor units, rounded to the nearest one with halves up (away from zero for a magnitude); a zero denominator counts as one. | 7: `rounded_quotient_eq`, `rounded_quotient_nearest`, `rounded_quotient_half_up`, `scaled_round_trip`, `rounded_quotient_monotone`, `included_tax_within_gross`, `cash_round_nearest_multiple` | `components/pricing/src/domain/decimal.rs`, `components/pricing/src/domain/pricing.rs` |
 | `stock_admissible` | No comment in the source | 5: `stock_positive_bounded`, `stock_conservation`, `stock_exact`, `stock_sequence_bounded`, `stock_sequence_conservation` | `components/checkout/src/service/purchase/price.rs`, `components/apps/src/service/external_orders.rs` |
 
@@ -103,7 +105,7 @@ that call it.
 | `carrier_booking_admissible` | An open eligible parcel admits an empty or identical carrier intent, never another occupied booking. | 2: `carrier_booking_exact`, `carrier_booking_occupied_denied` | `components/shipping/src/domain/booking.rs` |
 | `completion_admissible` | No comment in the source | 2: `completion_safe`, `completion_exact` | `components/orders/src/domain/order_workflow.rs` |
 | `delivery_split_admissible` | Package splitting moves a strict positive subset of an open, nonterminal allocation. | 3: `delivery_split_exact`, `delivery_split_closed_denied`, `delivery_split_all_denied` | `components/shipping/src/domain/split.rs`, `components/orders/src/domain/order_workflow.rs` |
-| `download_admissible` | No comment in the source | 3: `download_blocked_denied`, `download_payment_required`, `download_exact` | `components/orders/src/http/downloads.rs` |
+| `download_admissible` | No comment in the source | 3: `download_blocked_denied`, `download_payment_required`, `download_exact` | `components/orders/src/domain/access_unlock.rs` |
 | `manual_payment_admissible` | No comment in the source | 2: `manual_payment_safe`, `manual_payment_exact` | `components/orders/src/domain/order_transitions.rs` |
 | `order_edit_admissible` | No comment in the source | 3: `terminal_edit_denied`, `order_edit_exact`, `order_run_fulfilment_denied` | `components/orders/src/domain/order_workflow.rs` |
 | `order_transition_admissible` | An order moves only along a listed edge of its machine into a listed state, never out of a terminal state. | 7: `order_transition_exact`, `order_transition_terminal_denied`, `order_step_listed`, `order_run_listed`, `order_step_terminal`, `order_run_terminal_absorbing`, `order_run_terminal_final` | `components/orders/src/domain/order_workflow.rs` |

@@ -1,13 +1,15 @@
-/** Permission-scoped consumer request queue and optimistic, recorded review actions. */
+/** Permission-scoped consumer request queue and optimistic, recorded review actions; the review of a withdrawal can name its order, single pieces of it and goods that are back already. */
 import {
   useRead,
   useSetRead,
 } from "../../../../../frontend/src/admin/shell/useRead";
 import {
   Button,
+  Checkbox,
   Field,
   Notice,
   TextArea,
+  TextInput,
 } from "../../../../../frontend/src/kit/ui";
 import { useState } from "react";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
@@ -16,6 +18,7 @@ import {
   type LegalWord,
 } from "../../../../../frontend/src/shared/i18n/legal-i18n";
 import type { ConsumerRequest } from "../../../../../frontend/src/shared/legal/legal-types";
+import WithdrawnPieces, { positionsOf, type Pieces } from "./WithdrawnPieces";
 export default function ConsumerRequests({
   request,
   canWrite,
@@ -27,6 +30,9 @@ export default function ConsumerRequests({
   const [selected, setSelected] = useState(""),
     [note, setNote] = useState(""),
     [state, setState] = useState("in_review"),
+    [order, setOrder] = useState(""),
+    [pieces, setPieces] = useState<Pieces>(),
+    [goodsHere, setGoodsHere] = useState(false),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const rowsPath = "/api/merchant/legal/requests";
@@ -37,6 +43,9 @@ export default function ConsumerRequests({
 
   const load = () => request(rowsPath).then((v) => setReadRows(rowsPath, v));
   const row = rows.find((r) => r.id === selected);
+  const accepts =
+    row?.kind === "withdrawal" && state === "completed" && !!order.trim();
+  const positions = accepts && pieces ? positionsOf(pieces) : undefined;
   return (
     <div className="legal-request-list">
       {(error || rowsLoadError) && (
@@ -52,9 +61,12 @@ export default function ConsumerRequests({
               setSelected(r.id);
               setNote(r.data.reviewNote ?? "");
               setState("in_review");
+              setOrder(r.data.orderNumber ?? "");
+              setPieces(undefined);
+              setGoodsHere(false);
             }}
           >
-            <strong>{r.data.name}</strong>
+            <strong>{r.data.name ?? l("erasedPerson")}</strong>
             <span>
               {l(r.kind as LegalWord)} · {l(r.state as LegalWord)}
             </span>
@@ -73,7 +85,16 @@ export default function ConsumerRequests({
             try {
               await request(
                 `/api/merchant/legal/requests/${row.id}`,
-                { revision: row.revision, state, note },
+                {
+                  revision: row.revision,
+                  state,
+                  note,
+                  ...(row.kind === "withdrawal" && order.trim()
+                    ? { orderReference: order.trim() }
+                    : {}),
+                  ...(positions && { positions }),
+                  ...(accepts && goodsHere && { goodsReceived: true }),
+                },
                 "PUT",
               );
               await load();
@@ -84,8 +105,13 @@ export default function ConsumerRequests({
             }
           }}
         >
-          <h3>{row.data.reference || row.data.name}</h3>
-          <a href={`mailto:${row.data.email}`}>{row.data.email}</a>
+          <h3>{row.data.reference || row.data.name || l("erasedPerson")}</h3>
+          {row.data.email && (
+            <a href={`mailto:${row.data.email}`}>{row.data.email}</a>
+          )}
+          {row.data.identityVerified && row.state !== "completed" && (
+            <Notice>{l("addressProven")}</Notice>
+          )}
           <p>{row.data.message}</p>
           <small>
             {row.salesChannelId} · #{row.revision}
@@ -99,6 +125,19 @@ export default function ConsumerRequests({
               onChange={(e) => setNote(e.target.value)}
             />
           </Field>
+          {row.kind === "withdrawal" && (
+            <Field label={l("reviewOrder")} hint={l("reviewOrderHint")}>
+              <TextInput
+                disabled={!canWrite || busy}
+                value={order}
+                maxLength={128}
+                onChange={(e) => {
+                  setOrder(e.target.value);
+                  if (pieces) setPieces({});
+                }}
+              />
+            </Field>
+          )}
           <select
             aria-label={l("requests")}
             disabled={!canWrite || busy}
@@ -111,10 +150,40 @@ export default function ConsumerRequests({
               </option>
             ))}
           </select>
+          {accepts && (
+            <>
+              <Checkbox
+                label={l("withdrawnPieces")}
+                disabled={!canWrite || busy}
+                checked={!!pieces}
+                onChange={(e) => setPieces(e.target.checked ? {} : undefined)}
+              />
+              {pieces && (
+                <WithdrawnPieces
+                  request={request}
+                  reference={order.trim()}
+                  value={pieces}
+                  disabled={!canWrite || busy}
+                  onChange={setPieces}
+                />
+              )}
+              <Checkbox
+                label={l("goodsHere")}
+                disabled={!canWrite || busy}
+                checked={goodsHere}
+                onChange={(e) => setGoodsHere(e.target.checked)}
+              />
+            </>
+          )}
           <Button
             tone="primary"
             type="submit"
-            disabled={!canWrite || busy || !note.trim()}
+            disabled={
+              !canWrite ||
+              busy ||
+              !note.trim() ||
+              (positions && !positions.length)
+            }
           >
             {l("reviewSave")}
           </Button>

@@ -32,6 +32,10 @@ c=call('/store-api/checkout/cart',{},bh);bh['sw-context-token']=c['token']
 employee('select',{'unitId':'it','revision':c['revision']}, {**oh,'sw-context-token':c['token']},403)
 c=employee('select',{'unitId':'it','revision':c['revision'],'purchaseOrder':'PO-123'})
 assert c['customerGroup']=='business' and c['b2b']['costCenter']=='IT'
+# A second cart of the same browser opens without the company; the buyer's client selects the unit of the first one again.
+second=call('/store-api/checkout/cart',{},bh);assert second['customerId']==buyer and not second.get('b2b')
+second=employee('select',{'unitId':c['b2b']['unitId'],'purchaseOrder':c['b2b']['purchaseOrder'],'revision':second['revision']},{**bh,'sw-context-token':second['token']})
+assert (second['b2b']['unitId'],second['b2b']['purchaseOrder'],second['customerGroup'])==('it','PO-123','business')
 c=call('/store-api/checkout/cart/line-item',{'items':[{'referencedId':'lamp','quantity':1}]},bh)
 stock=call('/store-api/product/lamp',h={**pub,'Cache-Control':'no-cache'})['product']['stock'];total=int(c['price']['totalMinor'])
 call('/store-api/checkout/order',{}, {**bh,'Idempotency-Key':'unapproved-'+suffix},status=409)
@@ -57,6 +61,8 @@ assert c['b2b']['quoteId']==rfq['id']
 assert abs(c['lineItems'][0]['price']['totalPrice']+sum(t['tax']for t in c['lineItems'][0]['price']['calculatedTaxes'])-100)<.011,c
 request=employee('approval.request',{'revision':c['revision']});employee('approval.decide',{'id':request['id'],'revision':request['revision'],'state':'approved'},ah)
 order=call('/store-api/checkout/order',{}, {**bh,'Idempotency-Key':'approved-'+suffix})
+# The company owns the agreement of an approved purchase, not the employee who ordered.
+parties=call('/api/merchant/commerce/agreements/'+order['id'],h=mh)['agreement']['parties'];assert 'principal:company:acme' in parties and len(parties)==2,parties
 assert order['b2b']['unitId']=='it' and order['b2b']['purchaseOrder']=='PO-123'
 assert call('/store-api/checkout/order',{}, {**bh,'Idempotency-Key':'approved-'+suffix})['id']==order['id']
 assert call('/store-api/product/lamp',h={**pub,'Cache-Control':'no-cache'})['product']['stock']==stock-2
@@ -79,6 +85,38 @@ listcart=call('/store-api/checkout/cart',{},bh);bh['sw-context-token']=listcart[
 listcart=employee('list.apply',{'id':listid,'unitId':'it','revision':ls['revision'],'cartRevision':listcart['revision']});assert listcart['lineItems'][0]['quantity']==1
 sku=call('/store-api/product/lamp',h=pub)['product']['product_number']
 listcart=employee('quick-order',{'revision':listcart['revision'],'lines':[{'sku':sku,'quantity':2}]});assert listcart['lineItems'][0]['quantity']==2
+# An offer of several parts is ordered on its own, also when a list or typed numbers fill the cart; the cart stays as it was.
+from testing import composed_cart,published_sale
+bundle=published_sale.publish(call,mh,'desk-bundle',[published_sale.part(published_sale.ACCESS,'mug'),published_sale.part(published_sale.GOODS,'chair')])
+def typed(*products):return [{'sku':call('/store-api/product/'+id,h=pub)['product']['product_number'],'quantity':1} for id in products]
+listcart=call('/store-api/checkout/cart/line-item',{'items':published_sale.cart_lines(None,None,mh['x-tenant'],bundle)},bh,status=409);assert composed_cart.told(409,listcart)==(409,composed_cart.ALONE),listcart
+listcart=call('/store-api/checkout/cart',h=bh);listcart=call('/store-api/checkout/cart',{'revision':listcart['revision'],'items':[]},bh,'PUT')
+listcart=call('/store-api/checkout/cart/line-item',{'items':published_sale.cart_lines(None,None,mh['x-tenant'],bundle)},bh);held=composed_cart.contents(listcart)
+mixed=employee('list.save',{'id':'mixed','unitId':'it','revision':0,'data':{'name':{'en-GB':'Bundle and lamp'},'shared':False,'items':[*composed_cart.named(published_sale.cart_lines(None,None,mh['x-tenant'],bundle)),{'id':'lamp','quantity':1}]}})
+refusals=[employee('quick-order',{'revision':listcart['revision'],'lines':typed('mug','chair','lamp')},status=409),
+          employee('list.apply',{'id':'mixed','unitId':'it','revision':mixed['revision'],'cartRevision':listcart['revision']},status=409)]
+assert {composed_cart.told(409,one) for one in refusals}=={(409,composed_cart.ALONE)},refusals
+listcart=call('/store-api/checkout/cart',h=bh);assert composed_cart.contents(listcart)==held and len(held)==2
+# A list keeps the offers of the cart it was saved from, and applying it buys them as the shop sells them now or says why not.
+def saved(id,items,status=200):return employee('list.save',{'id':id,'unitId':'it','revision':0,'data':{'name':{'en-GB':id},'shared':False,'items':items}},status=status)
+def applied(kept,cart,status=200):return employee('list.apply',{'id':kept['id'],'unitId':'it','revision':kept['revision'],'cartRevision':cart['revision']},status=status)
+def bought(cart):return sorted((line['id'],line['quantity'],line['offer']['offerId'],line['offer']['offerVersion'])for line in cart['lineItems'])
+shown=[{'id':line['id'],'quantity':line['quantity'],'offer':{key:line['offer'][key]for key in('lineId','offerId')}}for line in listcart['lineItems']]
+again=saved('again',shown);listcart=applied(again,listcart);assert bought(listcart)==[('chair',1,bundle['id'],1),('mug',1,bundle['id'],1)],listcart
+call('/api/merchant/commerce/offers/revise',{'offerId':bundle['id'],'expectedVersion':1,'accessTerms':{'digital-access:digital-unlock':{'days':30}}},mh)
+listcart=applied(again,listcart);assert bought(listcart)==[('chair',1,bundle['id'],2),('mug',1,bundle['id'],2)],listcart
+# One part names the whole offer; an offer booked for a time and one the shop does not sell cannot be kept.
+part=saved('part',[{**shown[0],'quantity':3}]);listcart=applied(part,listcart);assert bought(listcart)==[('chair',3,bundle['id'],2),('mug',3,bundle['id'],2)],listcart
+timed=[{'id':'lamp','quantity':1,'offer':{'lineId':'capacity-slot','offerId':'offer:booking-capacity'}}]
+assert composed_cart.told(409,saved('timed',timed,409))==(409,'This offer is booked for a time; choose the time in the shop to order it again')
+gone=(409,'This offer is no longer sold, so it cannot be ordered again')
+assert composed_cart.told(409,saved('nobody',[{'id':'lamp','quantity':1,'offer':{'lineId':'any','offerId':'offer:nobody'}}],409))==gone
+call('/api/merchant/commerce/offers/withdraw',{'offerId':bundle['id'],'expectedVersion':2},mh)
+assert composed_cart.told(409,applied(again,listcart,409))==gone and bought(call('/store-api/checkout/cart',h=bh))==[('chair',3,bundle['id'],2),('mug',3,bundle['id'],2)]
+listcart=call('/store-api/checkout/cart',h=bh)
+for kept in(again,part):employee('list.delete',{'id':kept['id'],'unitId':'it','revision':kept['revision']})
+listcart=employee('quick-order',{'revision':listcart['revision'],'lines':typed('lamp')});assert composed_cart.contents(listcart)==[('lamp',None,1)]
+employee('list.delete',{'id':'mixed','unitId':'it','revision':mixed['revision']})
 employee('list.delete',{'id':listid,'unitId':'it','revision':ls['revision']})
 assert not employee('lists',{'unitId':'it'},ah)['elements']
 # Private catalog scope precedes keyset pages/search and cannot be forged in caller criteria.

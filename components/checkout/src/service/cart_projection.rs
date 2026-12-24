@@ -1,17 +1,18 @@
 //! The priced cart as storefront, Studio and agents receive it: native quote, promotions, app hooks, taxes, legal flags, delivery dates and exact minor totals.
-use crate::domain::cart_quote::quote;
+use crate::domain::cart_quote::quote_named;
 use crate::domain::quote_view::{OrderRef, digital, quote_view};
 use crate::domain::session_payment::{has_saved_funding, provider, test_environment};
 use crate::domain::tax_lines::tax_products;
 use crate::http::buyer_identity::browser_checkout_transport;
-use crate::ports::Quotes;
+use crate::ports::{Quotes, offer_names};
 use crate::service::delivery::{dates_conn, enrich};
+use crate::store::payment_terms::agreed;
 use crate::store::tax_conditions::tax_settings_for_cart;
 use serde::Serialize;
 use serde_json::{Value, json};
 use veyndo_core::document::{merge, view};
 use veyndo_core::document_slot::field;
-use veyndo_core::{RequestContext, Result, State, bad, process_config};
+use veyndo_core::{RequestContext, Result, State, bad, economic_time, process_config};
 use veyndo_pricing::service::conversion as currencies;
 use veyndo_shop::Settings;
 use veyndo_shop::domain::checkout_selection::resolve_selection;
@@ -66,7 +67,7 @@ pub async fn project(
     }
     let (config, revision) = settings(a, &c.tenant, &c.data.sales_channel).await?;
     let code = config.currencies.selected(&c.data.currency)?.code.clone();
-    let (config, paypal_environment) = ports
+    let (mut config, paypal_environment) = ports
         .methods(
             &c.tenant,
             &c.data.sales_channel,
@@ -74,15 +75,18 @@ pub async fn project(
             config.as_ref().clone(),
         )
         .await?;
+    agreed(&mut *a.db.begin().await?, c, None, &mut config.payments).await?;
     let original = selection(&c.data);
     let selected = resolve_selection(original.clone(), &c.data.group, &config);
     let changed = json!(original) != json!(selected);
     let mut preview = c.clone();
     preview.data.checkout = Some(selected.clone());
     let taxes = tax_settings_for_cart(&mut *a.db.begin().await?, &preview, &ps, &config).await?;
-    let ps = tax_products(&ps, &selected, &taxes)?;
+    let today = economic_time::now(&a.db, &c.tenant).await?.date_naive();
+    let ps = tax_products(&ps, &selected, &taxes, today)?;
+    let names = offer_names(&mut *a.db.begin().await?, c, &config.main_locale).await?;
     let base = enrich(
-        quote(&preview, &ps, &config)?,
+        quote_named(&preview, &ps, &config, &names)?,
         &preview,
         &ps,
         &config,

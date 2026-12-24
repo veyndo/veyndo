@@ -101,8 +101,8 @@ const merchantStock = typed<MerchantStock, { lowStock: boolean }>(`
   }`);
 
 const shop = {
-  baseUrl: process.env.VEYNDO_URL ?? "https://api.veyndo.ai",
-  tenant: process.env.VEYNDO_SHOP ?? "lumen-story-lab-15-o-98aa4751fa",
+  baseUrl: process.env.VEYNDO_URL ?? "http://127.0.0.1:8787",
+  tenant: process.env.VEYNDO_SHOP ?? "nord-atelier",
 };
 
 try {

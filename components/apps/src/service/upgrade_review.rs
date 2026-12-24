@@ -1,8 +1,9 @@
-//! Probe the actual transactional installer and roll it back; return admission metadata, never app record contents.
+//! Probe the actual transactional installer and roll it back; return admission metadata and what callers would lose, never app record contents.
+use crate::domain::package_contract::Contract;
 use crate::domain::schema_changes;
 use crate::ports::Platform;
 use crate::store::package_install::install_tx;
-use crate::store::{locks, packages};
+use crate::store::{locks, package_contracts, packages};
 use serde_json::{Value, json};
 use veyndo_app_model::manifest::Manifest;
 use veyndo_core::store::environments::owned_stage;
@@ -20,6 +21,7 @@ pub async fn inspect(
     live: &str,
     environment: Option<&str>,
     m: &Manifest,
+    contract: Option<&Contract>,
 ) -> Result<(Option<Manifest>, Value)> {
     let mut tx = a.db.begin_privileged().await?;
     locks::review_timeouts(&mut tx).await?;
@@ -61,9 +63,11 @@ pub async fn inspect(
         .iter()
         .map(|r| json!({"name":r.entity,"records":r.records}))
         .collect::<Vec<_>>();
+    let next = Some((m, contract));
+    let breaks = package_contracts::swap_breaks(&mut tx, a.commerce, t, &m.id, next).await?;
     // This owner only writes through this transaction. It does not send events or execute services.
     let result: Result<()> = async {
-        install_tx(a.rules, a.commerce, &mut tx, t, m.clone()).await?;
+        install_tx(a.rules, a.commerce, &mut tx, t, m.clone(), contract).await?;
         // The real commit also checks deferred relational constraints; rollback alone would miss them.
         locks::constraints_immediate(&mut tx).await?;
         Ok(())
@@ -79,6 +83,6 @@ pub async fn inspect(
             p
         }
     };
-    let report = json!({"ready":issue.is_null(),"migrationRequired":required,"migrationSteps":migration.map_or(0,|p|p.steps.len()),"models":models,"issue":issue});
+    let report = json!({"ready":issue.is_null(),"migrationRequired":required,"migrationSteps":migration.map_or(0,|p|p.steps.len()),"models":models,"breaks":breaks,"issue":issue});
     Ok((old, report))
 }

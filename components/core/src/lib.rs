@@ -8,6 +8,8 @@ mod conversions;
 pub mod custom_fields;
 pub mod decision;
 pub mod document;
+pub mod document_merge;
+pub mod document_release;
 pub mod document_slot;
 pub mod events;
 mod failure;
@@ -21,11 +23,13 @@ pub mod party;
 pub mod process_config;
 pub mod public_reads;
 pub mod rate_limit;
+pub mod record_page;
 pub mod request_context;
 pub mod shop_scope;
 mod state;
 pub mod store;
 pub mod tool_contract;
+pub mod value_traces;
 pub mod work_signal;
 
 pub use axum::http::StatusCode;
@@ -33,6 +37,7 @@ pub use failure::{Error, Failure};
 pub use request_context::RequestContext;
 use sha2::{Digest, Sha256};
 pub use state::State;
+pub use veyndo_runtime::economic_time;
 
 /// The future a port method returns: ports are object-safe traits the server implements for a component.
 pub type PortFuture<'a, T> =

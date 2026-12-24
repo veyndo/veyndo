@@ -134,10 +134,11 @@ pub(crate) async fn ucp_update(
     let c = ucp_load(&a, &h, &id).await?;
     let buyer = consent::buyer(&v, c.data.buyer.as_ref())?;
     let privacy = consent::prepare(&a, &h, &v).await?;
+    let items = cart_mutation::known_lines(&c, ucp_items(&v)?);
     let c = cart_mutation::set_consented_cart(
         &a,
         &h,
-        ucp_items(&v)?,
+        items,
         c.revision,
         buyer,
         privacy,
@@ -224,7 +225,7 @@ pub(crate) async fn ucp_cancel(
 ) -> Result<Json<Value>> {
     let selected = profile::select(&h, false).await?;
     let c = ucp_load(&a, &h, &id).await?;
-    let n = veyndo_checkout::store::carts::cancel_open(&a.core, &c.id).await?;
+    let n = crate::modular_commerce::holds::cancel_cart(&a, &c.tenant, &c.id).await?;
     if n != 1 && c.status != "cancelled" {
         return Err(conflict("Completed checkout cannot be cancelled"));
     }

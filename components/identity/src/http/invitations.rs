@@ -2,7 +2,7 @@
 use crate::domain::credentials::{
     email, hash_password, name, password, role_allowed, verify_password,
 };
-use crate::store::sessions::issue_session;
+use crate::store::sessions::issue_password_session;
 use crate::store::{invitations, members, merchant_accounts, roles};
 use crate::{merchant, permit, validate_permissions};
 use axum::Json;
@@ -129,23 +129,25 @@ pub async fn accept_invite(
         validate_permissions(&actor, &grants)?;
     }
     let existing = merchant_accounts::by_email(&mut *tx, &email).await?;
-    let user = if let Some(existing) = existing {
-        if !verify_password(password, existing.password_hash).await? {
+    let (user, current) = if let Some(existing) = existing {
+        if !verify_password(password, existing.password_hash.clone()).await? {
             return Err(Error(
                 StatusCode::UNAUTHORIZED,
                 "Existing account password required".into(),
             ));
         }
-        existing.id
+        (existing.id, existing.password_hash)
     } else {
         let user = uid();
         let saved = hash_password(password).await?;
-        merchant_accounts::create(&mut tx, &user, (&email, &name), saved).await?;
-        user
+        merchant_accounts::create(&mut tx, &user, (&email, &name), saved.clone()).await?;
+        (user, saved)
     };
     // Existing membership cannot be escalated or demoted by redeeming an older invitation.
     members::add(&mut tx, &user, &tenant, &invite.role).await?;
     invitations::redeem(&mut tx, &invite.id).await?;
     tx.commit().await?;
-    Ok(Json(issue_session(&a, &user, &tenant).await?))
+    Ok(Json(
+        issue_password_session(&a, &user, &tenant, &current).await?,
+    ))
 }

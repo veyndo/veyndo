@@ -19,9 +19,9 @@ pub async fn ensure(
     if id != "storyfront" {
         return Err(bad("Unknown hosted app"));
     }
-    crate::store::locks::advisory(tx, id, 7).await?;
+    crate::store::locks::installation(tx, tenant, id).await?;
     let active: Option<bool> = sqlx::query_scalar!(
-        "SELECT active FROM app_packages WHERE tenant=$1 AND id=$2 FOR UPDATE",
+        "SELECT active FROM app_packages WHERE tenant=$1 AND id=$2 FOR NO KEY UPDATE",
         tenant,
         id
     )
@@ -35,6 +35,7 @@ pub async fn ensure(
                 tx,
                 tenant,
                 serde_json::from_str(STORYFRONT).map_err(|_| bad("Invalid built-in"))?,
+                None,
             )
             .await?;
         }

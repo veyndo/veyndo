@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS(SELECT 1 FROM usage_period_ratings WHERE tenant=$1 AND subscription_id=$2 AND period_key=$3) AS \"billed!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "billed!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "5abdaaa18f02f69e71f10bc8686c59870522fec4e40d0609b7f7127ea8fe105f"
+}

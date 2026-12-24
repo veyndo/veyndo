@@ -72,6 +72,13 @@ export default function CheckoutMethods({
                 {"mode" in method && method.mode === "simulated" && (
                   <small>{x("test")}</small>
                 )}
+                {"netDays" in method && !!method.netDays && (
+                  <small>
+                    {method.netDays === 1
+                      ? x("payWithinDay")
+                      : x("payWithin", { days: String(method.netDays) })}
+                  </small>
+                )}
                 {"freeAbove" in method && method.freeAbove != null && (
                   <small>
                     {s("freeFrom")} {money(method.freeAbove)}

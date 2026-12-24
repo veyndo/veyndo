@@ -2,6 +2,156 @@
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 
 const text = {
+  composeTitle: {
+    en: "Combine business models",
+    de: "Geschäftsmodelle kombinieren",
+    fr: "Combiner des modèles économiques",
+    es: "Combinar modelos de negocio",
+  },
+  composeHint: {
+    en: "Select the offers to publish together. This creates a versioned offer in this workspace.",
+    de: "Wähle die Leistungen aus, die gemeinsam angeboten werden sollen. Die neue Version wird in diesem Arbeitsbereich veröffentlicht.",
+    fr: "Sélectionnez les prestations à publier ensemble dans cet espace de travail.",
+    es: "Selecciona las prestaciones que se publicarán juntas en este espacio.",
+  },
+  composeProduct: {
+    en: "Product that sets the price (ID or number)",
+    de: "Produkt, das den Preis bestimmt (ID oder Nummer)",
+    fr: "Produit qui fixe le prix (ID ou référence)",
+    es: "Producto que fija el precio (ID o número)",
+  },
+  composeResource: {
+    en: "Capacity pool",
+    de: "Kapazitätspool",
+    fr: "Réserve de capacité",
+    es: "Grupo de capacidad",
+  },
+  composeTariff: {
+    en: "Usage tariff",
+    de: "Verbrauchstarif",
+    fr: "Tarif de consommation",
+    es: "Tarifa de consumo",
+  },
+  composeTariffHint: {
+    en: "Amounts are in {currency} and include tax. Agreements on this version keep the tariff.",
+    de: "Beträge stehen in {currency} und enthalten die Steuer. Verträge auf diese Version behalten den Tarif.",
+    fr: "Les montants sont en {currency}, taxe comprise. Les contrats sur cette version gardent le tarif.",
+    es: "Los importes están en {currency}, con impuestos incluidos. Los contratos de esta versión conservan la tarifa.",
+  },
+  tariffAmountInvalid: {
+    en: "Enter an exact amount in {currency}, for example {example}.",
+    de: "Gib einen genauen Betrag in {currency} ein, zum Beispiel {example}.",
+    fr: "Saisissez un montant exact en {currency}, par exemple {example}.",
+    es: "Introduce un importe exacto en {currency}, por ejemplo {example}.",
+  },
+  tariffCountInvalid: {
+    en: "Enter a whole number.",
+    de: "Gib eine ganze Zahl ein.",
+    fr: "Saisissez un nombre entier.",
+    es: "Introduce un número entero.",
+  },
+  currencyUnread: {
+    en: "The currency of the shop could not be read, so no tariff can be entered.",
+    de: "Die Währung des Shops konnte nicht gelesen werden, deshalb lässt sich kein Tarif eingeben.",
+    fr: "La devise de la boutique n’a pas pu être lue ; aucun tarif ne peut être saisi.",
+    es: "No se pudo leer la moneda de la tienda, por eso no se puede introducir ninguna tarifa.",
+  },
+  tariffUnit: {
+    en: "Metered unit",
+    de: "Gemessene Einheit",
+    fr: "Unité mesurée",
+    es: "Unidad medida",
+  },
+  tariffBase: {
+    en: "Base fee per period",
+    de: "Grundgebühr je Zeitraum",
+    fr: "Abonnement par période",
+    es: "Cuota fija por periodo",
+  },
+  tariffIncluded: {
+    en: "Included units",
+    de: "Enthaltene Einheiten",
+    fr: "Unités incluses",
+    es: "Unidades incluidas",
+  },
+  tariffPrice: {
+    en: "Price per further unit",
+    de: "Preis je weitere Einheit",
+    fr: "Prix par unité supplémentaire",
+    es: "Precio por unidad adicional",
+  },
+  tariffCap: {
+    en: "Highest amount per period (optional)",
+    de: "Höchstbetrag je Zeitraum (optional)",
+    fr: "Montant maximal par période (facultatif)",
+    es: "Importe máximo por periodo (opcional)",
+  },
+  billedPeriod: {
+    en: "Billing period",
+    de: "Abrechnungszeitraum",
+    fr: "Période de facturation",
+    es: "Periodo de facturación",
+  },
+  billedByHand: {
+    en: "I close periods myself",
+    de: "Ich schließe Zeiträume selbst ab",
+    fr: "Je clôture les périodes moi-même",
+    es: "Cierro los periodos yo mismo",
+  },
+  billedDaily: {
+    en: "Daily, closed by the shop",
+    de: "Täglich, der Shop schließt ab",
+    fr: "Chaque jour, clôture par la boutique",
+    es: "Diario, lo cierra la tienda",
+  },
+  billedWeekly: {
+    en: "Weekly, closed by the shop",
+    de: "Wöchentlich, der Shop schließt ab",
+    fr: "Chaque semaine, clôture par la boutique",
+    es: "Semanal, lo cierra la tienda",
+  },
+  billedMonthly: {
+    en: "Monthly, closed by the shop",
+    de: "Monatlich, der Shop schließt ab",
+    fr: "Chaque mois, clôture par la boutique",
+    es: "Mensual, lo cierra la tienda",
+  },
+  billedQuarterly: {
+    en: "Quarterly, closed by the shop",
+    de: "Vierteljährlich, der Shop schließt ab",
+    fr: "Chaque trimestre, clôture par la boutique",
+    es: "Trimestral, lo cierra la tienda",
+  },
+  billedYearly: {
+    en: "Yearly, closed by the shop",
+    de: "Jährlich, der Shop schließt ab",
+    fr: "Chaque année, clôture par la boutique",
+    es: "Anual, lo cierra la tienda",
+  },
+  composeId: {
+    en: "Model ID",
+    de: "Modell-ID",
+    fr: "Identifiant du modèle",
+    es: "ID del modelo",
+  },
+  composeVersion: {
+    en: "Version",
+    de: "Version",
+    fr: "Version",
+    es: "Versión",
+  },
+  composePreview: {
+    en: "Generate and review",
+    de: "Erstellen und prüfen",
+    fr: "Générer et vérifier",
+    es: "Generar y revisar",
+  },
+  composeSave: {
+    en: "Publish combined offer",
+    de: "Gemeinsames Angebot veröffentlichen",
+    fr: "Publier l’offre combinée",
+    es: "Publicar oferta combinada",
+  },
   title: {
     en: "Business Models",
     de: "Geschäftsmodelle",
@@ -9,10 +159,10 @@ const text = {
     es: "Modelos de negocio",
   },
   subtitle: {
-    en: "Compose atomic commerce modules, inspect generated TaskSpec flows, manage live capacity/entitlements/rentals/metering/splits and preview brand designs.",
-    de: "Atomare Bausteine kombinieren, generierte TaskSpec-Oberflächen prüfen, Kapazitäten/Rechte/Mieten/Verbrauch/Splits steuern und Designpläne testen.",
-    fr: "Composez les modules atomiques, inspectez les flux TaskSpec, pilotez capacités/droits/locations/consommation/répartitions et aperçus design.",
-    es: "Compón módulos atómicos, inspecciona flujos TaskSpec, gestiona capacidad/accesos/alquileres/consumo/repartos y previsualiza diseños.",
+    en: "Choose the business models your shop runs, open their records, and combine and publish your own.",
+    de: "Wähle die Geschäftsmodelle deines Shops, öffne ihre Einträge und kombiniere und veröffentliche eigene.",
+    fr: "Choisissez les modèles économiques de votre boutique, ouvrez leurs entrées, combinez et publiez les vôtres.",
+    es: "Elige los modelos de negocio de tu tienda, abre sus registros y combina y publica los tuyos.",
   },
   profileLabel: {
     en: "Business model profile",
@@ -32,12 +182,6 @@ const text = {
     fr: "Générer le plan TaskSpec",
     es: "Generar plan TaskSpec",
   },
-  compileDemoModel: {
-    en: "Compile & store combined model",
-    de: "Kombiniertes Modell kompilieren",
-    fr: "Compiler et enregistrer le modèle",
-    es: "Compilar y guardar modelo",
-  },
   discoverTools: {
     en: "Discover permitted tools",
     de: "Zulässige Werkzeuge finden",
@@ -56,60 +200,6 @@ const text = {
     fr: "Vérifier les critères de publication",
     es: "Revisar puertas de publicación",
   },
-  opsHeading: {
-    en: "Live PostgreSQL operations",
-    de: "Produktive PostgreSQL-Operationen",
-    fr: "Opérations PostgreSQL en direct",
-    es: "Operaciones PostgreSQL en vivo",
-  },
-  resourceKey: {
-    en: "Capacity resource key",
-    de: "Kapazitäts-Ressource",
-    fr: "Clé de ressource",
-    es: "Clave de recurso",
-  },
-  capacityCount: {
-    en: "Total capacity",
-    de: "Gesamtkapazität",
-    fr: "Capacité totale",
-    es: "Capacidad total",
-  },
-  savePool: {
-    en: "Upsert capacity pool",
-    de: "Kapazitäts-Pool speichern",
-    fr: "Enregistrer le pool",
-    es: "Guardar grupo de capacidad",
-  },
-  orderIdLabel: {
-    en: "Order ID",
-    de: "Auftrags-ID",
-    fr: "ID de commande",
-    es: "ID de pedido",
-  },
-  reconcileBtn: {
-    en: "Reconcile obligations",
-    de: "Pflichten abgleichen",
-    fr: "Réconcilier les obligations",
-    es: "Conciliar obligaciones",
-  },
-  meterSubLabel: {
-    en: "Subscription / meter ID",
-    de: "Abo- / Zähler-ID",
-    fr: "ID d’abonnement / compteur",
-    es: "ID de suscripción / medidor",
-  },
-  meterQtyLabel: {
-    en: "Meter quantity (units)",
-    de: "Verbrauchsmenge (Einheiten)",
-    fr: "Quantité mesurée",
-    es: "Cantidad medida",
-  },
-  recordAndRate: {
-    en: "Record & rate Messdienst period",
-    de: "Messwert erfassen & bewerten",
-    fr: "Enregistrer et tarifer la période",
-    es: "Registrar y tarificar periodo",
-  },
   tasksHeading: {
     en: "Generated tasks",
     de: "Erzeugte Aufgaben",
@@ -117,28 +207,22 @@ const text = {
     es: "Tareas generadas",
   },
   workspaceHeading: {
-    en: "Generated model workspace",
-    de: "Generierter Modell-Arbeitsbereich",
-    fr: "Espace de travail du modèle",
-    es: "Espacio de trabajo del modelo",
+    en: "What the model promises",
+    de: "Was das Modell zusagt",
+    fr: "Ce que le modèle promet",
+    es: "Lo que promete el modelo",
   },
   workspaceHint: {
-    en: "Operational modules and live counts derived directly from the selected model offerPlan.",
-    de: "Betriebsmodule und Live-Kennzahlen direkt aus dem kompilierten offerPlan des gewählten Modells.",
-    fr: "Modules opérationnels et compteurs dérivés directement de l’offerPlan compilé.",
-    es: "Módulos operativos y conteos en vivo derivados directamente del offerPlan compilado.",
+    en: "Each promise of the published offer, with the number of records your shop has for it.",
+    de: "Jede Zusage des veröffentlichten Angebots mit der Zahl der Einträge deines Shops.",
+    fr: "Chaque engagement de l’offre publiée avec le nombre d’entrées de votre boutique.",
+    es: "Cada compromiso de la oferta publicada con el número de registros de tu tienda.",
   },
   workspaceEmpty: {
-    en: "No declared offerPlan lines are available for this model yet.",
-    de: "Für dieses Modell sind noch keine deklarierten offerPlan-Zeilen verfügbar.",
-    fr: "Aucune ligne offerPlan déclarée n’est encore disponible pour ce modèle.",
-    es: "Aún no hay líneas offerPlan declaradas para este modelo.",
-  },
-  workspaceCommitment: {
-    en: "Commitment",
-    de: "Verpflichtung",
-    fr: "Engagement",
-    es: "Compromiso",
+    en: "This model has no published offer yet.",
+    de: "Dieses Modell hat noch kein veröffentlichtes Angebot.",
+    fr: "Ce modèle n’a pas encore d’offre publiée.",
+    es: "Este modelo aún no tiene una oferta publicada.",
   },
   workspaceCharge: {
     en: "Billing",
@@ -158,18 +242,6 @@ const text = {
     fr: "Nécessite une réservation de créneau",
     es: "Requiere reserva de franja horaria",
   },
-  workspaceLiveRecords: {
-    en: "Live records",
-    de: "Live-Einträge",
-    fr: "Enregistrements actifs",
-    es: "Registros activos",
-  },
-  workspaceFocusAction: {
-    en: "Focus operations",
-    de: "Bereich fokussieren",
-    fr: "Ouvrir l’opération",
-    es: "Enfocar operación",
-  },
   toolsHeading: {
     en: "Admitted tools",
     de: "Zulässige Werkzeuge",
@@ -187,6 +259,12 @@ const text = {
     de: "Bereit",
     fr: "Prêt",
     es: "Listo",
+  },
+  statusFailed: {
+    en: "Check not passed",
+    de: "Prüfung nicht bestanden",
+    fr: "Contrôle non réussi",
+    es: "Comprobación no superada",
   },
   statusBusy: {
     en: "Executing …",
@@ -206,95 +284,41 @@ const text = {
     fr: "Nom de marque",
     es: "Nombre de marca",
   },
-  subModelLabel: {
-    en: "Linked sub-model capability",
-    de: "Verknüpfte Untermodell-Fähigkeit",
-    fr: "Sous-modèle associé",
-    es: "Submodelo vinculado",
-  },
-  bindAgreementBtn: {
-    en: "Bind versioned agreement",
-    de: "Versionierte Vereinbarung binden",
-    fr: "Lier l’accord versionné",
-    es: "Vincular acuerdo versionado",
-  },
-  subjectLabel: {
-    en: "Entitlement / resource subject",
-    de: "Rechte- / Verleih-Ressource",
-    fr: "Objet du droit / location",
-    es: "Sujeto de derecho / alquiler",
-  },
-  grantEntitlementBtn: {
-    en: "Grant access pass",
-    de: "Zugangsrecht erteilen",
-    fr: "Accorder le droit",
-    es: "Conceder acceso",
-  },
-  createRentalBtn: {
-    en: "Create & handover rental",
-    de: "Miete anlegen & übergeben",
-    fr: "Créer et remettre la location",
-    es: "Crear y entregar alquiler",
-  },
-  partnerLabel: {
-    en: "Partner / provider ID",
-    de: "Partner- / Anbieter-ID",
-    fr: "ID du partenaire",
-    es: "ID de proveedor socio",
-  },
-  splitBtn: {
-    en: "Record split & verify payout",
-    de: "Multi-Party Split & Payout freigeben",
-    fr: "Enregistrer répartition et payer",
-    es: "Registrar reparto y liberar pago",
-  },
-  overviewRefresh: {
-    en: "Refresh live PostgreSQL state",
-    de: "Live-Bestand aus PostgreSQL laden",
-    fr: "Actualiser l’état PostgreSQL",
-    es: "Actualizar estado en PostgreSQL",
-  },
   overviewHeading: {
-    en: "Persisted PostgreSQL models, agreements & ledgers",
-    de: "Gespeicherte PostgreSQL-Modelle, Verträge & Bestände",
-    fr: "Modèles, accords et registres PostgreSQL",
-    es: "Modelos, acuerdos y registros en PostgreSQL",
+    en: "Records of your shop",
+    de: "Einträge deines Shops",
+    fr: "Entrées de votre boutique",
+    es: "Registros de tu tienda",
+  },
+  overviewHint: {
+    en: "Open a list to see each record and what you can do next with it.",
+    de: "Öffne eine Liste, um jeden Eintrag und die nächsten Schritte zu sehen.",
+    fr: "Ouvrez une liste pour voir chaque entrée et les étapes suivantes.",
+    es: "Abre una lista para ver cada registro y los siguientes pasos.",
+  },
+  previewModel: {
+    en: "Preview",
+    de: "Vorschau",
+    fr: "Aperçu",
+    es: "Vista previa",
+  },
+  workspaceOpenRecords: {
+    en: "Open the list",
+    de: "Liste öffnen",
+    fr: "Ouvrir la liste",
+    es: "Abrir la lista",
+  },
+  activeFailed: {
+    en: "The active business models could not be loaded",
+    de: "Die aktiven Geschäftsmodelle konnten nicht geladen werden",
+    fr: "Les modèles économiques actifs n’ont pas pu être chargés",
+    es: "No se pudieron cargar los modelos de negocio activos",
   },
   modelsHeading: {
     en: "Compiled models",
     de: "Kompilierte Modelle",
     fr: "Modèles compilés",
     es: "Modelos compilados",
-  },
-  agreementsHeading: {
-    en: "Version-pinned agreements",
-    de: "Versionierte Abschlüsse",
-    fr: "Accords versionnés",
-    es: "Acuerdos versionados",
-  },
-  poolsHeading: {
-    en: "Capacity pools",
-    de: "Kapazitäts-Pools",
-    fr: "Pools de capacité",
-    es: "Grupos de capacidad",
-  },
-  entitlementsHeading: {
-    en: "Entitlements & rentals",
-    de: "Rechte & Mieten",
-    fr: "Droits et locations",
-    es: "Accesos y alquileres",
-  },
-  splitsHeading: {
-    en: "Splits & rated metering periods",
-    de: "Splits & bewertete Messperioden",
-    fr: "Répartitions et périodes tarifées",
-    es: "Repartos y periodos tarificados",
-  },
-  selectRowBtn: {
-    en: "Load into workbench",
-    de: "Übernehmen",
-    fr: "Charger",
-    es: "Cargar",
   },
   customJsonHeading: {
     en: "Custom recursive ModelDefinition compiler",
@@ -320,13 +344,370 @@ const text = {
     fr: "Bundle JSON invalide",
     es: "JSON de modelo inválido",
   },
-  runTaskActionBtn: {
-    en: "Execute via MCP",
-    de: "Über MCP ausführen",
-    fr: "Exécuter via MCP",
-    es: "Ejecutar vía MCP",
+  overviewFailed: {
+    en: "The business overview could not be loaded",
+    de: "Die Geschäftsübersicht konnte nicht geladen werden",
+    fr: "La vue d’ensemble n’a pas pu être chargée",
+    es: "No se pudo cargar el resumen del negocio",
+  },
+  recordsWithheld: {
+    en: "Not visible to your role",
+    de: "Für deine Rolle nicht sichtbar",
+    fr: "Non visible pour votre rôle",
+    es: "No visible para tu rol",
+  },
+  recordsUnavailable: {
+    en: "Not loaded",
+    de: "Nicht geladen",
+    fr: "Non chargé",
+    es: "No cargado",
+  },
+  retry: {
+    en: "Try again",
+    de: "Erneut versuchen",
+    fr: "Réessayer",
+    es: "Reintentar",
+  },
+  loading: {
+    en: "Loading records …",
+    de: "Einträge werden geladen …",
+    fr: "Chargement des entrées …",
+    es: "Cargando registros …",
+  },
+  openWorkspace: {
+    en: "Open the full workspace",
+    de: "Gesamten Arbeitsbereich öffnen",
+    fr: "Ouvrir l’espace complet",
+    es: "Abrir el espacio completo",
+  },
+  activeHeading: {
+    en: "Active business models",
+    de: "Aktive Geschäftsmodelle",
+    fr: "Modèles économiques actifs",
+    es: "Modelos de negocio activos",
+  },
+  activeHint: {
+    en: "Choose what your shop runs. Every member then finds the matching areas first in the navigation.",
+    de: "Wähle aus, was dein Shop betreibt. Alle im Team finden die passenden Bereiche dann ganz oben in der Navigation.",
+    fr: "Choisissez les activités de votre boutique. Toute l’équipe trouve alors les espaces correspondants en tête de la navigation.",
+    es: "Elige qué opera tu tienda. Todo el equipo encontrará las áreas correspondientes al principio de la navegación.",
+  },
+  activeSave: {
+    en: "Save active models",
+    de: "Aktive Modelle speichern",
+    fr: "Enregistrer les modèles actifs",
+    es: "Guardar modelos activos",
+  },
+  activeSaved: {
+    en: "Active business models saved.",
+    de: "Aktive Geschäftsmodelle gespeichert.",
+    fr: "Modèles économiques actifs enregistrés.",
+    es: "Modelos de negocio activos guardados.",
+  },
+  activeReadOnly: {
+    en: "Your role can view this choice but not change it.",
+    de: "Deine Rolle darf diese Auswahl ansehen, aber nicht ändern.",
+    fr: "Votre rôle permet de consulter ce choix, pas de le modifier.",
+    es: "Tu rol permite ver esta selección, pero no cambiarla.",
+  },
+  activeReload: {
+    en: "Load the current choice",
+    de: "Aktuelle Auswahl laden",
+    fr: "Charger le choix actuel",
+    es: "Cargar la selección actual",
+  },
+  activeUpgrade: {
+    en: "Switch to version {version}",
+    de: "Auf Version {version} wechseln",
+    fr: "Passer à la version {version}",
+    es: "Cambiar a la versión {version}",
+  },
+  activeMissing: {
+    en: "No longer published",
+    de: "Nicht mehr veröffentlicht",
+    fr: "N’est plus publié",
+    es: "Ya no está publicado",
+  },
+  machine: { en: "Machine", de: "Maschine", fr: "Machine", es: "Máquina" },
+  machines: { en: "Machines", de: "Maschinen", fr: "Machines", es: "Máquinas" },
+  capacityColumn: {
+    en: "Capacity",
+    de: "Kapazität",
+    fr: "Capacité",
+    es: "Capacidad",
+  },
+  reservations: {
+    en: "Reservations",
+    de: "Reservierungen",
+    fr: "Réservations",
+    es: "Reservas",
+  },
+  from: { en: "From", de: "Von", fr: "Du", es: "Desde" },
+  until: { en: "Until", de: "Bis", fr: "Au", es: "Hasta" },
+  quantity: { en: "Quantity", de: "Menge", fr: "Quantité", es: "Cantidad" },
+  orderColumn: { en: "Order", de: "Bestellung", fr: "Commande", es: "Pedido" },
+  noOrder: {
+    en: "Not ordered yet",
+    de: "Noch ohne Bestellung",
+    fr: "Pas encore commandé",
+    es: "Aún sin pedido",
+  },
+  rentalsHeading: {
+    en: "Handovers and returns",
+    de: "Übergaben und Rückgaben",
+    fr: "Remises et retours",
+    es: "Entregas y devoluciones",
+  },
+  status: { en: "Status", de: "Status", fr: "Statut", es: "Estado" },
+  usageHeading: {
+    en: "Metered periods",
+    de: "Messperioden",
+    fr: "Périodes mesurées",
+    es: "Periodos medidos",
+  },
+  meter: {
+    en: "Meter or subscription",
+    de: "Zähler oder Abo",
+    fr: "Compteur ou abonnement",
+    es: "Contador o suscripción",
+  },
+  period: { en: "Period", de: "Zeitraum", fr: "Période", es: "Periodo" },
+  consumption: {
+    en: "Usage",
+    de: "Verbrauch",
+    fr: "Consommation",
+    es: "Consumo",
+  },
+  amount: { en: "Amount", de: "Betrag", fr: "Montant", es: "Importe" },
+  accessHeading: {
+    en: "Access rights",
+    de: "Zugangsrechte",
+    fr: "Droits d’accès",
+    es: "Derechos de acceso",
+  },
+  accessSubject: {
+    en: "Access to",
+    de: "Zugang zu",
+    fr: "Accès à",
+    es: "Acceso a",
+  },
+  uses: { en: "Uses", de: "Nutzungen", fr: "Utilisations", es: "Usos" },
+  contractsHeading: {
+    en: "Contracts",
+    de: "Verträge",
+    fr: "Contrats",
+    es: "Contratos",
+  },
+  contract: { en: "Contract", de: "Vertrag", fr: "Contrat", es: "Contrato" },
+  modelColumn: {
+    en: "Business model",
+    de: "Geschäftsmodell",
+    fr: "Modèle économique",
+    es: "Modelo de negocio",
+  },
+  openSteps: {
+    en: "Open steps",
+    de: "Offene Schritte",
+    fr: "Étapes ouvertes",
+    es: "Pasos abiertos",
+  },
+  tradersHeading: {
+    en: "Traders and payouts",
+    de: "Händler und Auszahlungen",
+    fr: "Vendeurs et versements",
+    es: "Vendedores y pagos",
+  },
+  staffHandOver: {
+    en: "To hand over",
+    de: "Zu übergeben",
+    fr: "À remettre",
+    es: "Por entregar",
+  },
+  staffTakeBack: {
+    en: "To take back",
+    de: "Zurückzunehmen",
+    fr: "À reprendre",
+    es: "Por recoger",
+  },
+  staffArrivals: {
+    en: "Booked times",
+    de: "Gebuchte Zeiten",
+    fr: "Créneaux réservés",
+    es: "Horas reservadas",
+  },
+  staffAccess: {
+    en: "Who may come in",
+    de: "Wer Zutritt hat",
+    fr: "Qui peut entrer",
+    es: "Quién puede entrar",
+  },
+  staffServices: {
+    en: "Services to perform",
+    de: "Zu erbringende Leistungen",
+    fr: "Prestations à effectuer",
+    es: "Servicios por realizar",
+  },
+  staffNothing: {
+    en: "The published offers leave nothing to hand over, let in or perform.",
+    de: "Aus den veröffentlichten Angeboten ergibt sich nichts zu übergeben, einzulassen oder zu leisten.",
+    fr: "Les offres publiées ne demandent ni remise, ni accès, ni prestation.",
+    es: "Las ofertas publicadas no requieren entregas, accesos ni servicios.",
+  },
+  views: {
+    staff: {
+      en: "Staff tasks",
+      de: "Aufgaben im Team",
+      fr: "Tâches de l’équipe",
+      es: "Tareas del equipo",
+    },
+    reservations: {
+      en: "Machines & reservations",
+      de: "Maschinen & Reservierungen",
+      fr: "Machines et réservations",
+      es: "Máquinas y reservas",
+    },
+    metering: {
+      en: "Meters & usage",
+      de: "Zähler & Verbrauch",
+      fr: "Compteurs et consommation",
+      es: "Contadores y consumo",
+    },
+    access: {
+      en: "Access & memberships",
+      de: "Zugänge & Mitgliedschaften",
+      fr: "Accès et adhésions",
+      es: "Accesos y membresías",
+    },
+    agreements: {
+      en: "Contracts & services",
+      de: "Verträge & Leistungen",
+      fr: "Contrats et prestations",
+      es: "Contratos y servicios",
+    },
+    settlements: {
+      en: "Traders & payouts",
+      de: "Händler & Auszahlungen",
+      fr: "Vendeurs et versements",
+      es: "Vendedores y pagos",
+    },
+  },
+  viewHints: {
+    staff: {
+      en: "What is to be handed over, taken back, let in or performed. You see the steps your role may take.",
+      de: "Was zu übergeben, zurückzunehmen, einzulassen oder zu leisten ist. Du siehst die Schritte, die deine Rolle erlaubt.",
+      fr: "Ce qui est à remettre, à reprendre, à laisser entrer ou à effectuer. Vous voyez les étapes que votre rôle permet.",
+      es: "Lo que hay que entregar, recoger, dejar entrar o realizar. Ves los pasos que permite tu rol.",
+    },
+    reservations: {
+      en: "What you lend or book out, when it is reserved and what has been handed over.",
+      de: "Was du verleihst oder verbuchst, wann es reserviert ist und was übergeben wurde.",
+      fr: "Ce que vous louez ou réservez, les créneaux pris et ce qui a été remis.",
+      es: "Lo que alquilas o reservas, cuándo está ocupado y qué se ha entregado.",
+    },
+    metering: {
+      en: "What is metered and the usage of each billing period.",
+      de: "Was gemessen wird und der Verbrauch je Abrechnungszeitraum.",
+      fr: "Ce qui est mesuré et la consommation de chaque période de facturation.",
+      es: "Qué se mide y el consumo de cada periodo de facturación.",
+    },
+    access: {
+      en: "Who may use which service and how often it was used.",
+      de: "Wer welche Leistung nutzen darf und wie oft sie genutzt wurde.",
+      fr: "Qui peut utiliser quel service et combien de fois il l’a été.",
+      es: "Quién puede usar cada servicio y cuántas veces se ha usado.",
+    },
+    agreements: {
+      en: "Agreed contracts with the steps that are still open.",
+      de: "Geschlossene Verträge mit den noch offenen Schritten.",
+      fr: "Les contrats conclus et les étapes encore ouvertes.",
+      es: "Contratos acordados con los pasos aún abiertos.",
+    },
+    settlements: {
+      en: "How each order is divided between traders and which payouts are released.",
+      de: "Wie jede Bestellung auf Händler aufgeteilt wird und welche Auszahlungen freigegeben sind.",
+      fr: "La répartition de chaque commande entre vendeurs et les versements libérés.",
+      es: "Cómo se reparte cada pedido entre vendedores y qué pagos están liberados.",
+    },
+  },
+  states: {
+    reserved: {
+      en: "Reserved",
+      de: "Reserviert",
+      fr: "Réservé",
+      es: "Reservado",
+    },
+    handed_over: {
+      en: "Handed over",
+      de: "Übergeben",
+      fr: "Remis",
+      es: "Entregado",
+    },
+    returned: {
+      en: "Returned",
+      de: "Zurückgegeben",
+      fr: "Rendu",
+      es: "Devuelto",
+    },
+    closed: { en: "Closed", de: "Abgeschlossen", fr: "Clôturé", es: "Cerrado" },
+    damaged: { en: "Damaged", de: "Beschädigt", fr: "Endommagé", es: "Dañado" },
+    pending: {
+      en: "Pending",
+      de: "Ausstehend",
+      fr: "En attente",
+      es: "Pendiente",
+    },
+    active: { en: "Active", de: "Aktiv", fr: "Actif", es: "Activo" },
+    suspended: {
+      en: "Suspended",
+      de: "Pausiert",
+      fr: "Suspendu",
+      es: "Suspendido",
+    },
+    revoked: { en: "Revoked", de: "Widerrufen", fr: "Révoqué", es: "Revocado" },
+    expired: { en: "Expired", de: "Abgelaufen", fr: "Expiré", es: "Caducado" },
+    open: { en: "Open", de: "Offen", fr: "Ouvert", es: "Abierto" },
+    settled: { en: "Settled", de: "Erledigt", fr: "Réglé", es: "Liquidado" },
+    tentative: { en: "Held", de: "Vorgemerkt", fr: "Bloqué", es: "Retenido" },
+    committed: {
+      en: "Booked",
+      de: "Gebucht",
+      fr: "Réservé",
+      es: "Reservado",
+    },
+    consumed: { en: "Used", de: "Genutzt", fr: "Utilisé", es: "Utilizado" },
+    released: {
+      en: "Released",
+      de: "Freigegeben",
+      fr: "Libéré",
+      es: "Liberado",
+    },
+    refunded: {
+      en: "Refunded",
+      de: "Erstattet",
+      fr: "Remboursé",
+      es: "Reembolsado",
+    },
+    to_recover: {
+      en: "Paid out, refund to recover",
+      de: "Ausgezahlt, Erstattung zurückzuholen",
+      fr: "Versé, remboursement à récupérer",
+      es: "Pagado, reembolso por recuperar",
+    },
+    rated: { en: "Billed", de: "Abgerechnet", fr: "Facturé", es: "Facturado" },
+    cancelled: {
+      en: "Cancelled",
+      de: "Storniert",
+      fr: "Annulé",
+      es: "Cancelado",
+    },
   },
   profiles: {
+    "dtc-retail": {
+      en: "Own-brand retail",
+      de: "Handel mit eigener Marke",
+      fr: "Vente directe de sa marque",
+      es: "Venta directa de marca propia",
+    },
     "physical-goods": {
       en: "Physical goods",
       de: "Warenverkauf",
@@ -358,10 +739,10 @@ const text = {
       es: "Facturación por consumo",
     },
     "combined-messdienst": {
-      en: "Combined business model (Hardware + Sub + Usage + Splits)",
-      de: "Kombiniertes Geschäftsmodell (Hardware + Abo + Verbrauch + Splits)",
-      fr: "Modèle combiné",
-      es: "Modelo combinado",
+      en: "Combined business model (device, installation, usage and access)",
+      de: "Kombiniertes Geschäftsmodell (Gerät, Einbau, Verbrauch und Zugang)",
+      fr: "Modèle combiné (appareil, installation, consommation et accès)",
+      es: "Modelo combinado (equipo, instalación, consumo y acceso)",
     },
     "booking-capacity": {
       en: "Booking & time-slot capacity",
@@ -413,7 +794,9 @@ const text = {
   },
 } as const;
 
-export type ModularWord = Exclude<keyof typeof text, "profiles" | "channels">;
+type Nested = "profiles" | "channels" | "views" | "viewHints" | "states";
+export type ModularWord = Exclude<keyof typeof text, Nested>;
+export type BusinessViewId = keyof typeof text.views;
 export type ProfileOptionId = keyof typeof text.profiles;
 export type ChannelOptionId = keyof typeof text.channels;
 
@@ -426,9 +809,39 @@ export function useModularText() {
       : locale.startsWith("es")
         ? "es"
         : "en";
+  const modelName = (id: string, title?: string) =>
+    id in text.profiles
+      ? text.profiles[id as ProfileOptionId][lang]
+      : title || id;
   return {
-    m: (key: ModularWord) => text[key][lang],
+    m: (key: ModularWord, values: Record<string, string> = {}) =>
+      Object.entries(values).reduce<string>(
+        (words, [name, value]) => words.replaceAll(`{${name}}`, value),
+        text[key][lang],
+      ),
+    /** The sidebar and page name of a business view; the area's own name for an unknown one. */
+    viewName: (id: string) =>
+      id in text.views
+        ? text.views[id as BusinessViewId][lang]
+        : text.title[lang],
+    viewHint: (id: BusinessViewId) => text.viewHints[id][lang],
+    /** A record state in plain words; a state this release does not know stays readable as sent. */
+    stateName: (state: string) =>
+      state in text.states
+        ? text.states[state as keyof typeof text.states][lang]
+        : state,
     profileName: (id: ProfileOptionId) => text.profiles[id][lang],
+    /** A bundled model by its translated name; a shop's own model by the title it was published with. */
+    modelName,
+    /** A part of a composition; a part of an offer inside of it is called by both names. */
+    partName: (
+      id: string,
+      titleOf: (model: string) => string | undefined = () => undefined,
+    ) =>
+      id
+        .split(":")
+        .map((model) => modelName(model, titleOf(model)))
+        .join(" · "),
     channelName: (id: ChannelOptionId) => text.channels[id][lang],
   };
 }

@@ -1,6 +1,12 @@
 /** Visible edit, element, agent and history modes share the same native draft and approval path. */
 import { Button } from "../../../../frontend/src/kit/ui";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { AppPanelHandle } from "../../../../components/apps/ui/admin/developer/AppPanelSizing";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
 import ContentLanguagePicker from "../../../../frontend/src/shared/i18n/ContentLanguagePicker";
@@ -18,11 +24,13 @@ import { useDesignText } from "./design-i18n";
 import { useWorkspaceText } from "./workspace-i18n";
 import { useBlocks } from "./useBlockEditing";
 import LayersPanel from "./LayersPanel";
+import ProtectionToggle from "./ProtectionToggle";
 import DesignChat from "./DesignChat";
 import ChromeInspector from "./ChromeInspector";
 import { useWysiwygText } from "./wysiwyg-i18n";
 import type { Breakpoint } from "../model";
 import QualityPanel from "./QualityPanel";
+import type { GlassProposal } from "./useGlassProposal";
 export type DesignerMode =
   "edit" | "layers" | "blocks" | "agent" | "quality" | "history";
 export default function DesignerInspector({
@@ -43,8 +51,9 @@ export default function DesignerInspector({
   scopeKey,
   onViewport,
   initialReference,
-  initialProposal,
-  onProposalConsumed,
+  proposal,
+  proposalNotice,
+  onProposalDone,
   breakpoint = "base",
   onOpenPage,
   onShoppers,
@@ -56,12 +65,9 @@ export default function DesignerInspector({
   onWidth: (value: number) => void;
   scopeKey: string;
   initialReference?: string;
-  initialProposal?: {
-    region: string;
-    instruction: string;
-    activeDigest?: string | null;
-  };
-  onProposalConsumed?: () => void;
+  proposal?: GlassProposal;
+  proposalNotice?: ReactNode;
+  onProposalDone?: () => void;
   onViewport: (device: "desktop" | "mobile") => void;
   setup?: ReactNode;
   d: Designer;
@@ -86,6 +92,13 @@ export default function DesignerInspector({
   }, [mode, d.selected, d.draft?.id]);
   const block = d.draft?.content.blocks.find((b) => b.id === d.selected);
   const editing = useBlocks();
+  // Until somebody decides, the alternatives are open only while no page is. A request or work inside keeps them open: the result says what was merged.
+  const [alternatives, setAlternatives] = useState<boolean>();
+  const requested = !!initialReference || !!proposal;
+  useEffect(() => {
+    if (requested) setAlternatives(true);
+  }, [requested]);
+  const keepOpen = () => setAlternatives(true);
   return (
     <aside className="designer-inspector" aria-label={t("tools")}>
       <AppPanelHandle side="inspector" value={width} onChange={onWidth} />
@@ -168,31 +181,39 @@ export default function DesignerInspector({
           <details
             className="designer-alternatives"
             hidden={mode !== "agent"}
-            open={!d.draft || !!initialReference || !!initialProposal}
+            open={alternatives ?? (requested || !d.draft)}
           >
-            <summary>{x("alternatives")}</summary>
-            <DesignAgent
-              initialReference={initialReference}
-              initialProposal={initialProposal}
-              onProposalConsumed={onProposalConsumed}
-              key={scopeKey}
-              request={request}
-              page={d.draft}
-              selected={d.selected}
-              disabled={!writable || !rights.includes("assistant.use")}
-              onViewport={onViewport}
-              onPreview={onPreview}
-              onPrepare={onPrepare}
-              onApplied={async () => {
-                onPreview(null);
-                await d.load();
-                const response = await request(
-                  "/api/apps/site_builder/actions/editor_pages",
-                  { id: d.draft!.id },
+            <summary
+              onClick={(event) => {
+                event.preventDefault();
+                setAlternatives(
+                  !(event.currentTarget.parentElement as HTMLDetailsElement)
+                    .open,
                 );
-                if (response.elements[0]) d.open(response.elements[0], true);
               }}
-            />
+            >
+              {x("alternatives")}
+            </summary>
+            <div onFocus={keepOpen} onClick={keepOpen}>
+              <DesignAgent
+                initialReference={initialReference}
+                proposal={proposal}
+                proposalNotice={proposalNotice}
+                key={scopeKey}
+                request={request}
+                page={d.draft}
+                selected={d.selected}
+                disabled={!writable || !rights.includes("assistant.use")}
+                onViewport={onViewport}
+                onPreview={onPreview}
+                onPrepare={onPrepare}
+                onApplied={async () => {
+                  onPreview(null);
+                  onProposalDone?.();
+                  await d.adopt();
+                }}
+              />
+            </div>
           </details>
         )}
         {!setup && mode === "edit" && !d.draft && (
@@ -234,6 +255,7 @@ export default function DesignerInspector({
           !d.selected.startsWith("chrome.") && (
             <>
               <ContentLanguagePicker />
+              <ProtectionToggle d={d} disabled={!writable} />
               <PageInspector
                 canGenerate={rights.includes("assistant.use")}
                 page={d.draft}

@@ -116,6 +116,42 @@ impl IntelligenceApi<'_> {
             .request(Method::GET, "/api/agent/scenario-readiness", &[], options)
             .await
     }
+    /// `GET /api/agent/scenario-years` · permission `assistant.use`
+    pub async fn get_agent_scenario_years(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/agent/scenario-years", &[], options)
+            .await
+    }
+    /// `GET /api/agent/scenario-years/{id}/comparison` · permission `assistant.use`
+    pub async fn get_agent_scenario_years_by_id_comparison(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/agent/scenario-years/{id}/comparison",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/agent/scenario-years/{id}/evidence` · permission `assistant.use`
+    pub async fn get_agent_scenario_years_by_id_evidence(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/agent/scenario-years/{id}/evidence",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `GET /api/agent/scenarios` · permission `assistant.use`
     pub async fn get_agent_scenarios(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -318,6 +354,36 @@ impl IntelligenceApi<'_> {
             )
             .await
     }
+    /// `POST /api/agent/runs/{id}/develop` · permission `developer.manage`
+    pub async fn post_agent_runs_by_id_develop(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/agent/runs/{id}/develop",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/agent/runs/{id}/pause` · permission `assistant.use`
+    pub async fn post_agent_runs_by_id_pause(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/agent/runs/{id}/pause",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `POST /api/agent/runs/{id}/resume` · permission `assistant.use`
     pub async fn post_agent_runs_by_id_resume(
         &self,
@@ -331,6 +397,21 @@ impl IntelligenceApi<'_> {
                 &[("id", id)],
                 options,
             )
+            .await
+    }
+    /// `POST /api/agent/scenario-businesses` · permission `assistant.use`
+    pub async fn post_agent_scenario_businesses(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/agent/scenario-businesses", &[], options)
+            .await
+    }
+    /// `POST /api/agent/scenario-clock` · permission `environments.manage`
+    pub async fn post_agent_scenario_clock(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/agent/scenario-clock", &[], options)
             .await
     }
     /// `POST /api/agent/scenario-probes` · permission `assistant.use`
@@ -348,10 +429,31 @@ impl IntelligenceApi<'_> {
             .request(Method::POST, "/api/agent/scenario-stock", &[], options)
             .await
     }
+    /// `POST /api/agent/scenario-years` · permission `assistant.use`
+    pub async fn post_agent_scenario_years(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/agent/scenario-years", &[], options)
+            .await
+    }
     /// `POST /api/agent/scenarios` · permission `assistant.use`
     pub async fn post_agent_scenarios(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/api/agent/scenarios", &[], options)
+            .await
+    }
+    /// `POST /api/agent/scenarios/{id}/stop` · permission `assistant.use`
+    pub async fn post_agent_scenarios_by_id_stop(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/agent/scenarios/{id}/stop",
+                &[("id", id)],
+                options,
+            )
             .await
     }
     /// `POST /api/agent/tasks/{id}/apply` · permission `catalog.write`
@@ -364,6 +466,21 @@ impl IntelligenceApi<'_> {
             .request(
                 Method::POST,
                 "/api/agent/tasks/{id}/apply",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/agent/tasks/{id}/merge` · permission `assistant.use`
+    pub async fn post_agent_tasks_by_id_merge(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/agent/tasks/{id}/merge",
                 &[("id", id)],
                 options,
             )
@@ -464,6 +581,15 @@ impl IntelligenceApi<'_> {
                 &[],
                 options,
             )
+            .await
+    }
+    /// `POST /api/knowledge/domains/search` · permission `knowledge.read`
+    pub async fn post_knowledge_domains_search(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/knowledge/domains/search", &[], options)
             .await
     }
     /// `POST /api/knowledge/preview` · permission `knowledge.read`

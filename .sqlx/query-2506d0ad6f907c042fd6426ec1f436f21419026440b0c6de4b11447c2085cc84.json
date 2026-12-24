@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH removed AS (DELETE FROM intelligence_assignments WHERE tenant=$1 AND cart_id=ANY($2) RETURNING experiment_id) UPDATE intelligence_experiments e SET withdrawn=e.withdrawn+r.count FROM (SELECT experiment_id,count(*)::int AS count FROM removed GROUP BY experiment_id) r WHERE e.tenant=$1 AND e.id=r.experiment_id RETURNING e.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "intelligence_experiments",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2506d0ad6f907c042fd6426ec1f436f21419026440b0c6de4b11447c2085cc84"
+}

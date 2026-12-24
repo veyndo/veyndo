@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT format(CASE WHEN c.relkind='S' THEN 'GRANT USAGE,SELECT ON SEQUENCE public.%I TO %I'\n                    WHEN public.veyndo_append_only(c.relname) THEN 'GRANT SELECT,INSERT,REFERENCES ON public.%I TO %I'\n                    ELSE 'GRANT SELECT,INSERT,UPDATE,DELETE,REFERENCES ON public.%I TO %I' END,c.relname,r.rolname) AS \"statement!\"\n           FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace\n           JOIN pg_roles r ON r.rolname=(SELECT s->>'tenantRole' FROM public.veyndo_scope_status() s)\n           WHERE n.nspname='public' AND left(c.relname,10)<>'connector_'\n             AND CASE WHEN c.relkind='S' THEN NOT has_sequence_privilege(r.oid,c.oid,'USAGE')\n                    WHEN c.relkind='r' AND c.relrowsecurity AND c.relforcerowsecurity THEN NOT has_table_privilege(r.oid,c.oid,'SELECT')\n                        AND EXISTS(SELECT 1 FROM pg_attribute a WHERE a.attrelid=c.oid AND a.attname='tenant' AND NOT a.attisdropped)\n                    ELSE false END",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "statement!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "905bebaef73578bd1a94d99c48c99610c73601b98a0b8c7a6d149d9f9b2f86a9"
+}

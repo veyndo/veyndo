@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE carts SET status='cancelled',revision=revision+1 WHERE tenant=$1 AND id=$2 AND status='open'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "098745d4f864b6a053ced3e5bcadab5ac4c2ede19ad516cfa1ef5fc740cdd818"
+}

@@ -68,7 +68,10 @@ pub async fn share_channel(tx: &mut Tx<'_>, t: &str, channel: &str) -> Result<bo
     veyndo_marketing::store::imports::share_channel(tx, t, channel).await
 }
 
-/// Inserts a historical order, its completed cart and its import activity.
+/// Inserts a historical order, its completed cart, its import activity and its settled kernel agreement.
 pub async fn insert_historical(tx: &mut Tx<'_>, t: &str, o: HistoricalOrder<'_>) -> Result<()> {
+    veyndo_orders::ports::kernel()?
+        .ensure_agreement(tx, t, o.order)
+        .await?;
     veyndo_orders::store::imports::insert_historical(tx, t, o).await
 }

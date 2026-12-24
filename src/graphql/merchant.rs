@@ -287,17 +287,36 @@ pub(crate) struct CustomerFilter {
     limit: Option<i32>,
     after: Option<String>,
 }
+/// A number of pieces of one article.
+#[derive(InputObject, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct PiecesInput {
+    id: String,
+    quantity: i32,
+}
 /// `merchant.order.transition`: one state change at the order revision, once per `requestKey`.
 #[derive(InputObject, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct OrderTransitionInput {
     id: String,
     revision: i64,
-    /// `order`, `payment` or `delivery`.
+    /// `order`, `payment`, `delivery` or `return`.
     kind: String,
     state: String,
     action: Option<String>,
     delivery_index: Option<i32>,
+    /// With `payment` and `refunded`: what the shop paid back itself, without a payment provider.
+    amount_minor: Option<i64>,
+    /// With `return`: the recorded return whose goods are back (`received`) or go into the stock (`restocked`).
+    return_id: Option<String>,
+    /// With `return` and `received` and no `returnId`: the pieces the buyer brought back without a withdrawal.
+    positions: Option<Vec<PiecesInput>>,
+    /// With `return`: those of the pieces that are back which go into the stock again.
+    restock: Option<Vec<PiecesInput>>,
+    /// With `positions`: `none`, `owed` or `paid`, what becomes of the price of these pieces.
+    refund: Option<String>,
+    /// Changes nothing and returns the order as it would be.
+    preview: Option<bool>,
     request_key: Option<String>,
     tracking_code: Option<String>,
     tracking_url: Option<String>,

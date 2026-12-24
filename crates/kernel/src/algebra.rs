@@ -296,6 +296,7 @@ pub fn compile_algebraic_model(
     let dag = ObligationDag::new(all_nodes.clone(), all_edges.clone());
     dag.validate_acyclic()
         .map_err(|e| CompileError(e.to_string()))?;
+    crate::terms::check_published(&all_nodes).map_err(|e| CompileError(e.message))?;
 
     let mut params_with_meta: BTreeMap<String, serde_json::Value> = resolved_params.clone();
     params_with_meta.insert(
@@ -471,6 +472,7 @@ fn expand_blueprint(
         }
         let mut cloned = node.clone();
         cloned.node_key = qualify(prefix, &node.node_key);
+        cloned.validate().map_err(|e| CompileError(e.message))?;
         all_nodes.push(cloned);
     }
     for edge in &bp.edges {
@@ -744,6 +746,28 @@ mod tests {
             .0
             .contains("unit mismatch")
         );
+
+        // A trigger nothing acts on MUST fail at compile time, also inside a mounted submodel
+        let mut unknown_trigger = tier_bp.clone();
+        unknown_trigger.obligations[0].trigger_kind = "whenever".into();
+        let refused = compile_algebraic_model(
+            "fleet.bundle",
+            "1.0.0",
+            &[unknown_trigger, bundle_bp.clone()],
+            &lock,
+        )
+        .unwrap_err()
+        .0;
+        assert!(
+            refused.contains("heavy_crane::handover") && refused.contains("'whenever'"),
+            "{refused}"
+        );
+        for known in crate::obligation_dag::TRIGGER_KINDS {
+            let mut tier = tier_bp.clone();
+            tier.obligations[0].trigger_kind = known.into();
+            compile_algebraic_model("fleet.bundle", "1.0.0", &[tier, bundle_bp.clone()], &lock)
+                .expect(known);
+        }
 
         // Unbound export MUST fail at compile time
         let mut unbound = bundle_bp;

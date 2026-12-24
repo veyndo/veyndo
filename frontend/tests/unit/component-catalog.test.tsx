@@ -51,7 +51,7 @@ function galleryPage() {
     "their documents by the same renderer that Studio, the storefront, app",
     "surfaces and MCP Apps use: on the left in the light theme with English",
     "samples, on the right in the dark theme with German samples. Studio shows",
-    "the interactive gallery under **Developer → Components**, with every",
+    "the interactive gallery under **Developers → Components**, with every",
     "shipped language. The machine-readable catalog is",
     "[`catalog.json`](../frontend/src/kit/catalog/catalog.json).",
     "",

@@ -1,5 +1,6 @@
-//! Live HTTP endpoints exposing V4 capability validation (M1), 8-relation lifecycle scheduling (K1), matrix summary (K2), spec compilation (AU1), and optimization mandate evaluation (OPT3).
+//! HTTP endpoints for checking capability contracts, scheduling the eight lifecycle relations, summarizing the combination matrix and compiling a project specification.
 use crate::foundation::{App, merchant};
+use crate::modular_commerce::{ProfileReference, judged_parts, relations};
 use axum::Json;
 use axum::Router;
 use axum::extract::State;
@@ -9,9 +10,8 @@ use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 use veyndo_core::{RequestContext, Result, bad};
-use veyndo_host::autonomous_dev::{ExecutableSpec, compile_goal_spec};
-use veyndo_host::autonomous_opt::{ExperimentMetrics, OptimizationMandate, evaluate_experiment};
 use veyndo_host::capability_contract::CapabilityContract;
+use veyndo_host::goal_spec::{ExecutableSpec, compile_goal_spec};
 use veyndo_host::model_relations::{BASE_PROFILE_JSONS, RelationGraph, evaluate_subset_matrix};
 use veyndo_host::profile::BusinessModelProfile;
 use veyndo_identity::route_policy::SecureRoutes;
@@ -22,14 +22,12 @@ struct ValidateRelationsReq {
     graph: RelationGraph,
     #[serde(default)]
     active_conditions: BTreeSet<String>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct EvaluateExperimentReq {
-    baseline: ExperimentMetrics,
-    variant: ExperimentMetrics,
-    mandate: OptimizationMandate,
+    /// The instance a customer cancels or returns; the answer then lists what happens to every other one.
+    cancelled: Option<String>,
+    /// The parts as a composition would take them, with their products and resources. Without them a name stands for the
+    /// model the shop sells under it.
+    #[serde(default)]
+    compose_profiles: Vec<ProfileReference>,
 }
 
 fn cached_matrix_summary() -> &'static Value {
@@ -61,10 +59,35 @@ async fn validate_relations_http(
     h: RequestContext,
     Json(req): Json<ValidateRelationsReq>,
 ) -> Result<Json<Value>> {
-    let _t = merchant(&a, &h)?;
-    req.graph.validate().map_err(bad)?;
-    let schedule = req.graph.schedule(&req.active_conditions).map_err(bad)?;
-    Ok(Json(json!({ "valid": true, "schedule": schedule })))
+    let t = merchant(&a, &h)?;
+    let judged = judged_parts(&a, &t, &req.compose_profiles, &req.graph).await?;
+    if !judged.fits {
+        judged.admit()?;
+    }
+    let mut graph = req.graph;
+    graph
+        .instances
+        .extend(req.compose_profiles.into_iter().map(|part| part.id));
+    let schedule = graph.schedule(&req.active_conditions).map_err(bad)?;
+    let reversal = req
+        .cancelled
+        .as_deref()
+        .map(|instance| graph.reversal_plan(instance))
+        .transpose()
+        .map_err(bad)?;
+    // Valid says that the relations fit together; whether this server carries them out is a statement of its own.
+    Ok(Json(json!({
+        "valid": true,
+        "publishable": judged.publishable,
+        "relations": judged.relations,
+        "reasons": judged.refusals,
+        "implied": judged.implied,
+        "choices": judged.choices,
+        "later": judged.later,
+        "kinds": relations::kinds(),
+        "schedule": schedule,
+        "reversal": reversal,
+    })))
 }
 
 async fn validate_capability_http(
@@ -92,16 +115,6 @@ async fn compile_spec_http(
     Ok(Json(json!({ "spec": compiled })))
 }
 
-async fn evaluate_experiment_http(
-    State(a): State<App>,
-    h: RequestContext,
-    Json(req): Json<EvaluateExperimentReq>,
-) -> Result<Json<Value>> {
-    let _t = merchant(&a, &h)?;
-    let outcome = evaluate_experiment(&req.baseline, &req.variant, &req.mandate);
-    Ok(Json(json!({ "outcome": outcome })))
-}
-
 pub(crate) fn router() -> Router<App> {
     Router::new()
         .secure_route(
@@ -123,10 +136,5 @@ pub(crate) fn router() -> Router<App> {
             "/api/merchant/commerce/specs/compile",
             &[("POST", "settings.read")],
             post(compile_spec_http),
-        )
-        .secure_route(
-            "/api/merchant/commerce/optimization/evaluate",
-            &[("POST", "orders.read")],
-            post(evaluate_experiment_http),
         )
 }

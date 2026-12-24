@@ -1,7 +1,7 @@
 //! Core-driven subscriptions: signup from a paid order with off-session consent, the renewal worker (one cycle per period, off-session charge through the saved instrument's provider, SCA hand-off to the customer, dunning retries) and merchant and customer self-service commands. The provider only charges; it never owns the schedule.
 use crate::domain::attempt::Attempt;
 use crate::domain::renewals::{self, Instrument};
-use crate::domain::subscriptions::{self as rules, Outcome, Plan};
+use crate::domain::subscriptions::{self as rules, AgreedPlan, Outcome, Plan};
 use crate::ports::Renewals;
 use crate::store::jobs::enqueue_tx;
 use crate::store::subscriptions::{self as store, Change, CycleChange, Locked};
@@ -10,8 +10,12 @@ use chrono::{DateTime, Datelike, Utc};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, merge, view};
-use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict, hash, uid};
+use veyndo_core::{
+    Error, RequestContext, Result, State, StatusCode, bad, conflict, economic_time, hash, uid,
+};
 use veyndo_identity::{merchant, permit};
+use veyndo_orders::domain::returns::wholly_withdrawn;
+use veyndo_orders::service::withdrawals;
 
 /// The consent scope of an attempt's funding choice.
 #[derive(Deserialize, Default)]
@@ -88,7 +92,19 @@ async fn publish(
     veyndo_core::events::emit_as(tx, tenant, kind, &event).await
 }
 
-/// Records the consent of a newly saved instrument and, for an off-session consent on an order of plan products, creates the subscription with its paid first cycle.
+/// The plan an order of these products follows: that of its first product with a plan, which also names the subscription.
+fn plan_of_order(products: &[String], plans: &[store::PlanRow]) -> Option<AgreedPlan> {
+    let row = products
+        .iter()
+        .find_map(|id| plans.iter().find(|row| row.product_id == *id))?;
+    Some(AgreedPlan {
+        product_id: row.product_id.clone(),
+        plan: row.plan(),
+    })
+}
+
+/// Records the consent of a newly saved instrument and, for an off-session consent on an order of plan products, creates the
+/// subscription with its paid first cycle. It follows the plan the buyer agreed to in the checkout.
 pub async fn on_saved(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     p: &Attempt,
@@ -120,16 +136,24 @@ pub async fn on_saved(
         return Ok(());
     }
     let order = store::order(tx, &p.tenant, &p.order).await?;
-    let products: Vec<String> = renewals::ordered_products(&order)
-        .into_iter()
-        .map(|(id, _)| id)
-        .collect();
-    let plans = store::plans_of(tx, &p.tenant, &products).await?;
-    let Some(row) = plans.first() else {
+    if wholly_withdrawn(&order) {
+        return Ok(());
+    }
+    let agreed = match AgreedPlan::recorded(&p.context)? {
+        Some(agreed) => agreed,
+        // A release without this record took the payment, so the plan of the moment is all there is.
+        None => {
+            let products: Vec<String> = renewals::ordered_products(&order)
+                .into_iter()
+                .map(|(id, _)| id)
+                .collect();
+            plan_of_order(&products, &store::plans_of(tx, &p.tenant, &products).await?)
+        }
+    };
+    let Some(AgreedPlan { product_id, plan }) = agreed else {
         return Ok(());
     };
-    let plan = row.plan();
-    let now = Utc::now();
+    let now = economic_time::now(&mut **tx, &p.tenant).await?;
     let (status, end, trial) = if plan.trial_days > 0 {
         let end = now + chrono::Duration::days(plan.trial_days.into());
         ("trialing", end, Some(rfc(end)))
@@ -153,7 +177,7 @@ pub async fn on_saved(
             consent: instrument,
             order: &p.order,
             attempt: &p.id,
-            product: &row.product_id,
+            product: &product_id,
             plan: &snapshot,
             status,
             amount: p.amount,
@@ -207,12 +231,13 @@ async fn charge(
     let attempt = uid();
     let prefix = veyndo_orders::store::company::order_prefix(tx, &s.tenant).await?;
     let number = veyndo_orders::domain::company_model::order_number(&prefix, &order_id);
+    let now = economic_time::now(&mut **tx, &s.tenant).await?;
     let document = renewals::order(
         &signup,
         (&order_id, &number),
         &attempt,
         (&s.id, sequence),
-        &rfc(Utc::now()),
+        &rfc(now),
     )?;
     let key = format!("subscription:{}:{sequence}:{try_number}", s.id);
     let cart = store::order_cart(tx, &s.tenant, &s.initial_order_id).await?;
@@ -272,15 +297,16 @@ struct ChargeResult {
     decline_code: Option<String>,
 }
 
-/// One unit of subscription work: settle a charged cycle, retry a due one, or open the next period. Returns whether work was done.
-pub async fn once(renewals: &dyn Renewals, a: &State) -> Result<bool> {
+/// One unit of subscription work: settle a charged cycle, retry a due one, or open the next period. `shop` narrows it to one
+/// shop; without it the work of every shop is taken but of those that keep their own time. Returns whether work was done.
+pub async fn once(renewals: &dyn Renewals, a: &State, shop: Option<&str>) -> Result<bool> {
     let mut tx = a.db.begin().await?;
-    if let Some(c) = store::lock_open(&mut tx).await? {
+    if let Some(c) = store::lock_open(&mut tx, shop).await? {
         settle(renewals, &mut tx, c).await?;
         tx.commit().await?;
         return Ok(true);
     }
-    let Some(s) = store::lock_due(&mut tx).await? else {
+    let Some(s) = store::lock_due(&mut tx, shop).await? else {
         tx.commit().await?;
         return Ok(false);
     };
@@ -512,30 +538,7 @@ async fn renew(
         )
         .await?;
     } else if s.cancel_at_period_end {
-        store::update(
-            tx,
-            &s.tenant,
-            &s.id,
-            &Change {
-                status: "cancelled",
-                period_start: None,
-                period_end: None,
-                sequence: s.sequence,
-                cancel_at_period_end: true,
-            },
-        )
-        .await?;
-        publish(
-            tx,
-            &s.tenant,
-            "subscription.cancelled",
-            s,
-            "cancelled",
-            (s.sequence, None),
-            &s.current_period_end,
-            (None, None),
-        )
-        .await?;
+        end(tx, s, true).await?;
     } else {
         let snapshot: Snapshot = view(&s.plan);
         let start = parse(&s.current_period_end)?;
@@ -611,7 +614,8 @@ async fn fail(
     code: Option<&str>,
     snapshot: &Snapshot,
 ) -> Result<()> {
-    match rules::retry_at(Utc::now(), &snapshot.retry_days, attempts) {
+    let now = economic_time::now(&mut **tx, &s.tenant).await?;
+    match rules::retry_at(now, &snapshot.retry_days, attempts) {
         Some(at) => {
             store::update_cycle(
                 tx,
@@ -750,6 +754,85 @@ struct CommandInput {
     revision: Option<i64>,
 }
 
+/// Ends the subscription a wholly withdrawn order started, in the transaction that accepted the withdrawal: a contract
+/// the buyer withdrew from charges no further period. Any other order leaves its subscription as it is.
+pub async fn end_with_order(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    tenant: &str,
+    order: &str,
+) -> Result<()> {
+    if !withdrawals::ended_contract(tx, tenant, order).await? {
+        return Ok(());
+    }
+    let Some(s) = store::lock_of_order(tx, tenant, order).await? else {
+        return Ok(());
+    };
+    if s.status == "cancelled" {
+        return Ok(());
+    }
+    end(tx, &s, false).await
+}
+
+/// The order fields that lead to its subscription: only a later period names it, and its first order is known by its id.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Period {
+    #[serde(deserialize_with = "lenient")]
+    id: String,
+    #[serde(deserialize_with = "lenient")]
+    subscription: PeriodOf,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct PeriodOf {
+    #[serde(deserialize_with = "lenient")]
+    id: Option<String>,
+}
+
+/// Whether the subscription an order belongs to charges another period, and with it every part of its first order again.
+pub async fn goes_on(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    tenant: &str,
+    order: &Value,
+) -> Result<bool> {
+    let period: Period = view(order);
+    store::goes_on(tx, tenant, period.subscription.id.as_deref(), &period.id).await
+}
+
+/// Ends a subscription at once: nothing is charged any more, and its customer and the shop's flows hear about it.
+async fn end(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    s: &Locked,
+    cancel_at_period_end: bool,
+) -> Result<()> {
+    store::update(
+        tx,
+        &s.tenant,
+        &s.id,
+        &Change {
+            status: "cancelled",
+            period_start: None,
+            period_end: None,
+            sequence: s.sequence,
+            cancel_at_period_end,
+        },
+    )
+    .await?;
+    store::void_open_cycles(tx, &s.tenant, &s.id).await?;
+    publish(
+        tx,
+        &s.tenant,
+        "subscription.cancelled",
+        s,
+        "cancelled",
+        (s.sequence, None),
+        &s.current_period_end,
+        (None, None),
+    )
+    .await
+}
+
 /// Pauses, resumes or cancels one subscription (a customer only their own); cancellation never refunds automatically.
 pub async fn command(
     a: &State,
@@ -878,14 +961,15 @@ pub async fn save_plan(
     Ok(json!({"productId":product,"plan":plan,"revision":revision}))
 }
 
-/// Refuses a checkout that mixes plan products of different intervals, or that buys a plan without an off-session consent the method supports.
+/// Refuses a checkout that mixes plan products of different intervals, or that buys a plan without an off-session consent the
+/// method supports. Returns the plan the buyer agrees to, or nothing when no product has one.
 pub async fn admit_checkout(
     tx: &mut sqlx::PgConnection,
     tenant: &str,
     products: &[String],
     off_session: bool,
     method_recurring: bool,
-) -> Result<()> {
+) -> Result<Option<AgreedPlan>> {
     let plans = store::plans_of(tx, tenant, products).await?;
     if plans.is_empty() {
         if off_session && !method_recurring {
@@ -893,7 +977,7 @@ pub async fn admit_checkout(
                 "This payment method does not support merchant-initiated payments",
             ));
         }
-        return Ok(());
+        return Ok(None);
     }
     let first = (&plans[0].interval_unit, plans[0].interval_count);
     if plans.len()
@@ -914,7 +998,7 @@ pub async fn admit_checkout(
             "Subscriptions need a saved payment method with consent to future charges",
         ));
     }
-    Ok(())
+    Ok(plan_of_order(products, &plans))
 }
 
 /// A stable idempotency digest of a renewal placement.

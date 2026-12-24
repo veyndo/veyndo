@@ -7,10 +7,118 @@
   },
   "servers": [
     {
-      "url": "https://api.veyndo.ai"
+      "url": "/"
     }
   ],
   "paths": {
+    "/api/glass/quality/runs/{id}/build": {
+      "post": {
+        "operationId": "postGlassQualityRunsByIdBuild",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/glass_ops_quality.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "public",
+        "security": []
+      }
+    },
+    "/api/glass/quality/runs/{id}/measurement": {
+      "post": {
+        "operationId": "postGlassQualityRunsByIdMeasurement",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/glass_ops_quality.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "public",
+        "security": []
+      }
+    },
     "/api/merchant/commerce/design/plan": {
       "post": {
         "operationId": "postMerchantCommerceDesignPlan",
@@ -655,6 +763,55 @@
       }
     },
     "/api/merchant/commerce/glass/artifacts/{digest}/audit": {
+      "get": {
+        "operationId": "getMerchantCommerceGlassArtifactsByDigestAudit",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "name": "digest",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/glass_ops_quality.rs",
+        "x-veyndo-permission": "channels.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      },
       "post": {
         "operationId": "postMerchantCommerceGlassArtifactsByDigestAudit",
         "tags": [
@@ -693,7 +850,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/glass_ops_studio.rs",
+        "x-veyndo-source": "src/glass_ops_quality.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -815,7 +972,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/glass_ops.rs",
+        "x-veyndo-source": "src/glass_ops_build.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -827,6 +984,65 @@
           }
         },
         "x-veyndo-permission": "channels.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/glass/audits/{id}/screenshots/{viewport}": {
+      "get": {
+        "operationId": "getMerchantCommerceGlassAuditsByIdScreenshotsByViewport",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "viewport",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/glass_ops_quality.rs",
+        "x-veyndo-permission": "channels.read",
         "security": [
           {
             "personalSession": []
@@ -921,7 +1137,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/glass_ops.rs",
+        "x-veyndo-source": "src/glass_ops_handover.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -974,7 +1190,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/glass_ops.rs",
+        "x-veyndo-source": "src/glass_ops_handover.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -1133,7 +1349,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/glass_ops.rs",
+        "x-veyndo-source": "src/glass_ops_build.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -1245,7 +1461,7 @@
             }
           }
         },
-        "x-veyndo-source": "src/glass_ops.rs",
+        "x-veyndo-source": "src/glass_ops_build.rs",
         "requestBody": {
           "required": false,
           "content": {
@@ -1363,6 +1579,49 @@
           }
         },
         "x-veyndo-permission": "settings.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/models/active": {
+      "get": {
+        "operationId": "getMerchantCommerceModelsActive",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-permission": "read",
         "security": [
           {
             "personalSession": []
@@ -2297,6 +2556,704 @@
         ]
       }
     },
+    "/api/platform/shop-moves": {
+      "get": {
+        "operationId": "getPlatformShopMoves",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/relocation.rs",
+        "x-veyndo-permission": "platform",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "postPlatformShopMoves",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/relocation.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "platform",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/platform/shop-moves/{shop}/{id}/check": {
+      "post": {
+        "operationId": "postPlatformShopMovesByShopByIdCheck",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "name": "shop",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/relocation.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "platform",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/platform/shop-moves/{shop}/{id}/discard": {
+      "post": {
+        "operationId": "postPlatformShopMovesByShopByIdDiscard",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "name": "shop",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/relocation.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "platform",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/platform/shop-moves/{shop}/{id}/open": {
+      "post": {
+        "operationId": "postPlatformShopMovesByShopByIdOpen",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "name": "shop",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/relocation.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "platform",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/platform/shop-moves/{shop}/{id}/pieces/{seq}": {
+      "put": {
+        "operationId": "putPlatformShopMovesByShopByIdPiecesBySeq",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "name": "shop",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "seq",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/relocation.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "platform",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/shop-moves": {
+      "get": {
+        "operationId": "getShopMoves",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/relocation.rs",
+        "x-veyndo-permission": "settings.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "postShopMoves",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/relocation.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "settings.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/shop-moves/pages": {
+      "post": {
+        "operationId": "postShopMovesPages",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/relocation.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "settings.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/shop-moves/{id}/archive": {
+      "get": {
+        "operationId": "getShopMovesByIdArchive",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/relocation.rs",
+        "x-veyndo-permission": "settings.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/shop-moves/{id}/cancel": {
+      "post": {
+        "operationId": "postShopMovesByIdCancel",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/relocation.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "settings.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/shop-moves/{id}/confirm": {
+      "post": {
+        "operationId": "postShopMovesByIdConfirm",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/relocation.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "settings.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "getHealth",
@@ -2363,6 +3320,50 @@
           }
         },
         "x-veyndo-source": "src/routes.rs"
+      }
+    },
+    "/store-api/commerce/capacity/release": {
+      "post": {
+        "operationId": "postStoreCommerceCapacityRelease",
+        "tags": [
+          "host"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
       }
     },
     "/store-api/commerce/capacity/reserve": {
@@ -2811,6 +3812,7 @@
               "provider_unavailable",
               "internal_error",
               "revision_conflict",
+              "merge_conflict",
               "output_contract_error"
             ]
           },
@@ -2825,6 +3827,95 @@
           },
           "currentRevision": {
             "type": "integer"
+          },
+          "approval": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "kind",
+                "id",
+                "revision",
+                "conflicts"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "integer"
+                },
+                "conflicts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "pointer",
+                      "kind",
+                      "human",
+                      "ai"
+                    ],
+                    "properties": {
+                      "pointer": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "changed",
+                          "removed",
+                          "restored",
+                          "order"
+                        ]
+                      },
+                      "human": {
+                        "description": "The value a person saved."
+                      },
+                      "ai": {
+                        "description": "The proposed value."
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "On `merge_conflict`: the documents that wait for a person."
+          },
+          "reasons": {
+            "type": "array",
+            "description": "Every cause of a conflict that has several, for example why a business model has no plan in this shop.",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "capabilityId"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "capabilityId": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "requiredBy": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "code": {
             "type": "string",
@@ -3345,6 +4436,7 @@
             ]
           },
           "ttlSeconds": {
+            "maximum": 86400,
             "minimum": 1,
             "type": "integer"
           }
@@ -3389,6 +4481,7 @@
             "type": "integer"
           },
           "ttlSeconds": {
+            "maximum": 2592000,
             "minimum": 1,
             "type": [
               "integer",
@@ -3434,8 +4527,7 @@
               "quantity",
               "usageUnits",
               "taxBps",
-              "currency",
-              "timeEpochSecs"
+              "currency"
             ],
             "type": "object"
           },
@@ -3563,6 +4655,12 @@
               "null"
             ]
           },
+          "approvalDigest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "deltaDag": {
             "type": [
               "object",
@@ -3578,6 +4676,13 @@
           "reason": {
             "minLength": 1,
             "type": "string"
+          },
+          "terms": {
+            "description": "New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; billing (interval day, week, month, quarter or year) for an agreement the shop shall close by itself; currency only for an agreement without terms.",
+            "type": [
+              "object",
+              "null"
+            ]
           }
         },
         "required": [
@@ -3623,11 +4728,16 @@
               "string",
               "null"
             ]
+          },
+          "proposalDigest": {
+            "minLength": 1,
+            "type": "string"
           }
         },
         "required": [
           "agreementId",
-          "amendmentId"
+          "amendmentId",
+          "proposalDigest"
         ],
         "type": "object"
       },
@@ -3783,49 +4893,9 @@
               "null"
             ]
           },
-          "buyerAccountId": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "currency": {
-            "maxLength": 3,
-            "minLength": 3,
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "periodKey": {
             "minLength": 1,
             "type": "string"
-          },
-          "sellerAccountId": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "taxBps": {
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "unitMinorPerUnit": {
-            "minimum": 0,
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "valuationPortId": {
-            "type": [
-              "string",
-              "null"
-            ]
           }
         },
         "required": [
@@ -3865,6 +4935,14 @@
           "mandateId": {
             "minLength": 1,
             "type": "string"
+          },
+          "ttlSeconds": {
+            "maximum": 604800,
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         },
         "required": [
@@ -3897,12 +4975,6 @@
       "CommerceEisReconcileEffectInput": {
         "additionalProperties": false,
         "properties": {
-          "approvalDigest": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "effectId": {
             "minLength": 1,
             "type": "string"
@@ -4805,7 +5877,7 @@
     },
     {
       "name": "commerce.tasks.plan",
-      "description": "Compile live UI/agent TaskSpecs from a business-model profile and target surface channel",
+      "description": "Read the tasks one channel offers from the resolved plan of a business model; a requirement without an active provider is refused with its reasons",
       "readOnly": true,
       "input": {
         "$ref": "#/components/schemas/CommerceTasksPlanInput"
@@ -5162,7 +6234,7 @@
     },
     {
       "name": "commerce.eis.accept_amendment",
-      "description": "Mutating EIS verb: atomically accept an amendment and extend the Obligation DAG",
+      "description": "Mutating EIS verb: accept the other party's stored amendment by its proposal digest and apply it atomically",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/CommerceEisAcceptAmendmentInput"
@@ -5269,7 +6341,7 @@
     },
     {
       "name": "commerce.eis.close_billing_period",
-      "description": "Mutating EIS verb: close a billing period once via pinned ValuationPort into Ledger",
+      "description": "Mutating EIS verb: close a billing period once with the agreement's own tariff and price rule; the request states no price",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/CommerceEisCloseBillingPeriodInput"
@@ -5305,7 +6377,7 @@
     },
     {
       "name": "commerce.eis.approve_mandate_action",
-      "description": "Mutating EIS verb: record explicit mandate approval digest for threshold-gated actions",
+      "description": "Mutating EIS verb: approve once, as another person, the one action a refusal above a mandate threshold named",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/CommerceEisApproveMandateActionInput"

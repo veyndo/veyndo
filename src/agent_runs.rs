@@ -3,6 +3,7 @@ mod authority;
 pub(crate) mod checkpoint;
 mod contract;
 pub(crate) mod controls;
+pub(crate) mod door;
 pub(crate) mod navigation;
 pub(crate) mod scenarios;
 pub(crate) mod view;

@@ -37,6 +37,18 @@ pub async fn explanation(
         agent_runs::operate(&a, &h, "merchant.run.explain", &json!({"id":id})).await?,
     ))
 }
+/// Pauses a saved run at its expected revision; a running one stops at its next checkpoint.
+pub async fn pause(
+    Shared(a): Shared<State>,
+    h: RequestContext,
+    Path(id): Path<String>,
+    Json(mut v): Json<Value>,
+) -> Result<Json<Value>> {
+    merge(&mut v, json!({ "id": id }))?;
+    Ok(Json(
+        agent_runs::operate(&a, &h, "merchant.run.pause", &v).await?,
+    ))
+}
 /// Cancels a saved run at its expected revision.
 pub async fn cancel(
     Shared(a): Shared<State>,
@@ -49,7 +61,7 @@ pub async fn cancel(
         agent_runs::operate(&a, &h, "merchant.run.cancel", &v).await?,
     ))
 }
-/// Explicitly resumes a failed or uncertain run.
+/// Explicitly resumes a paused, failed or uncertain run.
 pub async fn resume(
     Shared(a): Shared<State>,
     h: RequestContext,
@@ -59,6 +71,18 @@ pub async fn resume(
     merge(&mut v, json!({ "id": id }))?;
     Ok(Json(
         agent_runs::operate(&a, &h, "merchant.run.resume", &v).await?,
+    ))
+}
+/// Approves the development work a run proposed, at the run's current revision.
+pub async fn develop(
+    Shared(a): Shared<State>,
+    h: RequestContext,
+    Path(id): Path<String>,
+    Json(mut v): Json<Value>,
+) -> Result<Json<Value>> {
+    merge(&mut v, json!({ "id": id }))?;
+    Ok(Json(
+        agent_runs::operate(&a, &h, "merchant.run.develop", &v).await?,
     ))
 }
 /// The live shop's agent stop state.

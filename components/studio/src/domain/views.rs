@@ -28,6 +28,16 @@ pub struct Evidence {
     pub policy_revision: Option<i64>,
     /// The shop twin's stored result, absent on proposals saved before simulation existed.
     pub simulation: Value,
+    /// How the need ended; absent on proposals saved before needs had a verdict.
+    #[serde(deserialize_with = "lenient")]
+    pub verdict: Decided,
+}
+/// The part of a verdict that decides what an approval is about.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+pub struct Decided {
+    /// The development work it proposes.
+    pub work: Value,
 }
 
 /// The parts of a proposal that decide how it is applied.

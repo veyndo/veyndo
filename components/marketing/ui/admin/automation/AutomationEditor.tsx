@@ -30,6 +30,8 @@ export type AutomationEditorProps = {
   advanced: string;
   data: Record<string, any>;
   setRevision: React.Dispatch<React.SetStateAction<number>>;
+  /** Takes over the saved definition: the server names the shop-specific values in it. */
+  setData: (data: Record<string, any>) => void;
   w: ReturnType<typeof useWorkbenchText>["w"];
   setId: React.Dispatch<React.SetStateAction<string>>;
   revision: number;
@@ -53,6 +55,7 @@ export default function AutomationEditor({
   advanced,
   data,
   setRevision,
+  setData,
   w,
   setId,
   revision,
@@ -79,6 +82,7 @@ export default function AutomationEditor({
     }).data?.elements ?? [];
   return (
     <form
+      className="automation-form"
       onSubmit={(e) => {
         e.preventDefault();
         void run(async () => {
@@ -91,6 +95,10 @@ export default function AutomationEditor({
             "PUT",
           );
           setRevision(result.revision);
+          if (result.data) {
+            setData(result.data);
+            setAdvanced("");
+          }
         });
       }}
     >

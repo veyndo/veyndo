@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT starts_at, ends_at, quantity\n           FROM capacity_allocations\n           WHERE tenant=$1 AND resource_key=$2 AND state<>'released'\n             AND (order_id IS NOT NULL OR expires_at IS NULL OR expires_at > (SELECT economic_now()))\n           ORDER BY ends_at DESC, starts_at DESC LIMIT 1000",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "starts_at",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "starts_at"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ends_at",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "ends_at"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "quantity",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "quantity"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "926244da375b8d7d4be1ffd68dc2fd069e30001ac3b816eef24ee553694765b9"
+}

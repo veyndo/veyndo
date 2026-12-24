@@ -39,7 +39,7 @@ pub async fn lock_product_facts(
 ) -> Result<Option<ProductFacts>> {
     Ok(sqlx::query_as!(
         ProductFacts,
-        r#"SELECT revision,name,description FROM products WHERE tenant=$1 AND id=$2 FOR UPDATE"#,
+        r#"SELECT revision,name,description FROM products WHERE tenant=$1 AND id=$2 FOR NO KEY UPDATE"#,
         tenant,
         product
     )
@@ -142,7 +142,7 @@ pub async fn lock_product_revision(
     product: &str,
 ) -> Result<i64> {
     Ok(sqlx::query_scalar!(
-        r#"SELECT revision FROM products WHERE tenant=$1 AND id=$2 FOR UPDATE"#,
+        r#"SELECT revision FROM products WHERE tenant=$1 AND id=$2 FOR NO KEY UPDATE"#,
         tenant,
         product
     )
@@ -171,7 +171,7 @@ pub async fn publish(tx: &mut PgConnection, tenant: &str, id: &str, asset: &str)
 
 /// Interrupted provider calls are deliberately not retried: a lost response may already have incurred a charge.
 pub async fn fail_interrupted(a: &State) -> Result<()> {
-    sqlx::query!(r#"UPDATE media_jobs SET state='failed',error='Image request interrupted; start a new job manually' WHERE state='processing' AND started_at < now()-interval '5 minutes'"#)
+    sqlx::query!(r#"UPDATE media_jobs SET state='failed',error='Image request interrupted; start a new job manually' WHERE state='processing' AND started_at < now()-interval '5 minutes' AND public.veyndo_shop_open(tenant)"#)
         .execute(&a.db)
         .await?;
     Ok(())
@@ -235,7 +235,7 @@ pub async fn source(
 /// Locks the product and counts its files.
 pub async fn lock_asset_count(tx: &mut PgConnection, tenant: &str, product: &str) -> Result<i64> {
     sqlx::query!(
-        r#"SELECT id FROM products WHERE tenant=$1 AND id=$2 FOR UPDATE"#,
+        r#"SELECT id FROM products WHERE tenant=$1 AND id=$2 FOR NO KEY UPDATE"#,
         tenant,
         product
     )

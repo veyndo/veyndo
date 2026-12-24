@@ -14,20 +14,27 @@ ECB reference rates, choose a pricing strategy, and save the configuration. Rate
 are decimal strings: `1.25000000` means one unit of the base currency buys 1.25
 units of this currency. The base currency always has rate one.
 
-![Current currency settings in the synthetic EUR shop](assets/product-tour-20261102/currencies.jpg)
+![Currency settings with euro, pound, dollar and franc, their exchange rates and pricing strategies](assets/screens/shop-currencies.jpg)
 
-The initial registry contains EUR. The chooser currently supports **39 currency
+*Four currencies with the euro as base. Pound and dollar prices follow the stored rate; franc prices are fixed and converted only where one is missing.*
+
+The initial registry contains EUR. The chooser offers **39 currency
 codes**, with explicit scales: JPY/KRW/CLP use zero decimal places;
 BHD/KWD/OMR/JOD/TND use three; the other supplied codes use two. This is a bounded
 catalogue, not a claim of every ISO 4217 currency or every provider-specific
 settlement exception. EUR, USD, GBP, CHF, CAD and AUD are among the supplied codes.
 
-In **Sales channels → Currencies**, override the offered currencies and the default
-currency for that channel. The rates and product pricing strategies inherit from
-the shop. An unmodified channel inherits later shop changes. Availability is
-validated server-side; sending a different header cannot enable a disabled currency.
+In **Sales channels → Manage channel → Inherited settings → Currencies**, override the
+offered currencies and the default currency for that channel. The same form opens under
+**Settings → Currencies** when you choose the channel as **Settings scope**. The rates and
+product pricing strategies inherit from the shop. An unmodified channel inherits later
+shop changes. Availability is validated server-side; sending a different header cannot
+enable a disabled currency.
 
-![Current currency editor with sales-channel scope selection](assets/product-tour-20261102/currencies.jpg)
+![Currency settings of the sales channel Nord Atelier Benelux, which offers only euro and pound](assets/screens/channel-currencies.jpg)
+
+*This channel offers euro and pound, while the shop also offers dollar and franc.
+**Restore inheritance in this section** returns to the values of the shop.*
 
 The storefront selector requotes an open cart, including taxes, shipping, coupons
 and payment availability. Its remembered choice is scoped to shop and channel.
@@ -45,13 +52,17 @@ the draft price/list/regulation amounts using the saved rate before you save.
 
 ## Choose how product prices are produced
 
+**Product pricing** on the card of a currency offers the first two strategies. The button of
+the third one appears once a currency uses fixed prices.
+
 | Strategy | What happens | Typical use |
 | --- | --- | --- |
-| Automatic | Convert the stored product price using the latest saved rate whenever the server quotes it | Keep prices aligned with saved FX |
-| Fixed | Use an exact per-currency product price; convert the source price when a fixed price is missing | Merchandising such as USD 49.00 |
-| Generate fixed prices | Freeze the saved rates and populate missing product/variant prices in durable batches of 100 | Start a localized price list, then adjust it |
+| **Convert with latest stored rate** | Convert the stored product price using the latest saved rate whenever the server quotes it | Keep prices aligned with saved FX |
+| **Fixed prices · convert when missing** | Use an exact per-currency product price; convert the source price when a fixed price is missing | Merchandising such as USD 49.00 |
+| **Generate missing fixed prices** | Freeze the saved rates and populate missing product/variant prices in durable batches of 100 | Start a localized price list, then adjust it |
 
-Fixed prices are edited in **Products → Prices** using a single currency selector.
+Fixed prices are edited in **Products → product → Prices & stock → Currencies & fixed prices**
+using a single currency selector.
 They are exact decimal strings, e.g. `{"KWD":{"price":"7.123"}}`, stored with the
 product's normal optimistic revision and history. List and regulation prices may
 also be set. Product variants use the same editor and pricing resolver.
@@ -68,13 +79,11 @@ failed; database failures retain the queued job for retry. New products created
 after the snapshot are intentionally excluded. There are at most three pending
 jobs per tenant. Generated prices are normal versioned product changes; completed
 batches can be inspected or reverted through product history.
-Existing products receive a creation timestamp when this migration runs; their
-original historical creation dates cannot be reconstructed by this migration.
 
 ## Exchange rates and checkout review
 
 **Fetch ECB rates** calls a fixed HTTPS endpoint outside checkout. Optional automatic
-refresh runs on the flow worker, scans shops in bounded batches and revisits them
+refresh runs on the `translation-worker`, scans shops in bounded batches and revisits them
 hourly. Each process uses a 30-minute response cache; there
 is no network request in the price, cart or order path. Rates are saved with their
 publication date using a revision check, history and an outbox invalidation event.
@@ -104,12 +113,11 @@ snapshot, even after rates or shop defaults change. Reports separate invoice
 currencies rather than summing EUR and USD into an unlabelled number. No historical
 FX-normalized revenue report is implied.
 
+The checkout uses the chosen currency for products, shipping, taxes and the final review:
+
+![Checkout on a phone in Swiss francs: product, shipping, VAT, total and the order button all in CHF](assets/screens/checkout-phone-francs.jpg)
+
 ## API and MCP contract
-
-The actual mobile checkout retains the chosen currency for products, shipping,
-taxes and the final review:
-
-![Current mobile checkout using the native EUR cart; no currency conversion is claimed by this image](assets/product-tour-20261102/checkout-mobile.jpg)
 
 Set `x-tenant`, `sw-sales-channel-id` and, for a new cart, `x-commerce-currency`.
 An existing `sw-context-token` owns its saved currency; changing the header alone
@@ -155,8 +163,8 @@ does not certify the private Shopware Payments adapter for every currency.
   provider ledger, documents and separated invoice-currency reporting.
 - `extensions/apps/email/src/templates.rs`: order emails use the frozen exact money snapshot;
   zero- and three-decimal totals are preserved in all supplied languages.
-- Migrations `050-currency-price-jobs.sql` and `051-multi-currency-ledger.sql`:
-  forced tenant row security for jobs and additive ledger precision support.
+- `components/pricing/migrations/0001-baseline.sql`: the table of the price jobs with
+  forced tenant row security. The payment ledger stores the scale of each amount.
 - Frontend `CurrencySettings`, `ProductCurrencyPrices` and `StorefrontCurrency`:
   shared English/German/French/Spanish controls.
 
@@ -170,6 +178,6 @@ Frontend tests cover formatting, server-bound switching, fixed-price editing and
 minor-unit checkout review. Rust tests cover overflow, invalid rates, exact prices,
 ECB parsing and document precision.
 
-The new extracted `currency_context_admissible` policy has Lean proofs and mutation
+The extracted `currency_context_admissible` policy has Lean proofs and mutation
 checks for enabled/configured/fresh admission. These prove the bounded predicate,
 not FX source correctness, the entire server, providers or bug-free commerce.

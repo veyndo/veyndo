@@ -20,6 +20,23 @@
     {
       "consumers": [
         "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "An agreement was committed on a published model version, by a purchase or by the merchant; `orderId` is empty for one that belongs to no order.",
+      "file": "agreement.committed.v1.json",
+      "kind": "agreement.committed",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "sql-trigger"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
         "apps"
       ],
       "description": "Autonomous price changes were reverted, by the merchant or automatically.",
@@ -37,9 +54,10 @@
       "consumers": [
         "audit",
         "apps",
-        "flows"
+        "flows",
+        "cognition"
       ],
-      "description": "A hosted frontend activated its inactive app package.",
+      "description": "An installed app package became active; `reason` is `merchant`, `release` or `hosted_frontend`.",
       "file": "app.activated.v1.json",
       "kind": "app.activated",
       "producers": [
@@ -76,6 +94,24 @@
       "description": "An app configured (or removed) its product configuration in a cart; `products` are the configured product IDs.",
       "file": "app.configuration.changed.v1.json",
       "kind": "app.configuration.changed",
+      "producers": [
+        "apps"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows",
+        "cognition"
+      ],
+      "description": "An installed app package was switched off; its data stays. `reason` is `merchant`, `release` or `taken_back` (the run that built it returned it).",
+      "file": "app.deactivated.v1.json",
+      "kind": "app.deactivated",
       "producers": [
         "apps"
       ],
@@ -424,6 +460,23 @@
       "consumers": [
         "audit",
         "apps",
+        "cognition"
+      ],
+      "description": "A version of a business model was compiled and stored; `digest` is its compiled digest.",
+      "file": "commerce.model.compiled.v1.json",
+      "kind": "commerce.model.compiled",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
         "flows"
       ],
       "description": "A merchant reviewed a consumer-rights request.",
@@ -510,6 +563,38 @@
       "description": "The custom field values of a customer were set or removed; `custom` is the stored value document (type, fields, revision; line items keyed by product id).",
       "file": "customer.custom_fields_changed.v1.json",
       "kind": "customer.custom_fields_changed",
+      "producers": [
+        "customers"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
+      "description": "The person behind a customer account was erased; the ID stays as a reference of their orders.",
+      "file": "customer.erased.v1.json",
+      "kind": "customer.erased",
+      "producers": [
+        "customers"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
+      "description": "A guest was erased from the shop's records; their orders stay and refer to nobody else.",
+      "file": "customer.guest_erased.v1.json",
+      "kind": "customer.guest_erased",
       "producers": [
         "customers"
       ],
@@ -622,6 +707,23 @@
     {
       "consumers": [
         "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "An access right was granted, started, used, renewed, suspended or revoked. Its holder is not published.",
+      "file": "entitlement.changed.v1.json",
+      "kind": "entitlement.changed",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
         "apps"
       ],
       "description": "A merchant connected a frontend address to a sales channel.",
@@ -689,6 +791,23 @@
       "consumers": [
         "audit",
         "apps",
+        "cognition"
+      ],
+      "description": "A development attempt of the shop ended without a build; the attempt itself says why and what it cost.",
+      "file": "intelligence.build.failed.v1.json",
+      "kind": "intelligence.build.failed",
+      "producers": [
+        "intelligence"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
         "flows"
       ],
       "description": "A merchant or integration confirmed or rejected a product claim.",
@@ -723,9 +842,10 @@
       "consumers": [
         "audit",
         "apps",
-        "flows"
+        "flows",
+        "cognition"
       ],
-      "description": "An experiment was saved or moved by an operation (start, stop, finish). | Experiment automation decided a settled experiment: the treatment was `published` or `kept`.",
+      "description": "An experiment was saved or moved by an operation (start, stop, finish); a broken limit stops one by itself. | A settled experiment was decided: the tested layout was `published` or `refused`, or the layout before was `kept`. After a publication its watch ends as `watched`, or a broken limit put the layout before back: `restored`.",
       "file": "intelligence.experiment.changed.v1.json",
       "kind": "intelligence.experiment.changed",
       "producers": [
@@ -740,9 +860,10 @@
       "consumers": [
         "audit",
         "apps",
-        "flows"
+        "flows",
+        "cognition"
       ],
-      "description": "A mature experiment readout was recorded for its channel.",
+      "description": "The result of an experiment was recorded for its channel, or changed after a publication.",
       "file": "intelligence.experiment.result.v1.json",
       "kind": "intelligence.experiment.result",
       "producers": [
@@ -757,7 +878,8 @@
       "consumers": [
         "audit",
         "apps",
-        "flows"
+        "flows",
+        "cognition"
       ],
       "description": "The state of a durable agent run changed; written by the `emit_agent_run_state` trigger of the intelligence baseline.",
       "file": "intelligence.run.changed.v1.json",
@@ -973,6 +1095,40 @@
     {
       "consumers": [
         "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "Something one party of an agreement owes the other was done, or its due moment passed without it. `step` is the type of the obligation; `dueAt` is in seconds since 1970 and empty without an agreed date.",
+      "file": "obligation.overdue.v1.json",
+      "kind": "obligation.overdue",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "sql-trigger"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "Something one party of an agreement owes the other was done, or its due moment passed without it. `step` is the type of the obligation; `dueAt` is in seconds since 1970 and empty without an agreed date.",
+      "file": "obligation.satisfied.v1.json",
+      "kind": "obligation.satisfied",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "sql-trigger"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
         "apps"
       ],
       "description": "The custom field values of a order or one of its line items were set or removed; `custom` is the stored value document (type, fields, revision; line items keyed by product id).",
@@ -1001,6 +1157,22 @@
       "producers": [
         "apps",
         "checkout"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
+      "description": "The shop accepted a withdrawal, or goods are back. `coming` lists the pieces that come or came back, `refundMinor` is what the buyer gets back for them. `restocked` lists the returned pieces that went into the stock again, once somebody decided that.",
+      "file": "order.return_changed.v1.json",
+      "kind": "order.return_changed",
+      "producers": [
+        "orders"
       ],
       "sources": [
         "rust"
@@ -1066,6 +1238,22 @@
       "description": "The payment ledger recorded a provider state for an attempt; `payment.captured` marks the first capture. `order` is the order snapshot without the cart token.",
       "file": "payment.captured.v1.json",
       "kind": "payment.captured",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps"
+      ],
+      "description": "Nobody knows whether a payment operation took place, and the provider did not say so in time: a person has to look at the provider's own records. `jobId` names the operation in the shop's payment records.",
+      "file": "payment.clarification_required.v1.json",
+      "kind": "payment.clarification_required",
       "producers": [
         "payments"
       ],
@@ -1235,6 +1423,40 @@
         "apps",
         "flows"
       ],
+      "description": "Money came back from a party that owed it, because a refund had taken from its share after the payout. `owedMinor` is what it still owes for this order. `setOffAgainst` names the order whose payout it was deducted from; without it the party paid.",
+      "file": "payout.recovered.v1.json",
+      "kind": "payout.recovered",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "The share of one party of an order's settlement was paid out; `last` when no other share waits. `releasedMinor` is what the party gets. Where it owed the shop money from other orders, `setOffMinor` is what was deducted: both add up to the share, and nothing is left to pay when all of it was deducted.",
+      "file": "payout.released.v1.json",
+      "kind": "payout.released",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
       "description": "A cashier selected (or cleared, `customerId: null`) the customer of a register cart.",
       "file": "pos.customer_selected.v1.json",
       "kind": "pos.customer_selected",
@@ -1377,6 +1599,57 @@
         "intelligence",
         "inventory",
         "studio"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "cognition"
+      ],
+      "description": "The indexing worker asked the cognition lane to rebuild a shop's system-owned knowledge projections in this format version; an unchanged shop stays unchanged.",
+      "file": "projection.knowledge.requested.v1.json",
+      "kind": "projection.knowledge.requested",
+      "producers": [
+        "intelligence"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A rented thing was handed over or came back; `state` is `damaged` when it came back with a claim.",
+      "file": "rental.handed_over.v1.json",
+      "kind": "rental.handed_over",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A rented thing was handed over or came back; `state` is `damaged` when it came back with a claim.",
+      "file": "rental.returned.v1.json",
+      "kind": "rental.returned",
+      "producers": [
+        "orders"
       ],
       "sources": [
         "rust"
@@ -1671,6 +1944,23 @@
     {
       "consumers": [
         "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "A billing period of an agreement was closed and billed; `closedBy` is `shop` when it ended and nobody had closed it, else `member`.",
+      "file": "usage.period_closed.v1.json",
+      "kind": "usage.period_closed",
+      "producers": [
+        "orders"
+      ],
+      "sources": [
+        "sql-trigger"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
         "apps"
       ],
       "description": "The custom field values of a product, variant or category were set or removed; `custom` is the stored value document (type, fields, revision; line items keyed by product id).",
@@ -1690,7 +1980,8 @@
       "consumers": [
         "audit",
         "apps",
-        "flows"
+        "flows",
+        "cognition"
       ],
       "fields": [
         "app",

@@ -6,9 +6,6 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use veyndo_sdk::{Auth, Client, ClientOptions};
 
-/// The production API origin used when nothing else is configured.
-pub const DEFAULT_SERVER: &str = "https://api.veyndo.ai";
-
 /// How the stored secret authenticates.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -156,8 +153,8 @@ pub struct Selection {
 /// The effective server, shop and credential: flags and environment before the stored profile.
 #[derive(Clone, Debug)]
 pub struct Context {
-    /// Server origin without a trailing slash.
-    pub server: String,
+    /// The server named now or at sign-in; a command that talks to one reads it with `server()`.
+    pub server: Option<String>,
     /// Selected shop.
     pub shop: Option<String>,
     /// Credential, if any.
@@ -167,6 +164,15 @@ pub struct Context {
 }
 
 impl Context {
+    /// The server origin without a trailing slash. There is no built-in one: a password or key goes only where its owner said.
+    pub fn server(&self) -> Outcome<String> {
+        let server = self.server.as_deref().ok_or_else(|| {
+            Failure::usage(
+                "No server chosen; pass --server https://your-server or set VEYNDO_SERVER. `veyndo login` stores it",
+            )
+        })?;
+        normalize_server(server)
+    }
     /// Resolves flags, `VEYNDO_API_KEY` and the stored profile.
     pub fn resolve(selection: &Selection) -> Outcome<Self> {
         let stored = load()?;
@@ -179,33 +185,29 @@ impl Context {
                 email: None,
             });
         let from_environment = environment.is_some();
-        let server = selection
-            .server
-            .clone()
-            .or(stored.server)
-            .unwrap_or_else(|| DEFAULT_SERVER.into());
         Ok(Self {
-            server: normalize_server(&server)?,
+            server: selection.server.clone().or(stored.server),
             shop: selection.shop.clone().or(stored.shop),
             credential: environment.or(stored.credential),
             from_environment,
         })
     }
     /// An anonymous client for public reads.
-    pub fn anonymous(&self) -> Client {
-        Client::new(ClientOptions {
-            base_url: self.server.clone(),
+    pub fn anonymous(&self) -> Outcome<Client> {
+        Ok(Client::new(ClientOptions {
+            base_url: self.server()?,
             headers: vec![("user-agent".into(), user_agent())],
             ..ClientOptions::default()
-        })
+        }))
     }
     /// A client with the credential and the selected shop; fails when either is missing.
     pub fn client(&self) -> Outcome<Client> {
+        self.server()?;
         let shop = self.require_shop()?;
         self.client_for(&shop)
     }
-    /// A client with the credential for an explicit shop or sandbox.
-    pub fn client_for(&self, shop: &str) -> Outcome<Client> {
+    /// A client with the credential and no shop, for the operator of the installation.
+    pub fn operator(&self) -> Outcome<Client> {
         let credential = self.credential.as_ref().ok_or_else(|| {
             Failure::signed_out("Not signed in; run `veyndo login` or set VEYNDO_API_KEY")
         })?;
@@ -213,11 +215,12 @@ impl Context {
             Kind::Session => Auth::PersonalSession(credential.secret.clone()),
             Kind::IntegrationKey => Auth::IntegrationKey(credential.secret.clone()),
         };
+        Ok(self.anonymous()?.with(|o| o.auth = Some(auth)))
+    }
+    /// A client with the credential for an explicit shop or sandbox.
+    pub fn client_for(&self, shop: &str) -> Outcome<Client> {
         let shop = shop.to_string();
-        Ok(self.anonymous().with(|o| {
-            o.auth = Some(auth);
-            o.tenant = Some(shop);
-        }))
+        Ok(self.operator()?.with(|o| o.tenant = Some(shop)))
     }
     /// The selected shop.
     pub fn require_shop(&self) -> Outcome<String> {
@@ -240,7 +243,25 @@ pub fn normalize_server(server: &str) -> Outcome<String> {
     let (scheme, rest) = server.split_once("://").ok_or_else(|| {
         Failure::usage(format!("Server must be an http(s) origin, got {server:?}"))
     })?;
-    let host = rest.split(['/', ':']).next().unwrap_or_default();
+    let authority = rest.split('/').next().unwrap_or_default();
+    // Each of these signs can show one host and reach another. The address is not repeated: it may hold a password.
+    if authority.contains(['@', '\\']) || rest.contains(['?', '#']) {
+        return Err(Failure::usage(
+            "Server must be an http(s) origin without a user name, query or fragment",
+        ));
+    }
+    // The address of an IPv6 host stands in brackets and has colons of its own.
+    let host = match authority.split_once(']') {
+        Some((address, port)) if address.starts_with('[') => {
+            let ends = port.is_empty() || port.starts_with(':');
+            if ends {
+                &authority[..=address.len()]
+            } else {
+                ""
+            }
+        }
+        _ => authority.split(':').next().unwrap_or_default(),
+    };
     let loopback =
         matches!(host, "localhost" | "127.0.0.1" | "[::1]") || host.ends_with(".localhost");
     match scheme {
@@ -262,14 +283,60 @@ mod tests {
     #[test]
     fn servers_need_https_except_loopback() {
         assert_eq!(
-            normalize_server("https://api.veyndo.ai/").unwrap(),
-            "https://api.veyndo.ai"
+            normalize_server("https://api.example.test/").unwrap(),
+            "https://api.example.test"
         );
         assert!(normalize_server("http://127.0.0.1:8080").is_ok());
         assert!(normalize_server("http://shop.localhost:3000").is_ok());
-        assert!(normalize_server("http://api.veyndo.ai").is_err());
-        assert!(normalize_server("api.veyndo.ai").is_err());
+        assert_eq!(
+            normalize_server("http://[::1]:8080/").unwrap(),
+            "http://[::1]:8080"
+        );
+        assert!(normalize_server("http://[::1]").is_ok());
+        assert!(normalize_server("https://[2001:db8::1]:8443").is_ok());
+        assert!(normalize_server("http://[2001:db8::1]:8080").is_err());
+        assert!(normalize_server("http://[::1].example.test").is_err());
+        assert!(normalize_server("http://api.example.test").is_err());
+        assert!(normalize_server("api.example.test").is_err());
         assert!(normalize_server("ftp://x").is_err());
+    }
+
+    #[test]
+    fn a_server_address_reaches_the_host_it_shows() {
+        for address in [
+            "http://localhost:8080@api.example.test",
+            "http://127.0.0.1:1@api.example.test/v1",
+            "http://[::1]:8080@api.example.test",
+            "http://api.example.test?.localhost",
+            "http://api.example.test#.localhost",
+            "http://api.example.test\\.localhost",
+            "https://user:hidden-word@api.example.test",
+            "https://api.example.test/v1?key=hidden-word",
+        ] {
+            let refused = normalize_server(address).unwrap_err();
+            assert_eq!(refused.exit as u8, Exit::Usage as u8, "{address}");
+            assert!(!refused.to_string().contains("hidden-word"));
+        }
+    }
+
+    #[test]
+    fn a_server_is_named_never_assumed() {
+        let context = |server: Option<&str>| Context {
+            server: server.map(str::to_string),
+            shop: None,
+            credential: None,
+            from_environment: false,
+        };
+        let refused = context(None).server().unwrap_err();
+        assert_eq!(refused.exit as u8, Exit::Usage as u8);
+        assert!(refused.to_string().contains("--server"));
+        assert!(context(None).anonymous().is_err());
+        assert_eq!(
+            context(Some("https://named.example.test/"))
+                .server()
+                .unwrap(),
+            "https://named.example.test"
+        );
     }
 
     #[test]

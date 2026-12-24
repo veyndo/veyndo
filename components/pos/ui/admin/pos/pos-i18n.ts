@@ -4,6 +4,13 @@ import { cashierWords } from "./cashier-i18n";
 export const posWords = {
   ...cashierWords,
   catalog: ["Products", "Produkte", "Produits", "Productos"],
+  offers: ["Offers", "Angebote", "Offres", "Ofertas"],
+  offerLine: [
+    "Part of an offer",
+    "Teil eines Angebots",
+    "Partie d’une offre",
+    "Parte de una oferta",
+  ],
   paymentRefresh: [
     "Check payment",
     "Zahlung prüfen",
@@ -112,7 +119,18 @@ export const posWords = {
   ],
   busy: ["Saving…", "Wird gespeichert…", "Enregistrement…", "Guardando…"],
   total: ["Total", "Gesamt", "Total", "Total"],
-  subtotal: ["Items", "Positionen", "Articles", "Artículos"],
+  itemOne: [
+    "{count} item",
+    "{count} Artikel",
+    "{count} article",
+    "{count} artículo",
+  ],
+  itemCount: [
+    "{count} items",
+    "{count} Artikel",
+    "{count} articles",
+    "{count} artículos",
+  ],
   tax: [
     "Included tax",
     "Enthaltene Steuer",
@@ -314,4 +332,15 @@ export function usePosText() {
         ? 3
         : 0;
   return (key: PosWord) => posWords[key][i];
+}
+/** How many items a sale has, in the plural form of the language. */
+export function useItemCount() {
+  const t = usePosText(),
+    { locale } = useLocale();
+  return (count: number) =>
+    t(
+      new Intl.PluralRules(locale).select(count) === "one"
+        ? "itemOne"
+        : "itemCount",
+    ).replace("{count}", String(count));
 }

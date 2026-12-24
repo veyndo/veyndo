@@ -2,57 +2,58 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs21 {
-  "commerce.eis.submit_attestation": {
-    agreementId: string;
-    approvalDigest?: string | null;
-    attestationType: string;
-    evidence?: JsonValue;
-    obligationId: string;
-    outboxEffect?: JsonValue | null;
-    proofDigest: string;
+  "commerce.offers.list": JsonValue;
+  "commerce.offers.revise": {
+    accessTerms?: Record<
+      string,
+      { afterFullRefund?: "stays" | "ends"; days?: number; maxUses?: number }
+    >;
+    currency?: string;
+    expectedVersion?: number;
+    offerId: string;
+    priceProducts?: Record<string, string>;
+    taxBps?: number;
+    translations?: Record<
+      string,
+      { description?: string | null; name?: string | null }
+    >;
+    unitMinor?: number;
   };
-  "commerce.eis.record_meter_reading": {
+  "commerce.offers.withdraw": { expectedVersion?: number; offerId: string };
+  "commerce.authority.check": JsonValue;
+  "commerce.authority.take_over": JsonValue;
+  "commerce.authority.switch": { strict: boolean };
+  "commerce.agreements.bind": {
+    agreementId?: string;
+    compiledDigest: string;
+    modelId: string;
+    modelVersion: string;
+    openObligations: number;
+  } & Record<string, JsonValue>;
+  "commerce.agreements.settle": {
     agreementId: string;
-    meterKey: string;
-    periodKey: string;
+    obligation?: string;
+    revision: number;
+  } & Record<string, JsonValue>;
+  "commerce.parts.end": {
+    orderId: string;
+    part: string;
+    preview?: boolean;
+    revision: number;
+  };
+  "commerce.capacity.pool.save": {
+    resourceKey: string;
+    totalCapacity: number;
+    unit?: string;
+  } & Record<string, JsonValue>;
+  "commerce.capacity.reserve": {
+    cartId?: string;
+    endsAt: number;
+    id?: string;
+    orderId?: string;
     quantity: number;
-    unit: string;
-  };
-  "commerce.eis.close_billing_period": {
-    agreementId: string;
-    approvalDigest?: string | null;
-    buyerAccountId?: string | null;
-    currency?: string | null;
-    periodKey: string;
-    sellerAccountId?: string | null;
-    taxBps?: number | null;
-    unitMinorPerUnit?: number | null;
-    valuationPortId?: string | null;
-  };
-  "commerce.eis.approve_mandate_action": {
-    approvalDigest: string;
-    mandateId: string;
-  };
-  "commerce.eis.reconcile_effect": {
-    approvalDigest?: string | null;
-    effectId: string;
-  };
-  "merchant.project.resolve": {
-    desired: {
-      capabilities: Array<{ id: string; provider?: string; version: string }>;
-      format: 1;
-    };
-    expectedLockSha256?: string;
-    previous?: {
-      capabilities: Array<{ id: string; provider?: string; version: string }>;
-      format: 1;
-    };
-  };
-  "merchant.operations.list": {
-    includeUnavailable?: boolean;
-    names?: Array<string>;
-  };
-  "merchant.operations.check": {
-    steps: Array<{ arguments?: JsonValue; name: string }>;
-  };
+    resourceKey: string;
+    startsAt: number;
+  } & Record<string, JsonValue>;
+  "commerce.capacity.release": { id: string } & Record<string, JsonValue>;
 }

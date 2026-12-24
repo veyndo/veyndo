@@ -11,7 +11,7 @@ Rules, coupons, promotions, flows and sales channels. Contract version 1.0.0, ge
 Every example below uses these three values. `VEYNDO_TOKEN` is needed only for merchant operations; keep it on your server.
 
 ```sh
-export VEYNDO_URL=https://api.veyndo.ai
+export VEYNDO_URL=https://your-server.example
 export VEYNDO_SHOP=<your-shop-id>
 export VEYNDO_TOKEN=<personal-session-or-integration-key>
 ```
@@ -758,7 +758,7 @@ Revision-bound deletion of unused tenant configuration.
 | Argument | Type | Required |
 | --- | --- | --- |
 | `id` | string | yes |
-| `kind` | `"rules"` \| `"flows"` \| `"promotions"` \| `"channels"` | yes |
+| `kind` | `"rules"` \| `"flows"` \| `"promotions"` \| `"channels"` \| `"inputs"` | yes |
 | `revision` | integer (≥ 1) | yes |
 
 <p class="docs-try-note">A write. Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
@@ -816,7 +816,7 @@ Inspect tenant-owned references and durable uses before deletion.
 | Argument | Type | Required |
 | --- | --- | --- |
 | `id` | string | yes |
-| `kind` | `"rules"` \| `"flows"` \| `"promotions"` \| `"channels"` | yes |
+| `kind` | `"rules"` \| `"flows"` \| `"promotions"` \| `"channels"` \| `"inputs"` | yes |
 
 <p class="docs-try-note">Needs a merchant credential. Run it against your own <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 
@@ -910,7 +910,7 @@ let result = client.mcp().call_raw("automation.import", json!({"condition": {}})
 
 ### `automation.list` {: #tool-automation-list }
 
-Read own rule, promotion and flow definitions and jobs.
+Read own rule, promotion and flow definitions, the named inputs with their values in this shop, and jobs.
 
 | Fact | Value |
 | --- | --- |
@@ -926,7 +926,10 @@ Read own rule, promotion and flow definitions and jobs.
 | Data | automation |
 | Requires | none |
 
-Input: no arguments.
+| Argument | Type | Required |
+| --- | --- | --- |
+| `id` | string | no |
+| `kind` | `"rules"` \| `"flows"` \| `"promotions"` \| `"channels"` | no |
 
 <p class="docs-try-note">Needs a merchant credential. Run it against your own <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 
@@ -1020,7 +1023,7 @@ let result = client.mcp().call_raw("automation.preview", json!({"condition": {}}
 
 ### `automation.save` {: #tool-automation-save }
 
-Revision-bound rule, promotion, channel or Flow write.
+Revision-bound rule, promotion, channel, Flow or named input write; a rule or Flow gets names for the values that belong to this shop only.
 
 | Fact | Value |
 | --- | --- |
@@ -1040,7 +1043,7 @@ Revision-bound rule, promotion, channel or Flow write.
 | --- | --- | --- |
 | `data` | object | yes |
 | `id` | string | yes |
-| `kind` | `"rules"` \| `"flows"` \| `"promotions"` \| `"channels"` | yes |
+| `kind` | `"rules"` \| `"flows"` \| `"promotions"` \| `"channels"` \| `"inputs"` | yes |
 | `revision` | integer (≥ 0) | yes |
 | `validateOnly` | boolean | no |
 

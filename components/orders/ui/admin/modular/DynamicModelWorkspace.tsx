@@ -1,6 +1,19 @@
-/** Schema-driven Admin workspace panel generated directly from a compiled model's `offerPlan.lines` and live entity counts (V5 ADM2). */
-import { Button } from "../../../../../frontend/src/kit/ui";
+/** What the published offer of a business model promises, line by line, with the number of its records in the shop and the way to them. */
+import { Button, Card } from "../../../../../frontend/src/kit/ui";
+import { withQuery } from "../../../../../frontend/src/kit/api";
+import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
+import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
+import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useModularText } from "./modular-i18n";
+import type { ModelRelation } from "./model-relation";
+import { usePromiseText } from "./promise-i18n";
+import { recordHeading } from "./record-columns";
+import {
+  kindOfCommitment,
+  type RecordKind,
+  type RecordPage,
+} from "./record-lists";
+import "./modular.css";
 
 export type DynamicOfferLine = {
   lineId: string;
@@ -11,117 +24,145 @@ export type DynamicOfferLine = {
   resourceType?: string | null;
   resourceKey?: string | null;
   requiresSlot?: boolean;
+  tariff?: Record<string, unknown> | null;
 };
 
 export type DynamicModelSummary = {
   id: string;
   title?: string;
+  /** The version on sale. */
+  version?: string;
+  /** The highest version the shop published itself. */
+  latestVersion?: string;
   source?: string;
+  /** What the shop published with the model; the parts of a composition can state relations. */
+  parameters?: { relations?: ModelRelation[] };
   offerPlan?: {
     authority?: string;
     lines?: DynamicOfferLine[];
   } | null;
 };
 
-export type DynamicOverviewCounts = {
-  agreements: number;
-  pools: number;
-  rentals: number;
-  entitlements: number;
-  periodRatings: number;
-  splits: number;
-};
-
-function countForCommitment(
-  commitment: string,
-  counts: DynamicOverviewCounts,
-): number {
-  switch (commitment) {
-    case "loan_and_return":
-      return counts.rentals;
-    case "reserve_window":
-      return counts.pools;
-    case "grant_access":
-      return counts.entitlements;
-    case "meter_usage":
-      return counts.periodRatings;
-    case "split_settlement":
-      return counts.splits;
-    default:
-      return counts.agreements;
-  }
-}
-
-function chargeLabel(line: DynamicOfferLine): string {
-  const parts = [line.charge];
-  if (line.period) parts.push(line.period);
-  if (line.timing) parts.push(line.timing);
-  return parts.join(" · ");
+/** The exact number the list of these records has, or why there is none. It is never guessed as zero. */
+function RecordTotal({
+  kind,
+  model,
+  request,
+  changes,
+}: {
+  kind: RecordKind;
+  model: string;
+  request: RequestFn;
+  changes?: number;
+}) {
+  const { m } = useModularText();
+  const { number } = useLocale();
+  const page = useRead<RecordPage>(
+    request,
+    withQuery(`/api/merchant/commerce/records/${kind}`, { model, limit: 1 }),
+    { version: changes },
+  );
+  if (page.status === "error")
+    return m(
+      (page.error as { status?: number }).status === 403
+        ? "recordsWithheld"
+        : "recordsUnavailable",
+    );
+  return typeof page.data?.total === "number"
+    ? number(page.data.total)
+    : m("loading");
 }
 
 export function DynamicModelWorkspace({
-  model,
-  counts,
-  onFocusCommitment,
+  models,
+  commitments,
+  request,
+  changes,
+  onOpen,
 }: {
-  model?: DynamicModelSummary | null;
-  counts: DynamicOverviewCounts;
-  onFocusCommitment?: (commitment: string, resourceKey?: string | null) => void;
+  /** The models whose offers are shown; their lines carry the name of the offer and the ID of the model when there are several. */
+  models: DynamicModelSummary[];
+  /** Only lines with one of these promises. */
+  commitments?: string[];
+  request: RequestFn;
+  /** A new number counts again. */
+  changes?: number;
+  /** Opens the records behind a line. */
+  onOpen?: (kind: RecordKind, model: string) => void;
 }) {
-  const { m } = useModularText();
-  const lines =
-    model?.offerPlan?.authority === "declared_model"
+  const { m, modelName } = useModularText();
+  const { lineName, billing, resource } = usePromiseText();
+  const lines = models.flatMap((model) =>
+    model.offerPlan?.authority === "declared_model"
       ? (model.offerPlan.lines ?? [])
-      : [];
+          .filter(
+            (line) => !commitments || commitments.includes(line.commitment),
+          )
+          .map((line) => ({ model, line }))
+      : [],
+  );
   return (
-    <section className="panel" aria-label={m("workspaceHeading")}>
-      <h2>{m("workspaceHeading")}</h2>
+    <Card
+      level={2}
+      title={m("workspaceHeading")}
+      aria-label={m("workspaceHeading")}
+    >
       <p>{m("workspaceHint")}</p>
       {lines.length === 0 ? (
         <p>{m("workspaceEmpty")}</p>
       ) : (
-        <ul className="dynamic-model-workspace-grid">
-          {lines.map((line) => {
-            const liveCount = countForCommitment(line.commitment, counts);
+        <ul className="model-list">
+          {lines.map(({ model, line }) => {
+            const kind = kindOfCommitment(line.commitment);
             return (
               <li
-                key={line.lineId}
+                key={`${model.id}:${line.lineId}`}
                 data-commitment={line.commitment}
                 data-charge={line.charge}
               >
-                <strong>{line.lineId}</strong>
-                <div>
-                  <span>{m("workspaceCommitment")}: </span>
-                  <code>{line.commitment}</code>
-                </div>
-                <div>
-                  <span>{m("workspaceCharge")}: </span>
-                  <code>{chargeLabel(line)}</code>
-                </div>
-                {line.resourceType && (
-                  <div>
-                    <span>{m("workspaceResource")}: </span>
-                    <code>
-                      {line.resourceKey
-                        ? `${line.resourceType}:${line.resourceKey}`
-                        : line.resourceType}
-                    </code>
-                  </div>
-                )}
-                {line.requiresSlot && <div>{m("workspaceSlotRequired")}</div>}
-                <div>
-                  <span>{m("workspaceLiveRecords")}: </span>
-                  <strong>{liveCount}</strong>
-                </div>
-                {onFocusCommitment && (
+                <strong>
+                  {models.length > 1 && `${modelName(model.id, model.title)}: `}
+                  {lineName(line, model.offerPlan?.lines ?? [])}
+                </strong>
+                {models.length > 1 &&
+                  modelName(model.id, model.title) !== model.id && (
+                    <>
+                      {" "}
+                      <code>{model.id}</code>
+                    </>
+                  )}
+                <ul className="model-facts">
+                  <li>
+                    {m("workspaceCharge")}: <strong>{billing(line)}</strong>
+                  </li>
+                  {line.resourceType && (
+                    <li>
+                      {m("workspaceResource")}:{" "}
+                      <strong>
+                        {resource(line.resourceType, line.resourceKey)}
+                      </strong>
+                    </li>
+                  )}
+                  {line.requiresSlot && <li>{m("workspaceSlotRequired")}</li>}
+                  <li>
+                    {m(recordHeading[kind])}:{" "}
+                    <strong>
+                      <RecordTotal
+                        kind={kind}
+                        model={model.id}
+                        request={request}
+                        changes={changes}
+                      />
+                    </strong>
+                  </li>
+                </ul>
+                {onOpen && (
                   <Button
                     type="button"
-                    tone="secondary"
-                    onClick={() =>
-                      onFocusCommitment(line.commitment, line.resourceKey)
-                    }
+                    size="sm"
+                    onClick={() => onOpen(kind, model.id)}
                   >
-                    {m("workspaceFocusAction")}
+                    {m("workspaceOpenRecords")}
                   </Button>
                 )}
               </li>
@@ -129,6 +170,6 @@ export function DynamicModelWorkspace({
           })}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM product_reviews WHERE tenant=$1 AND (session='customer:'||$2::text OR session IN (SELECT 'cart:'||id FROM unnest($3::text[]) id))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6af655b6ad62fad3813f199bcc56566d8b1b140a0df4708a84cc8003c6949b95"
+}

@@ -112,7 +112,9 @@ def macro(path, text, call):
     if call.group(1):
         file = crate_root(path) / read[0]
         return ('static', file.read_text()) if file.exists() else ('dynamic', 'missing query file')
-    return ('static', read[0])
+    # The macro joins `"…" + "…"` itself; the first part alone is no statement, the .sqlx check below covers the whole.
+    joined = text[skip_space(text, read[1]):][:1] == '+'
+    return ('dynamic', 'joined by the macro') if joined else ('static', read[0])
 
 
 def statements(root=ROOT):

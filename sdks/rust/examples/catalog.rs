@@ -6,11 +6,8 @@ use veyndo_sdk::{Client, ClientOptions, Error, RequestOptions, collect_pages};
 #[tokio::main]
 async fn main() -> Result<(), Error> {
     let client = Client::new(ClientOptions {
-        base_url: std::env::var("VEYNDO_URL").unwrap_or_else(|_| "https://api.veyndo.ai".into()),
-        tenant: Some(
-            std::env::var("VEYNDO_SHOP")
-                .unwrap_or_else(|_| "lumen-story-lab-15-o-98aa4751fa".into()),
-        ),
+        base_url: std::env::var("VEYNDO_URL").unwrap_or_else(|_| "http://127.0.0.1:8787".into()),
+        tenant: Some(std::env::var("VEYNDO_SHOP").unwrap_or_else(|_| "nord-atelier".into())),
         ..ClientOptions::default()
     });
     let catalog = client.catalog();

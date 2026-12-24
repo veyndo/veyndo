@@ -3,6 +3,7 @@ import { useShopperAdvice } from "./useShopperAdvice";
 import { useStorefrontActions } from "./useStorefrontActions";
 import { routeProductId } from "../../../../components/catalog/ui/storefront/catalog/product-url";
 import { shopScope } from "../../shared/api/shop-scope";
+import { cartKeyOf } from "../../shared/commerce/browser-carts";
 import { useCompanyIdentity } from "./useCompanyIdentity";
 import { shopBrandName } from "../../shared/content/shop-brand";
 import { mediaImage } from "../../shared/media/product-media";
@@ -22,7 +23,8 @@ import {
   type Order,
   type Selection,
 } from "../../shared/api/shop-api";
-import { newStorefrontCart } from "./cart-commands";
+import { addToCart, newStorefrontCart } from "./cart-commands";
+import { useSeparateOrder } from "./useSeparateOrder";
 import { placeCheckoutOrder } from "../../../../components/checkout/ui/storefront/checkout/checkout-order";
 import { checkoutParent } from "../../../../components/checkout/ui/storefront/checkout/embedded-checkout";
 import type { AccountPage } from "../../../../components/customers/ui/storefront/account/account-types";
@@ -54,14 +56,22 @@ export function useStorefrontController({
   const salesChannel =
     new URLSearchParams(location.search).get("channel") ?? "default";
   const company = useCompanyIdentity(shopTenant, salesChannel, locale);
-  const cartKey =
-    salesChannel === "default"
-      ? `rac-cart:${shopTenant}`
-      : `rac-cart:${shopTenant}:${salesChannel}`;
+  const cartKey = cartKeyOf(shopTenant, salesChannel);
   const transfer = useRef<{ ticket: string; promise: Promise<Cart> } | null>(
     null,
   );
   const [cart, setCart] = useState<Cart>();
+  // The answer of the newest cart request, before the page has drawn it.
+  const latest = useRef<Cart | undefined>(undefined);
+  // The cart that is being opened; it starts anew when the language changes.
+  const opening = useRef<Promise<Cart | undefined>>(Promise.resolve(undefined));
+  const opened = async () => {
+    for (;;) {
+      const current = opening.current;
+      const found = await current;
+      if (current === opening.current) return found;
+    }
+  };
   const money = (n: number) =>
     new Intl.NumberFormat(locale, {
       style: "currency",
@@ -120,6 +130,7 @@ export function useStorefrontController({
     list,
   } = usePersonalization(products, cart, id, shopTenant);
   const save = (c: Cart) => {
+    latest.current = c;
     setCart(c);
     localStorage.setItem(cartKey, c.token);
     if (c.price.currency)
@@ -135,7 +146,9 @@ export function useStorefrontController({
     cartKey,
     session,
     locale,
+    opened,
   );
+  const separate = useSeparateOrder({ cart, save, cartKey, session, locale });
   useStorefrontNavigation(productId, setId, setAppPath);
   useStorefrontAnchors(id, appPath);
   // `#collection/<category>` addresses one category of the native listing (shop page buttons and links use it).
@@ -149,7 +162,7 @@ export function useStorefrontController({
   }, [appPath]);
   useEffect(() => {
     let active = true;
-    (async () => {
+    const open = async (): Promise<Cart | undefined> => {
       try {
         const token = localStorage.getItem(cartKey);
         let c: Cart;
@@ -212,14 +225,23 @@ export function useStorefrontController({
               !location.hash.startsWith("#payment/") &&
               location.hash !== "#order-confirmed"
             )
-              c = await newStorefrontCart(session, c.token);
+              c = await separate.next(c.token);
           } catch {
             c = await newStorefrontCart(session);
           }
         if (!active) return;
+        // A command that ran while this request was on its way left a newer revision of the same cart.
+        const known = latest.current;
+        if (known?.id === c.id && known.revision > c.revision) return known;
         if (receipt) setCart(c);
         else save(c);
-        if (channelPreview()) return;
+        return c;
+      } catch (e) {
+        if (active) setError((e as Error).message);
+      }
+    };
+    const experiment = async (c: Cart) => {
+      try {
         const exp = await shopApi<{
           variant: string;
           headline?: string;
@@ -229,13 +251,20 @@ export function useStorefrontController({
       } catch (e) {
         if (active) setError((e as Error).message);
       }
-    })();
+    };
+    opening.current = open();
+    void opening.current.then((c) => {
+      if (c && active && !channelPreview()) void experiment(c);
+    });
     return () => {
       active = false;
     };
   }, [locale]);
   useConsentedExperience(cart, adaptation, session, setExperience);
+  // Commands may overlap; the page is busy until the last one is done.
+  const running = useRef(0);
   const run = async (fn: () => Promise<void>) => {
+    running.current += 1;
     setBusy(true);
     setError("");
     try {
@@ -243,33 +272,38 @@ export function useStorefrontController({
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setBusy(false);
+      running.current -= 1;
+      if (!running.current) setBusy(false);
     }
   };
   const openBag = () =>
     run(async () => {
       if (cart?.status === "completed") {
-        save(await newStorefrontCart(session, cart.token));
+        save(await separate.next(cart.token));
         setOrder(undefined);
       }
       setBag(true);
     });
   const add = (pid: string, q: number) =>
     run(async () => {
-      if (!cart) return;
-      await actions.addProduct(pid, q);
+      await separate.add(
+        () => actions.addProduct(pid, q),
+        (other) => addToCart(other, [{ referencedId: pid, quantity: q }]),
+      );
       const item = products.find((p) => p.id === pid);
-      const actual = cart.lineItems.find((i) => i.id === pid);
+      // Name, price and currency come from the cart the product now is in.
+      const priced = latest.current;
+      const actual = priced?.lineItems.find((i) => i.id === pid);
       commerceEvent("add_to_cart", {
-        currency: cart.price.currency ?? "EUR",
+        currency: priced?.price.currency ?? "EUR",
         items: [
           {
             item_id: pid,
             item_name: item?.name ?? actual?.label ?? pid,
             price:
+              actual?.price.unitPrice ??
               item?.calculated_price?.unitPrice ??
               item?.price ??
-              actual?.price.unitPrice ??
               0,
             quantity: q,
           },
@@ -278,9 +312,24 @@ export function useStorefrontController({
       setBag(true);
       setOrder(undefined);
     });
-  const quantity = (pid: string, q: number) =>
+  const configure = (
+    app: string,
+    productId: string,
+    fields: Record<string, unknown>,
+  ) =>
+    separate.add(
+      () => actions.configureProduct(app, productId, fields),
+      (other) =>
+        shopApi<Cart>(
+          `/store-api/apps/${encodeURIComponent(app)}/configure`,
+          { productId, fields, revision: other.revision },
+          other.token,
+        ),
+    );
+  /** `line` is the key of a cart line, see `lineKey`. */
+  const quantity = (line: string, q: number) =>
     run(async () => {
-      if (cart) await actions.setQuantity(pid, q);
+      if (cart) await actions.setQuantity(line, q);
     });
   const selection = async (checkout: Selection) => {
     if (!cart) throw new Error(s("empty"));
@@ -347,6 +396,8 @@ export function useStorefrontController({
     company,
     brand,
     actions,
+    separate,
+    configure,
     openBag,
     onMerchant,
     s,

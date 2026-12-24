@@ -5,6 +5,7 @@ import {
   offerBundle,
   productCard,
   productSummary,
+  recordList,
   usageMeter,
   type AnyPart,
 } from "../../../frontend/src/kit/storefront";
@@ -14,6 +15,7 @@ import type { Block, PartRef } from "./model";
 import type { SiteProduct } from "./Renderer";
 import { cinematicSchemas, isCinematic } from "./cinematic/elements";
 import CinematicElement from "./cinematic/CinematicElement";
+import OfferPart, { type OfferConfig } from "./OfferPart";
 
 /** Parts a merchant can place on a page across catalog and modular commerce models. */
 export const siteParts: readonly AnyPart[] = [
@@ -23,12 +25,13 @@ export const siteParts: readonly AnyPart[] = [
   capacitySlot,
   entitlementList,
   usageMeter,
+  recordList,
 ];
 export const sitePart = (id: string) => siteParts.find((p) => p.id === id);
 
-/** A part block with the part's default configuration. */
-export function newPartRef(part: AnyPart): PartRef {
-  const parsed = part.parseConfig({});
+/** A part block with the part's default configuration, or a given one. */
+export function newPartRef(part: AnyPart, config: object = {}): PartRef {
+  const parsed = part.parseConfig(config);
   const defaults = parsed.ok ? (parsed.config as Record<string, unknown>) : {};
   return { id: part.id, version: part.version, config: { ...defaults } };
 }
@@ -119,9 +122,16 @@ export function SitePart({
   if (!part || !block.part) return null;
   const config = part.parseConfig(block.part.config);
   if (!config.ok) return null;
-  if (block.part.id !== "product-card" && block.part.id !== "product-summary") {
-    return null;
-  }
+  if (block.part.id !== "product-card" && block.part.id !== "product-summary")
+    return (
+      <OfferPart
+        id={block.part.id}
+        config={config.config as OfferConfig}
+        products={products}
+        language={language}
+        onAdd={onAdd}
+      />
+    );
   const settings = config.config as { productId?: string; priceKind?: string };
   const p = products.find((product) => product.id === settings.productId);
   if (!p) return null;
@@ -162,9 +172,29 @@ export const partWords = {
   "capacity-slot": ["partCapacitySlot", "partCapacitySlotHint"],
   "entitlement-list": ["partEntitlementList", "partEntitlementListHint"],
   "usage-meter": ["partUsageMeter", "partUsageMeterHint"],
+  "record-list": ["partRecordList", "partRecordListHint"],
 } as const satisfies Record<string, readonly [string, string]>;
+/** The vocabulary key that names a section without its own heading: the placed part, else the kind of section. */
+export const blockWord = (block: Pick<Block, "kind" | "part">) =>
+  block.part && block.part.id in partWords
+    ? partWords[block.part.id as keyof typeof partWords][0]
+    : block.kind;
 export const partFieldWords = {
   productId: "partProduct",
   priceKind: "partPriceKind",
+  modelId: "partOffer",
+  lineId: "partOfferLine",
+  resourceKey: "partPool",
+  holderLabel: "partHeading",
+  heading: "partHeading",
+  recordKind: "partRecordKind",
+  periodKey: "partPeriod",
 } as const;
-export const partChoiceWords = { gross: "partGross", net: "partNet" } as const;
+export const partChoiceWords = {
+  gross: "partGross",
+  net: "partNet",
+  rentals: "partRentals",
+  bookings: "partBookings",
+  agreements: "partAgreements",
+  payouts: "partPayouts",
+} as const;

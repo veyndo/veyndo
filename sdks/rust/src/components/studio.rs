@@ -11,6 +11,36 @@ pub struct StudioApi<'a> {
 }
 
 impl StudioApi<'_> {
+    /// `DELETE /api/studio/views/{id}` · permission `read`
+    pub async fn delete_studio_views_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::DELETE,
+                "/api/studio/views/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/business-packages` · permission `environments.read`
+    pub async fn get_business_packages(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/business-packages", &[], options)
+            .await
+    }
+    /// `GET /api/business-packages/pages` · permission `channels.read`
+    pub async fn get_business_packages_pages(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/business-packages/pages", &[], options)
+            .await
+    }
     /// `GET /api/environments` · permission `environments.read`
     pub async fn get_environments(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -152,10 +182,29 @@ impl StudioApi<'_> {
             .request(Method::GET, "/api/merchant/overview", &[], options)
             .await
     }
+    /// `GET /api/merchant/reports/business` · permission `read`
+    pub async fn get_merchant_reports_business(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/merchant/reports/business", &[], options)
+            .await
+    }
     /// `GET /api/merchant/site/context` · permission `channels.read`
     pub async fn get_merchant_site_context(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::GET, "/api/merchant/site/context", &[], options)
+            .await
+    }
+    /// `GET /api/releases/{id}` · permission `environments.read`
+    pub async fn get_releases_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/releases/{id}", &[("id", id)], options)
             .await
     }
     /// `GET /api/runtime` · permission `settings.read`
@@ -173,6 +222,33 @@ impl StudioApi<'_> {
             .request(Method::GET, "/api/runtime/outbox/quarantine", &[], options)
             .await
     }
+    /// `GET /api/studio/views` · permission `read`
+    pub async fn get_studio_views(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/studio/views", &[], options)
+            .await
+    }
+    /// `GET /api/studio/views/{id}` · permission `read`
+    pub async fn get_studio_views_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/studio/views/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `GET /api/studio/views/sources` · permission `read`
+    pub async fn get_studio_views_sources(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/studio/views/sources", &[], options)
+            .await
+    }
     /// `GET /api/studio/work` · permission `read`
     pub async fn get_studio_work(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -185,10 +261,67 @@ impl StudioApi<'_> {
             .request(Method::GET, "/api/studio/workspace", &[], options)
             .await
     }
+    /// `POST /api/business-packages/export` · permission `environments.manage`
+    pub async fn post_business_packages_export(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/business-packages/export", &[], options)
+            .await
+    }
+    /// `POST /api/business-packages/pages` · permission `channels.manage`
+    pub async fn post_business_packages_pages(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/business-packages/pages", &[], options)
+            .await
+    }
+    /// `POST /api/business-packages/preview` · permission `environments.manage`
+    pub async fn post_business_packages_preview(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/business-packages/preview", &[], options)
+            .await
+    }
     /// `POST /api/environments` · permission `environments.manage`
     pub async fn post_environments(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/api/environments", &[], options)
+            .await
+    }
+    /// `POST /api/environments/{id}/package` · permission `environments.manage`
+    pub async fn post_environments_by_id_package(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/environments/{id}/package",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/environments/{id}/package/review` · permission `environments.manage`
+    pub async fn post_environments_by_id_package_review(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/environments/{id}/package/review",
+                &[("id", id)],
+                options,
+            )
             .await
     }
     /// `POST /api/environments/{id}/release` · permission `environments.manage`
@@ -361,6 +494,12 @@ impl StudioApi<'_> {
             .request(Method::POST, "/api/merchant/site/edit", &[], options)
             .await
     }
+    /// `POST /api/merchant/site/merge` · permission `channels.manage`
+    pub async fn post_merchant_site_merge(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/merchant/site/merge", &[], options)
+            .await
+    }
     /// `POST /api/merchant/site/plan` · permission `channels.manage`
     pub async fn post_merchant_site_plan(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -380,6 +519,42 @@ impl StudioApi<'_> {
     pub async fn post_merchant_site_task(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/api/merchant/site/task", &[], options)
+            .await
+    }
+    /// `POST /api/releases` · permission `environments.manage`
+    pub async fn post_releases(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/releases", &[], options)
+            .await
+    }
+    /// `POST /api/releases/{id}/take-back` · permission `environments.manage`
+    pub async fn post_releases_by_id_take_back(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/releases/{id}/take-back",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/releases/{id}/take-back/review` · permission `environments.manage`
+    pub async fn post_releases_by_id_take_back_review(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/releases/{id}/take-back/review",
+                &[("id", id)],
+                options,
+            )
             .await
     }
     /// `POST /api/runtime/outbox/{id}/retry` · permission `settings.write`
@@ -407,6 +582,27 @@ impl StudioApi<'_> {
     pub async fn post_search_product(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/api/search/product", &[], options)
+            .await
+    }
+    /// `POST /api/studio/views/preview` · permission `read`
+    pub async fn post_studio_views_preview(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/studio/views/preview", &[], options)
+            .await
+    }
+    /// `PUT /api/studio/views/{id}` · permission `read`
+    pub async fn put_studio_views_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/api/studio/views/{id}",
+                &[("id", id)],
+                options,
+            )
             .await
     }
     /// `PUT /api/studio/workspace` · permission `read`

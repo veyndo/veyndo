@@ -233,8 +233,8 @@ def build():
             'title': html.escape(title),
             'description': html.escape(description, quote=True),
             'canonical': url,
-            'image': BASE + ('docs/assets/readme/v4-explorer.png' if filename == 'index.html'
-                             else 'docs/assets/readme/v4-architecture.svg'),
+            'image': BASE + ('docs/assets/screens/combined-offer.jpg' if filename == 'index.html'
+                             else 'docs/assets/architecture/business.svg'),
             'schema': json.dumps(schema, ensure_ascii=False).replace('<', '\\u003c'),
             'content': content,
             'root': '' if path.parent == Path('.') else os.path.relpath('.', path.parent) + '/',

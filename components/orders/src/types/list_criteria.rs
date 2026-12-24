@@ -27,6 +27,9 @@ pub struct Criteria {
     pub channel_id: String,
     pub from: Option<String>,
     pub to: Option<String>,
+    /// The IANA time zone whose days `from` and `to` are; UTC without one.
+    #[serde(default)]
+    pub zone: String,
     pub guest: Option<bool>,
     pub active: Option<bool>,
     #[serde(default)]
@@ -57,6 +60,9 @@ impl Criteria {
         .any(|(v, max)| v.len() > *max || v.chars().any(char::is_control))
         {
             return Err(bad("Invalid search criteria"));
+        }
+        if !self.zone.is_empty() && self.zone.parse::<chrono_tz::Tz>().is_err() {
+            return Err(bad("Unknown time zone"));
         }
         for date in [&self.from, &self.to].into_iter().flatten() {
             let parsed = chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d")
@@ -89,7 +95,8 @@ impl Criteria {
                     || !self.delivery_state.is_empty()
                     || !self.channel_id.is_empty()
                     || self.from.is_some()
-                    || self.to.is_some()))
+                    || self.to.is_some()
+                    || !self.zone.is_empty()))
         {
             return Err(bad("Unsupported domain filter"));
         }

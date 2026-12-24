@@ -167,6 +167,30 @@ const rows = {
     "{pending} pendientes · {retrying} reintentando · {quarantined} detenidos",
     "{pending} en attente · {retrying} en reprise · {quarantined} arrêtés",
   ],
+  due: [
+    "Due under agreements",
+    "Aus Vereinbarungen fällig",
+    "Vencido según los acuerdos",
+    "Échu selon les accords",
+  ],
+  billingPeriodsLine: [
+    "{due} billing periods to close · {failing} failing",
+    "{due} Abrechnungszeiträume abzuschließen · {failing} fehlschlagend",
+    "{due} periodos de facturación por cerrar · {failing} con errores",
+    "{due} périodes de facturation à clôturer · {failing} en échec",
+  ],
+  billingError: [
+    "Last reason: {reason}",
+    "Letzter Grund: {reason}",
+    "Último motivo: {reason}",
+    "Dernier motif : {reason}",
+  ],
+  overdueMarksLine: [
+    "{due} late obligations not marked yet",
+    "{due} verspätete Pflichten noch nicht markiert",
+    "{due} obligaciones atrasadas aún sin marcar",
+    "{due} obligations en retard pas encore marquées",
+  ],
   warnings: ["Warnings", "Hinweise", "Avisos", "Avertissements"],
   noWarnings: [
     "No limit is close and nothing needs attention.",
@@ -197,6 +221,18 @@ const rows = {
     "{value} Hintergrundereignisse wurden nach wiederholten Fehlern angehalten; der Plattformbetrieb kann sie freigeben.",
     "{value} eventos se detuvieron tras fallos repetidos; el operador de la plataforma puede liberarlos.",
     "{value} événements ont été arrêtés après des échecs répétés ; l’opérateur de la plateforme peut les libérer.",
+  ],
+  billingPeriods: [
+    "{value} billing periods are over but not closed; the oldest has waited {limit} hours.",
+    "{value} Abrechnungszeiträume sind vorbei, aber nicht abgeschlossen; der älteste wartet seit {limit} Stunden.",
+    "{value} periodos de facturación han terminado sin cerrarse; el más antiguo espera desde hace {limit} horas.",
+    "{value} périodes de facturation sont terminées mais pas clôturées ; la plus ancienne attend depuis {limit} heures.",
+  ],
+  overdueMarks: [
+    "{value} late obligations are not marked as overdue; the oldest has waited {limit} hours.",
+    "{value} verspätete Pflichten sind nicht als überfällig markiert; die älteste wartet seit {limit} Stunden.",
+    "{value} obligaciones atrasadas no están marcadas como vencidas; la más antigua espera desde hace {limit} horas.",
+    "{value} obligations en retard ne sont pas marquées comme échues ; la plus ancienne attend depuis {limit} heures.",
   ],
   importFailed: [
     "{value} of your recent imports failed. Open the import centre for the error rows.",

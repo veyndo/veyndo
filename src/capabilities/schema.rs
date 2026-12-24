@@ -1,8 +1,8 @@
 //! Native operation input contracts; transports consume this owner instead of maintaining their own schemas.
 use crate::categories;
 use crate::{
-    agent_runs, apps, assets, auth, cognition, commerce, currencies, documents, history, legal,
-    marketing, operations, studio,
+    agent_runs, apps, assets, auth, business_packages, cognition, commerce, currencies, documents,
+    history, legal, marketing, operations, studio,
 };
 use serde_json::Value;
 use serde_json::json;
@@ -67,6 +67,12 @@ fn owned(name: &str) -> Option<Value> {
         return Some(schema);
     }
     if let Some(schema) = cognition::contracts::schema(name) {
+        return Some(schema);
+    }
+    if let Some(schema) = business_packages::schema(name) {
+        return Some(schema);
+    }
+    if let Some(schema) = crate::staging::tools::schema(name) {
         return Some(schema);
     }
     if let Some(schema) = currencies::schema(name) {
@@ -159,17 +165,20 @@ fn merchant_properties(name: &str) -> Option<Value> {
         "merchant.category.save" => {
             json!({"id":{"type":"string"},"category":categories::input_schema(false)})
         }
+        "automation.list" => {
+            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels"],"description":"Only the definitions of this kind"},"id":{"type":"string","description":"Only this definition of the kind; read it before proposing a change"}})
+        }
         "automation.validate_flow" => {
             json!({"id":{"type":"string"},"revision":{"type":"integer","minimum":0},"data":{"type":"object"}})
         }
         "automation.save" => {
-            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels"]},"id":{"type":"string"},"revision":{"type":"integer","minimum":0},"validateOnly":{"type":"boolean"},"data":{"type":"object"}})
+            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels","inputs"]},"id":{"type":"string"},"revision":{"type":"integer","minimum":0},"validateOnly":{"type":"boolean"},"data":{"type":"object"}})
         }
         "automation.delete" => {
-            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels"]},"id":{"type":"string"},"revision":{"type":"integer","minimum":1}})
+            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels","inputs"]},"id":{"type":"string"},"revision":{"type":"integer","minimum":1}})
         }
         "automation.dependencies" => {
-            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels"]},"id":{"type":"string"}})
+            json!({"kind":{"type":"string","enum":["rules","flows","promotions","channels","inputs"]},"id":{"type":"string"}})
         }
         "automation.preview" | "automation.import" => json!({"condition":{"type":"object"}}),
         "automation.compare_history" => {
@@ -207,7 +216,14 @@ fn merchant_properties(name: &str) -> Option<Value> {
         }
         "merchant.customer.save" => json!({"id":{"type":"string"},"customer":{"type":"object"}}),
         "merchant.order.transition" => {
-            json!({"id":{"type":"string"},"revision":{"type":"integer"},"kind":{"type":"string","enum":["order","payment","delivery"]},"state":{"type":"string"},"trackingCode":{"type":"string"},"trackingUrl":{"type":"string","format":"uri"},"requestKey":{"type":"string"},"action":{"type":"string"},"deliveryIndex":{"type":"integer","minimum":0}})
+            let pieces = json!({"type":"object","properties":{"id":{"type":"string"},"quantity":{"type":"integer","minimum":1}},"required":["id","quantity"]});
+            json!({"id":{"type":"string"},"revision":{"type":"integer"},"kind":{"type":"string","enum":["order","payment","delivery","return"]},"state":{"type":"string"},"trackingCode":{"type":"string"},"trackingUrl":{"type":"string","format":"uri"},"requestKey":{"type":"string"},"action":{"type":"string"},"deliveryIndex":{"type":"integer","minimum":0},
+                "amountMinor":{"type":"integer","minimum":1,"description":"With kind payment and state refunded: what the shop paid back itself, without a payment provider."},
+                "returnId":{"type":"string","description":"With kind return: the recorded return whose goods are back (state received) or go into the stock (state restocked)."},
+                "positions":{"type":"array","maxItems":100,"items":pieces,"description":"With kind return, state received and no returnId: the pieces the buyer brought or sent back without a withdrawal. The step goods_back of the order says which are possible."},
+                "restock":{"type":"array","maxItems":100,"items":pieces,"description":"With kind return: those of the pieces that are back which go into the stock again. Leave out damaged ones; without this field somebody decides it later with state restocked."},
+                "refund":{"type":"string","enum":["none","owed","paid"],"description":"With positions: owed gives the buyer the price of these pieces back and leaves the payout open, paid also records that the shop has just paid it back itself. none leaves the contract as it is."},
+                "preview":{"type":"boolean","description":"true changes nothing and returns the order as it would be."}})
         }
         "merchant.order.note" => {
             json!({"id":{"type":"string"},"revision":{"type":"integer"},"text":{"type":"string","maxLength":4000}})
@@ -253,13 +269,13 @@ fn other_properties(name: &str) -> Value {
             json!({"app":{"type":"string"},"archived":{"type":"boolean"},"approve":{"type":"boolean"}})
         }
         "developer.import" => {
-            json!({"environment":{"type":"string"},"prompt":{"type":"string"},"summary":{"type":"object"},"manifest":{"type":"object"}})
+            json!({"environment":{"type":"string"},"prompt":{"type":"string"},"summary":{"type":"object"},"manifest":{"type":"object"},"parent":{"type":"string","maxLength":64,"description":"Digest of the version the change was made on. The answer is merged with it: a person's edits stay and every difference is returned under conflicts."},"current":{"type":"object","description":"The definition the change was made on when it is a later, unsaved state of parent."}})
         }
         "developer.stage" => {
-            json!({"buildId":{"type":"string"},"digest":{"type":"string"},"approve":{"type":"boolean"}})
+            json!({"buildId":{"type":"string"},"digest":{"type":"string"},"contractDigest":{"type":"string","maxLength":64,"description":"The contractDigest of the build, for a version that came with a contract."},"approve":{"type":"boolean"}})
         }
         "developer.task" => {
-            json!({"environment":{"type":"string"},"prompt":{"type":"string","maxLength":8000},"agent":{"type":"string"},"manifest":{"type":"object"},"context":{"type":"object","properties":{"view":{"type":"string"},"selected":{"type":"string"},"language":{"type":"string"},"channel":{"type":"string","enum":["*"]}},"required":["view","selected","language","channel"],"additionalProperties":false},"references":{"type":"object","properties":{"urls":{"type":"array","maxItems":3,"items":{"type":"string","maxLength":2000}},"images":{"type":"array","maxItems":2,"items":{"type":"string","maxLength":1400000}}},"additionalProperties":false}})
+            json!({"environment":{"type":"string"},"prompt":{"type":"string","maxLength":8000},"agent":{"type":"string"},"manifest":{"type":"object"},"parent":{"type":"string","maxLength":64},"context":{"type":"object","properties":{"view":{"type":"string"},"selected":{"type":"string"},"language":{"type":"string"},"channel":{"type":"string","enum":["*"]}},"required":["view","selected","language","channel"],"additionalProperties":false},"references":{"type":"object","properties":{"urls":{"type":"array","maxItems":3,"items":{"type":"string","maxLength":2000}},"images":{"type":"array","maxItems":2,"items":{"type":"string","maxLength":1400000}}},"additionalProperties":false}})
         }
         "catalog.search" => {
             json!({"query":{"type":"string","maxLength":200},"search":{"type":"string","maxLength":200},"category":{"type":"string","maxLength":100},"categoryId":{"type":"string","maxLength":100},"ids":{"type":"array","maxItems":500,"items":{"type":"string","minLength":1,"maxLength":200}},"after":{"type":"string","maxLength":200},"limit":{"type":"integer","minimum":1,"maximum":100}})

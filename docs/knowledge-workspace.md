@@ -1,32 +1,24 @@
 # Shop knowledge
 
-See the [connected AI workspace](agentic-workspace.md) for current editor context,
-reviewed private execution, complete app composition, real preview, editable list
-handoff and remembered merchant-guidance workflow. [Current status](status.md).
-
-The 22 October release adds **Customer simulator / Kundensimulator** to this same
-workspace. Open a private sandbox, give fictional customers a concrete goal and
-inspect their saved native shopping actions and before/after results.
-[Illustrated instructions](customer-scenarios.md) ·
-[Public acceptance and screenshots](evidence/customer-scenarios-2026-10-22.md).
-
-Open **VEYNDO Studio → Shop intelligence** (German: **Shopwissen**). The workspace separates authoritative
+Open **Shop intelligence** (German: **Shopwissen**) in Veyndo Studio. The workspace separates authoritative
 catalogue data, merchant-managed sources, curated graph connections, order-derived
 associations and explicit merchant approvals. It shows actual persisted data;
 an empty shop does not receive fabricated questions, support tickets or learning.
 
-![Current AI boundaries with links to connected shop settings](assets/product-tour-20261102/knowledge-boundaries.jpg)
+The assistant that uses this knowledge is described in [the AI workspace](agentic-workspace.md),
+the simulation of customers, a business and a year in the
+[customer simulator](customer-scenarios.md). [Status](status.md) says what the hosted pilot runs.
 
 ## Control AI price changes
 
 The grouped navigation separates **Understand your shop** (overview, sources,
-connections) from **Decide & control** (preview, price boundaries, recorded decisions,
-visitor behavior and experiments). Narrow screens use a labelled section selector;
-there is no clipped horizontal tab strip.
+connections) from **Decide & control** (test & use, AI boundaries, learning & decisions,
+visitor insights, experiments and customer simulator). Narrow screens use a labelled
+section selector.
 
-1. Open **Shop knowledge → AI boundaries** in the intended shop/environment.
+1. Open **Shop intelligence → AI boundaries** in the intended shop/environment.
 2. Keep **I approve each proposal**, or deliberately allow limited automatic prices.
-   The automatic mode retains the native maximum of 5% daily movement and 1–100
+   The automatic mode is bounded by 5% daily movement and 1–100
    unique products per UTC day. It does not start a recurring agent.
 3. Search by product name or SKU across the native catalogue. The lookup returns at
    most 20 results; it is not restricted to the sampled dashboard products.
@@ -47,36 +39,28 @@ there is no clipped horizontal tab strip.
 Saving in a sandbox creates a revision there; selected publication remains a
 separate native staging operation. Saving boundaries alone changes no product
 price. The boundaries govern AI base-price proposals, including approved proposals;
-customer-group prices, promotions and checkout rules retain their existing owners.
-The UI does not introduce another pricing engine or generic policy language.
+customer-group prices, promotions and checkout rules are not covered by them.
 
-![Current product knowledge and catalogue relationships](assets/product-tour-20261102/knowledge-connections.jpg)
+![AI boundaries: who approves price changes, the daily limits and the allowed price range of the leather tote](assets/screens/price-boundaries.jpg)
 
-The existing `merchant.commerce.read` MCP/planner operation supports
+*Automatic prices are allowed here, for at most 20 products a day, 5 percent movement and 200 euros
+of reductions. The tote costs 169 euros and may move between 160 and 175.*
+
+The `merchant.commerce.read` operation (MCP and planner) supports
 `area: "aiPolicy"`. It returns at most eight exact native corridors, their required
 currency scales, the settings revision, total count and `nextAfterProductId`. Supply
-that cursor as `afterProductId` for the next page. This avoids omitting a large
-settings document from the bounded agent read context. It retains `settings.read`,
-current tenant/environment admission and the native settings source; it creates no
-new table or background worker. The unfiltered read keeps its existing contract.
-The shared merchant planner is instructed to use this read before explaining
+that cursor as `afterProductId` for the next page. It needs `settings.read`.
+The merchant planner is instructed to use this read before explaining
 boundaries; native validation independently checks any resulting proposal.
-
-Frontend regression tests cover native currency conversion, unavailable rights,
-search beyond the overview sample, invalid ranges/costs, revision conflicts and
-shared product/assistant/publication links. The registered `providers` fixture
-checks the policy actually reaching the model read transcript, rejected proposals,
-autonomy budgets and settings-revision invalidation. These are synthetic provider
-contracts, not proof of real-model interpretation or measured revenue benefit.
 
 ## Autopilot levels and the daily limit
 
 The **Autopilot** panel above the price boundaries shows how far an agent may go
 in each area and what it did today.
 
-![Autopilot in Studio: prices on level 1 with today's use](assets/roadmap/autopilot-studio.jpg)
+![Autopilot panel: prices on level 1, all other areas on level 0, nothing used of today's budget](assets/screens/price-autopilot.jpg)
 
-*Local Studio, synthetic shop, 18 November 2026.*
+*The autopilot has not changed a price on this day: 0 of 20 products, 0.00 of 200.00 euros.*
 
 | Level | What an agent may do | Available for |
 | --- | --- | --- |
@@ -109,8 +93,6 @@ price reductions** and save. Leave the field empty for no limit.
 button; it restores the price from the start of the day. A product whose price
 you changed by hand afterwards is left alone.
 
-![Autopilot after a rollback](assets/roadmap/autopilot-rollback.jpg)
-
 The autopilot also takes today's reductions back **by itself** when today's
 total rises above the limit, for example because stock arrives or you lower the
 limit. A background check runs about every 30 seconds, so this happens within
@@ -125,57 +107,137 @@ a ceiling on given-up revenue, not a forecast of loss or margin.
 tool) returns the level, the limits and today's changes. It needs
 `knowledge.read` and `settings.read` and reserves nothing.
 `knowledge.autonomy.revert` (`POST /api/intelligence/autonomy.revert` with
-`{"approve": true}` and an optional `productId`) takes changes back; it needs
-`catalog.write` and `settings.write`.
+`{"approve": true}`) takes today's changes back; it needs `catalog.write` and
+`settings.write`. `productId` limits it to one product, `taskId` to the changes of one
+agent run. The `taskId` of a run that built an app takes
+[its released version](durable-agent-runs.md#one-entrance-for-every-need) back; that
+needs `apps.manage`.
 
-## Experiments that run themselves
+## Goals and experiments
 
-A layout experiment compares the two storefront layouts on real, consenting
-visitors and reads the result from real payments. You still decide whether it
-starts. After that it can run without further clicks.
+A **goal** says what should get better, what must not get worse, what you are ready to
+risk and until when. Experiments of a goal compare the two storefront layouts, or two
+arms of a published page, on real, consenting visitors and read the result from real
+payments and refunds.
 
-![Experiment suggestion, automation switches and a self-decided experiment](assets/roadmap/experiments-studio.jpg)
+### State a goal
 
-*Local Studio, synthetic shop without live payments, 18 November 2026.*
+Open **Shop intelligence → Experiments → New goal**, or write a sentence in the AI
+workspace, for example "More paid orders until March, at most 10 % refunds, risk 500
+euros". The workspace answers with the structured goal for your approval: what is at risk,
+every limit and the deadline in plain words. Nothing is stored before you approve. If you
+did not name a limit, an amount or a deadline, the workspace should ask for it.
 
-1. Open **Shop knowledge → Experiments** and choose **Suggest from shop
-   figures**. The form is prefilled from the live payments of the last 30 days:
-   the layout you show now is the control, the cap is the amount 95 % of
-   payments stay under, and the run is one week with 400 or more payments a
-   month, otherwise two. Nothing is saved yet.
-2. Read the warnings. Without live payments the experiment would run but its
-   result would stay empty, because simulated orders never count. With fewer
-   than 200 payments a month it may stay undecided.
-3. Keep **Finish and read out by itself** on. Turn **Adopt a proved layout by
-   itself** on only if you want the shop to change without asking you again.
-4. Choose **Register experiment**, then **Start random assignment**.
+A model reads the sentence, so check the figures. In one local measurement `qwen3.6:35b`
+turned seven of nine attempts with a complete sentence into the right goal; two ended in
+a description without one. The form in the Studio needs no model.
 
-| After you start | Who acts | What happens |
-| --- | --- | --- |
-| The fixed run ends | Worker, within about 30 seconds | Assignment stops, as if you chose **Finish** |
-| The settlement period ends (14 to 90 days) | Worker | The final readout is computed once and saved |
-| The readout proves an uplift and adopting is on | Worker | The tested layout becomes the shop's fixed layout |
-| No proved uplift, or adopting is off | Worker | The shop stays as it is; the decision is recorded |
+![Goals in Shop intelligence: an open goal with its limit and budget, and the form for a new goal](assets/screens/goals.jpg)
 
-An experiment without these switches behaves as before and waits for you.
-Stopping early, a withdrawn consent or a foreign currency still invalidate the
-readout, and then nothing is adopted. "Proved" keeps its strict meaning: final
-look only, at least the preregistered minimum in both groups, and a lower bound
-above zero.
+*An open goal with its limit, its deadline and the reserved part of its budget. The form for
+another goal is open below it.*
 
-Not included: the suggestion is arithmetic on your own payments, not a model
-hypothesis; test customers cannot pre-screen a layout because they use the
-commerce API, not pages; only the two existing layouts can be compared; and the
-adopted layout applies to the whole shop, not one sales channel.
+| Field | Meaning |
+| --- | --- |
+| What is measured | Payments minus refunds per visitor, or the share of visitors with a paid order |
+| Limits | Refund rate at most, failed payments at most, margin at least; one of them is required. A limit is judged from 20 orders on, unless an API client sets another number. The margin needs unit costs under **AI boundaries**; a refund lowers the sales of an order, its costs stay |
+| Budget and amount per step | The ceiling of a [kernel mandate](kernel-authority.md) that belongs to this goal. Every start and every publication reserves the amount per step |
+| Deadline | At most two years ahead; after it no step starts |
+| Watch after publishing | Days in which a broken limit brings the layout before back |
 
-`knowledge.experiment.suggest` (`POST /api/intelligence/experiment.suggest`, also
-an MCP tool) returns the prefilled design, its basis and the warnings.
+A goal never changes. Close it and state another one; closing stops its running
+experiments and ends its mandate. A step the budget does not cover does not start and
+reserves nothing. An API client may choose the UUID of a goal: the same request sent again
+under the same `id` states the goal once.
+
+Whoever holds a kernel mandate needs one that names `start_experiment` or
+`publish_experiment`, also to start an experiment without a goal. The mandate of the person
+who gives a goal bounds its budget as well. Above the approval threshold of that mandate a
+start or publication waits for another person: they approve it under **Business models** in the
+[mandate approval queue](kernel-authority.md), then you choose the step again.
+
+### What the suggestion rests on
+
+**Suggest from shop figures** looks at the last 30 days of what the shop already stores:
+views and carts without the next step and questions of visitors who agreed to statistics,
+closed payments, refunds and withdrawals, and failed runs with synthetic customers. It
+names the observation with its count, its base and the period.
+
+Two layouts can only answer views that led to no cart. If nothing was observed, if the
+observation has nothing to do with the layout, if the shop has too few visitors for a
+difference within 30 days, or if an earlier run already answered it under the same
+conditions, the suggestion says so and proposes nothing. After an undecided run it
+proposes a larger and longer one. The suggestion is arithmetic on your own figures and
+is never saved by itself.
+
+### While it runs
+
+| When | What happens |
+| --- | --- |
+| A limit is broken during the run | The worker stops it within about 30 seconds; every visitor of the run sees the control layout |
+| The tested layout falls short of the control by more than the amount per step | The same |
+| The fixed run ends | Assignment stops |
+| The settlement period ends (14 to 90 days) | The final readout is computed once and saved |
+| The readout proves a gain and **Adopt a proved layout by itself** is on | The layout of the shop is stored, the tested one is published, and the watch begins |
+| A limit breaks during the watch | The stored layout comes back |
+| You changed the layout after the publication | Your change stays; the end of the watch reports it |
+
+A goal tests the layout the shop does not show yet. Before a publication the limits are read
+once more, whoever publishes. A published or restored layout reaches every visitor who agreed
+to personalization, also one who knew another layout; without that consent a visitor always
+sees the standard layout. The layout holds for the whole shop, while the goal and its watch
+read the orders of the goal's sales channel only.
+
+Without a goal you can measure, but nothing is published. Page arms are published only
+through the reviewed release of the page. The worker survives a restart in every phase:
+all of it is state in PostgreSQL.
+
+### The result
+
+Every experiment ends in exactly one of three results, always with the size of both
+groups, the 95 % interval and the assumptions it rests on:
+
+- **Improved**: the whole interval of the one final readout lies above zero.
+- **Taken back**: a limit was broken during the run or after the publication.
+- **Not provable**: everything else, for example an interval that includes zero, a run stopped
+  by hand, too few visitors, a withdrawn consent or payments in another currency.
+
+![Result of an experiment with its groups, interval, limits and assumptions](assets/screens/experiment-result.jpg)
+
+*An improved result: the size of both groups, the interval, the limits that hold and the
+assumptions. The visitors, orders and refunds are made up; the figures say nothing about real shops.*
+
+A stop is a safety rule and proves nothing. An experiment in a private sandbox is marked
+as simulated; it is never a proof and publishing on it is refused. Small shops often end
+at "not provable": with 100 visitors per group the whole interval is about 0.6 of the
+capped amount wide, so only a difference of more than 0.3 of it can be proved.
+
+Finished results stay in the shop's **experience**, one of its knowledge domains, with their
+conditions: channel, currency, language, layouts, measure, period and sizes. The next
+suggestion reads them.
+
+### What cannot be varied
+
+Prices and offers are not experiment arms; a design with such an arm is refused. A price
+test would need an offer version per arm that a buyer keeps for the whole run, which
+the shop does not have, and the
+[30-day lowest-price history](european-operation.md) that a reduced price has to state
+in the EU is not kept. There is also no personal price.
+
+### Operations
+
+| Operation, `POST /api/intelligence/…` and MCP `knowledge.…` | Right |
+| --- | --- |
+| `goals`, `experiments`, `experiment.report`, `experiment.suggest` | `knowledge.read` |
+| `goal.create`, `goal.close`, `experiment.create`, `experiment.start`, `experiment.stop`, `experiment.finish`, `experiment.publish` | `settings.write`, `approve: true` |
 
 ## Connected knowledge and testing views
 
 - **Overview**: whole-shop product/source/active-app counts, publication coverage,
   co-purchase associations, approved suggestions, the collect → connect → review
-  path, useful next actions and the latest 20 source/approval events.
+  path, useful next actions and the latest 20 source/approval events. The four
+  knowledge domains show their sources, the passages searchable by meaning, what
+  still waits for the index and the last change.
 - **Connections**: find any product through the catalogue API. Inspect current SKU,
   price, stock, properties/specifications, variant/review counts, curated needs and
   complements, observed co-purchases, product/parent/shop documents and active
@@ -195,20 +257,17 @@ an MCP tool) returns the prefilled design, its basis and the warnings.
   This preview shares the source scope and language rules of product answers but
   performs lexical retrieval only: no embedding or LLM call and no write. Live
   product answers and the merchant planner may additionally use indexed vectors.
-
-- **AI guardrails**: inspect and save the bounded pricing policy described above;
-  current rights, revisions and limits still govern each action.
-- **Visitor behavior**: explore consented [traffic and behavior evidence](behavior-intelligence.md)
+- **AI boundaries**: the autopilot and the price boundaries described above.
+- **Visitor insights**: explore consented [traffic and behavior evidence](behavior-intelligence.md)
   connected to the same shop knowledge.
-- **Experiments**: inspect declared experiment context and recorded observations;
-  a saved declaration is not a randomized trial or a conversion forecast.
-- **Customer simulator**: edit one to six fictional buyer profiles and a shopping
-  goal, run native search/basket/simulated checkout in a full private sandbox, and
-  compare saved observations before and after a change. Open the original product,
-  checkout settings or test order from a result. This uses durable agent tasks,
-  current authority and the native commerce owners. [Guide and illustrated evidence](customer-scenarios.md).
+- **Experiments**: goals, their experiments and results, described above.
+- **Customer simulator**: let fictional customers shop, run a whole business or a whole
+  year in a private sandbox and compare the results. [Guide](customer-scenarios.md).
 
-![Current product facts and curated catalogue relationships for the wool coat](assets/product-tour-20261102/knowledge-connections.jpg)
+![Connections in Shop intelligence: product list on the left, the facts of the Harbor Wool Coat on the right](assets/screens/knowledge-connections.jpg)
+
+*The section Connections with a selected product: its number, price, stock, variants, approved
+reviews, revision and attributes.*
 
 ## Try the complete source path
 
@@ -218,12 +277,12 @@ an MCP tool) returns the prefilled design, its basis and the warnings.
    upload a searchable PDF, TXT or Markdown file (2 MiB maximum; scans need OCR first).
    Text is bounded to 100,000 UTF-8 bytes, combined translations to 200,000 bytes.
 3. Use the single **content language** picker. Missing/null fields inherit the shop's
-   primary language, then the source language for legacy foreign-language sources.
+   primary language, then the source language.
    An explicitly empty translated body remains empty. Switching language writes
    nothing and does not fabricate translations.
 4. Save. New sources are private. A merchant preview can retrieve them; a customer
-   preview cannot. The merchant assistant now consumes source document passages,
-   IDs and hashes in its real provider prompt, alongside private app evidence.
+   preview cannot. The merchant assistant receives source passages, IDs and hashes in
+   its model prompt, alongside private app evidence.
 5. Open the source and choose **Publish for customers**. Review the shared confirmation
    dialog, then test the customer audience. Only product/parent/shop sources in scope
    are available. Customer source citations are validated against retrieved passages.
@@ -232,13 +291,11 @@ an MCP tool) returns the prefilled design, its basis and the warnings.
    the source from retrieval; restoring keeps it private. Stale edits are rejected.
 7. In a private staging shop, prepare sources and translations, review the diff and
    selectively release the `document:<id>` unit. Metadata, language chunks and hashes
-   move together. A newer live revision still blocks a conflicting release.
+   move together. A newer live revision blocks a conflicting release.
 
-![Current multilingual knowledge editor with a synthetic care guide](assets/product-tour-20261102/knowledge-source-editor.jpg)
+![New knowledge source: a care guide for the Soft Wool Scarf with content language, type, text and product](assets/screens/knowledge-source-editor.jpg)
 
-The 2 November screenshots use a fictional local care guide, not manufacturer
-guidance or live customer records. The editor starts private; the separately
-recorded review publishes it only inside the isolated demonstration shop.
+*The care guide is fictional, not manufacturer guidance.*
 
 ## HTTP and MCP contracts
 
@@ -253,13 +310,14 @@ Every query binds the tenant; callers cannot supply SQL/Cypher or access another
 | `GET /api/knowledge/workspace?after=&query=&kind=&archived=false` | `knowledge.workspace` |
 | `GET /api/knowledge/product/{id}` | `knowledge.product` |
 | `POST /api/knowledge/preview` (`query`, `audience`, optional `productId`) | `knowledge.preview` |
+| `POST /api/knowledge/domains/search` (`domain`, `query`; [domains and their rights](cognitive-commerce.md#knowledge-domains-and-projections-of-the-shops-own-records)) | `knowledge.domain.search` |
 | `POST /api/knowledge/documents` | `knowledge.source.create` |
 | `GET /api/knowledge/documents/{id}` | `knowledge.source.detail` |
 | `PATCH /api/knowledge/documents/{id}` (complete source, expected `revision`) | `knowledge.source.edit` |
 | `PUT /api/knowledge/documents/{id}` (`visibility`, `approve`, `revision`) | `knowledge.source.visibility` |
 | `POST /api/knowledge/documents/{id}/lifecycle` (`archived`, `approve`, `revision`) | `knowledge.source.archive` |
 | `POST /api/knowledge/documents/upload` (multipart `file`, `title`, optional `kind`, `locale`, `productId`, JSON `translations`) | HTTP upload |
-| `POST /api/knowledge/documents/{id}/index` | Existing embedding-index HTTP operation |
+| `POST /api/knowledge/documents/{id}/index` | HTTP only |
 
 Create/edit fields: `title`, `content`, optional `productId`, `kind`, `locale`,
 `translations: { "de-DE": { "title": "…", "content": "…" } }` and edit revision.
@@ -269,18 +327,19 @@ archived source is blocked until restore. Exact source content duplicates are re
 on ingestion; editing into another source's same content/ownership is rejected.
 
 Outbox events: `knowledge.document.ingested`, `.updated`, `.visibility`, `.archived`,
-`.restored` and existing `intelligence.decision`. These appear as translated triggers in the Flow Builder and reach the existing
-durable app-event/flow path, including events without an order. The workspace reports event IDs/timestamps rather than claiming
+`.restored` and `intelligence.decision`. These appear as translated triggers in the Flow Builder and reach apps and
+flows durably, including events without an order. The workspace reports event IDs/timestamps rather than claiming
 that every installed app has subscribed or that an automation has completed.
 
 ## What learns and what does not
 
 The shop persists sources and order evidence, retrieves them for the actual model
-prompt and recommends merchant-approved associations. Its existing layout policy
-also records views/rewards; this workspace does not confuse layout learning with
-product-variant learning. Model weights remain fixed. No causal uplift, automatic
-fact truth, full customer-question log, or agent-designed experiments
-are implied. Authoritative price/tax/order decisions continue in the deterministic core.
+prompt and recommends merchant-approved associations. The storefront layout policy
+records views and purchases of its variants; that is layout learning, not learning about
+products. Model weights are fixed. Only the final readout of a randomized experiment
+states an uplift; an association never does. No model decides that a fact is true, and the
+experiment suggestion is arithmetic. Authoritative price, tax and order decisions are made
+in the deterministic core.
 
 Customer questions remain read-only and are not silently logged. Gmail/app content
 is untrusted quoted evidence and remains merchant-private. Publication is a deliberate
@@ -288,19 +347,17 @@ content-review decision, not a mechanism for sharing an entire mailbox.
 
 ## Source ownership and verification
 
-- `components/intelligence/src/http/workspace.rs`, `product_knowledge.rs`: census, cursor source list,
-  activity and canonical/product-specific evidence read models.
-- `content.rs`, `ingestion.rs`, `lifecycle.rs`: bounded enabled-language admission,
-  source hashes/chunks, optimistic edits and recoverable publication lifecycle.
-- `retrieval.rs`, `preview.rs`, `questions.rs`: shared source/language/archive scope,
-  deterministic evidence preview and cited real product answers.
-- `tools.rs`, `capabilities/catalog.rs`, `mcp.rs`: HTTP/MCP parity and permission filtering.
-- `components/intelligence/src/knowledge.rs`: transactional SQL document reassignment and public graph filtering.
-- `src/marketing/flows.rs`, `catalog.rs`: shared native trigger registry, non-order source event admission and durable execution.
-- `src/planner.rs`: document passages actually feed and persist with merchant proposals.
+- `components/intelligence/src/http/{workspace,sources,ingestion}.rs`: census, cursor source list,
+  source routes and uploads.
+- `components/intelligence/src/service/{sources,retrieval,product_questions,planning_knowledge,domain_search}.rs`:
+  bounded enabled-language admission, source hashes/chunks, optimistic edits, publication
+  lifecycle, shared retrieval scope, cited product answers and the passages of a merchant plan.
+- `components/intelligence/src/service/{goals,experiments,experiment_watch,experiment_report,experiment_suggestion}.rs`:
+  goals, experiments and the worker that stops, reads out, publishes and restores.
+- `src/documents/`: the server's adapters for the HTTP routes and the MCP tools.
+- `src/marketing/{flows,catalog}.rs`: trigger registry, events without an order and durable execution.
 - `components/studio/src/store/staging_documents.rs`: clone/diff/release metadata and chunks as one unit.
-- `components/intelligence/ui/admin/intelligence/`: small workspace, source editor/library, product
-  explorer/facts, observations and preview modules; UI vocabulary in shared i18n.
+- `components/intelligence/ui/admin/intelligence/`: the Studio screens.
 
 `scripts/knowledge_workspace.py` checks real PostgreSQL/Qdrant APIs: privacy, hashes,
 translation and non-English fallback, explicit empty values, tenant/role isolation,
@@ -309,8 +366,6 @@ multilingual upload, selective staging release, MCP parity and an actual
 source-ingestion → event rule → completed durable flow without an order. `developer_documents.py`
 uses local provider fixtures to prove private document input reaches the merchant
 model call, archive removes it, and public product responses validate citations.
-The existing `apps` and `connected_apps` suites exercise order evidence and private
-app provenance. Component tests exercise inherited editing, publication confirmation,
-viewer controls, preview privacy and failures. Rust/format/lint, architecture,
-localization and existing Lean extraction/mutation gates remain mandatory. These
-checks do not establish whole-core bug freedom or 100% coverage.
+The `apps` and `connected_apps` suites exercise order evidence and private app
+provenance, `cognitive_experiments` the goals and experiments. All of them use recorded
+model answers; they do not show how well a real model reads the boundaries.

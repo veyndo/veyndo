@@ -2,61 +2,84 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs14 {
-  "merchant.catalog.context": JsonValue;
-  "merchant.catalog.prepare": {
-    count: number;
-    inference?: {
-      model?: string | null;
-      provider?: "platform" | "ollama" | "openai" | "anthropic";
-    } | null;
-    mode: "csv" | "url" | "demo" | "shopify_csv" | "shop_mcp";
-    shopDomain?: string;
-    source: string;
+  "merchant.site.apply": { approve: boolean; taskId: string };
+  "merchant.site.edit": {
+    breakpoint?: "base" | "tablet" | "mobile";
+    id: string;
+    instruction: string;
+    language?: string;
+    mode?: "edit" | "create";
+    revision: number;
+    selection?: Array<string>;
+    variants?: number;
   };
-  "merchant.catalog.save": {
-    approve: boolean;
-    currency: string;
-    demo: boolean;
-    draft: {
-      description: string;
-      imageUrl?: string;
-      name: string;
-      price: number;
-      productNumber?: string;
-      source?: {
-        externalId: string;
-        provider: "shopify_csv" | "shop_mcp";
-        url?: string;
-      };
+  "merchant.site.commands": {
+    commands: Array<JsonValue>;
+    decision?: { accepted?: Array<string>; rejected?: Array<string> } & Record<
+      string,
+      JsonValue
+    >;
+    id: string;
+    revision: number;
+    taskId?: string;
+  };
+  "merchant.reports.read": {
+    channel?: string | null;
+    channelType?: "all" | "storefront" | "headless" | "marketplace" | "pos";
+    compare?: boolean;
+    currency?: string | null;
+    from?: string | null;
+    interval?: "auto" | "day" | "week" | "month" | "year";
+    period?:
+      | "today"
+      | "yesterday"
+      | "week"
+      | "last7"
+      | "last30"
+      | "last90"
+      | "month"
+      | "lastMonth"
+      | "year"
+      | "lastYear"
+      | "all"
+      | "custom";
+    timezone?: string;
+    to?: string | null;
+  };
+  "studio.workspace.work.read": JsonValue;
+  "studio.workspace.read": JsonValue;
+  "studio.workspace.save": { data: JsonValue; revision: number };
+  "studio.workspace.views": JsonValue;
+  "studio.workspace.view.sources": JsonValue;
+  "studio.workspace.view.read": {
+    after?: string;
+    id: string;
+    limit?: number;
+    zone?: string;
+  };
+  "studio.workspace.view.preview": {
+    after?: string;
+    definition: {
+      actions?: Array<string>;
+      columns: Array<string>;
+      filter?: JsonValue;
+      order?: { by: string; direction?: "asc" | "desc" };
+      source: string;
+    };
+    limit?: number;
+    zone?: string;
+  };
+  "studio.workspace.view.save": {
+    definition: {
+      actions?: Array<string>;
+      columns: Array<string>;
+      filter?: JsonValue;
+      order?: { by: string; direction?: "asc" | "desc" };
+      source: string;
     };
     id: string;
-    mainLocale: string;
-    settingsRevision: number;
-    taxRate: number;
-  };
-  "pos.customers": { barcode?: string; channelId: string; query?: string };
-  "pos.customer": {
-    cartToken: string;
-    channelId: string;
-    customerId: string | null;
     revision: number;
+    sharedRole?: string | null;
+    titles: Record<string, string>;
   };
-  "pos.discount": {
-    cartToken: string;
-    channelId: string;
-    discount: JsonValue;
-    revision: number;
-  };
-  "pos.receipt": { channelId: string; orderId: string; receiptId: string };
-  "pos.channels": JsonValue;
-  "pos.payment": { cartToken: string; channelId: string };
-  "pos.reconcile": { cartToken: string; channelId: string; requestKey: string };
-  "pos.catalog": {
-    after?: string;
-    barcode?: string;
-    cartToken?: string;
-    channelId: string;
-    query?: string;
-  };
-  "pos.context": { channelId: string };
 }

@@ -8,12 +8,14 @@ Files and their individual responsibilities are listed in [the generated source 
 
 - [`OrderDetail.tsx`](OrderDetail.tsx): Order workspace: server actions, exact-once commands, provider progress and visible event history.
 - [`OrderPaymentDelivery.tsx`](OrderPaymentDelivery.tsx): Payment jobs are observed until confirmation. Delivery actions share the server state machine.
-- [`OrderWorkflow.tsx`](OrderWorkflow.tsx): Server-owned transitions: one source for permitted actions, labels and business guards.
+- [`OrderReturns.tsx`](OrderReturns.tsx): Accepted withdrawals with their pieces and money, the arrival of the goods and money the shop paid back without a provider.
+- [`OrderWorkflow.tsx`](OrderWorkflow.tsx): Server-owned transitions: one source for permitted actions, labels, business guards, what the order still owes and which of it is confirmed here.
+- [`OrderDirectory.tsx`](OrderDirectory.tsx), [`order-columns.tsx`](order-columns.tsx): Server-paged order list and its columns, which saved views share.
 - [`OrdersManager.tsx`](OrdersManager.tsx): Order operations UI. All changes call the same domain endpoints exposed through MCP.
 - [`ReceiptPanel.tsx`](ReceiptPanel.tsx): Seller configuration and version-bound receipt creation/download.
 - [`ShipmentSplit.tsx`](ShipmentSplit.tsx): Server-admitted package quantity editor with explicit subset validation and parent command fencing.
 - [`shipments.css`](shipments.css): Responsive package rows and quantity form on design tokens.
-- [`orders.css`](orders.css): Order heading, workflow, detail grid, packages, timeline and creation review on design tokens; replaces the order rules formerly in `admin/styles`.
+- [`orders.css`](orders.css): Order heading, workflow, detail grid, packages, timeline and creation review on design tokens.
 
 See [shipping workflows](../../../../../docs/shipping-workflows.md) for native API/MCP,
 event, fiscal-snapshot and direct-carrier boundaries.

@@ -18,6 +18,13 @@ def artifact_path(name):
     return path
 
 
+def free_port():
+    """A loopback port nobody listens on, so two checkouts can run the same suite at once without reaching each other's server."""
+    with socket.socket() as probe:
+        probe.bind(('127.0.0.1', 0))
+        return probe.getsockname()[1]
+
+
 RUST_SOURCES = ('src', 'components', 'crates', 'extensions/services', 'fixtures/demo')
 
 
@@ -47,6 +54,20 @@ def require_fresh_binary():
         raise SystemExit(f'target/debug/veyndo is missing or older than {newer}; run cargo build --workspace --bins first')
 
 
+def browser_driver():
+    """The Node binary and the Playwright module that drive the browser suites."""
+    node, module = os.environ.get('BROWSER_NODE'), os.environ.get('BROWSER_MODULE')
+    if node and module:
+        return node, module
+    try:
+        import playwright
+    except ImportError:
+        raise SystemExit('Browser suites need the pinned driver: python3 -m pip install -r scripts/testing/requirements.txt '
+                         'and python3 -m playwright install chromium-headless-shell')
+    driver = Path(playwright.__file__).parent / 'driver'
+    return str(driver / 'node'), str(driver / 'package' / 'index.mjs')
+
+
 def run(args, env):
     label = ' '.join(str(arg) for arg in args[:2])
     started = time.monotonic()
@@ -67,6 +88,36 @@ def stop(process):
             process.wait(timeout=10)
 
 
+READY_SECONDS = 60
+
+
+def await_ready(process, probe, hint=''):
+    """Waits for a server the caller started and returns its process.
+
+    `probe` is the address of the server, whose `/health` is opened, or a call that raises `OSError` until the server
+    answers. A process that stopped fails at once. A living one may still migrate and seed an empty database, which takes
+    more than ten seconds on a busy machine; every suite gives it the same time.
+    """
+    def opened():
+        urllib.request.urlopen(probe + "/health", timeout=1).close()
+
+    ask = probe if callable(probe) else opened
+    note = f"; {hint}" if hint else ""
+    deadline = time.monotonic() + READY_SECONDS
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError(f"Synthetic verification server stopped during startup{note}")
+        try:
+            ask()
+        except OSError:
+            time.sleep(0.1)
+            continue
+        if process.poll() is not None:
+            raise RuntimeError(f"Synthetic verification server exited before readiness{note}")
+        return process
+    raise RuntimeError(f"Synthetic verification server did not become ready within {READY_SECONDS} s{note}")
+
+
 def serve(env, url, log, *, project_lock=None, binary=None):
     target=urlsplit(url)
     try:
@@ -84,17 +135,7 @@ def serve(env, url, log, *, project_lock=None, binary=None):
         stderr=log,
     )
     try:
-        for _ in range(100):
-            if process.poll() is not None:
-                raise RuntimeError("Synthetic verification server stopped during startup")
-            try:
-                with urllib.request.urlopen(url + "/health", timeout=1):
-                    if process.poll() is not None:
-                        raise RuntimeError("Synthetic verification server exited before readiness")
-                    return process
-            except OSError:
-                time.sleep(0.1)
-        raise RuntimeError("Synthetic verification server did not become ready")
+        return await_ready(process, url)
     except BaseException:
         stop(process)
         raise

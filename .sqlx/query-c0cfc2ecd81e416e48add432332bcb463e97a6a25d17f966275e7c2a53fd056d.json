@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.order_id, (s.owed_back->>$2)::bigint AS \"owed_minor!\"\n           FROM order_settlement_splits s\n           WHERE s.tenant=$1 AND jsonb_path_exists(s.owed_back, '$.* ? (@ > 0)') AND s.currency=$3\n             AND coalesce((s.owed_back->>$2)::bigint, 0)>0\n           ORDER BY s.created_at, s.order_id LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "order_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_settlement_splits",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "owed_minor!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "c0cfc2ecd81e416e48add432332bcb463e97a6a25d17f966275e7c2a53fd056d"
+}

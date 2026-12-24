@@ -43,6 +43,24 @@ pub struct EvaluatorSummary {
     pub status: String,
 }
 
+/// One refused action that another person can approve once; every party is named by reference.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MandateApproval {
+    pub mandate_id: String,
+    pub holder_principal_id: String,
+    pub verb: String,
+    pub subject: String,
+    pub amount_minor: i64,
+    pub unit: String,
+    pub approval_digest: String,
+    pub state: String,
+    pub expires_at_epoch_secs: i64,
+    #[serde(default)]
+    pub approver_principal_id: Option<String>,
+    pub can_approve: bool,
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ActionSpaceReport {
@@ -53,6 +71,8 @@ pub struct ActionSpaceReport {
     pub agreement_id: Option<String>,
     pub actions: Vec<ActionSpaceEntry>,
     pub blocked_actions: Vec<ActionSpaceEntry>,
+    #[serde(default)]
+    pub approvals: Vec<MandateApproval>,
     pub evaluators: Vec<EvaluatorSummary>,
     pub mcp_tools: Vec<Value>,
 }
@@ -77,13 +97,16 @@ pub struct OperationReceipt {
 #[derive(Clone, Debug, Default)]
 pub struct EisCallOptions {
     pub idempotency_key: Option<String>,
+    /// Act for another principal: needs a merchant credential, with `settings.write` for writes. A customer session always acts as its own principal.
     pub principal_id: Option<String>,
+    /// Any role but `merchant` needs `settings.write` for writes.
     pub role: Option<String>,
 }
 
 #[derive(Clone, Debug, Default)]
 pub struct ActionSpaceOptions {
     pub agreement_id: Option<String>,
+    /// Look at another principal: needs a merchant credential. A customer session always sees its own principal.
     pub principal_id: Option<String>,
     pub role: Option<String>,
 }

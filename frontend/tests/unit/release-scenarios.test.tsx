@@ -54,7 +54,10 @@ function report(review: "current" | "stale" = "current"): Report {
   };
 }
 const list = {
-  scenarios: [{ id: "saved", title: "Summer customers", members: 1 }],
+  scenarios: [
+    { id: "saved", kind: "customers", title: "Summer customers", members: 1 },
+    { id: "whole", kind: "business", title: "Rental 7", members: 1 },
+  ],
 };
 it("requires every native scenario right and stops exposing results on revocation", async () => {
   const request = vi.fn(async () => list),
@@ -77,6 +80,7 @@ it("requires every native scenario right and stops exposing results on revocatio
     />,
   );
   await screen.findByRole("option", { name: /Summer customers/ });
+  expect(screen.queryByRole("option", { name: /Rental 7/ })).toBeNull();
   view.rerender(
     <ReleaseScenarios
       environment="draft"

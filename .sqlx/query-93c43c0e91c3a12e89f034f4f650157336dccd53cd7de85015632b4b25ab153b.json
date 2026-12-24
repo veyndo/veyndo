@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO business_model_definitions(tenant,model_id,version,compiled_digest,definition,created_at) SELECT $2,model_id,version,compiled_digest,definition,created_at FROM business_model_definitions WHERE tenant=$1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "93c43c0e91c3a12e89f034f4f650157336dccd53cd7de85015632b4b25ab153b"
+}

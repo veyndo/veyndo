@@ -11,7 +11,9 @@ use serde_json::{Value, json};
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::shop_scope::{header, tenant};
 use veyndo_core::store::history_context::{context, customer_context};
-use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict, uid};
+use veyndo_core::{
+    Error, RequestContext, Result, State, StatusCode, bad, conflict, economic_time, uid,
+};
 use veyndo_identity::{merchant, permit};
 use veyndo_shop::ports::Carts;
 use veyndo_shop::types::cart::{Item, StoredCart};
@@ -59,8 +61,13 @@ pub async fn invoke(
     }
     if op == "quotes.merchant" {
         permit(h, "customers.pii")?;
-        let rows = quotes::latest(&mut tx, &t).await?;
-        return Ok(json!({"elements":rows.iter().map(|r| wire(r, h, admin)).collect::<Vec<_>>()}));
+        let one = view::<QuoteInput>(v).id;
+        let rows = quotes::latest(&mut tx, &t, one.as_deref()).await?;
+        // The time of the shop decides how long an offer can last.
+        let now = economic_time::now(&mut *tx, &t).await?.to_rfc3339();
+        return Ok(
+            json!({"now":now,"elements":rows.iter().map(|r| wire(r, h, admin)).collect::<Vec<_>>()}),
+        );
     }
     if op == "quotes" {
         let unit = view::<QuoteInput>(v).unit_id.ok_or(bad("Unit required"))?;
@@ -132,6 +139,7 @@ pub async fn invoke(
         }
         _ => return Err(bad("Unknown quote operation")),
     };
+    let at = economic_time::now(&mut *tx, &t).await?;
     let messages = data
         .get_mut("messages")
         .and_then(Value::as_array_mut)
@@ -139,7 +147,7 @@ pub async fn invoke(
     if messages.len() >= 100 {
         return Err(bad("Quote conversation is full"));
     }
-    messages.push(json!({"actor":if admin{header(h,"x-rac-user").unwrap_or("merchant")}else{&buyer},"merchant":admin,"message":message(v)?,"operation":op,"lifecycle":lifecycle,"from":state,"to":next,"createdAt":chrono::Utc::now().to_rfc3339()}));
+    messages.push(json!({"actor":if admin{header(h,"x-rac-user").unwrap_or("merchant")}else{&buyer},"merchant":admin,"message":message(v)?,"operation":op,"lifecycle":lifecycle,"from":state,"to":next,"createdAt":at.to_rfc3339()}));
     quotes::transition(&mut tx, &t, id, next, &data).await?;
     let changed = QuoteChanged {
         quote_id: id,

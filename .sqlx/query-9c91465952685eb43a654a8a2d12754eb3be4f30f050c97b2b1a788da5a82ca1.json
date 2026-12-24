@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT a.id AS \"id!\" FROM public.kernel_agreements a\n            WHERE a.tenant = $1 AND a.id IN (\n                SELECT o.agreement_id FROM public.kernel_obligations o WHERE o.tenant = $1 AND o.id = ANY($2)\n            )\n            ORDER BY a.id FOR UPDATE SKIP LOCKED\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_agreements",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "9c91465952685eb43a654a8a2d12754eb3be4f30f050c97b2b1a788da5a82ca1"
+}

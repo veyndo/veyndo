@@ -15,6 +15,8 @@ import time
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from testing.usage_agreement import publish_tariff
+
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = ROOT / 'sdks/cli/target/debug/veyndo'
 BASE = os.environ.get('BASE_URL')
@@ -47,10 +49,11 @@ def http(path, body=None, token=None, tenant=None, status=200):
         return json.loads(payload) if payload else None
 
 
-def cli(*args, code=0, stdin=None, env=None, cwd=None):
+def cli(*args, code=0, stdin=None, env=None, cwd=None, server=True):
     """Runs the client and checks its exit code; no stored secret may ever be printed."""
+    named = ENV if server else {k: v for k, v in ENV.items() if k != 'VEYNDO_SERVER'}
     done = subprocess.run([str(BINARY), *args], input=stdin, capture_output=True, text=True,
-                          env={**ENV, **(env or {})}, cwd=cwd or WORK, timeout=120)
+                          env={**named, **(env or {})}, cwd=cwd or WORK, timeout=120)
     for secret in SECRETS:
         assert secret not in done.stdout and secret not in done.stderr, ('secret printed by', args)
     assert done.returncode == code, (args, done.returncode, done.stdout[-2000:], done.stderr[-2000:])
@@ -75,6 +78,17 @@ cli('products', 'list', '--shop', shop, code=3)
 cli('products', code=2)
 cli('--server', 'http://example.test', 'status', code=2)
 
+# A command that talks to no server needs none; the others say that none was chosen.
+assert 'advisor' in cli('app', 'new', server=False).stdout
+cli('app', 'new', 'advisor', 'offline-app', '--id', 'offline_app', server=False)
+assert cli_json('app', 'validate', 'offline-app', '--offline', server=False) == {'valid': True, 'reviewed': False}
+assert '--check' in cli('agent', 'eval', '--repo', str(ROOT), '--', '--help', server=False).stdout
+assert cli_json('logout', server=False)['removed'] is False
+for command in (['status'], ['app', 'validate', 'offline-app', '--shop', shop], ['login', '--email', email, '--password-stdin']):
+    assert 'No server chosen' in cli(*command, code=2, server=False, stdin='unused\n').stderr, command
+# The loopback address of IPv6 is one: the client tries it instead of refusing plain HTTP.
+assert cli_json('status', '--server', 'http://[::1]:9')['reachable'] is False
+
 # Personal sign-in: the password comes from stdin and the profile file is owner-only.
 login = cli_json('login', '--email', email, '--password-stdin', stdin=password + '\n')
 assert login == {'signedIn': True, 'kind': 'session', 'email': email, 'shop': shop, 'server': BASE}, login
@@ -98,7 +112,7 @@ assert cli_json('status')['shop'] == shop
 # Integration keys are created by a personal administrator; the CLI signs in with one from stdin.
 session = json.loads(credentials.read_text())['credential']['secret']
 permissions = ['catalog.read', 'catalog.write', 'environments.read', 'environments.manage', 'apps.read',
-               'apps.manage', 'team.manage', 'orders.read', 'customers.pii']
+               'apps.manage', 'team.manage', 'orders.read', 'customers.pii', 'settings.read', 'settings.write', 'channels.manage']
 key = http('/api/workspace/integrations', {'name': 'cli-suite', 'permissions': permissions, 'expiresInDays': 1},
            token=session, tenant=shop)['key']
 narrow = http('/api/workspace/integrations', {'name': 'cli-read', 'permissions': ['catalog.read'], 'expiresInDays': 1},
@@ -157,6 +171,76 @@ released = cli_json('sandbox', 'release', sandbox, *sum((['--key', k] for k in p
 assert released['releases'] and released['releases'][0]['published'], released
 live_names = {p['name'] for p in cli_json('products', 'list', '--limit', '200', '--search', 'CLI')['elements']}
 assert {f'CLI Lamp {suffix}', f'CLI Desk {suffix}'} <= live_names, live_names
+
+# The business model travels like the rest: named in the diff, released whole and readable afterwards.
+staged = lambda path, body, headers=None: http(path, body, token=key, tenant=sandbox)
+publish_tariff(staged, None, 'cli-meter', {'unit': 'reading', 'minorPerUnit': 5}, product=product_keys[0].removeprefix('product:'))
+staged('/api/merchant/commerce/capacity/pools', {'resourceKey': 'cli-room', 'totalCapacity': 3, 'unit': 'room'})
+shown = cli('sandbox', 'diff', sandbox).stdout
+for text in ('KIND', 'business model  cli-meter 1.0.0', 'capacity pool   cli-room (3 room)', 'offer           cli-meter 1.0.0'):
+    assert text in shown, shown
+assert 'offer cli-meter 1.0.0 can only be released together with model:cli-meter@1.0.0.' in shown, shown
+cli('sandbox', 'release', sandbox, '--key', 'offer:offer:cli-meter@1.0.0', '--yes', code=7)
+sold = cli_json('sandbox', 'release', sandbox, '--yes')['releases'][0]
+assert {'model:cli-meter@1.0.0', 'offer:offer:cli-meter@1.0.0', 'pool:cli-room'} <= set(sold['published']), sold
+listed = cli('sandbox', 'list').stdout
+assert 'RELEASE' in listed and sold['id'] in listed, listed
+contents = cli('sandbox', 'contents', sold['id']).stdout
+assert 'business model  cli-meter 1.0.0' in contents and 'added' in contents and 'software' in contents, contents
+everything = cli_json('sandbox', 'contents', sold['id'])
+assert len(cli('sandbox', 'contents', sold['id'], '--all').stdout.splitlines()) > len(contents.splitlines()) and len(everything['units']) > 10
+publish_tariff(staged, None, 'cli-meter', {'unit': 'reading', 'minorPerUnit': 7}, '2.0.0', product=product_keys[0].removeprefix('product:'))
+priced = cli('sandbox', 'diff', sandbox).stdout
+assert 'business model cli-meter 2.0.0 compared with cli-meter 1.0.0:\n  values.commitments.0.tariff.minorPerUnit: 5 -> 7\n' in priced, priced
+assert 'No agreement is open on cli-meter 1.0.0.' in priced, priced
+cli('sandbox', 'contents', 'no-such-release', code=5)
+recorded = cli_json('sandbox', 'record')
+assert recorded['id'] == sold['id'] and recorded['written'] is False, recorded
+
+# Somebody changed the same product in the live shop: the place waits for an answer, also with --yes. The release goes back
+# in one step, and what was changed after it stays.
+def renamed(tenant, price=None, name=None):
+    path = '/api/merchant/products/' + product_keys[0].removeprefix('product:')
+    product = http(path, token=key, tenant=tenant)
+    product['commerce'].pop('stock')
+    if price:
+        product['commerce']['price'] = price
+    if name:
+        product['translations']['en']['name'] = name
+    request = Request(BASE + path, data=json.dumps(product).encode(), method='PUT',
+                      headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key, **({'x-tenant': tenant} if tenant else {})})
+    with urlopen(request, timeout=30):
+        pass
+
+
+def bench():
+    product = http('/api/merchant/products/' + product_keys[0].removeprefix('product:'), token=key)
+    return product['translations']['en']['name'], product['commerce']['price']
+
+
+renamed(sandbox, name='Sandbox bench')
+renamed(None, name='Live bench')
+waits = cli('sandbox', 'release', sandbox, '--key', product_keys[0], '--yes', code=7).stderr
+[place] = [line for line in waits.splitlines() if line.startswith(product_keys[0] + '#')]
+assert '--mine   live shop: Live bench' in waits and '--other  sandbox: Sandbox bench' in waits, waits
+cli('sandbox', 'release', sandbox, '--key', product_keys[0], '--other', place + 'x', '--yes', code=5)
+merged = cli_json('sandbox', 'release', sandbox, '--key', product_keys[0], '--other', place, '--yes')['releases'][0]
+assert bench()[0] == 'Sandbox bench', bench()
+cli('sandbox', 'take-back', merged['id'], code=2)  # no terminal and no --yes: nothing goes back
+renamed(None, price=55)
+looked = cli('sandbox', 'take-back', merged['id'], code=2).stdout
+assert 'comes back beside later changes' in looked, looked
+cli('sandbox', 'take-back', 'no-such-release', '--yes', code=5)
+taken = cli_json('sandbox', 'take-back', merged['id'], '--yes')
+assert taken['takesBack'] == merged['id'] and taken['written'] == [product_keys[0]] and bench() == ('Live bench', 55), (taken, bench())
+cli('sandbox', 'take-back', merged['id'], '--yes', code=7)
+listed = cli('sandbox', 'list').stdout
+assert 'TAKEN BACK' in listed and taken['id'] in listed, listed
+renamed(None, name='Later bench')
+waits = cli('sandbox', 'take-back', taken['id'], '--yes', code=7).stderr
+assert 'as it is now: Later bench' in waits and 'before the release: Sandbox bench' in waits, waits
+again = cli_json('sandbox', 'take-back', taken['id'], '--other', product_keys[0], '--yes')
+assert again['takesBack'] == taken['id'] and bench() == ('Sandbox bench', 55), (again, bench())
 
 # Apps: scaffold from a Studio pattern, validate offline and on the server, deploy into a sandbox.
 assert {t['name'] for t in cli_json('app', 'new')['templates']} == {'advisor', 'returns', 'erp', 'edi', 'furniture'}
@@ -217,6 +301,26 @@ replies = [json.loads(line) for line in bridge]
 assert [r.get('id') for r in replies] == [1, 2, None], replies
 assert any(t['name'] == 'merchant.products' for t in replies[1]['result']['tools'])
 assert replies[2]['error']['code'] == -32700
+
+# What the shop runs, and whether its release evidence holds. Blocked evidence is said with its reasons and ends as a conflict.
+
+
+def release_status():
+    request = Request(BASE + '/api/merchant/commerce/release/status', headers={'Authorization': 'Bearer ' + key, 'x-tenant': shop})
+    try:
+        answer = urlopen(request, timeout=60)
+    except HTTPError as error:
+        answer = error
+    with answer:
+        assert answer.status in (200, 409), answer.status
+        return json.load(answer)['release'], 7 if answer.status == 409 else 0
+
+
+evidence, ends = release_status()
+assert evidence['status'] in ('Unverified', 'Verified', 'Blocked') and (evidence['status'] == 'Blocked') == (ends == 7), evidence['status']
+told = cli('model', 'release-status', code=ends)
+assert f"release={evidence['status']}" in told.stdout and all(reason in told.stderr for reason in evidence['rejectionReasons']), (told.stdout, told.stderr)
+assert cli_json('model', 'release-status', code=ends)['release']['status'] == evidence['status']
 
 # Shell completions and help.
 for shell in ('bash', 'zsh', 'fish'):

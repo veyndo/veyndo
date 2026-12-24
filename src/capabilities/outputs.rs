@@ -11,6 +11,7 @@ pub(super) fn schema(name: &str) -> Option<Value> {
         "checkout.options" => Some(checkout_options()),
         planner::LIST => Some(list()),
         planner::CHECK => Some(check()),
+        planner::INDEX => Some(index()),
         "automation.catalog" => Some(automation_catalog()),
         n if n.starts_with("b2b.") => Some(b2b_result()),
         n if n.starts_with("pos.") => Some(pos_result()),
@@ -140,14 +141,14 @@ fn legal_result() -> Value {
 fn knowledge_result() -> Value {
     json!({"type":"object","properties":{
         "id":{"type":"string"},"status":{"type":"string"},"items":{"type":"array"},
-        "documents":{"type":"array"},"claims":{"type":"array"},"experiments":{"type":"array"}
+        "documents":{"type":"array"},"claims":{"type":"array"},"experiments":{"type":"array"},"goals":{"type":"array"}
     }})
 }
 
 fn automation_result() -> Value {
     json!({"type":"object","properties":{
         "id":{"type":"string"},"revision":{"type":"integer","minimum":0},"valid":{"type":"boolean"},
-        "items":{"type":"array"},"flows":{"type":"array"},"rules":{"type":"array"}
+        "items":{"type":"array"},"flows":{"type":"array"},"rules":{"type":"array"},"inputs":{"type":"array"},"data":{"type":"object"}
     }})
 }
 
@@ -166,8 +167,8 @@ fn automation_catalog() -> Value {
         "sourceActions":objects,
         "flowCatalogVersion":{"type":"integer","minimum":1},
         "completeUpstreamConditionCatalog":{"type":"boolean"},
-        "kernelLifecycleEvents":objects,
-        "kernelBridge":{"type":"object"},
+        "fieldKinds":{"type":"object"},
+        "inputKinds":strings(),
         "pipelineContract":{"type":"object"}
     },"required":["events","conditions","actions","sourceConditions","sourceActions"]})
 }
@@ -267,6 +268,61 @@ fn check() -> Value {
         "steps":{"type":"array","items":step,"minItems":1,"maxItems":50},
         "approvalRequired":{"type":"boolean"},"executable":{"type":"boolean"}
     },"required":["steps","approvalRequired","executable"],"additionalProperties":false})
+}
+
+/// The module index over HTTP and MCP. Hashes and names only: no address, credential or caller data.
+fn index() -> Value {
+    let operation = json!({"type":"object","properties":{
+        "name":{"type":"string"},"permissions":strings(),"requires":strings(),
+        "requiresApproval":{"type":"boolean"},"hasOutput":{"type":"boolean"},
+        "schemaHash":{"type":"string"},"available":{"type":"boolean"}
+    },"required":["name","permissions","requires","requiresApproval","hasOutput","schemaHash","available"],
+      "additionalProperties":false});
+    let by_language = json!({"type":"object","additionalProperties":{"type":"string"}});
+    let origin = json!({"type":"object","properties":{
+        "publisher":{"type":"string"},"name":{"type":"string"},"version":{"type":"string"},
+        "digest":{"type":"string"},"verified":{"type":"boolean"}
+    },"required":["publisher","name","version","digest","verified"],"additionalProperties":false});
+    let module = json!({"type":"object","properties":{
+        "name":{"type":"string"},"id":{"type":"string"},"version":{"type":"string"},
+        "kind":{"type":"string","enum":["native","local","app"]},
+        "availability":{"type":"string","enum":["native","active","inactive","installable"]},
+        "title":by_language,"purpose":by_language,"license":{"type":"string"},"origin":origin,
+        "unresolved":{"type":"string"},"contractHash":{"type":"string"},"sourceHash":{"type":"string"},
+        "bindings":{"type":"object","additionalProperties":{"type":"string","enum":["required","optional","projection","host"]}},
+        "ports":strings(),"routes":strings(),"tables":strings(),"events":strings(),
+        "surfaces":strings(),"studio":strings(),"operations":{"type":"array","items":operation}
+    },"required":["name","id","version","kind","availability","title","contractHash","sourceHash","bindings","ports",
+        "routes","tables","events","surfaces","studio","operations"],"additionalProperties":false});
+    let service = json!({"type":"object","properties":{
+        "id":{"type":"string"},"module":{"type":"string"},
+        "state":{"type":"string","enum":["configured","unapproved","missing"]},
+        "digestPinned":{"type":"boolean"},"health":{"type":"string","enum":["notProbed"]}
+    },"required":["id","module","state","digestPinned","health"],"additionalProperties":false});
+    let participant = json!({"type":"object","properties":{
+        "module":{"type":"string"},"id":{"type":"string"},"active":{"type":"boolean"}
+    },"required":["module","id","active"],"additionalProperties":false});
+    let duplicate = json!({"type":"object","properties":{
+        "reason":{"type":"string","enum":["providedPort","storefrontPlacement","commerceHook",
+            "paymentMethod","apiRoute","callContract","nativeOperation"]},
+        "subject":{"type":"string"},"participants":{"type":"array","items":participant}
+    },"required":["reason","subject","participants"],"additionalProperties":false});
+    let shared = json!({"type":"object","properties":{
+        "name":{"type":"string"},"id":{"type":"string"},"version":{"type":"string"},
+        "kind":{"type":"string","enum":["app","flow","model"]},
+        "availability":{"type":"string","enum":["shared"]},
+        "title":by_language,"description":by_language,"publisher":{"type":"string"},"license":{"type":"string"},"languages":strings(),
+        "digest":{"type":"string"}
+    },"required":["name","id","version","kind","availability","title","description","publisher","license","digest"],
+      "additionalProperties":false});
+    json!({"type":"object","properties":{
+        "version":{"type":"integer","enum":[3]},"digest":{"type":"string"},
+        "totalModules":{"type":"integer","minimum":0},"nextOffset":{"type":"integer","minimum":0},
+        "modules":{"type":"array","items":module},"shared":{"type":"array","items":shared},
+        "services":{"type":"array","items":service},
+        "duplicates":{"type":"array","items":duplicate},"admitted":strings()
+    },"required":["version","digest","totalModules","modules","shared","services","duplicates","admitted"],
+      "additionalProperties":false})
 }
 
 /// Requests keep the native 64 KiB budget. A full catalogue can exceed it. Check the entire

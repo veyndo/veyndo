@@ -65,8 +65,8 @@ impl From<ProductRow> for Product {
     }
 }
 
-/// Hydrates the product contract from a row of the dynamic merchant list, which selects `p.*`.
-pub fn product(r: &PgRow) -> Product {
+/// Hydrates the product contract from a row of a statement built at runtime: the merchant list and the storefront search.
+pub(crate) fn product(r: &PgRow) -> Product {
     ProductRow {
         id: r.get("id"),
         name: r.get("name"),
@@ -92,6 +92,14 @@ pub fn product(r: &PgRow) -> Product {
         product_number: r.get("product_number"),
     }
     .into()
+}
+
+/// One product of `tenant`, on the pool or in the caller's transaction.
+pub async fn find(e: impl sqlx::PgExecutor<'_>, tenant: &str, id: &str) -> Result<Option<Product>> {
+    Ok(sqlx::query_as!(ProductRow, r#"SELECT id,name,category,description,price_decimal AS "price!: Exact",tax_rate_decimal AS "tax_rate!: Exact",stock,revision,list_price_decimal AS "list_price: Exact",regulation_price_decimal AS "regulation_price: Exact",reference_price,advanced_prices,min_purchase,purchase_steps,max_purchase,parent_id,options,media,properties,delivery_days,extra,product_number FROM products WHERE tenant=$1 AND id=$2"#, tenant, id)
+        .fetch_optional(e)
+        .await?
+        .map(Product::from))
 }
 
 /// The active main products of the template shop a new shop is seeded from, at most 101.
@@ -122,7 +130,7 @@ pub async fn lock_range(
     ceiling: &str,
     snapshot: &str,
 ) -> Result<Vec<Product>> {
-    Ok(sqlx::query_as!(ProductRow, r#"SELECT id,name,category,description,price_decimal AS "price!: Exact",tax_rate_decimal AS "tax_rate!: Exact",stock,revision,list_price_decimal AS "list_price: Exact",regulation_price_decimal AS "regulation_price: Exact",reference_price,advanced_prices,min_purchase,purchase_steps,max_purchase,parent_id,options,media,properties,delivery_days,extra,product_number FROM products WHERE tenant=$1 AND id>$2 AND id<=$3 AND created_at<=$4::text::timestamptz ORDER BY id LIMIT 100 FOR UPDATE"#, tenant, cursor, ceiling, snapshot)
+    Ok(sqlx::query_as!(ProductRow, r#"SELECT id,name,category,description,price_decimal AS "price!: Exact",tax_rate_decimal AS "tax_rate!: Exact",stock,revision,list_price_decimal AS "list_price: Exact",regulation_price_decimal AS "regulation_price: Exact",reference_price,advanced_prices,min_purchase,purchase_steps,max_purchase,parent_id,options,media,properties,delivery_days,extra,product_number FROM products WHERE tenant=$1 AND id>$2 AND id<=$3 AND created_at<=$4::text::timestamptz ORDER BY id LIMIT 100 FOR NO KEY UPDATE"#, tenant, cursor, ceiling, snapshot)
         .fetch_all(tx)
         .await?
         .into_iter()
@@ -130,7 +138,7 @@ pub async fn lock_range(
         .collect())
 }
 
-/// Stores the fixed prices of one currency on a product and advances its revision.
+/// Stores the fixed prices of one currency on a product and advances its revision. A product without prices of its own may say so with `null`.
 pub async fn store_fixed_prices(
     tx: &mut PgConnection,
     tenant: &str,
@@ -138,7 +146,7 @@ pub async fn store_fixed_prices(
     currency: &str,
     prices: Value,
 ) -> Result<()> {
-    sqlx::query!(r#"UPDATE products SET extra=jsonb_set(extra,'{currencyPrices}',coalesce(extra->'currencyPrices','{}') || jsonb_build_object($1::text,$2::jsonb)),revision=revision+1 WHERE tenant=$3 AND id=$4"#, currency, prices, tenant, product)
+    sqlx::query!(r#"UPDATE products SET extra=jsonb_set(extra,'{currencyPrices}',CASE WHEN jsonb_typeof(extra->'currencyPrices')='object' THEN extra->'currencyPrices' ELSE '{}' END || jsonb_build_object($1::text,$2::jsonb)),revision=revision+1 WHERE tenant=$3 AND id=$4"#, currency, prices, tenant, product)
         .execute(tx)
         .await?;
     Ok(())
@@ -183,14 +191,14 @@ pub async fn in_channel(
     Ok(Some((row.into(), visible)))
 }
 
-/// Row-locks a product `FOR UPDATE`.
-pub async fn lock_for_update(
+/// Locks a product for a change that leaves its key as it is.
+pub async fn lock_product(
     conn: &mut PgConnection,
     tenant: &str,
     id: Option<&str>,
 ) -> std::result::Result<(), sqlx::Error> {
     sqlx::query_scalar!(
-        "SELECT id FROM products WHERE tenant=$1 AND id=$2 FOR UPDATE",
+        "SELECT id FROM products WHERE tenant=$1 AND id=$2 FOR NO KEY UPDATE",
         tenant,
         id
     )
@@ -211,14 +219,14 @@ pub async fn share_lock_product(conn: &mut PgConnection, tenant: &str, id: &str)
     Ok(())
 }
 
-/// Current price and revision of a product row, locked `FOR UPDATE`.
+/// Current price and revision of a product, locked for a change.
 pub async fn price_and_revision_locked(
     conn: &mut PgConnection,
     tenant: &str,
     id: &str,
 ) -> Result<Option<(Decimal, i64)>> {
     Ok(sqlx::query!(
-        r#"SELECT price_decimal AS "price!: Exact", revision FROM products WHERE tenant=$1 AND id=$2 FOR UPDATE"#,
+        r#"SELECT price_decimal AS "price!: Exact", revision FROM products WHERE tenant=$1 AND id=$2 FOR NO KEY UPDATE"#,
         tenant,
         id
     )

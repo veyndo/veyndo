@@ -89,8 +89,14 @@ pub(crate) fn router() -> Router<App> {
         )
         .secure_route(
             "/api/merchant/customers/{email}",
-            &[("GET", "customers.read"), ("PUT", "customers.write")],
-            get(customers::detail).put(customers::save),
+            &[
+                ("GET", "customers.read"),
+                ("PUT", "customers.write"),
+                ("DELETE", "customers.write"),
+            ],
+            get(customers::detail)
+                .put(customers::save)
+                .delete(veyndo_customers::http::merchant_crm::erase),
         )
         .secure_route(
             "/api/merchant/order-drafts/{operation}",

@@ -4,4 +4,6 @@ pub mod clock;
 pub mod credentials;
 pub mod jwk;
 pub mod permissions;
+pub mod recovery_mail;
+pub mod recovery_token;
 pub mod totp;

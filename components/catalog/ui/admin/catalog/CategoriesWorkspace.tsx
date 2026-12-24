@@ -234,6 +234,7 @@ export default function CategoriesWorkspace({
           {canWrite && (
             <Button
               type="submit"
+              disabled={!tree.ready}
               onClick={() =>
                 edit({
                   id: "",
@@ -356,15 +357,16 @@ export default function CategoriesWorkspace({
               disabled={!canWrite}
             >
               <div className="catalog-form-grid">
-                <Field label={c("parent")}>
+                <Field
+                  label={`${c("parent")} · ${
+                    selected.parentId
+                      ? known[selected.parentId]
+                        ? name(known[selected.parentId], langLocale)
+                        : selected.parentId
+                      : c("root")
+                  }`}
+                >
                   <Stack gap="2">
-                    <strong>
-                      {selected.parentId
-                        ? known[selected.parentId]
-                          ? name(known[selected.parentId], langLocale)
-                          : selected.parentId
-                        : c("root")}
-                    </strong>
                     <TextInput
                       type="search"
                       aria-label={c("chooseParent")}

@@ -1,145 +1,112 @@
 # Veyndo
 
-**A shop is one way to combine ownership, time, access and money.** Veyndo is a Rust and PostgreSQL prototype for representing those commitments as software. A fleet marketplace can combine rental windows, monthly fees, usage pricing, negotiated quotes and partner payouts. Customers, operators and AI agents each need a different view of that agreement.
+**Describe what your business promises. Get the shop, the back office and the agents that keep the promise.**
 
-[![Interactive model explorer showing the five profiles in a fleet marketplace](docs/assets/readme/v4-explorer.png)](https://veyndo.github.io/veyndo/?models=1712#prototype)
+Veyndo is a commerce platform for businesses that do more than sell goods from stock: sell, lend, grant access, book a time, bill by use, share a payment with partners, or all of it in one offer. One published model drives the storefront, the portals, Studio, the API and what an AI agent may do. You run it on your own server, and you can take a running shop to another one.
 
-[**Combine all 12 profiles**](https://veyndo.github.io/veyndo/#prototype) · [Run locally](#try-it) · [Handbook](docs/README.md) · [V4 progress](docs/plans/agent-commerce/CHECKLIST.md) · [Release status](docs/status.md)
+[![One offer with a course room, a tool case, partner delivery, a scissor lift for a day and metered power, each with its price](docs/assets/screens/combined-offer.jpg)](docs/modular-business-models.md)
 
-> **V4 modules implemented · release verification in progress.** Code modules and unit evidence for `P0`–`P6` are on `main` (3 of 4 `P0` items promoted in `progress.json`; full `verify.yml` CI and live external proofs remain open). The release stays blocked pending verification. [V4 checklist](docs/plans/agent-commerce/CHECKLIST.md) · [P0–P6 evidence](docs/evidence/architecture-v4/p0-foundation.md)
+*One offer, five promises: a room for a day, a tool case to keep, delivery by a partner, a lift for a day and power by the kilowatt hour. Demo shop with synthetic data.*
 
-## Follow one sensor kit
+[**Try it**](#try-it) · [Start here](docs/start-here.md) · [Handbook](docs/README.md) · [Architecture](docs/architecture.md) · [Status](docs/status.md)
 
-A workshop offers the same sensor kit for sale or hire. For a sale, the physical line calls for delivery. For a rental, the storefront reads `fulfilmentMode: loan_and_return` and includes the selected time window. A portal subscription can have its own billing period within the same offer.
+> **Working prototype.** It runs on your machine with simulated payments. It is not accepted for real money, and none of the 28 work packages of the [plan](docs/plans/agent-commerce/CHECKLIST.md) is formally signed off. [What was tested and what is open](docs/status.md).
 
-[![Rental selected in the modular storefront with a kit, digital access and two time slots](docs/assets/readme/v4-rental.png)](https://veyndo.github.io/veyndo/#platform)
+## What you can do
 
-[Compare the sale screen](docs/assets/readme/v4-sale.png) · [Mobile storefront](docs/assets/readme/v4-mobile.png) · [Studio profile editor](docs/assets/readme/v4-studio.png)
+| | |
+| --- | --- |
+| **Sell more than products** | Combine [13 business models](docs/modular-business-models.md#profiles) into one offer, [say how the parts belong together](docs/modular-business-models.md#relations-between-the-parts) and publish it as a version. Each order keeps the price and terms it was made on, also when you change the offer. |
+| **Run what you sold** | An order shows what each side still owes. Handing over, taking back, metering, billing and paying out are [steps in Studio](docs/modular-business-models.md#work-with-the-records-of-your-business), and the sidebar shows the areas your business has. |
+| **Give everyone their view** | [Customers, companies, partners, the counter and your staff](docs/modular-business-models.md#where-a-published-business-shows) work from the same published model, each with the records they may see. |
+| **Say what you need** | The [AI workspace](docs/agentic-workspace.md) answers a need with one verdict: use what exists, combine it, install an app, take over what another shop offers, build one, or refuse with a reason. |
+| **Build what is missing** | [App Studio](docs/app-studio.md) turns a description into an app or a checkout rule. You and a coding agent edit the same version, and five reviews come before a release. |
+| **Try before it counts** | Change model, pages, apps and flows in a [private sandbox](docs/workbench.md), publish them together and [take a release back](docs/modular-business-models.md#take-a-release-back) in one step. Let [simulated customers, whole businesses or a year](docs/customer-scenarios.md) run on it first. |
+| **Limit people and agents** | [Mandates](docs/kernel-authority.md) say who may bind how much and who has to approve. [One switch](docs/agent-authority-controls.md#stop-the-shops-merchant-agents) stops the agents that work for your shop; buyers go on shopping. |
+| **Own it** | Start every part with [one command](docs/first-tour.md) from images you build yourself, without an account at a vendor. [Pack your business](docs/business-package.md) as signed files for another installation, which can take over later versions too, or [move a running shop](docs/managed-hosting.md#moving-a-running-shop-to-another-installation) with its orders, deposits and open payments. |
 
-These Chromium captures use the React components from [ab46468b](https://github.com/veyndo/veyndo/commit/ab46468b) with sample responses. They illustrate the physical line in the existing hybrid offer. Prices and slots are fixtures. The [end-to-end records](docs/evidence/architecture-v3/README.md) cover separate database tests.
+<table>
+<tr>
+<td width="50%"><a href="docs/studio-interface.md"><img src="docs/assets/screens/rental-returns.jpg" alt="Studio of a hire business: machines, meters, traders and staff tasks in the sidebar, rentals with their due date, risk and next step in the list"></a><br><em>Studio follows the business: machines, meters and traders instead of a fixed menu.</em></td>
+<td width="50%"><a href="docs/visual-workspace-canvas.md"><img src="docs/assets/screens/shop-canvas.jpg" alt="Shop design in a private sandbox with home page, product page, category and lookbook side by side"></a><br><em>The pages of a shop side by side on one canvas, in a private sandbox.</em></td>
+</tr>
+</table>
 
 ## How it works
 
-![From a versioned profile through compilation and authorized execution to external confirmation](docs/assets/readme/v4-architecture.svg)
+[![A need becomes a business model, pages and apps, goes live from a sandbox, is recorded as agreements in the kernel and is measured](docs/assets/architecture/business.svg)](docs/architecture.md)
 
-1. **Describe the offer.** A [rental profile](crates/host/profiles/rental.json) declares capabilities and parameters. The [compiler](crates/kernel/src/algebra.rs) checks units and bindings. A model lock pins the resulting version.
-2. **Choose the next action.** The server checks identity, authority and state. EIS exposes 14 economic operations including reservation, quoting and agreement. An agent can discover these without a custom checkout script. [Recorded agent example](docs/evidence/architecture-v3/g3-eis.md)
-3. **Record the commitment.** The kernel tracks obligations and balanced entries in PostgreSQL. External work such as charging a provider needs its own confirmation. During migration, [agreement reads](src/modular_commerce.rs) disclose which record is authoritative and where the two records differ.
-4. **Render and verify.** Task descriptions support reusable controls. Glass can generate a basic action view. Each new or upgraded bundle starts unverified. A browser audit must match its exact digest. Fully generated custom applications and autonomous module development are [V4 goals](docs/plans/agent-commerce/MASTERPLAN.md).
+1. **Describe.** A [model](docs/modular-business-models.md) lists promises and how each is charged. The compiler checks units, dependencies and rights and pins the version.
+2. **Release.** Model, offers, pages, apps and flows are changes of a sandbox. They go live [together or not at all](docs/modular-business-models.md#release-a-model-from-a-sandbox).
+3. **Agree.** Checkout sells the published version. The [kernel](docs/architecture.md#the-economic-kernel) records the agreement, what is owed and balanced entries in the same PostgreSQL transaction as the order.
+4. **Fulfil.** Charging a card, booking a parcel or sending a mail starts from a stored event or job. What a provider does counts only when the provider confirms it; a payment you take yourself is confirmed by you or the register.
+5. **Improve.** A goal has limits and a budget. Its experiment ends as [improved, taken back or not provable](docs/knowledge-workspace.md#goals-and-experiments).
 
-## Twelve reference profiles
-
-[Explore all 4,095 selections](https://veyndo.github.io/veyndo/#prototype) or [inspect the resolved B2B + marketplace pair](https://veyndo.github.io/veyndo/?models=1280#prototype). At `3cac04cd`, `derivedFrom` provenance metadata blocked 3,584 of 4,095 selections (leaving 511 / 4,095 compiled and 168 / 286 lifecycles). Separating provenance via `BusinessModelProfile::runtime_parameters()` in [the Rust matrix](crates/host/src/model_relations.rs) unlocked **4,095 / 4,095** compilable selections and **286 / 286** passing pair/triple lifecycles with **0** false conflicts (genuine business-parameter conflicts still reject explicitly).
-
-These [profiles](crates/host/profiles/) illustrate the capabilities available to the [planner](crates/host/src/profile.rs). The channel matrix records reference coverage from earlier work. It is not V4 release certification.
-
-| Code | Business Model Profile | Key Capabilities & Primitives | Reference channels |
-| --- | --- | --- | --- |
-| `D02` | `physical-goods` | Catalog offers, inventory reservation, checkout, settlement, shipping | Agent · Storefront · Admin |
-| `D03` | `digital-access` | Pricing quote, instant entitlement grant, settlement (zero shipping) | Agent · Storefront · Admin |
-| `D04` | `booking-capacity` | Time-window pools (`FOR UPDATE`), slot reservation, checkout | Agent · Storefront · Admin |
-| `D05` | `services` | Service capacity booking, fulfillment obligations, payment settlement | Agent · Storefront · Admin |
-| `D06` | `rental` | Scheduled asset handover (`LoanAndReturn`), deposit, atomic slot release | Agent · Storefront · Admin |
-| `D07` | `subscription` | Periodic lifecycle (`renew` / `suspend` / `revoke`) + entitlement sync | Agent · Storefront · Admin |
-| `D08` | `membership-access` | Recurring membership tiers with quota-bounded member access | Agent · Storefront · Admin |
-| `D09` | `usage-billing` | DB-idempotent usage events (`ON CONFLICT DO NOTHING`) + tariff period rating | Agent · Storefront · Admin |
-| `D10` | `b2b-contract` | Organizations, employee roles, spend budgets, approval workflows | Agent · Storefront · Admin |
-| `D11` | `negotiated-deal` | Custom offer quoting, version-pinned contract binding, settlement | Agent · Storefront · Admin |
-| `D12` | `marketplace` | Multi-provider catalog offers, verified split release gates, reconciliation | Agent · Storefront · Admin |
-| `D13` | `combined-messdienst` | **Recursive bundle**: hardware rental + recurring portal + metered usage + crew window + partner payout splits | Agent · Storefront · Admin |
-
-Read the complete deep dive in [**Modular Business Models (`docs/modular-business-models.md`)**](docs/modular-business-models.md).
-
----
+An AI model proposes, the core decides: it calculates or checks price, stock, rights and orders itself. An agent changes a price on its own only [within limits you set](docs/knowledge-workspace.md#autopilot-levels-and-the-daily-limit). Selling works without an AI model.
 
 ## Try it
 
-### 1. Run Veyndo Locally (Rust Server + PostgreSQL + Studio + Storefront)
+You need Docker, Rust 1.96 or newer, Node.js 22 or newer and Python 3.
 
 ```bash
-# Start local development stack (PostgreSQL + built server + Vite/static frontend)
+git clone -b feature/veyndo-v5 https://github.com/veyndo/veyndo.git
+cd veyndo
 ./scripts/dev.sh
 ```
 
-Then open:
+The first start builds the server and the frontend. Then open:
 
-- **Storefront:** `http://127.0.0.1:8787/`
-- **Modular Business Model Hub:** `http://127.0.0.1:8787/#commerce-flow`
-- **Veyndo Studio (Admin & Business Models):** `http://127.0.0.1:8787/#merchant`
+- **Shop:** `http://127.0.0.1:8787/`
+- **Studio:** `http://127.0.0.1:8787/#merchant`, then **Create shop**
 
-See [`docs/quickstart.md`](docs/quickstart.md) and [`scripts/try.sh`](scripts/try.sh) for environment flags (`SEED_DEMO=true`, PostgreSQL connection strings, and containerized setups).
+[Quickstart](docs/quickstart.md) explains models, ports and restarts. The [first tour](docs/first-tour.md) starts the complete installation, including the services that build and measure generated pages, and walks through one order and one release. Its prepared images cannot be loaded without signing in and follow the main branch, so [build the three images](docs/first-tour.md#options-and-limits) from this checkout first.
 
-### 2. Inspect, Plan & Discover Models with the `veyndo` CLI
+Then try one of these:
 
-```bash
-# Authenticate cleanly without exposing secrets in process arguments
-veyndo login --email owner@shop.example --password-stdin < .pwd
+- [Publish an offer that sells and lends](docs/modular-business-models.md#publish-one-offer-from-several-models-in-studio)
+- [Let an agent buy from your shop](docs/agent-purchase.md) with `curl`
+- [Build your first app](docs/build-your-first-app.md)
+- [Use the command line](docs/cli.md) or the [TypeScript, Python and Rust clients](docs/sdks.md)
 
-# Generate TaskSpec execution plans for any profile & channel
-veyndo model plan combined-messdienst storefront
-veyndo model plan marketplace admin
+## What is in the repository
 
-# Discover only goal-relevant permitted tools without loading all 260 schemas
-veyndo model discover entitlement
+One Rust server, one connector service and one frontend on PostgreSQL and Qdrant. The code is divided into 22 components, one of them the connector service. Each owns its rules and, where it has them, its tables and screens.
 
-# Compile a recursive custom business model bundle & verify server release readiness
-veyndo model compile ./model-bundle.json
-veyndo model release-status
-```
-
-## Verification
-
-| Question | Where to check |
+| Path | What it holds |
 | --- | --- |
-| What is implemented on main? | [V4 checklist](docs/plans/agent-commerce/CHECKLIST.md) and evidence for [P0](docs/evidence/architecture-v4/p0-foundation.md), [P1](docs/evidence/architecture-v4/p1-capability-contracts.md), [P2](docs/evidence/architecture-v4/p2-model-composition.md), [P3](docs/evidence/architecture-v4/p3-functional-ui.md), [P4](docs/evidence/architecture-v4/p4-glass-studio.md), [P5](docs/evidence/architecture-v4/p5-autonomous-dev.md) and [P6](docs/evidence/architecture-v4/p6-optimization-benchmark.md) |
-| What did the earlier architecture prove? | [Frozen V3 checks](docs/evidence/architecture-v3/README.md) and [withdrawn V2 acceptance](docs/evidence/architecture-v2/README.md) |
-| What prevents release? | [Current status](docs/status.md) lists CI, payment sandbox, isolated cloud build, distributed load and release ledger requirements. |
-| How can I inspect the design? | [Model composition](docs/modular-business-models.md), [component architecture](docs/architecture.md) and [SDKs](docs/sdks.md) |
+| [`components/`](components/) | The commerce components: catalogue, inventory, pricing, checkout, orders, payments, customers, B2B, marketing, apps, intelligence, Studio and more, with their migrations and screens |
+| [`crates/`](crates/) | The economic kernel, the compiler and planner for business models, automation, model providers, load tools |
+| [`src/`](src/) | The server that composes them, with REST, MCP, UCP, ACP, onX and GraphQL |
+| [`extensions/`](extensions/) | The connector service, bundled provider apps, the app runtime and its contracts |
+| [`frontend/`](frontend/) | Shell of storefront and Studio, shared building blocks, the runtime of generated pages |
+| [`sdks/`](sdks/) | Generated clients in TypeScript, Python and Rust, and the `veyndo` command line |
+| [`proof/`](proof/) | Lean proofs of small money, stock and order rules, compared with the Rust code |
+| [`scripts/`](scripts/) | Local start, test suites and checks. Python is a development tool here, never part of the running shop |
+| [`docs/`](docs/) | The handbook |
 
-## Repository Structure
+[How the parts fit together](docs/architecture.md) · [Which file owns what](docs/source-map.md)
 
-| Path | Responsibility |
+## Read on
+
+| You want to | Read |
 | --- | --- |
-| [`crates/`](crates/) | Neutral kernel (`kernel`), deterministic project/model/TaskSpec planner (`host`), module catalog (`modules`), port traits (`port-contracts`), cognition, automation, geography |
-| [`components/`](components/) | 22 composable domain components (`catalog`, `inventory`, `pricing`, `checkout`, `orders`, `payments`, `b2b`, `customers`, `identity`, `studio`, `apps`, `shipping`, `pos`, `core`, …) with per-component PostgreSQL migrations and Studio UI screens |
-| [`src/`](src/) | Main Rust runtime entry (`main.rs`), HTTP/Storefront/Admin/UCP/MCP routing (`routes.rs`, `modular_commerce.rs`), checkout coordinator (`checkout/`), auth & capability admission |
-| [`extensions/`](extensions/) | Rust connector runtime (`services/connector-runtime/`, `services/connectors/`), bundled provider crates (`apps/email/`, `apps/stripe/`, …), WIT/WASM guest app contracts, generated operation contracts |
-| [`frontend/`](frontend/) | Storefront shell (`src/storefront/`), Veyndo Studio shell (`src/admin/`), Glass host & controlled renderer (`src/shared/glass/`), `TaskSpec` UI & custom element kit (`src/kit/storefront/`), 237 Vitest suites, EN/DE/ES/FR localization gate |
-| [`sdks/`](sdks/) | Generated TypeScript, Python, and Rust SDK packages (`veyndo-sdk`) + production CLI (`veyndo-cli`) |
-| [`proof/`](proof/) | Lean formal verification proofs covering core commerce invariants |
-| [`docs/`](docs/) | Handbook, modular business models guide, API/GraphQL/CLI/SDK references, plans, and dated technical evidence |
-
----
-
-## Documentation Map
-
-- **Start & Modular Commerce:** [Handbook Index](docs/README.md) · [Modular Business Models Guide](docs/modular-business-models.md) · [Quickstart](docs/quickstart.md)
-- **Architecture & Contracts:** [Architecture](docs/architecture.md) · [Production Architecture](docs/production-architecture.md) · [Source Map](docs/source-map.md) · [Module Contracts](docs/module-contracts.md) · [Rust Services & Migrations](docs/rust-services.md)
-- **Agents, UI & Extensions:** [Agentic Commerce](docs/agentic-commerce.md) · [Agentic Component UI](docs/agentic-component-ui.md) · [App Platform](docs/app-platform.md) · [Design System](docs/design-system.md)
-- **Verification & Evidence:** [Current Status](docs/status.md) · [V3 Evidence Index](docs/evidence/architecture-v3/README.md) · [Testing Guide](docs/testing.md) · [Formal Verification](docs/formal-verification.md) · [V2 Withdrawn Notice](docs/evidence/architecture-v2/README.md)
-
----
-
-## Status & Boundaries
-
-The following counter covers the earlier product roadmap. V4 has its [own acceptance criteria](docs/plans/agent-commerce/CHECKLIST.md).
+| see everything it does | [Feature guide](docs/features.md) |
+| understand a purchase, security and hosting | [Production architecture](docs/production-architecture.md), [security](docs/security.md), [deployment](docs/deployment.md) |
+| connect your own code | [API reference](docs/reference/README.md), [SDKs](docs/sdks.md), [webhooks](docs/webhooks.md) |
+| build apps | [App platform](docs/app-platform.md), [workshops](docs/app-tutorials/README.md) |
+| know how it is tested | [Testing](docs/testing.md), [what the proofs cover](docs/formal-verification.md) |
+| see what changed | [Release notes](docs/current-release.md), [changelog](CHANGELOG.md) |
+| contribute | [Contributing](CONTRIBUTING.md) |
 
 <!-- roadmap:start -->
-**Roadmap:** 13 of 13 stages work today. [See what comes next](docs/roadmap.md).
+**Roadmap:** 13 of 13 stages work today. [See the stages](docs/roadmap.md).
 <!-- roadmap:end -->
-
-- **Included in this repository:** The Rust modular commerce kernel & host (`crates/`), 22 composable domain components, PostgreSQL 17 schemas & migrations, Storefront, Embeddable Web Components, Veyndo Studio, standalone connector & email/payment provider binaries, MCP server, REST `/v1`, GraphQL, generated TS/Py/Rust SDKs, `veyndo` CLI, and full verification harnesses.
-- **Separate / External:** Optional third-party app implementations (such as Private Payments or external Storyfront builds) live in separate repositories and integrate strictly over Veyndo's public HTTP/MCP/app gateway contracts.
-
----
 
 ## License
 
-Copyright 2026 Stefan Hamann. Licensed under the **Veyndo Sustainable Use License 1.0** — see [LICENSE](LICENSE).
-The repository includes two sibling packages under `extensions/` with their own Apache-2.0 / MIT-or-Apache-2.0 notices where declared.
-Commerce kernel binaries, standard provider connectors, PostgreSQL schemas, and documentation follow VSUL 1.0 unless noted otherwise.
-Release history lives in [CHANGELOG.md](CHANGELOG.md), operational status in [docs/status.md](docs/status.md),
-implementation plans under [docs/plans/agent-commerce/](docs/plans/agent-commerce/README.md),
-and ADR/evidence records under [docs/adr/](docs/adr/0001-atomic-economy-microkernel.md) and [V4 evidence](docs/evidence/architecture-v4/p0-foundation.md).
-No third-party provider credentials, sandbox keys, or live secrets are included in this distribution.
-Commercial operators must review [LICENSE](LICENSE) and [docs/current-release.md](docs/current-release.md) before deployment.
+Copyright 2026 Stefan Hamann. Veyndo is source available under the
+**Veyndo Sustainable Use License 1.0**, see [LICENSE](LICENSE). You may run your own shops with it
+and change it. Offering it to others as a shop platform or hosted service needs a separate
+written licence. [What is allowed, with examples](docs/licensing.md).
+Some packages carry their own licence file; third-party notices are in
+[THIRD_PARTY.md](THIRD_PARTY.md).

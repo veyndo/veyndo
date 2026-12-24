@@ -1,4 +1,4 @@
-//! Operator-only per-shop daily interactive AI limits and catalogue import sizes, optimistic revisions and durable audit.
+//! Operator-only per-shop daily interactive AI limits and catalogue import sizes, optimistic revisions and a durable audit with the reason.
 use super::operator::actor;
 use crate::store::operator_control;
 use axum::Json;
@@ -40,6 +40,9 @@ struct SaveInput {
     /// Null or absent inherits the platform default.
     #[serde(deserialize_with = "lenient")]
     import_rows: Option<i64>,
+    /// Why the operator changes the limits; the audit trail keeps it.
+    #[serde(deserialize_with = "lenient")]
+    reason: Option<String>,
 }
 
 /// Changes the limit at the expected revision and records the change in the audit trail.
@@ -63,6 +66,12 @@ pub async fn save(
     {
         return Err(bad("importRows must be 1..50000000"));
     }
+    let reason = input
+        .reason
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && s.len() <= 500)
+        .ok_or(bad("A reason is required"))?;
     let mut tx = a.db.begin().await?;
     // Tenant row serializes first insert and every update without a missing-row race.
     veyndo_core::store::tenants::lock_if_exists(&mut *tx, &id)
@@ -79,7 +88,7 @@ pub async fn save(
         actor,
         "shop.quota_changed",
         &id,
-        &json!({"dailyAi":daily,"importRows":input.import_rows,"revision":revision+1}),
+        &json!({"dailyAi":daily,"importRows":input.import_rows,"reason":reason,"revision":revision+1}),
     )
     .await?;
     tx.commit().await?;

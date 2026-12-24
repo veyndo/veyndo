@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "https://api.veyndo.ai"
+      "url": "/"
     }
   ],
   "paths": {
@@ -151,6 +151,7 @@
               "provider_unavailable",
               "internal_error",
               "revision_conflict",
+              "merge_conflict",
               "output_contract_error"
             ]
           },
@@ -165,6 +166,95 @@
           },
           "currentRevision": {
             "type": "integer"
+          },
+          "approval": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "kind",
+                "id",
+                "revision",
+                "conflicts"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "integer"
+                },
+                "conflicts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "pointer",
+                      "kind",
+                      "human",
+                      "ai"
+                    ],
+                    "properties": {
+                      "pointer": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "changed",
+                          "removed",
+                          "restored",
+                          "order"
+                        ]
+                      },
+                      "human": {
+                        "description": "The value a person saved."
+                      },
+                      "ai": {
+                        "description": "The proposed value."
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "On `merge_conflict`: the documents that wait for a person."
+          },
+          "reasons": {
+            "type": "array",
+            "description": "Every cause of a conflict that has several, for example why a business model has no plan in this shop.",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "capabilityId"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "capabilityId": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "requiredBy": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "code": {
             "type": "string",
@@ -553,6 +643,14 @@
             "maxLength": 100,
             "type": "string"
           },
+          "productIds": {
+            "items": {
+              "maxLength": 100,
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
           "query": {
             "maxLength": 200,
             "type": "string"
@@ -853,6 +951,168 @@
       "PosReplaceInput": {
         "additionalProperties": false,
         "properties": {
+          "add": {
+            "description": "Lines that join the cart instead, such as all lines of a published offer.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "offer": {
+                  "additionalProperties": false,
+                  "description": "A line of a published offer exactly as the shop publishes it. All lines of an offer are added together.",
+                  "properties": {
+                    "charge": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "included": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "kind": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "period": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "schedule": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "timing": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "unit": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    "commitment": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "kind": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    "lineId": {
+                      "maxLength": 200,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "offerId": {
+                      "maxLength": 200,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "offerVersion": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "subject": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "resourceType": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "source": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "tenant": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "version": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "tenant",
+                        "source",
+                        "resourceType",
+                        "id",
+                        "version"
+                      ],
+                      "type": "object"
+                    },
+                    "term": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "endEpochSecs": {
+                          "type": "integer"
+                        },
+                        "startEpochSecs": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "startEpochSecs",
+                        "endEpochSecs"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "lineId",
+                    "offerId",
+                    "offerVersion",
+                    "subject",
+                    "commitment",
+                    "charge"
+                  ],
+                  "type": "object"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
           "cartToken": {
             "maxLength": 100,
             "type": "string"
@@ -862,11 +1122,152 @@
             "type": "string"
           },
           "items": {
+            "description": "The whole cart. A line that names only its product and quantity stays the offer it was added with.",
             "items": {
               "additionalProperties": false,
               "properties": {
                 "id": {
                   "type": "string"
+                },
+                "offer": {
+                  "additionalProperties": false,
+                  "description": "A line of a published offer exactly as the shop publishes it. All lines of an offer are added together.",
+                  "properties": {
+                    "charge": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "included": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "kind": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "period": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "schedule": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "timing": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "unit": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    "commitment": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "kind": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "type": "object"
+                    },
+                    "lineId": {
+                      "maxLength": 200,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "offerId": {
+                      "maxLength": 200,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "offerVersion": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "subject": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "resourceType": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "source": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "tenant": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "version": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "tenant",
+                        "source",
+                        "resourceType",
+                        "id",
+                        "version"
+                      ],
+                      "type": "object"
+                    },
+                    "term": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "endEpochSecs": {
+                          "type": "integer"
+                        },
+                        "startEpochSecs": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "startEpochSecs",
+                        "endEpochSecs"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "lineId",
+                    "offerId",
+                    "offerVersion",
+                    "subject",
+                    "commitment",
+                    "charge"
+                  ],
+                  "type": "object"
                 },
                 "quantity": {
                   "minimum": 1,
@@ -889,8 +1290,7 @@
         "required": [
           "channelId",
           "cartToken",
-          "revision",
-          "items"
+          "revision"
         ],
         "type": "object"
       },

@@ -25,9 +25,11 @@ const order = [
   "environments",
   "health",
   "team",
+  "mandates",
   "settings",
   "reports",
   "extensibility",
+  "views",
 ];
 function rank(id: string) {
   const index = order.indexOf(id);

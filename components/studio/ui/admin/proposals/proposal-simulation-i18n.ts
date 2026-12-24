@@ -126,10 +126,10 @@ const words = {
     "Tus permisos no incluyen cifras de pedidos, así que no se calculan ingresos.",
   ],
   note_unitCostUnknown: [
-    "No unit cost in the AI price corridor, so margin is not projected.",
-    "Kein Stückkostenwert im KI-Preiskorridor, daher wird keine Marge berechnet.",
-    "Aucun coût unitaire dans le corridor de prix IA : la marge n’est pas calculée.",
-    "No hay coste unitario en el corredor de precios IA, así que no se calcula el margen.",
+    "No unit cost under “AI boundaries”, so margin is not projected.",
+    "Unter „KI-Leitplanken“ steht kein Stückkostenwert, daher wird keine Marge berechnet.",
+    "Aucun coût unitaire dans « Limites IA » : la marge n’est pas calculée.",
+    "No hay coste unitario en «Límites de IA», así que no se calcula el margen.",
   ],
   note_advancedPricesIgnored: [
     "Quantity and customer-group prices are not included.",
@@ -169,16 +169,16 @@ const words = {
     "Solo el precio bruto base; se excluyen promociones, envíos, comisiones y devoluciones.",
   ],
   assumption_marginNeedsUnitCost: [
-    "Margin needs a unit cost from the AI price corridor.",
-    "Die Marge braucht einen Stückkostenwert aus dem KI-Preiskorridor.",
-    "La marge nécessite un coût unitaire du corridor de prix IA.",
-    "El margen necesita un coste unitario del corredor de precios IA.",
+    "The margin needs a unit cost under “AI boundaries”.",
+    "Die Marge braucht einen Stückkostenwert unter „KI-Leitplanken“.",
+    "La marge nécessite un coût unitaire dans « Limites IA ».",
+    "El margen necesita un coste unitario en «Límites de IA».",
   ],
   rule_priceGuardrail: [
-    "AI price guardrails",
-    "KI-Preisgrenzen",
-    "Garde-fous de prix IA",
-    "Límites de precio IA",
+    "AI boundaries",
+    "KI-Leitplanken",
+    "Limites IA",
+    "Límites de IA",
   ],
   rule_priceIndication: [
     "Price indication",
@@ -424,6 +424,12 @@ const words = {
     "Pedidos registrados",
   ],
   source_app: ["App", "App", "App", "App"],
+  source_indexEntry: [
+    "System index entry",
+    "Eintrag im Systemindex",
+    "Entrée de l’index système",
+    "Entrada del índice del sistema",
+  ],
   source_event: ["Event", "Ereignis", "Événement", "Evento"],
   source_model: [
     "Model output",
@@ -449,6 +455,7 @@ const words = {
     "Données lues",
     "Datos leídos",
   ],
+  action_verdict: ["Verdict", "Ergebnis", "Verdict", "Resultado"],
   action_proposal: ["Proposal", "Vorschlag", "Proposition", "Propuesta"],
   action_simulation: [
     "Twin simulation",
@@ -457,6 +464,31 @@ const words = {
     "Simulación del gemelo",
   ],
   action_applied: ["Applied", "Übernommen", "Appliqué", "Aplicado"],
+  rationale_use: [
+    "Use what exists",
+    "Vorhandenes verwenden",
+    "Utiliser l’existant",
+    "Usar lo existente",
+  ],
+  rationale_combine: [
+    "Combine what exists",
+    "Vorhandenes kombinieren",
+    "Combiner l’existant",
+    "Combinar lo existente",
+  ],
+  rationale_install: [
+    "Install an app",
+    "App installieren",
+    "Installer une application",
+    "Instalar una aplicación",
+  ],
+  rationale_build: [
+    "Build an extension",
+    "Erweiterung bauen",
+    "Développer une extension",
+    "Desarrollar una extensión",
+  ],
+  rationale_refuse: ["Not done", "Abgelehnt", "Refusé", "Rechazado"],
   rationale_readRequestedByModel: [
     "Requested by the model while planning",
     "Vom Modell während der Planung angefordert",

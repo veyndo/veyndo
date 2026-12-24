@@ -1,6 +1,7 @@
 //! What the site builder needs from the server: the shared state, the model context, the catalogue page, proposal application, page saves, the app surface registry, design reference capture and the coding-agent connection.
 use serde_json::Value;
 use veyndo_catalog::types::catalog_page::CatalogCriteria;
+use veyndo_core::document_merge::Decisions;
 use veyndo_core::{PortFuture, RequestContext, Result, State};
 use veyndo_intelligence::service::models::Models;
 
@@ -15,12 +16,13 @@ pub trait SiteHost: Send + Sync {
         h: &'a RequestContext,
         criteria: CatalogCriteria,
     ) -> PortFuture<'a, Value>;
-    /// Applies an approved proposal through the native review path.
+    /// Applies an approved proposal through the native review path, with a person's decisions on what both sides changed.
     fn apply<'a>(
         &'a self,
         tenant: &'a str,
         id: &'a str,
         h: &'a RequestContext,
+        decided: &'a Decisions,
     ) -> PortFuture<'a, Value>;
     /// Saves page fields through the site builder's own `save_page` action with the caller's rights and record CAS.
     fn save_page<'a>(&'a self, h: &'a RequestContext, v: &'a Value) -> PortFuture<'a, Value>;

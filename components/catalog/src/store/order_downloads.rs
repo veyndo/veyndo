@@ -1,7 +1,7 @@
 //! Order downloads: a purchased digital product (or its parent) grants its published download assets to the order.
 use serde_json::{Value, json};
 use sqlx::PgConnection;
-use veyndo_core::{Result, bad};
+use veyndo_core::{Result, State, bad};
 
 /// Grants each digital line's published downloads; a digital product without one refuses the order.
 pub async fn grant(
@@ -44,4 +44,29 @@ pub async fn grant(
         }
     }
     Ok(())
+}
+
+/// An article that is sold and the product it is a variant of.
+pub struct Article {
+    pub id: String,
+    pub parent_id: Option<String>,
+}
+
+impl Article {
+    /// Whether the files of `product` come with this article.
+    pub fn gets_files_of(&self, product: &str) -> bool {
+        self.id == product || self.parent_id.as_deref() == Some(product)
+    }
+}
+
+/// The articles the files of these products come with: each product itself and its variants.
+pub async fn articles(a: &State, tenant: &str, products: &[String]) -> Result<Vec<Article>> {
+    Ok(sqlx::query_as!(
+        Article,
+        "SELECT id,parent_id FROM products WHERE tenant=$1 AND (id=ANY($2) OR parent_id=ANY($2))",
+        tenant,
+        products
+    )
+    .fetch_all(&a.db)
+    .await?)
 }

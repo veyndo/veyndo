@@ -100,9 +100,25 @@ export class AppsApi {
   getDeveloper(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/developer", {}, options);
   }
+  /** `GET /api/developer/builds/{id}/reviews` · permission `developer.read` */
+  getDeveloperBuildsByIdReviews(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/developer/builds/{id}/reviews", params, options);
+  }
   /** `GET /api/developer/drafts` · permission `developer.manage` */
   getDeveloperDrafts(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/developer/drafts", {}, options);
+  }
+  /** `GET /api/developer/modules` · permission `developer.read` */
+  getDeveloperModules(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/developer/modules", {}, options);
+  }
+  /** `GET /api/developer/modules/{name}` · permission `developer.read` */
+  getDeveloperModulesByName(params: { "name": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/developer/modules/{name}", params, options);
+  }
+  /** `GET /api/developer/review-page/{id}` · permission `public` */
+  getDeveloperReviewPageById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/developer/review-page/{id}", params, options);
   }
   /** `GET /api/developer/schema` · permission `developer.read` */
   getDeveloperSchema(options?: RequestOptions): Promise<JsonValue> {
@@ -131,6 +147,18 @@ export class AppsApi {
   /** `GET /api/onx/partners/{id}/events` · permission `team.manage` */
   getOnxPartnersByIdEvents(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/onx/partners/{id}/events", params, options);
+  }
+  /** `GET /api/shared-capabilities` · permission `apps.read` */
+  getSharedCapabilities(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/shared-capabilities", {}, options);
+  }
+  /** `GET /api/shared-capabilities/{id}` · permission `apps.read` */
+  getSharedCapabilitiesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/shared-capabilities/{id}", params, options);
+  }
+  /** `GET /api/shared-capabilities/sources` · permission `apps.manage` */
+  getSharedCapabilitiesSources(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/shared-capabilities/sources", {}, options);
   }
   /** `GET /store-api/apps/analytics.js` */
   getStoreAppsAnalyticsJs(options?: RequestOptions): Promise<JsonValue> {
@@ -228,6 +256,10 @@ export class AppsApi {
   postAppsCapabilityContractsMergeAction(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/apps/capability-contracts/merge-action", {}, options);
   }
+  /** `POST /api/apps/capability-contracts/to-manifest` · permission `apps.manage` */
+  postAppsCapabilityContractsToManifest(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/apps/capability-contracts/to-manifest", {}, options);
+  }
   /** `POST /api/apps/capability-contracts/to-manifest-action` · permission `apps.manage` */
   postAppsCapabilityContractsToManifestAction(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/apps/capability-contracts/to-manifest-action", {}, options);
@@ -240,21 +272,61 @@ export class AppsApi {
   postDeveloperAppsByIdRestore(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/developer/apps/{id}/restore", params, options);
   }
+  /** `POST /api/developer/briefs` · permission `developer.manage` */
+  postDeveloperBriefs(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/developer/briefs", {}, options);
+  }
+  /** `POST /api/developer/builds/{id}/merge` · permission `developer.manage` */
+  postDeveloperBuildsByIdMerge(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/developer/builds/{id}/merge", params, options);
+  }
+  /** `POST /api/developer/builds/{id}/reviews` · permission `developer.manage` */
+  postDeveloperBuildsByIdReviews(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/developer/builds/{id}/reviews", params, options);
+  }
   /** `POST /api/developer/builds/{id}/stage` · permission `developer.manage` */
   postDeveloperBuildsByIdStage(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/developer/builds/{id}/stage", params, options);
+  }
+  /** `POST /api/developer/examples` · permission `developer.manage` */
+  postDeveloperExamples(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/developer/examples", {}, options);
   }
   /** `POST /api/developer/generate` · permission `developer.manage` */
   postDeveloperGenerate(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/developer/generate", {}, options);
   }
+  /** `POST /api/developer/hooks/build` · permission `developer.manage` */
+  postDeveloperHooksBuild(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/developer/hooks/build", {}, options);
+  }
   /** `POST /api/developer/import` · permission `developer.manage` */
   postDeveloperImport(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/developer/import", {}, options);
   }
+  /** `POST /api/developer/modules` · permission `developer.manage` */
+  postDeveloperModules(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/developer/modules", {}, options);
+  }
+  /** `POST /api/developer/modules/{name}/task` · permission `developer.manage` */
+  postDeveloperModulesByNameTask(params: { "name": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/developer/modules/{name}/task", params, options);
+  }
+  /** `POST /api/developer/modules/{name}/test` · permission `developer.read` */
+  postDeveloperModulesByNameTest(params: { "name": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/developer/modules/{name}/test", params, options);
+  }
   /** `POST /api/developer/preview` · permission `developer.manage` */
   postDeveloperPreview(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/developer/preview", {}, options);
+  }
+  /** `POST /api/developer/runner/{id}/renew` · permission `public` */
+  postDeveloperRunnerByIdRenew(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/developer/runner/{id}/renew", params, options);
+  }
+  /** `POST /api/developer/runner/{id}/result` · permission `public` */
+  postDeveloperRunnerByIdResult(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/developer/runner/{id}/result", params, options);
   }
   /** `POST /api/developer/task` · permission `developer.manage` */
   postDeveloperTask(options?: RequestOptions): Promise<JsonValue> {
@@ -287,6 +359,26 @@ export class AppsApi {
   /** `POST /api/onx/partners/{id}/events/{event}/redeliver` · permission `team.manage` */
   postOnxPartnersByIdEventsByEventRedeliver(params: { "id": string; "event": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/onx/partners/{id}/events/{event}/redeliver", params, options);
+  }
+  /** `POST /api/shared-capabilities` · permission `apps.manage` */
+  postSharedCapabilities(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/shared-capabilities", {}, options);
+  }
+  /** `POST /api/shared-capabilities/{id}/take` · permission `developer.manage` */
+  postSharedCapabilitiesByIdTake(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/shared-capabilities/{id}/take", params, options);
+  }
+  /** `POST /api/shared-capabilities/{id}/withdraw` · permission `apps.manage` */
+  postSharedCapabilitiesByIdWithdraw(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/shared-capabilities/{id}/withdraw", params, options);
+  }
+  /** `POST /api/shared-capabilities/preview` · permission `apps.manage` */
+  postSharedCapabilitiesPreview(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/shared-capabilities/preview", {}, options);
+  }
+  /** `POST /api/shared-capabilities/reviews` · permission `apps.manage` */
+  postSharedCapabilitiesReviews(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/shared-capabilities/reviews", {}, options);
   }
   /** `POST /store-api/apps/{id}/actions/{action}` */
   postStoreAppsByIdActionsByAction(params: { "id": string; "action": string }, options?: RequestOptions): Promise<JsonValue> {

@@ -46,8 +46,7 @@ export type ProductPurchaseProps = {
   quantity: number;
   setQuantity: React.Dispatch<React.SetStateAction<number>>;
   effective: number;
-  busy: boolean;
-  onAdd: (id: string, q: number) => void;
+  onAdd: (id: string, q: number) => void | Promise<unknown>;
 };
 export default function ProductPurchase({
   preview = false,
@@ -68,7 +67,6 @@ export default function ProductPurchase({
   quantity,
   setQuantity,
   effective,
-  busy,
   onAdd,
 }: ProductPurchaseProps) {
   const { locale, currency: shopCurrency } = useShopText();
@@ -206,9 +204,7 @@ export default function ProductPurchase({
               ?.scrollIntoView({ behavior: "smooth" });
           if (target === "variants") void loadMore();
         }}
-        onAddToCart={() => {
-          if (!busy && cart && effective <= p.stock) onAdd(p.id, effective);
-        }}
+        onAddToCart={() => onAdd(p.id, effective)}
         slot={(name) =>
           name === "beforeBuy" && !preview ? (
             <>

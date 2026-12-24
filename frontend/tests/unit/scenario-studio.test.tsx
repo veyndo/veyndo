@@ -1,9 +1,11 @@
 /** A live shop cannot start fictional purchases; failed starts keep the editable customer brief. */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import ScenarioComparison from "../../../components/intelligence/ui/admin/scenarios/ScenarioComparison";
 import ScenarioStudio from "../../../components/intelligence/ui/admin/scenarios/ScenarioStudio";
+import ScenarioReport from "../../../components/intelligence/ui/admin/scenarios/ScenarioReport";
+import type { Report } from "../../../components/intelligence/ui/admin/scenarios/scenario-types";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 const studio = vi.hoisted(() => ({
   environment: "",
@@ -232,6 +234,51 @@ it("repeats saved customer conditions and uses the selected native channel", asy
     expect.anything(),
     "POST",
     { salesChannel: "web" },
+  );
+});
+
+it("pauses a running customer, names the pending pause and offers the continuation", () => {
+  localStorage.setItem("rac-locale", "de-DE");
+  const onControl = vi.fn();
+  const profile = {
+    id: "a",
+    name: "Test customer",
+    goal: "Buy",
+    budgetMinor: 10000,
+    locale: "de-DE",
+  };
+  const report = (run: object) => (
+    <LocaleProvider>
+      <ScenarioReport
+        report={
+          {
+            id: "saved",
+            runs: [
+              { taskId: "run", revision: 2, scenario: { profile }, ...run },
+            ],
+          } as unknown as Report
+        }
+        onControl={onControl}
+      />
+    </LocaleProvider>
+  );
+  const { rerender } = render(report({ state: "running" }));
+  fireEvent.click(screen.getByRole("button", { name: "Kundenlauf pausieren" }));
+  expect(onControl).toHaveBeenLastCalledWith(
+    expect.objectContaining({ taskId: "run", revision: 2 }),
+    "pause",
+  );
+  rerender(report({ state: "running", pauseRequested: true }));
+  expect(screen.getByText("Pausiert nach dem laufenden Schritt")).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Kundenlauf pausieren" }),
+  ).toBeNull();
+  rerender(report({ state: "paused" }));
+  expect(screen.getByText("Pausiert")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Bewusst fortsetzen" }));
+  expect(onControl).toHaveBeenLastCalledWith(
+    expect.objectContaining({ taskId: "run" }),
+    "resume",
   );
 });
 

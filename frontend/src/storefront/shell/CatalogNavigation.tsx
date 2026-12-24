@@ -43,19 +43,6 @@ export default function CatalogNavigation() {
   };
   visit(null);
   const selected = items.find((c) => c.id === category);
-  const depth = (c: Category) => {
-    let n = 0,
-      p = c.parentId;
-    const seen = new Set<string>();
-    while (p && !seen.has(p)) {
-      seen.add(p);
-      const parent = items.find((i) => i.id === p);
-      if (!parent) break;
-      ++n;
-      p = parent.parentId;
-    }
-    return Math.max(0, n - 1);
-  };
   return (
     <div>
       <nav className="shop-category-navigation" aria-label={s("collection")}>
@@ -82,7 +69,6 @@ export default function CatalogNavigation() {
             ) : (
               <button
                 key={c.id}
-                style={{ marginInlineStart: depth(c) * 12 }}
                 aria-pressed={category === c.id}
                 onClick={() => setCategory(c.id)}
               >

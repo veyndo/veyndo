@@ -343,6 +343,12 @@ const words = {
     "{count} modifications de l’agent à vérifier · enregistrement en attente",
     "{count} cambios del agente por revisar · el guardado espera",
   ],
+  waitingReviewOne: [
+    "One agent change to review · autosave waits",
+    "Eine Agenten-Änderung prüfen · Autospeichern wartet",
+    "1 modification de l’agent à vérifier · enregistrement en attente",
+    "1 cambio del agente por revisar · el guardado espera",
+  ],
   notLive: [
     "Customers see it only after review and publishing",
     "Kunden sehen es erst nach Prüfung und Veröffentlichung",
@@ -362,16 +368,28 @@ const words = {
     "Esta página se guardó en otro lugar",
   ],
   conflictHint: [
-    "Your revision {revision} is out of date. Load the newest version and reapply your {count} unsaved changes on top, or keep the newest version as it is.",
-    "Deine Revision {revision} ist veraltet. Lade die neueste Fassung und wende deine {count} ungespeicherten Änderungen darauf an, oder behalte die neueste Fassung.",
-    "Votre révision {revision} est dépassée. Chargez la dernière version et réappliquez vos {count} modifications, ou gardez la dernière version.",
-    "Tu revisión {revision} está desactualizada. Carga la versión más reciente y vuelve a aplicar tus {count} cambios, o conserva la más reciente.",
+    "Your draft started from revision {revision} and has {count} unsaved changes. Both versions are merged. Where they changed the same place, you choose; otherwise the newest version stays open without your changes.",
+    "Dein Entwurf begann mit Revision {revision} und hat {count} ungespeicherte Änderungen. Beide Fassungen werden zusammengeführt. Wo beide dieselbe Stelle geändert haben, wählst du. Sonst bleibt die neueste Fassung ohne deine Änderungen geöffnet.",
+    "Votre brouillon est parti de la révision {revision} et contient {count} modifications non enregistrées. Les deux versions sont fusionnées. Là où elles ont modifié le même endroit, vous choisissez ; sinon, la dernière version reste ouverte sans vos modifications.",
+    "Tu borrador partió de la revisión {revision} y tiene {count} cambios sin guardar. Ambas versiones se combinan. Donde cambiaron el mismo lugar, eliges tú; si no, queda abierta la versión más reciente sin tus cambios.",
   ],
-  rebase: [
-    "Load newest and reapply mine",
-    "Neueste laden und meine anwenden",
-    "Charger la dernière et réappliquer",
-    "Cargar la última y reaplicar",
+  conflictHintOne: [
+    "Your draft started from revision {revision} and has one unsaved change. Both versions are merged. Where they changed the same place, you choose; otherwise the newest version stays open without your change.",
+    "Dein Entwurf begann mit Revision {revision} und hat eine ungespeicherte Änderung. Beide Fassungen werden zusammengeführt. Wo beide dieselbe Stelle geändert haben, wählst du. Sonst bleibt die neueste Fassung ohne deine Änderung geöffnet.",
+    "Votre brouillon est parti de la révision {revision} et contient une modification non enregistrée. Les deux versions sont fusionnées. Là où elles ont modifié le même endroit, vous choisissez ; sinon, la dernière version reste ouverte sans votre modification.",
+    "Tu borrador partió de la revisión {revision} y tiene un cambio sin guardar. Ambas versiones se combinan. Donde cambiaron el mismo lugar, eliges tú; si no, queda abierta la versión más reciente sin tu cambio.",
+  ],
+  conflictUnknown: [
+    "The version your draft started from is not known, so it cannot be merged. The newest version can be opened without your changes.",
+    "Es ist nicht bekannt, von welcher Fassung dein Entwurf ausging, deshalb kann er nicht zusammengeführt werden. Du kannst die neueste Fassung ohne deine Änderungen öffnen.",
+    "La version de départ de votre brouillon est inconnue ; il ne peut donc pas être fusionné. La dernière version peut être ouverte sans vos modifications.",
+    "No se conoce la versión de la que partió tu borrador, por lo que no puede combinarse. Puedes abrir la versión más reciente sin tus cambios.",
+  ],
+  mergeBoth: [
+    "Merge both versions",
+    "Beide Fassungen zusammenführen",
+    "Fusionner les deux versions",
+    "Combinar ambas versiones",
   ],
   discardMine: [
     "Load newest, discard mine",
@@ -379,23 +397,17 @@ const words = {
     "Charger la dernière, abandonner les miennes",
     "Cargar la última, descartar las mías",
   ],
-  rebased: [
-    "Your changes were reapplied to the newest version.",
-    "Deine Änderungen wurden auf die neueste Fassung angewendet.",
-    "Vos modifications ont été réappliquées à la dernière version.",
-    "Tus cambios se aplicaron a la versión más reciente.",
+  mergedBoth: [
+    "Your changes were merged with the newest version.",
+    "Deine Änderungen wurden mit der neuesten Fassung zusammengeführt.",
+    "Vos modifications ont été fusionnées avec la dernière version.",
+    "Tus cambios se combinaron con la versión más reciente.",
   ],
   discarded: [
     "The newest version is open; your changes were discarded.",
     "Die neueste Fassung ist geöffnet; deine Änderungen wurden verworfen.",
     "La dernière version est ouverte ; vos modifications ont été abandonnées.",
     "La versión más reciente está abierta; tus cambios se descartaron.",
-  ],
-  skipped: [
-    "{count} changes no longer fit the newest version and were skipped.",
-    "{count} Änderungen passen nicht mehr zur neuesten Fassung und wurden übersprungen.",
-    "{count} modifications ne correspondaient plus et ont été ignorées.",
-    "{count} cambios ya no encajaban y se omitieron.",
   ],
   chat: [
     "Edit with the agent",
@@ -458,6 +470,7 @@ const words = {
     "{count} sections",
     "{count} secciones",
   ],
+  sectionsCountOne: ["One section", "Ein Abschnitt", "1 section", "1 sección"],
   motionArea: [
     "Motion and media",
     "Bewegung und Medien",
@@ -604,6 +617,12 @@ const words = {
     "{count} modifications proposées ont été refusées car invalides.",
     "{count} cambios propuestos se rechazaron por no superar la validación.",
   ],
+  refusedOne: [
+    "One proposed change was refused because it failed validation.",
+    "Eine vorgeschlagene Änderung wurde abgelehnt, weil sie die Prüfung nicht bestand.",
+    "1 modification proposée a été refusée car invalide.",
+    "1 cambio propuesto se rechazó por no superar la validación.",
+  ],
   changedSince: [
     "This field changed after the agent's edit. Undo or edit it yourself.",
     "Dieses Feld wurde nach der Agenten-Änderung geändert. Mach es rückgängig oder ändere es selbst.",
@@ -621,6 +640,12 @@ const words = {
     "{count} Agenten-Änderungen in der Vorschau",
     "{count} modifications de l’agent dans l’aperçu",
     "{count} cambios del agente en la vista previa",
+  ],
+  changesAddedOne: [
+    "One agent change shown in the preview",
+    "Eine Agenten-Änderung in der Vorschau",
+    "1 modification de l’agent dans l’aperçu",
+    "1 cambio del agente en la vista previa",
   ],
   opInsertSection: [
     "Add section",
@@ -705,6 +730,12 @@ const words = {
     "Formularfelder ändern",
     "Modifier les champs",
     "Cambiar campos",
+  ],
+  opSetProtected: [
+    "Change protection",
+    "Schutz ändern",
+    "Modifier la protection",
+    "Cambiar la protección",
   ],
   opSetChrome: [
     "Change header or footer text",
@@ -929,11 +960,23 @@ const words = {
     "{count} sections copiées",
     "{count} secciones copiadas",
   ],
+  copiedOne: [
+    "One section copied",
+    "Ein Abschnitt kopiert",
+    "1 section copiée",
+    "1 sección copiada",
+  ],
   pasted: [
     "{count} sections pasted",
     "{count} Abschnitte eingefügt",
     "{count} sections collées",
     "{count} secciones pegadas",
+  ],
+  pastedOne: [
+    "One section pasted",
+    "Ein Abschnitt eingefügt",
+    "1 section collée",
+    "1 sección pegada",
   ],
   undone: ["Undone", "Rückgängig gemacht", "Annulé", "Deshecho"],
   redone: ["Redone", "Wiederholt", "Rétabli", "Rehecho"],
@@ -1103,6 +1146,12 @@ const words = {
     "Style appliqué à {pages} pages en brouillon privé.",
     "Estilo aplicado a {pages} páginas como borradores privados.",
   ],
+  noMatchingElements: [
+    "No element matches your search.",
+    "Kein Element passt zu deiner Suche.",
+    "Aucun élément ne correspond à votre recherche.",
+    "Ningún elemento coincide con tu búsqueda.",
+  ],
   noMatchingSections: [
     "No other page has a section of this kind.",
     "Keine andere Seite hat einen Abschnitt dieser Art.",
@@ -1115,11 +1164,23 @@ const words = {
     "Reprendre {count} modifications de l’agent",
     "Retomar {count} cambios anteriores del agente",
   ],
+  resumeOne: [
+    "Resume one agent change from before",
+    "Eine frühere Agenten-Änderung fortsetzen",
+    "Reprendre 1 modification de l’agent",
+    "Retomar 1 cambio anterior del agente",
+  ],
   resumeStale: [
-    "Agent changes made for an earlier version wait in the review queue.",
-    "Agenten-Änderungen für eine frühere Fassung warten in der Prüfliste.",
-    "Des modifications de l’agent pour une version antérieure attendent dans la file de validation.",
-    "Hay cambios del agente para una versión anterior en la cola de revisión.",
+    "Merge {count} agent changes made for an earlier version",
+    "{count} Agenten-Änderungen für eine frühere Fassung zusammenführen",
+    "Fusionner {count} modifications de l’agent faites pour une version antérieure",
+    "Combinar {count} cambios del agente hechos para una versión anterior",
+  ],
+  resumeStaleOne: [
+    "Merge one agent change made for an earlier version",
+    "Eine Agenten-Änderung für eine frühere Fassung zusammenführen",
+    "Fusionner 1 modification de l’agent faite pour une version antérieure",
+    "Combinar 1 cambio del agente hecho para una versión anterior",
   ],
   quality: ["Quality", "Qualität", "Qualité", "Calidad"],
   a11y: ["Accessibility", "Barrierefreiheit", "Accessibilité", "Accesibilidad"],
@@ -1247,6 +1308,12 @@ const words = {
     "{count} geänderte Abschnitte",
     "{count} sections modifiées",
     "{count} secciones cambiadas",
+  ],
+  changedSectionsOne: [
+    "One changed section",
+    "Ein geänderter Abschnitt",
+    "1 section modifiée",
+    "1 sección cambiada",
   ],
   before: ["Before", "Vorher", "Avant", "Antes"],
   after: ["Now", "Jetzt", "Maintenant", "Ahora"],
@@ -1453,6 +1520,12 @@ const words = {
     "{arm} : {count} clients",
     "{arm}: {count} clientes",
   ],
+  abArmOne: [
+    "{arm}: one shopper",
+    "{arm}: ein Kunde",
+    "{arm} : 1 client",
+    "{arm}: 1 cliente",
+  ],
   abControl: [
     "Current page",
     "Aktuelle Seite",
@@ -1569,6 +1642,12 @@ const words = {
     "{count} produits ici ne peuvent pas être achetés",
     "{count} productos aquí no se pueden comprar",
   ],
+  findingProductsUnavailableOne: [
+    "One product here cannot be bought",
+    "Ein Produkt hier ist nicht kaufbar",
+    "1 produit ici ne peut pas être acheté",
+    "1 producto aquí no se puede comprar",
+  ],
   findingAttackReview: [
     "Attack probe needs review: {detail}",
     "Angriffsprobe prüfen: {detail}",
@@ -1678,8 +1757,95 @@ const words = {
     "Columna {n} · {name}",
   ],
   close: ["Close", "Schließen", "Fermer", "Cerrar"],
+  proposalTitle: [
+    "Request from the generated page",
+    "Auftrag von der generierten Seite",
+    "Demande depuis la page générée",
+    "Solicitud desde la página generada",
+  ],
+  proposalKept: [
+    "Your request is kept and continues here once the private workspace is open: {instruction}",
+    "Dein Auftrag bleibt erhalten und geht hier weiter, sobald der private Arbeitsbereich offen ist: {instruction}",
+    "Votre demande est conservée et reprend ici dès que l’espace privé est ouvert : {instruction}",
+    "Tu solicitud se conserva y continúa aquí en cuanto se abra el espacio privado: {instruction}",
+  ],
+  proposalSection: [
+    "Applies to the section “{section}”.",
+    "Gilt für den Abschnitt „{section}“.",
+    "S’applique à la section « {section} ».",
+    "Se aplica a la sección «{section}».",
+  ],
+  proposalPage: [
+    "Applies to the whole page.",
+    "Gilt für die ganze Seite.",
+    "S’applique à toute la page.",
+    "Se aplica a toda la página.",
+  ],
+  proposalChoose: [
+    "The section “{region}” is not on this page. Select a section in the preview or apply the request to the whole page.",
+    "Den Abschnitt „{region}“ gibt es auf dieser Seite nicht. Wähle einen Abschnitt in der Vorschau oder wende den Auftrag auf die ganze Seite an.",
+    "La section « {region} » n’existe pas sur cette page. Sélectionnez une section dans l’aperçu ou appliquez la demande à toute la page.",
+    "La sección «{region}» no está en esta página. Selecciona una sección en la vista previa o aplica la solicitud a toda la página.",
+  ],
+  proposalWholePage: [
+    "Use the whole page",
+    "Ganze Seite verwenden",
+    "Utiliser toute la page",
+    "Usar toda la página",
+  ],
+  proposalStale: [
+    "The generated page has changed since this request was written. Check that the request still fits.",
+    "Die generierte Seite hat sich geändert, seit dieser Auftrag geschrieben wurde. Prüfe, ob er noch passt.",
+    "La page générée a changé depuis la rédaction de cette demande. Vérifiez qu’elle convient toujours.",
+    "La página generada ha cambiado desde que se escribió esta solicitud. Comprueba que siga siendo válida.",
+  ],
+  proposalDismiss: [
+    "Close request",
+    "Auftrag schließen",
+    "Fermer la demande",
+    "Cerrar solicitud",
+  ],
+  protect: [
+    "Protect from AI changes",
+    "Vor KI-Änderungen schützen",
+    "Protéger des modifications de l’IA",
+    "Proteger de los cambios de la IA",
+  ],
+  protected: [
+    "Protected from AI changes",
+    "Vor KI-Änderungen geschützt",
+    "Protégé des modifications de l’IA",
+    "Protegido de los cambios de la IA",
+  ],
+  protectHint: [
+    "AI and connected agents leave a protected section as it is, in its place. You can still edit it.",
+    "KI und verbundene Agenten lassen einen geschützten Abschnitt unverändert an seinem Platz. Du kannst ihn weiter bearbeiten.",
+    "L’IA et les agents connectés laissent une section protégée telle quelle, à sa place. Vous pouvez toujours la modifier.",
+    "La IA y los agentes conectados dejan una sección protegida como está, en su lugar. Tú puedes seguir editándola.",
+  ],
+  protectedColumns: [
+    "Protected together with its column section.",
+    "Zusammen mit dem Spaltenabschnitt geschützt.",
+    "Protégé avec sa section à colonnes.",
+    "Protegido junto con su sección de columnas.",
+  ],
+  protectedSelection: [
+    "“{section}” is protected from AI changes. Lift the protection or choose the whole page.",
+    "„{section}“ ist vor KI-Änderungen geschützt. Hebe den Schutz auf oder wähle die ganze Seite.",
+    "« {section} » est protégé des modifications de l’IA. Levez la protection ou choisissez toute la page.",
+    "«{section}» está protegido de los cambios de la IA. Quita la protección o elige toda la página.",
+  ],
+  protectedKept: [
+    "Protected and left unchanged: {sections}",
+    "Geschützt und unverändert geblieben: {sections}",
+    "Protégé et laissé inchangé : {sections}",
+    "Protegido y sin cambios: {sections}",
+  ],
 } as const;
 export type WysiwygWord = keyof typeof words;
+/** A text about a number of things has a form of its own for exactly one: the same key ending in `One`. */
+const countedWord = (key: WysiwygWord, count?: string | number) =>
+  count === 1 && `${key}One` in words ? (`${key}One` as WysiwygWord) : key;
 export function useWysiwygText() {
   const { locale } = useLocale();
   const index =
@@ -1687,7 +1853,8 @@ export function useWysiwygText() {
       locale.slice(0, 2)
     ] ?? 0;
   return (key: WysiwygWord, values: Record<string, string | number> = {}) =>
-    (words[key][index] as string).replace(/\{(\w+)\}/g, (match, name) =>
-      name in values ? String(values[name]) : match,
+    (words[countedWord(key, values.count)][index] as string).replace(
+      /\{(\w+)\}/g,
+      (match, name) => (name in values ? String(values[name]) : match),
     );
 }

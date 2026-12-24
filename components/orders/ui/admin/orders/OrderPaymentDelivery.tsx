@@ -1,5 +1,6 @@
 /** Payment jobs are observed until confirmation. Delivery actions share the server state machine. */
 import StudioSlot from "../../../../../frontend/src/admin/shell/registry/StudioSlot";
+import { inheritedText } from "../../../../../frontend/src/shared/geography/geography-types";
 import { safeRichUrl } from "../../../../../frontend/src/shared/content/rich-document";
 import { useAccountText } from "../../../../../frontend/src/shared/i18n/account-i18n";
 import { useState } from "react";
@@ -32,12 +33,23 @@ export default function OrderPaymentDelivery({
   onChanged: () => Promise<unknown>;
   onSplit?: (index: number, positions: ShipmentPosition[]) => Promise<boolean>;
 }) {
-  const { o } = useOperationsText();
+  const { o, locale } = useOperationsText();
+  // The name of the method that was chosen; a payment without one is named by how it is processed.
+  const method = order.payment.method;
+  const methodName =
+    inheritedText(method?.translations ?? {}, locale, locale, "name") ||
+    method?.name ||
+    o(order.payment.provider);
   const shipmentText = useShipmentText();
   const { a: accountText } = useAccountText();
   const [links, setLinks] = useState<Record<number, string>>({});
   const [tracking, setTracking] = useState<Record<number, string>>({});
   const actions = order.workflow?.actions ?? [];
+  /** Nothing of a sale that was paid at the register is shipped; its buyer took the goods along. */
+  const atRegister = !!order.workflow?.atRegister;
+  const handOver: OrderAction | undefined = actions.find(
+    (a: OrderAction) => a.id === "hand_over",
+  );
   const label = (a: OrderAction) =>
     o(
       a.kind === "payment"
@@ -52,10 +64,13 @@ export default function OrderPaymentDelivery({
       title={o("payment")}
       actions={<Badge>{o(order.payment.state)}</Badge>}
     >
-      <p>{o(order.payment.provider)}</p>
+      <p>{methodName}</p>
       {rights.includes("orders.write") &&
         actions
-          .filter((a: OrderAction) => a.kind === "payment")
+          .filter(
+            (a: OrderAction) =>
+              a.kind === "payment" && a.amountMinor === undefined,
+          )
           .map((a: OrderAction) => (
             <Button
               key={a.id}
@@ -76,14 +91,27 @@ export default function OrderPaymentDelivery({
         }}
       />
       <div className="orders-divider" />
-      <h2>{o("delivery")}</h2>
+      <h2>{o(atRegister ? "atRegister" : "delivery")}</h2>
+      {rights.includes("orders.write") && handOver && (
+        <div className="orders-delivery-step">
+          <Button
+            tone="primary"
+            disabled={busy || !handOver.enabled}
+            onClick={() => onAction(handOver)}
+          >
+            {o("tookAlong")}
+          </Button>
+          {handOver.reason && <small>{o(handOver.reason)}</small>}
+        </div>
+      )}
       {order.deliveries.length ? (
         order.deliveries.map((d: any, index: number) => (
           <div className="orders-package" key={index}>
             <div className="section-heading">
               <strong>
-                {shipmentText("package")} {index + 1} ·{" "}
-                {o(d.shippingMethod.name)}
+                {atRegister
+                  ? o("items")
+                  : `${shipmentText("package")} ${index + 1} · ${o(d.shippingMethod.name)}`}
               </strong>
               <Badge>{o(d.state)}</Badge>
             </div>
@@ -96,7 +124,7 @@ export default function OrderPaymentDelivery({
                         item.referencedId === p.id || item.id === p.id,
                     )?.label ?? p.id}
                   </span>
-                  <strong>× {p.quantity}</strong>
+                  <strong>{`×\u00a0${p.quantity}`}</strong>
                 </li>
               ))}
             </ul>
@@ -138,7 +166,7 @@ export default function OrderPaymentDelivery({
                     a.kind === "delivery" && a.deliveryIndex === index,
                 )
                 .map((a: OrderAction) => (
-                  <div key={a.id}>
+                  <div className="orders-delivery-step" key={a.id}>
                     {a.state === "shipped" && (
                       <>
                         <Field label={o("tracking")}>

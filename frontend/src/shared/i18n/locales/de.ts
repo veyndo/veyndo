@@ -153,7 +153,7 @@ export const de: Dictionary = {
   setupRequired: "Einrichtung im Account nötig",
   notLinked: "Kein Account verbunden",
   remoteHint:
-    "Gehostetes ChatGPT und Claude benötigen einen sicher erreichbaren Endpunkt und eine Autorisierung. Diese lokale Demo ist nicht mit einem externen Account verbunden.",
+    "Gehostetes ChatGPT und Claude nutzen die öffentliche HTTPS-Adresse des Shops mit /mcp am Ende; einen Shop, der nur auf diesem Rechner läuft, erreichen sie nicht. Agenten, die Kunden mit ihrem Konto verknüpfen dürfen, registrierst du unter „Persönliche Agenten“.",
   setupGuide: "Verbindungsanleitung öffnen",
   copyConfig: "Lokale MCP-Konfiguration kopieren",
   copied: "Konfiguration kopiert",

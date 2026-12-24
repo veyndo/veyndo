@@ -6,7 +6,9 @@ from the merchant until the bank decides. Veyndo records every dispute a payment
 provider reports, holds the disputed money out of the refundable balance, prefills the
 evidence from the order, and submits the merchant's response through the provider. It
 works the same for every provider that declares the `disputes` capability; the
-contract is in [the payment provider API](payment-provider-api.md#disputes).
+contract is in [the payment provider API](payment-provider-api.md#disputes). None of the
+bundled provider packages declares it, so a dispute of their payments is answered in the
+provider's own dashboard.
 
 The ledger lives in the `payments` component
 ([`components/payments`](../components/payments/)): table `payment_disputes`, the pure
@@ -66,7 +68,8 @@ refused. Property tests in `components/payments/tests/merchant_properties.rs` ch
 that refundable + refunded + held never exceeds captured and that outcomes never
 regress.
 
-**Order and inventory.** A dispute does not change the order state and never restores
+**Order and inventory.** The kernel books the money the bank took, gave back or keeps on the
+agreement of the order. A dispute does not change the order state and never restores
 stock, also when it is lost: the goods were shipped. The merchant decides what to do
 with the order. A dispute is not a refund, so `refundedMinor` is unchanged.
 

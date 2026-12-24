@@ -139,8 +139,13 @@ check("expiring rate-limit overrides: only future expiries within 90 days, appli
 quotas = f"/api/platform/shops/{shop}/quotas"
 q = req(quotas, headers=oh)
 assert q["importRows"] is None and q["effectiveImportRows"] == q["defaultImportRows"]
-req(quotas, {"dailyAi": 100, "importRows": 0, "revision": q["revision"]}, oh, 400, "PUT")
-req(quotas, {"dailyAi": 100, "importRows": 5, "revision": q["revision"]}, oh, method="PUT")
+req(quotas, {"dailyAi": 100, "importRows": 0, "revision": q["revision"], "reason": "trial shop"}, oh, 400, "PUT")
+for unexplained in ({}, {"reason": "  "}, {"reason": "x" * 501}):
+    refused = req(quotas, {"dailyAi": 100, "importRows": 5, "revision": q["revision"], **unexplained}, oh, 400, "PUT")
+    assert "reason" in json.dumps(refused), refused
+req(quotas, {"dailyAi": 100, "importRows": 5, "revision": q["revision"], "reason": "trial shop"}, oh, method="PUT")
+entry = req(f"/api/platform/audit?action=shop.quota_changed&shop={shop}", headers=oh)["elements"][0]
+assert (entry["details"]["reason"], entry["details"]["dailyAi"], entry["details"]["importRows"]) == ("trial shop", 100, 5), entry
 assert req(quotas, headers=oh)["effectiveImportRows"] == 5
 imports = req("/api/merchant/catalog-imports", headers=mh)
 assert imports["rowLimit"] == 5 and imports["uploadChunk"] == 1000
@@ -149,7 +154,7 @@ req(f"/api/merchant/catalog-imports/{job['id']}/rows", {"offset": 4, "rows": [{}
 staged = req(f"/api/merchant/catalog-imports/{job['id']}/rows", {"offset": 0, "rows": [{"id": "a"}, {"id": "b"}]}, mh)
 assert staged["rows"]["total"] == 2
 req(f"/api/merchant/catalog-imports/{job['id']}/cancel", {}, mh)
-check("per-shop import row limit: the operator sets it, the import centre reads it and uploads beyond it are refused with 413")
+check("per-shop import row limit: the operator sets it with a reason the audit keeps, the import centre reads it and uploads beyond it are refused with 413")
 
 replay = f"/api/platform/outbox/{shop}/replay"
 req(replay, {"confirmShopId": shop}, oh, 400)

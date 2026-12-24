@@ -9,6 +9,7 @@ pub mod product_editor;
 pub mod products;
 pub mod proposals;
 pub mod reports;
+pub mod saved_views;
 pub mod shop_health;
 pub mod workflow;
 pub mod workspace;

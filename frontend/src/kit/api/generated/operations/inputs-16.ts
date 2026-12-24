@@ -2,175 +2,75 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs16 {
-  "b2b.settings.save": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
+  "merchant.order.review": {
+    channelId: string;
+    checkout: JsonValue;
+    codes?: Array<string>;
+    currency: string;
+    customerId: string;
+    items: Array<{ id: string; quantity: number }>;
+    locale: string;
   };
-  "b2b.configuration": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
+  "merchant.order.complete": {
+    approve: boolean;
+    cartToken: string;
+    channelId: string;
+    customerAcknowledgement: boolean;
+    digitalImmediate: boolean;
+    locale: string;
+    policyVersion: string;
+    requestKey: string;
+    revision: number;
+    terms: boolean;
+    totalMinor: string;
   };
-  "b2b.requisition.import": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
+  "merchant.catalog.context": JsonValue;
+  "merchant.catalog.prepare": {
+    count: number;
+    inference?: {
+      model?: string | null;
+      provider?: "platform" | "ollama" | "openai" | "anthropic";
+    } | null;
+    mode: "csv" | "url" | "demo" | "shopify_csv" | "shop_mcp";
+    shopDomain?: string;
+    source: string;
   };
-  "b2b.unit.orders": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
-  };
-  "b2b.catalog.save": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
-  };
-  "b2b.quotes": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
-  };
-  "b2b.quote.get": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
-  };
-  "b2b.quote.current": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
-  };
-  "b2b.quotes.merchant": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
-  };
-  "b2b.quote.request": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
-  };
-  "b2b.quote.offer": {
-    cartRevision?: number;
-    companyId?: string;
-    customerId?: string;
-    data?: JsonValue;
-    id?: string;
-    lines?: Array<{ quantity: number; sku: string }>;
-    message?: string;
-    parentId?: string | null;
-    productIds?: Array<string>;
-    purchaseOrder?: string;
-    revision?: number;
-    state?: "approved" | "rejected";
-    unitId?: string;
-  };
-  "b2b.quote.transition": {
-    action: string;
+  "merchant.catalog.save": {
+    approve: boolean;
+    currency: string;
+    demo: boolean;
+    draft: {
+      description: string;
+      imageUrl?: string;
+      name: string;
+      price: number;
+      productNumber?: string;
+      source?: {
+        externalId: string;
+        provider: "shopify_csv" | "shop_mcp";
+        url?: string;
+      };
+    };
     id: string;
-    message?: string;
+    mainLocale: string;
+    settingsRevision: number;
+    taxRate: number;
+  };
+  "pos.customers": { barcode?: string; channelId: string; query?: string };
+  "pos.customer": {
+    cartToken: string;
+    channelId: string;
+    customerId: string | null;
     revision: number;
   };
+  "pos.discount": {
+    cartToken: string;
+    channelId: string;
+    discount: JsonValue;
+    revision: number;
+  };
+  "pos.receipt": { channelId: string; orderId: string; receiptId: string };
+  "pos.channels": JsonValue;
+  "pos.payment": { cartToken: string; channelId: string };
+  "pos.reconcile": { cartToken: string; channelId: string; requestKey: string };
 }

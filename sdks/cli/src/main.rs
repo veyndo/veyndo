@@ -6,9 +6,14 @@ mod catalog;
 mod eis;
 mod failure;
 mod models;
+mod moves;
 mod output;
+mod packages;
+mod places;
 mod profile;
 mod sandbox;
+mod sandbox_units;
+mod take_back;
 mod templates;
 
 use clap::{Args, CommandFactory, Parser, Subcommand, ValueEnum};
@@ -29,7 +34,7 @@ Examples:
 
 This is the merchant and developer client (crate veyndo-cli). The server is a different program
 built from the repository root (`/app/veyndo` in the production image); operator flags such as
---provision or --sign-app belong to the server, never to this client.
+--provision, --sign-app or --sign-package belong to the server, never to this client.
 Exit codes: 0 ok, 1 failure, 2 usage, 3 not signed in, 4 permission, 5 not found,
 6 invalid input, 7 conflict, 8 unavailable, 10 check findings. See docs/cli.md.";
 
@@ -46,7 +51,7 @@ struct Cli {
 /// Options every command accepts.
 #[derive(Args, Debug, Clone)]
 struct Global {
-    /// Server origin (default: the stored profile, else https://api.veyndo.ai)
+    /// Server origin (default: the one stored at sign-in)
     #[arg(long, global = true, env = "VEYNDO_SERVER", value_name = "URL")]
     server: Option<String>,
     /// Shop ID for this call (default: the shop chosen with `veyndo shop use`)
@@ -92,9 +97,15 @@ enum Command {
     /// Ring-0 Economic Instruction Set (EIS v1) verbs, ActionSpace, and Wasm evaluator discovery
     #[command(subcommand)]
     Eis(eis::EisCommand),
-    /// Portable secret-free & PII-free handover bundle export and import across instances
+    /// Export and import signed handover bundles across instances
     #[command(subcommand)]
     Handover(eis::HandoverCommand),
+    /// The business of a shop as signed files for another installation
+    #[command(subcommand)]
+    Package(packages::PackageCommand),
+    /// Move a running shop to another installation with everything it owes
+    #[command(subcommand)]
+    Move(moves::MoveCommand),
     /// Print the MCP endpoint and client configuration, or bridge MCP over stdio
     Mcp(agents::Mcp),
     /// Print a shell completion script
@@ -193,6 +204,8 @@ async fn dispatch(cli: Cli) -> Outcome {
         Command::Model(command) => models::run_command(&run, command).await,
         Command::Eis(command) => eis::run_command(&run, command).await,
         Command::Handover(command) => eis::run_handover_command(&run, command).await,
+        Command::Package(command) => packages::run(&run, command).await,
+        Command::Move(command) => moves::run(&run, command).await,
         Command::Mcp(mcp) => agents::mcp(&run, mcp).await,
         Command::Completions { .. } => Ok(()),
     }
@@ -250,6 +263,8 @@ mod tests {
             "ops",
             "model",
             "eis",
+            "package",
+            "move",
             "mcp",
             "completions",
         ] {

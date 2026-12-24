@@ -37,6 +37,10 @@ entry=next(e for e in book['elements'] if e['id']==bid)
 call(p+'/addresses/'+bid,{'revision':entry['revision'],'address':entry['address'],'defaultShipping':True},h,'PUT')
 book=call(p+'/addresses',h=h);assert book['defaultBillingAddressId']==sid and book['defaultShippingAddressId']==bid
 last=history('customer',email)['elements'][0];assert last['actor']==a['user']['id'] and last['actorLabel']=='Fixture Owner'
+# A sandbox has the members of its live shop: its history names the same person.
+private={**h,'x-tenant':call('/api/environments',{'name':'History sandbox'},h)['id']};draft=call('/api/merchant/products/mug',h=private)
+call('/api/merchant/products/mug',draft,private,'PUT')
+last=call('/api/history/product/mug',h=private)['elements'][0];assert (last['actor'],last['actorLabel'])==(a['user']['id'],'Fixture Owner'),last
 customer=call(p,h=h);customer_before=copy.deepcopy(customer)
 edit={k:customer[k] for k in ['revision','profile','company','customerGroup','active']};edit['customerGroup']='vip';call(p,edit,h,'PUT')
 assert call('/store-api/account/profile',h=ch,expected=401)

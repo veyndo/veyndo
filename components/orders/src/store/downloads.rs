@@ -9,6 +9,8 @@ pub struct OwnedDownload {
     pub title: Value,
     pub filename: String,
     pub order_id: String,
+    /// The product the file belongs to.
+    pub product_id: String,
     /// The order, which decides whether its payment unlocks the file.
     pub data: Value,
 }
@@ -20,7 +22,7 @@ pub async fn owned(a: &State, tenant: &str, email: &str) -> Result<Vec<OwnedDown
     };
     Ok(sqlx::query_as!(
         OwnedDownload,
-        r#"SELECT a.id,a.title,a.filename,o.id AS order_id,o.data FROM order_downloads d JOIN product_assets a ON a.tenant=d.tenant AND a.id=d.asset_id JOIN orders o ON o.tenant=d.tenant AND o.id=d.order_id WHERE d.tenant=$1 AND (o.data->'orderCustomer'->>'customerId')=$2 ORDER BY o.created_at DESC LIMIT 200"#,
+        r#"SELECT a.id,a.title,a.filename,a.product_id,o.id AS order_id,o.data FROM order_downloads d JOIN product_assets a ON a.tenant=d.tenant AND a.id=d.asset_id JOIN orders o ON o.tenant=d.tenant AND o.id=d.order_id WHERE d.tenant=$1 AND (o.data->'orderCustomer'->>'customerId')=$2 ORDER BY o.created_at DESC LIMIT 200"#,
         tenant,
         customer
     )
@@ -33,6 +35,8 @@ pub struct DownloadFile {
     pub mime: String,
     pub filename: String,
     pub content: Vec<u8>,
+    /// The product the file belongs to.
+    pub product_id: String,
     pub data: Value,
 }
 
@@ -42,6 +46,8 @@ pub struct DownloadObject {
     pub filename: String,
     pub digest: String,
     pub object_key: Option<String>,
+    /// The product the file belongs to.
+    pub product_id: String,
     pub data: Value,
 }
 
@@ -73,7 +79,7 @@ pub async fn file_object(
     };
     Ok(sqlx::query_as!(
         DownloadObject,
-        r#"SELECT a.mime,a.filename,a.digest,a.object_key,o.data
+        r#"SELECT a.mime,a.filename,a.digest,a.object_key,a.product_id,o.data
            FROM order_downloads d
            JOIN product_assets a ON a.tenant=d.tenant AND a.id=d.asset_id
            JOIN orders o ON o.tenant=d.tenant AND o.id=d.order_id
@@ -118,7 +124,7 @@ pub async fn file(
     };
     Ok(sqlx::query_as!(
         DownloadFile,
-        r#"SELECT a.mime,a.filename,a.content,o.data
+        r#"SELECT a.mime,a.filename,a.content,a.product_id,o.data
            FROM order_downloads d
            JOIN product_assets a ON a.tenant=d.tenant AND a.id=d.asset_id
            JOIN orders o ON o.tenant=d.tenant AND o.id=d.order_id

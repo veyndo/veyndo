@@ -25,10 +25,13 @@ pub struct PriceView {
 
 /// How a quote's payment method is settled.
 #[derive(Deserialize, Default)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 pub struct PaymentMethodView {
     pub mode: Value,
     pub provider: Value,
+    /// Days after the order in which its price is due.
+    #[serde(deserialize_with = "lenient")]
+    pub net_days: Option<u16>,
 }
 
 /// One quoted line item's price and discount.

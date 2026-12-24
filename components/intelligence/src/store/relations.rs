@@ -16,13 +16,13 @@ pub async fn edge(
     Ok(())
 }
 
-/// Locks the canonical product row, as order observation transactions do.
+/// Locks the product a transaction has changed or whose knowledge it writes.
 pub async fn lock_product(
     conn: &mut PgConnection,
     tenant: &str,
     id: Option<&str>,
 ) -> Result<(), sqlx::Error> {
-    veyndo_catalog::store::products::lock_for_update(conn, tenant, id).await
+    veyndo_catalog::store::products::lock_product(conn, tenant, id).await
 }
 
 /// Whether the shop runs the fashion demo catalogue.

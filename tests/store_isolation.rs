@@ -3,13 +3,96 @@
 //! Run by the registered `store_isolation` suite (`scripts/store_isolation.py`), which
 //! provisions the restricted login and passes `STORE_ISOLATION_RUNTIME_URL`. Fixture rows the
 //! store functions only read (a customer, a cart, an order) are written with the owner login.
+use futures_util::future::BoxFuture;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use sqlx::postgres::{PgPool, PgPoolOptions};
+use std::future::poll_fn;
 use std::sync::Arc;
-use veyndo_core::State;
+use std::task::Poll;
+use std::time::Duration;
+use veyndo_catalog::ports::{StockBooks, StockMove, install_stock_books};
+use veyndo_core::{PortFuture, State};
+use veyndo_kernel::store::{PgKernelStore, StockLine};
+use veyndo_kernel::traits::KernelError;
 use veyndo_runtime::scoped_pool::ScopedPool;
 use veyndo_runtime::tenant_scope::{Scope, scoped};
+
+/// The kernel's books as the server keeps them: the same store functions, on the connection of the caller.
+struct Books;
+
+fn stock_lines(moves: &[StockMove]) -> Vec<StockLine> {
+    moves
+        .iter()
+        .map(|moved| StockLine {
+            product: moved.product.clone(),
+            quantity: moved.quantity.into(),
+            left: moved.left.into(),
+        })
+        .collect()
+}
+
+fn refused(error: KernelError) -> veyndo_core::Failure {
+    veyndo_core::conflict(&error.message)
+}
+
+impl StockBooks for Books {
+    fn taken<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+        moves: &'a [StockMove],
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async move {
+            let seller =
+                PgKernelStore::party_principal_in_conn(&mut *conn, tenant, "merchant", "merchant")
+                    .await
+                    .map_err(refused)?;
+            let taker = (order, None, seller.id.as_str());
+            PgKernelStore::take_stock_in_conn(conn, tenant, taker, &stock_lines(moves))
+                .await
+                .map_err(refused)
+        })
+    }
+    fn returned<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+        moves: &'a [StockMove],
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async move {
+            PgKernelStore::return_stock_in_conn(conn, tenant, order, &stock_lines(moves))
+                .await
+                .map_err(refused)
+        })
+    }
+    fn recounted<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        moves: &'a [StockMove],
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async move {
+            PgKernelStore::recount_stock_in_conn(conn, tenant, &stock_lines(moves))
+                .await
+                .map_err(refused)
+        })
+    }
+    fn counted<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        moves: &'a [StockMove],
+    ) -> PortFuture<'a, ()> {
+        Box::pin(async move {
+            PgKernelStore::count_stock_in_conn(conn, tenant, &stock_lines(moves))
+                .await
+                .map_err(refused)
+        })
+    }
+}
 
 struct Fixture {
     runtime: ScopedPool,
@@ -28,6 +111,7 @@ fn env(key: &str) -> String {
 }
 
 async fn fixture() -> Fixture {
+    install_stock_books(Box::new(Books));
     let owner = PgPoolOptions::new()
         .max_connections(2)
         .connect(&env("DATABASE_URL"))
@@ -190,8 +274,9 @@ async fn core_and_apps(f: &Fixture) {
 async fn catalog_and_inventory(f: &Fixture) {
     use veyndo_catalog::store::product_edit::{insert, is_main_product, saved, update_content};
     use veyndo_catalog::store::products::exists;
+    use veyndo_catalog::store::stock::put_back;
     use veyndo_inventory::InventoryLines;
-    use veyndo_inventory::store::reservations::{allocate, release};
+    use veyndo_inventory::store::reservations::{allocate, consume, release};
     let (a, b) = (f.a.as_str(), f.b.as_str());
     let product = format!("lamp-{}", f.run);
     let inserted = within(&f.runtime, shop(a), true, async |c: &mut PgConnection| {
@@ -229,24 +314,47 @@ async fn catalog_and_inventory(f: &Fixture) {
     .await;
     assert_eq!(product_row.name, "Lamp", "catalog: A's product changed");
 
+    sqlx::query("UPDATE products SET stock=5 WHERE tenant=$1 AND id=$2")
+        .bind(a)
+        .bind(&product)
+        .execute(&f.owner)
+        .await
+        .expect("stock of the fixture");
     let lines = || InventoryLines::new([(product.as_str(), 2)].into_iter()).unwrap();
     within(&f.runtime, shop(a), true, async |c: &mut PgConnection| {
         allocate(c, a, &lines(), &f.order)
             .await
-            .expect("allocate under A")
+            .expect("allocate under A");
+        consume(c, a, &lines(), &f.order)
+            .await
+            .expect("take under A")
     })
     .await;
     within(&f.runtime, shop(b), true, async |c: &mut PgConnection| {
         release(c, a, &f.order)
             .await
-            .expect("release under B is a no-op")
+            .expect("release under B is a no-op");
+        put_back(c, a, &f.order, std::slice::from_ref(&product), &[2])
+            .await
+            .expect("giving back under B is a no-op")
     })
     .await;
+    let taken = within(&f.runtime, shop(b), false, async |c: &mut PgConnection| {
+        consume(c, a, &lines(), &f.order).await
+    })
+    .await;
+    assert!(taken.is_err(), "inventory: B took stock of A");
     let held = "SELECT count(*) FROM order_inventory_reservations WHERE tenant=$1 AND order_id=$2 AND released_at IS NULL";
     assert_eq!(
         owner_count(f, held, &f.order).await,
         1,
         "inventory: B released A's reservation"
+    );
+    let booked = "SELECT count(*) FROM kernel_allocations l JOIN products p ON p.tenant=l.tenant AND p.stock=3 WHERE l.tenant=$1 AND p.id=$2 AND l.state='held' AND l.quantity=2 AND l.id LIKE '%'||p.id||'%'";
+    assert_eq!(
+        owner_count(f, booked, &product).await,
+        1,
+        "inventory: B moved A's stock in the shop or in the kernel"
     );
     let foreign = within(&f.runtime, shop(b), false, async |c: &mut PgConnection| {
         allocate(c, a, &lines(), &f.order).await
@@ -261,6 +369,11 @@ async fn catalog_and_inventory(f: &Fixture) {
         owner_count(f, held, &f.order).await,
         0,
         "inventory: A could not release"
+    );
+    assert_eq!(
+        owner_count(f, booked, &product).await,
+        0,
+        "inventory: the kernel keeps what A gave back"
     );
 }
 
@@ -451,7 +564,11 @@ async fn carts_orders_and_reads(f: &Fixture) {
     }
     let session = format!("session-{}", f.run);
     let planted = within(&f.runtime, shop(b), false, async |c: &mut PgConnection| {
-        veyndo_intelligence::store::personalization::expose(c, a, &session, "control", 0.5).await
+        let shown = veyndo_intelligence::store::personalization::Exposure {
+            variant: "control".into(),
+            propensity: 0.5,
+        };
+        veyndo_intelligence::store::personalization::expose(c, a, &session, &shown).await
     })
     .await;
     assert!(
@@ -471,9 +588,80 @@ async fn component_stores_keep_shops_apart() {
     pricing_and_shop(&f).await;
     println!("PASS pricing, shop: price jobs, operator limits and settings");
     customers_and_payments(&f).await;
-    println!("PASS customers, payments: sessions and customers");
+    println!("PASS customers: sessions, and the customer a payment is read for");
     carts_orders_and_reads(&f).await;
     println!(
-        "PASS checkout, b2b, customers, shop, marketing, orders, identity, intelligence: carts, orders, roles, settings and exposures"
+        "PASS checkout, customers, shop, marketing, orders, identity, intelligence: carts, orders, roles, settings and exposures"
     );
+}
+
+/// A browser that reloads drops its request at any point, also while `BEGIN` is on its way. The next
+/// request must not inherit that transaction: a read-only one refuses its writes, a writable one keeps
+/// its autocommitted statements uncommitted.
+#[tokio::test]
+#[ignore = "needs the store_isolation suite database; run through scripts/store_isolation.py"]
+async fn a_request_cancelled_while_it_begins_leaves_no_open_transaction() {
+    let owner = PgPool::connect(&env("DATABASE_URL"))
+        .await
+        .expect("owner login");
+    let name = format!("cancelled-{}", uuid::Uuid::new_v4().simple());
+    let options: sqlx::postgres::PgConnectOptions = env("STORE_ISOLATION_RUNTIME_URL")
+        .parse()
+        .expect("runtime login");
+    let raw = PgPoolOptions::new()
+        .max_connections(1)
+        .connect_with(options.application_name(&name))
+        .await
+        .expect("runtime connection");
+    let pool = ScopedPool::new(raw, true);
+    for read_only in [true, false] {
+        let mut cancelled = 0;
+        for polls in 1..=50 {
+            // An idle connection, as in a running server: a new one would take most of the polls.
+            let warm = pool.begin().await.expect("connection");
+            warm.rollback().await.expect("idle connection");
+            let mut begin: BoxFuture<_> = if read_only {
+                Box::pin(pool.begin_read_snapshot())
+            } else {
+                Box::pin(pool.begin())
+            };
+            let mut finished = false;
+            for _ in 0..polls {
+                finished = poll_fn(|cx| Poll::Ready(begin.as_mut().poll(cx).is_ready())).await;
+                if finished {
+                    break;
+                }
+                // Lets the server answer, so that every poll ends at the next suspension point.
+                tokio::time::sleep(Duration::from_millis(3)).await;
+            }
+            drop(begin);
+            cancelled += u32::from(!finished);
+            let mut open = 1;
+            for _ in 0..100 {
+                open = sqlx::query_scalar::<_, i64>(
+                    "SELECT count(*) FROM pg_stat_activity WHERE application_name=$1 AND state LIKE 'idle in transaction%'",
+                )
+                .bind(&name)
+                .fetch_one(&owner)
+                .await
+                .expect("activity");
+                if open == 0 {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+            assert_eq!(
+                open, 0,
+                "a begin (read only: {read_only}) dropped after {polls} polls left its transaction open"
+            );
+            if finished {
+                break;
+            }
+        }
+        assert!(
+            (2..50).contains(&cancelled),
+            "{cancelled} cancellations do not cover every point of a begin"
+        );
+        println!("PASS {cancelled} cancellation points of a begin (read only: {read_only})");
+    }
 }

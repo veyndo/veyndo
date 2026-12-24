@@ -1,0 +1,87 @@
+{
+  "format": "veyndo.licence-policy/1",
+  "allowed": {
+    "MIT": "Permissive; keep the copyright line and the licence text",
+    "Apache-2.0": "Permissive with a patent grant; keep the licence text and an upstream NOTICE",
+    "Apache-2.0 WITH LLVM-exception": "Apache-2.0 with a further permission for compiled code",
+    "BSD-3-Clause": "Permissive; keep the copyright line and make no endorsement claim",
+    "BSD-2-Clause": "Permissive; keep the copyright line and the licence text",
+    "ISC": "Permissive; keep the copyright line and the licence text",
+    "0BSD": "Permissive without a notice condition",
+    "Zlib": "Permissive; name altered source as altered",
+    "Unicode-3.0": "Permissive licence of the Unicode data files; keep the text",
+    "BSL-1.0": "Boost licence, permissive; compiled code needs no notice"
+  },
+  "exceptions": [
+    {
+      "ecosystem": "cargo",
+      "package": "cssparser",
+      "licence": "MPL-2.0",
+      "reason": "Copyleft per file only. Linked unchanged through scraper; the source of these files stays available at crates.io under the checksum in Cargo.lock"
+    },
+    {
+      "ecosystem": "cargo",
+      "package": "dtoa-short",
+      "licence": "MPL-2.0",
+      "reason": "Copyleft per file only. Linked unchanged through cssparser; the source of these files stays available at crates.io under the checksum in Cargo.lock"
+    },
+    {
+      "ecosystem": "cargo",
+      "package": "selectors",
+      "licence": "MPL-2.0",
+      "reason": "Copyleft per file only. Linked unchanged through scraper; the source of these files stays available at crates.io under the checksum in Cargo.lock"
+    },
+    {
+      "ecosystem": "cargo",
+      "package": "webpki-roots",
+      "licence": "CDLA-Permissive-2.0",
+      "reason": "Licence of a data set, the Mozilla root certificates. It asks only that the agreement text accompanies the shared data"
+    },
+    {
+      "ecosystem": "npm",
+      "package": "axe-core",
+      "licence": "MPL-2.0",
+      "reason": "Copyleft per file only. The page verifier image loads the unchanged file into the page it measures; its source stays available at registry.npmjs.org under the checksum in deploy/verifier/package-lock.json"
+    },
+    {
+      "ecosystem": "npm",
+      "package": "@veyndo/sdk",
+      "licence": "SEE LICENSE IN LICENSE",
+      "reason": "Published by this project itself under the licence text inside the package archive, which the notices reproduce"
+    }
+  ],
+  "vendored": [
+    {
+      "name": "Country and region names (countries-list 3.4.1)",
+      "paths": ["fixtures/geography.json"],
+      "licence": "MIT",
+      "notice": "fixtures/licenses/countries-list.txt",
+      "reason": "Compiled into the server as the country data set; the derived file cannot carry a comment"
+    },
+    {
+      "name": "Localized country names (i18n-iso-countries 7.14.0)",
+      "paths": ["fixtures/geography.json"],
+      "licence": "MIT",
+      "notice": "fixtures/licenses/i18n-iso-countries.txt",
+      "reason": "Compiled into the server as the localized names of the country data set"
+    },
+    {
+      "name": "onX 1.0.0 JSON Schemas (Commerce Operations Foundation)",
+      "paths": ["fixtures/onx"],
+      "licence": "MIT",
+      "notice": "fixtures/licenses/onx-commerce-operations-foundation.txt",
+      "reason": "Copied into the build stage for the conformance tests; the server does not load the files"
+    },
+    {
+      "name": "Price, context and rule comparison behaviour ported from Shopware Core 6.7.14.2",
+      "paths": [
+        "components/pricing/src/domain/pricing.rs",
+        "components/pricing/src/domain/context.rs",
+        "crates/automation/src/rule_comparison.rs"
+      ],
+      "licence": "MIT",
+      "notice": "THIRD_PARTY.md",
+      "reason": "Partial behavioural port named with its reference commit; THIRD_PARTY.md reproduces the MIT text of shopware AG"
+    }
+  ]
+}

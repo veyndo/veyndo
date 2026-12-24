@@ -1,17 +1,29 @@
 //! The operator view of an app (latest calls, deliveries, storage use) and the replay of outbox events into its delivery queue.
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlx::PgConnection;
+use veyndo_core::document::merge;
 use veyndo_core::{Result, State};
+use veyndo_identity::store::shop_reads::actor_names;
 
-/// The latest 50 calls of an app as metadata objects.
+/// The latest 50 calls of an app as metadata objects. A caller who is a member of the shop is named.
 pub async fn calls(a: &State, t: &str, app: &str) -> Result<Vec<Value>> {
-    Ok(sqlx::query_scalar!(
-        r#"SELECT jsonb_build_object('id',id,'action',action,'actor',actor,'status',status,'durationMs',duration_ms,'at',created_at) AS "call!" FROM app_action_log WHERE tenant=$1 AND app=$2 ORDER BY id DESC LIMIT 50"#,
+    let rows = sqlx::query!(
+        r#"SELECT actor,jsonb_build_object('id',id,'action',action,'actor',actor,'status',status,'durationMs',duration_ms,'at',created_at) AS "call!" FROM app_action_log WHERE tenant=$1 AND app=$2 ORDER BY id DESC LIMIT 50"#,
         t,
         app
     )
     .fetch_all(&a.db)
-    .await?)
+    .await?;
+    let mut actors: Vec<String> = rows.iter().map(|r| r.actor.clone()).collect();
+    actors.sort_unstable();
+    actors.dedup();
+    let names = actor_names(a, t, &actors).await?;
+    rows.into_iter()
+        .map(|mut r| {
+            merge(&mut r.call, json!({"actorName": names.get(&r.actor)}))?;
+            Ok(r.call)
+        })
+        .collect()
 }
 
 /// The latest 50 event deliveries of an app as metadata objects. Every delivery references its outbox
@@ -35,7 +47,7 @@ pub async fn deliveries(a: &State, t: &str, app: &str) -> Result<Vec<Value>> {
         .into_iter()
         .filter_map(|r| {
             let kind = kinds.get(&r.event_id)?;
-            Some(serde_json::json!({"eventId":r.event_id,"kind":kind,"state":r.state,"attempts":r.attempts,"error":r.error,"lastAttemptAt":r.at.get("lastAttemptAt")}))
+            Some(json!({"eventId":r.event_id,"kind":kind,"state":r.state,"attempts":r.attempts,"error":r.error,"lastAttemptAt":r.at.get("lastAttemptAt")}))
         })
         .collect())
 }

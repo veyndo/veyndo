@@ -1,0 +1,161 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH next AS MATERIALIZED (\n            SELECT tenant, id\n            FROM public.developer_jobs\n            WHERE (state = 'queued' OR (state = 'running' AND lease_until <= now()))\n              AND ($2::text IS NULL OR tenant = $2)\n            ORDER BY created_at, id\n            LIMIT 1\n            FOR UPDATE SKIP LOCKED\n        )\n        UPDATE public.developer_jobs job\n        SET state = 'running', lease_owner = $1, lease_until = now() + interval '15 minutes',\n            attempts = job.attempts + 1, updated_at = now()\n        FROM next\n        WHERE job.tenant = next.tenant AND job.id = next.id\n        RETURNING job.tenant, job.id, job.kind, job.subject, job.request, job.state, job.attempts,\n                  job.lease_owner, job.result, job.error, job.runner_id, job.created_by\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tenant",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "developer_jobs",
+            "name": "tenant"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "developer_jobs",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "kind",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "developer_jobs",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "subject",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "developer_jobs",
+            "name": "subject"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "request",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "developer_jobs",
+            "name": "request"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "state",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "developer_jobs",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "attempts",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "developer_jobs",
+            "name": "attempts"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "lease_owner",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "developer_jobs",
+            "name": "lease_owner"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "result",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "developer_jobs",
+            "name": "result"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "error",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "developer_jobs",
+            "name": "error"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "runner_id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "developer_jobs",
+            "name": "runner_id"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "created_by",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "developer_jobs",
+            "name": "created_by"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "fc39fbbe4f0b02a9dc0f8275d2fef80106c1dfb46e4cd7b3934fd91f8aff8472"
+}

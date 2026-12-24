@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "https://api.veyndo.ai"
+      "url": "/"
     }
   ],
   "paths": {
@@ -268,6 +268,159 @@
         ]
       }
     },
+    "/api/merchant/commerce/mandates": {
+      "get": {
+        "operationId": "getMerchantCommerceMandates",
+        "tags": [
+          "shop"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce/mandates.rs",
+        "x-veyndo-permission": "settings.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/mandates/{id}": {
+      "get": {
+        "operationId": "getMerchantCommerceMandatesById",
+        "tags": [
+          "shop"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce/mandates.rs",
+        "x-veyndo-permission": "settings.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "putMerchantCommerceMandatesById",
+        "tags": [
+          "shop"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce/mandates.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "settings.write",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
     "/api/merchant/commerce/methods/{area}/{id}/dependencies": {
       "get": {
         "operationId": "getMerchantCommerceMethodsByAreaByIdDependencies",
@@ -327,59 +480,6 @@
         ]
       }
     },
-    "/api/merchant/commerce/optimization/evaluate": {
-      "post": {
-        "operationId": "postMerchantCommerceOptimizationEvaluate",
-        "tags": [
-          "shop"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Tenant"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "default": {
-            "description": "Failure envelope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorEnvelope"
-                }
-              }
-            }
-          }
-        },
-        "x-veyndo-source": "src/modular_commerce_v4.rs",
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object"
-              }
-            }
-          }
-        },
-        "x-veyndo-permission": "orders.read",
-        "security": [
-          {
-            "personalSession": []
-          },
-          {
-            "integrationKey": []
-          }
-        ]
-      }
-    },
     "/api/merchant/commerce/overview": {
       "get": {
         "operationId": "getMerchantCommerceOverview",
@@ -412,7 +512,7 @@
           }
         },
         "x-veyndo-source": "src/modular_commerce.rs",
-        "x-veyndo-permission": "orders.read",
+        "x-veyndo-permission": "read",
         "security": [
           {
             "personalSession": []
@@ -466,6 +566,102 @@
           }
         },
         "x-veyndo-permission": "settings.read",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/usage/payments": {
+      "post": {
+        "operationId": "postMerchantCommerceUsagePayments",
+        "tags": [
+          "shop"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "x-veyndo-permission": "payments.manage",
+        "security": [
+          {
+            "personalSession": []
+          },
+          {
+            "integrationKey": []
+          }
+        ]
+      }
+    },
+    "/api/merchant/commerce/usage/units": {
+      "get": {
+        "operationId": "getMerchantCommerceUsageUnits",
+        "tags": [
+          "shop"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Tenant"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Failure envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-veyndo-source": "src/modular_commerce.rs",
+        "x-veyndo-permission": "orders.read",
         "security": [
           {
             "personalSession": []
@@ -2350,6 +2546,7 @@
               "provider_unavailable",
               "internal_error",
               "revision_conflict",
+              "merge_conflict",
               "output_contract_error"
             ]
           },
@@ -2364,6 +2561,95 @@
           },
           "currentRevision": {
             "type": "integer"
+          },
+          "approval": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "kind",
+                "id",
+                "revision",
+                "conflicts"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "integer"
+                },
+                "conflicts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "pointer",
+                      "kind",
+                      "human",
+                      "ai"
+                    ],
+                    "properties": {
+                      "pointer": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "changed",
+                          "removed",
+                          "restored",
+                          "order"
+                        ]
+                      },
+                      "human": {
+                        "description": "The value a person saved."
+                      },
+                      "ai": {
+                        "description": "The proposed value."
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "description": "On `merge_conflict`: the documents that wait for a person."
+          },
+          "reasons": {
+            "type": "array",
+            "description": "Every cause of a conflict that has several, for example why a business model has no plan in this shop.",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "capabilityId"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "capabilityId": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "requiredBy": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "code": {
             "type": "string",
@@ -2577,11 +2863,42 @@
       "MerchantLegalReviewInput": {
         "additionalProperties": false,
         "properties": {
+          "goodsReceived": {
+            "description": "Whether the goods that had left are back already.",
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
           "note": {
             "type": "string"
+          },
+          "orderReference": {
+            "description": "Order number or id a withdrawal is about. Completing it keeps goods that did not leave, opens the return and refund of what was shipped and paid, and cancels an order nothing is left of.",
+            "type": "string"
+          },
+          "positions": {
+            "description": "Withdrawn pieces of single articles. Without them the withdrawal covers everything that is left of the order.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
           },
           "revision": {
             "type": "integer"

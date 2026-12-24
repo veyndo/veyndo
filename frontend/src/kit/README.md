@@ -12,6 +12,8 @@ imports only that file. Packages import only lower packages:
 | [`ui`](ui/README.md)                 | Accessible atoms, molecules and headless primitives; label-free, text comes from the caller |
 | [`storefront`](storefront/README.md) | Storefront parts with typed contracts, web elements and the MCP App bridge                  |
 | [`catalog`](catalog/README.md)       | The versioned component catalog, document validation, the one renderer and the gallery      |
+| [`api`](api/README.md)               | The generated, typed client for routes and native operations                                |
+| [`query`](query/README.md)           | Cached reads and mutations for screens                                                      |
 
 ## Verification
 

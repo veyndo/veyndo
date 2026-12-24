@@ -4,7 +4,9 @@
  * OperationReceipts, auth sessions, minor-unit display formatting, and pending/error state.
  * Prohibited: client-side price calculation, availability inference, or embedded secrets.
  */
-export { formatMinorUnits } from "./money.ts";
+export { currencyDecimals, isCurrency, formatMinorUnits } from "./money.ts";
+export { createFrameBridge, readFrameData } from "./frame.ts";
+export type { FrameAction, FrameBridge, FrameHostHandlers, FrameHostState } from "./frame.ts";
 
 export const HEADLESS_SDK_VERSION = "1.0.0";
 
@@ -36,9 +38,13 @@ export type HeadlessTransport = (
 
 export interface AuthSession {
   tenant: string;
+  /** Act for this principal: needs a merchant `bearerToken`. A customer always acts as their own principal. */
   principalId?: string;
   role?: string;
+  /** Merchant credential. */
   bearerToken?: string;
+  /** Session of the signed-in customer, for `surfaceMode: "storefront"`. */
+  customerToken?: string;
 }
 
 export interface ActionSpaceEntry {
@@ -61,13 +67,30 @@ export interface ActionSpaceEntry {
   expectedReceiptFields: string[];
 }
 
+/** One refused action that another person can approve once; every party is named by reference. */
+export interface MandateApproval {
+  mandateId: string;
+  holderPrincipalId: string;
+  verb: string;
+  subject: string;
+  amountMinor: number;
+  unit: string;
+  approvalDigest: string;
+  state: "requested" | "approved";
+  expiresAtEpochSecs: number;
+  approverPrincipalId?: string;
+  canApprove: boolean;
+}
+
 export interface ActionSpaceReport {
   tenant: string;
-  principalId: string;
+  /** The principal these actions are for. */
+  actor: string;
   agreementId?: string | null;
   projectLockDigest: string;
   actions: ActionSpaceEntry[];
   blockedActions: ActionSpaceEntry[];
+  approvals: MandateApproval[];
   evaluators: Array<Record<string, unknown>>;
   mcpTools: Array<Record<string, unknown>>;
 }
@@ -137,6 +160,7 @@ export function createHeadlessClient(config: {
     const h: Record<string, string> = { "x-tenant": config.session.tenant };
     if (config.session.principalId) h["x-principal-id"] = config.session.principalId;
     if (config.session.bearerToken) h.Authorization = `Bearer ${config.session.bearerToken}`;
+    if (config.session.customerToken) h["x-customer-token"] = config.session.customerToken;
     return h;
   };
 

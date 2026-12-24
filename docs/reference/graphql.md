@@ -25,7 +25,7 @@ Typed fields name the keys of the document their owner returns, unchanged (price
 
 ## Errors
 
-A failed field is `null` and adds an entry to `errors`. Its `extensions` carry the same Problem as REST (`kind`, `status`, `retryable`, `pointer`, `scope`, `currentRevision`); `code` is the kind in capitals, for example `REVISION_CONFLICT` with `pointer: "/contentRevision"`. A request refused before execution (missing credential, wrong shop, rate limit) answers with the HTTP status and REST error envelope.
+A failed field is `null` and adds an entry to `errors`. Its `extensions` carry the same Problem as REST (`kind`, `status`, `retryable`, `pointer`, `scope`, `currentRevision`, `approval`); `code` is the kind in capitals, for example `REVISION_CONFLICT` with `pointer: "/contentRevision"`. A request refused before execution (missing credential, wrong shop, rate limit) answers with the HTTP status and REST error envelope.
 
 ## Revisions and idempotency
 
@@ -40,7 +40,7 @@ An anonymous storefront query whose root fields are only `products`, `product`, 
 ## Example
 
 ```bash
-curl -s https://api.veyndo.ai/graphql -H 'x-tenant: <shop id>' -H 'content-type: application/json' \
+curl -s https://your-server.example/graphql -H 'x-tenant: <shop id>' -H 'content-type: application/json' \
   -d '{"query":"{ products(input: {search: \"lamp\", facets: true}) { total elements { id name price currency } } }"}'
 ```
 
@@ -867,15 +867,47 @@ input OrderTransitionInput {
 	id: String!
 	revision: Int!
 	"""
-	`order`, `payment` or `delivery`.
+	`order`, `payment`, `delivery` or `return`.
 	"""
 	kind: String!
 	state: String!
 	action: String
 	deliveryIndex: Int
+	"""
+	With `payment` and `refunded`: what the shop paid back itself, without a payment provider.
+	"""
+	amountMinor: Int
+	"""
+	With `return`: the recorded return whose goods are back (`received`) or go into the stock (`restocked`).
+	"""
+	returnId: String
+	"""
+	With `return` and `received` and no `returnId`: the pieces the buyer brought back without a withdrawal.
+	"""
+	positions: [PiecesInput!]
+	"""
+	With `return`: those of the pieces that are back which go into the stock again.
+	"""
+	restock: [PiecesInput!]
+	"""
+	With `positions`: `none`, `owed` or `paid`, what becomes of the price of these pieces.
+	"""
+	refund: String
+	"""
+	Changes nothing and returns the order as it would be.
+	"""
+	preview: Boolean
 	requestKey: String
 	trackingCode: String
 	trackingUrl: String
+}
+
+"""
+A number of pieces of one article.
+"""
+input PiecesInput {
+	id: String!
+	quantity: Int!
 }
 
 """

@@ -10,6 +10,8 @@ Files and their individual responsibilities are listed in [the generated source 
 - [`CompanyField.tsx`](CompanyField.tsx): One factual field with visible channel inheritance, an explicit reset and searchable geographic selection.
 - [`CompanyLogo.tsx`](CompanyLogo.tsx): Private logo preview and bounded upload; attaching/removing is a draft change until the profile is saved.
 - [`CompanyTranslations.tsx`](CompanyTranslations.tsx): Brand and legal text use one content-language selector and independent language/channel inheritance.
+- [`MoveSettings.tsx`](MoveSettings.tsx): The owner moves the shop to another installation; after an arrival the steps that connect what stayed behind ([how a shop moves](../../../../../docs/managed-hosting.md#moving-a-running-shop-to-another-installation)).
+- [`move-types.ts`](move-types.ts): What the move routes tell the owner of a shop.
 - [`OrderNumberSettings.tsx`](OrderNumberSettings.tsx): Shop-wide order number prefix on the company basis; channels inherit it and cannot override it.
 - [`CountriesSettings.tsx`](CountriesSettings.tsx): Delivery-country selection and editable catalogue definitions, including tenant-owned subdivisions.
 - [`CountryDefinition.tsx`](CountryDefinition.tsx): Country metadata and subdivision editing with multilingual names; custom definitions cannot invent ISO assignment.
@@ -26,6 +28,9 @@ Files and their individual responsibilities are listed in [the generated source 
 - [`company-types.ts`](company-types.ts): Typed company metadata and sparse per-channel inheritance contract; statutory facts are never auto-translated.
 - [`useCompanyContext.ts`](useCompanyContext.ts): Load enabled content languages, countries and channel choices without overwriting an edited draft on locale refresh.
 - [`useSettingsDraft.ts`](useSettingsDraft.ts): Revisioned settings drafts survive locale refreshes, reject late loads and keep failed saves editable.
+- [`B2BSettings.tsx`](B2BSettings.tsx): B2B controls edit the shared revisioned settings aggregate; no separate policy store or checkout engine.
+- [`CaptureModeSettings.tsx`](CaptureModeSettings.tsx): Capture timing uses the installed provider declaration and the existing versioned settings draft.
+- [`CurrencySettings.tsx`](CurrencySettings.tsx): Shop currency registry and inherited channel availability. Actions use saved revisions and native job APIs.
 
 ## Studio registration
 

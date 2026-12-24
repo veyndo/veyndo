@@ -14,10 +14,12 @@ pub fn permit(h: &RequestContext, keys: &[String]) -> Result<()> {
             "document" => "knowledge.write",
             "app" | "appdata" => "apps.manage",
             "b2b-company" | "b2b-unit" => "b2b.manage",
-            "channel" | "sitemedia" => "channels.manage",
-            "rule" | "promotion" | "flow" => "automation.manage",
+            // A page made with Glass is no unit of a release; a package brings its definition.
+            "channel" | "sitemedia" | "surface" => "channels.manage",
+            "rule" | "promotion" | "flow" | "input" => "automation.manage",
             "company" | "company-channel" | "settings" | "settings-channel" | "experience"
-            | "order-workflow" | "experiment" => "settings.write",
+            | "order-workflow" | "experiment" | "model" | "offer" | "pool" | "price-rule"
+            | "business" => "settings.write",
             _ => return Err(bad("Unsupported release unit")),
         };
         require(h, scope)?;
@@ -40,8 +42,8 @@ pub fn can_read(h: &RequestContext, key: &str) -> bool {
         "app" => "apps.read",
         "appdata" => "apps.manage",
         "b2b-company" | "b2b-unit" => "b2b.read",
-        "channel" | "sitemedia" => "channels.read",
-        "rule" | "promotion" | "flow" => "automation.read",
+        "channel" | "sitemedia" | "surface" => "channels.read",
+        "rule" | "promotion" | "flow" | "input" => "automation.read",
         _ => "settings.read",
     };
     allowed(h, scope)
@@ -75,6 +77,12 @@ pub fn can_read_unit(h: &RequestContext, key: &str, current: &Value) -> Result<b
         return Ok(false);
     }
     Ok(entity_access(&m, e, h, "list").is_ok())
+}
+
+/// Whether the person may read a unit in the sandbox and in the live shop, so that a question about it may show both.
+pub fn sees_both(h: &RequestContext, key: &str, current: &Value, actual: &Value) -> Result<bool> {
+    let live = actual.get(key).is_none() || can_read_unit(h, key, actual)?;
+    Ok(live && can_read_unit(h, key, current)?)
 }
 
 /// Baseline values retain their original read boundary after schema/permission changes.
@@ -142,6 +150,19 @@ mod tests {
         assert!(permit(&with(&["channels.manage"]), &["sitemedia:a".into()]).is_ok());
         assert!(permit(&with(&["settings.write"]), &["experiment:a".into()]).is_ok());
         assert!(can_read(&with(&["channels.read"]), "sitemedia:a"));
+        // What a shop sells is published and read with the rights of its settings.
+        for key in [
+            "model:plan@1.0.0",
+            "offer:offer:plan@1.0.0",
+            "pool:room",
+            "price-rule:tiers@1.0.0",
+            "business:studio/fleet",
+        ] {
+            assert!(permit(&h, &[key.into()]).is_err());
+            assert!(permit(&with(&["settings.write"]), &[key.into()]).is_ok());
+            assert!(can_read(&with(&["settings.read"]), key));
+            assert!(!can_read(&h, key));
+        }
         assert!(can_read(&h, "category:a"));
         assert!(!can_read(&h, "settings"));
         let baseline = json!({"product:a":{"id":"a"}});

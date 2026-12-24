@@ -31,7 +31,7 @@ pub async fn set_stopped(e: impl PgExecutor<'_>, live: &str, stopped: bool) -> R
 pub async fn cancel_all(tx: &mut PgConnection, live: &str) -> Result<u64> {
     let scopes = veyndo_core::store::environments::scope_siblings(&mut *tx, live).await?;
     let count = sqlx::query!(
-        "UPDATE tasks SET run_state='cancelled',run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE tenant=ANY($1) AND run_state IN('queued','running','uncertain')",
+        "UPDATE tasks SET run_state='cancelled',run_lease=NULL,run_until=NULL,run_revision=run_revision+1,run_updated=now() WHERE tenant=ANY($1) AND run_state IN('queued','running','paused','uncertain')",
         &scopes
     )
     .execute(&mut *tx)

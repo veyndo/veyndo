@@ -25,6 +25,7 @@ export default function AgenticGrid<Row>({
   rows,
   rowKey,
   onRow,
+  shown,
   criteria,
   onCriteria,
   searchKey = "query",
@@ -33,6 +34,7 @@ export default function AgenticGrid<Row>({
   filters = [],
   loading,
   error,
+  total,
   next,
   previous,
   onNext,
@@ -41,6 +43,7 @@ export default function AgenticGrid<Row>({
   onPin,
   emptyAction,
   agent,
+  cards = false,
 }: GridProps<Row>) {
   const { g } = useGridText();
   const { locale } = useLocale();
@@ -52,9 +55,9 @@ export default function AgenticGrid<Row>({
     readLayout(id, ids, hidden),
   );
   const layout = normalizeLayout(ids, hidden, saved);
-  const visible = layout.order
-    .filter((id) => !layout.hidden.includes(id))
-    .map((id) => columns.find((c) => c.id === id)!);
+  const visible = (
+    shown ?? layout.order.filter((id) => !layout.hidden.includes(id))
+  ).flatMap((id) => columns.find((c) => c.id === id) ?? []);
   const [filterOpen, setFilterOpen] = useState(false);
   const [dragging, setDragging] = useState("");
   useEffect(() => setSaved(readLayout(id, ids, hidden)), [id]);
@@ -71,6 +74,8 @@ export default function AgenticGrid<Row>({
   const active = Object.entries(criteria).filter(
     ([k, v]) => !["sort", "direction"].includes(k) && v !== "",
   );
+  // Rows laid out as cards are no longer tables to a browser unless they say so.
+  const role = (name: string) => (cards ? name : undefined);
   const labels = {
     [searchKey]: g("search"),
     appFilter: extensionText("fields"),
@@ -80,7 +85,7 @@ export default function AgenticGrid<Row>({
   };
   return (
     <section
-      className={`agent-grid ${layout.compact ? "is-compact" : ""}`}
+      className={`agent-grid ${layout.compact ? "is-compact" : ""} ${cards ? "is-cards" : ""}`}
       aria-label={title}
     >
       <div className="agent-grid-toolbar">
@@ -128,12 +133,14 @@ export default function AgenticGrid<Row>({
               )}
             </button>
           )}
-          <GridColumns
-            columns={columns}
-            layout={layout}
-            onChange={changeLayout}
-            onReset={() => changeLayout(normalizeLayout(ids, hidden))}
-          />
+          {!shown && (
+            <GridColumns
+              columns={columns}
+              layout={layout}
+              onChange={changeLayout}
+              onReset={() => changeLayout(normalizeLayout(ids, hidden))}
+            />
+          )}
           {onRefresh && (
             <button
               type="button"
@@ -250,8 +257,14 @@ export default function AgenticGrid<Row>({
           )}
         </div>
       )}
-      <div className="agent-grid-scroll" aria-busy={loading}>
-        <table className="agent-grid-table">
+      <div
+        className="agent-grid-scroll"
+        aria-busy={loading}
+        role="group"
+        aria-label={title}
+        tabIndex={0}
+      >
+        <table className="agent-grid-table" role={role("table")}>
           <thead>
             <tr>
               {visible.map((c) => (
@@ -265,7 +278,7 @@ export default function AgenticGrid<Row>({
                         : "ascending"
                       : undefined
                   }
-                  draggable
+                  draggable={!shown}
                   onDragStart={(e) => {
                     setDragging(c.id);
                     e.dataTransfer.setData("text/plain", c.id);
@@ -318,17 +331,19 @@ export default function AgenticGrid<Row>({
           <tbody>
             {rows.map((row) => (
               <Fragment key={rowKey(row)}>
-                <tr>
+                <tr role={role("row")}>
                   {visible.map((c) => (
                     <td
                       key={c.id}
+                      role={role("cell")}
+                      data-label={c.label}
                       className={c.align === "end" ? "is-end" : ""}
                     >
                       {c.render(row)}
                     </td>
                   ))}
                   {onRow && (
-                    <td>
+                    <td role={role("cell")}>
                       <button
                         type="button"
                         className="agent-grid-open"
@@ -359,9 +374,9 @@ export default function AgenticGrid<Row>({
         )}
         {!loading && !error && !rows.length && (
           <div className="agent-grid-empty">
-            <Icon name="search" size={32} />
-            <h3>{g("empty")}</h3>
-            <p>{g("emptyHint")}</p>
+            <Icon name={active.length ? "search" : "box"} size={32} />
+            <h3>{g(active.length ? "empty" : "emptyList")}</h3>
+            <p>{g(active.length ? "emptyHint" : "emptyListHint")}</p>
             {active.length > 0 && (
               <Button type="button" onClick={() => onCriteria({})}>
                 {g("clear")}
@@ -373,7 +388,11 @@ export default function AgenticGrid<Row>({
       </div>
       <footer className="agent-grid-footer">
         <span role="status">
-          {loading ? g("loading") : g("count", rows.length)}
+          {loading
+            ? g("loading")
+            : total === undefined
+              ? g("count", rows.length)
+              : g("countOfTotal", rows.length, total)}
         </span>
         <div>
           {previous && (

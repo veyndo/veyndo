@@ -8,6 +8,10 @@ import type { SiteProduct } from "../Renderer";
 import DesignerPreview from "./DesignerPreview";
 import DesignerPreviewBar from "./DesignerPreviewBar";
 import ShopOverview from "./ShopOverview";
+import { useLocale } from "../../../../frontend/src/shared/i18n/i18n";
+import { commerceTitle } from "./commerce-layout-draft";
+import { surfaceOf } from "./native-surface";
+import type { OfferCommitmentLineInput } from "./section-library";
 import type { HomeSnapshot } from "./StorefrontCanvas";
 import type { PreviewCategory } from "./NativeCategoryPreview";
 import type { Designer } from "./useDesigner";
@@ -39,6 +43,7 @@ type Props = {
   open: (page: Page) => void;
   setPendingHome: (value: boolean) => void;
   layout?: CommerceLayout;
+  offerPlanLines?: OfferCommitmentLineInput[];
   previewId: string;
   setPreviewId: (value: string) => void;
   setPreviewCategories: (value: PreviewCategory[]) => void;
@@ -78,6 +83,7 @@ export default function DesignerPreviewPane({
   open,
   setPendingHome,
   layout,
+  offerPlanLines,
   previewId,
   setPreviewId,
   setPreviewCategories,
@@ -92,6 +98,7 @@ export default function DesignerPreviewPane({
   onSideBySide,
 }: Props) {
   const o = useOverviewText(),
+    { locale } = useLocale(),
     previewProducts = d.context!.catalogue.elements;
   return (
     <section
@@ -131,6 +138,7 @@ export default function DesignerPreviewPane({
           mainLocale={mainLocale}
           device={device}
           onLayout={openLayout}
+          offerPlanLines={offerPlanLines}
           onOpen={(page) => {
             commerce.setVisible(false);
             setOverview(false);
@@ -145,11 +153,15 @@ export default function DesignerPreviewPane({
           {layout && (
             <div className="designer-layout-sample">
               <h2>
-                {o(
-                  layout === "product"
-                    ? "editProductLayout"
-                    : "editCategoryLayout",
-                )}
+                {surfaceOf(layout)
+                  ? o("editSurface", {
+                      surface: commerceTitle(layout, locale),
+                    })
+                  : o(
+                      layout === "product"
+                        ? "editProductLayout"
+                        : "editCategoryLayout",
+                    )}
               </h2>
               {layout === "product" && previewProducts.length > 0 && (
                 <label className="designer-overview-product">
@@ -166,18 +178,20 @@ export default function DesignerPreviewPane({
                   </select>
                 </label>
               )}
-              {previewId && rights.includes("catalog.read") && (
-                <Button
-                  type="button"
-                  onClick={() => commerce.pick(layout, previewId)}
-                >
-                  {o(
-                    layout === "product"
-                      ? "editProductRecord"
-                      : "editCategoryRecord",
-                  )}
-                </Button>
-              )}
+              {previewId &&
+                (layout === "product" || layout === "category") &&
+                rights.includes("catalog.read") && (
+                  <Button
+                    type="button"
+                    onClick={() => commerce.pick(layout, previewId)}
+                  >
+                    {o(
+                      layout === "product"
+                        ? "editProductRecord"
+                        : "editCategoryRecord",
+                    )}
+                  </Button>
+                )}
             </div>
           )}
           <DesignerPreview

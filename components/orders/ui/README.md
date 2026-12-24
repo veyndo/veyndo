@@ -4,7 +4,7 @@ The user interface of the `orders` component, beside its Rust crate. It is part 
 the one frontend source tree that `frontend/` builds, type-checks, tests and gates
 (see [the frontend source guide](../../../frontend/src/README.md#component-ui-folders)).
 
-- Studio areas: [`admin/orders`](admin/orders/README.md).
+- Studio areas: [`admin/orders`](admin/orders/README.md) and [`admin/modular`](admin/modular/README.md) (business models).
 
 Each area keeps its own folder contract (`README.md`). Imports use relative paths;
 shared building blocks come from `frontend/src/shared` and `frontend/src/kit`. This UI

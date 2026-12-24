@@ -91,6 +91,8 @@ export type Command =
   | { op: "setLink"; target: string; link: SiteLink | null }
   | { op: "setPart"; target: string; config: Record<string, unknown> }
   | { op: "setFields"; target: string; fields: FormField[] }
+  /** People only; the server refuses it from models and external agents. */
+  | { op: "setProtected"; target: string; protected: boolean }
   | {
       op: "setChrome";
       part: "announcement" | "footer";
@@ -129,6 +131,7 @@ export const commandOps: CommandOp[] = [
   "setLink",
   "setPart",
   "setFields",
+  "setProtected",
   "setChrome",
   "setNavigation",
   "setTheme",
@@ -204,6 +207,31 @@ function listOf(page: EditablePage, parent?: Parent | null): Block[] {
   if (!section || section.kind !== "columns" || !cell)
     fail("unknownTarget", "parent");
   return cell!.blocks;
+}
+/** How a section is protected from machine-written changes: itself, through its column section, or not. */
+export function protection(
+  page: { content: { blocks: Block[] } },
+  id: string,
+): "own" | "columns" | undefined {
+  const where = locate(page, id);
+  if (where?.block.protected) return "own";
+  return where?.parent &&
+    page.content.blocks.find((b) => b.id === where.parent!.section)?.protected
+    ? "columns"
+    : undefined;
+}
+/** A copy of a section is a new section: protection stays with the original. */
+export function unprotected(block: Block): Block {
+  const { protected: _, ...copy } = block;
+  return copy.cells
+    ? {
+        ...copy,
+        cells: copy.cells.map((c) => ({
+          ...c,
+          blocks: c.blocks.map(unprotected),
+        })),
+      }
+    : copy;
 }
 function validSpan(span: unknown, field: string) {
   if (span === undefined) return;
@@ -595,7 +623,7 @@ export function applyCommand<P extends EditablePage>(
       if (flat.some((l) => l.block.id === c.id)) fail("duplicateId", "id");
       const next = clone(page);
       listOf(next, where.parent).splice(where.index + 1, 0, {
-        ...clone(block),
+        ...unprotected(clone(block)),
         id: c.id,
       });
       return next;
@@ -776,6 +804,15 @@ export function applyCommand<P extends EditablePage>(
         fail("invalidValue", "fields");
       return replace(index, { ...block, fields: clone(c.fields) });
     }
+    case "setProtected": {
+      const index = find(c.target);
+      if (typeof c.protected !== "boolean") fail("invalidValue", "protected");
+      const { protected: _, ...block } = flat[index].block;
+      return replace(
+        index,
+        c.protected ? { ...block, protected: true } : block,
+      );
+    }
     case "setChrome": {
       home();
       if (!["announcement", "footer"].includes(c.part))
@@ -942,6 +979,8 @@ export function inverseOf(page: EditablePage, c: Command): Command {
       return { ...c, config: clone(block(c.target).part!.config) };
     case "setFields":
       return { ...c, fields: clone(block(c.target).fields) };
+    case "setProtected":
+      return { ...c, protected: !!block(c.target).protected };
     case "setChrome":
       return {
         ...c,

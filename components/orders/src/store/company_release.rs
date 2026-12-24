@@ -69,10 +69,12 @@ struct PublishInput {
     logo_digest: Option<String>,
 }
 
+/// Publishes the company or what one channel states differently. A logo the live shop does not have comes from the sandbox
+/// `stage`; without one it is missing.
 pub async fn publish(
     tx: &mut Tx<'_>,
     live: &str,
-    stage: &str,
+    stage: Option<&str>,
     key: &str,
     value: &Value,
 ) -> Result<()> {
@@ -94,9 +96,11 @@ pub async fn publish(
         if let Some(existing) = existing {
             merge(&mut data, LogoId { logo_id: existing })?;
         } else {
+            let gone = || conflict("Company logo changed or unavailable");
+            let stage = stage.ok_or_else(gone)?;
             let n=sqlx::query!("INSERT INTO company_logos(tenant,id,content,digest,mime,width,height) SELECT $1,id,content,digest,mime,width,height FROM company_logos WHERE tenant=$2 AND id=$3 AND digest=$4 ON CONFLICT(tenant,id) DO UPDATE SET digest=company_logos.digest WHERE company_logos.digest=EXCLUDED.digest", live, stage, id, input.logo_digest.as_deref()).execute(&mut **tx).await?.rows_affected();
             if n != 1 {
-                return Err(conflict("Company logo changed or unavailable"));
+                return Err(gone());
             }
         }
     }
@@ -110,24 +114,6 @@ pub async fn publish(
     }
     veyndo_core::events::emit(&mut **tx, live, &MasterDataReleased { release: key }).await?;
     Ok(())
-}
-
-/// Return the canonical published unit after digest deduplication; baseline must match actual live IDs.
-pub async fn live_value(tx: &mut Tx<'_>, t: &str, key: &str) -> Result<Value> {
-    let data: Value = if key == "company" {
-        sqlx::query_scalar!("SELECT data FROM receipt_settings WHERE tenant=$1", t)
-            .fetch_one(&mut **tx)
-            .await?
-    } else {
-        sqlx::query_scalar!(
-            "SELECT data FROM company_overrides WHERE tenant=$1 AND channel_id=$2",
-            t,
-            &key[16..]
-        )
-        .fetch_one(&mut **tx)
-        .await?
-    };
-    profile(tx, t, data).await
 }
 
 #[cfg(test)]

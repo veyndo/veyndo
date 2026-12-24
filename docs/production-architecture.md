@@ -1,18 +1,17 @@
 # How Veyndo works: the architecture
 
-VEYNDO has one deterministic Rust commerce core, built from 22 components that each own
-their tables, rules and screens ([component architecture](architecture.md)). The
+VEYNDO has one deterministic Rust commerce core. Its code is divided into 22 components, and
+every table has exactly one of them as its owner ([component architecture](architecture.md)). The
 storefront, merchant Studio, API clients and MCP/UCP adapters call the same component
 operations. AI helps find information,
 explain behavior and propose changes; it does not decide whether a payment is
 received, a user is authorized or stock can be sold.
 
-This guide describes the executable architecture, its current protection boundaries,
-and the next migrations. It complements the [feature tour](features.md),
-[feature overview](features.md), [module inventory](module-inventory.md)
+This guide describes the executable architecture and its protection boundaries.
+It complements the [feature tour](features.md), the [module inventory](module-inventory.md)
 and [test coverage](testing.md). Diagram images open at full size.
 
-[![System map: experiences, admission, deterministic commerce, PostgreSQL, apps and workers](assets/architecture/system.svg)](assets/architecture/system.svg)
+[![System map: people, agents and programs pass admission, components and the kernel write to PostgreSQL, workers, app gateway and shop knowledge follow](assets/architecture/system.svg)](assets/architecture/system.svg)
 
 ## Follow a real request
 
@@ -40,6 +39,10 @@ and [test coverage](testing.md). Diagram images open at full size.
    evaluate flows, deliver app events or execute payment commands. Slow model/provider
    calls are outside checkout locks. The browser receives the native API result.
 
+A shop that [moves to another installation](managed-hosting.md#moving-a-running-shop-to-another-installation)
+keeps its merchant reads and refuses its other calls with 503 and `Retry-After`, so a
+provider repeats its callback.
+
 ## What lives where
 
 | Responsibility | Actual implementation | Authority |
@@ -51,27 +54,30 @@ and [test coverage](testing.md). Diagram images open at full size.
 | Stock allocation | `components/inventory/src/store/reservations.rs`, `components/inventory/migrations/0001-baseline.sql` | Persisted quantities linked to tenant + order + product |
 | Orders | `components/orders/src/domain/order_workflow.rs`, `components/orders/src/store/` | Proved order state machine, immutable amounts and snapshots |
 | Payments | `components/payments/src/{domain,store,service}/`, `src/payments/` (host port and provider routes) | Verified receipts, immutable provider identity, fenced durable jobs |
+| Agreements, offers and mandates | `crates/kernel/`, `src/modular_commerce/`, `src/eis_access.rs`, `src/ports/orders_kernel/` | Kernel rows written in the transaction of the row they explain; append-only state history |
 | Rules, flows and app events | `components/marketing/`, `components/apps/`, `crates/automation/`, `src/outbox.rs` | Versioned contracts and current action permissions |
 | Read caching, admission and delivery | `components/core/src/{admission,cache}.rs`, `src/performance/` | Immutable Arc handles; current SQL versions/access snapshots; outbox eviction; secret-free compression |
 | Shop memory and retrieval | `components/intelligence/` (including `knowledge/`), `src/cognition/` | Provenance/publication filters and persisted event receipts |
 | Operator controls | `components/shop/` (operator control), `src/platform/` | Separate personal operator grant, audit and revisions |
-| Protocol adapters | `src/mcp/`, `src/ucp/`, `src/capabilities/` | Same component operations as HTTP; no own business rule |
-| Schema setup / startup | `src/migrations.rs`, `src/migrations/schema.rs`, `components/*/migrations/`, `src/bootstrap.rs` | Ordered component baselines recorded with checksums, fresh installation only, separate migration credential |
+| Protocol adapters | `src/mcp/`, `src/ucp/`, `src/acp/`, `src/onx/`, `src/agent_gateway/`, `src/capabilities/` | Same component operations as HTTP; no own business rule |
+| Schema setup / startup | `src/migrations.rs`, `src/migrations/schema.rs`, `components/*/migrations/`, `src/bootstrap.rs` | Component baselines and forward migrations in one global order, recorded with checksums, separate migration credential |
 
 The [complete module inventory](module-inventory.md) includes every source file.
 The [source map](source-map.md) maps additional behavior to its real tests.
 
 ## Checkout, stock and monetary truth
 
-[![Checkout transaction and provider protocol, including cancellation and late capture](assets/architecture/checkout.svg)](assets/architecture/checkout.svg)
+[![Checkout in one transaction, then a payment with a provider or confirmed by the shop, ending confirmed, unclear or without money](assets/architecture/checkout.svg)](assets/architecture/checkout.svg)
 
 The final checkout locks the cart, product rows and effective settings. It recomputes
 price/tax/shipping/promotions and checks the cart revision and reviewed amount.
 An idempotency key identifies the purchase, not simply the HTTP request.
 
 The same transaction writes the order, deducts available stock, creates an allocation
-for every order line and writes `order.placed`. This allocation now exists for manual,
-simulated and provider-backed methods. Cancellation uses its persisted quantity,
+for every order line and writes `order.placed`, for manual, simulated and provider-backed
+methods alike. A line that buys a published offer also binds its kernel agreement, holds
+the capacity it needs and starts its rental, access or usage record there. Cancellation
+uses the persisted quantity of the allocation,
 not an editable line-item snapshot. Setting `released_at` and restoring stock happen
 atomically in one statement; repeat cancellation cannot release stock twice.
 Deduction and allocation are batched per cart. Product locks remain in sorted ID
@@ -87,7 +93,7 @@ or automatic stock release.
 The central payment state machine admits:
 
 - Pending → ready → approved → authorized → captured, with valid skips for
-  provider contracts that capture immediately.
+  provider contracts that capture immediately and partial captures of an authorization.
 - Uncaptured cancellation/expiry, with explicit void confirmation for an authorization.
 - Captured → partial refund → full refund; terminal refund never returns to ready.
 - Cancelled/expired → late capture → payment review, with an explicit refund path.
@@ -100,9 +106,9 @@ merchant onboarding and live acquiring require separate integration evidence.
 Shopware Payments implementation and attribution remain in the private repository;
 the public core exposes the [generic payment contract](payment-provider-api.md).
 
-### Money: exact boundary, deliberate migration
+### Money: exact minor units
 
-New `Money` values contain an `i64` minor amount and a `Currency { code, scale }`.
+`Money` values contain an `i64` minor amount and a `Currency { code, scale }`.
 For example, EUR 12.34 is `1234` with scale 2; JPY 1234 uses scale 0; KWD 1.234
 uses scale 3. Parsing/formatting uses integer arithmetic, rejects ambiguous precision,
 and supports checked addition only for matching code **and** scale. Scale is bounded
@@ -116,14 +122,14 @@ pricing, saved rates, protocol contracts and tested provider boundaries.
 The calculation path works in whole minor units (`Minor`/`Money` in `components/pricing`)
 and exact decimals; the price calculator computes exactly and rounds each amount once,
 half away from zero, to the currency exponent, so a decimal tie is decided by the
-decimal, not by binary error. The checkout boundary rejects non-finite, negative or
-out-of-range payment totals. Rounding is stated and proved in Lean (`line_total`,
+decimal, not by binary error. JSON documents carry amounts as numbers; they are read as exactly the digits written.
+The checkout boundary rejects non-finite, negative or out-of-range payment totals. Rounding is stated and proved in Lean (`line_total`,
 `rounded_quotient`, the calculator's cash-interval rounding, quote totals); see
-[formal verification](formal-verification.md). Shopware compatibility is not a goal.
+[formal verification](formal-verification.md).
 
 ## Independent SaaS shops and row security
 
-[![Verified tenant identity, scoped database lease, FORCE RLS and explicit privileged exceptions](assets/architecture/security.svg)](assets/architecture/security.svg)
+[![A request is identified, its database connection gets a scope, PostgreSQL filters again and the kernel asks for a mandate; exceptions are named](assets/architecture/security.svg)](assets/architecture/security.svg)
 
 The component baselines install `ENABLE` and `FORCE ROW LEVEL SECURITY` on public
 core tables with a tenant column. Managed app tables keep their existing forced
@@ -155,9 +161,10 @@ injection, a compromised process, all side channels or arbitrary external servic
 
 ### Deploy safely
 
-1. Set up a new database with `DATABASE_URL` using `BOOTSTRAP_MODE=migrate`; it applies
-   the component baselines. A release replaces earlier installations, so there is no
-   upgrade of an existing database.
+1. Run `BOOTSTRAP_MODE=migrate` with the migration owner's `DATABASE_URL` before the new
+   version serves. It applies the component baselines to an empty database and the missing
+   [forward migrations](rust-services.md#forward-migrations) to an existing one. It refuses
+   an applied file that changed and a database set up before the component baselines.
 2. Provision a dedicated runtime login through the database/secret manager
    ([runtime-role.sql](../deploy/sql/runtime-role.sql) creates the passwordless group).
    Then run `veyndo --provision` as the migration owner: it grants Core DML to the group
@@ -225,10 +232,10 @@ Request rates per shop and per client (Store API, Admin API, MCP) are token buck
 plan defaults and operator overrides at `GET/PUT /api/platform/shops/{id}/rate-limits`;
 see [capacity and rate limits](capacity.md#rate-limits-per-shop-and-client).
 Platform operators configure a shop through `GET/PUT /api/platform/shops/{id}/quotas`:
-`{ "revision": 1, "dailyAi": 200 }`. Revisions reject lost updates; changes are audited.
-This quota counts `/api/experience`, `/api/concierge`, agent chat/plan and product
-`/questions` and `/ask` HTTP routes, not tokens, actual
-provider spend, every MCP-derived AI action, background translation/image jobs or
+`{ "revision": 1, "dailyAi": 200, "reason": "launch week" }`. Revisions reject lost updates;
+every change needs a reason, which the audit trail keeps.
+This quota counts `/api/concierge`, agent chat and plan runs when they are queued, and the
+product `/questions` and `/ask` HTTP routes, not tokens, actual provider spend, every MCP-derived AI action, background translation/image jobs or
 identity-broker usage on behalf of another shop. The actual model boundary also has shared concurrency leases for translation, image, developer and broker work; these limit concurrent calls, not tokens or spend. [Dedicated planning-agent keys](agent-authority-controls.md) add persistent per-key token and USD allocation envelopes at an explicit provider/model/tariff, plus a personal live-shop stop shared with its sandboxes. Cognition uses the pure kernel allowance guard; it does not import commerce handlers. This is not actual invoice reconciliation or a complete tenant AI cost cap.
 
 `/api/platform/infrastructure` exposes bounded latency histogram buckets, calls,
@@ -241,7 +248,7 @@ reset these local counters. No raw URLs, customer data or tokens are metric labe
 
 ## How shop intelligence is connected
 
-[![Products and documents, committed observations, graph/vector retrieval, grounded model and reviewed action](assets/architecture/intelligence.svg)](assets/architecture/intelligence.svg)
+[![Sources, the shop itself and past events become knowledge in four areas; one entrance answers a need; the normal operation runs](assets/architecture/intelligence.svg)](assets/architecture/intelligence.svg)
 
 Product edits and knowledge ingestion store source-linked graph data in PostgreSQL.
 Configured embedding workers separately index retrieval vectors in Qdrant. Search
@@ -274,13 +281,14 @@ the same declared capabilities; provider output cannot become an unchecked SQL c
 - `transaction_pooler` repeats the strict-runtime suite through a real one-backend PgBouncer; poison-event, retention, login-backoff and shared-limit controls also run in both modes.
 - Payment suites use local provider fixtures for restart, capture/refund, duplicate
   notifications, version/account pinning, authorization/void and uncertain receipts.
-- `store_isolation` calls the store functions of 15 components and sweeps all 135 tenant
-  tables under a non-owner `NOBYPASSRLS` login: a second shop sees and changes nothing.
-- Property tests (37), mutation testing of `domain/`, generated HTTP and MCP contract cases
+- `store_isolation` calls store functions of the components and sweeps every table with a
+  tenant column under a non-owner `NOBYPASSRLS` login: a second shop sees and changes nothing.
+- Property tests, mutation testing of `domain/`, generated HTTP and MCP contract cases
   (`schema_contracts`), per-component coverage floors and browser journeys cover the
-  components; `schema_baseline` proves a fresh installation equals the reference schema.
+  components; `schema_baseline` proves a fresh installation equals the reference schema and
+  `schema_upgrade` that an upgraded database keeps its rows and reaches the same schema.
   [Component test suite](testing.md#component-test-suite-phase-7).
-- Lean proves 74 rules with 217 properties, including currency precision, the per-order
+- Lean proves small pure rules, including currency precision, the per-order
   stock bound, the order state machine over request sequences, capture and refund bounds
   and ledger transition admission ([proof coverage](proof-coverage.md)). It does **not**
   prove the JSON number conversion, the calculator's rule mix, all Money arithmetic, SQL pool hooks, the schema, external
@@ -289,6 +297,6 @@ the same declared capabilities; provider output cannot become an unchecked SQL c
   checks links/anchors/publication inventory, and publishes a searchable site after
   a merge to `main`. These diagrams are rendered assets, not unrendered fenced code.
 
-Remaining production work includes complete integer pricing/tax migration, per-tenant
-worker/provider token and spend admission, finer runtime/worker privilege separation, full telemetry
-export/traces/alerts and independently reviewed public deployment hardening.
+Open: per-tenant worker/provider token and spend admission, finer runtime/worker privilege
+separation, trace export, alerting, a load run on two hosts and an
+independent review of a public deployment.

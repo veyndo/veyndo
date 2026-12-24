@@ -85,6 +85,32 @@ pub struct CompiledModel {
     pub digest: String,
 }
 
+/// Rewrites numbers to the form the database returns them in, so that a digest is the same before and
+/// after a definition is stored. `docs/model-digests.md` states the rule.
+fn stored_numbers(value: &mut Value) {
+    /// From here on a floating-point number is written without a decimal point.
+    const WHOLE: f64 = 1e16;
+    match value {
+        Value::Array(items) => items.iter_mut().for_each(stored_numbers),
+        Value::Object(fields) => fields.values_mut().for_each(stored_numbers),
+        Value::Number(number) if number.is_f64() => {
+            let float = number.as_f64().unwrap_or_default();
+            if float == 0.0 {
+                *value = 0.0.into();
+            } else if float.abs() >= WHOLE {
+                // The database keeps the digits that were written, not the exact value of the float.
+                let digits = float.to_string();
+                if let Ok(whole) = digits.parse::<i64>() {
+                    *value = whole.into();
+                } else if let Ok(whole) = digits.parse::<u64>() {
+                    *value = whole.into();
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
 /// Registry of versioned business-model definitions available for recursive composition.
 #[derive(Default)]
 pub struct ModelRegistry {
@@ -92,7 +118,7 @@ pub struct ModelRegistry {
 }
 
 impl ModelRegistry {
-    pub fn register(&mut self, def: ModelDefinition) -> Check<()> {
+    pub fn register(&mut self, mut def: ModelDefinition) -> Check<()> {
         if def.id.trim().is_empty() || Version::parse(&def.version).is_err() {
             return Err(format!(
                 "invalid model id or semver: {}@{}",
@@ -106,6 +132,15 @@ impl ModelRegistry {
                 def.id, def.version
             ));
         }
+        let defaults = def.parameters.values_mut().flat_map(|p| &mut p.default);
+        let bindings = def.entries.iter_mut().flat_map(|entry| match entry {
+            ModelEntry::SubModel { bindings, .. } => Some(bindings.values_mut()),
+            ModelEntry::Capability { .. } => None,
+        });
+        defaults
+            .chain(def.values.values_mut())
+            .chain(bindings.flatten())
+            .for_each(stored_numbers);
         list.push(def);
         Ok(())
     }
@@ -113,21 +148,39 @@ impl ModelRegistry {
     fn resolve(&self, id: &str, req: &str) -> Check<&ModelDefinition> {
         let parsed = VersionReq::parse(req)
             .map_err(|e| format!("invalid version requirement {req} for {id}: {e}"))?;
-        let mut matches: Vec<(&ModelDefinition, Version)> = self
+        let known: Vec<(&ModelDefinition, Version)> = self
             .models
             .get(id)
             .into_iter()
             .flatten()
-            .filter_map(|m| {
-                let v = Version::parse(&m.version).ok()?;
-                parsed.matches(&v).then_some((m, v))
-            })
+            .filter_map(|m| Some((m, Version::parse(&m.version).ok()?)))
+            .collect();
+        // `*` names no prerelease, but a model that exists only as one is still a published model.
+        let any = parsed == VersionReq::STAR && known.iter().all(|(_, v)| !v.pre.is_empty());
+        let mut matches: Vec<_> = known
+            .into_iter()
+            .filter(|(_, v)| any || parsed.matches(v))
             .collect();
         if matches.is_empty() {
             return Err(format!("no model matching {id} {req}"));
         }
         matches.sort_by(|a, b| b.1.cmp(&a.1));
         Ok(matches[0].0)
+    }
+
+    /// The definition with every nested model bound to the exact version it compiles with here. A
+    /// published model keeps its content only if no later version of a part can replace that part.
+    pub fn pinned(&self, def: &ModelDefinition) -> Check<ModelDefinition> {
+        let mut pinned = def.clone();
+        for entry in &mut pinned.entries {
+            if let ModelEntry::SubModel {
+                model_id, version, ..
+            } = entry
+            {
+                *version = format!("={}", self.resolve(model_id, version)?.version);
+            }
+        }
+        Ok(pinned)
     }
 
     /// Recursively compile `root_id` matching `version_req`, isolating state and parameter values per instance and rejecting cycles.
@@ -532,6 +585,117 @@ mod tests {
         .unwrap();
         let err = reg.compile("a", "^1.0.0").unwrap_err();
         assert!(err.contains("cyclic model composition"));
+    }
+
+    #[test]
+    fn a_pinned_model_keeps_its_digest_when_a_later_part_appears() {
+        let part = |version: &str, capability: &str| ModelDefinition {
+            id: "access".into(),
+            version: version.into(),
+            parameters: BTreeMap::new(),
+            values: BTreeMap::new(),
+            entries: vec![ModelEntry::Capability {
+                entry_id: "main".into(),
+                capability: capability.into(),
+                version: "^1.0.0".into(),
+                unit: None,
+            }],
+            exports: vec![],
+        };
+        let offer = |id: &str, version: &str| ModelDefinition {
+            id: id.into(),
+            entries: vec![ModelEntry::SubModel {
+                instance_id: "part".into(),
+                model_id: "access".into(),
+                version: version.into(),
+                bindings: BTreeMap::new(),
+            }],
+            ..part("1.0.0", "unused")
+        };
+        let ranged = offer("ranged", "^1.0.0");
+        let mut reg = ModelRegistry::default();
+        reg.register(part("1.0.0", "orders.fulfilment")).unwrap();
+        reg.register(ranged.clone()).unwrap();
+        let pinned = reg.pinned(&ranged).unwrap();
+        assert_eq!(pinned.entries, offer("ranged", "=1.0.0").entries);
+        let published = reg.compile("ranged", "=1.0.0").unwrap().digest;
+
+        let digest = |stored: ModelDefinition| {
+            let mut later = ModelRegistry::default();
+            for def in [
+                part("1.0.0", "orders.fulfilment"),
+                part("1.1.0", "payments.settlement"),
+                stored,
+            ] {
+                later.register(def).unwrap();
+            }
+            later.compile("ranged", "=1.0.0").unwrap().digest
+        };
+        assert_eq!(digest(pinned), published);
+        assert_ne!(digest(ranged), published);
+    }
+
+    /// Numbers a caller can write in several ways, and what the database makes of them.
+    #[test]
+    fn a_number_has_the_digest_it_keeps_after_it_was_stored() {
+        let model = |number: serde_json::Value| ModelDefinition {
+            id: "numbers".into(),
+            version: "1.0.0".into(),
+            parameters: BTreeMap::from([(
+                "tiers".into(),
+                ParameterSpec {
+                    value_type: "array".into(),
+                    required: true,
+                    unit: None,
+                    default: Some(json!([number])),
+                },
+            )]),
+            values: BTreeMap::from([("tiers".into(), json!([{ "upTo": number }]))]),
+            entries: vec![],
+            exports: vec![],
+        };
+        let digest = |number: serde_json::Value| {
+            let mut reg = ModelRegistry::default();
+            reg.register(model(number)).unwrap();
+            reg.compile("numbers", "*").unwrap().digest
+        };
+        for (written, stored) in [
+            (json!(1e16), json!(10_000_000_000_000_000_i64)),
+            (json!(-1.5e16), json!(-15_000_000_000_000_000_i64)),
+            (json!(1e19), json!(10_000_000_000_000_000_000_u64)),
+            (
+                json!(1.234_567_890_123_456_7e19),
+                json!(12_345_678_901_234_567_000_u64),
+            ),
+            (json!(-0.0), json!(0.0)),
+        ] {
+            assert_eq!(digest(written), digest(stored));
+        }
+        for (written, other) in [(json!(1.0), json!(1)), (json!(1e15), json!(1e15 as i64))] {
+            assert_ne!(digest(written), digest(other));
+        }
+        assert_ne!(digest(json!(1e20)), digest(json!(u64::MAX)));
+    }
+
+    #[test]
+    fn any_version_means_a_prerelease_only_while_nothing_else_is_published() {
+        let model = |version: &str| ModelDefinition {
+            id: "early".into(),
+            version: version.into(),
+            parameters: BTreeMap::new(),
+            values: BTreeMap::new(),
+            entries: vec![],
+            exports: vec![],
+        };
+        let mut reg = ModelRegistry::default();
+        assert!(reg.compile("early", "*").is_err());
+        reg.register(model("1.0.0-beta.1")).unwrap();
+        reg.register(model("1.0.0-beta.2")).unwrap();
+        let latest = |reg: &ModelRegistry| reg.compile("early", "*").unwrap().root_version;
+        assert_eq!(latest(&reg), "1.0.0-beta.2");
+        assert!(reg.compile("early", "^1.0.0").is_err());
+        reg.register(model("0.9.0")).unwrap();
+        assert_eq!(latest(&reg), "0.9.0");
     }
 
     #[test]

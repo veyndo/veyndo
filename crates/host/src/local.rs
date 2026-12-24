@@ -93,6 +93,7 @@ impl Registry {
             contract_hash,
             source_hash: source_hash.into(),
             package: None,
+            capability: None,
         };
         struct LocalModule<'a> {
             name: &'a str,

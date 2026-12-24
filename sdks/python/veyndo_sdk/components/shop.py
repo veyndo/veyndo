@@ -28,6 +28,16 @@ class ShopApi:
         """`GET /api/merchant/commerce/channels/{channel}`. Permission `settings.read`."""
         return self._transport.request("GET", "/api/merchant/commerce/channels/{channel}", {"channel": channel}, body=body, query=query, headers=headers)
 
+    def get_merchant_commerce_mandates(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/mandates`. Permission `settings.write`."""
+        return self._transport.request("GET", "/api/merchant/commerce/mandates", {}, body=body, query=query, headers=headers)
+
+    def get_merchant_commerce_mandates_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/mandates/{id}`. Permission `settings.write`."""
+        return self._transport.request("GET", "/api/merchant/commerce/mandates/{id}", {"id": id}, body=body, query=query, headers=headers)
+
     def get_merchant_commerce_methods_by_area_by_id_dependencies(self, area: str, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/commerce/methods/{area}/{id}/dependencies`. Permission `settings.read`."""
@@ -35,8 +45,13 @@ class ShopApi:
 
     def get_merchant_commerce_overview(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
-        """`GET /api/merchant/commerce/overview`. Permission `orders.read`."""
+        """`GET /api/merchant/commerce/overview`. Permission `read`."""
         return self._transport.request("GET", "/api/merchant/commerce/overview", {}, body=body, query=query, headers=headers)
+
+    def get_merchant_commerce_usage_units(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/usage/units`. Permission `orders.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/usage/units", {}, body=body, query=query, headers=headers)
 
     def get_merchant_legal_requests(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -163,15 +178,15 @@ class ShopApi:
         """`POST /api/merchant/commerce/capabilities/validate`. Permission `settings.read`."""
         return self._transport.request("POST", "/api/merchant/commerce/capabilities/validate", {}, body=body, query=query, headers=headers)
 
-    def post_merchant_commerce_optimization_evaluate(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
-            headers: Optional[dict[str, str]] = None) -> Any:
-        """`POST /api/merchant/commerce/optimization/evaluate`. Permission `orders.read`."""
-        return self._transport.request("POST", "/api/merchant/commerce/optimization/evaluate", {}, body=body, query=query, headers=headers)
-
     def post_merchant_commerce_specs_compile(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/commerce/specs/compile`. Permission `settings.read`."""
         return self._transport.request("POST", "/api/merchant/commerce/specs/compile", {}, body=body, query=query, headers=headers)
+
+    def post_merchant_commerce_usage_payments(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/usage/payments`. Permission `payments.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/usage/payments", {}, body=body, query=query, headers=headers)
 
     def post_platform_ai_test(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -217,6 +232,11 @@ class ShopApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`PUT /api/merchant/commerce/channels/{channel}`. Permission `settings.write`."""
         return self._transport.request("PUT", "/api/merchant/commerce/channels/{channel}", {"channel": channel}, body=body, query=query, headers=headers)
+
+    def put_merchant_commerce_mandates_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /api/merchant/commerce/mandates/{id}`. Permission `settings.write`."""
+        return self._transport.request("PUT", "/api/merchant/commerce/mandates/{id}", {"id": id}, body=body, query=query, headers=headers)
 
     def put_merchant_legal_requests_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

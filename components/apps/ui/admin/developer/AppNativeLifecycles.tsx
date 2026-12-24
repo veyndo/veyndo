@@ -1,5 +1,12 @@
 /** Visual native lifecycle contract editor; execution remains in native order/RFQ owners and accepted snapshots. */
-import { Field, Select, TextInput } from "../../../../../frontend/src/kit/ui";
+import {
+  Button,
+  Checkbox,
+  Field,
+  Select,
+  Stack,
+  TextInput,
+} from "../../../../../frontend/src/kit/ui";
 import { useState } from "react";
 import type {
   Manifest,
@@ -46,7 +53,7 @@ export default function AppNativeLifecycles({
       ]),
     );
   return (
-    <section className="app-model-card">
+    <Stack as="section" gap="4" className="app-model-card">
       <h2>{t("title")}</h2>
       <p>{t("hint")}</p>
       <div className="app-section-top">
@@ -61,7 +68,8 @@ export default function AppNativeLifecycles({
             </option>
           ))}
         </select>
-        <button
+        <Button
+          type="button"
           disabled={contracts.some((c) => c.object === object)}
           onClick={() => {
             const initial = object === "order" ? "in_progress" : "requested";
@@ -101,7 +109,7 @@ export default function AppNativeLifecycles({
           }}
         >
           {t("add")}
-        </button>
+        </Button>
       </div>
       {contracts.map((c) => {
         const builtins =
@@ -126,12 +134,20 @@ export default function AppNativeLifecycles({
             ),
           });
         return (
-          <article className="app-workflow-editor" key={c.object}>
+          <Stack
+            as="article"
+            gap="4"
+            className="app-workflow-editor"
+            key={c.object}
+          >
             <header className="app-section-top">
               <h3>{t(c.object)}</h3>
-              <button onClick={() => set(contracts.filter((v) => v !== c))}>
+              <Button
+                type="button"
+                onClick={() => set(contracts.filter((v) => v !== c))}
+              >
                 {t("remove")}
-              </button>
+              </Button>
             </header>
             <div className="app-workflow-edges">
               {c.transitions.map((e) => (
@@ -174,7 +190,8 @@ export default function AppNativeLifecycles({
                     })
                   }
                 />
-                <button
+                <Button
+                  type="button"
                   onClick={() =>
                     patch({
                       ...c,
@@ -186,88 +203,98 @@ export default function AppNativeLifecycles({
                   }
                 >
                   {t("remove")}
-                </button>
+                </Button>
               </div>
             ))}
-            <button
-              disabled={c.states.length >= 8}
-              onClick={() =>
-                patch({
-                  ...c,
-                  states: [
-                    ...c.states,
-                    {
-                      id: nextId(
-                        "step",
-                        c.states.map((s) => s.id),
-                      ),
-                      label: words("state"),
-                    },
-                  ],
-                })
-              }
-            >
-              {t("addState")}
-            </button>
+            <Stack direction="row">
+              <Button
+                type="button"
+                disabled={c.states.length >= 8}
+                onClick={() =>
+                  patch({
+                    ...c,
+                    states: [
+                      ...c.states,
+                      {
+                        id: nextId(
+                          "step",
+                          c.states.map((s) => s.id),
+                        ),
+                        label: words("state"),
+                      },
+                    ],
+                  })
+                }
+              >
+                {t("addState")}
+              </Button>
+            </Stack>
             {c.transitions.map((edge, i) => (
               <details className="app-model-card" key={i}>
                 <summary>
                   {label(edge.from)} → {label(edge.to)}
                 </summary>
-                <LocalizedField
-                  label={t("caption")}
-                  value={edge.label}
-                  onChange={(v) => updateEdge(i, { label: textMap(v) })}
-                />
-                <div className="app-connection-row">
-                  {(["from", "to"] as const).map((k) => (
-                    <label key={k}>
-                      {t(k)}
-                      <select
-                        value={edge[k]}
-                        onChange={(e) => updateEdge(i, { [k]: e.target.value })}
+                <Stack gap="4">
+                  <LocalizedField
+                    label={t("caption")}
+                    value={edge.label}
+                    onChange={(v) => updateEdge(i, { label: textMap(v) })}
+                  />
+                  <div className="app-connection-row">
+                    {(["from", "to"] as const).map((k) => (
+                      <label key={k}>
+                        {t(k)}
+                        <select
+                          value={edge[k]}
+                          onChange={(e) =>
+                            updateEdge(i, { [k]: e.target.value })
+                          }
+                        >
+                          {choices.map((s) => (
+                            <option key={s} value={s}>
+                              {label(s)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ))}
+                  </div>
+                  {c.object === "order" && (
+                    <Field label={t("replace")}>
+                      <Select
+                        value={edge.replaces ?? ""}
+                        onChange={(e) =>
+                          updateEdge(i, {
+                            replaces: e.target.value || undefined,
+                          })
+                        }
                       >
-                        {choices.map((s) => (
-                          <option key={s} value={s}>
-                            {label(s)}
+                        <option value="">{t("keep")}</option>
+                        {["start", "complete"].map((k) => (
+                          <option key={k} value={k}>
+                            {t(k as "start" | "complete")}
                           </option>
                         ))}
-                      </select>
-                    </label>
-                  ))}
-                </div>
-                {c.object === "order" && (
-                  <Field label={t("replace")}>
-                    <Select
-                      value={edge.replaces ?? ""}
-                      onChange={(e) =>
-                        updateEdge(i, { replaces: e.target.value || undefined })
+                      </Select>
+                    </Field>
+                  )}
+                  <fieldset>
+                    <legend>{t("permissions")}</legend>
+                    <PermissionPicker
+                      available={permissionScopes}
+                      value={edge.requiredPermissions ?? []}
+                      onChange={(v) =>
+                        updateEdge(i, { requiredPermissions: v })
                       }
-                    >
-                      <option value="">{t("keep")}</option>
-                      {["start", "complete"].map((k) => (
-                        <option key={k} value={k}>
-                          {t(k as "start" | "complete")}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                )}
-                <fieldset>
-                  <legend>{t("permissions")}</legend>
-                  <PermissionPicker
-                    available={permissionScopes}
-                    value={edge.requiredPermissions ?? []}
-                    onChange={(v) => updateEdge(i, { requiredPermissions: v })}
-                  />
-                </fieldset>
-                {(c.object === "order"
-                  ? ["payment.ready", "delivery.delivered"]
-                  : ["quote.message"]
-                ).map((g) => (
-                  <label className="app-check" key={g}>
-                    <input
-                      type="checkbox"
+                    />
+                  </fieldset>
+                  {(c.object === "order"
+                    ? ["payment.ready", "delivery.delivered"]
+                    : ["quote.message"]
+                  ).map((g) => (
+                    <Checkbox
+                      key={g}
+                      label={t(g as "payment.ready")}
                       checked={edge.guards?.includes(g) ?? false}
                       onChange={(e) =>
                         updateEdge(i, {
@@ -277,46 +304,51 @@ export default function AppNativeLifecycles({
                         })
                       }
                     />
-                    {t(g as "payment.ready")}
-                  </label>
-                ))}
-                <button
-                  onClick={() =>
-                    patch({
-                      ...c,
-                      transitions: c.transitions.filter((_, n) => n !== i),
-                    })
-                  }
-                >
-                  {t("remove")}
-                </button>
+                  ))}
+                  <Stack direction="row">
+                    <Button
+                      type="button"
+                      onClick={() =>
+                        patch({
+                          ...c,
+                          transitions: c.transitions.filter((_, n) => n !== i),
+                        })
+                      }
+                    >
+                      {t("remove")}
+                    </Button>
+                  </Stack>
+                </Stack>
               </details>
             ))}
-            <button
-              disabled={c.transitions.length >= 24 || choices.length < 2}
-              onClick={() =>
-                patch({
-                  ...c,
-                  transitions: [
-                    ...c.transitions,
-                    {
-                      id: nextId(
-                        "edge",
-                        c.transitions.map((e) => e.id),
-                      ),
-                      from: choices[0],
-                      to: c.states[0]?.id ?? choices[1],
-                      label: words("transition"),
-                    },
-                  ],
-                })
-              }
-            >
-              {t("addTransition")}
-            </button>
-          </article>
+            <Stack direction="row">
+              <Button
+                type="button"
+                disabled={c.transitions.length >= 24 || choices.length < 2}
+                onClick={() =>
+                  patch({
+                    ...c,
+                    transitions: [
+                      ...c.transitions,
+                      {
+                        id: nextId(
+                          "edge",
+                          c.transitions.map((e) => e.id),
+                        ),
+                        from: choices[0],
+                        to: c.states[0]?.id ?? choices[1],
+                        label: words("transition"),
+                      },
+                    ],
+                  })
+                }
+              >
+                {t("addTransition")}
+              </Button>
+            </Stack>
+          </Stack>
         );
       })}
-    </section>
+    </Stack>
   );
 }

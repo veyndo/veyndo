@@ -5,13 +5,14 @@ UCP 2026-08-25 documents; they own no prices, permissions or purchasing rules.
 `document.rs` defines the typed wire document (`UcpDocument` and its parts) and
 projects a stored cart into it. `views.rs` holds the typed views of everything the
 adapter reads: protocol requests, the priced native cart, stored order and consent
-snapshots, shop links and checkout handoffs. Each view field reads exactly what
-indexing the JSON did (an unexpected shape reads as null/`None`/empty); the unit
-tests compare the typed output with the former indexed construction.
+snapshots, shop links and checkout handoffs. An unexpected shape reads as
+null/`None`/empty.
 `profile.rs` publishes discovery, generated from the UCP declarations of the operations
 graph (`capabilities/surfaces.rs`), and intersects platform profiles, `consent.rs`
 validates and projects buyer consent, `negotiation.rs` routes B2B commands (its buyer allowlist is the B2B declaration's operations) and
-`cart.rs` issues cart transfers. Handlers serialize the typed document to JSON
+`cart.rs` issues cart transfers. `ap2.rs` offers the payment handlers and translates the AP2 mandates of a completion.
+`messages.rs` words purchasing messages in the language of the checkout; the codes stay the same in every language.
+`readiness.rs` reports what a channel is configured for, not the approval of an external programme. Handlers serialize the typed document to JSON
 once at the route boundary.
 
 ## Open JSON

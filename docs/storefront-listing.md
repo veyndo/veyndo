@@ -4,8 +4,8 @@ The storefront product list, category pages and search (`POST /store-api/product
 catalogue read and every component that pages the storefront catalogue) select, filter, sort and
 count facets from one projection, `storefront_listing` (catalog/0007), instead of joining
 products, translations, channel visibility and category assignments for every request. The
-elements of a page are still the full product documents, read by primary key and priced by the
-unchanged quote path, so a page's JSON is the same as before.
+elements of a page are the full product documents, read by primary key and priced by the same
+quote path as every other read, so a page's JSON does not depend on which path answered.
 
 ## What one row holds
 
@@ -22,7 +22,7 @@ rows: a row lists the channels that hide the product (`hidden_channels`).
 | `category_ids`, `category` | Direct category assignments; the legacy category text |
 | `prices`, `price_min`, `price_max` | Lowest and highest price of the root and its active variants in every enabled currency (`{"EUR":["9.5","19"]}`), converted by the same exact conversion the catalogue uses; `price_min`/`price_max` in the pricing currency |
 | `available` | The root or an active variant has stock |
-| `facets` | Facet keys of scalar properties (`p`) and variant options (`o`); option value names in the chain live in `storefront_listing_names` |
+| `facets` | Facet keys of scalar properties and public [custom fields](custom-fields.md) (`p`, the latter as `custom:<field>`) and of variant options (`o`); option value names in the chain live in `storefront_listing_names` |
 | `created_at`, `sales` | Sort keys *newest* and *bestseller* (units sold, from `order_product_sales`) |
 
 ## Keeping it current
@@ -43,8 +43,11 @@ flowchart LR
   statement. A product update that changes only stock within "in stock", clocks or unlisted columns
   queues nothing, so ordinary checkouts do not touch the queue. The trigger notifies the worker on
   commit; polling (5 s) repairs a lost notification.
-- The worker (`PROCESS_ROLE=memory-worker` or `all`) takes up to 500 queued roots of one shop with
-  `FOR UPDATE SKIP LOCKED`, reads them and their active variants, computes prices per currency,
+- Every transaction leaves its own mark per root product (catalog/0049). Two writers of one product
+  therefore never wait for each other in the queue, in whatever order they save, and the worker removes
+  only the marks it has seen: a change that commits while its product is being projected keeps its mark.
+- The worker (`PROCESS_ROLE=memory-worker` or `all`) takes the marks of up to 500 queued roots of one shop with
+  `FOR UPDATE SKIP LOCKED`, reads the roots and their active variants, computes prices per currency,
   availability and facets in Rust and writes one row per language chain with the effective texts
   computed in SQL. Queue removal and the new rows commit together.
 - Orders append their line quantities to `order_product_sales` (orders/0007). The worker folds and
@@ -73,7 +76,7 @@ chains; prices in converted currencies may lag until the rebuild ends. Price fil
 and the price facet are refused (400) in a sales channel whose currency configuration differs from
 the default channel's.
 
-## API additions (all optional, additive)
+## Request fields (all optional)
 
 `POST /store-api/product` accepts, besides `limit`, `after`, `search`, `category`, `categoryId` and
 `ids`:
@@ -110,7 +113,9 @@ search requests in five request languages with the live answers before the proje
 counts, every sort by complete keyset traversal, price and availability filters, relevance and
 fuzzy search, incremental updates (price, stock, translation, description, category, deletion,
 variant option, channel visibility, order sales), a rebuild that reproduces the incrementally
-maintained rows, and two shops with equal product IDs under forced row security.
+maintained rows, and two shops with equal product IDs under forced row security. It also changes two
+products in two open transactions in opposite order, and commits a change after the worker took an earlier mark
+of the same product: nobody waits in the queue, and no change is lost.
 
 ## Measured on L, 30 November 2026 {: #measured-on-l }
 
@@ -146,11 +151,12 @@ forces the live read):
 **`veyndo-load`, profile `listing`, 40 requests per second for 120 s** (p95 / p99 ms, no errors):
 search 97 / 149 (SLO 120/250, met), search with facets 152 / 194 (p95 missed), category page with
 facets sorted by price 292 / 410 (missed), category page 101 / 228, product list 57 / 86 and product
-detail 67 / 95 (both unchanged paths; R1 measured 51 and 67 on the same dataset shape).
+detail 67 / 95 (both on other read paths; an [earlier run](read-performance.md) measured 51 and 67
+on the same dataset shape).
 
 Two plan problems found by the measurement are fixed: an option-name `OR` arm without its partial
 index predicate turned a search without hits into a sequential scan (289 ms → 0.9 ms), and typo
-tolerance compared the search with whole descriptions (582 ms → 67 ms, now product names only).
+tolerance compared the search with whole descriptions (582 ms → 67 ms after limiting it to product names).
 Facet counts read at most 10,000 matching products: for a search like `cotton` they describe the
 first 10,000 matches (`complete: false`, `total: null`) instead of reading 75,897 wide rows, which
 took 1.4–9 s under load and, materialized, drove the database into the memory limit.

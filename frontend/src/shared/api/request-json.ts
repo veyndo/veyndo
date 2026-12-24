@@ -82,9 +82,11 @@ export async function requestJson(
         value.errors?.[0]?.status ?? response.status,
         value.errors?.[0]?.detail,
       );
+    // A refusal names a status or a detail. Other answers may carry an `errors` list as data.
+    const problem = value.errors?.[0];
     return {
       value,
-      ok: response.ok && !value.errors,
+      ok: response.ok && !(problem?.status ?? problem?.detail),
       status: value.errors?.[0]?.status ?? response.status,
       statusText: response.statusText,
       ...(response.status === 429 &&

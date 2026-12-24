@@ -22,6 +22,9 @@ import type { Inputs18 } from "./inputs-18";
 import type { Inputs19 } from "./inputs-19";
 import type { Inputs20 } from "./inputs-20";
 import type { Inputs21 } from "./inputs-21";
+import type { Inputs22 } from "./inputs-22";
+import type { Inputs23 } from "./inputs-23";
+import type { Inputs24 } from "./inputs-24";
 export type OperationInputs = Inputs0 &
   Inputs1 &
   Inputs2 &
@@ -43,7 +46,10 @@ export type OperationInputs = Inputs0 &
   Inputs18 &
   Inputs19 &
   Inputs20 &
-  Inputs21;
+  Inputs21 &
+  Inputs22 &
+  Inputs23 &
+  Inputs24;
 export type OperationName = keyof OperationInputs;
 export type OperationCall<N extends OperationName> = {
   name: N;
@@ -334,10 +340,10 @@ export interface OperationOutputs {
     completeUpstreamConditionCatalog?: boolean;
     conditions: Array<string>;
     events: Array<string>;
+    fieldKinds?: JsonValue;
     fields?: Array<string>;
     flowCatalogVersion?: number;
-    kernelBridge?: JsonValue;
-    kernelLifecycleEvents?: Array<JsonValue>;
+    inputKinds?: Array<string>;
     pipelineContract?: JsonValue;
     rules?: Array<JsonValue>;
     sourceActions: Array<JsonValue>;
@@ -345,48 +351,60 @@ export interface OperationOutputs {
     upstream?: string;
   } & Record<string, JsonValue>;
   "automation.list": {
+    data?: JsonValue;
     flows?: Array<JsonValue>;
     id?: string;
+    inputs?: Array<JsonValue>;
     items?: Array<JsonValue>;
     revision?: number;
     rules?: Array<JsonValue>;
     valid?: boolean;
   } & Record<string, JsonValue>;
   "automation.save": {
+    data?: JsonValue;
     flows?: Array<JsonValue>;
     id?: string;
+    inputs?: Array<JsonValue>;
     items?: Array<JsonValue>;
     revision?: number;
     rules?: Array<JsonValue>;
     valid?: boolean;
   } & Record<string, JsonValue>;
   "automation.dependencies": {
+    data?: JsonValue;
     flows?: Array<JsonValue>;
     id?: string;
+    inputs?: Array<JsonValue>;
     items?: Array<JsonValue>;
     revision?: number;
     rules?: Array<JsonValue>;
     valid?: boolean;
   } & Record<string, JsonValue>;
   "automation.delete": {
+    data?: JsonValue;
     flows?: Array<JsonValue>;
     id?: string;
+    inputs?: Array<JsonValue>;
     items?: Array<JsonValue>;
     revision?: number;
     rules?: Array<JsonValue>;
     valid?: boolean;
   } & Record<string, JsonValue>;
   "automation.preview": {
+    data?: JsonValue;
     flows?: Array<JsonValue>;
     id?: string;
+    inputs?: Array<JsonValue>;
     items?: Array<JsonValue>;
     revision?: number;
     rules?: Array<JsonValue>;
     valid?: boolean;
   } & Record<string, JsonValue>;
   "automation.import": {
+    data?: JsonValue;
     flows?: Array<JsonValue>;
     id?: string;
+    inputs?: Array<JsonValue>;
     items?: Array<JsonValue>;
     revision?: number;
     rules?: Array<JsonValue>;
@@ -715,6 +733,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -723,6 +742,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -731,6 +751,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -739,6 +760,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -747,6 +769,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -755,6 +778,16 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.domain.search": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -763,6 +796,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -771,6 +805,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -779,6 +814,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -787,6 +823,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -795,6 +832,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -967,6 +1005,17 @@ export interface OperationOutputs {
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
+  "merchant.run.pause": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
   "merchant.run.cancel": {
     elements?: Array<JsonValue>;
     hasMore?: boolean;
@@ -989,7 +1038,40 @@ export interface OperationOutputs {
     state?: string;
     status?: string;
   } & Record<string, JsonValue>;
+  "merchant.run.develop": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
   "merchant.scenario.create": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.business": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.stop": {
     elements?: Array<JsonValue>;
     hasMore?: boolean;
     id?: string;
@@ -1056,6 +1138,61 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "merchant.scenario.probe": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.year": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.year.plan": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.year.evidence": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.year.compare": {
+    elements?: Array<JsonValue>;
+    hasMore?: boolean;
+    id?: string;
+    items?: Array<JsonValue>;
+    nextCursor?: string | null;
+    runId?: string;
+    runs?: Array<JsonValue>;
+    state?: string;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.scenario.clock.set": {
     elements?: Array<JsonValue>;
     hasMore?: boolean;
     id?: string;
@@ -1163,6 +1300,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1171,6 +1309,34 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.goals": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.goal.create": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.goal.close": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1179,6 +1345,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1187,6 +1354,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1195,6 +1363,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1203,6 +1372,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1211,6 +1381,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1219,6 +1390,16 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
+    id?: string;
+    items?: Array<JsonValue>;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "knowledge.experiment.publish": {
+    claims?: Array<JsonValue>;
+    documents?: Array<JsonValue>;
+    experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1227,6 +1408,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1245,6 +1427,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1253,6 +1436,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1261,6 +1445,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1269,6 +1454,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1277,6 +1463,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1285,6 +1472,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1293,6 +1481,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1301,6 +1490,7 @@ export interface OperationOutputs {
     claims?: Array<JsonValue>;
     documents?: Array<JsonValue>;
     experiments?: Array<JsonValue>;
+    goals?: Array<JsonValue>;
     id?: string;
     items?: Array<JsonValue>;
     status?: string;
@@ -1523,6 +1713,90 @@ export interface OperationOutputs {
     document?: JsonValue;
     id?: string;
     items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.views": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.view.sources": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.view.read": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.view.preview": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.view.save": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "studio.workspace.view.delete": {
+    document?: JsonValue;
+    id?: string;
+    items?: Array<JsonValue>;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.package.preview": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.package.export": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.package.review": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.package.import": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.release.list": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "merchant.release.review_take_back": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
     revision?: number;
     status?: string;
   } & Record<string, JsonValue>;
@@ -2031,8 +2305,10 @@ export interface OperationOutputs {
     unitId?: string;
   } & Record<string, JsonValue>;
   "automation.compare_history": {
+    data?: JsonValue;
     flows?: Array<JsonValue>;
     id?: string;
+    inputs?: Array<JsonValue>;
     items?: Array<JsonValue>;
     revision?: number;
     rules?: Array<JsonValue>;
@@ -2040,6 +2316,48 @@ export interface OperationOutputs {
   } & Record<string, JsonValue>;
   "automation.validate_flow": { revision: number; saved: false; valid: true };
   "commerce.models.compile": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.offers.list": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.offers.revise": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.offers.withdraw": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.authority.check": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.authority.take_over": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.authority.switch": {
     id?: string;
     items?: Array<JsonValue>;
     ok?: boolean;
@@ -2054,6 +2372,13 @@ export interface OperationOutputs {
     status?: string;
   } & Record<string, JsonValue>;
   "commerce.agreements.settle": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.parts.end": {
     id?: string;
     items?: Array<JsonValue>;
     ok?: boolean;
@@ -2137,7 +2462,28 @@ export interface OperationOutputs {
     revision?: number;
     status?: string;
   } & Record<string, JsonValue>;
+  "commerce.splits.recover": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
   "commerce.splits.refund": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.usage.payment.record": {
+    id?: string;
+    items?: Array<JsonValue>;
+    ok?: boolean;
+    revision?: number;
+    status?: string;
+  } & Record<string, JsonValue>;
+  "commerce.records.list": {
     id?: string;
     items?: Array<JsonValue>;
     ok?: boolean;
@@ -2415,5 +2761,80 @@ export interface OperationOutputs {
       unmetRequires: Array<string>;
       verdict: "allowed" | "approval" | "blocked" | "unknown";
     }>;
+  };
+  "merchant.operations.index": {
+    admitted: Array<string>;
+    digest: string;
+    duplicates: Array<{
+      participants: Array<{ active: boolean; id: string; module: string }>;
+      reason:
+        | "providedPort"
+        | "storefrontPlacement"
+        | "commerceHook"
+        | "paymentMethod"
+        | "apiRoute"
+        | "callContract"
+        | "nativeOperation";
+      subject: string;
+    }>;
+    modules: Array<{
+      availability: "native" | "active" | "inactive" | "installable";
+      bindings: Record<string, "required" | "optional" | "projection" | "host">;
+      contractHash: string;
+      events: Array<string>;
+      id: string;
+      kind: "native" | "local" | "app";
+      license?: string;
+      name: string;
+      operations: Array<{
+        available: boolean;
+        hasOutput: boolean;
+        name: string;
+        permissions: Array<string>;
+        requires: Array<string>;
+        requiresApproval: boolean;
+        schemaHash: string;
+      }>;
+      origin?: {
+        digest: string;
+        name: string;
+        publisher: string;
+        verified: boolean;
+        version: string;
+      };
+      ports: Array<string>;
+      purpose?: Record<string, string>;
+      routes: Array<string>;
+      sourceHash: string;
+      studio: Array<string>;
+      surfaces: Array<string>;
+      tables: Array<string>;
+      title: Record<string, string>;
+      unresolved?: string;
+      version: string;
+    }>;
+    nextOffset?: number;
+    services: Array<{
+      digestPinned: boolean;
+      health: "notProbed";
+      id: string;
+      module: string;
+      state: "configured" | "unapproved" | "missing";
+    }>;
+    shared: Array<{
+      availability: "shared";
+      description: Record<string, string>;
+      digest: string;
+      id: string;
+      kind: "app" | "flow" | "model";
+      languages?: Array<string>;
+      license: string;
+      name: string;
+      publisher: string;
+      title: Record<string, string>;
+      version: string;
+    }>;
+    totalModules: number;
+    version: 3;
   };
 }

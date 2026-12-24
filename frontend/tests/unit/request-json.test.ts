@@ -89,4 +89,19 @@ describe("read request sharing", () => {
     old.resolve(response());
     await a;
   });
+  it("tells a refusal from an answer that lists errors as data", async () => {
+    const answer = (errors: object[]) =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(JSON.stringify({ errors }))),
+      );
+    for (const data of [[], [{ code: "embedding_timeout", count: 3 }]]) {
+      answer(data);
+      expect((await requestJson("/api/knowledge/status", {})).ok).toBe(true);
+    }
+    for (const refusal of [{ status: 500 }, { detail: "Interrupted" }]) {
+      answer([refusal]);
+      expect((await requestJson("/api/chat", {})).ok).toBe(false);
+    }
+  });
 });

@@ -1,6 +1,6 @@
 /** Merchant goals share the versioned Manifest, content-language inheritance and existing visual/coding round trip. */
 import { useState } from "react";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { responseError } from "../../src/shared/i18n/errors-i18n";
 import { it, expect, vi } from "vitest";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
@@ -12,6 +12,9 @@ import {
   template,
 } from "../../../components/apps/ui/admin/developer/app-model";
 import type { Manifest } from "../../src/shared/apps/native/types";
+import type { RequestFn } from "../../src/admin/shell/studio-types";
+import { appCapabilityWords } from "../../src/shared/i18n/app-capability-i18n";
+import capabilities from "../../../fixtures/app-capabilities.json";
 it("edits a goal in a fifth language without copying translations or discarding executable examples", () => {
   const example = {
     id: "one_percent",
@@ -62,7 +65,7 @@ it("edits a goal in a fifth language without copying translations or discarding 
   expect(current!.capability!.assumptions[0]).toEqual({
     "en-GB": "Native checkout owns tax",
   });
-  const locale = screen.getByRole("combobox");
+  const locale = screen.getByLabelText("Content language");
   fireEvent.change(locale, { target: { value: "sv-SE" } });
   fireEvent.change(screen.getByLabelText("What should the app do?"), {
     target: { value: "Lägg till en procent" },
@@ -99,87 +102,29 @@ it("uses structured case pointers for actionable errors without parsing server p
   );
 });
 
-it("loads capability contract inventory and projects a contract action into the draft manifest", async () => {
-  let latest: Manifest | undefined;
-  let failNext = false;
-  const request = vi.fn(async (path: string, body?: unknown) => {
-    if (failNext) {
-      failNext = false;
-      throw new Error("inventory offline");
-    }
-    if (path === "/api/apps/capability-inventory") {
-      return {
-        apps: [
-          {
-            appId: "erp_handoff",
-            version: "0.2.0",
-            runtime: "service",
-            substrate: "service",
-            ring: "verticals",
-            active: false,
-            contracts: [
-              {
-                id: "app.erp_handoff.export_order",
-                version: "0.2.0",
-                providerId: "erp_handoff",
-                runtime: "external_adapter",
-                ring: "verticals",
-                function: "Export order to ERP",
-              },
-            ],
-            unmappedGaps: ["missing_executable_examples"],
-          },
-        ],
-        duplicateCapabilities: {
-          "app.dup.action": ["alpha", "beta"],
-        },
-        totalContracts: 1,
-        totalGaps: 1,
-      };
-    }
-    if (path === "/api/apps/capability-contracts/to-manifest-action") {
-      expect(body).toMatchObject({ id: "app.erp_handoff.export_order" });
-      return {
-        action: {
-          name: "export_order",
-          description: "Export order to ERP",
-          handler: "service",
-          public: false,
-          inputSchema: { type: "object" },
-          mcp: true,
-        },
-      };
-    }
-    if (path === "/api/apps/capability-contracts/merge-action") {
-      expect(body).toMatchObject({
-        contract: { id: "app.erp_handoff.export_order" },
-        existingAction: {
-          name: "export_order",
-          description: "Export order to ERP",
-        },
-      });
-      return {
-        action: {
-          name: "export_order",
-          description: "Export order to ERP",
-          handler: "service",
-          public: false,
-          inputSchema: { type: "object" },
-          mcp: true,
-        },
-        preservedFields: ["description"],
-      };
-    }
-    throw new Error(`unexpected ${path}`);
+const refuse = (refusal: {
+  detail: string;
+  status: number;
+  pointer: string | null;
+  kind: string;
+}) =>
+  responseError(refusal.detail, refusal.status, {
+    kind: refusal.kind,
+    pointer: refusal.pointer ?? undefined,
   });
-
+const text = (locale: string, key: keyof typeof appCapabilityWords) =>
+  appCapabilityWords[key][
+    { "en-GB": 0, "de-DE": 1, "fr-FR": 2, "es-ES": 3 }[locale]!
+  ];
+/** The panel over a draft, with the server's exported answers behind it. */
+function capabilityPanel(
+  request: RequestFn,
+  draft: unknown,
+  latest: (manifest: Manifest) => void,
+) {
   function Harness() {
-    const [m, set] = useState<Manifest>({
-      ...template(),
-      id: "erp_handoff",
-      actions: [],
-    });
-    latest = m;
+    const [m, set] = useState(draft as Manifest);
+    latest(m);
     return (
       <LocaleProvider>
         <ContentLanguage locales={["en-GB"]} mainLocale="en-GB">
@@ -188,41 +133,120 @@ it("loads capability contract inventory and projects a contract action into the 
       </LocaleProvider>
     );
   }
+  return render(<Harness />);
+}
+const loaded = () =>
+  screen.findByText("app.returns_workspace.save_entries", {
+    selector: "strong",
+  });
+const save = (name: string) =>
+  within(
+    screen
+      .getByText("app.returns_workspace.save_entries", { selector: "strong" })
+      .closest("article > div") as HTMLElement,
+  ).getByRole("button", { name });
 
-  render(<Harness />);
-  fireEvent.click(screen.getByText("Capability contract inventory"));
+it("adds a capability to the draft, updates it later and keeps the merchant's wording", async () => {
+  let latest: Manifest;
+  const answers: Record<string, unknown> = {
+    "/api/apps/capability-inventory": capabilities.inventory,
+    "/api/apps/capability-contracts/to-manifest-action": capabilities.projected,
+    "/api/apps/capability-contracts/merge-action": capabilities.merged,
+  };
+  const request = vi.fn(async (path: string, _body?: unknown) => {
+    if (!answers[path]) throw new Error(`unexpected ${path}`);
+    return answers[path];
+  });
+  const view = capabilityPanel(
+    request as RequestFn,
+    capabilities.draft,
+    (m) => (latest = m),
+  );
   fireEvent.click(
     screen.getByRole("button", { name: "Load contract inventory" }),
   );
-  await waitFor(() =>
-    expect(screen.getByText("app.erp_handoff.export_order")).toBeTruthy(),
+  await loaded();
+  // Overlaps name their reason and everyone involved; built-in modules are listed in the system index.
+  expect(screen.getByText("Some apps offer the same thing")).toBeTruthy();
+  expect(
+    screen.getAllByText("Same inputs, results and effects").length,
+  ).toBeGreaterThan(0);
+  expect(screen.getAllByText("app.returns_copy").length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/^Only described in the package: /)).toHaveLength(
+    2,
   );
-  expect(screen.getByText("Inactive")).toBeTruthy();
-  expect(screen.getByText(/Duplicate capabilities detected/)).toBeTruthy();
-  expect(screen.getByText(/missing_executable_examples/)).toBeTruthy();
+  expect(screen.queryByText(/binding_only|undeclared_tool_facts/)).toBeNull();
+  expect(screen.queryByText("checkout.purchase")).toBeNull();
 
-  fireEvent.click(
-    screen.getByRole("button", { name: "Add as manifest action" }),
+  fireEvent.click(save("Add as manifest action"));
+  await screen.findByText(/Projected contract action save_entries/);
+  const contract = capabilities.inventory.apps
+    .find((app) => app.appId === "returns_workspace")!
+    .contracts.find((c) => c.id === "app.returns_workspace.save_entries");
+  expect(request).toHaveBeenLastCalledWith(
+    "/api/apps/capability-contracts/to-manifest-action",
+    { contract, manifest: capabilities.draft },
   );
-  await waitFor(() =>
-    expect(
-      screen.getByText(/Projected contract action export_order/),
-    ).toBeTruthy(),
-  );
-  expect(latest?.actions?.map((a) => a.name)).toEqual(["export_order"]);
+  expect(latest!.actions).toEqual([capabilities.projected.action]);
+  expect(latest!.id).toBe("returns_draft");
+  view.unmount();
 
-  fireEvent.click(
-    screen.getByRole("button", { name: "Add as manifest action" }),
+  // The same capability on a draft whose author changed text, rights and inputs.
+  capabilityPanel(
+    request as RequestFn,
+    capabilities.edited,
+    (m) => (latest = m),
   );
-  await waitFor(() =>
-    expect(screen.getByText(/preserving 1 customized fields/)).toBeTruthy(),
-  );
-
-  failNext = true;
   fireEvent.click(
     screen.getByRole("button", { name: "Load contract inventory" }),
   );
-  await waitFor(() =>
-    expect(screen.getByText(/inventory offline/)).toBeTruthy(),
+  await loaded();
+  fireEvent.click(save("Update the action in the draft"));
+  expect(
+    (await screen.findByText(/preserving 2 customized fields/)).textContent,
+  ).toContain("your draft was kept: inputSchema.");
+  expect(request).toHaveBeenLastCalledWith(
+    "/api/apps/capability-contracts/merge-action",
+    { contract, manifest: capabilities.edited },
   );
+  expect(latest!.actions).toEqual(capabilities.edited.actions);
+});
+
+it("shows each refusal of the server in the merchant's language and leaves the draft alone", async () => {
+  const fallbacks = [400, 409].map(
+    (status) => responseError("unknown reason", status).message,
+  );
+  try {
+    for (const locale of ["en-GB", "de-DE", "fr-FR", "es-ES"]) {
+      localStorage.setItem("rac-locale", locale);
+      const messages = new Set<string>();
+      for (const refusal of Object.values(capabilities.refusals)) {
+        let latest: Manifest;
+        const request = vi.fn(async (path: string) => {
+          if (path === "/api/apps/capability-inventory")
+            return capabilities.inventory;
+          throw refuse(refusal);
+        });
+        const view = capabilityPanel(
+          request as RequestFn,
+          capabilities.draft,
+          (m) => (latest = m),
+        );
+        fireEvent.click(
+          screen.getByRole("button", { name: text(locale, "contractsLoad") }),
+        );
+        await loaded();
+        fireEvent.click(save(text(locale, "contractsAddAction")));
+        const shown = (await screen.findByRole("alert")).textContent!;
+        expect(shown).not.toContain(refusal.detail);
+        expect(fallbacks).not.toContain(shown);
+        messages.add(shown);
+        expect(latest!).toEqual(capabilities.draft);
+        view.unmount();
+      }
+      expect(messages.size).toBe(3);
+    }
+  } finally {
+    localStorage.setItem("rac-locale", "en-GB");
+  }
 });

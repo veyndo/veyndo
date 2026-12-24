@@ -2,6 +2,7 @@
 import Icon from "../../../../frontend/src/shared/ui/Icon";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
 import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
+import { useMeasures } from "../../../../frontend/src/shared/i18n/measures";
 import { defaultTheme, explicitTheme, type Page, type Theme } from "../model";
 import { flatten, type Command } from "../commands";
 import {
@@ -13,6 +14,7 @@ import { isPlaceholder } from "../cinematic/template-copy";
 import { useCanvas } from "./canvas-context";
 import ShopperPanel from "./ShopperPanel";
 import ExperimentPanel from "./ExperimentPanel";
+import { useSectionName, type SectionName } from "./section-name";
 import { useWysiwygText, type WysiwygWord } from "./wysiwyg-i18n";
 
 export type Issue = {
@@ -46,6 +48,7 @@ export function checkPage(
   language: string,
   mainLocale: string,
   catalogue: number,
+  named: SectionName,
 ): Issue[] {
   const issues: Issue[] = [];
   const t = { ...defaultTheme, ...explicitTheme(theme) };
@@ -58,7 +61,7 @@ export function checkPage(
         id: "contrast",
         area: "a11y",
         word: "contrastLow",
-        values: { tone: "text", ratio: ratio.toFixed(1) },
+        values: { tone: "text", ratio },
         fix: [
           {
             op: "setTheme",
@@ -75,7 +78,6 @@ export function checkPage(
     .filter((b) => b.kind !== "native" && b.kind !== "columns");
   for (const b of blocks) {
     const heading = text(b.text).trim();
-    const name = heading || b.kind;
     if (
       ["hero", "image"].includes(b.kind) &&
       (b.image || b.kind === "hero") &&
@@ -85,7 +87,7 @@ export function checkPage(
         id: `alt-${b.id}`,
         area: "a11y",
         word: "altMissing",
-        values: { section: name },
+        values: { section: named(b) },
         target: b.id,
         fix: heading
           ? [
@@ -103,7 +105,7 @@ export function checkPage(
         id: `heading-${b.id}`,
         area: "a11y",
         word: "headingEmpty",
-        values: { section: b.kind },
+        values: { section: named(b) },
         target: b.id,
       });
     if (heading) {
@@ -209,7 +211,7 @@ export function checkPage(
       word: "sectionsMany",
       values: { count: page.content.blocks.length },
     });
-  issues.push(...cinematicIssues(page, theme, language, mainLocale));
+  issues.push(...cinematicIssues(page, theme, language, mainLocale, named));
   return issues;
 }
 
@@ -219,6 +221,7 @@ export function cinematicIssues(
   theme: Theme,
   language: string,
   mainLocale: string,
+  named: SectionName,
   now = Date.now(),
 ): Issue[] {
   const issues: Issue[] = [];
@@ -265,7 +268,7 @@ export function cinematicIssues(
         id: `motion-big-${b.id}`,
         area: "motion",
         word: "cineMovementLarge",
-        values: { section: text(b.text) || b.id },
+        values: { section: named(b) },
         target: b.id,
         fix: [
           {
@@ -290,7 +293,6 @@ export function cinematicIssues(
     const id = b.part!.id,
       config = b.part!.config as Record<string, any>;
     weight += cinematicElement(id)?.weight(config) ?? 0;
-    const name = text(config.headline) || b.id;
     if (
       id === "cinema-quote" &&
       (isPlaceholder(text(config.quote)) ||
@@ -319,7 +321,7 @@ export function cinematicIssues(
         id: `ended-${b.id}`,
         area: "motion",
         word: "cineCountdownEnded",
-        values: { section: name },
+        values: { section: named(b) },
         target: b.id,
         fix: [{ op: "removeSection", target: b.id }],
       });
@@ -359,14 +361,24 @@ export default function QualityPanel({
 }) {
   const canvas = useCanvas(),
     w = useWysiwygText(),
+    named = useSectionName(),
+    { decimal } = useMeasures(),
     { language, mainLocale } = useContentLanguage();
   if (!canvas) return null;
+  const described = ({ word, values }: Issue) =>
+    w(
+      word,
+      typeof values?.ratio === "number"
+        ? { ...values, ratio: decimal(values.ratio, 1) }
+        : values,
+    );
   const issues = checkPage(
     page,
     theme,
     language,
     mainLocale,
     canvas.products.length,
+    named,
   );
   return (
     <section
@@ -398,7 +410,7 @@ export default function QualityPanel({
             <ul>
               {list.map((issue) => (
                 <li key={issue.id}>
-                  <span>{w(issue.word, issue.values)}</span>
+                  <span>{described(issue)}</span>
                   <span className="designer-toolbar-actions">
                     {issue.target && (
                       <button

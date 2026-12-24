@@ -222,6 +222,7 @@ export default function ProductEditor({
   return (
     <ContentLanguage
       locales={languageKeys}
+      regions={enabledLocales}
       mainLocale={
         languageKeys[enabledLocales.indexOf(draft.mainLocale ?? "en-GB")] ??
         languageKeys[0]

@@ -19,6 +19,7 @@ import {
 } from "../shared/i18n/platform-operations-i18n";
 import type { AuditEntry } from "./operations-api";
 import { platformRequest as request } from "./platform-api";
+import { useProtocolDetails } from "./protocol-details";
 
 const filters: [string, PlatformOperationsWord][] = [
   ["", "allActions"],
@@ -39,21 +40,10 @@ export function protocolPath(action: string, shop: string, before?: number) {
   return `/api/platform/audit?${q}` as const;
 }
 
-/** The recorded details as short key/value text; nested values stay JSON. */
-export function detailText(details: Record<string, unknown> | null): string {
-  if (!details) return "";
-  return Object.entries(details)
-    .filter(([, v]) => v !== null && v !== "" && v !== undefined)
-    .map(
-      ([k, v]) =>
-        `${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`,
-    )
-    .join(" · ");
-}
-
 export default function PlatformProtocol({ token }: { token: string }) {
   const o = usePlatformOperationsText(),
     t = usePlatformText(),
+    describe = useProtocolDetails(),
     { date } = useLocale();
   const [action, setAction] = useState(""),
     [shop, setShop] = useState(""),
@@ -165,7 +155,11 @@ export default function PlatformProtocol({ token }: { token: string }) {
                       <td>{e.shop ? <code>{e.shop}</code> : "—"}</td>
                       <td>{e.actorName ?? e.actor ?? "—"}</td>
                       <td className="platform-statement">
-                        <small>{detailText(e.details) || "—"}</small>
+                        <small>
+                          {e.details
+                            ? describe(e.details) || "—"
+                            : o("detailsKept")}
+                        </small>
                       </td>
                     </tr>
                   ))}

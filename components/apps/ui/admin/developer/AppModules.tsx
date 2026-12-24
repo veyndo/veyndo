@@ -6,13 +6,17 @@ import {
   TextInput,
 } from "../../../../../frontend/src/kit/ui";
 import type { Manifest } from "../../../../../frontend/src/shared/apps/native/types";
+import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
+import AppHookProgram from "./AppHookProgram";
 import { useAppStudioText } from "../../../../../frontend/src/shared/i18n/app-studio-i18n";
 export default function AppModules({
   manifest,
   onChange,
+  request,
 }: {
   manifest: Manifest;
   onChange: (m: Manifest) => void;
+  request?: RequestFn;
 }) {
   const { a } = useAppStudioText();
   const c = manifest.commerceHooks;
@@ -76,13 +80,22 @@ export default function AppModules({
               ),
             )}
           </div>
+          {request && (
+            <AppHookProgram
+              key={`${manifest.id}:${c.program?.source ?? ""}`}
+              hooks={c}
+              onBuilt={update}
+              request={request}
+            />
+          )}
           <Field label={a("componentSource")}>
             <TextArea
               className="app-source"
               spellCheck={false}
-              rows={18}
+              rows={c.program ? 6 : 18}
               maxLength={32768}
               value={c.source}
+              readOnly={!!c.program}
               onChange={(e) => update({ ...c, source: e.target.value })}
             />
           </Field>

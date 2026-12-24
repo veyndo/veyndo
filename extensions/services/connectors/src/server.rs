@@ -147,10 +147,40 @@ fn completion(language: &str, ok: bool) -> String {
         "<!doctype html><html lang='{language}'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>{title}</title><style>body{{font:17px system-ui;background:#edf3ff;color:#172e51;display:grid;min-height:100vh;place-items:center}}main{{max-width:480px;background:white;padding:48px;border-radius:24px}}p{{line-height:1.6}}</style><main><small>Veyndo Studio</small><h1>{title}</h1><p>{message}</p></main></html>"
     )
 }
+fn port() -> String {
+    env::var("CONNECTOR_PORT").unwrap_or("8797".into())
+}
+
+/// Whether the service in this container answers and reaches its database; the container health check calls it.
+pub async fn serving() -> bool {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let ask = async {
+        let mut stream = tokio::net::TcpStream::connect(format!("127.0.0.1:{}", port())).await?;
+        stream
+            .write_all(b"GET /health HTTP/1.1\r\nhost: localhost\r\nconnection: close\r\n\r\n")
+            .await?;
+        let mut answer = Vec::new();
+        stream.take(4096).read_to_end(&mut answer).await?;
+        Ok::<_, std::io::Error>(answer.starts_with(b"HTTP/1.1 200 "))
+    };
+    matches!(
+        tokio::time::timeout(Duration::from_secs(2), ask).await,
+        Ok(Ok(true))
+    )
+}
+
 pub async fn run() -> Result<()> {
-    let token = env::var("CONNECTOR_GATEWAY_TOKEN")
-        .map_err(|_| Error::Invalid("Gateway token required"))?;
-    checked(token.len() >= 32, "Strong gateway token required")?;
+    let token = env::var("CONNECTOR_GATEWAY_TOKEN").unwrap_or_default();
+    checked(
+        token.len() >= 32,
+        "CONNECTOR_GATEWAY_TOKEN is missing or shorter than 32 characters; commerce needs the same value",
+    )?;
+    let crypto = env::var("CONNECTOR_SECRET_KEY")
+        .ok()
+        .and_then(|key| crypto::Crypto::new(&key).ok())
+        .ok_or(Error::Invalid(
+            "CONNECTOR_SECRET_KEY is missing or not 32 bytes in URL-safe base64; it encrypts the stored app secrets",
+        ))?;
     let pool = sqlx::postgres::PgPoolOptions::new()
         .max_connections(16)
         .acquire_timeout(Duration::from_secs(5))
@@ -160,13 +190,7 @@ pub async fn run() -> Result<()> {
                 .map_err(|_| Error::Database)?,
         )
         .await?;
-    let store = Store {
-        pool,
-        crypto: crypto::Crypto::new(
-            &env::var("CONNECTOR_SECRET_KEY")
-                .map_err(|_| Error::Invalid("Encryption key required"))?,
-        )?,
-    };
+    let store = Store { pool, crypto };
     let mut tx = store.system().await?;
     let ready: bool = sqlx::query_scalar(
         "SELECT EXISTS(SELECT 1 FROM commerce_migrations WHERE version='connectors/0001-baseline')",
@@ -207,7 +231,7 @@ pub async fn run() -> Result<()> {
     let bind = format!(
         "{}:{}",
         env::var("CONNECTOR_BIND").unwrap_or("127.0.0.1".into()),
-        env::var("CONNECTOR_PORT").unwrap_or("8797".into())
+        port()
     );
     let listener = tokio::net::TcpListener::bind(bind)
         .await

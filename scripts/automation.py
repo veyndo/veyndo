@@ -28,7 +28,7 @@ def wait(flowid,state='completed',cursor=None,error=None):
         time.sleep(.1)
     raise AssertionError((flowid,state,jobs))
 catalog=call('/api/automation/catalog',h=mh);assert len(catalog['sourceConditions'])==114 and len(catalog['sourceActions'])==16
-assert catalog['flowCatalogVersion']==2
+assert catalog['flowCatalogVersion']==4
 discovered=mcp('automation.catalog',{})['structuredContent']
 for field in ('flowCatalogVersion','actions','events','pipelineContract'):
     assert discovered[field]==catalog[field]
@@ -92,7 +92,7 @@ assert mcp(tool,{'id':'pipeline',**draft,'data':missing_rule})['isError']
 untouched=call('/api/automation',h=mh)
 assert not any(r['id']=='pipeline' for r in untouched['flows'])
 assert not any(j['flow']=='pipeline' for j in untouched['jobs'])
-assert save('pipeline',draft['data'])=={'saved':True,'revision':1}
+stored=save('pipeline',draft['data']);assert (stored['saved'],stored['revision'],stored['inputs'])==(True,1,[])
 assert next(r for r in call('/api/automation',h=mh)['flows'] if r['id']=='pipeline')['data']['actor']!='untrusted-caller'
 call(path,draft,mh,expected=409)
 assert mcp(tool,{'id':'pipeline',**draft})['isError']
@@ -176,7 +176,10 @@ mutations=[
  ('reactivate','action.change.customer.status',{'active':True}),
  ('note','note',{'instruction':names})]
 mutation_flow=flow([action(id,name,config,mutations[i+1][0]if i+1<len(mutations)else None)for i,(id,name,config)in enumerate(mutations)])
-save('mutations',mutation_flow)
+mutations_run=mutation_flow['pipeline']['nodes']
+named=save('mutations',mutation_flow);group='input:customerGroup:group_business'
+assert named['inputs']==[{'id':'group_business','revision':1,'data':{'kind':'customerGroup','value':'business'}}],named['inputs']
+assert next(n for n in named['data']['pipeline']['nodes']if n['id']=='group')['config']=={'customerGroupId':group}
 mutation_order=call('/store-api/checkout/order',{}, {**mc_headers,'Idempotency-Key':'mutations-'+suffix});mutation_job=wait('mutations')
 assert len(mutation_job['result']['trace'])==len(mutations)
 customer_id=mutation_order['orderCustomer']['customerId']
@@ -188,6 +191,8 @@ order_state=call('/api/merchant/orders/'+mutation_order['id'],h=mh)
 assert order_state['affiliateCode']=='partner'and order_state['campaignCode']=='autumn'
 assert json.loads(sql("SELECT data->'automation'->'tags' FROM orders WHERE tenant='"+t+"' AND id='"+mutation_order['id']+"';"))==['kept']
 current=next(x for x in call('/api/automation',h=mh)['flows']if x['id']=='mutations');save('mutations',{**current['data'],'active':False},current['revision'])
+assert mutation_job['result']['trace']and json.loads(sql("SELECT definition->'flow'->'pipeline'->'nodes' FROM flow_jobs WHERE id='"+mutation_job['id']+"'"))==mutations_run
+check('A saved flow names the customer group of the shop, and its run is frozen with the value the shop gives it')
 check('Customer/order tag removal, typed fields, attribution, group fields and deactivate/reactivate actions commit real changes and revoke old sessions')
 # The same documented CLI creates a separate playground and preserves edited definitions on restart.
 demo_state=pathlib.Path('.run')/('playground-test-'+suffix+'.json')

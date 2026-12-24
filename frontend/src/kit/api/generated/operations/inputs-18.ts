@@ -2,7 +2,8 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs18 {
-  "b2b.unit.save": {
+  "pos.sales": { channelId: string };
+  "b2b.company.create": {
     cartRevision?: number;
     companyId?: string;
     customerId?: string;
@@ -17,7 +18,7 @@ export interface Inputs18 {
     state?: "approved" | "rejected";
     unitId?: string;
   };
-  "b2b.member.save": {
+  "b2b.settings.save": {
     cartRevision?: number;
     companyId?: string;
     customerId?: string;
@@ -32,7 +33,7 @@ export interface Inputs18 {
     state?: "approved" | "rejected";
     unitId?: string;
   };
-  "b2b.contexts": {
+  "b2b.configuration": {
     cartRevision?: number;
     companyId?: string;
     customerId?: string;
@@ -47,7 +48,7 @@ export interface Inputs18 {
     state?: "approved" | "rejected";
     unitId?: string;
   };
-  "b2b.select": {
+  "b2b.requisition.import": {
     cartRevision?: number;
     companyId?: string;
     customerId?: string;
@@ -62,7 +63,7 @@ export interface Inputs18 {
     state?: "approved" | "rejected";
     unitId?: string;
   };
-  "b2b.approval.request": {
+  "b2b.unit.orders": {
     cartRevision?: number;
     companyId?: string;
     customerId?: string;
@@ -77,7 +78,7 @@ export interface Inputs18 {
     state?: "approved" | "rejected";
     unitId?: string;
   };
-  "b2b.approvals": {
+  "b2b.catalog.save": {
     cartRevision?: number;
     companyId?: string;
     customerId?: string;
@@ -92,7 +93,7 @@ export interface Inputs18 {
     state?: "approved" | "rejected";
     unitId?: string;
   };
-  "b2b.approval.decide": {
+  "b2b.quotes": {
     cartRevision?: number;
     companyId?: string;
     customerId?: string;
@@ -107,28 +108,64 @@ export interface Inputs18 {
     state?: "approved" | "rejected";
     unitId?: string;
   };
-  "automation.compare_history": {
-    condition: JsonValue;
-    flowId: string;
-    limit: number;
-    revision: number;
-    ruleId: string;
+  "b2b.quote.get": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
   };
-  "automation.validate_flow": { data: JsonValue; id: string; revision: number };
-  "commerce.models.compile": {
-    definitions: Array<JsonValue>;
-    rootId: string;
-    versionReq?: string;
-  } & Record<string, JsonValue>;
-  "commerce.agreements.bind": {
-    agreementId?: string;
-    compiledDigest: string;
-    modelId: string;
-    modelVersion: string;
-    openObligations: number;
-  } & Record<string, JsonValue>;
-  "commerce.agreements.settle": {
-    agreementId: string;
-    revision: number;
-  } & Record<string, JsonValue>;
+  "b2b.quote.current": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.quotes.merchant": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.quote.request": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
 }

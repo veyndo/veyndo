@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Real isolated PostgreSQL/HTTP POS sales reuse catalog, checkout, receipts, events and permissions; no PSP or mail calls."""
 import concurrent.futures, copy, json, os, time, urllib.error, urllib.request, uuid
+from testing import counter_offers, register_goods
 from testing.app_approval import consent
 BASE=os.environ['BASE_URL']; suffix=uuid.uuid4().hex[:8]
 def call(path,body=None,h=None,method=None,status=200,raw=False):
@@ -128,6 +129,19 @@ for _ in range(100):
     if completed:break
     time.sleep(.1)
 assert completed and completed['result']['orderId']==o['id'] and completed['result']['note']=='Kasse abgeschlossen'
+# The buyer took the goods along: the order is done, no parcel waits and no step is open, and the history says how.
+def owes(order):return {step['nodeKey']:step['state'] for step in call(f'/api/merchant/commerce/orders/{order}/obligations',h=h)['obligations']}
+def parcels(order):return [d['state'] for d in call('/api/merchant/orders/'+order,h=h)['deliveries']]
+o=call('/api/merchant/orders/'+o['id'],h=h)
+assert o['state']=='completed' and parcels(o['id'])==['delivered'],(o['state'],o['deliveries'])
+assert owes(o['id']) and not {'ready','pending'}&set(owes(o['id']).values()),owes(o['id'])
+# A sale on account keeps its goods and its open steps: whether its goods left the shop is for the merchant to say.
+later=next(p for p in context['options']['payments'] if p['mode']=='manual')
+wc=command('create')['cart'];wc=command('replace',{'cartToken':wc['token'],'revision':wc['revision'],'items':[{'id':p['id'],'quantity':1}]})
+wc=command('select',{'cartToken':wc['token'],'revision':wc['revision'],'checkout':{**wc['checkout'],'paymentMethodId':later['id'],'customerEmail':'account'+suffix+'@example.test','billingAddress':address}})
+waiting=command('complete',{'cartToken':wc['token'],'revision':wc['revision'],'requestKey':'account-'+wc['id'],'totalMinor':wc['price']['totalMinor']})
+assert waiting['state']=='placed' and parcels(waiting['id'])==['open'] and {'ready','pending'}&set(owes(waiting['id']).values()),waiting['state']
+print('PASS a paid register sale hands its goods over and is completed; a sale on account waits for its money')
 # Receipt uses the existing immutable invoice/PDF owner; presentation is an order snapshot.
 call('/api/settings/master-data',{'revision':0,'data':{'name':'POS Test Seller','address':'Fixture street','taxId':'TEST'}},h,'PUT')
 receipt=call('/api/merchant/orders/'+o['id']+'/receipts',{'revision':o['revision'],'kind':'invoice','locale':'de','requestKey':'pos-receipt-'+o['id']},h)
@@ -155,4 +169,9 @@ assert 'pos.sale_completed' in call('/api/automation/catalog',h=h)['events']
 # A generic native app can mount all POS slots; owned models stay in its canonical package.
 manifest={'id':'pos_helper','version':'0.1.0','name':{'en-GB':'POS helper','de-DE':'Kassenhelfer'},'runtime':'declarative','coreApi':'1','permissions':['data.read','data.write','admin.slot'],'events':[],'entities':[],'surfaces':[{'id':'catalog','location':'admin.pos.catalog','label':{'en-GB':'POS help'},'uiPath':'native/catalog','actions':[]}],'views':[{'id':'catalog','layout':'stack','blocks':[{'id':'hint','kind':'text','title':{'en-GB':'POS help'},'text':{'en-GB':'Gift wrapping is available'}}]}]}
 call('/api/apps',{'manifest':manifest},h)
+# The published business at the counter, sold by the member who may only sell.
+counter_offers.verify(call,command,h,sh,bh)
+# What the merchant records at a sale after it: goods that are back, and goods that are handed over later.
+call('/api/workspace/members/'+s['user']['id'],{'role':'viewer','active':True,'permissions':[r for r in rights if r!='orders.write']},h,'PUT')
+register_goods.verify(call,command,h,sh,bh,address)
 print('PASS native POS channel/cash/location, catalog/barcode, held carts, cashier roles/foreign denial, paused sale, reviewed total, double submission, shared stock/order/receipt/PDF, MCP and app slot/event contracts')

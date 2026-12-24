@@ -42,6 +42,8 @@ pub enum ProblemKind {
     InternalError,
     /// `revision_conflict`
     RevisionConflict,
+    /// `merge_conflict`
+    MergeConflict,
     /// `output_contract_error`
     OutputContractError,
     /// A kind added by a newer server.
@@ -66,6 +68,15 @@ pub struct Problem {
     /// `currentRevision`
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub current_revision: Option<i64>,
+    /// `approval`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approval: Option<Value>,
+    /// `documents`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub documents: Option<Vec<Value>>,
+    /// `reasons`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reasons: Option<Vec<Value>>,
     /// `code`
     pub code: String,
     /// `status`
@@ -145,7 +156,7 @@ fn problems(body: &Value) -> Vec<Problem> {
 /// Shop, channel, context and credential for every call of one client.
 #[derive(Clone, Debug, Default)]
 pub struct ClientOptions {
-    /// Origin of the Veyndo server, for example `https://api.veyndo.ai`.
+    /// Origin of the Veyndo server, for example `https://shop.example.com`.
     pub base_url: String,
     /// Credential sent as a bearer token.
     pub auth: Option<Auth>,
@@ -213,6 +224,32 @@ fn expand(path: &str, params: &[(&str, &str)]) -> Result<String, Error> {
     Ok(out)
 }
 
+/// The JSON body of a response, or the failure envelope as `Error::Api`.
+async fn answer(response: reqwest::Response) -> Result<Value, Error> {
+    let status = response.status().as_u16();
+    let json = response
+        .headers()
+        .get("content-type")
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.contains("json"));
+    let text = response.text().await?;
+    let body = if text.is_empty() {
+        Value::Null
+    } else if json {
+        serde_json::from_str(&text).map_err(|error| Error::Decode(error.to_string()))?
+    } else {
+        Value::String(text)
+    };
+    if status >= 400 {
+        return Err(Error::Api(ApiError {
+            status,
+            problems: problems(&body),
+            body,
+        }));
+    }
+    Ok(body)
+}
+
 impl Client {
     /// A client for these options.
     pub fn new(options: ClientOptions) -> Self {
@@ -236,23 +273,20 @@ impl Client {
             ids: AtomicU64::new(0),
         }
     }
-    /// Sends one request and returns its JSON body, or the failure envelope as `Error::Api`.
-    pub async fn request(
+    /// The request with this client's shop, channel and credential, before its body.
+    fn prepared(
         &self,
         method: Method,
         path: &str,
         params: &[(&str, &str)],
-        options: RequestOptions,
-    ) -> Result<Value, Error> {
+        options: &RequestOptions,
+    ) -> Result<reqwest::RequestBuilder, Error> {
         let url = format!(
             "{}{}",
             self.options.base_url.trim_end_matches('/'),
             expand(path, params)?
         );
-        let mut request = self
-            .http
-            .request(method, url)
-            .header("accept", "application/json");
+        let mut request = self.http.request(method, url);
         if let Some(auth) = &self.options.auth {
             let (Auth::PersonalSession(secret) | Auth::IntegrationKey(secret)) = auth;
             request = request.bearer_auth(secret);
@@ -272,32 +306,56 @@ impl Client {
         if !options.query.is_empty() {
             request = request.query(&options.query);
         }
+        Ok(request)
+    }
+    /// Sends one request and returns its JSON body, or the failure envelope as `Error::Api`.
+    pub async fn request(
+        &self,
+        method: Method,
+        path: &str,
+        params: &[(&str, &str)],
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        let mut request = self
+            .prepared(method, path, params, &options)?
+            .header("accept", "application/json");
         if let Some(body) = &options.body {
             request = request.json(body);
         }
-        let response = request.send().await?;
-        let status = response.status().as_u16();
-        let json = response
-            .headers()
-            .get("content-type")
-            .and_then(|value| value.to_str().ok())
-            .is_some_and(|value| value.contains("json"));
-        let text = response.text().await?;
-        let body = if text.is_empty() {
-            Value::Null
-        } else if json {
-            serde_json::from_str(&text).map_err(|error| Error::Decode(error.to_string()))?
-        } else {
-            Value::String(text)
-        };
-        if status >= 400 {
-            return Err(Error::Api(ApiError {
-                status,
-                problems: problems(&body),
-                body,
-            }));
+        answer(request.send().await?).await
+    }
+    /// Puts bytes as they are and returns the JSON answer.
+    pub async fn upload(
+        &self,
+        path: &str,
+        params: &[(&str, &str)],
+        content: Vec<u8>,
+    ) -> Result<Value, Error> {
+        let request = self
+            .prepared(Method::PUT, path, params, &RequestOptions::default())?
+            .header("accept", "application/json")
+            .header("content-type", "application/octet-stream")
+            .body(content);
+        answer(request.send().await?).await
+    }
+    /// Reads a file and hands over each piece as it arrives.
+    pub async fn download(
+        &self,
+        path: &str,
+        params: &[(&str, &str)],
+        mut piece: impl FnMut(&[u8]) -> std::io::Result<()>,
+    ) -> Result<(), Error> {
+        let mut response = self
+            .prepared(Method::GET, path, params, &RequestOptions::default())?
+            .send()
+            .await?;
+        if response.status().as_u16() >= 400 {
+            return answer(response).await.map(|_| ());
         }
-        Ok(body)
+        while let Some(bytes) = response.chunk().await? {
+            piece(&bytes).map_err(|error| Error::Decode(error.to_string()))?;
+        }
+        Ok(())
     }
     /// JSON-RPC 2.0 calls to `POST /mcp`.
     pub fn mcp(&self) -> Mcp<'_> {

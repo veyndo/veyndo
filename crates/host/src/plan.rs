@@ -260,11 +260,16 @@ fn checksum(lock: &ProjectLock) -> String {
     digest(lock)
 }
 
-pub fn digest(lock: &impl Serialize) -> String {
+/// The one text a value is written as before its digest is taken; `docs/model-digests.md` states the rule.
+pub fn canonical(document: &impl Serialize) -> String {
     // Stable with or without serde_json/preserve_order in the embedding application.
-    let mut value = serde_json::to_value(lock).expect("serializable project lock");
+    let mut value = serde_json::to_value(document).expect("serializable document");
     value.sort_all_objects();
-    format!("{:x}", Sha256::digest(value.to_string().as_bytes()))
+    value.to_string()
+}
+
+pub fn digest(document: &impl Serialize) -> String {
+    format!("{:x}", Sha256::digest(canonical(document).as_bytes()))
 }
 
 /// Resolve a project for later use by this or another embedding binary.

@@ -9,8 +9,6 @@
   min-width: 0;
 }
 .b2b-settings .checkbox-label {
-  display: flex;
-  align-items: center;
   gap: 12px;
   font-weight: 650;
 }

@@ -8,7 +8,7 @@ accessibility contract and examples. The examples below are rendered from
 their documents by the same renderer that Studio, the storefront, app
 surfaces and MCP Apps use: on the left in the light theme with English
 samples, on the right in the dark theme with German samples. Studio shows
-the interactive gallery under **Developer → Components**, with every
+the interactive gallery under **Developers → Components**, with every
 shipped language. The machine-readable catalog is
 [`catalog.json`](../frontend/src/kit/catalog/catalog.json).
 
@@ -358,6 +358,7 @@ a.vy-button {
   color: var(--vy-color-danger);
 }
 .vy-input {
+  box-sizing: border-box;
   width: 100%;
   min-height: 40px;
   padding: var(--vy-space-2) var(--vy-space-3);
@@ -526,6 +527,7 @@ a.vy-button {
 .vy-stack {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 .vy-stack[data-direction="row"] {
   flex-direction: row;
@@ -1103,6 +1105,10 @@ a.vy-button {
   color: var(--vy-color-text);
   font-weight: var(--vy-font-weight-medium);
 }
+.vy-sf-badge-late {
+  border-color: var(--vy-color-danger);
+  color: var(--vy-color-danger);
+}
 .vy-sf-orders-empty {
   padding: var(--vy-space-10) var(--vy-space-5);
   border: 1px dashed var(--vy-color-border);
@@ -1219,6 +1225,9 @@ a.vy-button {
   align-items: baseline;
   gap: 0.5rem;
 }
+.vy-sf-bundle > p {
+  margin: 0;
+}
 .vy-sf-bundle-lines,
 .vy-sf-entitlement-rows,
 .vy-sf-flow-steps {
@@ -1237,6 +1246,34 @@ a.vy-button {
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
+}
+.vy-sf-bundle-line {
+  flex-wrap: nowrap;
+  gap: 0.75rem;
+}
+.vy-sf-bundle-line > div {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-width: 0;
+}
+.vy-sf-bundle-line > strong {
+  flex: none;
+}
+.vy-sf-bundle-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.75rem;
+}
+.vy-sf-bundle-head > * {
+  grid-column: 1;
+  margin: 0;
+}
+.vy-sf-bundle-head > strong {
+  grid-row: 2;
+  grid-column: 2;
 }
 .vy-sf-entitlement-row > div {
   display: flex;
@@ -1261,6 +1298,26 @@ a.vy-button {
   border: 1px solid var(--vy-color-border);
   border-radius: var(--vy-radius-md, 8px);
 }
+.vy-sf-surface {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--vy-space-6);
+}
+.vy-sf-directory,
+.vy-sf-offer-flow {
+  display: grid;
+  gap: var(--vy-space-4);
+}
+.vy-sf-slot-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--vy-space-3);
+}
+.vy-sf-slot-fields > .vy-field {
+  flex: 1 1 200px;
+}
 .vy-sf-flow-step {
   padding: 0.75rem;
   border: 1px solid var(--vy-color-border);
@@ -1268,6 +1325,17 @@ a.vy-button {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
+}
+.vy-sf-flow-step > label:has(> [type="radio"]) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+.vy-sf-flow-step > label > [type="radio"] {
+  flex: none;
+  min-height: 0;
+  margin: 0;
 }
 .vy-sf-flow-actions {
   display: flex;
@@ -2631,9 +2699,12 @@ Combined offer bundle uniting physical, digital, rental, subscription or metered
 | --- | --- | --- | --- |
 | `bundleId` (host data) | string | yes |  |
 | `title` (host data) | string | yes |  |
+| `description` | string | no |  |
 | `lines` (host data) | object[] | yes |  |
-| `totalPrice` (host data) | number | yes |  |
-| `currency` (host data) | string | yes |  |
+| `totalPrice` (host data) | number | no |  |
+| `currency` (host data) | string | no |  |
+| `stage` | "quote" \| "agreement" | no |  |
+| `validUntil` | number | no |  |
 
 - Event `addToCart`: The buyer added the combined offer bundle.
 - Event `open`: The buyer inspected a component line.
@@ -2641,7 +2712,7 @@ Combined offer bundle uniting physical, digital, rental, subscription or metered
 
 ### OfferBundle: combined offer
 
-<div class="vy-gallery-frames"><div class="vy-gallery-frame" data-theme="light"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="OfferBundle" data-node="root"><section class="vy-sf-bundle" aria-label="Sensor kit + portal"><div class="vy-sf-bundle-head"><span class="vy-sf-kicker">Combined offer</span><h3>Sensor kit + portal</h3><strong>€129.00</strong></div><ul class="vy-sf-bundle-lines"><li class="vy-sf-bundle-line"><button type="button" class="vy-sf-line-link">Sensor kit + portal</button><span class="vy-sf-badge">Physical · One-time</span><strong>€99.00</strong></li><li class="vy-sf-bundle-line"><button type="button" class="vy-sf-line-link">Analytics Pro Pass</button><span class="vy-sf-badge">Digital · Recurring</span><strong>€30.00</strong></li></ul><button type="button" class="vy-button" data-tone="primary" data-size="md">Add to cart</button></section></div></div></div><div class="vy-gallery-frame" data-theme="dark"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="OfferBundle" data-node="root"><section class="vy-sf-bundle" aria-label="Sensor-Paket + Portal"><div class="vy-sf-bundle-head"><span class="vy-sf-kicker">Kombiniertes Angebot</span><h3>Sensor-Paket + Portal</h3><strong>129,00 €</strong></div><ul class="vy-sf-bundle-lines"><li class="vy-sf-bundle-line"><button type="button" class="vy-sf-line-link">Sensor-Paket + Portal</button><span class="vy-sf-badge">Physisch · Einmalig</span><strong>99,00 €</strong></li><li class="vy-sf-bundle-line"><button type="button" class="vy-sf-line-link">Analytics-Pro-Zugang</button><span class="vy-sf-badge">Digital · Wiederkehrend</span><strong>30,00 €</strong></li></ul><button type="button" class="vy-button" data-tone="primary" data-size="md">In den Warenkorb</button></section></div></div></div></div>
+<div class="vy-gallery-frames"><div class="vy-gallery-frame" data-theme="light"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="OfferBundle" data-node="root"><section class="vy-sf-bundle" aria-label="Sensor kit + portal"><div class="vy-sf-bundle-head"><span class="vy-sf-kicker">Combined offer</span><h3>Sensor kit + portal</h3><strong>€129.00</strong></div><ul class="vy-sf-bundle-lines"><li class="vy-sf-bundle-line"><div><button type="button" class="vy-sf-line-link">Sensor kit + portal</button><span class="vy-sf-badge">Physical · One-time</span></div><strong>€99.00</strong></li><li class="vy-sf-bundle-line"><div><button type="button" class="vy-sf-line-link">Analytics Pro Pass</button><span class="vy-sf-badge">Digital · Recurring</span></div><strong>€30.00</strong></li></ul><button type="button" class="vy-button" data-tone="primary" data-size="md">Add to cart</button></section></div></div></div><div class="vy-gallery-frame" data-theme="dark"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="OfferBundle" data-node="root"><section class="vy-sf-bundle" aria-label="Sensor-Paket + Portal"><div class="vy-sf-bundle-head"><span class="vy-sf-kicker">Kombiniertes Angebot</span><h3>Sensor-Paket + Portal</h3><strong>129,00 €</strong></div><ul class="vy-sf-bundle-lines"><li class="vy-sf-bundle-line"><div><button type="button" class="vy-sf-line-link">Sensor-Paket + Portal</button><span class="vy-sf-badge">Physisch · Einmalig</span></div><strong>99,00 €</strong></li><li class="vy-sf-bundle-line"><div><button type="button" class="vy-sf-line-link">Analytics-Pro-Zugang</button><span class="vy-sf-badge">Digital · Wiederkehrend</span></div><strong>30,00 €</strong></li></ul><button type="button" class="vy-button" data-tone="primary" data-size="md">In den Warenkorb</button></section></div></div></div></div>
 
 <details><summary>Document</summary>
 
@@ -2759,6 +2830,76 @@ Customer access passes, quota counters and current entitlement lifecycle states.
 
 </details>
 
+## RecordList
+
+What a customer, company or partner keeps after the purchase: rentals with returns and deposits, booked times, contracts and payouts.
+
+**Kind** pattern · **Source** `kit/storefront#record-list` · **Since** 1.0.0 · **Surfaces** storefront, mcp-app
+
+| Prop | Type | Required | Default |
+| --- | --- | --- | --- |
+| `kind` | "rentals" \| "bookings" \| "agreements" \| "payouts" | yes |  |
+| `heading` | string | no |  |
+| `records` (host data) | object[] | yes |  |
+| `more` (host data) | boolean | no |  |
+
+- Event `open`: The reader opened the order of a record.
+- Accessibility: role `region`; Each kind is its own named region; a long list grows with a button that states how many records there are.
+
+### RecordList: a rental that is overdue with its deposit
+
+<div class="vy-gallery-frames"><div class="vy-gallery-frame" data-theme="light"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="RecordList" data-node="root"><section class="vy-sf-entitlements" aria-label="Rentals and returns" data-records="rentals"><div class="vy-sf-entitlements-head"><h3>Rentals and returns</h3></div><ul class="vy-sf-entitlement-rows"><li class="vy-sf-entitlement-row" data-state="handed_over"><div><strong>Studio desk A</strong><small>Due back 1 Aug 2026, 18:00 · Order 10042</small><small>Deposit: €50.00</small></div><span class="vy-sf-badge vy-sf-badge-late">Overdue</span></li></ul></section></div></div></div><div class="vy-gallery-frame" data-theme="dark"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="RecordList" data-node="root"><section class="vy-sf-entitlements" aria-label="Mieten und Rückgaben" data-records="rentals"><div class="vy-sf-entitlements-head"><h3>Mieten und Rückgaben</h3></div><ul class="vy-sf-entitlement-rows"><li class="vy-sf-entitlement-row" data-state="handed_over"><div><strong>Studio-Arbeitsplatz A</strong><small>Zurück bis 01.08.2026, 18:00 · Bestellung 10042</small><small>Kaution: 50,00 €</small></div><span class="vy-sf-badge vy-sf-badge-late">Überfällig</span></li></ul></section></div></div></div></div>
+
+<details><summary>Document</summary>
+
+```json
+{
+  "format": "veyndo-ui/1",
+  "catalog": "veyndo:components/1",
+  "root": {
+    "component": "RecordList",
+    "props": {
+      "kind": "rentals",
+      "records": {
+        "path": "/rentals/records"
+      },
+      "more": {
+        "path": "/rentals/more"
+      }
+    }
+  }
+}
+```
+
+</details>
+
+### RecordList: a partner share that is still to be paid out
+
+<div class="vy-gallery-frames"><div class="vy-gallery-frame" data-theme="light"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="RecordList" data-node="root"><section class="vy-sf-entitlements" aria-label="Payouts" data-records="payouts"><div class="vy-sf-entitlements-head"><h3>Payouts</h3></div><ul class="vy-sf-entitlement-rows"><li class="vy-sf-entitlement-row" data-state="open"><div><strong>ACME GmbH</strong><small>Sells or delivers · Since 1 Aug 2026, 18:00 · Order 10042</small><small>Your share: €72.50</small></div><span class="vy-sf-badge">Not paid out yet</span></li></ul><p>Older entries are not shown here.</p></section></div></div></div><div class="vy-gallery-frame" data-theme="dark"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="RecordList" data-node="root"><section class="vy-sf-entitlements" aria-label="Auszahlungen" data-records="payouts"><div class="vy-sf-entitlements-head"><h3>Auszahlungen</h3></div><ul class="vy-sf-entitlement-rows"><li class="vy-sf-entitlement-row" data-state="open"><div><strong>ACME GmbH</strong><small>Verkauft oder liefert · Seit 01.08.2026, 18:00 · Bestellung 10042</small><small>Dein Anteil: 72,50 €</small></div><span class="vy-sf-badge">Noch nicht ausgezahlt</span></li></ul><p>Ältere Einträge stehen hier nicht.</p></section></div></div></div></div>
+
+<details><summary>Document</summary>
+
+```json
+{
+  "format": "veyndo-ui/1",
+  "catalog": "veyndo:components/1",
+  "root": {
+    "component": "RecordList",
+    "props": {
+      "kind": "payouts",
+      "records": {
+        "path": "/payouts/records"
+      },
+      "more": {
+        "path": "/payouts/more"
+      }
+    }
+  }
+}
+```
+
+</details>
+
 ## UsageMeter
 
 Verified metered consumption readout with free quota allowance and rated charge.
@@ -2771,15 +2912,16 @@ Verified metered consumption readout with free quota allowance and rated charge.
 | `periodKey` (host data) | string | yes |  |
 | `unit` (host data) | string | yes |  |
 | `consumed` (host data) | number | yes |  |
-| `included` (host data) | number | no | `0` |
-| `ratedCharge` (host data) | number | yes |  |
-| `currency` (host data) | string | yes |  |
+| `included` (host data) | number | no |  |
+| `ratedCharge` (host data) | number | no |  |
+| `chargeWithheld` | boolean | no |  |
+| `currency` (host data) | string | no |  |
 
 - Accessibility: role `region`; Meter totals are read-only server projections.
 
 ### UsageMeter: rated period
 
-<div class="vy-gallery-frames"><div class="vy-gallery-frame" data-theme="light"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="UsageMeter" data-node="root"><section class="vy-sf-meter" aria-label="Smart meter telemetry"><span class="vy-sf-kicker">Metered consumption · Period: 2026-12</span><div class="vy-sf-meter-row"><div><h3>Smart meter telemetry</h3><small>Included allowance: 100 kWh</small></div><div class="vy-sf-meter-values"><strong>140 kWh</strong><span>€24.50</span></div></div></section></div></div></div><div class="vy-gallery-frame" data-theme="dark"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="UsageMeter" data-node="root"><section class="vy-sf-meter" aria-label="Messdienst-Telemetrie"><span class="vy-sf-kicker">Verbrauchsabrechnung · Zeitraum: 2026-12</span><div class="vy-sf-meter-row"><div><h3>Messdienst-Telemetrie</h3><small>Freikontingent: 100 kWh</small></div><div class="vy-sf-meter-values"><strong>140 kWh</strong><span>24,50 €</span></div></div></section></div></div></div></div>
+<div class="vy-gallery-frames"><div class="vy-gallery-frame" data-theme="light"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="UsageMeter" data-node="root"><section class="vy-sf-meter" aria-label="Metered consumption: Smart meter telemetry"><span class="vy-sf-kicker">Metered consumption · Period: 2026-12</span><div class="vy-sf-meter-row"><div><h3>Smart meter telemetry</h3><small>Included allowance: 100 kWh</small></div><div class="vy-sf-meter-values"><strong>140 kWh</strong><span>€24.50</span></div></div></section></div></div></div><div class="vy-gallery-frame" data-theme="dark"><div class="vy-doc" data-surface="storefront" data-format="veyndo-ui/1"><div class="vy-doc-node" data-component="UsageMeter" data-node="root"><section class="vy-sf-meter" aria-label="Verbrauchsabrechnung: Messdienst-Telemetrie"><span class="vy-sf-kicker">Verbrauchsabrechnung · Zeitraum: 2026-12</span><div class="vy-sf-meter-row"><div><h3>Messdienst-Telemetrie</h3><small>Freikontingent: 100 kWh</small></div><div class="vy-sf-meter-values"><strong>140 kWh</strong><span>24,50 €</span></div></div></section></div></div></div></div>
 
 <details><summary>Document</summary>
 

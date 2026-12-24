@@ -4,15 +4,32 @@ import { Button, Card, Notice } from "../../../../../frontend/src/kit/ui";
 import { useState } from "react";
 import { useStudio } from "../../../../../frontend/src/admin/shell/StudioContext";
 import { useAgentWorkspaceText } from "../../../../../frontend/src/shared/i18n/agent-workspace-i18n";
+import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import Icon from "../../../../../frontend/src/shared/ui/Icon";
+import { productName } from "../../../../catalog/ui/admin/catalog/catalog-model";
 type Item = {
   id: string;
   kind: "stock" | "run" | "translation" | "app";
   entity?: string;
+  /** What the catalogue calls the product, in the language of the reader. */
+  productName?: string | null;
   runId?: string;
   translationJob?: string;
   app?: string;
 };
+/** A product the list of open work does not name is read from the catalog. */
+function ProductName({ id }: { id: string }) {
+  const { request } = useStudio(),
+    { locale } = useLocale();
+  const product = useRead(
+    request,
+    `/api/merchant/products/${encodeURIComponent(id)}`,
+  );
+  if (product.status === "loading") return null;
+  return (
+    <small>{(product.data && productName(product.data, locale)) || id}</small>
+  );
+}
 export default function WorkSuggestions() {
   const { request, openEntity, selectTab, load, intent } = useStudio(),
     t = useAgentWorkspaceText();
@@ -64,8 +81,12 @@ export default function WorkSuggestions() {
           {items.map((item) => (
             <Button type="button" key={item.id} onClick={() => void open(item)}>
               <Icon name={item.kind === "stock" ? "box" : "pulse"} />
-              {t(item.kind)}
-              {item.entity && <small>{item.entity}</small>}
+              {t(item.kind)}{" "}
+              {item.productName ? (
+                <small>{item.productName}</small>
+              ) : (
+                item.entity && <ProductName id={item.entity} />
+              )}
             </Button>
           ))}
         </div>

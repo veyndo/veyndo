@@ -3,9 +3,13 @@ use crate::binding::{Agreement, Amendment, ModelLock, OfferVersion};
 use crate::effects::{EffectState, MeterReading, OutboxEffect};
 use crate::ledger::LedgerTransaction;
 use crate::obligation_dag::{ObligationEdge, ObligationNode, ObligationState};
-use crate::principal::Mandate;
+use crate::principal::{APPROVAL_SECS_MAX, Mandate, OpenApproval};
+#[cfg(feature = "postgres")]
+use crate::terms::{AgreementTerms, NO_TARIFF};
+use crate::terms::{published_currency, publishes_gross_tariff};
 use crate::traits::{KernelError, PortRuntimeKind, ProjectLock, VersionedPortId};
-use crate::valuation::ValuationInput;
+use crate::validity;
+use crate::valuation::{DEFAULT_RULE, SettledTaxValuation, ValuationInput};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -13,20 +17,28 @@ use std::collections::{BTreeMap, BTreeSet};
 #[cfg(feature = "postgres")]
 use crate::allocation::TimeWindow;
 #[cfg(feature = "postgres")]
-use crate::effects::Attestation;
+use crate::bound_amount::BoundAmount;
 #[cfg(feature = "postgres")]
 use crate::ledger::{LedgerAccount, LedgerEntry};
 #[cfg(feature = "postgres")]
-use crate::store::{AmendmentDelta, NewOutboxEffect, PgKernelStore, StoredEvaluator};
+use crate::store::{Binding, PeriodClose, PeriodSide, PgKernelStore};
 #[cfg(feature = "postgres")]
-use crate::traits::{
-    IdempotencyKey, KernelRegistry, OperationReceipt, RequestScope, ValuationPort,
-};
+use crate::traits::{IdempotencyKey, KernelRegistry, OperationReceipt, RequestScope};
 #[cfg(feature = "postgres")]
 use std::sync::{Arc, RwLock};
 
+#[cfg(feature = "postgres")]
+mod authority;
+#[cfg(feature = "postgres")]
+pub mod buyer;
+#[cfg(feature = "postgres")]
+pub mod caller;
+#[cfg(feature = "postgres")]
+mod rules;
+#[cfg(feature = "postgres")]
+pub use rules::{SharedRegistry, agreed_rule, published_rule, sync_and_collect_evaluators};
 #[cfg(all(feature = "postgres", feature = "wasm"))]
-use crate::wasm::{WasmResourceBudget, WasmValuationPort};
+pub use rules::{register_wasm_evaluator_persistent, store_wasm_evaluator_in_conn};
 
 /// Static descriptor of a canonical EIS v1 verb and its JSON Schema contract.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -88,6 +100,9 @@ pub struct ActionSpaceReport {
     pub agreement_id: Option<String>,
     pub actions: Vec<ActionSpaceEntry>,
     pub blocked_actions: Vec<ActionSpaceEntry>,
+    /// Open approval requests the actor waits for or may approve.
+    #[serde(default)]
+    pub approvals: Vec<OpenApproval>,
     pub evaluators: Vec<EvaluatorSummary>,
     pub mcp_tools: Vec<Value>,
 }
@@ -191,7 +206,7 @@ fn binding_eis_verbs() -> Vec<EisVerbDescriptor> {
                 "properties": {
                     "poolId": { "type": "string", "minLength": 1 },
                     "quantity": { "type": "integer", "minimum": 1 },
-                    "ttlSeconds": { "type": "integer", "minimum": 1 },
+                    "ttlSeconds": { "type": "integer", "minimum": 1, "maximum": validity::HOLD.max_secs },
                     "slotStartSecs": { "type": ["integer", "null"] },
                     "slotEndSecs": { "type": ["integer", "null"] }
                 },
@@ -212,10 +227,10 @@ fn binding_eis_verbs() -> Vec<EisVerbDescriptor> {
                     "offerId": { "type": "string", "minLength": 1 },
                     "offerVersion": { "type": "integer", "minimum": 1 },
                     "valuationPortId": { "type": ["string", "null"] },
-                    "ttlSeconds": { "type": ["integer", "null"], "minimum": 1 },
+                    "ttlSeconds": { "type": ["integer", "null"], "minimum": 1, "maximum": validity::QUOTE.max_secs },
                     "valuationInput": {
                         "type": "object",
-                        "required": ["selectionKey", "unitMinor", "quantity", "usageUnits", "taxBps", "currency", "timeEpochSecs"],
+                        "required": ["selectionKey", "unitMinor", "quantity", "usageUnits", "taxBps", "currency"],
                         "properties": {
                             "selectionKey": { "type": "string" },
                             "unitMinor": { "type": "integer" },
@@ -269,7 +284,9 @@ fn binding_eis_verbs() -> Vec<EisVerbDescriptor> {
                     "reason": { "type": "string", "minLength": 1 },
                     "amendmentId": { "type": ["string", "null"] },
                     "deltaDag": { "type": ["object", "null"] },
-                    "deltaLedger": { "type": ["object", "null"] }
+                    "terms": { "type": ["object", "null"], "description": "New terms for periods that begin after the acceptance: positions (key, taxBps, amount or tariff), priceRule, taxBasis; billing (interval day, week, month, quarter or year) for an agreement the shop shall close by itself; currency only for an agreement without terms." },
+                    "deltaLedger": { "type": ["object", "null"] },
+                    "approvalDigest": { "type": ["string", "null"] }
                 },
                 "additionalProperties": false
             }),
@@ -280,13 +297,14 @@ fn binding_eis_verbs() -> Vec<EisVerbDescriptor> {
             mutating: true,
             risk_level: "financial",
             requires_confirmation: true,
-            description: "ACID-accept a proposed Amendment, verifying DAG acyclicity and ledger conservation.",
+            description: "Accept the stored change another party of the Agreement proposed, naming its digest; DAG acyclicity and ledger conservation are verified.",
             input_schema: json!({
                 "type": "object",
-                "required": ["agreementId", "amendmentId"],
+                "required": ["agreementId", "amendmentId", "proposalDigest"],
                 "properties": {
                     "agreementId": { "type": "string", "minLength": 1 },
                     "amendmentId": { "type": "string", "minLength": 1 },
+                    "proposalDigest": { "type": "string", "minLength": 1 },
                     "approvalDigest": { "type": ["string", "null"] }
                 },
                 "additionalProperties": false
@@ -345,19 +363,13 @@ fn execution_eis_verbs() -> Vec<EisVerbDescriptor> {
             mutating: true,
             risk_level: "financial",
             requires_confirmation: true,
-            description: "Close a metered billing period exactly once, evaluate via pinned ValuationPort, and post conserved ledger entries.",
+            description: "Close a metered billing period exactly once with the tariff, price rule and currency its agreement carries, and post conserved ledger entries. The request states no price.",
             input_schema: json!({
                 "type": "object",
                 "required": ["agreementId", "periodKey"],
                 "properties": {
                     "agreementId": { "type": "string", "minLength": 1 },
                     "periodKey": { "type": "string", "minLength": 1 },
-                    "valuationPortId": { "type": ["string", "null"] },
-                    "unitMinorPerUnit": { "type": ["integer", "null"], "minimum": 0 },
-                    "taxBps": { "type": ["integer", "null"], "minimum": 0 },
-                    "currency": { "type": ["string", "null"], "minLength": 3, "maxLength": 3 },
-                    "buyerAccountId": { "type": ["string", "null"] },
-                    "sellerAccountId": { "type": ["string", "null"] },
                     "approvalDigest": { "type": ["string", "null"] }
                 },
                 "additionalProperties": false
@@ -375,7 +387,8 @@ fn execution_eis_verbs() -> Vec<EisVerbDescriptor> {
                 "required": ["mandateId", "approvalDigest"],
                 "properties": {
                     "mandateId": { "type": "string", "minLength": 1 },
-                    "approvalDigest": { "type": "string", "minLength": 1 }
+                    "approvalDigest": { "type": "string", "minLength": 1 },
+                    "ttlSeconds": { "type": ["integer", "null"], "minimum": 1, "maximum": APPROVAL_SECS_MAX }
                 },
                 "additionalProperties": false
             }),
@@ -391,8 +404,7 @@ fn execution_eis_verbs() -> Vec<EisVerbDescriptor> {
                 "type": "object",
                 "required": ["effectId"],
                 "properties": {
-                    "effectId": { "type": "string", "minLength": 1 },
-                    "approvalDigest": { "type": ["string", "null"] }
+                    "effectId": { "type": "string", "minLength": 1 }
                 },
                 "additionalProperties": false
             }),
@@ -407,6 +419,15 @@ pub fn all_eis_verbs() -> Vec<EisVerbDescriptor> {
     verbs.extend(execution_eis_verbs());
     verbs
 }
+
+/// The verbs that bind money: only they count against the limit of a mandate and can need an approval.
+pub const MONEY_VERBS: [&str; 5] = [
+    "commit_agreement",
+    "propose_amendment",
+    "accept_amendment",
+    "submit_attestation",
+    "close_billing_period",
+];
 
 /// Normalize verb name aliases (`commerce.eis.<verb>`, `eis.<verb>`, `<verb>`) or return None if unknown.
 pub fn normalize_eis_verb_name(raw: &str) -> Option<&'static str> {
@@ -470,6 +491,40 @@ fn evaluate_mandate_permission(
     (true, None)
 }
 
+/// Parameters that name the unit price of an offer; without one of them any other `*Minor` amount counts.
+pub const PRICE_KEYS: [&str; 3] = ["priceMinor", "unitMinor", "basePriceMinor"];
+
+/// The tax rate a parameter set states, under the name offers use or the one the retail blueprint declares.
+fn published_tax_bps(params: &BTreeMap<String, Value>) -> Option<i64> {
+    ["taxBps", "taxRateBps"]
+        .into_iter()
+        .find_map(|name| params.get(name).and_then(Value::as_i64))
+}
+
+/// The amounts a parameter set states, by name.
+fn stated_amounts(params: &BTreeMap<String, Value>) -> impl Iterator<Item = (&str, i64)> {
+    params
+        .iter()
+        .filter(|(k, _)| k.ends_with("Minor") && *k != "taxMinor")
+        .filter_map(|(k, v)| {
+            v.as_i64()
+                .or_else(|| v.get("amountMinor").and_then(Value::as_i64))
+                .map(|amount| (k.as_str(), amount))
+        })
+}
+
+/// The unit price an offer or its model publishes.
+fn published_unit_minor(params: &BTreeMap<String, Value>) -> Option<i64> {
+    PRICE_KEYS
+        .iter()
+        .find_map(|key| stated_amounts(params).find(|(name, _)| name == key))
+        .or_else(|| stated_amounts(params).next())
+        .map(|(_, amount)| amount)
+        .filter(|v| *v > 0)
+}
+
+/// What an offer states for its quote. Without a published price the input has no `unitMinor`: whoever asks names one,
+/// and a quote without a price is refused.
 fn default_valuation_input(
     offer: Option<&OfferVersion>,
     model_locks: &[ModelLock],
@@ -477,46 +532,12 @@ fn default_valuation_input(
 ) -> Value {
     let selection = offer.map(|o| o.id.as_str()).unwrap_or("default-offer");
     let model_lock = offer.and_then(|o| model_locks.iter().find(|m| m.id == o.model_lock_id));
-    let extract_minor = |params: &BTreeMap<String, Value>| -> Option<i64> {
-        params
-            .get("priceMinor")
-            .or_else(|| params.get("unitMinor"))
-            .or_else(|| params.get("basePriceMinor"))
-            .and_then(|v| {
-                v.as_i64()
-                    .or_else(|| v.get("amountMinor").and_then(Value::as_i64))
-            })
-            .or_else(|| {
-                params
-                    .iter()
-                    .filter(|(k, _)| k.ends_with("Minor") && *k != "taxMinor")
-                    .find_map(|(_, v)| {
-                        v.as_i64()
-                            .or_else(|| v.get("amountMinor").and_then(Value::as_i64))
-                    })
-            })
-            .filter(|v| *v > 0)
-    };
     let unit_minor = offer
-        .and_then(|o| extract_minor(&o.parameters))
-        .or_else(|| model_lock.and_then(|m| extract_minor(&m.definition.parameters)))
-        .unwrap_or(2500);
-    let extract_currency = |params: &BTreeMap<String, Value>| -> Option<String> {
-        params
-            .get("currency")
-            .and_then(Value::as_str)
-            .map(str::to_string)
-            .or_else(|| {
-                params.values().find_map(|v| {
-                    v.get("currency")
-                        .and_then(Value::as_str)
-                        .map(str::to_string)
-                })
-            })
-    };
+        .and_then(|o| published_unit_minor(&o.parameters))
+        .or_else(|| model_lock.and_then(|m| published_unit_minor(&m.definition.parameters)));
     let currency = offer
-        .and_then(|o| extract_currency(&o.parameters))
-        .or_else(|| model_lock.and_then(|m| extract_currency(&m.definition.parameters)))
+        .and_then(|o| published_currency(&o.parameters))
+        .or_else(|| model_lock.and_then(|m| published_currency(&m.definition.parameters)))
         .or_else(|| {
             mandates
                 .iter()
@@ -525,24 +546,51 @@ fn default_valuation_input(
         })
         .unwrap_or_else(|| "EUR".into());
     let tax_bps = offer
-        .and_then(|o| o.parameters.get("taxBps").and_then(Value::as_i64))
-        .or_else(|| {
-            model_lock.and_then(|m| {
-                m.definition
-                    .parameters
-                    .get("taxBps")
-                    .and_then(Value::as_i64)
-            })
-        })
+        .and_then(|o| published_tax_bps(&o.parameters))
+        .or_else(|| model_lock.and_then(|m| published_tax_bps(&m.definition.parameters)))
         .unwrap_or(0);
-    json!({
+    let mut input = json!({
         "selectionKey": selection,
-        "unitMinor": unit_minor,
         "quantity": 1,
         "usageUnits": 0,
         "taxBps": tax_bps,
         "currency": currency,
-    })
+    });
+    if let (Some(price), Some(fields)) = (unit_minor, input.as_object_mut()) {
+        fields.insert("unitMinor".into(), json!(price));
+    }
+    input
+}
+
+/// Name and version of the native rule for a model without a pin of its own. Amounts that include tax need the rule that takes it out.
+fn default_name(lock: Option<&ModelLock>) -> (&'static str, &'static str) {
+    match lock {
+        Some(lock) if publishes_gross_tariff(&lock.definition.obligations) => {
+            (SettledTaxValuation::NAME, SettledTaxValuation::VERSION)
+        }
+        _ => DEFAULT_RULE,
+    }
+}
+
+/// The entry of the rule a model would be priced with, for the defaults of an action.
+fn default_entry<'a>(
+    lock: Option<&ModelLock>,
+    active: &[&'a EvaluatorSummary],
+) -> Option<&'a EvaluatorSummary> {
+    let pins: BTreeMap<String, VersionedPortId> = lock
+        .and_then(|lock| lock.definition.parameters.get("_pinnedPorts"))
+        .and_then(|raw| serde_json::from_value(raw.clone()).ok())
+        .unwrap_or_default();
+    active
+        .iter()
+        .find(|e| pins.values().any(|pin| pin.digest == e.artifact_digest))
+        .or_else(|| {
+            active
+                .iter()
+                .find(|e| (e.port_id.as_str(), e.version.as_str()) == default_name(lock))
+        })
+        .or(active.first())
+        .copied()
 }
 
 fn schema_of_descriptor(descriptors: &[EisVerbDescriptor], verb: &str) -> Value {
@@ -695,8 +743,7 @@ fn push_offer_and_eval_actions(
                 );
             }
         }
-        let default_port = active_evals
-            .first()
+        let default_port = default_entry(model_lock, active_evals)
             .map(|e| Value::String(e.id.clone()))
             .unwrap_or(Value::Null);
         push_action_entry(
@@ -994,7 +1041,7 @@ fn push_agreement_lifecycle_actions(
             action_id: format!("close_billing_period:{}", agr.id),
             verb: "close_billing_period".into(),
             title: "Close metered billing period".into(),
-            description: "Close open metered period once via pinned ValuationPort and post conserved ledger receivable/revenue.".into(),
+            description: "Close open metered period once with the agreement's own terms and post conserved ledger receivable/revenue.".into(),
             obligation_node_key: None,
             model_lock_id: Some(agr.model_lock_id.clone()),
             port_id: None,
@@ -1009,7 +1056,6 @@ fn push_agreement_lifecycle_actions(
             defaults: json!({
                 "agreementId": agr.id,
                 "periodKey": default_period,
-                "valuationPortId": agr.pinned_provider_digests.keys().next().cloned().unwrap_or_default(),
             }),
             expected_receipt_fields: receipt_fields_vec(),
         },
@@ -1063,7 +1109,11 @@ fn push_agreement_lifecycle_actions(
                 permitted: perm_acc,
                 executable: perm_acc,
                 denial_reason: den_acc,
-                defaults: json!({ "agreementId": agr.id, "amendmentId": am.id }),
+                defaults: json!({
+                    "agreementId": agr.id,
+                    "amendmentId": am.id,
+                    "proposalDigest": am.digest,
+                }),
                 expected_receipt_fields: receipt_fields_vec(),
             },
         );
@@ -1102,7 +1152,7 @@ fn push_agreement_lifecycle_actions(
     }
 }
 
-fn build_mcp_tools(
+pub fn build_mcp_tools(
     descriptors: &[EisVerbDescriptor],
     active_evals: &[&EvaluatorSummary],
 ) -> Vec<Value> {
@@ -1215,6 +1265,7 @@ pub fn compute_action_space(
         agreement_id,
         actions,
         blocked_actions,
+        approvals: Vec::new(),
         evaluators: evaluators.to_vec(),
         mcp_tools,
     }
@@ -1313,8 +1364,13 @@ struct ProposeAmendmentArgs {
     amendment_id: Option<String>,
     #[serde(default, alias = "delta_dag")]
     delta_dag: Option<Value>,
+    /// New terms for later periods: positions with their amount or tariff, price rule, tax basis.
+    #[serde(default)]
+    terms: Option<Value>,
     #[serde(default, alias = "delta_ledger")]
     delta_ledger: Option<LedgerTransaction>,
+    #[serde(default, alias = "approval_digest")]
+    approval_digest: Option<String>,
 }
 
 #[cfg_attr(not(feature = "postgres"), allow(dead_code))]
@@ -1325,6 +1381,9 @@ struct AcceptAmendmentArgs {
     agreement_id: String,
     #[serde(alias = "amendment_id")]
     amendment_id: String,
+    /// The digest of the stored proposal, as its proposer and the action space name it.
+    #[serde(alias = "proposal_digest")]
+    proposal_digest: String,
     #[serde(default, alias = "approval_digest")]
     approval_digest: Option<String>,
 }
@@ -1384,18 +1443,6 @@ struct CloseBillingPeriodArgs {
     agreement_id: String,
     #[serde(alias = "period_key")]
     period_key: String,
-    #[serde(default, alias = "valuation_port_id")]
-    valuation_port_id: Option<String>,
-    #[serde(default, alias = "unit_minor_per_unit")]
-    unit_minor_per_unit: Option<i64>,
-    #[serde(default, alias = "tax_bps")]
-    tax_bps: Option<u32>,
-    #[serde(default)]
-    currency: Option<String>,
-    #[serde(default, alias = "buyer_account_id")]
-    buyer_account_id: Option<String>,
-    #[serde(default, alias = "seller_account_id")]
-    seller_account_id: Option<String>,
     #[serde(default, alias = "approval_digest")]
     approval_digest: Option<String>,
 }
@@ -1408,6 +1455,9 @@ struct ApproveMandateActionArgs {
     mandate_id: String,
     #[serde(alias = "approval_digest")]
     approval_digest: String,
+    /// How long the approval may be used.
+    #[serde(default, alias = "ttl_seconds")]
+    ttl_seconds: Option<i64>,
 }
 
 #[cfg_attr(not(feature = "postgres"), allow(dead_code))]
@@ -1416,8 +1466,6 @@ struct ApproveMandateActionArgs {
 struct ReconcileEffectArgs {
     #[serde(alias = "effect_id")]
     effect_id: String,
-    #[serde(default, alias = "approval_digest")]
-    approval_digest: Option<String>,
 }
 
 /// Validate any canonical EIS verb and payload schema purely without database state.
@@ -1476,206 +1524,35 @@ pub fn validate_eis_payload(raw_operation: &str, args: Value) -> Result<&'static
     Ok(verb)
 }
 
-#[derive(Debug, Default, Deserialize)]
-#[cfg(all(feature = "postgres", feature = "wasm"))]
-#[serde(default, rename_all = "camelCase")]
-struct PersistedWasmMetadata {
-    source_wat: String,
-}
-
-/// Compile and persistently register an external Wasm/WAT ValuationPort into both PostgreSQL & active KernelRegistry.
-#[cfg(all(feature = "postgres", feature = "wasm"))]
-pub async fn register_wasm_evaluator_persistent(
-    store: &PgKernelStore,
-    registry: &Arc<RwLock<KernelRegistry>>,
-    tenant: &str,
-    port_id: &str,
-    version: &str,
-    source_wat: &str,
-    unit_schema: Value,
-) -> Result<EvaluatorSummary, KernelError> {
-    let port = Arc::new(WasmValuationPort::from_wat(
-        port_id,
-        version,
-        source_wat,
-        WasmResourceBudget::default(),
-    )?);
-    let port_meta = port.port_id().clone();
-    store
-        .register_evaluator_with_metadata(
-            tenant,
-            &port_meta,
-            unit_schema.clone(),
-            json!({ "sourceWat": source_wat }),
-        )
-        .await?;
-    {
-        let mut guard = registry
-            .write()
-            .map_err(|_| KernelError::internal("kernel registry lock poisoned"))?;
-        if let Some(existing) = guard.valuation(&port_meta.port_id) {
-            if existing.port_id().digest != port_meta.digest {
-                return Err(KernelError::conflict(format!(
-                    "valuation port '{}' already registered with different digest",
-                    port_meta.port_id
-                )));
-            }
-        } else {
-            guard.register_valuation(port)?;
-        }
-    }
-    Ok(EvaluatorSummary {
-        id: format!("{}@{}", port_meta.port_id, port_meta.version),
-        mcp_tool_name: port_mcp_tool_name(&port_meta.port_id, &port_meta.version),
-        port_id: port_meta.port_id,
-        version: port_meta.version,
-        runtime_kind: "wasm".into(),
-        artifact_digest: port_meta.digest,
-        unit_schema,
-        status: "active".into(),
-    })
-}
-
-/// Collect active runtime + persisted evaluators for a tenant, hydrating persisted Wasm modules on cache miss.
+/// Move the actions of a verb to the blocked ones and say why.
 #[cfg(feature = "postgres")]
-pub async fn sync_and_collect_evaluators(
-    store: &PgKernelStore,
-    registry: &Arc<RwLock<KernelRegistry>>,
-    tenant: &str,
-) -> Result<Vec<EvaluatorSummary>, KernelError> {
-    let persisted: Vec<StoredEvaluator> = store.list_evaluators(tenant).await?;
-
-    #[cfg(feature = "wasm")]
-    for row in &persisted {
-        if row.runtime_kind == "wasm" {
-            let already_loaded = registry
-                .read()
-                .map_err(|_| KernelError::internal("kernel registry lock poisoned"))?
-                .valuation(&row.port_id)
-                .is_some();
-            if !already_loaded
-                && let Ok(meta) =
-                    serde_json::from_value::<PersistedWasmMetadata>(row.metadata.clone())
-                && !meta.source_wat.trim().is_empty()
-            {
-                let port = Arc::new(WasmValuationPort::from_wat(
-                    &row.port_id,
-                    &row.version,
-                    &meta.source_wat,
-                    WasmResourceBudget::default(),
-                )?);
-                if port.port_id().digest != row.artifact_digest {
-                    return Err(KernelError::conflict(format!(
-                        "persisted Wasm evaluator '{}' digest mismatch against verified binary",
-                        row.id
-                    )));
-                }
-                let mut guard = registry
-                    .write()
-                    .map_err(|_| KernelError::internal("kernel registry lock poisoned"))?;
-                if guard.valuation(&row.port_id).is_none() {
-                    guard.register_valuation(port)?;
-                }
-            }
-        }
-    }
-
-    let mut out: Vec<EvaluatorSummary> = Vec::new();
-    let mut seen: BTreeSet<String> = BTreeSet::new();
-    for row in persisted {
-        seen.insert(row.id.clone());
-        out.push(EvaluatorSummary {
-            mcp_tool_name: port_mcp_tool_name(&row.port_id, &row.version),
-            id: row.id,
-            port_id: row.port_id,
-            version: row.version,
-            runtime_kind: row.runtime_kind,
-            artifact_digest: row.artifact_digest,
-            unit_schema: row.unit_schema,
-            status: row.status,
-        });
-    }
-
-    let guard = registry
-        .read()
-        .map_err(|_| KernelError::internal("kernel registry lock poisoned"))?;
-    for (_, port) in guard.valuation_entries() {
-        let meta = port.port_id();
-        let full_id = format!("{}@{}", meta.port_id, meta.version);
-        if !seen.contains(&full_id) {
-            out.push(EvaluatorSummary {
-                mcp_tool_name: port_mcp_tool_name(&meta.port_id, &meta.version),
-                id: full_id,
-                port_id: meta.port_id.clone(),
-                version: meta.version.clone(),
-                runtime_kind: match meta.runtime_kind {
-                    PortRuntimeKind::NativeRust => "rust".into(),
-                    PortRuntimeKind::WasmComponent => "wasm".into(),
-                },
-                artifact_digest: meta.digest.clone(),
-                unit_schema: json!({}),
-                status: "active".into(),
-            });
-        }
-    }
-    Ok(out)
-}
-
-#[cfg(feature = "postgres")]
-fn resolve_valuation_port(
-    registry: &Arc<RwLock<KernelRegistry>>,
-    requested: Option<&str>,
-    evaluators: &[EvaluatorSummary],
-) -> Result<Arc<dyn ValuationPort>, KernelError> {
-    let guard = registry
-        .read()
-        .map_err(|_| KernelError::internal("kernel registry lock poisoned"))?;
-    if let Some(req) = requested.map(str::trim).filter(|s| !s.is_empty()) {
-        if let Some(p) = guard.valuation(req) {
-            return Ok(p);
-        }
-        let bare = req.split('@').next().unwrap_or(req);
-        if let Some(p) = guard.valuation(bare) {
-            return Ok(p);
-        }
-        if let Some(matched) = evaluators.iter().find(|e| {
-            e.status == "active" && (e.id == req || e.port_id == req || e.mcp_tool_name == req)
-        }) && let Some(p) = guard.valuation(&matched.port_id)
-        {
-            return Ok(p);
-        }
-        return Err(KernelError::validation(format!(
-            "missing binding: valuation port '{req}' is not registered"
-        )));
-    }
-    if let Some(first) = evaluators.iter().find(|e| e.status == "active")
-        && let Some(p) = guard.valuation(&first.port_id)
-    {
-        return Ok(p);
-    }
-    guard
-        .valuation_entries()
+fn block_action(report: &mut ActionSpaceReport, verb: &str, reason: &str) {
+    let (blocked, kept) = std::mem::take(&mut report.actions)
         .into_iter()
-        .next()
-        .map(|(_, p)| p)
-        .ok_or_else(|| KernelError::validation("no active ValuationPort registered"))
+        .partition(|entry| entry.verb == verb);
+    report.actions = kept;
+    let blocked: Vec<ActionSpaceEntry> = blocked;
+    report
+        .blocked_actions
+        .extend(blocked.into_iter().map(|entry| ActionSpaceEntry {
+            executable: false,
+            denial_reason: Some(reason.into()),
+            ..entry
+        }));
 }
 
+/// The sum of debits minus credits per unit; zero for every unit of a conserved ledger.
 #[cfg(feature = "postgres")]
-fn resolve_valuation_port_including_retired(
-    registry: &Arc<RwLock<KernelRegistry>>,
-    requested: &str,
-) -> Result<Arc<dyn ValuationPort>, KernelError> {
-    let guard = registry
-        .read()
-        .map_err(|_| KernelError::internal("kernel registry lock poisoned"))?;
-    let bare = requested.split('@').next().unwrap_or(requested);
-    if let Some(p) = guard.valuation(requested).or_else(|| guard.valuation(bare)) {
-        return Ok(p);
+fn net_by_unit(transactions: &[LedgerTransaction]) -> BTreeMap<String, i64> {
+    let mut net = BTreeMap::new();
+    for entry in transactions.iter().flat_map(|tx| &tx.entries) {
+        let signed = match entry.side {
+            crate::ledger::EntrySide::Debit => entry.amount_minor,
+            crate::ledger::EntrySide::Credit => -entry.amount_minor,
+        };
+        *net.entry(entry.unit.clone()).or_insert(0) += signed;
     }
-    Err(KernelError::validation(format!(
-        "pinned valuation port '{requested}' missing from KernelRegistry"
-    )))
+    net
 }
 
 /// Build an ActionSpaceReport against live PostgreSQL Ring-0 kernel tables and active KernelRegistry.
@@ -1689,14 +1566,22 @@ pub async fn build_action_space_report(
 ) -> Result<ActionSpaceReport, KernelError> {
     let evaluators = sync_and_collect_evaluators(store, registry, &scope.tenant).await?;
     let model_locks = store.list_model_locks(&scope.tenant).await?;
-    let offers = store.list_offers(&scope.tenant, None).await?;
     let pools = store.list_resource_pools(&scope.tenant).await?;
     let mandates = store
-        .list_mandates(&scope.tenant, Some(&scope.principal_id))
+        .effective_mandates(&scope.tenant, &scope.principal_id)
         .await?;
+    let sale = buyer::Sale {
+        registry,
+        evaluators: &evaluators,
+        locks: &model_locks,
+        mandates: &mandates,
+        on_sale: store.on_sale(),
+    };
+    let offers = buyer::listed_offers(scope, &sale, store.list_offers(&scope.tenant, None).await?);
 
     let (agreement, obligations, edges, amendments, readings, effects) =
         if let Some(aid) = agreement_id.filter(|s| !s.trim().is_empty()) {
+            buyer::own_agreement(store, scope, aid).await?;
             let agr = store.get_agreement(&scope.tenant, aid).await?;
             let obs = store.list_obligations(&scope.tenant, aid).await?;
             let edg = store.list_obligation_edges(&scope.tenant, aid).await?;
@@ -1715,7 +1600,7 @@ pub async fn build_action_space_report(
             )
         };
 
-    Ok(compute_action_space(
+    let mut report = compute_action_space(
         &scope.tenant,
         &scope.principal_id,
         project_lock,
@@ -1730,7 +1615,42 @@ pub async fn build_action_space_report(
         &readings,
         &effects,
         &mandates,
-    ))
+    );
+    let speaks_for_buyer = match &agreement {
+        Some(agreement) if buyer::is_storefront(scope) => {
+            buyer::is_buyer_of(store, scope, &agreement.id).await?
+        }
+        _ => false,
+    };
+    if let Some(agreement) = &agreement {
+        let agreed = store.agreed_terms(&scope.tenant, &agreement.id).await?;
+        let latest = agreed.terms.last().map(|version| &version.terms);
+        if !latest.is_some_and(AgreementTerms::has_tariff) {
+            block_action(&mut report, "close_billing_period", NO_TARIFF);
+        }
+    }
+    let approvals = store
+        .open_approvals(
+            &scope.tenant,
+            &scope.principal_id,
+            !buyer::is_storefront(scope),
+        )
+        .await?;
+    let side = match &agreement {
+        Some(agreement) if scope.role != buyer::GUEST => {
+            Some(authority::party(store, scope, &agreement.id).await?)
+        }
+        _ => None,
+    };
+    authority::shape(&mut report, scope, &amendments, side.as_deref(), approvals);
+    let offered = buyer::Offered {
+        sale: &sale,
+        offers: &offers,
+        obligations: &obligations,
+        buyer: speaks_for_buyer,
+    };
+    buyer::shape(&mut report, scope, &offered);
+    Ok(report)
 }
 
 fn parse_typed_args<T: for<'de> Deserialize<'de>>(
@@ -1774,6 +1694,7 @@ pub async fn execute_eis_verb(
         raw_operation,
         args,
         idempotency,
+        caller::Caller::default(),
     )
     .await
     .map(|(receipt, _)| receipt)
@@ -1781,7 +1702,8 @@ pub async fn execute_eis_verb(
 
 /// Fail-closed Ring-0 PostgreSQL EIS dispatcher returning both the receipt and real phase durations.
 #[cfg(feature = "postgres")]
-struct EisExecState {
+struct EisExecState<'a> {
+    caller: caller::Caller<'a>,
     revision: i64,
     affected_ids: Vec<String>,
     events: Vec<String>,
@@ -1800,7 +1722,7 @@ async fn eis_exec_discovery_verb(
     evaluators: &[EvaluatorSummary],
     canonical_verb: &str,
     args: Value,
-    st: &mut EisExecState,
+    st: &mut EisExecState<'_>,
 ) -> Result<Value, KernelError> {
     match canonical_verb {
         "inspect_project_lock" => {
@@ -1821,10 +1743,24 @@ async fn eis_exec_discovery_verb(
         }
         "discover_offers" => {
             let parsed: DiscoverOffersArgs = parse_typed_args(canonical_verb, args)?;
-            let offers = store
-                .list_offers(&scope.tenant, parsed.model_id.as_deref())
-                .await?;
             let model_locks = store.list_model_locks(&scope.tenant).await?;
+            let mandates = store
+                .list_mandates(&scope.tenant, Some(&scope.principal_id))
+                .await?;
+            let sale = buyer::Sale {
+                registry,
+                evaluators,
+                locks: &model_locks,
+                mandates: &mandates,
+                on_sale: store.on_sale(),
+            };
+            let offers = buyer::listed_offers(
+                scope,
+                &sale,
+                store
+                    .list_offers(&scope.tenant, parsed.model_id.as_deref())
+                    .await?,
+            );
             let lock_map: BTreeMap<&str, &ModelLock> =
                 model_locks.iter().map(|m| (m.id.as_str(), m)).collect();
             let enriched: Vec<Value> = offers
@@ -1867,28 +1803,28 @@ async fn eis_exec_discovery_verb(
             let mut accounts = store
                 .read_ledger_accounts(&scope.tenant, parsed.agreement_id.as_deref())
                 .await?;
+            let mut txs = store
+                .list_ledger_transactions(&scope.tenant, parsed.agreement_id.as_deref())
+                .await?;
+            let agreement_net = net_by_unit(&txs);
+            buyer::own_statement(
+                store,
+                scope,
+                parsed.agreement_id.as_deref(),
+                &mut accounts,
+                &mut txs,
+            )
+            .await?;
+            st.caller.withhold(&mut accounts, &mut txs);
             if let Some(acc_filter) = parsed.account_id.as_deref() {
                 accounts.retain(|a| a.id == acc_filter);
             }
-            let txs = store
-                .list_ledger_transactions(&scope.tenant, parsed.agreement_id.as_deref())
-                .await?;
             for a in &accounts {
                 st.affected_ids.push(a.id.clone());
             }
             let net_by_unit: BTreeMap<String, i64> =
                 if parsed.agreement_id.is_some() && parsed.account_id.is_none() {
-                    let mut acc = BTreeMap::new();
-                    for tx in &txs {
-                        for e in &tx.entries {
-                            let signed = match e.side {
-                                crate::ledger::EntrySide::Debit => e.amount_minor,
-                                crate::ledger::EntrySide::Credit => -e.amount_minor,
-                            };
-                            *acc.entry(e.unit.clone()).or_insert(0) += signed;
-                        }
-                    }
-                    acc
+                    agreement_net
                 } else {
                     accounts.iter().fold(BTreeMap::new(), |mut acc, a| {
                         *acc.entry(a.unit.clone()).or_insert(0) += a.balance_minor;
@@ -1899,6 +1835,7 @@ async fn eis_exec_discovery_verb(
                 "accounts": accounts,
                 "transactions": txs,
                 "conservedNetByUnit": net_by_unit,
+                "withheld": st.caller.withheld_accounts,
             }))
         }
     }
@@ -1911,23 +1848,19 @@ async fn eis_exec_commit_agreement(
     scope: &RequestScope,
     args: Value,
     idem_str: &str,
-    st: &mut EisExecState,
+    st: &mut EisExecState<'_>,
 ) -> Result<Value, KernelError> {
     let parsed: CommitAgreementArgs = parse_typed_args("commit_agreement", args)?;
     let quote = store.get_quote(&scope.tenant, &parsed.quote_id).await?;
     store
-        .authorize_mandate(
-            &scope.tenant,
-            &scope.principal_id,
-            "commit_agreement",
-            Some((quote.total_minor, &quote.currency)),
-            parsed.approval_digest.as_deref(),
-        )
+        .authorize_mandate(&scope.tenant, &scope.principal_id, "commit_agreement")
         .await?;
+    let (subject, amount_minor, unit) = authority::commitment(&quote, &parsed)?;
     if let Some(existing_agr) = store
         .find_agreement_by_idempotency(&scope.tenant, idem_str)
         .await?
     {
+        authority::same_commitment(&existing_agr, &quote, scope)?;
         st.revision = existing_agr.revision;
         st.agreement_hint = Some(existing_agr.id.clone());
         st.affected_ids.push(existing_agr.id.clone());
@@ -1949,26 +1882,14 @@ async fn eis_exec_commit_agreement(
         party_set.insert(ob.creditor_party.clone());
     }
     let mut pinned = BTreeMap::new();
-    let quote_port_digest = quote
-        .valuation_output
-        .get("portDigest")
-        .and_then(Value::as_str);
-    let quote_port_id = quote.valuation_output.get("portId").and_then(Value::as_str);
-    for (eval_id, port) in registry
-        .read()
-        .map_err(|_| KernelError::internal("kernel registry lock poisoned"))?
-        .valuation_entries()
-    {
-        let matches_digest = quote_port_digest.is_some_and(|d| port.port_id().digest == d);
-        let matches_id =
-            quote_port_id.is_some_and(|id| eval_id == id || port.port_id().port_id == id);
-        if matches_digest || matches_id {
-            pinned.insert(
-                port.port_id().port_id.clone(),
-                port.port_id().digest.clone(),
-            );
-        }
+    if let Some(raw) = quote.valuation_output.get("priceRule") {
+        let rule: VersionedPortId = serde_json::from_value(raw.clone())
+            .map_err(|e| KernelError::internal(format!("decode price rule failed: {e}")))?;
+        // An agreement never names a rule this process could not price its periods with.
+        rules::agreed_rule(registry, &scope.tenant, &rule)?;
+        pinned.insert(rule.port_id, rule.digest);
     }
+    let mut accounts = Vec::new();
     let initial_ledger = if let Some(explicit_tx) = parsed.ledger_transaction {
         Some(explicit_tx)
     } else if !parsed.skip_initial_ledger.unwrap_or(false) && quote.total_minor > 0 {
@@ -1978,8 +1899,8 @@ async fn eis_exec_commit_agreement(
         let seller_acct = parsed
             .seller_account_id
             .unwrap_or_else(|| format!("acct:rev:{}:{}", model_lock.model_id, quote.currency));
-        store
-            .ensure_ledger_account(&LedgerAccount {
+        accounts = vec![
+            LedgerAccount {
                 tenant: scope.tenant.clone(),
                 id: buyer_acct.clone(),
                 agreement_id: None,
@@ -1988,10 +1909,8 @@ async fn eis_exec_commit_agreement(
                 unit: quote.currency.clone(),
                 balance_minor: 0,
                 revision: 1,
-            })
-            .await?;
-        store
-            .ensure_ledger_account(&LedgerAccount {
+            },
+            LedgerAccount {
                 tenant: scope.tenant.clone(),
                 id: seller_acct.clone(),
                 agreement_id: None,
@@ -2000,8 +1919,8 @@ async fn eis_exec_commit_agreement(
                 unit: quote.currency.clone(),
                 balance_minor: 0,
                 revision: 1,
-            })
-            .await?;
+            },
+        ];
         Some(LedgerTransaction {
             tenant: scope.tenant.clone(),
             id: format!("ltx-commit-{}", &idem_str[..idem_str.len().min(32)]),
@@ -2017,24 +1936,47 @@ async fn eis_exec_commit_agreement(
     } else {
         None
     };
-    let agr = store
-        .commit_agreement(
-            &scope.tenant,
-            &quote.id,
-            &parsed.allocation_ids,
-            party_set.into_iter().collect(),
-            pinned,
-            initial_ledger,
-            Vec::new(),
-            idem_str,
-        )
+    // The amount counts in the transaction that creates the agreement, or neither exists.
+    let mut action = store
+        .begin_action(&scope.tenant, &scope.principal_id, "commit_agreement")
         .await?;
+    st.caller
+        .admits(action.conn(), &quote.currency, Some(quote.total_minor))
+        .await?;
+    for account in &accounts {
+        PgKernelStore::ensure_ledger_account_in_conn(action.conn(), account).await?;
+    }
+    let agr = PgKernelStore::commit_agreement_in_conn(
+        action.conn(),
+        &scope.tenant,
+        &quote.id,
+        &parsed.allocation_ids,
+        party_set.into_iter().collect(),
+        pinned,
+        initial_ledger,
+        Vec::new(),
+        idem_str,
+    )
+    .await?;
+    authority::same_commitment(&agr, &quote, scope)?;
+    st.caller
+        .acted(action.conn(), scope, &agr.id, "commit_agreement", idem_str)
+        .await?;
+    let binding = Binding {
+        subject: &subject,
+        amount_minor,
+        unit: &unit,
+        reference: idem_str,
+        approval_digest: parsed.approval_digest.as_deref(),
+    };
+    action.reserve(binding).await?.commit().await?;
     st.revision = agr.revision;
     st.agreement_hint = Some(agr.id.clone());
     st.affected_ids.push(agr.id.clone());
     st.affected_ids.push(quote.id.clone());
     st.events.push("kernel.agreement.committed".into());
-    Ok(json!({ "agreement": agr }))
+    let agreed = store.agreed_terms(&scope.tenant, &agr.id).await?;
+    Ok(json!({ "agreement": agr, "agreed": agreed }))
 }
 
 #[cfg(feature = "postgres")]
@@ -2047,22 +1989,16 @@ async fn eis_exec_binding_verb(
     canonical_verb: &str,
     args: Value,
     idem_str: &str,
-    st: &mut EisExecState,
+    st: &mut EisExecState<'_>,
 ) -> Result<Value, KernelError> {
     match canonical_verb {
         "reserve_allocation" => {
             let parsed: ReserveAllocationArgs = parse_typed_args(canonical_verb, args)?;
             store
-                .authorize_mandate(
-                    &scope.tenant,
-                    &scope.principal_id,
-                    canonical_verb,
-                    None,
-                    None,
-                )
+                .authorize_mandate(&scope.tenant, &scope.principal_id, canonical_verb)
                 .await?;
             let window = match (parsed.slot_start_secs, parsed.slot_end_secs) {
-                (Some(s), Some(e)) => Some(TimeWindow::new(s, e)?),
+                (Some(s), Some(e)) => Some(TimeWindow::bookable(s, e)?),
                 (None, None) => None,
                 _ => {
                     return Err(KernelError::validation(
@@ -2071,7 +2007,8 @@ async fn eis_exec_binding_verb(
                 }
             };
             let alloc = store
-                .reserve_allocation(
+                .reserve_allocation_within(
+                    buyer::hold_limit(scope),
                     &scope.tenant,
                     &parsed.pool_id,
                     &scope.principal_id,
@@ -2089,19 +2026,21 @@ async fn eis_exec_binding_verb(
         }
         "request_quote" => {
             let parsed: RequestQuoteArgs = parse_typed_args(canonical_verb, args)?;
-            let port =
-                resolve_valuation_port(registry, parsed.valuation_port_id.as_deref(), evaluators)?;
+            let lock = store
+                .offer_model_lock(&scope.tenant, &parsed.offer_id, parsed.offer_version)
+                .await?;
+            let port = rules::quote_rule(
+                registry,
+                &scope.tenant,
+                lock.as_ref(),
+                parsed.valuation_port_id.as_deref(),
+                evaluators,
+            )?;
             let _pre_val = port
                 .evaluate(parsed.valuation_input.clone())
                 .map_err(|e| KernelError::validation(format!("valuation rejected input: {e}")))?;
             store
-                .authorize_mandate(
-                    &scope.tenant,
-                    &scope.principal_id,
-                    canonical_verb,
-                    None,
-                    None,
-                )
+                .authorize_mandate(&scope.tenant, &scope.principal_id, canonical_verb)
                 .await?;
             let quote_id = format!(
                 "q-{}",
@@ -2126,7 +2065,7 @@ async fn eis_exec_binding_verb(
                         &scope.principal_id,
                         port.as_ref(),
                         parsed.valuation_input,
-                        parsed.ttl_seconds.unwrap_or(300),
+                        parsed.ttl_seconds.unwrap_or(validity::DEFAULT_QUOTE_SECS),
                     )
                     .await?
             };
@@ -2137,248 +2076,9 @@ async fn eis_exec_binding_verb(
         "commit_agreement" => {
             eis_exec_commit_agreement(store, registry, scope, args, idem_str, st).await
         }
-        "propose_amendment" => eis_exec_propose_amendment(store, scope, args, idem_str, st).await,
-        _ => eis_exec_accept_amendment(store, scope, args, st).await,
+        "propose_amendment" => authority::propose_amendment(store, scope, args, idem_str, st).await,
+        _ => authority::accept_amendment(store, scope, args, idem_str, st).await,
     }
-}
-
-#[cfg(feature = "postgres")]
-async fn eis_exec_propose_amendment(
-    store: &PgKernelStore,
-    scope: &RequestScope,
-    args: Value,
-    idem_str: &str,
-    st: &mut EisExecState,
-) -> Result<Value, KernelError> {
-    let parsed: ProposeAmendmentArgs = parse_typed_args("propose_amendment", args)?;
-    store
-        .authorize_mandate(
-            &scope.tenant,
-            &scope.principal_id,
-            "propose_amendment",
-            None,
-            None,
-        )
-        .await?;
-    let existing_ams = store
-        .list_amendments(&scope.tenant, &parsed.agreement_id)
-        .await?;
-    let next_seq = existing_ams
-        .iter()
-        .map(|a| a.amendment_seq)
-        .max()
-        .unwrap_or(0)
-        + 1;
-    let am_id = parsed.amendment_id.unwrap_or_else(|| {
-        format!(
-            "am-{}",
-            &crate::traits::canonical_sha256(&(&parsed.agreement_id, idem_str))
-                .unwrap_or_else(|_| uuid::Uuid::new_v4().to_string())[..16]
-        )
-    });
-    let delta_dag_val = parsed.delta_dag.unwrap_or_else(|| {
-        json!({
-            "reason": parsed.reason,
-            "add_nodes": [],
-            "add_edges": []
-        })
-    });
-    let delta_ledger_val = parsed
-        .delta_ledger
-        .as_ref()
-        .map(|tx| serde_json::to_value(tx).unwrap_or_default())
-        .unwrap_or_else(|| json!({}));
-    let digest = crate::traits::canonical_sha256(&(
-        &parsed.agreement_id,
-        next_seq,
-        &delta_dag_val,
-        &delta_ledger_val,
-    ))
-    .map_err(KernelError::internal)?;
-    let am = store
-        .propose_amendment(&Amendment {
-            tenant: scope.tenant.clone(),
-            id: am_id,
-            agreement_id: parsed.agreement_id.clone(),
-            amendment_seq: next_seq,
-            delta_dag: delta_dag_val,
-            delta_ledger: delta_ledger_val,
-            state: "proposed".into(),
-            proposer_principal_id: scope.principal_id.clone(),
-            approved_by_principal_id: None,
-            digest,
-            idempotency_key: idem_str.to_string(),
-        })
-        .await?;
-    st.agreement_hint = Some(parsed.agreement_id.clone());
-    st.affected_ids.push(am.id.clone());
-    st.affected_ids.push(parsed.agreement_id);
-    st.events.push("kernel.amendment.proposed".into());
-    Ok(json!({ "amendment": am }))
-}
-
-#[cfg(feature = "postgres")]
-async fn eis_exec_accept_amendment(
-    store: &PgKernelStore,
-    scope: &RequestScope,
-    args: Value,
-    st: &mut EisExecState,
-) -> Result<Value, KernelError> {
-    let parsed: AcceptAmendmentArgs = parse_typed_args("accept_amendment", args)?;
-    store
-        .authorize_mandate(
-            &scope.tenant,
-            &scope.principal_id,
-            "accept_amendment",
-            None,
-            parsed.approval_digest.as_deref(),
-        )
-        .await?;
-    let am = store
-        .get_amendment(&scope.tenant, &parsed.amendment_id)
-        .await?;
-    #[derive(Default, Deserialize)]
-    #[serde(default)]
-    struct DeltaDagWire {
-        add_nodes: Vec<ObligationNode>,
-        add_edges: Vec<ObligationEdge>,
-    }
-    let dag_wire: DeltaDagWire = serde_json::from_value(am.delta_dag.clone()).unwrap_or_default();
-    let delta_ledger: Option<LedgerTransaction> = if am.delta_ledger.is_object()
-        && am
-            .delta_ledger
-            .get("entries")
-            .and_then(Value::as_array)
-            .is_some()
-    {
-        Some(
-            serde_json::from_value(am.delta_ledger.clone()).map_err(|e| {
-                KernelError::validation(format!("invalid amendment deltaLedger: {e}"))
-            })?,
-        )
-    } else {
-        None
-    };
-    let updated = store
-        .accept_amendment(
-            &scope.tenant,
-            &parsed.agreement_id,
-            &parsed.amendment_id,
-            &scope.principal_id,
-            AmendmentDelta {
-                added_obligations: dag_wire.add_nodes,
-                added_edges: dag_wire.add_edges,
-                cancel_node_keys: Vec::new(),
-                ledger_tx: delta_ledger,
-                effects: Vec::new(),
-            },
-        )
-        .await?;
-    st.revision = updated.revision;
-    st.agreement_hint = Some(updated.id.clone());
-    st.affected_ids.push(updated.id.clone());
-    st.affected_ids.push(parsed.amendment_id);
-    st.events.push("kernel.amendment.accepted".into());
-    Ok(json!({ "agreement": updated }))
-}
-
-#[cfg(feature = "postgres")]
-async fn eis_exec_submit_attestation(
-    store: &PgKernelStore,
-    registry: &Arc<RwLock<KernelRegistry>>,
-    scope: &RequestScope,
-    args: Value,
-    idem_str: &str,
-    st: &mut EisExecState,
-) -> Result<Value, KernelError> {
-    let parsed: SubmitAttestationArgs = parse_typed_args("submit_attestation", args)?;
-    store
-        .authorize_mandate(
-            &scope.tenant,
-            &scope.principal_id,
-            "submit_attestation",
-            None,
-            parsed.approval_digest.as_deref(),
-        )
-        .await?;
-    let att_id = format!(
-        "att-{}",
-        &crate::traits::canonical_sha256(&(&parsed.agreement_id, &parsed.obligation_id, idem_str))
-            .unwrap_or_else(|_| uuid::Uuid::new_v4().to_string())[..16]
-    );
-    let (stored_att, newly_satisfied) = store
-        .submit_attestation(&Attestation {
-            tenant: scope.tenant.clone(),
-            id: att_id,
-            agreement_id: parsed.agreement_id.clone(),
-            obligation_id: parsed.obligation_id.clone(),
-            attester_principal_id: scope.principal_id.clone(),
-            attestation_type: parsed.attestation_type,
-            proof_digest: parsed.proof_digest,
-            evidence: parsed.evidence,
-            idempotency_key: idem_str.to_string(),
-        })
-        .await?;
-    let mut dispatched_effect: Option<OutboxEffect> = None;
-    if let Some(eff_spec) = parsed.outbox_effect {
-        let outbox_started = std::time::Instant::now();
-        let eff = store
-            .enqueue_outbox_effect(&NewOutboxEffect {
-                tenant: scope.tenant.clone(),
-                id: format!(
-                    "eff-{}",
-                    &crate::traits::canonical_sha256(&(
-                        &parsed.agreement_id,
-                        &eff_spec.action,
-                        idem_str
-                    ))
-                    .unwrap_or_else(|_| uuid::Uuid::new_v4().to_string())[..16]
-                ),
-                agreement_id: Some(parsed.agreement_id.clone()),
-                obligation_id: Some(parsed.obligation_id.clone()),
-                adapter_id: eff_spec.adapter_id.clone(),
-                action: eff_spec.action,
-                payload: eff_spec.payload,
-                idempotency_key: format!("eff:{idem_str}"),
-            })
-            .await?;
-        st.exec_trace.outbox_recorded = true;
-        st.exec_trace.outbox_duration_us = outbox_started.elapsed().as_micros() as u64;
-        st.exec_trace.outbox_effect_id = Some(eff.id.clone());
-        st.exec_trace.effect_adapter_id = Some(eff_spec.adapter_id.clone());
-        if eff_spec.dispatch_outside_tx {
-            let adapter_opt = registry
-                .read()
-                .map_err(|_| KernelError::internal("kernel registry lock poisoned"))?
-                .effect_adapter(&eff_spec.adapter_id);
-            if let Some(adapter) = adapter_opt {
-                let adapter_started = std::time::Instant::now();
-                let updated = store
-                    .dispatch_effect_outside_tx(&scope.tenant, &eff.id, adapter.as_ref())
-                    .await?;
-                st.exec_trace.effect_adapter_invoked = true;
-                st.exec_trace.effect_adapter_duration_us =
-                    adapter_started.elapsed().as_micros() as u64;
-                st.external_status = Some(format!("{:?}", updated.state).to_lowercase());
-                dispatched_effect = Some(updated);
-            } else {
-                st.external_status = Some("pending".into());
-                dispatched_effect = Some(eff);
-            }
-        } else {
-            st.external_status = Some(format!("{:?}", eff.state).to_lowercase());
-            dispatched_effect = Some(eff);
-        }
-    }
-    st.agreement_hint = Some(parsed.agreement_id.clone());
-    st.affected_ids.push(stored_att.id.clone());
-    st.affected_ids.push(parsed.obligation_id);
-    st.events.push("kernel.attestation.submitted".into());
-    Ok(json!({
-        "attestation": stored_att,
-        "newlySatisfied": newly_satisfied,
-        "outboxEffect": dispatched_effect,
-    }))
 }
 
 #[cfg(feature = "postgres")]
@@ -2388,98 +2088,61 @@ async fn eis_exec_close_billing_period(
     scope: &RequestScope,
     args: Value,
     idem_str: &str,
-    st: &mut EisExecState,
+    st: &mut EisExecState<'_>,
 ) -> Result<Value, KernelError> {
     let parsed: CloseBillingPeriodArgs = parse_typed_args("close_billing_period", args)?;
-    let agr = store
-        .get_agreement(&scope.tenant, &parsed.agreement_id)
+    let find_rule = |rule: &VersionedPortId| rules::agreed_rule(registry, &scope.tenant, rule);
+    let mut action = store
+        .begin_action(&scope.tenant, &scope.principal_id, "close_billing_period")
         .await?;
-    let requested_port = parsed
-        .valuation_port_id
-        .as_deref()
-        .or_else(|| {
-            agr.pinned_provider_digests
-                .keys()
-                .next()
-                .map(String::as_str)
-        })
-        .ok_or_else(|| {
-            KernelError::validation("valuationPortId required to close billing period")
-        })?;
-    let port = resolve_valuation_port_including_retired(registry, requested_port)?;
-    if let Some(pinned_digest) = agr.pinned_provider_digests.get(&port.port_id().port_id)
-        && pinned_digest != &port.port_id().digest
-    {
-        return Err(KernelError::conflict(format!(
-            "valuation port '{}' digest does not match agreement pinned provider digest",
-            port.port_id().port_id
-        )));
+    let closed = PgKernelStore::close_agreed_period_in_conn(
+        action.conn(),
+        &PeriodClose {
+            tenant: &scope.tenant,
+            agreement_id: &parsed.agreement_id,
+            period_key: &parsed.period_key,
+            buyer: PeriodSide {
+                account_prefix: "acct:ar",
+                holder: &scope.principal_id,
+            },
+            seller: PeriodSide {
+                account_prefix: "acct:rev",
+                holder: "counterparty",
+            },
+            idempotency_key: idem_str,
+            actor: &scope.principal_id,
+        },
+        &find_rule,
+    )
+    .await?;
+    let posted = match &closed.ledger_transaction_id {
+        Some(id) => {
+            Some(PgKernelStore::ledger_transaction_in_conn(action.conn(), &scope.tenant, id).await?)
+        }
+        None => None,
+    };
+    if let Some(posting) = posted.as_ref().filter(|_| closed.created) {
+        let (amount_minor, unit) = BoundAmount::posted(posting)?.in_unit(&closed.bill.currency);
+        action = action
+            .reserve(Binding {
+                subject: &format!("period:{}|{}", parsed.agreement_id, parsed.period_key),
+                amount_minor,
+                unit: &unit,
+                reference: idem_str,
+                approval_digest: parsed.approval_digest.as_deref(),
+            })
+            .await?;
     }
-    let unit_minor = parsed.unit_minor_per_unit.unwrap_or(100);
-    let currency = parsed.currency.unwrap_or_else(|| "EUR".into());
-    let buyer_acct = parsed
-        .buyer_account_id
-        .unwrap_or_else(|| format!("acct:ar:{}:{}", agr.id, currency));
-    let seller_acct = parsed
-        .seller_account_id
-        .unwrap_or_else(|| format!("acct:rev:{}:{}", agr.id, currency));
-    store
-        .authorize_mandate(
-            &scope.tenant,
-            &scope.principal_id,
-            "close_billing_period",
-            None,
-            parsed.approval_digest.as_deref(),
-        )
-        .await?;
-    store
-        .ensure_ledger_account(&LedgerAccount {
-            tenant: scope.tenant.clone(),
-            id: buyer_acct.clone(),
-            agreement_id: Some(agr.id.clone()),
-            holder_ref: scope.principal_id.clone(),
-            account_kind: "receivable".into(),
-            unit: currency.clone(),
-            balance_minor: 0,
-            revision: 1,
-        })
-        .await?;
-    store
-        .ensure_ledger_account(&LedgerAccount {
-            tenant: scope.tenant.clone(),
-            id: seller_acct.clone(),
-            agreement_id: Some(agr.id.clone()),
-            holder_ref: "counterparty".into(),
-            account_kind: "revenue".into(),
-            unit: currency.clone(),
-            balance_minor: 0,
-            revision: 1,
-        })
-        .await?;
-    let (ltx, total_qty) = store
-        .close_billing_period(
-            &scope.tenant,
-            &parsed.agreement_id,
-            &parsed.period_key,
-            port.as_ref(),
-            &buyer_acct,
-            &seller_acct,
-            unit_minor,
-            parsed.tax_bps.unwrap_or(0),
-            &currency,
-            idem_str,
-        )
-        .await?;
-    st.agreement_hint = Some(agr.id.clone());
-    st.affected_ids.push(agr.id);
-    if let Some(ref t) = ltx {
-        st.affected_ids.push(t.id.clone());
-    }
+    action.commit().await?;
+    st.agreement_hint = Some(parsed.agreement_id.clone());
+    st.affected_ids.push(parsed.agreement_id);
+    st.affected_ids.extend(closed.ledger_transaction_id);
     st.events.push("kernel.billing_period.closed".into());
     Ok(json!({
         "periodKey": parsed.period_key,
-        "totalQuantity": total_qty,
-        "ledgerTransaction": ltx,
+        "totalQuantity": closed.units,
+        "bill": closed.bill,
+        "ledgerTransaction": posted,
     }))
 }
 
@@ -2491,22 +2154,16 @@ async fn eis_exec_execution_verb(
     canonical_verb: &str,
     args: Value,
     idem_str: &str,
-    st: &mut EisExecState,
+    st: &mut EisExecState<'_>,
 ) -> Result<Value, KernelError> {
     match canonical_verb {
         "submit_attestation" => {
-            eis_exec_submit_attestation(store, registry, scope, args, idem_str, st).await
+            authority::submit_attestation(store, registry, scope, args, idem_str, st).await
         }
         "record_meter_reading" => {
             let parsed: RecordMeterReadingArgs = parse_typed_args(canonical_verb, args)?;
             store
-                .authorize_mandate(
-                    &scope.tenant,
-                    &scope.principal_id,
-                    canonical_verb,
-                    None,
-                    None,
-                )
+                .authorize_mandate(&scope.tenant, &scope.principal_id, canonical_verb)
                 .await?;
             let mr_id = format!(
                 "mr-{}",
@@ -2539,39 +2196,12 @@ async fn eis_exec_execution_verb(
             eis_exec_close_billing_period(store, registry, scope, args, idem_str, st).await
         }
         "approve_mandate_action" => {
-            let parsed: ApproveMandateActionArgs = parse_typed_args(canonical_verb, args)?;
-            let caller_mandates = store
-                .list_mandates(&scope.tenant, Some(&scope.principal_id))
-                .await?;
-            let has_approver = caller_mandates.iter().any(|m| {
-                m.active
-                    && (m.allowed_actions.contains("approve_mandate_action")
-                        || m.allowed_actions.contains("*")
-                        || m.role == "approver"
-                        || m.role == "admin")
-            });
-            if !has_approver {
-                return Err(KernelError::unauthorized(
-                    "principal lacks mandate approval authority",
-                ));
-            }
-            store
-                .approve_mandate_action(&scope.tenant, &parsed.mandate_id, &parsed.approval_digest)
-                .await?;
-            st.affected_ids.push(parsed.mandate_id);
-            st.events.push("kernel.mandate.approved".into());
-            Ok(json!({ "approvedDigest": parsed.approval_digest }))
+            authority::approve_mandate_action(store, scope, args, idem_str, st).await
         }
         "reconcile_effect" => {
             let parsed: ReconcileEffectArgs = parse_typed_args(canonical_verb, args)?;
             store
-                .authorize_mandate(
-                    &scope.tenant,
-                    &scope.principal_id,
-                    canonical_verb,
-                    None,
-                    parsed.approval_digest.as_deref(),
-                )
+                .authorize_mandate(&scope.tenant, &scope.principal_id, canonical_verb)
                 .await?;
             let effect = store
                 .get_outbox_effect(&scope.tenant, &parsed.effect_id)
@@ -2613,10 +2243,11 @@ pub async fn execute_eis_verb_traced(
     store: &PgKernelStore,
     registry: &Arc<RwLock<KernelRegistry>>,
     project_lock: &ProjectLock,
-    scope: RequestScope,
+    mut scope: RequestScope,
     raw_operation: &str,
     mut args: Value,
     idempotency: IdempotencyKey,
+    caller: caller::Caller<'_>,
 ) -> Result<(OperationReceipt, EisExecutionTrace), KernelError> {
     if scope.tenant.trim().is_empty() || scope.principal_id.trim().is_empty() {
         return Err(KernelError::unauthorized("tenant and principalId required"));
@@ -2647,17 +2278,15 @@ pub async fn execute_eis_verb_traced(
     let idem_str = if idempotency.0.trim().is_empty() {
         format!("read-{}", uuid::Uuid::new_v4())
     } else {
-        idempotency.0.clone()
+        buyer::own_key(
+            &scope,
+            caller.person.map(|person| person.reference),
+            &idempotency.0,
+        )?
     };
+    let args = buyer::admit(store, registry, &scope, &evaluators, canonical_verb, args).await?;
 
-    let mut st = EisExecState {
-        revision: 1,
-        affected_ids: Vec::new(),
-        events: vec![format!("kernel.{canonical_verb}")],
-        external_status: None,
-        agreement_hint: None,
-        exec_trace: EisExecutionTrace::default(),
-    };
+    let mut st = EisExecState::of(caller, canonical_verb);
     let verb_started = std::time::Instant::now();
     let result_json = match canonical_verb {
         "inspect_project_lock"
@@ -2709,6 +2338,10 @@ pub async fn execute_eis_verb_traced(
         .saturating_sub(st.exec_trace.outbox_duration_us)
         .saturating_sub(st.exec_trace.effect_adapter_duration_us);
 
+    if canonical_verb == "commit_agreement" && buyer::is_storefront(&scope) {
+        // What a caller has just bound is theirs to see.
+        scope.agreement = st.agreement_hint.clone();
+    }
     let post_space = build_action_space_report(
         store,
         registry,
@@ -2729,7 +2362,11 @@ pub async fn execute_eis_verb_traced(
             revision: st.revision,
             tenant: scope.tenant,
             actor: scope.principal_id,
-            idempotency_key: idem_str,
+            idempotency_key: if idempotency.0.trim().is_empty() {
+                idem_str
+            } else {
+                idempotency.0
+            },
             affected_ids: st.affected_ids,
             events: st.events,
             external_status: st.external_status,
@@ -2872,6 +2509,8 @@ mod tests {
             approval_threshold_minor: None,
             budget_ceiling_minor: None,
             budget_unit: None,
+            action_ceiling_minor: None,
+            budget_period: None,
             spent_minor: 0,
             expires_at_epoch_secs: None,
             active: true,
@@ -2887,6 +2526,28 @@ mod tests {
             edges,
             mandate,
         }
+    }
+
+    /// The editor of mandates says which actions a limit counts; that list is the one the kernel reserves for.
+    #[test]
+    fn money_verbs_are_the_ones_that_begin_a_limited_action() {
+        let sources = [include_str!("eis.rs"), include_str!("eis/authority.rs")];
+        let begun: std::collections::BTreeSet<&str> = sources
+            .iter()
+            .flat_map(|source| source.split(".begin_action(").skip(1))
+            .filter_map(|call| {
+                call.split_once("&scope.principal_id, \"")?
+                    .1
+                    .split('"')
+                    .next()
+            })
+            .collect();
+        assert_eq!(begun, MONEY_VERBS.into_iter().collect());
+        assert!(
+            MONEY_VERBS
+                .iter()
+                .all(|verb| all_eis_verbs().iter().any(|known| known.verb == *verb))
+        );
     }
 
     #[test]
@@ -2952,5 +2613,27 @@ mod tests {
                 .iter()
                 .any(|t| t["name"] == "eis.port.thirdparty_surcharge_1_0_0")
         );
+    }
+
+    #[test]
+    fn a_quote_starts_with_the_published_price_or_with_none() {
+        let mut f = action_space_test_fixture();
+        let locks = [f.model_lock];
+        let open = default_valuation_input(Some(&f.offer), &locks, &[]);
+        assert!(open.get("unitMinor").is_none(), "{open}");
+        assert!(serde_json::from_value::<ValuationInput>(open).is_err());
+        f.offer.parameters.insert("unitMinor".into(), json!(4_500));
+        let priced = default_valuation_input(Some(&f.offer), &locks, &[]);
+        assert_eq!(priced["unitMinor"], 4_500);
+        // Everything the schema asks for is there; the time of a price is the server's.
+        let quote = &binding_eis_verbs()
+            .into_iter()
+            .find(|verb| verb.verb == "request_quote")
+            .unwrap()
+            .input_schema["properties"]["valuationInput"];
+        for field in quote["required"].as_array().unwrap() {
+            assert!(priced.get(field.as_str().unwrap()).is_some(), "{field}");
+        }
+        assert!(serde_json::from_value::<ValuationInput>(priced).is_ok());
     }
 }

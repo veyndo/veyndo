@@ -9,4 +9,5 @@ pub mod invitations;
 pub mod members;
 pub mod mfa;
 pub mod oauth_clients;
+pub mod recovery;
 pub mod sessions;

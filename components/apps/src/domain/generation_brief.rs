@@ -42,6 +42,7 @@ pub fn empty(m: &Value) -> bool {
             "configuration",
             "capability",
             "distribution",
+            "origin",
             "presentation",
         ]
         .iter()
@@ -125,6 +126,28 @@ pub(crate) struct VersionRow {
     pub app: Value,
     pub version: Value,
 }
+/// The version of a draft, or the patch version after the newest stored build of the app: a lower one could never replace
+/// a build that was released.
+pub fn free_version(draft: &Value, versions: &Value) -> Result<String> {
+    let shell: Shell = view(draft);
+    let version = semver::Version::parse(shell.version.as_deref().unwrap_or("0.1.0"))
+        .map_err(|_| bad("Invalid draft version"))?;
+    let stored: Vec<VersionRow> = crate::domain::draft_document::elements(versions);
+    let newest = (stored.iter())
+        .filter(|v| v.app == shell.id)
+        .filter_map(|v| semver::Version::parse(v.version.as_str()?).ok())
+        .max();
+    let Some(mut next) = newest.filter(|newest| *newest >= version) else {
+        return Ok(version.to_string());
+    };
+    next.pre = semver::Prerelease::EMPTY;
+    next.build = semver::BuildMetadata::EMPTY;
+    next.patch = next
+        .patch
+        .checked_add(1)
+        .ok_or(bad("App version limit exceeded"))?;
+    Ok(next.to_string())
+}
 /// Compiles a brief into a complete native manifest; only an empty private draft accepts it.
 pub fn apply(old: &Value, output: &Value, versions: &Value) -> Result<Value> {
     if !empty(old) {
@@ -161,18 +184,7 @@ pub fn apply(old: &Value, output: &Value, versions: &Value) -> Result<Value> {
         ));
     }
     let shell: Shell = view(old);
-    let mut version = semver::Version::parse(shell.version.as_deref().unwrap_or("0.1.0"))
-        .map_err(|_| bad("Invalid draft version"))?;
-    let stored: Vec<VersionRow> = crate::domain::draft_document::elements(versions);
-    while stored
-        .iter()
-        .any(|v| v.app == shell.id && v.version == version.to_string())
-    {
-        version.patch = version
-            .patch
-            .checked_add(1)
-            .ok_or(bad("App version limit exceeded"))?;
-    }
+    let version = free_version(old, versions)?;
     let mut views = Vec::new();
     let mut surfaces = Vec::new();
     for (i, p) in brief.placements.iter().enumerate() {
@@ -221,7 +233,7 @@ pub fn apply(old: &Value, output: &Value, versions: &Value) -> Result<Value> {
         ]}));
         surfaces.push(json!({"id":id,"location":p.location,"label":p.label,"uiPath":format!("native/{id}"),"actions":[read,write]}));
     }
-    let mut manifest = json!({"id":shell.id,"version":version.to_string(),"coreApi":"1","runtime":"declarative","category":"operations","name":brief.name,"permissions":["data.read","data.write","admin.slot"],"entities":brief.entities,"settings":brief.settings,"views":views,"surfaces":surfaces,"slots":[],"apiRoutes":[],"intelligence":{"description":brief.summary,"tools":[],"entities":[]}});
+    let mut manifest = json!({"id":shell.id,"version":version,"coreApi":"1","runtime":"declarative","category":"operations","name":brief.name,"permissions":["data.read","data.write","admin.slot"],"entities":brief.entities,"settings":brief.settings,"views":views,"surfaces":surfaces,"slots":[],"apiRoutes":[],"intelligence":{"description":brief.summary,"tools":[],"entities":[]}});
     app_generation::default_actions(&mut manifest, &[])?;
     generation_bindings::new_app_assets(&mut manifest)?;
     Ok(json!({"summary":brief.summary,"manifest":manifest}))
@@ -529,6 +541,30 @@ mod equivalence {
             }
         }
         assert!(compiled > 3, "the fixtures must compile real manifests");
+    }
+
+    #[test]
+    fn a_new_build_is_numbered_after_every_stored_one() {
+        let draft = json!({"id":"app","version":"0.1.0"});
+        for (stored, next) in [
+            (json!([]), "0.1.0"),
+            (json!([{"app":"other","version":"3.0.0"}]), "0.1.0"),
+            (
+                json!([{"app":"app","version":"0.1.0"},{"app":"app","version":"x"}]),
+                "0.1.1",
+            ),
+            (
+                json!([{"app":"app","version":"1.0.0"},{"app":"app","version":"0.1.0"}]),
+                "1.0.1",
+            ),
+            (json!([{"app":"app","version":"0.0.9"}]), "0.1.0"),
+        ] {
+            assert_eq!(
+                super::free_version(&draft, &stored).unwrap(),
+                next,
+                "{stored}"
+            );
+        }
     }
 
     #[test]

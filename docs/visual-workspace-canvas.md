@@ -1,10 +1,10 @@
 # A visual workspace for shops and apps
 
-The useful Canvas idea is a shared overview of real pages, followed by direct work
-on one selected page or element. The current editors share the overview and contextual tools
-described below while retaining their native definitions and publication owners.
+Shop design and App Studio show real pages side by side and let you work directly
+on one selected page or element. Both share the overview and the contextual tools
+described below; each keeps its own definitions and its own way to publish.
 
-## Working now: image captions in the existing editors
+## Image captions
 
 **Products → Media**, **Shop design → select an image or hero → Edit**, and
 **App Studio → Design → select an image** expose an **Image caption** field.
@@ -32,29 +32,34 @@ Changing image, language, current text or request scope discards a pending propo
 Revoked UI access hides generation; native authorization still runs on every call.
 Product captions remain part of the product aggregate. Page captions stay inside
 the site-builder app document. App images use the existing localized `Block.text`.
-No new database table, runtime, executable markup or publication mechanism is added.
 
 ## One overview for shops and apps
 
-Shop design and App Studio now use the same zoomable scene board. Drag its
+Shop design and App Studio use the same zoomable scene board. Drag its
 background to pan, use the zoom control or press `+`, `-` and `0` while the board
 has keyboard focus. **Fit all** fits the current group. At most four scenes are
 mounted together; additional pages are reached with the view arrows. A large
 catalogue is never loaded just to fill the overview.
 
-![Shop overview with home, product, category and a content page](assets/canvas-workspace-20261102/shop-overview.png)
+![Shop design overview with home, product, category and a content page](assets/screens/shop-canvas.jpg)
+
+*Four of five scenes: home, product page, category and a content page. The arrows lead to the rest.*
 
 ### Shape the shop
 
 1. Open **Shop design** and choose the sale channel. The board shows its real home,
-   a selectable product, a category listing and its content pages.
+   a selectable product, a category listing and its content pages. With a published business
+   model it also offers its pages, for example **Design “Partner portal”**
+   ([where a business shows](modular-business-models.md#where-a-published-business-shows)).
 2. Choose **Design page** on a page. Click a section to reveal its properties.
-   Collapse **Properties** and **Pages & sections** whenever the preview needs room.
+   **Close panel** and **Pages & sections** make room for the preview; **Properties**
+   opens the panel again.
 3. Drag an element to the insertion line. Selected sections expose move, duplicate
    and delete controls. These edit the existing page document and undo history.
 4. Return to **Page overview**, open another page and come back. The unsaved page,
    its selection and undo history stay in this workspace. A channel change warns
-   before discarding unfinished work. Save each page explicitly before reloading.
+   before discarding unfinished work. The open page saves itself as a private draft shortly
+   after its last change; before you reload, wait for *Saved* beside **Save draft**.
 5. Review the existing selected sandbox publication when ready.
 
 Use **Design product page** or **Design category page** to edit a layout for the
@@ -79,6 +84,10 @@ stay in the page designer. This prevents a product change from being confused
 with an unrelated page draft. Returning restores the retained page workspace;
 leaving unfinished native data requires a choice to stay or discard.
 
+![Product editor inside Shop design](assets/screens/shop-designer-product-data.jpg)
+
+*The data of the Everyday Leather Tote, with its own Save product button and Back to page overview above it.*
+
 The embedded product form uses its actual available width. When space is narrow,
 **Product section** replaces the side navigation, keeping media, prices, variants
 and every other permitted section reachable. Read-only views explain that editing
@@ -92,10 +101,9 @@ does not modify or publish content. Choosing another element returns its
 properties to the top. App Studio presents the selected element's editable fields
 first; general app identity and placement settings remain available below.
 
+![Selected form in App Studio with its fields first in the properties](assets/screens/app-studio-designer.jpg)
 
-![Native product editor inside Shop design, local browser check on 5 November](assets/canvas-editing-20261105/product-data.jpg)
-
-![Selected form fields appear first in App Studio, local browser check on 5 November](assets/canvas-editing-20261105/app-properties.jpg)
+*The title and the field labels of the selected form come first in the properties.*
 
 ### Shape every app placement together
 
@@ -106,7 +114,9 @@ that view. **Elements** opens the compact graphical palette; **Properties** open
 only when needed. Both can be closed. The app identity, section selector, private
 environment and version save remain in the compact header.
 
-![One app with merchant, product and checkout placements](assets/canvas-workspace-20261102/app-overview.png)
+![One app with placements at the product, on the product page and in the checkout](assets/screens/app-canvas.jpg)
+
+*One app in three placements: a form for the merchant, cards on the product page and a note in the checkout.*
 
 Selected stack and grid elements share move, duplicate and delete actions.
 Duplicated elements get a new ID; handlers and field bindings remain in the same
@@ -137,15 +147,17 @@ byte and dimension limits. Shop and app references share the public-only,
 DNS-pinned fetcher. A page that cannot be captured safely is marked unavailable.
 Captured HTML is partial reference evidence, never rendered or executed.
 
-![Contextual agent alongside the edited app](assets/canvas-workspace-20261102/app-agent.png)
+![App Studio with the agent beside the selected view](assets/screens/app-studio-agent.jpg)
+
+*The dock names the selected view, its placement, the content language and the app version.*
 
 Veyndo AI uses central structured inference with image evidence. Codex/Claude Code
 receive the same current Manifest, selected context, schema and bounded references
 through the native task export. Invalid or stale selections are rejected before
 inference. The existing `developer.task` operation exposes that context through
 MCP and generated TypeScript/WIT/OpenAPI inputs. Screenshot HTTP requests have a
-4 MiB limit on the two specific developer routes; ordinary MCP transport limits
-remain unchanged, so large images use HTTP task export.
+4 MiB limit on the two developer routes; the MCP transport allows less,
+so large images use HTTP task export.
 
 **Preview proposal** shows the candidate on the same board or selected scene.
 **Current draft** switches back. Neither action adopts the candidate. Adoption
@@ -175,6 +187,7 @@ they apply, refuse and invert every command identically.
 | `setStyle` | section ID + `base`/`tablet`/`mobile` | padding 0–160, align, columns 1–4, full/half width, tone, hidden |
 | `setProducts`, `setLink`, `setPart`, `setFields` | section ID | product source, button target, kit part configuration, form fields |
 | `setChrome`, `setNavigation` | `chrome.*` (home page) | announcement, navigation links, footer note |
+| `setProtected` | section ID | [protection from AI changes](personal-workspace-and-shop-design.md#protect-a-section-from-ai-changes); only people send it |
 | `setTheme` | `theme.*` | accent/background/foreground, font, radius, spacing, columns, motion, brand |
 | `setPageText`, `setPageMeta` | `page.*` | title and description per language; slug, kind, status, schedule, author, category |
 | `nestSections`, `unnestSection`, `setCellSpan` | section ID (+ cell) | put consecutive sections side by side in a column grid, take it apart, change a column's width per viewport |
@@ -186,25 +199,28 @@ width, what the designer shows at a viewport is what the shop shows there.
 
 Undo and redo apply inverse commands; typing into one field within a moment is one undo
 step. Autosave sends the commands' result through the ordinary `save_page` action with
-the page revision. A refused stale save opens a conflict choice: replay the unsaved
-commands on the newest revision (commands that no longer fit are skipped and counted) or
-keep the newest version.
+the page revision. A refused stale save opens a conflict choice: merge the unsaved draft
+with the newest revision on the server (a person chooses where both changed the same
+place) or keep the newest version.
 
-![Section toolbar on the selected section in the real storefront preview](assets/wysiwyg-20261128/designer-toolbar-light-en.png)
+![Shop designer with a selected section, its toolbar and the Edit panel](assets/screens/shop-designer-section.jpg)
+
+*The toolbar, the text in the page and the Edit panel all change the selected section through commands.*
 
 ### Agent changes are tracked, not applied blindly
 
-![The designer agent's real local-model reply as tracked changes (German)](assets/wysiwyg-20261128/designer-agent-dark-de.png)
+![Agent panel with a typed request for the selected section and three options chosen](assets/screens/shop-designer-agent.jpg)
+
+*A request for the selected section, before it is sent.*
 
 `merchant.site.edit` gives the model the page, the selected sections, the viewport, the
-editing language and the command schema (prompt `site-edit@1`, now `site-edit@2`). The model answers with
+editing language and the command schema (prompt `site-edit@2`). The model answers with
 one flat, fully typed command object per change (constrained decoding handles that far
 better than JSON text); the server keeps only the fields of the named operation, fills a
 missing text language with the editing language, and then treats the result like any
-other command. The agent can change text, images and descriptions, styles per viewport,
-buttons, product sources, sections, the announcement and footer text, theme tokens and
-page text; rich text, form fields, kit part settings and navigation lists stay manual
-(or external `merchant.site.commands`). Model output is untrusted: each command is
+other command. The agent can change plain and rich text, images and descriptions, styles per viewport,
+buttons, product sources, sections, form fields, kit part settings, navigation links, the
+announcement and footer text, theme tokens and page text. Model output is untrusted: each command is
 parsed and applied to a working copy in order; a refused command is reported with its
 index and a stable code and does not affect the others; the accepted set must still pass
 the full page and shop validation. Each accepted command carries its inverse, an
@@ -233,7 +249,7 @@ decision exactly once (a second decision conflicts).
 that page's sections inside the frame and never nests global sections, and such pages are
 excluded from navigation and page routes. Section styles add `width` third and two-thirds
 (a six-column page grid), `ratio`, `focalX`/`focalY` (image crop per viewport) and
-`motion` (none, fade, rise, zoom on the Batch M motion tokens). Bundled demo media under
+`motion` (none, fade, rise, zoom, blur, slide on the shop's motion tokens). Bundled demo media under
 `/media/demo/` is an allowed image source besides owned `/store-api/` media and HTTPS.
 
 ### Keyboard and screen readers
@@ -258,12 +274,13 @@ selected (layers panel: Shift-click), shows each cell with its own drop zones, a
 layers panel lists nested sections as `Column n · name`. The agent prompt (`site-edit@2`)
 and MCP `merchant.site.commands` use the same commands.
 
-![Two sections side by side in a column grid, with the nesting in the layers panel](assets/wysiwyg-20261128/designer-columns-dark-de.png)
+![Two sections in a column grid with their nesting in the Layers panel](assets/screens/shop-designer-columns.jpg)
+
+*Two sections side by side, each three of six grid columns wide. The Layers panel lists them as Column 1 and Column 2.*
 
 ### Page images
 
-Page images belong to the catalog component (`page_media`, migration
-`catalog/0003-page-media`, forced tenant RLS): PNG, JPEG or WebP only (type sniffed), at
+Page images belong to the catalog component (`page_media`, forced tenant RLS): PNG, JPEG or WebP only (type sniffed), at
 most 8 MiB each and 500 per shop, immutable once stored. Merchants upload in the image
 panel or drop a file straight onto a hero or image section
 (`POST /api/merchant/site/media`, `channels.manage`). A page stores the shop-independent
@@ -272,20 +289,24 @@ loads private sandbox images with its credential and draws blob copies, because 
 request cannot carry the Studio session. Each image is its own release unit
 (`sitemedia:<id>`, identity and digest, never the bytes); a page that shows an image which
 is not in the live shop is refused until the image is released with it. Alt text uses the
-same reviewed suggestion flow as before.
+same reviewed suggestion flow as product images.
 
-![Uploading a page image in the image panel](assets/wysiwyg-20261128/designer-media-light-en.png)
+![Image panel with upload, media library, crop and focal point](assets/screens/shop-designer-image.jpg)
+
+*The image panel after an upload. The uploaded picture stands first in the media library; crop, focal point and the field for the image description follow.*
 
 ### Named versions
 
 Any version still in the page history can get a name (1–80 characters, at most 50 named
 versions per record). Naming copies the version into `app_record_named_versions` (apps
-owner, migration `apps/0003-named-versions`, forced tenant RLS), because the shared record
+component, forced tenant RLS), because the shared record
 history keeps only the newest 20 versions. Named versions therefore stay listed (with the
 reader's current field rights), can be restored as a new draft, and any two versions (or a
 version and the current draft) can be compared side by side.
 
-![Named versions and the comparison of two versions](assets/wysiwyg-20261128/designer-versions-light-en.png)
+![Named versions and the comparison of two versions](assets/screens/shop-designer-versions.jpg)
+
+*Two named versions, and the sections that differ between Winter and the current draft.*
 
 ### Simulated shoppers on the draft
 
@@ -305,13 +326,15 @@ broken button, keep only buyable products, link a hero to a buyable product); ch
 findings have no page fix and are only revealed. On the live shop the check is the page
 walk only, because probes and customer tests place sandbox orders.
 
-![Shopper findings pinned to sections, with fixes](assets/wysiwyg-20261128/designer-shoppers-light-en.png)
+![Shopper findings with fixes, one marked on its section in the preview](assets/screens/shop-designer-shopper-findings.jpg)
+
+*A product that cannot be bought and a broken link. The badge marks the section with the link.*
 
 ### A/B tests of a page
 
 The experiments owner (`intelligence_experiments`) accepts page arms (`page:<slug>`) next
-to the two storefront layouts. A page experiment never applies itself
-(`automation.apply` is refused); the winner goes live through the reviewed release. In a
+to the two storefront layouts. A page experiment never applies itself, not even as part of a
+[goal](knowledge-workspace.md#goals-and-experiments); the winner goes live through the reviewed release. In a
 sandbox, **Quality → A/B test** creates a variant page (a copy without the shop-wide
 header and brand) or picks one, and prepares the experiment. The release carries it as
 `experiment:<id>` (the preregistered design only): it is refused unless both pages are
@@ -320,14 +343,11 @@ as a draft. On the live shop the same panel starts the test (the existing approv
 and reads it out. While it runs, the storefront shows the assigned page in place of the
 control page; a variant that is not live falls back to the control.
 
-![A prepared A/B test of the home page against a variant](assets/wysiwyg-20261128/designer-ab-light-en.png)
+![Prepared A/B test of the home page against a variant](assets/screens/shop-designer-ab-test.jpg)
 
-## Reference and verification
+*A prepared test of home against the variant home-b. The test and both pages go into one release; the start follows on the live shop.*
 
-Shopify documents the side-by-side overview, pan/zoom, fullscreen editing and
-selection-aware Sidekick in [Canvas navigation](https://help.shopify.com/en/manual/online-store/themes/canvas/navigating)
-and [Canvas customization](https://help.shopify.com/en/manual/online-store/themes/canvas/customizing).
-These inform the workflow; the native editors and publication model remain Veyndo’s.
+## Verification
 
 [Local caption acceptance](evidence/media-captions-2026-11-02.md) records the tested
 source, storage, renderer and provider-fixture boundaries. See also the
@@ -347,6 +367,6 @@ wrapper owns its own spacing. Native language, revision, permission and private
 save paths remain the same.
 
 The blue action above each scene preview names its task: **Design page**,
-**Edit product data** or **Edit category data**. The fixed toolbar also
+**Design product page** or **Design category page**. The fixed toolbar also
 lets you choose a view and open it at normal control size, independently of Canvas
 zoom. Both entry points use the same native editor callback and disabled state.

@@ -27,6 +27,8 @@ pub struct Source {
     pub embedding: Vec<f32>,
     pub model: String,
     pub digest: String,
+    /// The knowledge domain of a document chunk; products have none.
+    pub domain: Option<String>,
 }
 
 /// The current embedding of a product, or of a document chunk (`id` = document ID and position).
@@ -37,10 +39,10 @@ pub async fn source(
     id: &str,
 ) -> Result<Option<Source>, sqlx::Error> {
     if kind == "product" {
-        sqlx::query_as!(Source, r#"SELECT embedding,embedding_model AS model,content_hash AS digest FROM semantic_products WHERE tenant=$1 AND product_id=$2"#,
+        sqlx::query_as!(Source, r#"SELECT embedding,embedding_model AS model,content_hash AS digest,NULL::text AS domain FROM semantic_products WHERE tenant=$1 AND product_id=$2"#,
             tenant, id).fetch_optional(e).await
     } else {
-        sqlx::query_as!(Source, r#"SELECT c.embedding AS "embedding!",c.embedding_model AS "model!",d.content_hash AS digest FROM knowledge_chunks c JOIN knowledge_documents d ON d.tenant=c.tenant AND d.id=c.document_id WHERE c.tenant=$1 AND c.document_id||':'||c.position=$2 AND c.embedding IS NOT NULL"#,
+        sqlx::query_as!(Source, r#"SELECT c.embedding AS "embedding!",c.embedding_model AS "model!",d.content_hash AS digest,d.domain AS "domain?" FROM knowledge_chunks c JOIN knowledge_documents d ON d.tenant=c.tenant AND d.id=c.document_id WHERE c.tenant=$1 AND c.document_id||':'||c.position=$2 AND c.embedding IS NOT NULL"#,
             tenant, id).fetch_optional(e).await
     }
 }
@@ -121,6 +123,7 @@ pub async fn index_errors(
     e: impl PgExecutor<'_>,
     tenant: &str,
 ) -> veyndo_core::Result<Vec<serde_json::Value>> {
-    Ok(sqlx::query_scalar!(r#"SELECT jsonb_build_object('code',e.key,'count',e.value) AS "error!" FROM knowledge_index_status s CROSS JOIN LATERAL jsonb_each(s.errors) e WHERE tenant=$1 ORDER BY e.key LIMIT 16"#,
+    // The folded base row plus the counts appended since the last fold.
+    Ok(sqlx::query_scalar!(r#"SELECT jsonb_build_object('code',c.code,'count',sum(c.jobs)) AS "error!" FROM (SELECT e.key AS code,e.value::text::bigint AS jobs FROM knowledge_index_status s CROSS JOIN LATERAL jsonb_each(s.errors) e WHERE s.tenant=$1 UNION ALL SELECT d.code,d.jobs FROM knowledge_index_error_deltas d WHERE d.tenant=$1) c GROUP BY c.code HAVING sum(c.jobs)>0 ORDER BY c.code LIMIT 16"#,
         tenant).fetch_all(e).await?)
 }

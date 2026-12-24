@@ -91,6 +91,7 @@
   min-height: 18px !important;
 }
 .customer-heading {
+  margin-bottom: 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -138,6 +139,7 @@
   width: auto;
 }
 .customer-address-book .section-heading {
+  margin-bottom: 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;

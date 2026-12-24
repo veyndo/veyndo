@@ -10,9 +10,9 @@
    "recordedAt": "2026-11-27T13:28:01+00:00",
    "head": "90e161f93c021c9fddd8d56eec128f815e7dd4cd"
   },
-  "recordedAt": "2026-12-21T06:58:57+00:00",
-  "head": "ab46468b8c5872ee8220c6aa4f3f32dfacff6cf6",
-  "reason": "V3/V4 EIS read tools added to merchant-planner@6 read phase"
+  "recordedAt": "2026-12-24T06:21:57+00:00",
+  "head": "c2a453f44b1165f91cd32edecb18115cecf94a1e",
+  "reason": "The tool list has the new tool commerce.splits.recover, which records what a partner paid back, and commerce.splits.release can set off what a partner owes and preview it"
  },
  "steps": [
   {

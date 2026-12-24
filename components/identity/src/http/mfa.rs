@@ -3,7 +3,7 @@ use crate::domain::clock::now;
 use crate::domain::credentials::{password, verify_password};
 use crate::domain::totp;
 use crate::store::sessions::{self, SessionProof, issue_verified_tx};
-use crate::store::{merchant_accounts, mfa};
+use crate::store::{attempts, merchant_accounts, mfa};
 use crate::types::events::MfaChanged;
 use axum::Json;
 use axum::extract::State;
@@ -176,6 +176,32 @@ async fn consume_code(
         settings::open(&format!("mfa:{user}"), &row.ciphertext).map_err(|_| unavailable())?;
     let step = totp::matched(&secret, code, now(), row.last_step).ok_or(invalid())?;
     mfa::set_last_step(tx, user, step).await?;
+    Ok(())
+}
+/// Asks the person behind a live session for their second factor once more, for a step that cannot be left to the session
+/// alone. An account without one is refused, and wrong codes count like wrong sign-ins.
+pub async fn step_up(a: &veyndo_core::State, user: &str, code: &str) -> Result<()> {
+    let bucket = hash(&format!("step-up:{user}"));
+    if attempts::reserve(a, &bucket, 10).await?.is_none() {
+        return Err(Error(
+            StatusCode::TOO_MANY_REQUESTS,
+            "Too many attempts. Wait a minute before trying again.".into(),
+        ));
+    }
+    let enabled = mfa::status(a, user).await?.is_some_and(|s| s.enabled);
+    if !enabled {
+        return Err(Error(
+            StatusCode::FORBIDDEN,
+            "Turn on the second factor of your account first".into(),
+        ));
+    }
+    let mut tx = a.db.begin().await?;
+    if let Err(refused) = consume_code(&mut tx, user, code.trim()).await {
+        drop(tx);
+        attempts::block(a, &bucket).await?;
+        return Err(refused);
+    }
+    tx.commit().await?;
     Ok(())
 }
 pub async fn disable(

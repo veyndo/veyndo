@@ -47,9 +47,10 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.agent-grid-tools > button,
-.agent-grid-column-menu > summary,
-.agent-grid-ask {
+/* Buttons and the menu of the tool bar look alike and share one line, whatever the page around the list says about buttons and disclosures. */
+.agent-grid .agent-grid-tools > button,
+.agent-grid .agent-grid-column-menu > summary,
+.agent-grid .agent-grid-ask {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -64,7 +65,7 @@
   font-size: 13px;
   font-weight: 600;
 }
-.agent-grid-ask {
+.agent-grid .agent-grid-ask {
   color: var(--accent, var(--vy-color-teal));
   background: var(--accent-soft, var(--vy-color-panel));
   border-color: var(--accent-soft, var(--vy-color-border));
@@ -75,8 +76,9 @@
   color: var(--accent, var(--vy-color-teal));
   background: var(--accent-soft, var(--vy-color-panel));
 }
-.agent-grid-column-menu {
+.agent-grid .agent-grid-column-menu {
   position: relative;
+  margin: 0;
 }
 .agent-grid-column-menu > summary {
   list-style: none;
@@ -94,20 +96,24 @@
   box-shadow: 0 16px 48px
     color-mix(in srgb, var(--vy-color-text) 15%, transparent);
 }
+.agent-grid-column-panel > .vy-button {
+  margin-top: 10px;
+}
 .agent-grid-column-panel p {
   font-size: 12px;
   color: var(--muted, var(--vy-color-muted));
   margin: 8px 0 14px;
 }
-.agent-grid-column-option {
-  display: flex !important;
+.agent-grid .agent-grid-column-option {
+  display: flex;
+  flex-direction: row;
   gap: 8px;
   align-items: center;
   padding: 5px 0;
 }
-.agent-grid-column-option label {
+.agent-grid .agent-grid-column-option label {
   display: flex;
-  flex-direction: row !important;
+  flex-direction: row;
   align-items: center;
   gap: 8px;
   flex: 1;
@@ -175,6 +181,26 @@
     width: auto;
     max-height: 65vh;
     overflow: auto;
+  }
+  /* The columns scroll between the heading and the last two controls, which stay in sight. */
+  @media (min-height: 600px) {
+    .agent-grid-column-menu[open] > .agent-grid-column-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      overflow: hidden;
+    }
+    .agent-grid-column-panel > * {
+      flex: none;
+    }
+    .agent-grid-column-panel > .agent-grid-column-list {
+      flex: 0 1 auto;
+      min-height: 0;
+      overflow: auto;
+    }
+    .agent-grid-column-panel > .vy-button {
+      align-self: flex-start;
+    }
   }
   .agent-grid-column-option {
     min-height: 44px;

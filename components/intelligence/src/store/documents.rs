@@ -1,4 +1,7 @@
 //! Knowledge sources: hash-bound chunks, revision-checked edits, archive and publication, written atomically with their graph relations.
+use crate::domain::knowledge_domain::{
+    KnowledgeDomain, Retrieval, SemanticState, classify_source_domain,
+};
 use crate::domain::source_content::{Source, admit_guidance};
 use crate::knowledge::{sync_document, sync_product, vectors};
 use crate::types::events::{
@@ -29,7 +32,7 @@ struct SourceDecision {
 
 /// Rebuilds the chunks of a source from its content and translations; returns how many were written.
 pub async fn chunks(
-    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    c: &mut sqlx::PgConnection,
     t: &str,
     id: &str,
     source: &Source,
@@ -39,13 +42,13 @@ pub async fn chunks(
         t,
         id
     )
-    .execute(&mut **tx)
+    .execute(&mut *c)
     .await?;
     let mut position = 0;
     for (locale, text) in source.texts() {
         for chunk in text.chars().collect::<Vec<_>>().chunks(1200) {
             sqlx::query!("INSERT INTO knowledge_chunks(tenant,document_id,position,text,locale) VALUES($1,$2,$3,$4,$5)",
-                t, id, position as i32, chunk.iter().collect::<String>(), locale).execute(&mut **tx).await?;
+                t, id, position as i32, chunk.iter().collect::<String>(), locale).execute(&mut *c).await?;
             position += 1;
         }
     }
@@ -55,7 +58,7 @@ pub async fn chunks(
 /// One source with every stored field except the tenant.
 pub async fn detail(a: &State, t: &str, id: &str) -> Result<Value> {
     let v = sqlx::query_scalar!(
-        r#"SELECT to_jsonb(d)-'tenant' AS "source!" FROM knowledge_documents d WHERE tenant=$1 AND id=$2"#,
+        r#"SELECT to_jsonb(d)-'tenant'-'origin_kind'-'origin_id'-'origin_digest' AS "source!" FROM knowledge_documents d WHERE tenant=$1 AND id=$2 AND origin_kind IS NULL"#,
         t,
         id
     )
@@ -82,27 +85,23 @@ pub async fn edit(
     sqlx::query!("SELECT pg_advisory_xact_lock(hashtextextended($1,15))", t)
         .execute(&mut *tx)
         .await?;
-    let prior = sqlx::query_scalar!("SELECT kind FROM knowledge_documents WHERE tenant=$1 AND id=$2 AND NOT archived FOR UPDATE",
+    let prior = sqlx::query_scalar!("SELECT kind FROM knowledge_documents WHERE tenant=$1 AND id=$2 AND NOT archived AND origin_kind IS NULL FOR UPDATE",
         t, id).fetch_optional(&mut *tx).await?.ok_or(Error(StatusCode::NOT_FOUND,"Source unavailable".into()))?;
     admit_guidance(h, &json!(prior))?;
     let product = data.product_id.as_deref();
     if let Some(p) = product {
-        // runtime SQL: the row goes to veyndo_catalog::store::products::product, which maps a PgRow.
-        let r = sqlx::query("SELECT * FROM products WHERE tenant=$1 AND id=$2")
-            .bind(t)
-            .bind(p)
-            .fetch_optional(&mut *tx)
+        let owner = products::find(&mut *tx, t, p)
             .await?
             .ok_or(bad("Unknown owning product"))?;
-        sync_product(&mut tx, t, &json!(products::product(&r))).await?;
+        sync_product(&mut tx, t, &json!(owner)).await?;
     }
     let duplicate = sqlx::query_scalar!(r#"SELECT EXISTS(SELECT 1 FROM knowledge_documents WHERE tenant=$1 AND id<>$2 AND product_id IS NOT DISTINCT FROM $3 AND content_hash=$4) AS "duplicate!""#,
         t, id, product, data.digest).fetch_one(&mut *tx).await?;
     if duplicate {
         return Err(conflict("Identical source already exists"));
     }
-    let n=sqlx::query!("UPDATE knowledge_documents SET title=$1,content=$2,content_hash=$3,product_id=$4,kind=$5,locale=$6,translations=$7,visibility='private',revision=revision+1 WHERE tenant=$8 AND id=$9 AND revision=$10 AND NOT archived",
-        data.title, data.content, data.digest, product, data.kind, data.locale, data.translations, t, id, rev).execute(&mut *tx).await?.rows_affected();
+    let n=sqlx::query!("UPDATE knowledge_documents SET title=$1,content=$2,content_hash=$3,product_id=$4,kind=$5,locale=$6,translations=$7,visibility='private',domain=$11,updated_at=now(),revision=revision+1 WHERE tenant=$8 AND id=$9 AND revision=$10 AND NOT archived AND origin_kind IS NULL",
+        data.title, data.content, data.digest, product, data.kind, data.locale, data.translations, t, id, rev, classify_source_domain(&data.kind).as_str()).execute(&mut *tx).await?.rows_affected();
     if n != 1 {
         return Err(conflict("Source changed, archived or unavailable"));
     }
@@ -138,7 +137,7 @@ pub async fn lifecycle(
     let rev = input.revision.ok_or(bad("Revision required"))?;
     let mut tx = a.db.begin().await?;
     history_context::context(&mut tx, h, "merchant").await?;
-    let n=sqlx::query!("UPDATE knowledge_documents SET archived=$1,visibility='private',revision=revision+1 WHERE tenant=$2 AND id=$3 AND revision=$4 AND archived<>$1",
+    let n=sqlx::query!("UPDATE knowledge_documents SET archived=$1,visibility='private',updated_at=now(),revision=revision+1 WHERE tenant=$2 AND id=$3 AND revision=$4 AND archived<>$1 AND origin_kind IS NULL",
         archived, t, id, rev).execute(&mut *tx).await?.rows_affected();
     if n != 1 {
         return Err(conflict("Source changed or unavailable"));
@@ -183,22 +182,18 @@ pub async fn save(
         .execute(&mut *tx)
         .await?;
     if let Some(product) = product {
-        // runtime SQL: the row goes to veyndo_catalog::store::products::product, which maps a PgRow.
-        let row = sqlx::query("SELECT * FROM products WHERE tenant=$1 AND id=$2")
-            .bind(t)
-            .bind(product)
-            .fetch_optional(&mut *tx)
+        let owner = products::find(&mut *tx, t, product)
             .await?
             .ok_or(bad("Unknown owning product"))?;
-        sync_product(&mut tx, t, &json!(products::product(&row))).await?;
+        sync_product(&mut tx, t, &json!(owner)).await?;
     }
     if let Some(id) = sqlx::query_scalar!("SELECT id FROM knowledge_documents WHERE tenant=$1 AND product_id IS NOT DISTINCT FROM $2 AND content_hash=$3",
         t, product, digest).fetch_optional(&mut *tx).await? {
         return Ok(json!({"id":id,"reused":true,"visibility":"private-or-existing"}));
     }
     let id = uid();
-    sqlx::query!("INSERT INTO knowledge_documents(tenant,id,product_id,title,content_hash,content,source_type,kind,locale,translations) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
-        t, id, product, title, digest, text, source, data.kind, data.locale, data.translations).execute(&mut *tx).await?;
+    sqlx::query!("INSERT INTO knowledge_documents(tenant,id,product_id,title,content_hash,content,source_type,kind,locale,translations,domain) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",
+        t, id, product, title, digest, text, source, data.kind, data.locale, data.translations, classify_source_domain(&data.kind).as_str()).execute(&mut *tx).await?;
     let chunks = chunks(&mut tx, t, &id, data).await?;
     sync_document(&mut tx, t, &id, product, title, digest).await?;
     let ingested = DocumentIngested {
@@ -228,7 +223,7 @@ struct ListedSource {
 pub async fn list(a: &State, t: &str) -> Result<Value> {
     let rows = sqlx::query_as!(
         ListedSource,
-        "SELECT id,product_id,title,source_type,visibility,revision,content_hash FROM knowledge_documents WHERE tenant=$1 ORDER BY created_at DESC LIMIT 100",
+        "SELECT id,product_id,title,source_type,visibility,revision,content_hash FROM knowledge_documents WHERE tenant=$1 AND origin_kind IS NULL ORDER BY created_at DESC LIMIT 100",
         t
     )
     .fetch_all(&a.db)
@@ -251,7 +246,7 @@ pub async fn publish(a: &State, h: &RequestContext, t: &str, id: &str, v: &Value
     }
     let mut tx = a.db.begin().await?;
     history_context::context(&mut tx, h, "merchant").await?;
-    let n=sqlx::query!("UPDATE knowledge_documents SET visibility=$1,revision=revision+1 WHERE tenant=$2 AND id=$3 AND revision=$4 AND NOT archived AND (kind<>'guidance' OR $1='private')",
+    let n=sqlx::query!("UPDATE knowledge_documents SET visibility=$1,updated_at=now(),revision=revision+1 WHERE tenant=$2 AND id=$3 AND revision=$4 AND NOT archived AND origin_kind IS NULL AND (kind<>'guidance' OR $1='private')",
         visibility, t, id, input.revision).execute(&mut *tx).await?.rows_affected();
     if n != 1 {
         return Err(conflict("Document changed or unavailable"));
@@ -312,21 +307,41 @@ struct Evidence {
     revision: Option<i64>,
 }
 
-/// Whether any admitted chunk carries a vector of this model, so a semantic query is worth its cost.
-pub async fn indexed(
-    a: &State,
-    t: &str,
-    model: &str,
-    public: bool,
-    product: Option<&str>,
-) -> Result<bool> {
-    let indexed = sqlx::query_scalar!(r#"SELECT EXISTS(SELECT 1 FROM knowledge_chunks c JOIN knowledge_documents d ON d.tenant=c.tenant AND d.id=c.document_id WHERE c.tenant=$1 AND NOT d.archived AND c.embedding_model=$2 AND (NOT $3 OR d.visibility='public') AND ($4::text IS NULL OR d.product_id IS NULL OR d.product_id=$4 OR d.product_id=(SELECT parent_id FROM products WHERE tenant=$1 AND id=$4))) AS "indexed!""#,
-        t, model, public, product).fetch_one(&a.db).await?;
+/// Whether any chunk of the shop carries a vector of this model.
+pub async fn any_indexed(a: &State, t: &str, model: &str) -> Result<bool> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT EXISTS(SELECT 1 FROM knowledge_chunks WHERE tenant=$1 AND embedding_model=$2) AS "indexed!""#,
+        t,
+        model
+    )
+    .fetch_one(&a.db)
+    .await?)
+}
+
+/// Whether any chunk a search admits carries a vector of this model, so a semantic query is worth its cost.
+pub async fn indexed(a: &State, t: &str, f: &Search<'_>) -> Result<bool> {
+    let indexed = sqlx::query_scalar!(r#"SELECT EXISTS(SELECT 1 FROM knowledge_chunks c JOIN knowledge_documents d ON d.tenant=c.tenant AND d.id=c.document_id WHERE c.tenant=$1 AND NOT d.archived AND d.domain=$5 AND c.embedding_model=$2 AND (NOT $3 OR d.visibility='public') AND ($4::text IS NULL OR d.product_id IS NULL OR d.product_id=$4 OR d.product_id=(SELECT parent_id FROM products WHERE tenant=$1 AND id=$4))) AS "indexed!""#,
+        t, f.model, f.public, f.product, f.domain.as_str()).fetch_one(&a.db).await?;
     Ok(indexed)
+}
+
+/// Where a source search looks.
+pub struct SourceQuery<'a> {
+    /// The knowledge domain the sources belong to.
+    pub domain: KnowledgeDomain,
+    /// Only sources of this product, if set.
+    pub product: Option<&'a str>,
+    /// The searched text.
+    pub query: &'a str,
+    /// Only published sources.
+    pub public: bool,
+    /// The requested content language.
+    pub locale: &'a str,
 }
 
 /// What a source search is bound to.
 pub struct Search<'a> {
+    pub domain: KnowledgeDomain,
     pub product: Option<&'a str>,
     pub query: &'a str,
     pub public: bool,
@@ -335,27 +350,56 @@ pub struct Search<'a> {
     pub model: &'a str,
 }
 
-/// Bounded lexical/vector source retrieval; public questions use only explicitly published documents.
-pub async fn search(a: &State, t: &str, f: Search<'_>, vector: Option<Vec<f32>>) -> Result<Value> {
-    let (product, query, public, locale, main_locale, model) = (
-        f.product,
-        f.query,
-        f.public,
-        f.locale,
-        f.main_locale,
-        f.model,
-    );
-    let semantic = if let Some(vector) = vector {
-        vectors::query("document", t, model, vector)
+impl<'a> Search<'a> {
+    /// A query in the shop's languages and the current embedding model.
+    pub fn of(q: &SourceQuery<'a>, main_locale: &'a str, model: &'a str) -> Self {
+        Self {
+            domain: q.domain,
+            product: q.product,
+            query: q.query,
+            public: q.public,
+            locale: q.locale,
+            main_locale,
+            model,
+        }
+    }
+}
+
+/// Bounded lexical/vector source retrieval inside one knowledge domain; public questions use only
+/// explicitly published documents. An unreachable vector index keeps the lexical hits and says so.
+pub async fn search(
+    a: &State,
+    t: &str,
+    f: &Search<'_>,
+    vector: std::result::Result<&Vec<f32>, SemanticState>,
+) -> Result<Retrieval> {
+    let (candidates, semantic) = match vector {
+        Ok(vector) => {
+            match vectors::query(
+                "document",
+                t,
+                f.model,
+                vector.clone(),
+                Some(f.domain.as_str()),
+            )
             .await
-            .unwrap_or_default()
-    } else {
-        Vec::new()
+            {
+                Ok(points) => (points, SemanticState::Used),
+                Err(error) => {
+                    eprintln!("source search: {error}");
+                    (
+                        Vec::new(),
+                        SemanticState::Unavailable("vector_index_unavailable"),
+                    )
+                }
+            }
+        }
+        Err(state) => (Vec::new(), state),
     };
-    let points = semantic
+    let points = candidates
         .iter()
         .map(|v| view::<Point>(v).payload)
-        .filter(|p| p.tenant == t && p.model == model)
+        .filter(|p| p.tenant == t && p.model == f.model)
         .collect::<Vec<_>>();
     let ids = points
         .iter()
@@ -369,21 +413,38 @@ pub async fn search(a: &State, t: &str, f: Search<'_>, vector: Option<Vec<f32>>)
         Retrieved,
         "src/store/source_search.sql",
         t,
-        product,
-        query,
-        public,
+        f.product,
+        f.query,
+        f.public,
         &ids,
         &digests,
-        model,
-        locale,
-        main_locale
+        f.model,
+        f.locale,
+        f.main_locale,
+        f.domain.as_str()
     )
     .fetch_all(&a.db)
     .await?
     .into_iter()
     .map(Passage::try_from)
     .collect::<std::result::Result<Vec<_>, _>>()?;
-    Ok(json!(rows.iter().map(|r|json!({"sourceId":format!("{}:{}",r.id,r.position),"documentId":r.id,"title":r.title,"locale":r.locale,"productId":r.product_id,"appliesToProductId":product,"association":if r.product_id.is_none(){"shop"}else if product.is_none() || r.product_id.as_deref()==product{"product"}else{"product-family"},"sourceType":r.source_type,"contentHash":r.content_hash,"revision":r.revision,"text":r.text})).collect::<Vec<_>>()))
+    let sources = rows
+        .iter()
+        .map(|r| described(r, f.product))
+        .collect::<Vec<_>>();
+    Ok(Retrieval {
+        sources: json!(sources),
+        semantic,
+    })
+}
+
+/// A passage as answers and prompts carry it; a system-owned source also names its origin.
+fn described(r: &Passage, product: Option<&str>) -> Value {
+    let mut source = json!({"sourceId":format!("{}:{}",r.id,r.position),"documentId":r.id,"title":r.title,"locale":r.locale,"productId":r.product_id,"appliesToProductId":product,"association":if r.product_id.is_none(){"shop"}else if product.is_none() || r.product_id.as_deref()==product{"product"}else{"product-family"},"sourceType":r.source_type,"contentHash":r.content_hash,"revision":r.revision,"text":r.text});
+    if let (Some((kind, id)), Some(source)) = (&r.origin, source.as_object_mut()) {
+        source.insert("origin".into(), json!({"kind":kind,"id":id}));
+    }
+    source
 }
 
 /// A vector index hit.
@@ -415,6 +476,8 @@ struct Passage {
     position: i32,
     text: String,
     locale: String,
+    /// The record a system-owned source describes; merchant sources have none.
+    origin: Option<(String, String)>,
 }
 
 /// A retrieved passage as the query returns it; columns of the ranked CTE read as nullable.
@@ -428,6 +491,8 @@ struct Retrieved {
     position: Option<i32>,
     text: Option<String>,
     locale: Option<String>,
+    origin_kind: Option<String>,
+    origin_id: Option<String>,
 }
 
 impl TryFrom<Retrieved> for Passage {
@@ -445,6 +510,7 @@ impl TryFrom<Retrieved> for Passage {
             position: r.position.ok_or_else(null)?,
             text: r.text.ok_or_else(null)?,
             locale: r.locale.ok_or_else(null)?,
+            origin: r.origin_kind.zip(r.origin_id),
         })
     }
 }
@@ -452,7 +518,7 @@ impl TryFrom<Retrieved> for Passage {
 /// Whether the source exists in this shop.
 pub async fn exists(a: &State, t: &str, id: &str) -> Result<bool> {
     let exists = sqlx::query_scalar!(
-        r#"SELECT EXISTS(SELECT 1 FROM knowledge_documents WHERE tenant=$1 AND id=$2) AS "exists!""#,
+        r#"SELECT EXISTS(SELECT 1 FROM knowledge_documents WHERE tenant=$1 AND id=$2 AND origin_kind IS NULL) AS "exists!""#,
         t,
         id
     )
@@ -497,8 +563,8 @@ pub async fn inventory(
     t: &str,
     f: Inventory<'_>,
 ) -> Result<(Value, Vec<Value>, Value, Vec<Value>)> {
-    let totals=sqlx::query_scalar!(r#"SELECT jsonb_build_object('products',(SELECT count(*) FROM products WHERE tenant=$1),'sources',(SELECT count(*) FROM knowledge_documents WHERE tenant=$1 AND NOT archived),'published',(SELECT count(*) FROM knowledge_documents WHERE tenant=$1 AND visibility='public' AND NOT archived),'archived',(SELECT count(*) FROM knowledge_documents WHERE tenant=$1 AND archived),'chunks',(SELECT count(*) FROM knowledge_chunks c JOIN knowledge_documents d ON d.tenant=c.tenant AND d.id=c.document_id WHERE c.tenant=$1 AND NOT d.archived),'indexedChunks',(SELECT count(*) FROM knowledge_chunks c JOIN knowledge_documents d ON d.tenant=c.tenant AND d.id=c.document_id WHERE c.tenant=$1 AND NOT d.archived AND embedding IS NOT NULL),'external',(SELECT count(*) FROM app_evidence e JOIN app_packages p ON p.tenant=e.tenant AND p.id=e.app WHERE e.tenant=$1 AND p.active),'observedPairs',(SELECT count(*) FROM observed_pairs WHERE tenant=$1),'processedEvents',(SELECT count(*) FROM knowledge_receipts WHERE tenant=$1),'approvedSuggestions',(SELECT count(*) FROM knowledge_hypotheses WHERE tenant=$1 AND state='published'),'productViews',(SELECT coalesce(sum(views),0) FROM session_signals WHERE tenant=$1),'cartAdds',(SELECT coalesce(sum(cart_adds),0) FROM session_signals WHERE tenant=$1),'reviews',(SELECT count(*) FROM product_reviews WHERE tenant=$1 AND approved)) AS "totals!""#, t).fetch_one(&a.db).await?;
-    let rows=sqlx::query_scalar!(r#"SELECT (to_jsonb(d)-'tenant'-'content'-'translations') || jsonb_build_object('title',COALESCE(d.translations->$6->>'title',d.translations->$7->>'title',d.title),'chunkCount',(SELECT count(*) FROM knowledge_chunks c WHERE c.tenant=d.tenant AND c.document_id=d.id),'indexedChunks',(SELECT count(*) FROM knowledge_chunks c WHERE c.tenant=d.tenant AND c.document_id=d.id AND embedding IS NOT NULL),'translationLocales',(SELECT coalesce(jsonb_agg(key),'[]') FROM jsonb_object_keys(d.translations) AS key)) AS "source!" FROM knowledge_documents d WHERE tenant=$1 AND id>$2 AND archived=$3 AND ($4='' OR title ILIKE '%' || $4 || '%' OR content ILIKE '%' || $4 || '%' OR translations::text ILIKE '%' || $4 || '%') AND ($5='' OR kind=$5) ORDER BY id LIMIT 51"#,
+    let totals=sqlx::query_scalar!(r#"SELECT jsonb_build_object('products',(SELECT count(*) FROM products WHERE tenant=$1),'sources',(SELECT count(*) FROM knowledge_documents WHERE tenant=$1 AND NOT archived AND origin_kind IS NULL),'published',(SELECT count(*) FROM knowledge_documents WHERE tenant=$1 AND visibility='public' AND NOT archived),'archived',(SELECT count(*) FROM knowledge_documents WHERE tenant=$1 AND archived AND origin_kind IS NULL),'chunks',(SELECT count(*) FROM knowledge_chunks c JOIN knowledge_documents d ON d.tenant=c.tenant AND d.id=c.document_id WHERE c.tenant=$1 AND NOT d.archived AND d.origin_kind IS NULL),'indexedChunks',(SELECT count(*) FROM knowledge_chunks c JOIN knowledge_documents d ON d.tenant=c.tenant AND d.id=c.document_id WHERE c.tenant=$1 AND NOT d.archived AND d.origin_kind IS NULL AND embedding IS NOT NULL),'external',(SELECT count(*) FROM app_evidence e JOIN app_packages p ON p.tenant=e.tenant AND p.id=e.app WHERE e.tenant=$1 AND p.active),'observedPairs',(SELECT count(*) FROM observed_pairs WHERE tenant=$1),'processedEvents',(SELECT count(*) FROM knowledge_receipts WHERE tenant=$1),'approvedSuggestions',(SELECT count(*) FROM knowledge_hypotheses WHERE tenant=$1 AND state='published'),'productViews',(SELECT coalesce(sum(views),0) FROM session_signals WHERE tenant=$1),'cartAdds',(SELECT coalesce(sum(cart_adds),0) FROM session_signals WHERE tenant=$1),'reviews',(SELECT count(*) FROM product_reviews WHERE tenant=$1 AND approved)) AS "totals!""#, t).fetch_one(&a.db).await?;
+    let rows=sqlx::query_scalar!(r#"SELECT (to_jsonb(d)-'tenant'-'content'-'translations'-'origin_kind'-'origin_id'-'origin_digest') || jsonb_build_object('title',COALESCE(d.translations->$6->>'title',d.translations->$7->>'title',d.title),'chunkCount',(SELECT count(*) FROM knowledge_chunks c WHERE c.tenant=d.tenant AND c.document_id=d.id),'indexedChunks',(SELECT count(*) FROM knowledge_chunks c WHERE c.tenant=d.tenant AND c.document_id=d.id AND embedding IS NOT NULL),'translationLocales',(SELECT coalesce(jsonb_agg(key),'[]') FROM jsonb_object_keys(d.translations) AS key)) AS "source!" FROM knowledge_documents d WHERE tenant=$1 AND id>$2 AND archived=$3 AND origin_kind IS NULL AND ($4='' OR title ILIKE '%' || $4 || '%' OR content ILIKE '%' || $4 || '%' OR translations::text ILIKE '%' || $4 || '%') AND ($5='' OR kind=$5) ORDER BY id LIMIT 51"#,
         t, f.after, f.archived, f.query, f.kind, f.locale, f.main_locale).fetch_all(&a.db).await?;
     let next = if rows.len() > 50 {
         view::<InventoryRow>(&rows[49]).id
@@ -540,7 +606,7 @@ pub async fn product_facts(
         t, id).fetch_all(&a.db).await?;
     let observed=sqlx::query_scalar!(r#"SELECT jsonb_build_object('id',CASE WHEN left_id=$2 THEN right_id ELSE left_id END,'orders',orders,'lastEvent',last_event,'source','order-observation') AS "pair!" FROM observed_pairs WHERE tenant=$1 AND (left_id=$2 OR right_id=$2) ORDER BY orders DESC LIMIT 50"#,
         t, id).fetch_all(&a.db).await?;
-    let sources=sqlx::query_scalar!(r#"SELECT jsonb_build_object('id',id,'title',COALESCE(translations->$4->>'title',translations->$5->>'title',title),'kind',kind,'visibility',visibility,'productId',product_id) AS "source!" FROM knowledge_documents WHERE tenant=$1 AND NOT archived AND (product_id=$2 OR product_id IS NULL OR product_id=$3) ORDER BY id LIMIT 50"#,
+    let sources=sqlx::query_scalar!(r#"SELECT jsonb_build_object('id',id,'title',COALESCE(translations->$4->>'title',translations->$5->>'title',title),'kind',kind,'visibility',visibility,'productId',product_id) AS "source!" FROM knowledge_documents WHERE tenant=$1 AND NOT archived AND origin_kind IS NULL AND (product_id=$2 OR product_id IS NULL OR product_id=$3) ORDER BY id LIMIT 50"#,
         t, id, parent, locale, main_locale).fetch_all(&a.db).await?;
     let stats=sqlx::query_scalar!(r#"SELECT jsonb_build_object('variants',(SELECT count(*) FROM products WHERE tenant=$1 AND parent_id=$2),'reviews',(SELECT count(*) FROM product_reviews WHERE tenant=$1 AND product_id=$2 AND approved),'averageRating',(SELECT coalesce(avg(rating),0) FROM product_reviews WHERE tenant=$1 AND product_id=$2 AND approved)) AS "stats!""#,
         t, id).fetch_one(&a.db).await?;

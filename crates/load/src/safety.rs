@@ -1,6 +1,7 @@
 //! Target guard: local by address, staging only by explicit declaration, production only read-only and slow.
 use crate::config::{Dataset, Profile, Scenario};
 use std::collections::BTreeMap;
+use std::net::Ipv4Addr;
 
 /// Hosts that serve real shops. A run against them must be declared `production`.
 const PRODUCTION_HOSTS: &[&str] = &["veyndo.ai", "vendune"];
@@ -64,20 +65,28 @@ fn loopback(host: &str) -> bool {
     host == "localhost" || host == "127.0.0.1" || host == "::1" || host.ends_with(".localhost")
 }
 
+/// The documentation ranges of RFC 5737 (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24) belong to no
+/// Internet host: only a network created for a test, such as `scripts/load_network.py`, answers there.
+/// The server counts them as public buyer addresses, unlike private ones, so per-client limits apply.
+fn documentation_address(host: &str) -> bool {
+    host.parse::<Ipv4Addr>()
+        .is_ok_and(|ip| ip.is_documentation())
+}
+
 fn production_host(host: &str) -> bool {
     PRODUCTION_HOSTS
         .iter()
         .any(|p| host == *p || host.ends_with(&format!(".{p}")) || host.contains(p))
 }
 
-/// Decides the environment of a target. Loopback is local; everything else needs a declaration
+/// Decides the environment of a target. Loopback and documentation addresses are local; everything else needs a declaration
 /// that agrees with the host: staging hosts carry "staging", production hosts are never staging.
 pub fn classify(base_url: &str, declared: Option<Environment>) -> Result<Environment, String> {
     let host = host(base_url)?;
-    if loopback(&host) {
+    if loopback(&host) || documentation_address(&host) {
         return match declared {
             None | Some(Environment::Local) => Ok(Environment::Local),
-            Some(other) => Err(format!("{host} is loopback but declared {}", other.name())),
+            Some(other) => Err(format!("{host} is local but declared {}", other.name())),
         };
     }
     match declared {
@@ -196,6 +205,16 @@ mod tests {
         assert_eq!(classify("http://127.0.0.1:8787", None), Ok(Local));
         assert_eq!(classify("http://[::1]:8787/", None), Ok(Local));
         assert!(classify("http://127.0.0.1:8787", Some(Production)).is_err());
+        assert_eq!(classify("http://203.0.113.3:8787", None), Ok(Local));
+        assert!(classify("http://203.0.113.3:8787", Some(Production)).is_err());
+        for private_or_real in [
+            "10.0.0.3",
+            "172.17.0.2",
+            "203.0.114.3",
+            "203.0.113.3.example.com",
+        ] {
+            assert!(classify(&format!("http://{private_or_real}:8787"), None).is_err());
+        }
         assert!(classify("http://staging-core:8787", None).is_err());
         assert_eq!(
             classify("http://staging-core:8787", Some(Staging)),

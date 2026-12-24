@@ -1,0 +1,33 @@
+{
+  "$id": "projection.knowledge.requested.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The indexing worker asked the cognition lane to rebuild a shop's system-owned knowledge projections in this format version; an unchanged shop stays unchanged.",
+  "properties": {
+    "version": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "version"
+  ],
+  "title": "projection.knowledge.requested",
+  "type": "object",
+  "x-veyndo-event": {
+    "consumers": [
+      "audit",
+      "apps",
+      "cognition"
+    ],
+    "kind": "projection.knowledge.requested",
+    "producers": [
+      {
+        "component": "intelligence",
+        "crate": "veyndo-intelligence",
+        "source": "rust",
+        "type": "ProjectionRequested"
+      }
+    ],
+    "version": 1
+  }
+}

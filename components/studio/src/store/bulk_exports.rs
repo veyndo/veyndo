@@ -97,7 +97,8 @@ pub async fn lease(conn: &mut PgConnection, lease: &str) -> Result<Option<Export
     let active = veyndo_core::store::tenants::active_live_ids(&mut *conn).await?;
     Ok(sqlx::query_as!(
         Export,
-        r#"UPDATE bulk_exports j SET state='running',lease=$1,lease_until=now()+interval '2 minutes' FROM (SELECT e.tenant,e.id FROM bulk_exports e WHERE e.tenant=ANY($2) AND e.state IN ('queued','running') AND (e.lease_until IS NULL OR e.lease_until<now()) ORDER BY e.updated_at LIMIT 1 FOR UPDATE OF e SKIP LOCKED) c WHERE j.tenant=c.tenant AND j.id=c.id
+        r#"WITH next AS MATERIALIZED (SELECT e.tenant,e.id FROM bulk_exports e WHERE e.tenant=ANY($2) AND e.state IN ('queued','running') AND (e.lease_until IS NULL OR e.lease_until<now()) ORDER BY e.updated_at LIMIT 1 FOR UPDATE OF e SKIP LOCKED)
+UPDATE bulk_exports j SET state='running',lease=$1,lease_until=now()+interval '2 minutes' FROM next WHERE j.tenant=next.tenant AND j.id=next.id
 RETURNING j.tenant,j.id,j.resource,j.format,j.state,j.actor,j.filter,j.cursor,j.rows_written,j.chunks,j.bytes,j.error,j.created_at::text AS "created_at!",j.updated_at::text AS "updated_at!",j.finished_at::text AS finished_at,j.expires_at::text AS "expires_at!""#,
         lease,
         &active

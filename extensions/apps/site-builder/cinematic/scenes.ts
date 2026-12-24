@@ -1,4 +1,4 @@
-/** Scroll-driven scenes at run time: one passive scroll listener computes each scene's progress and writes CSS variables; intensity off or reduced motion shows every scene in its final, static state. */
+/** Scroll-driven scenes at run time: one passive scroll listener computes each scene's progress and writes CSS variables; intensity off or reduced motion shows every scene in its final, static state. A preview frame as tall as its page never scrolls, so each of its sections is drawn as it looks in the middle of the screen. */
 import { motionAllowed } from "../../../../frontend/src/kit/tokens";
 
 /** Scroll keyframes of a section (bounded tokens from the section style). */
@@ -56,6 +56,10 @@ export function passOf(
   return clamp((viewport - rect.top) / (viewport + rect.height));
 }
 
+/** Whether this page is drawn in a frame that names the screen it stands for (`--site-vh`) and is itself as tall as the page. */
+const unscrolled = (root: HTMLElement, view: Window) =>
+  view.getComputedStyle(root).getPropertyValue("--site-vh").trim() !== "";
+
 /** Drives every `[data-cine]` element below `root`; returns the cleanup. */
 export function observeScenes(root: HTMLElement): () => void {
   const view = root.ownerDocument.defaultView;
@@ -64,6 +68,7 @@ export function observeScenes(root: HTMLElement): () => void {
   const update = () => {
     frame = 0;
     const allowed = motionAllowed(root);
+    const still = unscrolled(root, view);
     const owner = root.closest("[data-motion]");
     const scale = owner?.getAttribute("data-motion") === "subtle" ? 0.5 : 1;
     const viewport = view.innerHeight || 800;
@@ -78,7 +83,9 @@ export function observeScenes(root: HTMLElement): () => void {
         scrub != null
           ? Number(scrub) / 100
           : allowed
-            ? passOf(el.getBoundingClientRect(), viewport)
+            ? still
+              ? 0.5
+              : passOf(el.getBoundingClientRect(), viewport)
             : 1;
       el.style.setProperty("--cine-pass", pass.toFixed(4));
       // Per viewport: the page's width picks the breakpoint (as the container queries do).

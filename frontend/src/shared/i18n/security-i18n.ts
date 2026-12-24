@@ -1,6 +1,67 @@
 /** Account-security vocabulary is shared by merchant and operator authentication. */
 import { useLocale } from "./i18n";
 const words = {
+  recoverTitle: [
+    "Set a new password",
+    "Neues Passwort festlegen",
+    "Définir un nouveau mot de passe",
+    "Establecer una nueva contraseña",
+  ],
+  recoverHint: [
+    "Enter the email address of your account. You get a link that lets you set a new password.",
+    "Gib die E-Mail-Adresse deines Kontos ein. Du bekommst einen Link, über den du ein neues Passwort festlegst.",
+    "Saisis l’adresse e-mail de ton compte. Tu recevras un lien pour définir un nouveau mot de passe.",
+    "Introduce el correo electrónico de tu cuenta. Recibirás un enlace para establecer una nueva contraseña.",
+  ],
+  recoverSend: ["Send link", "Link senden", "Envoyer le lien", "Enviar enlace"],
+  recoverSent: [
+    "If an account with this address exists, a link is on its way. It works once and for {minutes} minutes. Check your spam folder too.",
+    "Gibt es ein Konto mit dieser Adresse, ist ein Link unterwegs. Er funktioniert einmal und {minutes} Minuten lang. Sieh auch im Spam-Ordner nach.",
+    "Si un compte existe avec cette adresse, un lien est en route. Il fonctionne une seule fois, pendant {minutes} minutes. Vérifie aussi tes courriers indésirables.",
+    "Si existe una cuenta con esta dirección, un enlace está en camino. Funciona una sola vez y durante {minutes} minutos. Revisa también el correo no deseado.",
+  ],
+  recoverChoose: [
+    "Choose a password with at least 12 characters. All other sign-ins of this account end.",
+    "Wähle ein Passwort mit mindestens 12 Zeichen. Alle anderen Anmeldungen dieses Kontos werden beendet.",
+    "Choisis un mot de passe d’au moins 12 caractères. Toutes les autres connexions de ce compte prennent fin.",
+    "Elige una contraseña de al menos 12 caracteres. Se cerrarán todas las demás sesiones de esta cuenta.",
+  ],
+  recoverPassword: [
+    "New password",
+    "Neues Passwort",
+    "Nouveau mot de passe",
+    "Nueva contraseña",
+  ],
+  recoverSave: [
+    "Save password",
+    "Passwort speichern",
+    "Enregistrer le mot de passe",
+    "Guardar contraseña",
+  ],
+  recoverDone: [
+    "Your password is changed. Sign in with the new one.",
+    "Dein Passwort ist geändert. Melde dich mit dem neuen an.",
+    "Ton mot de passe est modifié. Connecte-toi avec le nouveau.",
+    "Tu contraseña ha cambiado. Inicia sesión con la nueva.",
+  ],
+  recoverAgain: [
+    "Request a new link",
+    "Neuen Link anfordern",
+    "Demander un nouveau lien",
+    "Solicitar un nuevo enlace",
+  ],
+  recoverBack: [
+    "Back to sign-in",
+    "Zurück zur Anmeldung",
+    "Retour à la connexion",
+    "Volver al inicio de sesión",
+  ],
+  email: [
+    "Email address",
+    "E-Mail-Adresse",
+    "Adresse e-mail",
+    "Correo electrónico",
+  ],
   recover: [
     "Forgot your password?",
     "Passwort vergessen?",

@@ -1,6 +1,7 @@
 /** Native UI controls preserve language inheritance, explicit destructive confirmation and current grants. */
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { it, expect, vi } from "vitest";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import CompanyLists from "../../../components/customers/ui/storefront/account/CompanyLists";
@@ -88,6 +89,55 @@ it("keeps one field, a German main name and a fifth-language translation", async
           shared: false,
           items: [{ id: "lamp", quantity: 2 }],
         },
+      }),
+    ),
+  );
+});
+it("keeps the offers of the cart in the saved list", async () => {
+  const command = vi.fn(async () => ({})),
+    user = userEvent.setup();
+  const offer = {
+    lineId: "digital-access:digital-unlock",
+    offerId: "offer:studio-pass@1.0.0",
+    offerVersion: 3,
+    name: "Studiopass",
+  };
+  render(
+    <CompanyLists
+      lists={[]}
+      cart={{
+        ...cart,
+        lineItems: [{ id: "lamp", label: "Studiopass", quantity: 1, offer }],
+      }}
+      unit="it"
+      customerId="buyer"
+      busy={false}
+      run={run}
+      command={command as any}
+      reload={async () => {}}
+      onCart={() => {}}
+      mainLocale="de-DE"
+      locales={["de-DE"]}
+    />,
+    { wrapper },
+  );
+  await user.type(screen.getByLabelText("Name your order list"), "Pass");
+  await user.click(
+    screen.getByRole("button", { name: "Save current cart as a list" }),
+  );
+  await waitFor(() =>
+    expect(command).toHaveBeenCalledWith(
+      "list.save",
+      expect.objectContaining({
+        data: expect.objectContaining({
+          items: [
+            {
+              id: "lamp",
+              quantity: 1,
+              offer: { lineId: offer.lineId, offerId: offer.offerId },
+            },
+          ],
+        }),
       }),
     ),
   );
@@ -188,6 +238,98 @@ it("uses actual product search and translated native method names", async () => 
   await user.click(screen.getByRole("button", { name: "Bank transfer" }));
   expect(change).toHaveBeenCalledWith({ allowedPayments: ["bank"] });
 });
+it("names every chosen product, whatever the search shows", async () => {
+  const stored = Array.from({ length: 150 }, (_, i) => `p-${i}`);
+  const asked: string[][] = [];
+  const request = vi.fn(async (path: string) => {
+    const query = new URLSearchParams(path.split("?")[1]);
+    const ids = query.get("ids")?.split(",");
+    if (!ids) return { elements: [{ id: "lamp", name: "Studio lamp" }] };
+    asked.push(ids);
+    return {
+      elements: ids
+        .filter((id) => id !== "p-149")
+        .map((id) => ({ id, name: `Name ${id}`, productNumber: `N-${id}` })),
+    };
+  });
+  function Unit() {
+    const [ids, setIds] = useState(stored);
+    return (
+      <UnitCatalog
+        request={request}
+        ids={ids}
+        onChange={setIds}
+        disabled={false}
+      />
+    );
+  }
+  const user = userEvent.setup();
+  render(<Unit />, { wrapper });
+  // One the catalogue does not have is said to be missing instead of passing its ID off as a name.
+  await screen.findByRole("button", { name: "Not in the catalog (p-149) ×" });
+  expect(
+    screen.getByRole("button", { name: "Name p-0 · N-p-0 ×" }),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^p-/ })).toBeNull();
+  expect(asked.map((ids) => ids.length)).toEqual([100, 50]);
+  // A product chosen from the search keeps the name it was chosen by.
+  await user.click(await screen.findByRole("button", { name: "Studio lamp" }));
+  expect(
+    screen.getByRole("button", { name: "Studio lamp ×" }),
+  ).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Name p-0 · N-p-0 ×" }));
+  expect(screen.queryByRole("button", { name: /Name p-0 / })).toBeNull();
+  expect(asked).toHaveLength(2);
+});
+it("reads the names again each time the catalogue is opened", async () => {
+  let name = "Studio lamp";
+  const request = vi.fn(async (path: string) => ({
+    elements: path.includes("&ids=") ? [{ id: "lamp", name }] : [],
+  }));
+  const catalogue = (
+    <UnitCatalog
+      request={request}
+      ids={["lamp"]}
+      onChange={() => {}}
+      disabled={false}
+    />
+  );
+  const { unmount } = render(catalogue, { wrapper });
+  await screen.findByRole("button", { name: "Studio lamp ×" });
+  unmount();
+  name = "Desk lamp";
+  render(catalogue, { wrapper });
+  expect(
+    await screen.findByRole("button", { name: "Desk lamp ×" }),
+  ).toBeInTheDocument();
+});
+it("says that the names could not be read and reads them again on request", async () => {
+  let refused = true;
+  const request = vi.fn(async (path: string) => {
+    if (!path.includes("&ids=")) return { elements: [] };
+    if (refused) throw new Error("no");
+    return { elements: [{ id: "lamp", name: "Studio lamp" }] };
+  });
+  render(
+    <UnitCatalog
+      request={request}
+      ids={["lamp"]}
+      onChange={() => {}}
+      disabled={false}
+    />,
+    { wrapper },
+  );
+  expect(
+    await screen.findByText(
+      "The names of the chosen products could not be read.",
+    ),
+  ).toBeInTheDocument();
+  refused = false;
+  await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(
+    await screen.findByRole("button", { name: "Studio lamp ×" }),
+  ).toBeInTheDocument();
+});
 it("restores the actual unit and PO while its parent mutation wrapper is busy", async () => {
   api.mockImplementation(async (path: string) =>
     path.endsWith("/contexts")
@@ -232,7 +374,7 @@ it("restores the actual unit and PO while its parent mutation wrapper is busy", 
     );
   });
   expect(mutation).not.toHaveBeenCalled();
-  expect(api).toHaveBeenCalledWith("/store-api/b2b/contexts", {}, "synthetic");
+  expect(api).toHaveBeenCalledWith("/store-api/b2b/contexts", {});
 });
 it("shows lookup errors and loads existing member grants", async () => {
   const request = vi.fn(async () => {

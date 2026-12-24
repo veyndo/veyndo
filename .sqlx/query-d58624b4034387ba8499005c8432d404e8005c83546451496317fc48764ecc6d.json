@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT format('LOCK TABLE public.%I IN ACCESS EXCLUSIVE MODE',c.relname) AS \"statement!\" FROM pg_catalog.pg_class c\n           WHERE c.oid=to_regclass(format('public.%I',$1::text))\n             AND NOT EXISTS(SELECT 1 FROM pg_catalog.pg_trigger t WHERE t.tgrelid=c.oid AND t.tgname='a_shop_fence')\n             AND c.oid IN (WITH RECURSIVE needs(oid) AS (SELECT f.confrelid FROM pg_catalog.pg_constraint f WHERE f.contype='f' AND f.conrelid=c.oid\n               UNION SELECT f.confrelid FROM needs n JOIN pg_catalog.pg_constraint f ON f.contype='f' AND f.conrelid=n.oid) SELECT oid FROM needs)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "statement!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "d58624b4034387ba8499005c8432d404e8005c83546451496317fc48764ecc6d"
+}

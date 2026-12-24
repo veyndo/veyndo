@@ -6,6 +6,7 @@ import {
   cartSummary,
   checkoutSteps,
   entitlementList,
+  recordList,
   offerBundle,
   orderList,
   productCard,
@@ -437,6 +438,85 @@ export const patternEntries: CatalogEntry[] = [
       role: "region",
       name: "content",
       notes: "Inactive or suspended passes disable redemption controls.",
+    },
+  }),
+  pattern({
+    name: "RecordList",
+    part: recordList,
+    description:
+      "What a customer, company or partner keeps after the purchase: rentals with returns and deposits, booked times, contracts and payouts.",
+    hostData: ["records", "more"],
+    examples: [
+      {
+        id: "rental-late",
+        state: "a rental that is overdue with its deposit",
+        data: (t) => ({
+          rentals: {
+            records: [
+              {
+                id: "rental-1",
+                title: t("coworkingDesk"),
+                state: "handed_over",
+                late: true,
+                endsAt: 1_785_600_000,
+                orderNumber: "10042",
+                orderId: "order-42",
+                amounts: [{ kind: "deposit", amount: 50, currency: "EUR" }],
+              },
+            ],
+            more: false,
+          },
+        }),
+        node: () => ({
+          component: "RecordList",
+          props: {
+            kind: "rentals",
+            records: { path: "/rentals/records" },
+            more: { path: "/rentals/more" },
+          },
+        }),
+      },
+      {
+        id: "payout-open",
+        state: "a partner share that is still to be paid out",
+        data: () => ({
+          payouts: {
+            records: [
+              {
+                id: "share-1",
+                title: "ACME GmbH",
+                state: "open",
+                role: "executor",
+                since: 1_785_600_000,
+                orderNumber: "10042",
+                amounts: [{ kind: "share", amount: 72.5, currency: "EUR" }],
+              },
+            ],
+            more: true,
+          },
+        }),
+        node: () => ({
+          component: "RecordList",
+          props: {
+            kind: "payouts",
+            records: { path: "/payouts/records" },
+            more: { path: "/payouts/more" },
+          },
+        }),
+      },
+    ],
+    events: {
+      open: {
+        description: "The reader opened the order of a record.",
+        payload: opened,
+      },
+    },
+    surfaces: ["storefront", "mcp-app"],
+    a11y: {
+      role: "region",
+      name: "content",
+      notes:
+        "Each kind is its own named region; a long list grows with a button that states how many records there are.",
     },
   }),
   pattern({

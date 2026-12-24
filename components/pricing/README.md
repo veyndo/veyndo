@@ -1,9 +1,13 @@
 # Veyndo Commerce contracts
 
 This Rust library contains product snapshots, typed carts, contact and address
-inputs, paid external order snapshots, money and calculation contracts used by the complete Veyndo shop. It
-depends on Serde and the pure kernel. It has no database, HTTP server, model
-provider or dependency on the product shell.
+inputs, paid external order snapshots, money and calculation contracts used by the complete Veyndo shop.
+Without the default feature `service` it depends on Serde and the kernel crate only and has no
+database, HTTP server, model provider or dependency on the product shell.
+
+With `service`, as the server uses it, the crate is the pricing component: it owns price jobs, customer groups
+and the metered usage of a billing period, retrieves exchange rates and serves the currency routes. What usage
+costs is decided by the terms of the agreement in the kernel ([`metering.rs`](src/domain/metering.rs)).
 
 An external Rust adapter can parse and validate the same customer-editable input:
 
@@ -35,6 +39,5 @@ and that the total reconciles in minor units. It does not prove provider payment
 or authorize writes. The host checks the current app and channel and handles
 replay and the atomic order, stock and event write.
 
-The [component plan](../../docs/commerce-components.md#core-modular-transactional-commerce)
-tracks the remaining storage and service extraction. This package is currently
-a crate in the product workspace, not a separately hosted Commerce service.
+The package is a crate in the product workspace, not a separately hosted Commerce service. See
+[components of the commerce core](../../docs/commerce-components.md#core-modular-transactional-commerce).

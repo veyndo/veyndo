@@ -8,24 +8,6 @@ export const workspaceWords = {
     "Esquema e importación manual",
   ],
   agentTitle: ["AI assistant", "KI-Assistent", "Assistant IA", "Asistente IA"],
-  agentClose: [
-    "Close assistant",
-    "Assistent schließen",
-    "Fermer l’assistant",
-    "Cerrar asistente",
-  ],
-  agentContext: [
-    "Working on this app",
-    "Arbeitet an dieser App",
-    "Travaille sur cette app",
-    "Trabaja en esta app",
-  ],
-  agentHint: [
-    "Describe what you want to change. Review the proposal before applying it to your draft. Your current view stays in place.",
-    "Beschreibe, was du ändern möchtest. Prüfe den Vorschlag, bevor du ihn in deinen Entwurf übernimmst. Deine aktuelle Ansicht bleibt erhalten.",
-    "Décris le changement souhaité. Vérifie la proposition avant de l’appliquer au brouillon. Ta vue actuelle reste en place.",
-    "Describe el cambio. Revisa la propuesta antes de aplicarla al borrador. Tu vista actual se mantiene.",
-  ],
   optional: ["Optional", "Optional", "Facultatif", "Opcional"],
   geometry: [
     "Position, size & interaction",

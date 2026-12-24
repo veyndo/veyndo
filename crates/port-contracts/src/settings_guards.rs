@@ -76,6 +76,14 @@ impl SettingsGuards for Conditions {
     ) -> PortFuture<'a, ()> {
         crate::admitted()
     }
+    fn business_models<'a>(
+        &'a self,
+        _: &'a mut sqlx::PgConnection,
+        _: &'a str,
+        _: &'a [veyndo_shop::types::settings::BusinessModelRef],
+    ) -> PortFuture<'a, ()> {
+        crate::admitted()
+    }
     fn locale<'a, 'c: 'a>(
         &'a self,
         _tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,

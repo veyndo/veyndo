@@ -47,6 +47,30 @@ impl ShopApi<'_> {
             )
             .await
     }
+    /// `GET /api/merchant/commerce/mandates` · permission `settings.write`
+    pub async fn get_merchant_commerce_mandates(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/merchant/commerce/mandates", &[], options)
+            .await
+    }
+    /// `GET /api/merchant/commerce/mandates/{id}` · permission `settings.write`
+    pub async fn get_merchant_commerce_mandates_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/mandates/{id}",
+                &[("id", id)],
+                options,
+            )
+            .await
+    }
     /// `GET /api/merchant/commerce/methods/{area}/{id}/dependencies` · permission `settings.read`
     pub async fn get_merchant_commerce_methods_by_area_by_id_dependencies(
         &self,
@@ -63,13 +87,27 @@ impl ShopApi<'_> {
             )
             .await
     }
-    /// `GET /api/merchant/commerce/overview` · permission `orders.read`
+    /// `GET /api/merchant/commerce/overview` · permission `read`
     pub async fn get_merchant_commerce_overview(
         &self,
         options: RequestOptions,
     ) -> Result<Value, Error> {
         self.client
             .request(Method::GET, "/api/merchant/commerce/overview", &[], options)
+            .await
+    }
+    /// `GET /api/merchant/commerce/usage/units` · permission `orders.read`
+    pub async fn get_merchant_commerce_usage_units(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::GET,
+                "/api/merchant/commerce/usage/units",
+                &[],
+                options,
+            )
             .await
     }
     /// `GET /api/merchant/legal/requests` · permission `customers.read`
@@ -272,20 +310,6 @@ impl ShopApi<'_> {
             )
             .await
     }
-    /// `POST /api/merchant/commerce/optimization/evaluate` · permission `orders.read`
-    pub async fn post_merchant_commerce_optimization_evaluate(
-        &self,
-        options: RequestOptions,
-    ) -> Result<Value, Error> {
-        self.client
-            .request(
-                Method::POST,
-                "/api/merchant/commerce/optimization/evaluate",
-                &[],
-                options,
-            )
-            .await
-    }
     /// `POST /api/merchant/commerce/specs/compile` · permission `settings.read`
     pub async fn post_merchant_commerce_specs_compile(
         &self,
@@ -295,6 +319,20 @@ impl ShopApi<'_> {
             .request(
                 Method::POST,
                 "/api/merchant/commerce/specs/compile",
+                &[],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/merchant/commerce/usage/payments` · permission `payments.manage`
+    pub async fn post_merchant_commerce_usage_payments(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/usage/payments",
                 &[],
                 options,
             )
@@ -396,6 +434,21 @@ impl ShopApi<'_> {
                 Method::PUT,
                 "/api/merchant/commerce/channels/{channel}",
                 &[("channel", channel)],
+                options,
+            )
+            .await
+    }
+    /// `PUT /api/merchant/commerce/mandates/{id}` · permission `settings.write`
+    pub async fn put_merchant_commerce_mandates_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::PUT,
+                "/api/merchant/commerce/mandates/{id}",
+                &[("id", id)],
                 options,
             )
             .await

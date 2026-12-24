@@ -50,7 +50,7 @@ mod tests {
                 Ok((config, 7))
             })
         }
-        fn currencies_for_update<'a>(
+        fn currencies_held<'a>(
             &'a self,
             _: &'a mut sqlx::PgConnection,
             tenant: &'a str,

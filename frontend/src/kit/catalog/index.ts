@@ -53,6 +53,7 @@ export {
   renderMcpDocument,
   startCatalogMcpView,
 } from "./mcp-view";
+export { injectCatalogStyles } from "./standalone-styles";
 export {
   registerDocumentElement,
   documentElement,

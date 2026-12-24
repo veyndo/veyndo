@@ -33,7 +33,7 @@ pub enum MethodArea {
     Payments,
 }
 
-/// What settings writes need from components that depend on the shop: rule conditions, payment capture configuration, the marketing configuration lock, app lifecycle locales and the documents that refer to a removed currency or method.
+/// What settings writes need from components that depend on the shop: rule conditions, payment capture configuration, the marketing configuration lock, app lifecycle locales, published business models and the documents that refer to a removed currency or method.
 pub trait SettingsGuards: veyndo_pricing::ports::References {
     /// Check references to the removed method under the settings write lock.
     fn can_remove_method<'a>(
@@ -52,12 +52,19 @@ pub trait SettingsGuards: veyndo_pricing::ports::References {
         tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
         t: &'a str,
     ) -> PortFuture<'a, ()>;
-    /// Checks the payment capture configuration of resolved settings.
+    /// Checks the payment capture configuration of resolved settings, and that a cart can answer the rules they name.
     fn capture<'a, 'c: 'a>(
         &'a self,
         tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
         t: &'a str,
         settings: &'a crate::Settings,
+    ) -> PortFuture<'a, ()>;
+    /// Puts newly named versions of business models on sale. Refuses one that neither the shop's published definitions nor this release declare.
+    fn business_models<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        t: &'a str,
+        models: &'a [crate::types::settings::BusinessModelRef],
     ) -> PortFuture<'a, ()>;
     /// Refuses a main language that an active app lifecycle does not support.
     fn locale<'a, 'c: 'a>(
@@ -87,7 +94,38 @@ pub struct Activity {
 }
 
 /// What the operator views, the settings view and the settings guards read from components that depend on the shop: customers, orders, apps, rules, flows, promotions and carts.
+/// The review of a withdrawal, carried over to the order the reviewer matched it with.
+#[derive(Clone, Copy, Debug)]
+pub struct WithdrawalReview<'a> {
+    pub request: &'a str,
+    /// The order number or id the reviewer named.
+    pub order_reference: &'a str,
+    pub state: &'a str,
+    pub reviewer: &'a str,
+    /// The withdrawn pieces by article; without any the withdrawal covers everything that is left of the order.
+    pub positions: &'a [(String, u64)],
+    /// Whether the goods that had left are back already.
+    pub goods_received: bool,
+}
+
+/// The order a withdrawal belongs to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WithdrawnOrder {
+    pub id: String,
+    pub number: String,
+}
+
 pub trait Dependants: Send + Sync {
+    /// Records the review of a withdrawal on its order in the caller's transaction: an accepted one keeps the goods
+    /// that did not leave, opens the return and refund of what was delivered and paid, and cancels an order nothing is
+    /// left of. An unknown order is refused.
+    fn review_withdrawal<'a, 'c: 'a>(
+        &'a self,
+        tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
+        h: &'a RequestContext,
+        tenant: &'a str,
+        review: WithdrawalReview<'a>,
+    ) -> PortFuture<'a, WithdrawnOrder>;
     /// Customers of all shops outside `excluded`, on the caller's connection.
     fn customers_outside<'a>(
         &'a self,

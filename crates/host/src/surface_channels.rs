@@ -1,7 +1,6 @@
 //! Deterministic Storefront, Embedded Web Component and Admin surface derivation from TaskSpec (I03–I05, J01–J05).
-use crate::Check;
-use crate::profile::BusinessModelProfile;
-use crate::tasks::{SurfaceChannel, SurfacePlan, UiPackageContribution, compile_surface_plan};
+use crate::resolved_plan::ResolvedPlan;
+use crate::tasks::{SurfaceChannel, SurfacePlan};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -21,17 +20,18 @@ pub struct EditorBlock {
 #[serde(rename_all = "camelCase")]
 pub struct StorefrontBundle {
     pub profile_id: String,
+    pub profile_version: String,
+    /// The digest every channel of the same plan carries.
+    pub plan_digest: String,
     pub requires_ai_session: bool,
     pub blocks: Vec<EditorBlock>,
     pub embed_tag: String,
     pub preserves_host_chrome: bool,
 }
 
-pub fn build_storefront_bundle(
-    profile: &BusinessModelProfile,
-    extra: &[UiPackageContribution],
-) -> Check<StorefrontBundle> {
-    let plan = compile_surface_plan(profile, SurfaceChannel::Storefront, extra)?;
+/// What a shop's page or another website shows of a model; `tenant` is the shop the embedded element reads.
+pub fn build_storefront_bundle(plan: &ResolvedPlan, tenant: &str) -> StorefrontBundle {
+    let plan = plan.surface(SurfaceChannel::Storefront);
     let blocks = plan
         .tasks
         .iter()
@@ -48,16 +48,18 @@ pub fn build_storefront_bundle(
             slot_index: idx,
         })
         .collect();
-    Ok(StorefrontBundle {
-        profile_id: profile.id.clone(),
+    StorefrontBundle {
         requires_ai_session: false,
         blocks,
         embed_tag: format!(
-            "<veyndo-commerce-flow profile=\"{}\" version=\"{}\"></veyndo-commerce-flow>",
-            profile.id, profile.version
+            "<veyndo-commerce-flow tenant=\"{tenant}\" profile=\"{}\"></veyndo-commerce-flow>",
+            plan.profile_id
         ),
         preserves_host_chrome: true,
-    })
+        profile_id: plan.profile_id,
+        profile_version: plan.profile_version,
+        plan_digest: plan.plan_digest,
+    }
 }
 
 /// J02: Bounded list view and KPI metric provenance.
@@ -104,11 +106,10 @@ pub struct AdminSurfaceBundle {
 }
 
 pub fn build_admin_bundle(
-    profile: &BusinessModelProfile,
+    plan: &ResolvedPlan,
     configured_modules: &BTreeSet<String>,
-    extra: &[UiPackageContribution],
-) -> Check<AdminSurfaceBundle> {
-    let plan = compile_surface_plan(profile, SurfaceChannel::Admin, extra)?;
+) -> AdminSurfaceBundle {
+    let plan = plan.surface(SurfaceChannel::Admin);
     let mut navigation = Vec::new();
     let mut forms = Vec::new();
     let mut metrics = Vec::new();
@@ -150,24 +151,26 @@ pub fn build_admin_bundle(
         }
     }
 
-    Ok(AdminSurfaceBundle {
-        profile_id: profile.id.clone(),
+    AdminSurfaceBundle {
+        profile_id: plan.profile_id.clone(),
         navigation,
         forms,
         metrics,
         readiness,
-        standalone_mount: format!("/admin/{}", profile.id),
+        standalone_mount: format!("/admin/{}", plan.profile_id),
         embedded_mount: format!(
             "<veyndo-admin-panel profile=\"{}\"></veyndo-admin-panel>",
-            profile.id
+            plan.profile_id
         ),
         plan,
-    })
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::profile::BusinessModelProfile;
+    use crate::resolved_plan::tests::resolve;
 
     #[test]
     fn storefront_embed_and_admin_bundles_derive_deterministically_for_every_core_profile() {
@@ -180,14 +183,20 @@ mod tests {
             "usage-billing",
             "combined-messdienst",
         ] {
-            let profile = BusinessModelProfile::builtin(id).unwrap();
-            let sf = build_storefront_bundle(&profile, &[]).unwrap();
+            let plan = resolve(&BusinessModelProfile::builtin(id).unwrap());
+            let sf = build_storefront_bundle(&plan, "tenant-1");
+            assert_eq!(sf.plan_digest, plan.digest);
             assert!(!sf.requires_ai_session);
             assert!(sf.preserves_host_chrome);
             assert!(!sf.blocks.is_empty());
-            assert!(sf.embed_tag.contains(id));
+            assert_eq!(
+                sf.embed_tag,
+                format!(
+                    "<veyndo-commerce-flow tenant=\"tenant-1\" profile=\"{id}\"></veyndo-commerce-flow>"
+                )
+            );
 
-            let admin = build_admin_bundle(&profile, &configured, &[]).unwrap();
+            let admin = build_admin_bundle(&plan, &configured);
             assert!(!admin.navigation.is_empty());
             assert!(!admin.forms.is_empty());
             assert!(admin.forms.iter().all(|f| f.stages.len() == 4));

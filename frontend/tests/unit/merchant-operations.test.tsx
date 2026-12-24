@@ -77,9 +77,15 @@ const health = {
   ai: { usedToday: 450, dailyLimit: 500 },
   imports: { rowLimit: 2000000, active: 1, failed: 0 },
   background: { pending: 3, retrying: 0, quarantined: 0 },
+  due: {
+    billingPeriods: { due: 2, oldestSeconds: 7300, failing: 1 },
+    billingError: "price rule missing",
+    overdueMarks: { due: 0, oldestSeconds: null, failing: 0 },
+  },
   warnings: [
     { kind: "aiQuota", severity: "warning", value: 450, limit: 500 },
     { kind: "objectives", severity: "warning", value: 0, limit: 0 },
+    { kind: "billingPeriods", severity: "warning", value: 2, limit: 2 },
   ],
   objectives: {
     errorWarn: 0.001,
@@ -92,7 +98,14 @@ const health = {
 const studio = (
   request: unknown,
   access = ["catalog.read", "catalog.write", "overview.read"],
-) => ({ request, workspace: "shop-a", access }) as any;
+) =>
+  ({
+    request,
+    liveRequest: request,
+    workspace: "shop-a",
+    access,
+    auth: { identity: { user: { id: "user-me" } } },
+  }) as any;
 const view = (node: React.ReactNode, value: any) => (
   <LocaleScope locale="en-GB">
     <StudioContext.Provider value={value}>{node}</StudioContext.Provider>
@@ -105,10 +118,18 @@ it("shows the shop's measured health, limits and warnings", async () => {
   expect(await screen.findByText("Degraded")).toBeTruthy();
   expect(request).toHaveBeenCalledWith("/api/merchant/health?hours=24");
   expect(screen.getByText("AI attempts: 450 of 500 used today.")).toBeTruthy();
-  expect(screen.getByText("0.20 %")).toBeTruthy();
+  expect(screen.getByText("0.20%")).toBeTruthy();
   expect(screen.getByText(/Temporary limits until/)).toBeTruthy();
   const warnings = screen.getByTestId("shop-health-warnings");
-  expect(within(warnings).getAllByRole("listitem")).toHaveLength(2);
+  expect(within(warnings).getAllByRole("listitem")).toHaveLength(3);
+  expect(
+    within(warnings).getByText(/^2 billing periods are over but not closed/),
+  ).toBeTruthy();
+  const due = screen.getByTestId("shop-health-due");
+  expect(
+    within(due).getByText("2 billing periods to close · 1 failing"),
+  ).toBeTruthy();
+  expect(within(due).getByText("Last reason: price rule missing")).toBeTruthy();
 });
 
 it("states a failed health read and retries", async () => {
@@ -237,6 +258,48 @@ it("publishes only after confirmation and hides writes without catalogue write a
   render(view(<ImportsRoute />, studio(request, ["catalog.read"])));
   expect(await screen.findByText(/needs catalogue write access/)).toBeTruthy();
   expect(screen.queryByTestId("import-publish")).toBeNull();
+});
+
+it("names who approved an import and never shows an account number", async () => {
+  const request = vi.fn(async (path: string) => {
+    if (path === "/api/workspace/members")
+      return { members: [{ id: "4f1c9a", name: "Mara Lindqvist" }] };
+    if (path.includes("/errors")) return { elements: [], nextCursor: null };
+    return {
+      elements: ["4f1c9a", "user-me", "77aa01"].map((approvedBy) => ({
+        ...job("published", { total: 1, valid: 1 }),
+        id: approvedBy,
+        approvedBy,
+      })),
+      rowLimit: 10,
+      uploadChunk: 2,
+    };
+  });
+  const lines = async () =>
+    within(await screen.findByTestId("import-table"))
+      .getAllByText(/^Approved by/)
+      .map((line) => line.textContent);
+  const manager = render(
+    view(
+      <ImportsRoute />,
+      studio(request, ["catalog.read", "catalog.write", "team.manage"]),
+    ),
+  );
+  await screen.findByText("Approved by Mara Lindqvist");
+  expect(await lines()).toEqual([
+    "Approved by Mara Lindqvist",
+    "Approved by you",
+    "Approved by a member of the team",
+  ]);
+  manager.unmount();
+  request.mockClear();
+  render(view(<ImportsRoute />, studio(request)));
+  expect(await lines()).toEqual([
+    "Approved by a member of the team",
+    "Approved by you",
+    "Approved by a member of the team",
+  ]);
+  expect(request).not.toHaveBeenCalledWith("/api/workspace/members");
 });
 
 it("parses, chunks, measures progress and writes safe CSV", () => {

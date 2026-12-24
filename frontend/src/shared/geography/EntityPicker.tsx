@@ -89,7 +89,14 @@ export default function EntityPicker({
   const groupName = (group: string) =>
     group ? i(group as InternationalWord) : "";
   return (
-    <div className="geo-picker" ref={root}>
+    <div
+      className="geo-picker"
+      ref={root}
+      onBlur={(e) => {
+        // The list lies over the next fields, so it closes with the focus.
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       {!inputId && <label htmlFor={id}>{label}</label>}
       <div className="geo-selection">
         {value.slice(0, single ? 1 : 8).map((code) => (
@@ -181,7 +188,8 @@ export default function EntityPicker({
         )}
       </div>
       {open && !disabled && (
-        <div className="geo-popover">
+        // A click in the list leaves the focus where it is, also in a browser that does not focus buttons.
+        <div className="geo-popover" onMouseDown={(e) => e.preventDefault()}>
           <div className="geo-status">
             {filtered.length} · {i("selected")}: {value.length}
           </div>
@@ -228,7 +236,6 @@ export default function EntityPicker({
                         shown[cursor]?.code === o.code ? "geo-focused" : ""
                       }
                       key={o.code}
-                      onMouseDown={(e) => e.preventDefault()}
                       onClick={() => choose(o.code)}
                     >
                       <span>

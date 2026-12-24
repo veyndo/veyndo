@@ -1,6 +1,8 @@
-//! Durable agent runs extend native tasks: admission with quota and replay detection, revision-bound status and explanation, cancel and explicit resume. Leases fence checkpoints and publication, never approved writes.
+//! Durable agent runs extend native tasks: admission with quota and replay detection, revision-bound status and explanation, pause, cancel and explicit resume. Leases fence checkpoints and publication, never approved writes.
 use super::agent_controls::conversation_actor;
+use super::development;
 use super::models::choice;
+use crate::domain::development::work;
 use crate::domain::explanation::visible;
 use crate::store::agent_runs::{self as store, NewRun, claim_conversation, project};
 use serde::{Deserialize, Serialize};
@@ -51,10 +53,43 @@ pub fn normalize(value: &Value) -> Result<Value> {
     validate_native(&context_schema(), value)?;
     Ok(value.clone())
 }
+/// The Studio places a member can ask from; every route of the Studio registry is one of them.
+const PLACES: &[&str] = &[
+    "assistant",
+    "workspace",
+    "setup",
+    "overview",
+    "shopHealth",
+    "knowledge",
+    "agents",
+    "commerce",
+    "design",
+    "productData",
+    "products",
+    "imports",
+    "orders",
+    "payments",
+    "agentPayments",
+    "modularCommerce",
+    "savedViews",
+    "customers",
+    "personalAgents",
+    "b2b",
+    "b2bQuotes",
+    "pos",
+    "storyfronts",
+    "channels",
+    "automation",
+    "apps",
+    "developers",
+    "environments",
+    "users",
+    "mandates",
+];
 /// The schema of the presentation context saved with a run.
 pub fn context_schema() -> Value {
     json!({"type":"object","additionalProperties":false,"required":["view"],"properties":{
-        "view":{"type":"string","enum":["assistant","workspace","setup","overview","knowledge","agents","commerce","design","productData","products","orders","customers","b2b","pos","storyfronts","channels","automation","apps","developers","environments","users"]},
+        "view":{"type":"string","enum":PLACES},
         "selected":{"type":"object","additionalProperties":false,"required":["kind","id"],"properties":{"kind":{"type":"string","enum":["product","order","customer","company","app","page","flow"]},"id":{"type":"string","minLength":1,"maxLength":160}}}
     }})
 }
@@ -73,16 +108,27 @@ pub const CAPABILITIES: &[(&str, &str)] = &[
         "Read why a saved run acted: rationale and source references of each tool call, proposal, twin simulation and applied change",
     ),
     (
+        "merchant.run.pause",
+        "Pause a saved run with its expected revision; a running step finishes and is saved first",
+    ),
+    (
         "merchant.run.cancel",
         "Cancel a saved run with its expected revision",
     ),
     (
         "merchant.run.resume",
-        "Explicitly resume a failed or ambiguous run from completed checkpoints",
+        "Explicitly resume a paused, failed or ambiguous run from completed checkpoints",
+    ),
+    (
+        development::DEVELOP,
+        "Approve the development work a run's verdict proposed: the same run builds a reviewable version in a private workspace, without staging or release",
     ),
 ];
 /// The input schema of a run operation.
 pub fn schema(name: &str) -> Option<Value> {
+    if name == development::DEVELOP {
+        return Some(development::schema());
+    }
     CAPABILITIES.iter().any(|(n,_)|*n==name).then(||json!({"type":"object","properties":{"requestId":{"type":"string","minLength":1,"maxLength":64},"id":{"type":"string","maxLength":64},"revision":{"type":"integer","minimum":1},"approve":{"type":"boolean"},"instruction":{"type":"string","minLength":1,"maxLength":4000},"inference":{"type":"object","properties":{"provider":{"type":"string","enum":["platform","ollama","openai","anthropic"]},"model":{"type":["string","null"],"maxLength":128}},"required":["provider"],"additionalProperties":false},"workspaceContext":context_schema()},"required":if name=="merchant.run.create" {vec!["instruction"]}else if ["merchant.run.status","merchant.run.explain"].contains(&name) {vec!["id"]}else{vec!["id","revision","approve"]},"additionalProperties":false}))
 }
 /// Queues a run after admission: shop agents live, request ID replay, backlog, conversation turn and the shared AI quota.
@@ -206,7 +252,9 @@ pub async fn enqueue(
         store::message(&mut *tx, &t, c, "user", instruction, &json!({"runId":id})).await?;
     }
     // Only new work consumes the shared budget. Replays above remain recoverable at the daily limit.
-    reserve_ai_attempt_tx(a, &t, &mut tx).await?;
+    if !super::scenarios::pays_per_call(&request) {
+        reserve_ai_attempt_tx(a, &t, &mut tx).await?;
+    }
     store::insert(
         &mut *tx,
         &t,
@@ -278,7 +326,7 @@ struct RunAdmission {
     inference: Option<Value>,
 }
 
-/// The input of a run operation: create, status, cancel or resume.
+/// The input of a run operation: create, status, pause, cancel or resume.
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct RunOperation {
@@ -293,8 +341,11 @@ struct RunOperation {
     workspace_context: Value,
 }
 
-/// Reads, cancels or explicitly resumes a saved run with current rights and revision.
+/// Reads, pauses, cancels or explicitly resumes a saved run with current rights and revision.
 pub async fn operate(a: &State, h: &RequestContext, name: &str, v: &Value) -> Result<Value> {
+    if name == development::DEVELOP {
+        return development::approve(a, h, v).await;
+    }
     let schema = schema(name).ok_or(bad("Unknown agent run operation"))?;
     validate_native(&schema, v)?;
     assistant_access(h)?;
@@ -375,6 +426,15 @@ pub async fn operate(a: &State, h: &RequestContext, name: &str, v: &Value) -> Re
             "Explicit approval and current run revision required",
         ));
     }
+    if name == "merchant.run.pause" {
+        let state = store::request_pause(&mut tx, &t, &row.id)
+            .await?
+            .ok_or(conflict("Only a queued or running run can be paused"))?;
+        tx.commit().await?;
+        return Ok(
+            json!({"taskId":row.id,"state":state,"pauseRequested":state=="running","revision":revision+1,"approvalRequired":true}),
+        );
+    }
     let next = if name == "merchant.run.cancel" {
         if state == "ready" || state == "cancelled" {
             return Err(conflict(
@@ -383,7 +443,7 @@ pub async fn operate(a: &State, h: &RequestContext, name: &str, v: &Value) -> Re
         }
         "cancelled"
     } else {
-        if !["failed", "uncertain"].contains(&state.as_str()) {
+        if !["paused", "failed", "uncertain"].contains(&state.as_str()) {
             return Err(conflict("Only a stopped run can be explicitly resumed"));
         }
         let stopped: bool = veyndo_core::store::tenants::agents_stopped(&mut *tx, &t).await?;
@@ -393,7 +453,14 @@ pub async fn operate(a: &State, h: &RequestContext, name: &str, v: &Value) -> Re
                 "Shop agents are stopped by an administrator".into(),
             ));
         }
-        reserve_ai_attempt_tx(a, &t, &mut tx).await?;
+        // A pause interrupted no call: the attempt it was admitted with is still running. A development run and a
+        // simulated business reserve each of their model calls themselves.
+        if state != "paused"
+            && work(&row.run_request).is_none()
+            && !super::scenarios::pays_per_call(&row.run_request)
+        {
+            reserve_ai_attempt_tx(a, &t, &mut tx).await?;
+        }
         "queued"
     };
     if next == "queued"
@@ -427,6 +494,41 @@ pub async fn operate(a: &State, h: &RequestContext, name: &str, v: &Value) -> Re
     }
     tx.commit().await?;
     Ok(json!({"taskId":row.id,"state":next,"revision":revision+1,"approvalRequired":true}))
+}
+/// Stops an own run in whatever state it is and answers the state it ends in. A run saves its progress several
+/// times a second, so stopping names no revision: it is wanted whatever the run did last.
+pub async fn stop(a: &State, h: &RequestContext, id: &str) -> Result<String> {
+    assistant_access(h)?;
+    let t = merchant(h)?;
+    let mut tx = a.db.begin().await?;
+    store::lock_shop(&mut *tx, &t).await?;
+    let row = store::locked(&mut *tx, &t, id)
+        .await?
+        .ok_or(Error(StatusCode::NOT_FOUND, "Agent run not found".into()))?;
+    if header(h, "x-rac-user") != Some(row.run_actor.as_str()) {
+        return Err(Error(
+            StatusCode::FORBIDDEN,
+            "Only the original run actor may stop it".into(),
+        ));
+    }
+    if ["ready", "cancelled"].contains(&row.run_state.as_str()) {
+        return Ok(row.run_state);
+    }
+    let credential = header(h, "authorization")
+        .and_then(|s| s.strip_prefix("Bearer "))
+        .map(hash);
+    store::transition(
+        &mut tx,
+        &t,
+        id,
+        "cancelled",
+        credential.as_deref(),
+        h.principal.personal_session,
+    )
+    .await?;
+    store::release_turn(&mut *tx, &t, row.conversation_id.as_deref(), id).await?;
+    tx.commit().await?;
+    Ok("cancelled".into())
 }
 /// The stored explanation and twin result of a run, with only the source references the reader's current rights cover.
 fn explained(row: &store::TaskRun, allowed: impl Fn(&str) -> bool) -> Value {
@@ -525,6 +627,10 @@ mod tests {
         );
         assert_eq!(
             schema("merchant.run.cancel").unwrap()["required"],
+            json!(["id", "revision", "approve"])
+        );
+        assert_eq!(
+            schema("merchant.run.pause").unwrap()["required"],
             json!(["id", "revision", "approve"])
         );
         assert!(schema("merchant.run.other").is_none());

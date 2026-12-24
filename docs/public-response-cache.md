@@ -51,19 +51,20 @@ waiting for any notice.
 
 ## Separate revisions for content, price and stock
 
-Each entry carries generations of tags, per shop: `all`, `lists`, `details`, `product:{id}`,
-`navigation`, `apps`. A committed change bumps only the tags it affects
+Each entry carries generations of tags, per shop: `all`, `channel:{id}`, `lists`, `details`,
+`product:{id}`, `navigation`, `apps`. A committed change bumps only the tags it affects
 (`veyndo_core::public_reads::change` + `public_cache::bumped`):
 
 | Change | Event kinds | Bumps |
 |---|---|---|
 | Product content or price | `product.created`, `product.updated`, `product.published` | `lists`, `details`, `product:{id}` |
 | Catalogue without one product | `migration.record.imported`, `merchant.change.applied`, `ai.autonomy.reverted` | `lists`, `details`, `navigation` |
-| Apps | `app.activated`, `app.configuration.changed` | `apps` |
-| Shop | `commerce.configured`, `settings.master_data_changed`, `frontend.*`, `shop.release.published`, `merchant.write` | `all` |
+| Apps | `app.activated`, `app.deactivated`, `app.configuration.changed` | `apps` |
+| Shop | `commerce.configured`, `settings.master_data_changed`, `frontend.configured`, `frontend.disconnected`, `shop.release.published`, `merchant.write` | `all` |
+| Operator purge | `cache.purge` | exactly the tags it names |
 | Sale, payment, customer, B2B, … | everything else | nothing |
 
-A sale therefore never invalidates descriptions, media, navigation or apps. **Public stock is
+An operator purges from the [console](operations-console.md). A sale never invalidates descriptions, media, navigation or apps. **Public stock is
 bounded-stale**: it is refreshed by the freshness bound, not by every order. Checkout always
 validates price, eligibility and inventory against PostgreSQL under its own locks. A product edit
 drops every detail page of the shop (not only the edited one) because a variant edit changes its
@@ -75,8 +76,7 @@ parent's page.
   `veyndo_public_invalidation` *in the same statement* as the outbox row for the kinds above; it is
   delivered only on commit. Merchant mutations without their own event (for example categories,
   imports, channels) send a `merchant.write` notice after a successful response and bump the
-  writing replica immediately (read-your-writes). The existing settings listener listens on both
-  channels.
+  writing replica immediately (read-your-writes). The settings listener listens on both channels.
 - **Freshness bound.** Every entry expires after `PUBLIC_CACHE_FRESH_MS` (default and maximum
   5,000 ms). Writers that publish nothing (direct SQL, background stock changes) are therefore
   visible within 5 s; a price change through the editor is visible on all replicas within the
@@ -116,7 +116,8 @@ infrastructure API. Responses carry `x-veyndo-cache: hit|miss|bypass`.
   in `Vary` so a standards-compliant shared cache never answers a personal request with the
   anonymous copy.
 - `Surrogate-Key` (space-separated, Fastly style) and `Cache-Tag` (comma-separated, Cloudflare
-  style): `t:{shop}:all`, `t:{shop}:lists|details|navigation|apps`, `t:{shop}:product:{id}`.
+  style): `t:{shop}:all`, `t:{shop}:lists|details|navigation|apps`, `t:{shop}:channel:{id}`,
+  `t:{shop}:product:{id}`.
 - Browsers get `max-age=0`: they revalidate every time and receive cheap `304`s.
 - A request with `Cache-Control: no-cache` or `Pragma: no-cache` (a hard reload, or a test of the
   source stock after a sale) is rendered from the origin and refreshes the entry; it is never
@@ -127,7 +128,7 @@ infrastructure API. Responses carry `x-veyndo-cache: hit|miss|bypass`.
 
 ## CDN options (prepared, not provisioned)
 
-The product list is a `POST` today. CDNs cache `GET`; for the list to be edge-cacheable it needs a
+The product list is a `POST`. CDNs cache `GET`; for the list to be edge-cacheable it needs a
 `GET` form (criteria in the query) or an edge rule that keys on the body. Detail, product pages,
 navigation, apps and company facts are `GET` already.
 

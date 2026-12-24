@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Real PG proof: private sandbox, immutable app versions, selective release and conflicts. No paid inference."""
 from testing.app_approval import consent
+from testing.app_reviews import reviewed
 import json, os, urllib.request, urllib.error, uuid
 base=os.getenv('BASE_URL','http://127.0.0.1:8787');checks=[]
 def call(path,body=None,session=None,tenant=None,expected=200,method=None):
@@ -42,6 +43,8 @@ assert call('/store-api/apps/care_guide/actions/list_guides',{},a,stage)['elemen
 call('/api/apps/care_guide/entities/guides',session=a,expected=404)
 passed('Imported immutable build has working own data/API in staging and cannot mutate live before publication')
 diff=call('/api/environments/'+stage+'/diff',session=a)['changes'];app=next(c for c in diff if c['key']=='app:care_guide')
+call('/api/environments/'+stage+'/release',{'approve':True,'selections':[{'key':app['key'],'digest':app['digest']}]},a,expected=409)
+reviewed(base,{'x-tenant':a['workspace'],'Authorization':'Bearer '+a['token']},b)
 call('/api/environments/'+stage+'/release',{'approve':True,'selections':[{'key':app['key'],'digest':app['digest']}]},a)
 assert call('/api/apps/care_guide/entities/guides',session=a)['elements']==[]
 assert any(p['id']=='care_guide' for p in call('/api/apps',session=a)['packages'])
@@ -52,9 +55,13 @@ call('/api/environments/'+stage+'/release',{'approve':True,'selections':[{'key':
 assert call('/api/apps/care_guide/entities/guides',session=a)['elements'][0]['title']=='Sandbox only'
 passed('A separately selected app record is published through the same typed tenant-scoped data contract')
 # Stage a second app then race actual live content through a published version.
-m['id']='second_guide';b2=call('/api/developer/import',{'environment':stage,'prompt':'Another app','summary':name,'manifest':m},a)
+m['id']='second_guide';m['entities']=[{**m['entities'][0],'name':'recipes','fields':[*m['entities'][0]['fields'],{'name':'steps','label':name,'kind':'integer','required':False,'indexed':False}]}];b2=call('/api/developer/import',{'environment':stage,'prompt':'Another app','summary':name,'manifest':m},a)
 call('/api/developer/builds/'+b2['id']+'/stage',{'approve':True,'digest':b2['digest']},a)
-m['version']='1.1.0';call('/api/apps',{'manifest':m},a)
+m['version']='1.1.0';call('/api/apps',{'manifest':m},a,expected=409)
+# The live shop moves on with another reviewed version while the first one waits for its release.
+b3=call('/api/developer/import',{'environment':stage,'prompt':'Next version','summary':name,'manifest':m},a)
+call('/api/apps',{'manifest':b3['manifest']},a,expected=409)
+reviewed(base,{'x-tenant':a['workspace'],'Authorization':'Bearer '+a['token']},b3);call('/api/apps',{'manifest':b3['manifest']},a)
 diff=call('/api/environments/'+stage+'/diff',session=a)['changes'];changed=next(c for c in diff if c['key']=='app:second_guide');assert changed['conflict']
 call('/api/environments/'+stage+'/release',{'approve':True,'selections':[{'key':changed['key'],'digest':changed['digest']}]},a,expected=409)
 assert next(p for p in call('/api/apps',session=a)['packages'] if p['id']=='second_guide')['version']=='1.1.0'
@@ -90,6 +97,26 @@ selection={'approve':True,'selections':[{'key':change['key'],'digest':change['di
 call('/api/environments/'+stage+'/release',selection,reader,expected=403)
 call('/api/environments/'+stage+'/release',selection,a)
 assert next(f for f in call('/api/automation',session=a)['flows']if f['id']=='staged_tag')['data']['actor']==a['user']['id']
+# What a flow names for one shop has a value in each: the release takes the name along, and the live shop keeps its own value.
+grouped={**flow,'condition':{'type':'customerGroup','values':['wholesale']}}
+named=call('/api/automation/flows/staged_group',{'revision':0,'data':grouped},a,stage,method='PUT')
+assert [i['id'] for i in named['inputs']]==['group_wholesale'],named
+changes={c['key']:c for c in call('/api/environments/'+stage+'/diff',session=a)['changes']}
+pick=lambda *keys:{'approve':True,'selections':[{'key':k,'digest':changes[k]['digest']} for k in keys]}
+refused=call('/api/environments/'+stage+'/release',pick('flow:staged_group'),a,expected=400)
+assert 'group_wholesale' in json.dumps(refused),refused
+call('/api/environments/'+stage+'/release',pick('input:group_wholesale','flow:staged_group'),a)
+live=call('/api/automation',session=a)
+assert next(f for f in live['flows']if f['id']=='staged_group')['data']['condition']['values']==['input:customerGroup:group_wholesale']
+assert next(i for i in live['inputs']if i['id']=='group_wholesale')['data']=={'kind':'customerGroup','value':'wholesale'}
+passed('A released flow takes the names of its shop-specific values along and is refused without them')
+call('/api/automation/inputs/group_wholesale',{'revision':1,'data':{'kind':'customerGroup','value':'dealers'}},a,stage,method='PUT')
+changes={c['key']:c for c in call('/api/environments/'+stage+'/diff',session=a)['changes']}
+call('/api/workspace/members/'+reader['user']['id'],{'role':'viewer','active':True,'permissions':['team.manage','settings.read','settings.write','automation.read','automation.manage']},a,method='PUT')
+call('/api/environments/'+stage+'/release',pick('input:group_wholesale'),reader,expected=403)
+call('/api/environments/'+stage+'/release',pick('input:group_wholesale'),a)
+assert next(i for i in call('/api/automation',session=a)['inputs']if i['id']=='group_wholesale')['data']['value']=='dealers'
+passed('Releasing a value a live flow acts on requires the rights of that flow')
 passed('App-data publication requires app administration; Flow publication checks native action rights and rebinds its current actor')
 # Selectively publishing a POS channel must initialize the same native cash/pickup defaults.
 pos={'name':{'en-GB':'Staged register'},'kind':'pos','active':True,'locales':['en-GB','de-DE'],'productIds':[],'pos':{'country':'DE','columns':4}}

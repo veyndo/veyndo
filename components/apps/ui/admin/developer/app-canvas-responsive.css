@@ -65,7 +65,7 @@
   .app-studio-editing .app-toolbar-actions {
     grid-column: 1/-1;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px;
     width: 100%;
   }

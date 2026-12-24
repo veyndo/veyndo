@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::{Result, bad};
+use veyndo_orders::domain::returns::agreed_parcels;
 
 /// The signup attempt's provider context fields a renewal keeps.
 #[derive(Deserialize, Serialize, Default)]
@@ -50,9 +51,9 @@ struct Signup {
     #[serde(deserialize_with = "lenient")]
     payment: SignupPayment,
     #[serde(deserialize_with = "lenient")]
-    deliveries: Vec<Value>,
-    #[serde(deserialize_with = "lenient")]
     transactions: Vec<Value>,
+    #[serde(deserialize_with = "lenient")]
+    obligations: Vec<Value>,
 }
 
 /// The payment block of the signup order.
@@ -64,7 +65,25 @@ struct SignupPayment {
     environment: Value,
 }
 
-/// The renewal order document: same lines, prices, taxes and addresses as the signup, a new identity and a pending payment.
+/// What the lines of the renewal promise: the same as the signup, owed again by the new order.
+fn renewed(obligations: Vec<Value>, order: &str) -> Vec<Value> {
+    obligations
+        .into_iter()
+        .map(|mut line| {
+            if let Some(fields) = line.as_object_mut() {
+                let name = fields.get("lineId").and_then(Value::as_str).unwrap_or("");
+                fields.insert("id".into(), json!(format!("{order}:{name}")));
+                fields.insert("orderId".into(), json!(order));
+                fields.insert("fulfilledQuantity".into(), json!(0));
+                fields.insert("state".into(), json!("pending"));
+            }
+            line
+        })
+        .collect()
+}
+
+/// The renewal order document: same lines, prices, taxes and addresses as the signup, a new identity, a pending payment and an agreement of its own.
+/// What was withdrawn from the signup order stays with that order: a renewal sends every line again.
 pub fn order(
     signup: &Value,
     (id, number): (&str, &str),
@@ -77,8 +96,7 @@ pub fn order(
     }
     let s: Signup = view(signup);
     let mut o = signup.clone();
-    let deliveries: Vec<Value> = s
-        .deliveries
+    let deliveries: Vec<Value> = agreed_parcels(signup)?
         .into_iter()
         .map(|mut d| {
             if let Some(fields) = d.as_object_mut() {
@@ -115,11 +133,17 @@ pub fn order(
             "workflow",
             "documents",
             "history",
+            "modularCommerce",
+            "returns",
         ] {
             fields.remove(key);
         }
         if let Some(cart) = fields.get_mut("cart").and_then(Value::as_object_mut) {
             cart.remove("token");
+        }
+        if !s.obligations.is_empty() {
+            let lines = renewed(s.obligations, id);
+            fields.insert("obligations".into(), json!(lines));
         }
     }
     merge(
@@ -200,8 +224,24 @@ mod tests {
     }
 
     #[test]
+    fn a_renewal_sends_what_was_withdrawn_from_the_signup_order_again() {
+        let signup = json!({"id":"o1","state":"in_progress","revision":3,
+            "lineItems":[{"referencedId":"box","quantity":2}],
+            "deliveries":[{"id":"p","state":"shipped","trackingCode":"T1","positions":[{"id":"box","quantity":1}],"shippingCosts":4.9},
+                {"id":"w:0","state":"withdrawn","positions":[{"id":"box","quantity":1}],"shippingCosts":0.0}],
+            "returns":[{"id":"w","state":"received","whole":false,"positions":[{"id":"box","quantity":1}],"refundMinor":1000}],
+            "payment":{"provider":"example","state":"partially_refunded"}});
+        let o = order(&signup, ("o2", "RAC-o2"), "a2", ("sub", 2), "t").unwrap();
+        assert!(o.get("returns").is_none());
+        assert_eq!(
+            o["deliveries"],
+            json!([{"id":"p","state":"open","positions":[{"id":"box","quantity":2}],"shippingCosts":4.9}])
+        );
+    }
+
+    #[test]
     fn a_renewal_attempt_is_merchant_initiated_and_drops_signup_receipts() {
-        let signup = json!({"apiVersion":"1","accountRef":"acct","method":"card","capabilities":["capture","vault","recurring"],"intent":"capture","channel":"default","captureReceipts":{"c":{}},"authorizationId":"auth","funding":{"save":true}});
+        let signup = json!({"apiVersion":"1","accountRef":"acct","method":"card","capabilities":["capture","vault","recurring"],"intent":"capture","channel":"default","captureReceipts":{"c":{}},"authorizationId":"auth","funding":{"save":true,"agreedPlan":{"productId":"box","plan":{"intervalUnit":"month"}}}});
         let i = Instrument {
             id: "i1",
             reference: "vault-1",
@@ -211,6 +251,8 @@ mod tests {
         let c = attempt_context(&signup, &i, ("sub", 3, "a1")).unwrap();
         assert!(c.get("captureReceipts").is_none() && c.get("authorizationId").is_none());
         assert_eq!(c["funding"]["offSession"], true);
+        // The subscription has its own copy of the plan; a renewal agrees to nothing new.
+        assert!(c["funding"].get("agreedPlan").is_none());
         assert_eq!(
             c["funding"]["mit"],
             json!({"reason":"recurring","initialAttemptId":"a1","subscriptionId":"sub","sequence":3})

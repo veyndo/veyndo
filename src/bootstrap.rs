@@ -2,11 +2,10 @@
 use crate::foundation::App;
 use crate::routes::router;
 use crate::{
-    apps, currencies, demo_catalog, marketing, migrations, performance, platform, provision,
-    runtime_config, workers,
+    apps, demo_catalog, marketing, migrations, performance, platform, provision, runtime_config,
+    workers,
 };
 use crate::{capabilities, documents, events};
-use sqlx::postgres::PgPoolOptions;
 use std::env;
 use std::sync::Arc;
 use veyndo_apps::sandbox::Sandbox;
@@ -14,6 +13,26 @@ use veyndo_cognition::inference::Inference;
 use veyndo_core::channel_metrics;
 use veyndo_intelligence::knowledge;
 use veyndo_runtime::scoped_pool::ScopedPool as PgPool;
+
+/// Brings the database to this release and grants its new tables to the existing runtime, connector and tenant roles, on
+/// the one connection that keeps the setup lock. A setup that cannot go on ends the process with one sentence for the
+/// operator; what it finished stays recorded.
+async fn set_up(database_url: &str) -> sqlx::PgPool {
+    let done = async {
+        let roles = provision::Roles::from_env()?;
+        let mut job = migrations::locks::Job::open(database_url).await?;
+        migrations::apply(&mut job, &roles).await?;
+        provision::after_migrate(&mut job, &roles).await?;
+        Ok::<_, migrations::locks::Failure>(job.finish().await)
+    };
+    match done.await {
+        Ok(pool) => pool,
+        Err(reason) => {
+            eprintln!("Setup stopped. {reason}");
+            std::process::exit(1);
+        }
+    }
+}
 
 pub(crate) async fn bootstrap() -> App {
     tracing_subscriber::fmt()
@@ -42,16 +61,7 @@ pub(crate) async fn bootstrap() -> App {
     let setup = if mode == "serve" {
         None
     } else {
-        let pool = PgPoolOptions::new()
-            .max_connections(1)
-            .connect(&database_url)
-            .await
-            .expect("PostgreSQL setup connection");
-        migrations::apply(&pool).await;
-        provision::after_migrate(&pool)
-            .await
-            .unwrap_or_else(|e| panic!("Release grants: {e}"));
-        Some(pool)
+        Some(set_up(&database_url).await)
     };
     let db = performance::connect_database(&database_url).await;
     performance::verify_row_security(&db).await;
@@ -152,17 +162,8 @@ pub(crate) async fn run() {
         let _configuration = runtime_config::get();
         crate::ports::install();
         let database_url = env::var("DATABASE_URL").expect("DATABASE_URL required");
-        let db = PgPoolOptions::new()
-            .max_connections(1)
-            .connect(&database_url)
-            .await
-            .expect("PostgreSQL migration connection");
-        migrations::apply(&db).await;
+        let db = set_up(&database_url).await;
         migrations::ready(&PgPool::new(db.clone(), false)).await;
-        // Every release grants its new tables to the existing runtime, connector and tenant roles.
-        provision::after_migrate(&db)
-            .await
-            .unwrap_or_else(|e| panic!("Release grants: {e}"));
         let aliases = knowledge::vector_namespace::migrate_configured()
             .await
             .expect("Qdrant namespace migration failed");
@@ -175,15 +176,7 @@ pub(crate) async fn run() {
     let app_enabled = workers::app_enabled(&role);
     let a = bootstrap().await;
     let app_workers = workers::start(&a, &role, app_enabled);
-    if crate::project::process_includes("pricing") {
-        currencies::worker(&a);
-    }
     performance::start_invalidations();
-    if matches!(role.as_str(), "all" | "memory-worker")
-        && crate::project::process_includes("intelligence")
-    {
-        knowledge::vectors::start(a.db.clone());
-    }
     if role.ends_with("-worker") {
         veyndo_host::process::shutdown().await;
         veyndo_core::store::capacity::start_draining();
@@ -224,6 +217,17 @@ pub(crate) async fn run() {
     println!("shutdown_complete");
 }
 
+/// `veyndo --provision`.
+fn provision() {
+    tokio::runtime::Runtime::new()
+        .unwrap()
+        // The optional operator bootstrap writes system rows that forced row security admits only in system scope.
+        .block_on(veyndo::tenant_scope::scoped(
+            veyndo::tenant_scope::Scope::System,
+            provision::command(),
+        ));
+}
+
 pub(crate) fn entry() {
     if crate::project::command() {
         return;
@@ -244,17 +248,15 @@ pub(crate) fn entry() {
         return;
     }
     if env::args().nth(1).as_deref() == Some("--provision") {
-        tokio::runtime::Runtime::new()
-            .unwrap()
-            // The optional operator bootstrap writes system rows that forced row security admits only in system scope.
-            .block_on(veyndo::tenant_scope::scoped(
-                veyndo::tenant_scope::Scope::System,
-                provision::command(),
-            ));
+        provision();
         return;
     }
     if env::args().nth(1).as_deref() == Some("--sign-app") {
         apps::sign_package();
+        return;
+    }
+    if env::args().nth(1).as_deref() == Some("--sign-package") {
+        crate::business_packages::sign();
         return;
     }
     if env::args().nth(1).as_deref() == Some("--app-digest") {
@@ -276,6 +278,11 @@ pub(crate) fn entry() {
         return;
     }
     if !crate::project::start_process() {
+        return;
+    }
+    // Behind `--serve-project LOCK`: a host that installs fewer modules is provisioned as what it is.
+    if env::args().nth(3).as_deref() == Some("--provision") {
+        provision();
         return;
     }
     // Nested native operations (an MCP call driving cart, legal and checkout steps in one request) poll

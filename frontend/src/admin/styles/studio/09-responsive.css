@@ -10,11 +10,16 @@
     bottom: 0;
     width: min(280px, 85vw);
     transform: translateX(-100%);
-    transition: transform 0.2s;
+    /* What is out of sight is out of reach of the keyboard and of a screen reader too. */
+    visibility: hidden;
+    transition:
+      transform 0.2s,
+      visibility 0.2s;
     z-index: 40;
   }
   .studio-sidebar.open {
     transform: translateX(0);
+    visibility: visible;
   }
   .sidebar-scrim {
     display: block;
@@ -50,7 +55,6 @@
     gap: 1px !important;
   }
   .topbar-actions select {
-    max-width: 80px;
     padding: 6px;
     font-size: 11px;
   }
@@ -110,9 +114,6 @@
   }
   .composer-wrap {
     padding: 10px 12px 10px;
-  }
-  .studio-composer {
-    padding: 12px;
   }
   .studio-composer textarea {
     font-size: 16px;

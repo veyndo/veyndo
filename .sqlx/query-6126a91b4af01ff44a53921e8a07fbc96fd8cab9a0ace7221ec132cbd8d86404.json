@@ -1,0 +1,230 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT m.id AS \"id!\", m.principal_id AS \"principal_id!\", m.role AS \"role!\", m.scope AS \"scope!\",\n                   m.delegated_from, m.approval_threshold_minor, m.budget_ceiling_minor, m.budget_unit,\n                   m.action_ceiling_minor, m.budget_period,\n                   public.kernel_mandate_bound(m.tenant, m.id) AS \"spent_minor!\", EXTRACT(EPOCH FROM m.expires_at)::bigint AS expires_at_secs,\n                   m.active AS \"active!\", m.revision AS \"revision!\",\n                   p.party_ref AS \"party_ref!\", p.display_kind AS \"display_kind!\", p.active AS \"holder_active!\",\n                   p.revision AS \"holder_revision!\", EXTRACT(EPOCH FROM clock_timestamp())::bigint AS \"now_secs!\"\n            FROM public.kernel_mandates m\n            JOIN public.kernel_principals p ON p.tenant = m.tenant AND p.id = m.principal_id\n            WHERE m.tenant = $1 AND m.id = ANY($2)\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "principal_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "principal_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "role!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "role"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "scope!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "scope"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "delegated_from",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "delegated_from"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "approval_threshold_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "approval_threshold_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "budget_ceiling_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "budget_ceiling_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "budget_unit",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "budget_unit"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "action_ceiling_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "action_ceiling_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "budget_period",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "budget_period"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "spent_minor!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "expires_at_secs",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "active!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "active"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "revision!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "revision"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "party_ref!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_principals",
+            "name": "party_ref"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "display_kind!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_principals",
+            "name": "display_kind"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "holder_active!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "kernel_principals",
+            "name": "active"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "holder_revision!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_principals",
+            "name": "revision"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "now_secs!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      null,
+      null,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "6126a91b4af01ff44a53921e8a07fbc96fd8cab9a0ace7221ec132cbd8d86404"
+}

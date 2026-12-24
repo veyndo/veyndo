@@ -283,15 +283,47 @@ input OrderTransitionInput {
 	id: String!
 	revision: Int!
 	"""
-	`order`, `payment` or `delivery`.
+	`order`, `payment`, `delivery` or `return`.
 	"""
 	kind: String!
 	state: String!
 	action: String
 	deliveryIndex: Int
+	"""
+	With `payment` and `refunded`: what the shop paid back itself, without a payment provider.
+	"""
+	amountMinor: Int
+	"""
+	With `return`: the recorded return whose goods are back (`received`) or go into the stock (`restocked`).
+	"""
+	returnId: String
+	"""
+	With `return` and `received` and no `returnId`: the pieces the buyer brought back without a withdrawal.
+	"""
+	positions: [PiecesInput!]
+	"""
+	With `return`: those of the pieces that are back which go into the stock again.
+	"""
+	restock: [PiecesInput!]
+	"""
+	With `positions`: `none`, `owed` or `paid`, what becomes of the price of these pieces.
+	"""
+	refund: String
+	"""
+	Changes nothing and returns the order as it would be.
+	"""
+	preview: Boolean
 	requestKey: String
 	trackingCode: String
 	trackingUrl: String
+}
+
+"""
+A number of pieces of one article.
+"""
+input PiecesInput {
+	id: String!
+	quantity: Int!
 }
 
 """

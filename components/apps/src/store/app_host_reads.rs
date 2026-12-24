@@ -1,17 +1,20 @@
 //! Reads and guarded writes the server's app host needs: connected frontends, the package listing, submission throttling and the locked checks of a native job import.
 use crate::store::{job_creators, locks};
 use serde_json::{Value, json};
-use veyndo_core::{Error, Result, State, StatusCode, conflict};
+use veyndo_core::{Error, Result, StatusCode, conflict};
 
 pub use veyndo_shop::store::app_frontends::{Connection, connections};
 
 /// Every installed package of the shop with version, manifest, state, revision and digest.
-pub async fn packages(a: &State, t: &str) -> Result<Vec<Value>> {
+pub async fn packages<'e>(
+    db: impl sqlx::Executor<'e, Database = sqlx::Postgres>,
+    t: &str,
+) -> Result<Vec<Value>> {
     let rows = sqlx::query!(
         "SELECT id,version,manifest,active,revision,digest FROM app_packages WHERE tenant=$1 ORDER BY id",
         t
     )
-    .fetch_all(&a.db)
+    .fetch_all(db)
     .await?;
     Ok(rows
         .into_iter()
@@ -19,6 +22,51 @@ pub async fn packages(a: &State, t: &str) -> Result<Vec<Value>> {
             json!({"id":r.id,"version":r.version,"manifest":r.manifest,"active":r.active,"revision":r.revision,"digest":r.digest})
         })
         .collect())
+}
+
+/// An installed package as a projection reads it, inside the caller's transaction.
+pub struct InstalledPackage {
+    pub id: String,
+    pub manifest: Value,
+    pub active: bool,
+}
+
+/// One installed package of the shop, or all of them.
+pub async fn installed(
+    tx: &mut sqlx::PgConnection,
+    t: &str,
+    app: Option<&str>,
+) -> Result<Vec<InstalledPackage>> {
+    Ok(sqlx::query_as!(
+        InstalledPackage,
+        "SELECT id,manifest,active FROM app_packages WHERE tenant=$1 AND ($2::text IS NULL OR id=$2) ORDER BY id",
+        t,
+        app
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
+/// The package an app currently runs as, with the revision a state change expects.
+pub struct PackageState {
+    pub manifest: Value,
+    pub active: bool,
+    pub revision: i64,
+}
+/// The current package of one app of the shop.
+pub async fn package_state(
+    tx: &mut sqlx::PgConnection,
+    t: &str,
+    app: &str,
+) -> Result<Option<PackageState>> {
+    Ok(sqlx::query_as!(
+        PackageState,
+        "SELECT manifest,active,revision FROM app_packages WHERE tenant=$1 AND id=$2",
+        t,
+        app
+    )
+    .fetch_optional(tx)
+    .await?)
 }
 
 /// Opens the submission transaction context: anonymous app source, the per-shop submission lock, and the submissions of the last minute for the shop and for this intake key.

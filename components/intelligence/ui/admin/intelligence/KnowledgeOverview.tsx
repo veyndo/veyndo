@@ -1,6 +1,5 @@
 /** Whole-shop knowledge census, operational next steps and provenance activity; examples never masquerade as learned facts. */
-import { Card, Notice } from "../../../../../frontend/src/kit/ui";
-import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
+import { Card } from "../../../../../frontend/src/kit/ui";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import {
   useKnowledgeText,
@@ -8,6 +7,7 @@ import {
 } from "../../../../../frontend/src/shared/i18n/knowledge-i18n";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import Icon from "../../../../../frontend/src/shared/ui/Icon";
+import KnowledgeDomains from "./KnowledgeDomains";
 import type { Workspace } from "./knowledge-types";
 const eventKey: Record<string, KnowledgeWord> = {
   "knowledge.document.ingested": "event_ingested",
@@ -20,16 +20,6 @@ const eventKey: Record<string, KnowledgeWord> = {
   "intelligence.experiment.changed": "event_experimentChanged",
   "intelligence.experiment.result": "event_experimentResult",
   "merchant.change.applied": "event_changeApplied",
-};
-const domainKey: Record<string, KnowledgeWord> = {
-  enterprise: "domain_enterprise",
-  business_model: "domain_business_model",
-  software_architecture: "domain_software_architecture",
-  experience: "domain_experience",
-};
-type IndexStatus = {
-  domains?: string[];
-  authoritativeLedger?: boolean;
 };
 export default function KnowledgeOverview({
   workspace,
@@ -44,8 +34,6 @@ export default function KnowledgeOverview({
 }) {
   const k = useKnowledgeText(),
     { number, locale } = useLocale();
-  const statusRead = useRead<IndexStatus>(request, "/api/knowledge/status");
-  const domains = statusRead.data?.domains ?? [];
   const { totals } = workspace;
   return (
     <>
@@ -82,21 +70,7 @@ export default function KnowledgeOverview({
         </div>
         <p className="knowledge-boundary">{k("boundary")}</p>
       </Card>
-      {domains.length > 0 && (
-        <Card>
-          <h2>{k("graphDomainsTitle")}</h2>
-          {statusRead.data?.authoritativeLedger === false && (
-            <Notice tone="neutral">{k("graphDomainsBoundary")}</Notice>
-          )}
-          <ul>
-            {domains.map((domain) => (
-              <li key={domain}>
-                {domainKey[domain] ? k(domainKey[domain]) : domain}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      <KnowledgeDomains request={request} />
       <div className="knowledge-overview-grid">
         <Card>
           <h2>{k("gaps")}</h2>

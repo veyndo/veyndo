@@ -125,15 +125,17 @@ pub async fn next_dirty(a: &State) -> Result<Option<String>> {
     .await?)
 }
 
-/// Takes up to `limit` queued root products of the shop in key order (the primary key bounds the
+/// Takes the marks of up to `limit` root products of the shop in key order (the primary key bounds the
 /// read even while a rebuild queues the whole shop), inside the caller's transaction (a rollback
 /// queues them again); `None` when another worker holds them all. Shops are taken oldest first.
+/// Each transaction that changed a product left a mark. The worker that locks the first mark of a
+/// product takes all it sees; a change that is committed later keeps its mark for the next round.
 pub async fn take_dirty(
     tx: &mut PgConnection,
     tenant: &str,
     limit: i64,
 ) -> Result<Option<Vec<String>>> {
-    let ids = sqlx::query_scalar!("DELETE FROM storefront_listing_dirty d USING (SELECT tenant,product_id FROM storefront_listing_dirty WHERE tenant=$1 FOR UPDATE SKIP LOCKED LIMIT $2) x WHERE d.tenant=x.tenant AND d.product_id=x.product_id RETURNING d.product_id", tenant, limit)
+    let ids = sqlx::query_file_scalar!("src/store/listing_take.sql", tenant, limit)
         .fetch_all(&mut *tx)
         .await?;
     Ok((!ids.is_empty()).then_some(ids))

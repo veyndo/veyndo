@@ -11,6 +11,7 @@ import {
 import ShopDesigner from "../studio/ShopDesigner";
 import { newPage } from "../model";
 import { overviewPages, overviewTheme } from "../studio/overview-model";
+import { commerceDraft } from "../studio/commerce-layout-draft";
 import { LocaleScope } from "../../../../frontend/src/shared/i18n/i18n";
 
 const global = {
@@ -227,4 +228,52 @@ it("opens native data editing without page tools or page navigation and returns 
   expect(request.mock.calls.some(([path]) => path.includes("save_page"))).toBe(
     false,
   );
+});
+
+it("opens the saved page of a layout and none before the saved pages are read", async () => {
+  const saved = {
+    ...commerceDraft("product", "default", "en-GB", "en-GB"),
+    id: "saved-layout",
+    revision: 4,
+    title: { "en-GB": "Our product page" },
+  };
+  let answer = (_: unknown) => {};
+  const pages = new Promise((resolve) => (answer = resolve));
+  const request = vi.fn(async (path: string) =>
+    path.includes("/context")
+      ? {
+          channels: [{ id: "default", data: { name: { "en-GB": "Main" } } }],
+          mainLocale: "en-GB",
+          locales: ["en-GB"],
+          installed: ["site_builder"],
+          catalogue: { elements: [] },
+        }
+      : path.startsWith("/store-api/")
+        ? { elements: [] }
+        : path.includes("editor_pages")
+          ? pages
+          : { elements: [] },
+  );
+  render(
+    <LocaleScope locale="en-GB">
+      <ShopDesigner
+        request={request}
+        workspace="slow-pages"
+        rights={["channels.manage"]}
+        sandbox
+        onEnvironments={() => {}}
+      />
+    </LocaleScope>,
+  );
+  const open = await screen.findByRole("button", {
+    name: "Open editor: Product page",
+  });
+  expect(open).toBeDisabled();
+  answer({ elements: [home, saved] });
+  await waitFor(() => expect(open).toBeEnabled());
+  fireEvent.click(open);
+  // The saved page is unchanged, so there is nothing to save; a new one would be.
+  expect(
+    await screen.findByRole("button", { name: "Save draft" }),
+  ).toBeDisabled();
 });

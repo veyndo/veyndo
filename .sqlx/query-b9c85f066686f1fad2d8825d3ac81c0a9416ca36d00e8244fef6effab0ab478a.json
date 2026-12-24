@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT a.idempotency_key AS \"key!\", o.parameters AS \"parameters!\"\n            FROM public.kernel_agreements a\n            JOIN public.kernel_offers o ON o.tenant = a.tenant AND o.id = a.offer_id AND o.offer_version = a.offer_version\n            WHERE a.tenant = $1 AND a.idempotency_key = ANY($2)\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "key!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_agreements",
+            "name": "idempotency_key"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "parameters!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "kernel_offers",
+            "name": "parameters"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "b9c85f066686f1fad2d8825d3ac81c0a9416ca36d00e8244fef6effab0ab478a"
+}

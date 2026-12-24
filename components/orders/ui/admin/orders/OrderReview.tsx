@@ -69,7 +69,7 @@ export default function OrderReview({
             ),
         )}
       </div>
-      <div className="orders-review">
+      <div className="orders-review shared-columns">
         {review.cart.lineItems.map((item) => (
           <div className="orders-line" key={item.id}>
             <strong>{item.label}</strong>

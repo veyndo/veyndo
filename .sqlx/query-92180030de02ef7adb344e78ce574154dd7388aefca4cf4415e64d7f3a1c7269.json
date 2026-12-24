@@ -1,0 +1,175 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT id AS \"id!\", principal_id AS \"principal_id!\", role AS \"role!\",\n                   scope AS \"scope!\", delegated_from,\n                   approval_threshold_minor, budget_ceiling_minor, budget_unit,\n                   action_ceiling_minor, budget_period,\n                   public.kernel_mandate_bound(tenant, id) AS \"spent_minor!\",\n                   EXTRACT(EPOCH FROM expires_at)::bigint AS expires_at_secs,\n                   active AS \"active!\", revision AS \"revision!\"\n            FROM public.kernel_mandates\n            WHERE tenant = $1 AND ($2::text IS NULL OR principal_id = $2)\n            ORDER BY id\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "principal_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "principal_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "role!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "role"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "scope!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "scope"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "delegated_from",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "delegated_from"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "approval_threshold_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "approval_threshold_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "budget_ceiling_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "budget_ceiling_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "budget_unit",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "budget_unit"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "action_ceiling_minor",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "action_ceiling_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "budget_period",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "budget_period"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "spent_minor!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 11,
+        "name": "expires_at_secs",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 12,
+        "name": "active!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "active"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "revision!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandates",
+            "name": "revision"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      null,
+      null,
+      false,
+      false
+    ]
+  },
+  "hash": "92180030de02ef7adb344e78ce574154dd7388aefca4cf4415e64d7f3a1c7269"
+}

@@ -1,0 +1,137 @@
+/**
+ * One rhythm for every Studio page: what stands below something else keeps a distance, what stands beside it shares its line.
+ * The rules carry the weight of a single class, so a screen with a layout of its own keeps it.
+ */
+
+/* The head of a page and its actions. */
+:where(.studio) .page-intro > :where(.vy-button) {
+  margin: 14px 10px 0 0;
+  vertical-align: top;
+}
+
+/* A row of actions below a form or a card. */
+:where(.studio) .studio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* A single action below a text or a field, in a container that stacks its content. Cards drawn as tiles (articles) have a gap already. */
+:where(.studio)
+  :where(section, aside).vy-card
+  > :where(p, .vy-field, label, article, .entity-history)
+  + :where(.vy-button),
+:where(.studio)
+  :where(form:not(.vy-stack), fieldset, details, .field-row)
+  > :where(p, .vy-field, label, .catalog-form-grid)
+  + :where(.vy-button) {
+  margin-top: 14px;
+}
+
+/* A row of buttons below a sentence or a heading. */
+:where(.studio) p + :where(nav.workbench-row),
+:where(.studio) h3 + :where(.workbench-row) {
+  margin-top: 14px;
+}
+
+/* A list whose rows share its columns: a name, then two amounts or controls, each below the one of the row above. */
+.studio .shared-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(2, fit-content(260px));
+  column-gap: 20px;
+}
+.studio .shared-columns > * {
+  grid-column: 1 / -1;
+}
+.studio .shared-columns > div {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+.studio .shared-columns > div > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  /* The controls of a row get a line of their own below the name. */
+  .studio .shared-columns:has(> div > button) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .studio .shared-columns:has(> div > button) > div {
+    row-gap: 14px;
+  }
+  .studio .shared-columns:has(> div > button) > div > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* A tick box stands beside its label, also where a screen says nothing about it. */
+:where(.studio label:has(> :is([type="checkbox"], [type="radio"]))) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+:where(.studio) .checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Text of several lines keeps the distance to its frame that a single line has. */
+:where(.studio) textarea {
+  padding: 10px 12px;
+}
+
+/* Every kind of field keeps one distance between label and control and its own height, so labels and controls of one row share a line. */
+.studio :is(.vy-field, .intl-translated-field) {
+  align-content: start;
+  gap: 8px;
+}
+/* In a form for keys a translated label is as high as the plain one beside it. */
+.studio .api-key-fields .intl-field-heading label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* The bar that says whether a form is saved and saves it. */
+:where(.studio) .settings-save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -4px 12px
+    color-mix(in srgb, var(--vy-color-text) 2%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 28px;
+  background: var(--panel);
+}
+:where(.studio) .settings-save-bar > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+/* The page scrolls a focused field to a place above the bar, never behind it. */
+.studio-content:has(.settings-save-bar) {
+  scroll-padding-bottom: 104px;
+}
+@media (max-width: 1100px) {
+  :where(.studio) .settings-save-bar {
+    padding: 22px;
+  }
+}
+@media (max-width: 460px) {
+  .studio-content:has(.settings-save-bar) {
+    scroll-padding-bottom: 160px;
+  }
+  :where(.studio) .settings-save-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 18px;
+  }
+}

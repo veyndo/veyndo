@@ -310,7 +310,111 @@ const words = {
   name: ["Name", "Name", "Nom", "Nombre"],
   date: ["Date", "Datum", "Date", "Fecha"],
   value: ["Value", "Wert", "Valeur", "Valor"],
+  figures: [
+    "Your business models",
+    "Deine Geschäftsmodelle",
+    "Vos modèles économiques",
+    "Tus modelos de negocio",
+  ],
+  returnsDue: [
+    "Returns due",
+    "Fällige Rückgaben",
+    "Retours attendus",
+    "Devoluciones pendientes",
+  ],
+  returnsUntil: [
+    "Due back before {date}.",
+    "Rückgabe vor {date}.",
+    "Retour prévu avant le {date}.",
+    "Devolución antes de {date}.",
+  ],
+  returnsOverdue: [
+    "{count} overdue.",
+    "{count} überfällig.",
+    "{count} en retard.",
+    "{count} con retraso.",
+  ],
+  returnsOut: [
+    "{count} with customers in total.",
+    "{count} insgesamt bei Kunden.",
+    "{count} au total chez des clients.",
+    "{count} en total con clientes.",
+  ],
+  openUsage: [
+    "Usage not billed yet",
+    "Noch nicht abgerechneter Verbrauch",
+    "Consommation non facturée",
+    "Consumo sin facturar",
+  ],
+  allUnits: [
+    "All units of the open periods",
+    "Alle Einheiten der offenen Zeiträume",
+    "Toutes les unités des périodes ouvertes",
+    "Todas las unidades de los periodos abiertos",
+  ],
+  moreUnits: [
+    "Show further units",
+    "Weitere Einheiten zeigen",
+    "Afficher d’autres unités",
+    "Mostrar más unidades",
+  ],
+  usagePeriods: [
+    "Open billing periods: {count}.",
+    "Offene Abrechnungszeiträume: {count}.",
+    "Périodes ouvertes : {count}.",
+    "Periodos abiertos: {count}.",
+  ],
+  activeAccess: [
+    "Active access rights",
+    "Aktive Zugangsrechte",
+    "Droits d’accès actifs",
+    "Derechos de acceso activos",
+  ],
+  duePayouts: [
+    "Payouts due to partners",
+    "Fällige Auszahlungen an Partner",
+    "Versements dus aux partenaires",
+    "Pagos pendientes a socios",
+  ],
+  owedBack: [
+    "Money partners owe back",
+    "Rückzahlungen, die Partner schulden",
+    "Argent que des partenaires doivent rendre",
+    "Dinero que los socios deben devolver",
+  ],
+  payoutShares: [
+    "Open shares: {count}.",
+    "Offene Anteile: {count}.",
+    "Parts ouvertes : {count}.",
+    "Partes abiertas: {count}.",
+  ],
+  payoutBlocked: [
+    "No connected payment provider can pay them out.",
+    "Kein verbundener Zahlungsdienst kann sie auszahlen.",
+    "Aucun prestataire de paiement connecté ne peut les verser.",
+    "Ningún proveedor de pago conectado puede pagarlas.",
+  ],
+  elsewhere: [
+    "{count} more belong to models that are no longer active.",
+    "{count} weitere gehören zu Modellen, die nicht mehr aktiv sind.",
+    "{count} autres relèvent de modèles qui ne sont plus actifs.",
+    "{count} más pertenecen a modelos que ya no están activos.",
+  ],
+  openList: ["Open list", "Liste öffnen", "Ouvrir la liste", "Abrir lista"],
+  figuresWithheld: [
+    "Not visible to your role: {names}.",
+    "Für deine Rolle nicht sichtbar: {names}.",
+    "Non visible pour votre rôle : {names}.",
+    "No visible para tu rol: {names}.",
+  ],
+  figuresError: [
+    "The figures of your business models could not be loaded.",
+    "Die Zahlen deiner Geschäftsmodelle konnten nicht geladen werden.",
+    "Les chiffres de vos modèles économiques n’ont pas pu être chargés.",
+    "No se pudieron cargar las cifras de tus modelos de negocio.",
+  ],
 } satisfies Record<string, [string, string, string, string]>;
+export type ReportWord = keyof typeof words;
 export function useReportText() {
   const { locale } = useLocale();
   const index = locale.startsWith("de")

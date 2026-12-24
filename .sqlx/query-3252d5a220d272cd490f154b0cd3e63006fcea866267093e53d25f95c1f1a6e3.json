@@ -1,0 +1,105 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT s.id AS \"id!\", s.verb AS \"verb!\", s.subject AS \"subject!\", s.unit AS \"unit!\",\n                   s.amount_minor AS \"amount_minor!\",\n                   EXTRACT(EPOCH FROM s.recorded_at)::bigint AS \"recorded_at_epoch_secs!\",\n                   NULLIF(s.acting_mandate_id, s.mandate_id) AS under_mandate_id,\n                   a.approver_principal_id AS \"approver_principal_id?\"\n            FROM public.kernel_mandate_spend s\n            LEFT JOIN public.kernel_mandate_approvals a ON a.tenant = s.tenant AND a.id = s.approval_id\n            WHERE s.tenant = $1 AND s.mandate_id = $2\n              AND ($3::text IS NULL OR (s.recorded_at, s.id) < (\n                  SELECT l.recorded_at, l.id FROM public.kernel_mandate_spend l\n                  WHERE l.tenant = $1 AND l.mandate_id = $2 AND l.id = $3))\n            ORDER BY s.recorded_at DESC, s.id DESC LIMIT $4\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandate_spend",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "verb!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandate_spend",
+            "name": "verb"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "subject!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandate_spend",
+            "name": "subject"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "unit!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandate_spend",
+            "name": "unit"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "amount_minor!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandate_spend",
+            "name": "amount_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "recorded_at_epoch_secs!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "under_mandate_id",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "approver_principal_id?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_mandate_approvals",
+            "name": "approver_principal_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      true
+    ]
+  },
+  "hash": "3252d5a220d272cd490f154b0cd3e63006fcea866267093e53d25f95c1f1a6e3"
+}

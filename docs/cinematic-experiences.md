@@ -6,7 +6,9 @@ like composing a Shopware Shopping Experiences layout from blocks and elements. 
 stays an ordinary page of typed sections: manual editing, the designer agent, MCP and
 external agents use the same commands, the private sandbox and the reviewed release.
 
-![A cinematic launch page on the live storefront, scrolling through hero, text reveal and scroll story](assets/cinematic-20261128/cinematic-scroll.gif)
+![A product launch page on the storefront, scrolled from the hero through the text reveal, three story steps and the spotlight to the countdown](assets/screens/cinematic-launch-scroll.gif)
+
+*The product launch template on the storefront, from the hero to the countdown.*
 
 ## Start in one click
 
@@ -28,9 +30,9 @@ shop does not have are left out; nothing is invented.
 The page starts as a private draft with expressive motion; every section, text, image and
 animation is editable afterwards.
 
-![Cinematic elements and experiences in the element palette](assets/cinematic-20261128/designer-cine-palette-light-en.png)
+![Shop designer with the Elements tab open on the six cinematic page templates: product launch, lookbook, seasonal campaign, brand story, collection drop and gift guide](assets/screens/cinematic-experiences.jpg)
 
-![Kinoreife Elemente in der Bausteinpalette, dunkles Design](assets/cinematic-20261128/designer-cine-palette-dark-de.png)
+*The six templates in the Elements panel.*
 
 ## The element set
 
@@ -40,6 +42,10 @@ Their configurations are zod contracts in `extensions/apps/site-builder/cinemati
 configuration again, including lists, text per language, owned media, button targets and the
 rules a schema cannot state (a hero video needs a poster; a stage app item names an installed
 app element).
+
+![Shop designer with the group Cinematic elements in the Elements tab, beside a seasonal campaign page](assets/screens/cinematic-elements.jpg)
+
+*Six of the thirteen cinematic elements. Each can be added to any page.*
 
 | Element | What shoppers see | Configuration (bounded) |
 | --- | --- | --- |
@@ -63,7 +69,9 @@ lists with add, remove and move. Every change is one `setPart` command; a cinema
 configuration is checked when it is placed or changed (browser and server), so one bad element
 never sinks the rest of a plan.
 
-![Element editor of a cinematic hero in the inspector](assets/cinematic-20261128/designer-cine-form-light-en.png)
+![Settings of a cinematic hero in the shop designer: headline, subline, image, video and overlay darkness](assets/screens/cinematic-element-editor.jpg)
+
+*The fields of the selected cinematic hero next to its preview.*
 
 ## Scene and timeline
 
@@ -80,14 +88,20 @@ and mobile inherit desktop until they set their own):
 The scene is a bounded style token (`style.<viewport>.scroll`), never CSS; `setStyle` carries it
 and both command models reject anything else. At run time `cinematic/scenes.ts` reads the
 scene for the current width with one passive scroll listener. Motion follows the shop's
-intensity (Batch M motion tokens): **off** shows every scene in its final still state,
+intensity (its motion tokens): **off** shows every scene in its final still state,
 **subtle** halves distances, **expressive** plays them fully. A page can set its own intensity
 (templates start expressive). Shoppers who prefer reduced motion always see the final state;
 marquees and autoplay stop, videos do not autoplay.
 
-![Scene and timeline in the inspector with a blur-in scene scrubbed to 35 %](assets/cinematic-20261128/designer-cine-timeline-light-en.png)
+A section that fills the screen measures itself by the screen (`vh`). The frame of the
+designer's preview is as tall as its page, so it names the height of the screen it stands
+for in `--site-vh` (one hundredth of it): 800 px for desktop, 1024 px for tablet and 844 px
+for mobile. This frame does not scroll; it draws each section as it looks in the middle of
+the screen. Scrubbing and **play preview** show the movement.
 
-![Szene und Zeitleiste, dunkles Design](assets/cinematic-20261128/designer-cine-timeline-dark-de.png)
+![Scene and timeline of a hero with the animation Blur in, previewed at 25 percent of the scroll](assets/screens/cinematic-timeline.jpg)
+
+*The scene runs from 0 to 40 % of the scroll. The preview stands at 25 %, so the hero is still partly blurred.*
 
 ## With the agent
 
@@ -107,7 +121,9 @@ The prompt (`site-edit@2`) forbids invented quotes, reviews, ratings, names and 
 and passes each product's own description; a quote element needs a real quote from the page or
 product data.
 
-![The agent's real local-model reply for "make this more cinematic" as tracked changes](assets/cinematic-20261128/designer-cine-agent-light-en.png)
+![The request 'Make this more cinematic' in the Agent tab of the shop designer, for the selected section and not yet sent](assets/screens/cinematic-agent-request.jpg)
+
+*A request for the selected section, before it is sent.*
 
 ## App elements
 
@@ -116,46 +132,58 @@ surface with a native view. Such an element is placed as an `app` section, neste
 animated with the same entrance and scroll timeline, or placed on a **stage** grid (item kind
 `app`, `{app, surface}`) beside native text, images and buttons. The bundled example
 [`extensions/apps/cinema-highlights`](../extensions/apps/cinema-highlights/README.md) registers
-one such element. When the catalog-document contract of the ui-server work lands, the same
-surface can carry a validated `veyndo-ui/1` document; placement and motion stay unchanged.
+one such element.
 
 ## Quality, accessibility and performance
 
 All media keep their space (fixed aspect ratios, no layout shift), images below the opening
 load lazily, a hero video loads only its poster until it may play, and sliders pause on hover
-and focus. **Quality** adds a *Motion and media* group with command fixes where possible:
+and focus. **Quality** also checks cinematic sections and scenes, with a command fix where
+possible:
 
-| Check | Fix |
-| --- | --- |
-| The page animates but the shop's motion is off | set motion to subtle |
-| More than six scroll scenes | — |
-| Large movement (x/y over 200 px or rotate over 15°) | replace with a gentle fade-up |
-| A quote is still a placeholder | remove the section (or write a real quote) |
-| Slider autoplay faster than every 5 s | set 6 s |
-| A countdown has ended | remove the section |
-| A lookbook without headline (its image description) | — |
-| A video below the opening | — |
-| Heavy media over the page budget (12) | — |
+| Check | Group | Fix |
+| --- | --- | --- |
+| The page animates but the shop's motion is off | Motion and media | set motion to subtle |
+| More than six scroll scenes | Motion and media | — |
+| Large movement (x/y over 200 px or rotate over 15°) | Motion and media | replace with a gentle fade-up |
+| A quote is still a placeholder | Accessibility | remove the section (or write a real quote) |
+| Slider autoplay faster than every 5 s | Accessibility | set 6 s |
+| A countdown has ended | Motion and media | remove the section |
+| A lookbook without headline (its image description) | Accessibility | — |
+| A video below the opening | Performance | — |
+| Heavy media over the page budget (12) | Performance | — |
 
-Simulated shoppers (Quality → Run simulated shoppers) also follow cinematic hotspots,
+Simulated shoppers (**Quality → Run simulated shoppers on this draft**) also follow cinematic hotspots,
 spotlights and buttons and report products that no longer exist.
 
-![Motion and accessibility checks of a brand story page](assets/cinematic-20261128/designer-cine-quality-light-en.png)
+![Quality tab of a seasonal campaign page with a placeholder quote, a missing search description and a large movement as findings](assets/screens/cinematic-quality-checks.jpg)
+
+*The checks find a placeholder quote, a missing search description and a large movement.*
 
 ## On the live storefront
 
 The release publishes cinematic pages like any page; the storefront renders the same
-components. Screenshots from the real storefront after a reviewed release (anonymous visitor):
+components. Four pages of a fictional shop, as a visitor sees them:
 
-![Launch page opening](assets/cinematic-20261128/storefront-launch-0-en.png)
+![Opening of a product launch page on the storefront with the headline Meet the new Harbor Wool Coat](assets/screens/cinematic-launch-page.jpg)
 
-![Launch page: text reveal and scroll story](assets/cinematic-20261128/storefront-launch-2-en.png)
+*The opening of the product launch.*
 
-![Shoppable lookbook with hotspots](assets/cinematic-20261128/storefront-lookbook-1-en.png)
+![Scroll story of the launch page: the picture stays in place while the step The making becomes active](assets/screens/cinematic-launch-story.jpg)
 
-![Saisonkampagne auf der Storefront](assets/cinematic-20261128/storefront-season-1-de.png)
+*In the scroll story the picture stays in place and changes with the active step.*
 
-![Unsere Geschichte: Parallax-Einstieg](assets/cinematic-20261128/storefront-brand-0-de.png)
+![Shoppable lookbook with three hotspots; the open one offers the Everyday Leather Tote with Add to cart](assets/screens/cinematic-lookbook.jpg)
+
+*A hotspot of the lookbook opens a product with Add to cart.*
+
+![Seasonal campaign page on the storefront with a ticker and the headline The season starts here](assets/screens/cinematic-seasonal-campaign.jpg)
+
+*The seasonal campaign opens with a ticker and a hero.*
+
+![Brand story page on the storefront that opens with a leather tote and the title Our story](assets/screens/cinematic-brand-story.jpg)
+
+*The brand story opens with a parallax picture.*
 
 ## Verification and known boundaries
 
@@ -164,8 +192,8 @@ components. Screenshots from the real storefront after a reviewed release (anony
   scene maths, quality checks, rendering, the palette, the timeline and an editor for every
   element; the `site_commands` suite covers elements and scenes on the real server, an app
   element animated like a native section and the agent's media guard.
-- The agent screenshots come from the local `qwen3.6:35b`. The model may still choose a
-  headline that does not fit (for example a year); every change is a tracked proposal.
+- The model may choose a headline that does not fit (for example a year); every change is a
+  tracked proposal.
 - The storefront renders in the shop's own theme; the Studio light/dark mode does not change it.
-- App elements use the existing `storefront.block` native-view contract; document-based app
-  elements wait for the ui-server catalog contract.
+- App elements use the `storefront.block` native-view contract; a component document cannot be
+  placed on a page.

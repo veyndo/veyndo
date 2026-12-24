@@ -1,32 +1,42 @@
 # Your business model becomes software
 
-**Target:** a merchant describes a business capability; Veyndo connects its data,
-interfaces, decisions, automation and agent access, then makes changes testable,
-reviewable and maintainable through the existing SaaS release path.
+A merchant describes a business capability. Veyndo connects its data, interfaces,
+decisions, automation and agent access in one versioned app, and every change can be
+tested, reviewed and released.
 
-This is the implementation direction adopted on 15 October 2026. It does not claim
-that managed build/microVM hosting, tenant-wide compatibility replay or automatic
-canary rollback is already available.
+Three things do not exist: managed hosting for your own service code, a replay of a
+shop's past orders against a new version, and an automatic step-by-step rollout with
+rollback.
 
-The [app platform](app-platform.md) describes the delivered app contract. Existing app
-record lifecycles are distinct from extensible native order/offer state machines.
+The [app platform](app-platform.md) describes the app contract. The status workflow of app
+records and the [review steps of native orders and quotes](app-native-lifecycles.md) are
+two different things.
 
 ## Executable first slice
 
-The canonical Manifest now accepts optional `capability` version 1: localized
-`intent`, localized `assumptions` and up to twelve frozen pure-decision `examples`.
-App Studio exposes an **App idea** tab in the same editor. Its compact cards show
-the declared input, expected money adjustment and acceptance, not fabricated pass
-badges. Goal/assumption edits use the existing content-language inheritance and
-immutable version save. A package without this field retains its old serialization.
+The Manifest accepts an optional `capability` version 1: localized `intent`, localized
+`assumptions` and up to twelve frozen decision `examples`. App Studio shows them in the
+section **App idea**. Its test bench edits the situations and expected decisions; a result
+appears only after a real run. Texts use the content languages of the shop and are saved
+with the version.
 
 Before a development version is saved or a package is installed, declared examples
-run through the existing fuel/memory/host-call-bounded WIT component. A trap or
-mismatch rejects the operation with a JSON Pointer to the case; no package, schema
-or build is created. Native staging and selected publication use that same
-installation owner. Existing AI presentation edits preserve the complete contract
-and its cases rather than rewriting expectations to obtain a pass. Ordinary
-coding-agent imports can propose explicit new contracts for merchant review.
+run through the real bounded component. A trap or mismatch rejects the operation with a
+JSON Pointer to the case; no package, schema or build is created. Installing in a
+sandbox and publishing run them again. A version that a model or a coding agent hands in
+keeps every example of the newest version; it cannot rewrite expectations to obtain a pass.
+
+An author runs the same cases before saving: `POST /api/developer/examples`
+(`developer.manage`, `{manifest}`) executes every commerce and configuration
+example of a draft in its real component and returns, per case, the expected and
+the observed value or the reason for no answer. It stores nothing and never changes
+the gate. A component that does not compile is reported with its compiler message
+under `/commerceHooks/source` or `/configuration/wasmSource`.
+
+A model can write such a contract and its program from a description. Another run writes
+the program than the contract, and the examples stay frozen for it
+([how it works](app-studio.md#rules-for-the-checkout-written-from-a-description)). A version
+goes live after [five separate reviews](app-studio.md#five-reviews-before-a-release).
 
 The `snapshot-pricing` 1.1.0 package demonstrates five synthetic cases: an empty
 cart, two subtotal amounts, zero-decimal JPY and zero-money validation. Its real
@@ -35,75 +45,62 @@ The manifest digest covers intent and examples along with code. Example metadata
 is not included in public surface projections. Use synthetic inputs only; these
 are package fixtures, not an import of customer history or credentials.
 
-This first contract does **not** claim human-confirmed provenance, a general
-historical checkout replay, full typed operation generation, native source builds,
-managed I/O or Commerce Crater. Empty example lists provide no business-behavior
-verification. Examples test their declared cases; they do not prove arbitrary app
-correctness. The remaining ordered gates below still apply.
+Examples test their declared cases; they do not prove that an app is correct in every
+case, and an empty list proves nothing about its behavior.
 
 ### Try the connected path
 
-The merchant-facing entry uses plain language: describe an outcome, optionally add
-requirements, then choose **Continue with AI or a coding agent** or **Design the
-interface yourself**. Three explicit starting ideas help fill the brief. Editing a
-description does not execute or generate an app by itself.
+Under **App idea**, describe an outcome, optionally add requirements, then choose
+**Continue with AI or a coding agent** or **Design the interface yourself**. Starting
+ideas help fill the brief. Editing a description does not generate an app by itself.
 
-The assistant opens in the existing drawer with an editable request and the current
-Manifest, including its requirements. It does not automatically call a model or
-export a task. The merchant chooses Veyndo AI, Codex or Claude Code and explicitly
-submits. Codex/Claude prepare the existing task handoff; returned changes still
-require the normal proposal review. Pending handoffs are bound to app and sandbox,
-consumed once, and do not replace a prompt belonging to another workspace.
-When a goal or requirement lacks the shop main language, the brief explains the
-missing content before saving and offers a direct language switch. It does not
-copy a translation into another language or weaken native save validation.
+![The App idea page with a goal, three starting ideas and a requirement](assets/screens/app-idea.jpg)
 
-![Current app description and working-pattern entry](assets/product-tour-20261102/app-assistants.jpg)
+*The goal and the first requirement of the Product advisor in the words of the merchant, with the three steps from an idea to an app on the right.*
 
-[Shared agent handoff](assets/app-idea-20261016/agent.jpg) ·
-[Mobile brief](assets/app-idea-20261016/mobile.jpg)
+The [assistant](app-studio-workspace.md#the-assistant-is-a-separate-side-panel) opens with
+an editable request and the current Manifest. It calls no model and exports no task until
+you submit. When a goal or requirement lacks the shop's main language, the page says so
+before saving and offers a direct language switch.
 
-**Optional automatic rule checks** contains existing frozen pure-decision cases.
-They are collapsed initially and label stored expectations as expectations, never
-as successful test results. A display app with no cases is directed to its private
-preview; absent cases still do not verify business behavior. The rule-check button
-prepares an agent request, not fabricated fixtures or a replacement executor.
+For Codex and Claude Code the assistant shows the [prepared task](assets/screens/app-idea-agent.jpg)
+to copy or download and takes the result back for review. On a
+[phone](assets/screens/app-idea-phone.jpg) the page is a single column.
+
+**Optional automatic rule checks** contains the examples. **Run the test situations**
+shows the expected and the observed value of each situation; every later edit of the draft
+discards the shown result. An app without decisions needs no examples; test it in the preview.
+
+![The changed program of a discount rule and the test bench with a differing and a matching situation](assets/screens/app-test-bench.gif)
+
+*The same test bench under **Connections → Server modules**. The program of a discount rule takes 2 instead of 1 EUR per piece, five of seven situations differ, and the app cannot be saved until all match.*
 
 1. Open App Studio and edit a package carrying `capability`, such as the bundled
-   snapshot-pricing lab. Pure decision packages open their App idea directly.
+   snapshot-pricing lab. A package without views opens in **App idea**.
 2. Choose the content language, edit intent or assumptions and save a new version.
-   These edits use the same immutable Manifest as the visual editor and agent task.
 3. Review declared synthetic cases. For example, a EUR 100.00 subtotal expects a
-   EUR 1.00 adjustment; JPY uses zero decimal places. Cards show expectations.
-4. Saving executes those cases through the existing WIT component. A wrong result
-   blocks the save and identifies its case. Passing cases do not prove all inputs.
-5. Stage and publish through the existing selected-release review. Installation
-   reruns the cases; permissions, package consent and financial invariants remain
-   authoritative. Return to the app overview without losing the selected draft.
+   EUR 1.00 adjustment; JPY uses zero decimal places. Change a situation, add one
+   or run them; the module itself is edited under **Connections → Server modules**.
+4. Saving executes those cases. A wrong result blocks the save and identifies its case.
+5. Install the version in a sandbox, pass the five reviews and publish it
+   ([release steps](app-tutorials/README.md#the-same-release-steps-for-every-workshop)).
+   Installation reruns the cases.
 
-The browser acceptance on 15 October saved a translated 1.1.1 development version,
-restored the draft after reload, opened the shared AI modal without discarding the
-selected goal and checked 390px mobile containment. HTTP/PostgreSQL cases separately
-cover wrong expectations, trapped components, immutable build admission, staging,
-selected release, foreign tenants and actual checkout outcome persistence.
+The suites `app_components` and `business_capability` cover wrong expectations, trapped
+components, staging, release, foreign shops and the outcome stored with a real checkout.
 
 ## One capability contract
 
-The versioned app Manifest remains authoritative. Extend it with the merchant's
-intent, assumptions, admitted data/operations, examples, decision contracts,
-dependencies, migration and failure behavior. The visual editor, coding-agent
-proposal and API/MCP must edit that same contract. Manual changes keep stable IDs
-and revisions. App implementation remains within its package owner.
+The versioned app Manifest is authoritative for the merchant's intent, assumptions,
+data, operations, examples, dependencies and migrations. The visual editor, a coding
+agent, HTTP and MCP edit that same contract. The implementation of an app stays in its
+own package.
 
-The merchant should see the intended effect and relevant permissions/costs rather
-than choosing between a plugin, iframe, Wasm module or separate service. Select the
-weakest supported execution tier. Unsupported requirements must be shown as missing
-capabilities; never silently turn them into unrestricted service access.
-
-Keep the compact canvas and separate contextual assistant introduced in the
-[workspace update](app-studio-workspace.md). Conversation is the natural entry to
-a goal and its proposed changes; the visual designer, data model and code remain
-available for precise editing rather than being replaced by an oversized chat form.
+The merchant sees the effect, the permissions and the costs of an app and does not have
+to choose between a declarative app, a component and a service: the
+[kind of extension](app-platform.md#four-kinds-of-extension) follows from the package. A
+need that App Studio cannot meet is [answered as not possible](app-studio.md#what-a-description-is-answered-with),
+never turned into unrestricted service access.
 
 ## The operation registry underneath
 
@@ -120,9 +117,7 @@ and agent reads consume it. Domain admission remains authoritative and is applie
 before dispatch as well as during discovery. Domain handlers retain their own
 object, ownership, revision and business checks.
 
-The transport no longer owns a separate schema or visibility implementation. The
-selected domain future remains boxed before polling; this preserves the coverage
-worker stack repair. Registration rejects duplicate names.
+Registration rejects duplicate names.
 
 Core tools and installed app actions share `ToolContract`. Their MCP annotations follow
 the typed facts: `readOnlyHint` when the call writes nothing, `destructiveHint` for an
@@ -131,9 +126,8 @@ external provider, a model or publication. App actions without declared facts ke
 conservative defaults. The separate `readOnly` member still states the admission effect
 (what an agent credential may run); hints confer no rights.
 App actions may declare `outputSchema`, using the bounded supported schema subset.
-Their results are validated by the existing action gateway across HTTP, MCP and
-native consumers. Omitted output contracts do not alter old immutable package
-serialization. An invalid result is a non-retryable contract error: a remote write
+Their results are validated by the action gateway across HTTP, MCP and native
+consumers. An invalid result is a non-retryable contract error: a remote write
 may already have happened and is not rolled back or automatically repeated.
 
 The compiled registry generates request OpenAPI, TypeScript and WIT
@@ -182,8 +176,7 @@ The metadata is mandatory and checked at three points:
 
 Facts never grant rights. Admission and the domain owners stay authoritative.
 
-**Generated surfaces.** MCP `tools/list` is generated from the registry as before;
-names, permissions, schemas and annotations are unchanged. The offline export
+**Generated surfaces.** MCP `tools/list` is generated from the registry. The offline export
 (`veyndo --operation-contracts`), the per-component OpenAPI contracts
 (`x-veyndo-tools[].facts`) and the SDK operation manifest carry the facts.
 `component_releases.py` treats a newly required permission or approval as a major
@@ -194,7 +187,7 @@ from the UCP declarations in [`src/capabilities/surfaces.rs`](../src/capabilitie
 a test proves that every operation behind a UCP capability is a shopper operation,
 so the buyer protocol cannot reach merchant authority.
 
-**Planner reads.** Two read-only native operations serve agents, MCP clients and Studio:
+**Planner reads.** Three read-only native operations serve agents, MCP clients and Studio:
 
 * `merchant.operations.list` returns the operations the caller is admitted to (or all,
   with `includeUnavailable`), each with its facts, cost, approval requirement,
@@ -205,12 +198,14 @@ so the buyer protocol cannot reach merchant authority.
   `irreversible`, `undeclaredFacts`, `sandboxOnly`, `personalSession`), prerequisites
   the plan does not run first and the compensating operation. Arguments are validated
   against the same input contract dispatch uses. It runs nothing.
+* `merchant.operations.index` returns the [system index](#capability-contracts-and-the-system-index)
+  in pages of eight modules, filtered by `kind`, `module` or `operation`.
 
-Both are budgeted-agent reads. A step that needs approval still goes through the
+All three are budgeted-agent reads. A step that needs approval still goes through the
 existing controls in [agent authority controls](agent-authority-controls.md): a person
 applies the proposal or calls the native operation, and agent credentials stay
-read-only. Installed app actions (`app.*`) have no declared facts yet and are reported
-as needing approval.
+read-only. An installed app action (`app.*`) carries the facts its package contract
+declares; a writing action without them is reported as needing approval.
 
 Studio shows the facts beside every proposed step in the proposal review
 (`frontend/src/shared/agents/OperationFacts.tsx`, all text through
@@ -218,7 +213,76 @@ Studio shows the facts beside every proposed step in the proposal review
 
 **Boundary.** Reversibility, risk, data and effects are reviewed declarations, checked
 for consistency but not derived from the handler code. HTTP routes call their domain
-handlers directly and are not generated from the graph. App actions do not yet carry facts.
+handlers directly and are not generated from the graph.
+
+### Capability contracts and the system index
+
+Every installed package and every compiled module can be read as a set of
+`CapabilityContract` values (`crates/host/src/capability_contract.rs`). They are a view:
+the package and the module catalogue stay the owners.
+
+| Route | Right | Answer |
+| --- | --- | --- |
+| `GET /api/apps/capability-inventory` | `apps.read` | Contracts of all packages and native modules, how each is executed (`substrate`), gaps and overlaps |
+| `GET /api/apps/{id}/capability-contracts` | `apps.read` | Contracts of one app with the package binding that restores it |
+| `POST /api/apps/capability-contracts/to-manifest` | `apps.manage` | The package behind such a report, compiled as for an installation |
+| `POST …/to-manifest-action` | `apps.manage` | A draft with one more action, taken from a contract |
+| `POST …/merge-action` | `apps.manage` | A draft whose existing action was updated |
+| `GET /api/apps/system-index` | `apps.read` | Modules, owned operations, services and overlaps; `need`, `availability`, `kind` and `module` narrow the list |
+
+**Contracts and back.** `src/apps/capability_contract_bridge.rs` issues the contracts;
+rights, approval and cost come from `package_contract`, never from a second rule.
+`src/apps/capability_binding.rs` restores the package. A contract holds what a planner
+needs; everything else travels in the binding and is listed as a `binding_only:` gap. An
+unchanged report restores a manifest with the same digest. A contract that states other
+rights, approval or effects than its package is refused with the field
+(`capabilityContradictsImplementation`), and one whose provider changed since it was read
+with 409 (`capabilityImplementationChanged`).
+
+**Actions in a draft.** Only a contract that stands for one package action can become an
+action; workflows, lifecycles, cart hooks and native modules are refused
+(`capabilityWithoutAction`). An update keeps the draft's text, rights and exposure and
+reports technical differences in `conflicts` instead of overwriting them. The complete
+draft passes the same compiler as an installation before it is returned; nothing is stored.
+
+**Native modules** declare title, states and primary operation in the `capability` block
+of `components.json`. `scripts/module_contracts.py` checks that every named operation
+belongs to the module and every state can be reached. A module without operations has no
+contract and says so (`no_callable_operation`).
+
+**System index.** `src/apps/system_index.rs` combines the compiled catalogue with the
+shop's packages through the resolver a project uses. HTTP and MCP name the same digest,
+which depends only on the shop. Every entry states its `availability`: `native`, `active`,
+`inactive` or `installable`. Installable entries are the packages this server ships
+(`components/apps/src/domain/approval.rs`) and the shop has not installed. With `need`, the
+answer also holds `shared`: matching [offers of other shops](shared-capabilities.md), after
+everything else. `admitted` lists what this caller may run. A service is
+`configured`, `unapproved` or `missing`; addresses stay with the operator and
+reachability is not checked. Overlaps (`src/apps/action_index.rs`) name a reason and all
+participants. They are candidates for review and block nothing. The planner of an agent
+turn receives the entries that match the request and that this caller may run, and a
+directory of everything the need may be answered with (`src/apps/need_index.rs`): native
+modules, active and inactive apps, and bundled apps this caller may install. Its answer is
+[one verdict per need](durable-agent-runs.md#one-entrance-for-every-need). What the planner
+may prepare is described by the same operation contracts, not by a second list.
+
+**Finding an app by need.** `need` takes a sentence such as "tell the team about large
+orders", in any of the interface languages, and puts the best match first
+(`src/apps/need_match.rs`). It compares words with names, purposes, actions and events.
+The purposes of the bundled packages are in
+`components/apps/src/domain/bundled-purposes.json`; every new bundled package needs one in
+each interface language. A request that matches nothing gives an empty list.
+
+![The system index answers a need with an app that can be installed and a flow another shop offers](assets/screens/system-index-need.jpg)
+
+*The need finds the app Slack Notifications, which this shop can install, and a flow that another shop offers.*
+
+**Licence and origin.** An entry shows what its package states about itself and whether
+that is `verified`, see [publisher distribution](app-platform.md#publisher-distribution).
+
+Studio shows both under *Developers*: *System* and, in an app draft, *App idea*. The
+suite `app_capability_contracts` proves the round trip for all bundled packages, the
+refusals, both transports and the isolation of a second shop.
 
 ### Actionable failures
 
@@ -257,7 +321,7 @@ metadata rather than the tenant root, avoiding conflicts with ordinary foreign-k
 inserts. Sequence ordering survives restart and wall-clock changes.
 
 Events, poison-event savepoints, per-event retries, quarantine, projections and
-Flow/app consumers remain in the original outbox transaction. Dispatch metadata has forced tenant RLS and is operational, never a
+Flow/app consumers stay in one outbox transaction. Dispatch metadata has forced tenant RLS and is operational, never a
 configuration release unit. Cognition, apps, flows and audit have independent schedules. Each
 subscriber acknowledges the original event using its own bit; sequence high
 watermarks are diagnostic because IDs are not commit order. Schedules are created with the tenant, so checkout never waits on the scheduling
@@ -266,7 +330,6 @@ are scoped to the event and subscriber, allowing later healthy events and other
 subscribers to progress. Authorized retry resets only the original quarantined
 delivery. SQL tests cover late commits, failed consumers, restart, two replicas and
 actual signed tenant/system logins.
-
 
 The source-level regression set includes native schema/nullable/pointer tests,
 unique operation registration, conservative read-agent exposure and safe error
@@ -282,97 +345,45 @@ decisions. Native money, inventory, tax, order, payment and permission owners va
 and execute accepted effects. A generic `before/after/replace` name is never permission
 to replace authentication, settlement proof or another core invariant.
 
-Introduce explicitly versioned domain contracts first for quote/checkout and order
-transitions. Price contributions have declared phases, deterministic ordering,
-dependencies and overlap diagnostics. Explanations must cite actual trace facts;
-a model can phrase the explanation but cannot supply amounts or invariants.
-
-The current Wasmtime dependency is already version 49. A numeric upgrade to “at least
-46” is therefore unnecessary. Specific WASI/async/host interfaces, runtime limits
-and untrusted-code hosting must be verified separately against primary documentation
-and actual fixtures before being advertised.
+The versioned contracts are the [commerce component](app-platform.md#pure-commerce-components)
+for cart and checkout, the [price rules](app-platform.md#price-rules-of-an-app) of the
+business kernel and the [native workflow steps](app-native-lifecycles.md) for orders and
+quotes. A model can phrase an explanation but cannot supply amounts or invariants. The
+components get no WASI, network or asynchronous host interface.
 
 ## Data and lifecycle extensions
 
-Namespaced typed extensions of Product, Customer, Order and Company must use the
-existing tenant/app data contract and current field-level projections. Their API,
-MCP, grids, search and knowledge consumers must share admission and schema versions.
-Public exposure and PII access need explicit consent and current rights; installing
-an extension never gives direct SQL access to core tables.
+[Typed fields of an app](app-core-extensions.md) extend Product, Customer, Order and
+Company. They use the app data store, and API, MCP, grids and knowledge reads share the
+same rights and schema version. Public exposure and personal data need explicit consent
+and current rights; an extension never gets direct SQL access to core tables.
 
-Declarative lifecycle extensions reuse existing state-machine, Flow, event and
-history owners. Pure guards may narrow allowed transitions but cannot waive paid
-shipping, stock or refund invariants. New business primitives such as period-based
+[App-owned workflow steps](app-native-lifecycles.md) can narrow the allowed transitions of
+an order or quote but cannot waive paid shipping, stock or refund rules. New business primitives such as period-based
 rental availability need native domain implementation; a new form is not that feature.
 
 ## One complete proof case
 
-The [furniture configurator](furniture-configurator.md) now implements a connected local path through native app/B2B/cart/release owners, with frozen positive/negative configuration cases. This is not hosted acceptance of the full concept or historical whole-business replay.
+The [furniture configurator](furniture-configurator.md) takes one capability through the
+whole path: material data and dimensions, a surcharge rule with positive and negative
+examples, company approval, checkout, a changed rule, the release of the new version and
+a reorder at current prices, while the first order keeps its old price and presentation.
+It uses synthetic customers and simulated payment.
 
+## Compatibility and operation
 
-Use a B2B furniture configurator as the acceptance flow:
+A new version is compared with the installed one before it replaces it, and a breaking
+difference needs a new major version ([compatible versions](app-platform.md#compatible-versions)).
+Its examples run again on every installation. Neither check replays a shop's own history.
 
-1. Describe materials, special dimensions, surcharge and purchasing approval.
-2. Review the intended data, storefront configurator, company/account views,
-   production workspace, rules, external handoff and required permissions.
-3. Confirm positive and negative examples in plain language.
-4. Run the whole capability in a private preview with simulated external effects.
-5. Change a dimension rule and review deterministic quote differences and conflicts.
-6. Publish the compatible package/data change through current sandbox/CAS/release.
-7. Demonstrate that old orders remain immutable, reorder behavior is explicit,
-   ambiguous external effects remain fenced and a compatible core update preserves
-   confirmed examples.
+Rolling back a version does not reverse email, payment, shipping or other external
+effects. A release publishes the selected version for the whole shop at once.
 
-No illustrative turnover difference, speed claim or compatibility percentage is
-acceptance evidence. Record actual input revisions, component/package digests,
-outputs, rejected cases and the verified execution environment.
-
-## Compatibility and operating model
-
-Build a “Commerce Crater” check from the existing example-app and reference suites:
-structural Manifest compatibility, versioned decision ABI, confirmed examples and
-replay corpora. Start with checked-in packages and synthetic fixtures; evaluating
-private tenant history requires its original permissions, retention and privacy
-boundary. A failure creates a reviewable repair proposal, not an unapproved migration.
-
-Code rollback does not reverse email, payment, shipping or other external effects.
-Canary publication must preserve deterministic cart/order version binding and
-explicit uncertainty; it is additional work beyond the current selective release.
-
-Managed source builds and services require a real isolated execution owner without
-production secrets, digest-pinned artifacts, capability-limited egress, budgets and
-observability. MicroVM/platform services, tariff quotas and cell relocation must
-not be represented by a Dockerfile or UI label alone. Existing private Storyfront
-and Payments product boundaries remain intact.
-
-## Ordered implementation gates
-
-| Gate | Required user-visible outcome |
-| --- | --- |
-| Contracts and decisions | Existing pricing/message/engraving examples use typed versioned decision artifacts and repeat the same frozen quote inputs deterministically. |
-| Complete B2B capability | The configurator works across shop, account, administration, approval, reorder, revisioned change and native release, with trace-based explanation. |
-| Operated individual software | A supported source build, guarded service runtime and core compatibility check work through their actual production consumer. |
+Service apps run on infrastructure of your own; Veyndo builds and hosts only the
+TypeScript program of a [checkout rule](app-studio.md#the-language-and-the-locked-build).
 
 Shopware compatibility is not a goal: no Shopware app, script or PHP plugin runs on
-Veyndo. Importing data from an existing shop remains available
-([bring an existing shop](agentic-migration.md)). Third-party hosting
-claims still need their own runtime acceptance. The product is a publicly developed
+Veyndo. Importing data from an existing shop is possible
+([bring an existing shop](agentic-migration.md)). The product is a publicly developed
 experiment platform under the [Sustainable Use License](../LICENSE), not an
 assertion of production completeness or guaranteed maintenance for every extension.
-
-### App idea usability check — 16 October 2026
-
-The UI follow-up retains the canonical intent/assumptions/examples fields and
-native immutable save/preview/release owners. Browser acceptance uses a synthetic
-local shop: choose a product-advice brief, add a private-team requirement, open the
-shared assistant, explicitly prepare a real Codex task, return to the visual
-editor, and save the goal/requirement in a new private version. A reload retains
-both. The mobile brief remains inside its 390 px viewport. No paid model call or
-public publication is implied by this UI acceptance.
-
-The 583 frontend tests include no automatic execution on handoff, rejection of a
-seed from another app/stage, regional content edits, optional-check disclosure and
-preservation of frozen cases. Production TypeScript/Vite build, localization and
-ownership checks pass. The registered native `app_generation` suite uses a synthetic
-model HTTP fixture to exercise immutable drafts, real private preview, explicit
-staging and rejected unsafe model changes. It is not a real-model quality test.

@@ -400,6 +400,41 @@ it("keeps a private design handoff through route remounts, scoped to the current
   expect(result.current.designProposal).toBeUndefined();
 });
 
+it("moves a live-shop proposal into the sandbox opened for it, never another account's or another sandbox's", async () => {
+  sessionStorage.setItem("rac-user-token", "unit-token");
+  network();
+  const { result } = renderHook(
+    () => useStudioController({ onChanged: vi.fn(), onExit: vi.fn() }),
+    { wrapper: LocaleProvider },
+  );
+  await waitFor(() => expect(result.current.connected).toBe(true));
+  const proposal = {
+    workspace: result.current.workspace,
+    environment: undefined,
+    region: "headline",
+    instruction: "Tighten hero spacing",
+    activeDigest: "art-99",
+  };
+  act(() => result.current.setDesignProposal(proposal));
+  act(() => {
+    result.current.rebindProposal("stage");
+    result.current.setEnvironment("stage");
+  });
+  expect(result.current.designProposal).toEqual({
+    ...proposal,
+    environment: "stage",
+    fromLive: true,
+  });
+  // A proposal that already belongs to a sandbox stays there.
+  act(() => result.current.rebindProposal("other-stage"));
+  expect(result.current.designProposal?.environment).toBe("stage");
+  // Another account cannot pull the pending proposal into its own sandbox.
+  act(() => result.current.setDesignProposal(proposal));
+  act(() => result.current.setToken("other-account-token"));
+  act(() => result.current.rebindProposal("foreign-stage"));
+  expect(result.current.designProposal).toBeUndefined();
+});
+
 it.each([
   [{ applied: false, queued: true }, "acceptedWork"],
   [{ applied: false }, undefined],

@@ -17,6 +17,7 @@
       },
       "sources": [
         "docs/start-here.md",
+        "docs/modular-business-models.md",
         "docs/build-your-first-app.md",
         "docs/roadmap.md",
         "docs/agent-purchase.md",
@@ -94,7 +95,8 @@
         "docs/agentic-migration.md",
         "docs/cognitive-commerce.md",
         "docs/behavior-intelligence.md",
-        "docs/agentic-grids.md"
+        "docs/agentic-grids.md",
+        "docs/saved-views.md"
       ]
     },
     {
@@ -129,6 +131,8 @@
         "docs/business-capabilities.md",
         "docs/furniture-configurator.md",
         "docs/app-studio-workspace.md",
+        "docs/shared-capabilities.md",
+        "docs/glass-experiences.md",
         "docs/app-assistants.md",
         "docs/app-runtime-service.md",
         "docs/app-data-service.md",
@@ -206,6 +210,9 @@
         "docs/merchant-operations.md",
         "docs/shipping-workflows.md",
         "docs/payments.md",
+        "docs/subscriptions.md",
+        "docs/disputes.md",
+        "docs/payouts.md",
         "docs/risk.md",
         "docs/email-delivery.md",
         "docs/currencies.md",
@@ -239,7 +246,9 @@
       },
       "sources": [
         "docs/security.md",
+        "docs/kernel-authority.md",
         "docs/workbench.md",
+        "docs/studio-interface.md",
         "docs/entity-history.md",
         "docs/account-security.md",
         "docs/tenant-isolation.md",
@@ -271,6 +280,7 @@
         "docs/architecture.md",
         "docs/production-architecture.md",
         "docs/source-map.md",
+        "docs/model-digests.md",
         "docs/component-dependencies.md",
         "docs/component-mirrors.md",
         "docs/sdks.md",
@@ -284,7 +294,10 @@
         "docs/formal-coverage.md",
         "docs/benchmarks.md",
         "docs/benchmark-datasets.md",
+        "docs/capacity.md",
+        "docs/observability.md",
         "docs/licensing.md",
+        "docs/distribution-review.md",
         "docs/documentation-site.md"
       ]
     }

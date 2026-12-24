@@ -11,6 +11,21 @@ pub struct CustomersApi<'a> {
 }
 
 impl CustomersApi<'_> {
+    /// `DELETE /api/merchant/customers/{email}` · permission `customers.write`
+    pub async fn delete_merchant_customers_by_email(
+        &self,
+        email: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::DELETE,
+                "/api/merchant/customers/{email}",
+                &[("email", email)],
+                options,
+            )
+            .await
+    }
     /// `DELETE /api/merchant/customers/{email}/addresses/{id}` · permission `customers.write`
     pub async fn delete_merchant_customers_by_email_addresses_by_id(
         &self,
@@ -155,6 +170,15 @@ impl CustomersApi<'_> {
             )
             .await
     }
+    /// `GET /store-api/account/commerce`
+    pub async fn get_store_account_commerce(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/store-api/account/commerce", &[], options)
+            .await
+    }
     /// `GET /store-api/account/profile`
     pub async fn get_store_account_profile(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -249,6 +273,15 @@ impl CustomersApi<'_> {
                 &[("id", id)],
                 options,
             )
+            .await
+    }
+    /// `POST /store-api/account/erasure`
+    pub async fn post_store_account_erasure(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/store-api/account/erasure", &[], options)
             .await
     }
     /// `POST /store-api/account/login`

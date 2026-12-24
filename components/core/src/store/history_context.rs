@@ -26,6 +26,16 @@ pub async fn customer_context(conn: &mut sqlx::PgConnection, email: &str) -> Res
     .await?;
     Ok(())
 }
+/// Names the personal agent of a link as the one who acts, by the principal that holds the limit of the link.
+pub async fn agent_context(conn: &mut sqlx::PgConnection, limit: &str) -> Result<()> {
+    sqlx::query!(
+        "SELECT set_config('veyndo.actor',$1,true) AS actor,set_config('veyndo.source','agent',true) AS source",
+        limit
+    )
+    .fetch_one(conn)
+    .await?;
+    Ok(())
+}
 /// Replaces the transaction-local history reason, for example with the agent proposal an applied change came from.
 pub async fn reason(conn: &mut sqlx::PgConnection, reason: &str) -> Result<()> {
     sqlx::query!(

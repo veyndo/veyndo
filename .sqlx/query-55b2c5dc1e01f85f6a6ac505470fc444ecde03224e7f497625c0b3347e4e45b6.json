@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id AS \"id!\" FROM carts WHERE tenant=$1 AND ($2::text IS NOT NULL AND (data->>'customer_id'=$2 OR data->>'email'=$3) OR $2::text IS NULL AND status='open' AND data->>'customer_id' IS NULL AND lower(data->>'email')=$3) ORDER BY id FOR UPDATE",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "carts",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "55b2c5dc1e01f85f6a6ac505470fc444ecde03224e7f497625c0b3347e4e45b6"
+}

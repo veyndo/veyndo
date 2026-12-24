@@ -1,22 +1,26 @@
 # Payments component
 
-Provider-independent payment ledger, captures, refunds and provider workers
-(`veyndo-payments`). The ledger updates the order payment state, settlement
+Provider-independent payment ledger, captures, refunds, disputes, subscriptions, risk
+checks, settlement splits and provider workers (`veyndo-payments`). The ledger updates the order payment state, settlement
 summary, events and stock release in one transaction. Records of other
 components go through the owner's store on the ledger connection
-(`veyndo_inventory::store::attempt_reservations`, `veyndo_shop::store::settings`,
-`veyndo_shop::store::hosted_bindings`) or through ports implemented in
-`src/ports/payments.rs` and `src/ports/checkout.rs`: `LedgerRecords` (cart order
-snapshot, experiment reward), `MerchantRecords` (payment history, sales channels)
-and `Buyers` (the customer of a funding session).
+(`veyndo_orders::store::payment_ledger` for the order document,
+`veyndo_shop::store`) or through the ports the server implements in `src/ports/` and
+`src/payments/host.rs`, among them `LedgerRecords` (cart order snapshot, experiment
+reward), `MerchantRecords` (payment history, sales channels), `Buyers` (the customer of a
+funding session), `PaymentReservations` (stock of an open attempt), `PaymentCarts` and
+`Renewals` (the order of a subscription renewal).
 
 ## Remaining foreign tables
 
+All of them are read only; `components.json` states the statement of each.
+
 | Table | Why it stays |
 | --- | --- |
-| `orders` | Attempt reads join the order to select the current attempt or the sale in one statement; the ledger reads and writes the order document under its row lock. |
-| `carts` | `commands::customer` admits a buyer by cart token in the statement that joins attempt, order and cart. |
-| `app_packages` | Provider discovery joins installed packages with provider accounts (`DISTINCT ON`) in one statement; installation reads manifests under the same lock. |
+| `app_packages`, `sales_channels` | Provider discovery joins the installed packages, the provider accounts and the kind of the sales channel in one statement; installation reads manifests under the same lock. |
+| `products`, `customers` | Plan and subscription lists show the product and the subscriber in one statement; a plan edit checks that the product exists. |
+| `kernel_agreements`, `kernel_agreement_names` | The list of settlement splits filters by the model of the agreement in its paged statement. |
+| `kernel_outbox_effects` | The payment worker looks for kernel effects whose payment job has ended; the kernel store writes the result. |
 
 ## Open JSON
 

@@ -2,12 +2,10 @@
 use crate::foundation::App;
 use axum::extract::Query;
 use axum::extract::State;
-use axum::http::StatusCode;
 use axum::response::Html;
 use axum::response::IntoResponse;
 use axum::response::Response;
 use std::collections::HashMap;
-use veyndo_core::Error;
 use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_core::request_context::RequestContext;
@@ -33,14 +31,7 @@ pub(crate) async fn page(
         registered_parent(&mut conn, t, channel, origin).await?;
         frames = origin.clone();
     }
-    let html = tokio::fs::read_to_string(crate::project::web_root().join("index.html"))
-        .await
-        .map_err(|_| {
-            Error(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "Checkout interface unavailable".into(),
-            )
-        })?;
+    let html = crate::page_shell::html("Checkout interface unavailable").await?;
     let mut response = Html(html).into_response();
     response
         .headers_mut()

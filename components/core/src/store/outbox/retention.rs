@@ -71,7 +71,7 @@ async fn retire_payloads(
             None => sqlx::query!(
                 r#"SELECT id, delivered_at::text AS "delivered_at!" FROM outbox
                    WHERE delivered_at < now() - $1 * interval '1 day'
-                     AND payload_retired_at IS NULL
+                     AND payload_retired_at IS NULL AND public.veyndo_shop_open(tenant)
                    ORDER BY delivered_at, id LIMIT $2 FOR UPDATE SKIP LOCKED"#,
                 payload_days as f64,
                 PAYLOAD_BATCH
@@ -84,7 +84,7 @@ async fn retire_payloads(
             Some((delivered_at, id)) => sqlx::query!(
                 r#"SELECT id, delivered_at::text AS "delivered_at!" FROM outbox
                    WHERE delivered_at < now() - $1 * interval '1 day'
-                     AND payload_retired_at IS NULL
+                     AND payload_retired_at IS NULL AND public.veyndo_shop_open(tenant)
                      AND (delivered_at, id) > ($2::text::timestamptz, $3)
                    ORDER BY delivered_at, id LIMIT $4 FOR UPDATE SKIP LOCKED"#,
                 payload_days as f64,
@@ -125,22 +125,88 @@ async fn retire_payloads(
         }
     }
 
-    if !eligible.is_empty() {
-        sqlx::query!(
-            "UPDATE outbox SET data = jsonb_build_object('retired', true), payload_retired_at = now() WHERE id = ANY($1)",
-            &eligible
-        )
-        .execute(&mut *tx)
-        .await?;
-        sqlx::query!(
-            "DELETE FROM projections WHERE event_id = ANY($1)",
-            &eligible
-        )
-        .execute(&mut *tx)
-        .await?;
-    }
+    drop_payloads(&mut tx, &eligible).await?;
     tx.commit().await?;
     Ok(())
+}
+
+async fn drop_payloads(conn: &mut PgConnection, events: &[i64]) -> Result<()> {
+    if events.is_empty() {
+        return Ok(());
+    }
+    sqlx::query!(
+        "UPDATE outbox SET data = jsonb_build_object('retired', true), payload_retired_at = now() WHERE id = ANY($1)",
+        events
+    )
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query!("DELETE FROM projections WHERE event_id = ANY($1)", events)
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
+/// The pattern that finds a person in stored documents: their account by its ID and their address as a whole, so that
+/// `ann@shop.test` is not found in `joann@shop.test`. Without an address it finds the account only.
+pub fn person_pattern(account: &str, email: Option<&str>) -> String {
+    let account = format!(r#""customer_?id": "{}""#, literal(account));
+    email.map_or(account.clone(), |email| {
+        format!("{account}|{}", address_pattern(email))
+    })
+}
+
+/// The pattern that finds a guest, who has no account: the orders they placed by ID and their address as a whole.
+pub fn guest_pattern(orders: &[String], email: Option<&str>) -> String {
+    let orders = orders
+        .iter()
+        .map(|order| format!(r#""order_?id": "{}""#, literal(order)));
+    let parts: Vec<String> = orders.chain(email.map(address_pattern)).collect();
+    if parts.is_empty() {
+        // Nothing to look for matches nothing; an empty pattern would match every document.
+        "(?!)".into()
+    } else {
+        parts.join("|")
+    }
+}
+
+fn literal(text: &str) -> String {
+    text.chars().fold(String::new(), |mut out, c| {
+        if !c.is_alphanumeric() {
+            out.push('\\');
+        }
+        out.push(c);
+        out
+    })
+}
+
+/// A line break before an address is written `\n` in the text of a document.
+fn address_pattern(email: &str) -> String {
+    format!(
+        r"((?<![[:alnum:]._%+-])|\\[nrt]){}(?![[:alnum:]-]|\.[[:alnum:]])",
+        literal(email)
+    )
+}
+
+/// Retires at once every delivered payload of a shop that `pattern` finds a person in, whose data must go before
+/// the retention ends. Events with unsettled work keep their payload until the retention retires them.
+pub async fn retire_mentions(
+    conn: &mut PgConnection,
+    tenant: &str,
+    pattern: &str,
+    guards: &[&dyn RetentionGuard],
+) -> Result<()> {
+    let mut events = sqlx::query_scalar!(
+        "SELECT id FROM outbox WHERE tenant = $1 AND delivered_at IS NOT NULL AND payload_retired_at IS NULL AND data::text ~* $2 ORDER BY id FOR UPDATE",
+        tenant,
+        pattern
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    for guard in guards {
+        let held = guard.unsettled_payloads(&mut *conn, &events).await?;
+        events.retain(|id| !held.contains(id));
+    }
+    drop_payloads(conn, &events).await
 }
 
 async fn expire_metadata(
@@ -159,7 +225,7 @@ async fn expire_metadata(
             None => sqlx::query!(
                 r#"SELECT e.id, e.delivered_at::text AS "delivered_at!" FROM outbox e
                    WHERE e.delivered_at < now() - $1 * interval '1 day'
-                     AND e.payload_retired_at IS NOT NULL
+                     AND e.payload_retired_at IS NOT NULL AND public.veyndo_shop_open(e.tenant)
                      AND NOT EXISTS (SELECT 1 FROM projections p WHERE p.event_id = e.id)
                    ORDER BY e.delivered_at, e.id LIMIT $2 FOR UPDATE OF e SKIP LOCKED"#,
                 metadata_days as f64,
@@ -173,7 +239,7 @@ async fn expire_metadata(
             Some((delivered_at, id)) => sqlx::query!(
                 r#"SELECT e.id, e.delivered_at::text AS "delivered_at!" FROM outbox e
                    WHERE e.delivered_at < now() - $1 * interval '1 day'
-                     AND e.payload_retired_at IS NOT NULL
+                     AND e.payload_retired_at IS NOT NULL AND public.veyndo_shop_open(e.tenant)
                      AND NOT EXISTS (SELECT 1 FROM projections p WHERE p.event_id = e.id)
                      AND (e.delivered_at, e.id) > ($2::text::timestamptz, $3)
                    ORDER BY e.delivered_at, e.id LIMIT $4 FOR UPDATE OF e SKIP LOCKED"#,

@@ -3,10 +3,12 @@ import { useState } from "react";
 import type { RequestFn } from "../../../../frontend/src/shared/api/types";
 import type { Page, PageFields, Theme } from "../model";
 import { useEditorText } from "./editor-i18n";
+import { useActorName } from "../../../../frontend/src/shared/history/actor-name";
+import { useLocale } from "../../../../frontend/src/shared/i18n/i18n";
 import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
 import { commandTarget } from "../commands";
 import { diffPages } from "../commands-diff";
-import SiteRenderer from "../Renderer";
+import PageMiniature from "./PageMiniature";
 import { useCanvas } from "./canvas-context";
 import { useWysiwygText } from "./wysiwyg-i18n";
 import { opWord, useTargetLabel } from "./TrackedChanges";
@@ -30,17 +32,14 @@ function VersionCompare({
     ...new Map(changes.map((c) => [commandTarget(c), c])).values(),
   ];
   const mini = (p: Page) => (
-    <div className="designer-variant-preview" aria-hidden="true">
-      <SiteRenderer
-        page={p}
-        products={canvas?.products ?? []}
-        theme={{ ...theme, ...p.theme }}
-        language={language}
-        mainLocale={mainLocale}
-        request={canvas?.request ?? (async () => ({}))}
-        channel={p.channel}
-      />
-    </div>
+    <PageMiniature
+      page={p}
+      theme={theme}
+      products={canvas?.products ?? []}
+      language={language}
+      mainLocale={mainLocale}
+      request={canvas?.request}
+    />
   );
   return (
     <div className="designer-version-compare">
@@ -65,10 +64,23 @@ function VersionCompare({
     </div>
   );
 }
+/** One version against the draft; its pictures are drawn when somebody opens the comparison. */
+function CompareWithDraft(props: Parameters<typeof VersionCompare>[0]) {
+  const w = useWysiwygText(),
+    [open, setOpen] = useState(false);
+  return (
+    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>{w("compare")}</summary>
+      {open && <VersionCompare {...props} />}
+    </details>
+  );
+}
 type Version = {
   revision: number;
   fields: PageFields;
   actor: string | null;
+  /** The person behind the actor; none for the system. */
+  actorName: string | null;
   source: string;
   createdAt: string;
   /** The merchant's name for this version, if any. */
@@ -126,6 +138,8 @@ export default function PageHistory({
 }) {
   const t = useEditorText(),
     w = useWysiwygText(),
+    { locale } = useLocale(),
+    actorName = useActorName(),
     [rows, setRows] = useState<Version[]>([]),
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
@@ -232,7 +246,8 @@ export default function PageHistory({
         <article key={v.revision}>
           <strong>{versionLabel(v)}</strong>
           <small>
-            {v.createdAt} · {v.actor ?? v.source}
+            {new Date(v.createdAt).toLocaleString(locale)} ·{" "}
+            {actorName(v.actor, v.actorName)}
           </small>
           <button
             disabled={disabled}
@@ -264,14 +279,11 @@ export default function PageHistory({
           {!disabled && (
             <NameVersion version={v} onSave={(label) => name(v, label)} />
           )}
-          <details>
-            <summary>{w("compare")}</summary>
-            <VersionCompare
-              version={{ ...page, ...v.fields }}
-              page={page}
-              theme={theme}
-            />
-          </details>
+          <CompareWithDraft
+            version={{ ...page, ...v.fields }}
+            page={page}
+            theme={theme}
+          />
         </article>
       ))}
     </details>

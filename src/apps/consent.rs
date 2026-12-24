@@ -12,6 +12,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use serde_json::json;
 use veyndo_app_platform::domain::package_contract::{self, Contract};
+use veyndo_app_platform::domain::service_endpoint::Audience;
 use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_core::document::{lenient, view};
@@ -28,7 +29,10 @@ struct DecodeInput {
 
 /// The Manifest and its signed package contract: the bundled one for a built-in app, else the
 /// request's `contract`. A package without one keeps conservative tool defaults and no ports.
-pub(super) fn decode_package(v: &Value) -> Result<(Manifest, Option<Contract>)> {
+pub(super) fn decode_package(
+    v: &Value,
+    audience: Audience,
+) -> Result<(Manifest, Option<Contract>)> {
     let input: DecodeInput = view(v);
     let built_in = input.built_in.as_deref();
     let m: Manifest = if let Some(s) = built_in.and_then(approval::built_in) {
@@ -37,7 +41,7 @@ pub(super) fn decode_package(v: &Value) -> Result<(Manifest, Option<Contract>)> 
         serde_json::from_value(input.manifest.clone()).map_err(|e| bad(e.to_string()))?
     };
     validate(&m)?;
-    approval::installation(&m)?;
+    approval::installation(&m, audience)?;
     let contract: Option<Contract> = match built_in.and_then(package_contract::built_in) {
         Some(s) => Some(serde_json::from_str(s).map_err(|_| bad("Invalid built-in contract"))?),
         None if input.contract.is_null() => None,
@@ -74,13 +78,19 @@ async fn review(
     if environment.is_some() {
         auth::permit(&h, "developer.manage")?;
     }
-    let (m, contract) = decode_package(&v)?;
+    // A stage may hold a package that the operator approved for its sandbox service only.
+    let stage = environment.is_some()
+        || veyndo_core::store::environments::parent(&a, &t)
+            .await?
+            .is_some();
+    let (m, contract) = decode_package(&v, Audience::of(stage))?;
     actor_permissions(&h, &m)?;
     let (previous, upgrade) = veyndo_app_platform::service::upgrade_review::inspect(
         &service_limits::platform(&a),
         &t,
         environment,
         &m,
+        contract.as_ref(),
     )
     .await?;
     let old = previous.as_ref().map(|v| &v.permissions);

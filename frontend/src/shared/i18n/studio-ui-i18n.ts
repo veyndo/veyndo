@@ -1,6 +1,7 @@
 /** Studio navigation and settings guidance in all four supported interface languages. */
 import { useLocale } from "./i18n";
 const words = {
+  business: ["Your business", "Dein Geschäft", "Votre activité", "Tu negocio"],
   intelligence: ["Intelligence", "Intelligenz", "Intelligence", "Inteligencia"],
   commerce: ["Commerce", "Commerce", "Commerce", "Comercio"],
   experiences: ["Experiences", "Erlebnisse", "Expériences", "Experiencias"],

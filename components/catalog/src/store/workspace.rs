@@ -34,7 +34,7 @@ pub async fn requested(a: &State, t: &str, ids: &[String]) -> Result<Vec<Product
 
 /// The given products, locked in ID order.
 pub async fn lock(c: &mut PgConnection, t: &str, ids: &[String]) -> Result<Vec<Product>> {
-    Ok(sqlx::query_as!(ProductRow, r#"SELECT id,name,category,description,price_decimal AS "price!: Exact",tax_rate_decimal AS "tax_rate!: Exact",stock,revision,list_price_decimal AS "list_price: Exact",regulation_price_decimal AS "regulation_price: Exact",reference_price,advanced_prices,min_purchase,purchase_steps,max_purchase,parent_id,options,media,properties,delivery_days,extra,product_number FROM products WHERE tenant=$1 AND id=ANY($2) ORDER BY id FOR UPDATE"#, t, ids)
+    Ok(sqlx::query_as!(ProductRow, r#"SELECT id,name,category,description,price_decimal AS "price!: Exact",tax_rate_decimal AS "tax_rate!: Exact",stock,revision,list_price_decimal AS "list_price: Exact",regulation_price_decimal AS "regulation_price: Exact",reference_price,advanced_prices,min_purchase,purchase_steps,max_purchase,parent_id,options,media,properties,delivery_days,extra,product_number FROM products WHERE tenant=$1 AND id=ANY($2) ORDER BY id FOR NO KEY UPDATE"#, t, ids)
         .fetch_all(&mut *c)
         .await?
         .into_iter()
@@ -108,7 +108,11 @@ pub async fn apply_change(
     price: Option<Decimal>,
     stock: Option<i32>,
 ) -> Result<u64> {
-    Ok(sqlx::query!("UPDATE products SET price_decimal=COALESCE($1,price_decimal),stock=COALESCE($2,stock),revision=revision+1 WHERE tenant=$3 AND id=$4 AND revision=$5", price.map(Exact) as Option<Exact>, stock, t, product_id, expected_revision).execute(&mut *c).await?.rows_affected())
+    let changed = sqlx::query!("UPDATE products SET price_decimal=COALESCE($1,price_decimal),stock=COALESCE($2,stock),revision=revision+1 WHERE tenant=$3 AND id=$4 AND revision=$5", price.map(Exact) as Option<Exact>, stock, t, product_id, expected_revision).execute(&mut *c).await?.rows_affected();
+    if let (1.., Some(stock)) = (changed, stock) {
+        super::stock::count(c, t, product_id, stock).await?;
+    }
+    Ok(changed)
 }
 
 /// A product's two concurrency clocks: the aggregate revision (stock included) and the content revision.

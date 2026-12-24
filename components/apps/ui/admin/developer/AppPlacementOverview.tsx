@@ -1,4 +1,5 @@
 /** App scenes project one current Manifest using the native design renderer, without record reads or executable actions. */
+import { EmptyState } from "../../../../../frontend/src/kit/ui";
 import VisualCanvas from "../../../../../frontend/src/shared/canvas/VisualCanvas";
 import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
 import { useContentLanguage } from "../../../../../frontend/src/shared/i18n/ContentLanguage";
@@ -81,6 +82,6 @@ export default function AppPlacementOverview({
   return scenes.length ? (
     <VisualCanvas scenes={scenes} selected={selected} />
   ) : (
-    <p>{t("noViews")}</p>
+    <EmptyState title={t("noViews")} />
   );
 }

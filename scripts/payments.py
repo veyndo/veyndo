@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """PayPal wire-contract and real Rust/PostgreSQL state tests. Local fixture, never real provider traffic."""
+from testing import kernel_ledger
 from testing.app_approval import consent
+from testing.runtime import await_ready,free_port
 import copy,json,os,pathlib,subprocess,threading,time,urllib.request,urllib.error,uuid,concurrent.futures
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 ROOT=pathlib.Path(__file__).resolve().parents[1];checks=[];orders={};keys={};captures=[];refunds=[];pending_refunds={};bn_seen=[];behavior={'lostCapture':False,'badAmount':False,'pendingRefund':False};gate=threading.Lock()
@@ -40,8 +42,8 @@ class Handler(BaseHTTPRequestHandler):
             else:return self.answer(404,{})
             keys[(path,key)]=value;self.answer(200,value)
 server=ThreadingHTTPServer(('127.0.0.1',0),Handler);threading.Thread(target=server.serve_forever,daemon=True).start()
-port=server.server_address[1];base='http://127.0.0.1:8794';accounts={t:{'clientId':'fixture-'+t,'clientSecret':'fixture-secret','webhookId':'fixture-webhook','bnCode':'Veyndo_Fixture_Only'} for t in ['atelier','workshop']}
-env={**os.environ,'BIND_ADDR':'127.0.0.1:8794','PAYPAL_SANDBOX_BASE_URL':f'http://127.0.0.1:{port}','PAYPAL_SANDBOX_ACCOUNTS':json.dumps(accounts)}
+port=server.server_address[1];own=free_port();base=f'http://127.0.0.1:{own}';accounts={t:{'clientId':'fixture-'+t,'clientSecret':'fixture-secret','webhookId':'fixture-webhook','bnCode':'Veyndo_Fixture_Only'} for t in ['atelier','workshop']}
+env={**os.environ,'BIND_ADDR':f'127.0.0.1:{own}','PAYPAL_SANDBOX_BASE_URL':f'http://127.0.0.1:{port}','PAYPAL_SANDBOX_ACCOUNTS':json.dumps(accounts)}
 (ROOT/'.run').mkdir(exist_ok=True)
 log=open(ROOT/'.run/payments-contract.log','w');process=None
 def call(path,body=None,h=None,method=None,expected=200):
@@ -54,11 +56,7 @@ def call(path,body=None,h=None,method=None,expected=200):
 def start():
     global process
     process=subprocess.Popen([str(ROOT/'target/debug/veyndo')],cwd=ROOT,env=env,stdout=log,stderr=log)
-    for _ in range(60):
-        if process.poll() is not None:raise RuntimeError('Payment test app failed; inspect .run/payments-contract.log')
-        try:call('/health');return
-        except OSError:time.sleep(.2)
-    raise TimeoutError('Payment app startup')
+    await_ready(process,lambda:call('/health'),'see .run/payments-contract.log')
 def check(name):checks.append(name);print('PASS',name)
 def wait(id,h,state):
     for _ in range(100):
@@ -71,6 +69,7 @@ def purchase():
     selection=c['checkout'];selection['paymentMethodId']='paypal-sandbox';selection['customerEmail']='fixture-buyer@example.test';selection['billingAddress']={'name':'Fixture Buyer','firstName':'Fixture','lastName':'Buyer','street':'Test Street 1','postalCode':'12345','city':'Test','country':'DE'};call('/store-api/checkout/context',{'revision':c['revision'],'checkout':selection},h,'PUT')
     o=call('/store-api/checkout/order',{}, {**h,'Idempotency-Key':uuid.uuid4().hex});assert o['payment']['provider']=='paypal' and o['payment']['state']=='pending' and not o['payment']['realMoneyCharged'];return o,h
 ah={'Authorization':'Bearer '+os.environ['MERCHANT_TOKEN'],'x-tenant':'workshop'}
+started=kernel_ledger.started()
 try:
     start();call('/api/apps',{'builtIn':'paypal'},ah)
     config=call('/api/merchant/commerce',h=ah);settings=config['data'];next(p for p in settings['payments'] if p['id']=='paypal-sandbox')['active']=True
@@ -122,6 +121,7 @@ try:
     assert shopware['configured'] is False
     assert 'fixture-secret' not in json.dumps(payment_status)
     check('Shopware Payments remains explicitly unconnected and provider secrets never reach UI')
+    kernel_ledger.report('workshop',started,'PayPal')
     report={'passed':len(checks),'checks':checks,'livePayPalSandboxTraffic':False,'shopwarePaymentsConnected':False}
     if os.getenv('REPORT_PATH'):pathlib.Path(os.environ['REPORT_PATH']).write_text(json.dumps(report,indent=2)+'\n')
 finally:

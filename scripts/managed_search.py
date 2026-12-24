@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Real PostgreSQL/Qdrant synchronization; synthetic embeddings test transport, not AI quality."""
 from testing.database import psql
+from testing.runtime import await_ready
 import hashlib, json, os, pathlib, socket, subprocess, uuid, threading, time, urllib.error, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, urlunsplit
@@ -40,7 +41,9 @@ class Embed(BaseHTTPRequestHandler):
                 self.send_error(503)
                 return
         self.send_response(200); self.send_header('Content-Type','application/json'); self.end_headers()
-        self.wfile.write(json.dumps({'embeddings':[[1.0]+[0.0]*383 for _ in (body['input'] if isinstance(body['input'],list) else [body['input']])]}).encode())
+        # A business model lies farther from every query than the rest, so only the domain filter can let it through.
+        texts=body['input'] if isinstance(body['input'],list) else [body['input']]
+        self.wfile.write(json.dumps({'embeddings':[([0.8,0.6]+[0.0]*382) if t.startswith('Business model ') else [1.0]+[0.0]*383 for t in texts]}).encode())
 fixture=ThreadingHTTPServer(('127.0.0.1',0),Embed)
 threading.Thread(target=fixture.serve_forever,daemon=True).start()
 with socket.socket() as probe:
@@ -98,10 +101,7 @@ try:
     qdrant('/collections/aliases',{'actions':[{'delete_alias':{'alias_name':canonical_collection}},{'create_alias':{'alias_name':canonical_collection,'collection_name':old_collection}}]})
     print('PASS real migration job preserves existing Qdrant point IDs, reuses physical collections, retries idempotently and rejects alias collisions without changing data')
     process=subprocess.Popen([str(root/'target/debug/veyndo')],cwd=root,env=env,stdout=log,stderr=log)
-    for _ in range(100):
-        if process.poll() is not None: raise RuntimeError('Managed search app failed; see .run/managed-search.log')
-        try: call('/health');break
-        except OSError: time.sleep(.1)
+    await_ready(process,lambda:call('/health'),'see .run/managed-search.log')
     assert sql("SELECT count(*) FROM pg_extension WHERE extname IN ('age','vector')")=='0'
     assert sql("SELECT udt_name FROM information_schema.columns WHERE table_name='semantic_products' AND column_name='embedding'")=='_float4'
     print('PASS ordinary PostgreSQL has no AGE/vector dependency')
@@ -138,6 +138,28 @@ try:
     assert not call('/api/knowledge/search',{'query':'lamp'},'workshop')['reranked']
     state['bad_rerank']=False
     print('PASS bounded real reranker transport validates candidate mapping and safely falls back on malformed responses')
+    # 90 nearer enterprise passages fill the 64 vector candidates; a business model must still be found in its domain.
+    sql("INSERT INTO knowledge_documents(tenant,id,title,content_hash,content,source_type,kind) SELECT 'workshop','crowd-'||g,'Crowd '||g,'crowd-'||g,'Crowding passage '||g,'text','document' FROM generate_series(1,90) g; INSERT INTO knowledge_chunks(tenant,document_id,position,text) SELECT 'workshop','crowd-'||g,0,'Crowding passage '||g FROM generate_series(1,90) g")
+    call('/api/merchant/commerce/models/compile',{'rootId':'crowded-rental','versionReq':'=1.0.0','definitions':[{'id':'crowded-rental','version':'1.0.0','parameters':{},'entries':[{'kind':'capability','entryId':'main','capability':'orders.fulfilment','version':'^1.0.0'}],'exports':['main']}]},'workshop')
+    for _ in range(300):
+        if int(sql("SELECT count(*) FROM knowledge_chunks WHERE tenant='workshop' AND embedding IS NOT NULL AND (document_id LIKE 'crowd-%' OR document_id LIKE 'model-%')"))>90 and sql("SELECT count(*) FROM vector_index_queue WHERE tenant='workshop' AND kind='document'")=='0':break
+        time.sleep(.1)
+    domain=lambda name,tenant='workshop':call('/api/knowledge/domains/search',{'domain':name,'query':'zzqqxx'},tenant)
+    crowded=domain('business_model')
+    assert crowded['semantic']=={'state':'used'} and {s['origin']['id'] for s in crowded['sources']}=={'crowded-rental'},crowded
+    assert domain('enterprise')['sources'] and all('origin' not in s for s in domain('enterprise')['sources'])
+    assert not domain('business_model','atelier')['sources']
+    state['outage']=True
+    hidden=domain('business_model')
+    assert hidden['sources']==[] and hidden['semantic']=={'state':'unavailable','reason':'vector_index_unavailable'},hidden
+    state['outage']=False
+    sql("DELETE FROM knowledge_documents WHERE tenant='workshop' AND (id LIKE 'crowd-%' OR origin_kind IS NOT NULL)")
+    # The timed recovery below must measure its own deletion, not the 91 deletions of this case.
+    for _ in range(1200):
+        if sql("SELECT count(*) FROM vector_index_queue WHERE tenant='workshop' AND kind='document'")=='0':break
+        time.sleep(.1)
+    assert sql("SELECT count(*) FROM vector_index_queue WHERE tenant='workshop' AND kind='document'")=='0'
+    print('PASS Qdrant filters by the stored knowledge domain before its candidate limit; an unreachable index is reported as unavailable, never as an empty domain')
     result=qdrant('/collections/'+name+'/points/query',{'query':[1.0]+[0.0]*383,'using':'text','filter':{'must':[{'key':'tenant','match':{'value':'workshop'}}]},'limit':100,'with_payload':True})
     assert len(result['points'])==int(sql("SELECT count(*) FROM products WHERE tenant='workshop'")) and all(p['payload']['tenant']=='workshop' for p in result['points'])
     print('PASS real Qdrant persists tenant/model-scoped vectors and Core hydrates current commerce rows')

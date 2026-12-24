@@ -6,12 +6,18 @@ Each file starts with its responsibility. See [the source inventory](../../../..
 
 ## Modules
 
+The list names the shared controls and the larger vocabularies; the source inventory has every file.
+
 - [`ContentLanguage.tsx`](ContentLanguage.tsx): One content-language selection per editor, distinct from interface language; no writes on selection or fallback.
 - [`ContentLanguagePicker.tsx`](ContentLanguagePicker.tsx): Compact shared language switcher with explicit main-language context; selection never changes persisted content.
 - [`LocalizedField.tsx`](LocalizedField.tsx): Single visible field for the editor's language, with main-language preview and explicit restore-to-inheritance.
 - [`app-assistant-i18n.ts`](app-assistant-i18n.ts): App assistants and extension permissions use the same EN/DE/FR/ES vocabulary.
 - [`app-i18n.ts`](app-i18n.ts): App and evidence UI vocabulary, shared by store, merchant and payment components.
 - [`app-library-i18n.ts`](app-library-i18n.ts): App library vocabulary and built-in summaries; no inferred connection or payment readiness.
+- [`app-bench-i18n.ts`](app-bench-i18n.ts): Test bench and product configuration vocabulary of the App Studio.
+- [`app-review-i18n.ts`](app-review-i18n.ts): Names of definition members and changes in the app proposal review.
+- [`merge-i18n.ts`](merge-i18n.ts): Merged edits of every kind of document: conflicts, both sides, document kinds and their parts.
+- [`app-service-i18n.ts`](app-service-i18n.ts): Approval status and test call of service apps in a private sandbox.
 - [`app-studio-i18n.ts`](app-studio-i18n.ts): App Studio and native runtime vocabulary; every key ships EN/DE/FR/ES.
 - [`automation-fields.ts`](automation-fields.ts): Localized labels for original rule and native flow parameter fields.
 - [`automation-i18n.ts`](automation-i18n.ts): Four-language automation editor vocabulary keeps source identifiers stable and user labels readable.

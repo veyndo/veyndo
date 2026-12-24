@@ -18,7 +18,9 @@ import { useCustomerAccount } from "./useCustomerAccount";
 
 import { useB2BText } from "../../../../../frontend/src/shared/i18n/b2b-i18n";
 import CustomerSignIn from "./CustomerSignIn";
+import AccountCommerce from "./AccountCommerce";
 import AccountOverview from "./AccountOverview";
+import { partnerCompanies, useCompanies } from "./useCompanies";
 import ShoppingPreferences from "./ShoppingPreferences";
 import AccountProfile, { AccountSecurity } from "./AccountProfile";
 import AccountOrderList from "./AccountOrderList";
@@ -34,6 +36,7 @@ const pages: AccountPage[] = [
   "security",
   "agents",
   "business",
+  "partner",
 ];
 const pageIcons: Record<AccountPage, IconName> = {
   overview: "layers",
@@ -44,10 +47,14 @@ const pageIcons: Record<AccountPage, IconName> = {
   security: "lock",
   agents: "layers",
   business: "people",
+  partner: "percent",
 };
-const CompanyPurchasing = import.meta.env.VEYNDO_WITHOUT_B2B
+const CompanyPortal = import.meta.env.VEYNDO_WITHOUT_B2B
   ? null
-  : lazy(() => import("./CompanyPurchasing"));
+  : lazy(() => import("./CompanyPortal"));
+const PartnerPortal = import.meta.env.VEYNDO_WITHOUT_B2B
+  ? null
+  : lazy(() => import("./PartnerPortal"));
 export default function CustomerAccount({
   initialPage = "overview",
   cart,
@@ -68,11 +75,23 @@ export default function CustomerAccount({
   const [requestedPage, setPage] = useState<AccountPage>(initialPage),
     [orderId, setOrderId] = useState<string>();
   const purchasing =
-    !!CompanyPurchasing &&
+    !!CompanyPortal &&
     !!account.options &&
     !account.options.disabledModules?.includes("b2b");
-  const page =
-    requestedPage === "business" && !purchasing ? "overview" : requestedPage;
+  const companies = useCompanies(account.profile?.id ?? "", purchasing);
+  const partners = partnerCompanies(companies);
+  /** The portals somebody has: purchasing for companies, payouts for the employees of a partner. */
+  const has = (next: AccountPage) =>
+    next === "business"
+      ? purchasing
+      : next !== "partner" || partners.length > 0;
+  const page = has(requestedPage) ? requestedPage : "overview";
+  const label = (next: AccountPage) =>
+    next === "business"
+      ? b("portal")
+      : next === "partner"
+        ? b("partnerPortal")
+        : a(next);
   useEffect(() => {
     const node = dialog.current;
     const previous = document.activeElement;
@@ -85,9 +104,15 @@ export default function CustomerAccount({
       if (previous instanceof HTMLElement) previous.focus();
     };
   }, []);
+  const place = `${page}/${orderId ?? ""}`;
+  const shown = useRef(place);
   useEffect(() => {
     content.current?.scrollTo?.({ top: 0 });
-  }, [page, orderId, account.signed]);
+    // On a phone the pages list scrolls with the content; a page that was chosen starts at the top of the screen.
+    if (shown.current !== place)
+      content.current?.scrollIntoView?.({ block: "start" });
+    shown.current = place;
+  }, [place, account.signed]);
   const navigate = (next: AccountPage) => {
     setOrderId(undefined);
     setPage(next);
@@ -137,20 +162,18 @@ export default function CustomerAccount({
               </small>
             </div>
             <nav aria-label={a("title")}>
-              {pages
-                .filter((next) => next !== "business" || purchasing)
-                .map((next) => (
-                  <button
-                    key={next}
-                    aria-current={page === next ? "page" : undefined}
-                    disabled={account.busy}
-                    onClick={() => navigate(next)}
-                  >
-                    <Icon name={pageIcons[next]} size={18} />
-                    <span>{next === "business" ? b("portal") : a(next)}</span>
-                    <span aria-hidden="true">{page === next ? "•" : "↗"}</span>
-                  </button>
-                ))}
+              {pages.filter(has).map((next) => (
+                <button
+                  key={next}
+                  aria-current={page === next ? "page" : undefined}
+                  disabled={account.busy}
+                  onClick={() => navigate(next)}
+                >
+                  <Icon name={pageIcons[next]} size={18} />
+                  <span>{label(next)}</span>
+                  <span aria-hidden="true">{page === next ? "•" : "↗"}</span>
+                </button>
+              ))}
             </nav>
             <button
               className="account-logout"
@@ -184,7 +207,7 @@ export default function CustomerAccount({
             <>
               {page !== "overview" && !orderId && (
                 <div className="account-section-toolbar">
-                  <h2>{page === "business" ? b("portal") : a(page)}</h2>
+                  <h2>{label(page)}</h2>
                   <button
                     className="shop-secondary"
                     disabled={account.busy || account.loading}
@@ -211,11 +234,22 @@ export default function CustomerAccount({
               ) : (
                 account.profile && (
                   <>
-                    {CompanyPurchasing && page === "business" && (
+                    {PartnerPortal && page === "partner" && (
                       <Suspense
                         fallback={<div role="status" aria-busy="true" />}
                       >
-                        <CompanyPurchasing
+                        <PartnerPortal
+                          companies={partners}
+                          mainLocale={companies?.mainLocale ?? ""}
+                        />
+                      </Suspense>
+                    )}
+                    {CompanyPortal && page === "business" && (
+                      <Suspense
+                        fallback={<div role="status" aria-busy="true" />}
+                      >
+                        <CompanyPortal
+                          onAdded={onClose}
                           cart={cart}
                           onCart={onCart}
                           customerId={account.profile.id}
@@ -225,22 +259,28 @@ export default function CustomerAccount({
                       </Suspense>
                     )}
                     {page === "overview" && (
-                      <AccountOverview
-                        profile={account.profile}
-                        orders={account.orders}
-                        downloads={account.downloads.length}
-                        onPage={navigate}
+                      <AccountCommerce
                         onOrder={onOrder}
-                        onShop={onClose}
+                        onAdded={onClose}
+                        overview={
+                          <>
+                            <AccountOverview
+                              profile={account.profile}
+                              orders={account.orders}
+                              downloads={account.downloads.length}
+                              onPage={navigate}
+                              onOrder={onOrder}
+                              onShop={onClose}
+                            />
+                            <CustomerSubscriptions
+                              customerId={account.profile.id}
+                            />
+                            <SavedPaymentMethods
+                              customerId={account.profile.id}
+                            />
+                          </>
+                        }
                       />
-                    )}
-                    {page === "overview" && (
-                      <>
-                        <CustomerSubscriptions
-                          customerId={account.profile.id}
-                        />
-                        <SavedPaymentMethods customerId={account.profile.id} />
-                      </>
                     )}
                     {page === "profile" && (
                       <>

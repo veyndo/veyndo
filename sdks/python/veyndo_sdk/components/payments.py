@@ -103,6 +103,11 @@ class PaymentsApi:
         """`GET /api/payments/subscriptions`. Permission `payments.read`."""
         return self._transport.request("GET", "/api/payments/subscriptions", {}, body=body, query=query, headers=headers)
 
+    def get_payments_unclear(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/payments/unclear`. Permission `payments.read`."""
+        return self._transport.request("GET", "/api/payments/unclear", {}, body=body, query=query, headers=headers)
+
     def get_store_account_payment_methods(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /store-api/account/payment-methods`."""
@@ -138,6 +143,11 @@ class PaymentsApi:
         """`POST /api/merchant/commerce/splits`. Permission `payments.manage`."""
         return self._transport.request("POST", "/api/merchant/commerce/splits", {}, body=body, query=query, headers=headers)
 
+    def post_merchant_commerce_splits_recover(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/splits/recover`. Permission `payments.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/splits/recover", {}, body=body, query=query, headers=headers)
+
     def post_merchant_commerce_splits_refund(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/commerce/splits/refund`. Permission `payments.manage`."""
@@ -172,6 +182,11 @@ class PaymentsApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/payments/subscriptions/{id}/{operation}`. Permission `payments.manage`."""
         return self._transport.request("POST", "/api/payments/subscriptions/{id}/{operation}", {"id": id, "operation": operation}, body=body, query=query, headers=headers)
+
+    def post_payments_unclear_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/payments/unclear/{id}`. Permission `payments.manage`."""
+        return self._transport.request("POST", "/api/payments/unclear/{id}", {"id": id}, body=body, query=query, headers=headers)
 
     def post_store_account_payment_methods_by_id_revoke(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

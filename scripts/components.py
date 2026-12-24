@@ -502,7 +502,11 @@ def main(argv=None):
     decoupled = json.loads(json.dumps(tree.map))
     for component in decoupled['components'].values():
         component['uses'] = []
-    assert not Tree(mapping=decoupled).migrations(), 'code dependencies reordered released migrations'
+    released, _ = released_migrations(history, sources)
+    shipped = {name: [path for path in paths if f'{name}/{path.stem}' in released] for name, paths in tree.migration_files().items()}
+    listed = '\n'.join(f'("{version}", include_str!("../../{migration_folder(version.split("/")[0])}/{version.split("/")[1]}.sql"),)' for version in released)
+    assert not Tree(mapping=decoupled).migrations(listed, shipped), 'code dependencies reordered released migrations'
+    assert Tree(mapping=decoupled).migrations('\n'.join(reversed(listed.splitlines())), shipped), 'a changed released order must fail'
     scratch = ROOT / 'target/components-check'
     scratch.mkdir(parents=True, exist_ok=True)
     skipped = scratch / '0002-duplicate-number.sql'

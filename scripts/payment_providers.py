@@ -2,7 +2,8 @@
 """Provider-neutral financial ledger through real HTTP/PostgreSQL and a local private-service fixture."""
 from testing.app_approval import consent
 from testing.database import psql
-from testing import delegated_provider
+from testing import delegated_provider,kernel_ledger
+from testing.runtime import await_ready, free_port
 import copy,hashlib,hmac,json,os,pathlib,subprocess,threading,time,urllib.request,urllib.error,uuid
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 ROOT=pathlib.Path(__file__).resolve().parents[1];reference={};results={};behavior={};calls=[]
@@ -32,7 +33,7 @@ class Handler(BaseHTTPRequestHandler):
    if behavior.get('wrongAccount'):v['accountRef']='foreign-account'
   self.send_response(200);self.send_header('Content-Type','application/json');self.end_headers();self.wfile.write(json.dumps(v).encode())
 secret='synthetic-private-provider-credential-123';fixture=ThreadingHTTPServer(('127.0.0.1',0),Handler);threading.Thread(target=fixture.serve_forever,daemon=True).start()
-base='http://127.0.0.1:8795';cfg={'url':f'http://127.0.0.1:{fixture.server_address[1]}','token':secret,'environment':'contract-fixture','approvalOrigins':['https://provider.example.test']};env={**os.environ,'BIND_ADDR':'127.0.0.1:8795','PAYMENT_SERVICES':json.dumps({'example_payments':{'1.0.0':cfg,'1.1.0':cfg,'1.2.0':cfg}}),'PAYPAL_ACCOUNTS':'{}','PAYPAL_SANDBOX_ACCOUNTS':'{}'}
+own=free_port();base=f'http://127.0.0.1:{own}';cfg={'url':f'http://127.0.0.1:{fixture.server_address[1]}','token':secret,'environment':'contract-fixture','approvalOrigins':['https://provider.example.test']};env={**os.environ,'BIND_ADDR':f'127.0.0.1:{own}','PAYMENT_SERVICES':json.dumps({'example_payments':{'1.0.0':cfg,'1.1.0':cfg,'1.2.0':cfg}}),'PAYPAL_ACCOUNTS':'{}','PAYPAL_SANDBOX_ACCOUNTS':'{}'}
 ROOT.joinpath('artifacts').mkdir(exist_ok=True);log=open(ROOT/'artifacts/generic-payments.log','w');p=None
 ah={'Authorization':'Bearer '+os.environ['MERCHANT_TOKEN'],'x-tenant':'workshop'}
 def call(path,body=None,h=None,method=None,expected=200):
@@ -54,12 +55,10 @@ def purchase(currency="EUR"):
  h={'x-tenant':'workshop','x-commerce-currency':currency};c=call('/store-api/checkout/cart',{'session':uuid.uuid4().hex},h);h['sw-context-token']=c['token'];c=call('/store-api/checkout/cart/line-item',{'items':[{'referencedId':'notebook','quantity':1},{'referencedId':'mug','quantity':1}]},h)
  s=c['checkout'];s.update(paymentMethodId='example-payments-wallet',customerEmail='fixture@example.test',billingAddress={'name':'Fixture Buyer','firstName':'Fixture','lastName':'Buyer','street':'Fixture Street 1','postalCode':'12345','city':'Test','country':'DE'});call('/store-api/checkout/context',{'revision':c['revision'],'checkout':s},h,'PUT')
  return call('/store-api/checkout/order',{}, {**h,'Idempotency-Key':uuid.uuid4().hex}),h
+started=kernel_ledger.started()
 try:
  p=subprocess.Popen([str(ROOT/'target/debug/veyndo')],cwd=ROOT,env=env,stdout=log,stderr=log)
- for _ in range(100):
-  if p.poll()!=None:raise RuntimeError('See artifacts/generic-payments.log')
-  try:call('/health');break
-  except OSError:time.sleep(.2)
+ await_ready(p,lambda:call('/health'),'see artifacts/generic-payments.log')
  m=json.loads((ROOT/'extensions/apps/payment-provider/manifest.json').read_text());m['paymentProvider']['methods'][0]['currencies']=['EUR','USD','JPY','KWD']
  spare=copy.deepcopy(m['paymentProvider']['methods'][0]);spare['id']='spare';m['paymentProvider']['methods'].append(spare)
  call('/api/apps',{'manifest':m},ah)
@@ -191,6 +190,8 @@ try:
  call('/api/payments/'+id2+'/void',{'approve':True},{**ah,'Idempotency-Key':uuid.uuid4().hex});wait(id2,h2,'cancelled')
  call('/api/payments/'+id+'/reconcile',{'approve':True},{**ah,'Idempotency-Key':uuid.uuid4().hex});time.sleep(.5);assert next(x for x in reversed(calls) if x.get('attemptId')==id)['adapterVersion']=='1.0.0'
  print('PASS Upgrade preserves old attempt contracts; new authorization/void lifecycle releases reservations')
+ from testing.payment_kernel_effects import run as kernel_effects
+ kernel_effects(globals())
  m['paymentProvider']['methods'][0]['intent']='capture';m['version']='1.1.1'
  # Reuse a version for the collision case: two attempts may never allocate one capture receipt.
  m['version']='1.1.0';call('/api/apps',{'manifest':m},ah,expected=409)
@@ -211,6 +212,7 @@ try:
  m['version']='1.2.0';m['runtime']='declarative';call('/api/apps',{'manifest':m},ah,expected=400)
  tools=call('/mcp',{'jsonrpc':'2.0','id':1,'method':'tools/list'},ah)['result']['tools'];assert any(x['name']=='merchant.payment.onboarding' for x in tools)
  print('PASS Invalid payment declarations rejected; account and payment operations discoverable through MCP')
+ kernel_ledger.report('workshop',started,'generic provider')
 finally:
  if p and p.poll() is None:p.terminate();p.wait(timeout=15)
  fixture.shutdown();log.close()

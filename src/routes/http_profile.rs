@@ -84,7 +84,7 @@ pub(super) async fn admit(request: Request, next: Next) -> Response {
                 "mcp": "/mcp", "ucp": "/.well-known/ucp",
                 "graphql": "/graphql", "adminGraphql": "/api/graphql"
             },
-            "documentation": "https://www.veyndo.ai/docs/hosted-component-api.html"
+            "documentation": crate::page_shell::documentation("hosted-component-api")
         }))
         .into_response();
     }

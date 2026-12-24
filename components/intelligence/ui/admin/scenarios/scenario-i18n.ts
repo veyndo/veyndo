@@ -8,10 +8,10 @@ const words = {
     "Simulador de clientes",
   ],
   intro: [
-    "Let a small group of fictional customers try a change in your shop.",
-    "Lass eine kleine Gruppe simulierter Kunden eine Änderung im Shop ausprobieren.",
-    "Faites tester une modification par un petit groupe de clients fictifs.",
-    "Un pequeño grupo de clientes ficticios prueba un cambio en tu tienda.",
+    "Let a small group of fictional customers or a whole business with its roles try a change in your shop, or run an offer through a year.",
+    "Lass eine kleine Gruppe simulierter Kunden oder ein ganzes Geschäft mit seinen Rollen eine Änderung im Shop ausprobieren oder ein Angebot durch ein Jahr laufen.",
+    "Faites tester une modification par un petit groupe de clients fictifs ou par une entreprise entière avec ses rôles, ou faites passer une offre par une année.",
+    "Un pequeño grupo de clientes ficticios o un negocio completo con sus roles prueba un cambio en tu tienda, o una oferta pasa por un año.",
   ],
   sandbox: [
     "Open sandbox",
@@ -193,6 +193,19 @@ const words = {
     "Reprendre explicitement",
     "Continuar explícitamente",
   ],
+  pause: [
+    "Pause customer",
+    "Kundenlauf pausieren",
+    "Mettre le client en pause",
+    "Pausar cliente",
+  ],
+  pausing: [
+    "Pausing after the current step",
+    "Pausiert nach dem laufenden Schritt",
+    "Pause après l’étape en cours",
+    "Se pausa tras el paso actual",
+  ],
+  paused: ["Paused", "Pausiert", "En pause", "En pausa"],
   purchase: [
     "Purchase completed",
     "Kauf abgeschlossen",

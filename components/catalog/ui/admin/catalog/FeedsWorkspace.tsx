@@ -13,6 +13,7 @@ import {
   Notice,
   Stack,
 } from "../../../../../frontend/src/kit/ui";
+import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useFeedText, isFeedWord } from "./feeds-i18n";
 import { draftFeed, type FeedSummary, type Shop } from "./feeds-model";
 import type { Category } from "./catalog-model";
@@ -32,6 +33,7 @@ export default function FeedsWorkspace({
   canWrite: boolean;
 }) {
   const t = useFeedText();
+  const { locale } = useLocale();
   const read = useRead<{ feeds: FeedSummary[]; shop: Shop }>(
     request,
     "/api/merchant/feeds",
@@ -191,7 +193,7 @@ export default function FeedsWorkspace({
               <span>
                 {t("lastSync")}:{" "}
                 {feed.lastDeltaAt
-                  ? new Date(feed.lastDeltaAt).toLocaleString()
+                  ? new Date(feed.lastDeltaAt).toLocaleString(locale)
                   : t("never")}
               </span>
               {feed.lastError && (

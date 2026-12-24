@@ -55,7 +55,7 @@ pub async fn claim_next(
     }
     let claim = sqlx::query_as!(
         Claim,
-        "WITH candidate AS (SELECT d.tenant,d.app,d.event_id FROM app_deliveries d JOIN app_packages p ON p.tenant=d.tenant AND p.id=d.app AND p.active WHERE d.tenant=ANY($3) AND (d.app=ANY($1) OR p.manifest#>>'{eventDelivery,url}' IS NOT NULL) AND d.available_at<=now() AND (d.state='queued' OR d.state='running' AND d.lease_until<now()) AND (SELECT count(DISTINCT lease_token) FROM app_deliveries busy WHERE busy.tenant=d.tenant AND busy.state='running' AND busy.lease_until>now())<2 ORDER BY (SELECT max(last_attempt_at) FROM app_deliveries previous WHERE previous.tenant=d.tenant AND previous.app=d.app) NULLS FIRST,d.event_id LIMIT 1 FOR UPDATE OF d SKIP LOCKED) UPDATE app_deliveries d SET state='running',attempts=attempts+1,lease_token=$2,last_attempt_at=now(),lease_until=now()+interval '30 seconds' FROM candidate c WHERE d.tenant=c.tenant AND d.app=c.app AND d.event_id=c.event_id RETURNING d.tenant,d.app,d.event_id",
+        "WITH candidate AS (SELECT d.tenant,d.app,d.event_id FROM app_deliveries d JOIN app_packages p ON p.tenant=d.tenant AND p.id=d.app AND p.active WHERE d.tenant=ANY($3) AND (d.app=ANY($1) OR p.manifest#>>'{eventDelivery,url}' IS NOT NULL) AND d.available_at<=now() AND (d.state='queued' OR d.state='running' AND d.lease_until<now()) AND (SELECT count(DISTINCT lease_token) FROM app_deliveries busy WHERE busy.tenant=d.tenant AND busy.state='running' AND busy.lease_until>now())<2 AND NOT public.veyndo_awaits_secret(d.tenant,ARRAY['secret','connector'],d.app) ORDER BY (SELECT max(last_attempt_at) FROM app_deliveries previous WHERE previous.tenant=d.tenant AND previous.app=d.app) NULLS FIRST,d.event_id LIMIT 1 FOR UPDATE OF d SKIP LOCKED) UPDATE app_deliveries d SET state='running',attempts=attempts+1,lease_token=$2,last_attempt_at=now(),lease_until=now()+interval '30 seconds' FROM candidate c WHERE d.tenant=c.tenant AND d.app=c.app AND d.event_id=c.event_id RETURNING d.tenant,d.app,d.event_id",
         services,
         lease,
         &live
@@ -91,6 +91,8 @@ pub async fn claim_more(
 /// One leased event with its delivery attempt count.
 pub struct LeasedEvent {
     pub id: i64,
+    /// The number the receiver knows the event by.
+    pub known_as: i64,
     pub kind: String,
     pub data: Value,
     pub trace_id: String,
@@ -123,6 +125,7 @@ pub async fn leased_events(
             Some(LeasedEvent {
                 attempts: *attempts.get(&e.id)?,
                 id: e.id,
+                known_as: e.known_as,
                 kind: e.kind,
                 data: e.data,
                 trace_id: e.trace_id,

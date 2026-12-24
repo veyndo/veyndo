@@ -1,0 +1,20 @@
+/** Lists of the import centre: every column holds words, so headings and cells start on one line. */
+table.report-table.import-table :is(thead th, td) {
+  text-align: left;
+  white-space: normal;
+}
+.report-table.import-table td:last-child {
+  font-weight: 400;
+}
+/* A row number takes the room it needs; the name of a file has room for its words. */
+.report-table.import-table tbody th {
+  min-width: 0;
+}
+.import-table th > .vy-button {
+  min-width: 160px;
+  text-align: left;
+}
+/* The chosen file stands apart from the sentence about the limits. */
+.studio .import-upload {
+  margin-top: 14px;
+}

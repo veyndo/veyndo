@@ -1,4 +1,4 @@
-//! Receipt settings and the order workflow of a sandbox shop: copying and locked snapshot reads, inside the caller's transaction.
+//! Receipt settings, the order workflow and the published business models of a sandbox shop: copying and locked snapshot reads, inside the caller's transaction.
 use serde_json::Value;
 use veyndo_core::Result;
 
@@ -35,6 +35,13 @@ pub async fn copy_receipts_and_workflow(
     .execute(&mut *c)
     .await?;
     sqlx::query!("INSERT INTO order_state_machines(tenant,data) SELECT $2,data FROM order_state_machines WHERE tenant=$1", t, id).execute(&mut *c).await?;
+    Ok(())
+}
+
+/// Copies the published business models into the sandbox, so that the models its copied settings activate resolve
+/// and its designer shows the shop's own offers; agreements, entitlements and rentals stay with the live shop.
+pub async fn copy_business_models(c: &mut sqlx::PgConnection, t: &str, id: &str) -> Result<()> {
+    sqlx::query!("INSERT INTO business_model_definitions(tenant,model_id,version,compiled_digest,definition,created_at) SELECT $2,model_id,version,compiled_digest,definition,created_at FROM business_model_definitions WHERE tenant=$1", t, id).execute(&mut *c).await?;
     Ok(())
 }
 

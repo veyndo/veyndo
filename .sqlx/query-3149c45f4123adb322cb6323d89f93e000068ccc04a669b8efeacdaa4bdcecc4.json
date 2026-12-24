@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE public.shared_capabilities SET index_attempts=0, index_after=now(),\n            index_state=CASE WHEN (state='shared')<>$4 OR $4 AND index_model IS DISTINCT FROM $3 THEN 'waiting'\n                WHEN $4 THEN 'published' ELSE 'removed' END\n        WHERE tenant=$1 AND id=$2\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3149c45f4123adb322cb6323d89f93e000068ccc04a669b8efeacdaa4bdcecc4"
+}

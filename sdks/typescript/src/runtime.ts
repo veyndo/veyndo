@@ -18,7 +18,7 @@ export const Auth = {
 };
 
 /** Failure kinds of the shared error envelope (components/core/src/failure.rs). */
-export type ProblemKind = "validation_error" | "authentication_required" | "permission_denied" | "not_found" | "conflict" | "quota_exceeded" | "rate_limited" | "temporarily_unavailable" | "provider_unavailable" | "internal_error" | "revision_conflict" | "output_contract_error";
+export type ProblemKind = "validation_error" | "authentication_required" | "permission_denied" | "not_found" | "conflict" | "quota_exceeded" | "rate_limited" | "temporarily_unavailable" | "provider_unavailable" | "internal_error" | "revision_conflict" | "merge_conflict" | "output_contract_error";
 
 /** One entry of the `{"errors":[...]}` envelope every HTTP failure and MCP tool error carries. */
 export interface Problem {
@@ -27,6 +27,9 @@ export interface Problem {
   scope?: string;
   pointer?: string;
   currentRevision?: number;
+  approval?: Record<string, unknown>;
+  documents?: JsonValue[];
+  reasons?: JsonValue[];
   code: string;
   status: number;
   detail: string;
@@ -67,7 +70,7 @@ export class McpProtocolError extends Error {
 }
 
 export interface ClientOptions {
-  /** Origin of the Veyndo server, for example `https://api.veyndo.ai`. */
+  /** Origin of the Veyndo server, for example `https://shop.example.com`. */
   baseUrl: string;
   auth?: Auth;
   /** Shop ID sent as `x-tenant`. */

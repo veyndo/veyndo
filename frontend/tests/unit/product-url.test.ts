@@ -5,6 +5,7 @@ import {
   returnToCollection,
   routeProductId,
 } from "../../../components/catalog/ui/storefront/catalog/product-url";
+import { HOSTED, nameInstallation } from "./installation-fixture";
 it("retains the implicit demo tenant when opening a reloadable product URL", () => {
   history.replaceState(null, "", "/?language=de-DE");
   const url = new URL(productURL({ id: "tee" }), location.origin);
@@ -41,16 +42,17 @@ it.each([
 
 afterEach(() => vi.unstubAllGlobals());
 it("returns a shared checkout shopper to the owned original shop with channel/language intact", () => {
+  nameInstallation(HOSTED);
   const assign = vi.fn();
   vi.stubGlobal("location", {
-    href: "https://app.veyndo.ai/checkout?shop=merchant-shop&channel=world&language=de-DE#order-confirmed",
+    href: "https://studio.example.test/checkout?shop=merchant-shop&channel=world&language=de-DE#order-confirmed",
     search: "?shop=merchant-shop&channel=world&language=de-DE",
     assign,
   });
   const push = vi.spyOn(history, "pushState");
   returnToCollection();
   expect(assign).toHaveBeenCalledWith(
-    "https://merchant-shop.veyndo.ai/?channel=world&language=de-DE#",
+    "https://merchant-shop.shops.example.test/?channel=world&language=de-DE#",
   );
   expect(push).not.toHaveBeenCalled();
   push.mockRestore();

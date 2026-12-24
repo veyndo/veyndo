@@ -4,15 +4,12 @@ An agent receives its own revocable credential, a small set of read permissions
 and an explicit model allowance. It can inspect authorized information and prepare
 a proposal. A person still approves business changes through the native operation.
 
-**Implementation state:** deployed and publicly exercised, 16 October 2026.
-[Hosted receipt and boundaries](evidence/agent-authority-hosted-2026-10-16.md) record the
-actual stop, purchase and session journeys. [Current public status](status.md) remains
-the release authority. These controls do not make the whole app-concept programme complete.
+[Status](status.md) says what the hosted pilot runs.
 
 ## Configure a planning agent
 
-Select the **Live shop**, then open **Developer → API & integrations** with a personal account that can manage
-team access. Agent credentials are live operational controls; creating one from a sandbox is rejected before issuance. Choose **Dedicated agent**, give it a recognizable name and select
+Select the **Live shop**, then open **Developers → API & integrations** with a personal account that can manage
+team access. Agent credentials are live operational controls; creating one from a sandbox is refused. Choose **Dedicated agent**, give it a recognizable name and select
 only the data it needs. The scope is the intersection of the key's grants and its
 creator's current membership; removing a role or revoking the key takes effect
 on subsequent admission and saved-run continuation.
@@ -35,12 +32,12 @@ with a new allowance; agents cannot issue credentials or increase their own limi
 Agent profiles accept read permissions, `assistant.use` and explicitly granted
 `customers.pii`. They cannot complete purchases, apply proposals, mutate apps,
 create keys or invoke arbitrary app callbacks. HTTP admission and MCP discovery/
-invocation enforce this, rather than relying on model instructions.
+invocation enforce this, rather than relying on model instructions. An agent key can
+start, read, cancel and continue its own runs over HTTP; it cannot approve them.
 
-**Compatibility:** ordinary API keys remain available for their explicit native
-integration operations. To start saved merchant-agent work or use central model
-planning with a nonpersonal integration credential, create a dedicated bounded
-agent key. A generic key is no longer an unmetered native AI credential.
+Ordinary API keys serve their explicit native integration operations. They cannot
+start saved merchant-agent work or use central model planning. A nonpersonal
+integration that needs either gets a dedicated bounded agent key.
 
 ## Check a plan before it runs
 
@@ -56,8 +53,8 @@ See [the typed operations graph](business-capabilities.md#the-typed-operations-g
 
 Before each text-model request, PostgreSQL locks the live shop and key, checks
 current admission, reserves the complete envelope, records an allocation event and
-commits. Live-root locks use `FOR NO KEY UPDATE`: they serialize agent controls and allocations while remaining compatible with commerce foreign-key reference readers. This avoids a tenant/task lock-order inversion at worker completion. Only then may the provider call start. Two Rust replicas cannot spend the
-same remaining allocation. No transaction stays open while waiting for the model. The authority scope constructs a boxed child synchronously, preserving a small polling boundary for large native HTTP/POS futures; it does not enlarge worker stacks.
+commits. Only then may the provider call start. Live-root locks use `FOR NO KEY UPDATE`: they serialize agent controls and allocations and stay compatible with commerce foreign-key readers. Two Rust replicas cannot spend the
+same remaining allocation. No transaction stays open while waiting for the model.
 
 The envelope includes serialized UTF-8 request bytes, the bounded output allowance
 and 4,096 units of framing headroom. Its cost is rounded upward from the approved
@@ -66,11 +63,11 @@ continuation reusing a completed checkpoint does not allocate that call again.
 
 **These are conservative allocation counters, not actual provider token invoices
 or a guaranteed provider billing ceiling.** They do not reconcile credits or refunds.
-Budgeted agents currently accept text-only model requests; paid query embeddings
+Budgeted agents accept text-only model requests; paid query embeddings
 and reranking are skipped in favour of native lexical retrieval. Background AI
 jobs, independently operated app services and ordinary human interactive use are
-not all covered by this per-key envelope. Existing daily attempt and shared
-concurrency limits remain separate controls.
+not all covered by this per-key envelope. The daily attempt quota and the shared
+concurrency limit are separate controls.
 
 Exhaustion returns HTTP 429 with `kind: quota_exceeded`, `retryable: false` and
 `pointer: /agentBudget`; it has no misleading short `Retry-After`. An administrator
@@ -84,8 +81,8 @@ in the error notice, rather than hidden under a technical-details disclosure.
 A personal user with `ai.manage` sees **Agent control** in the same API workspace.
 Stopping requires an explicit confirmation and current revision. The switch
 always targets the live shop **and all its private sandboxes**, even when opened
-from a sandbox. It cancels queued, running and uncertain native merchant tasks,
-fences late worker results and blocks agent-key access and subsequent scoped
+from a sandbox. It cancels queued, running, paused and uncertain native merchant
+tasks, fences late worker results and blocks agent-key access and subsequent scoped
 central model admission. An agent or ordinary integration key cannot lift it.
 
 Already admitted or sent provider requests may finish and may be charged; the stop
@@ -96,7 +93,7 @@ switch permits new work; cancelled tasks do not restart automatically.
 This is not a kill switch for every background indexer or independently operated
 external service. The switch, credentials and allocation counters are operational:
 configuration history, sandbox cloning and selected publication cannot restore or
-increase them. Original financial approvals and domain invariants remain authoritative.
+increase them. Financial approvals and domain invariants apply unchanged.
 
 ## Simulate, explain, then approve
 
@@ -108,9 +105,8 @@ violation (for example a price below the corridor minimum) disables **Approve**,
 and the server refuses it as well: the corridor is checked again on the current
 shop when you approve, and HTTP, MCP and the price autopilot share that refusal.
 
-A corridor violation no longer stops the agent run. It is saved as a proposal
-with a blocking finding, so you see which limit the agent missed instead of a
-failed run. It still cannot be applied.
+A corridor violation does not end the agent run. The run saves a proposal with a
+blocking finding, so you see which limit the agent missed. It cannot be applied.
 
 ### Explanations
 
@@ -151,13 +147,13 @@ and another shop gets 404.
 | Owner | Responsibility |
 | --- | --- |
 | `integration_keys`, the schema baseline | Existing identity and digest store, exact model policy and durable counters; no new table per agent/app. |
-| `src/agent_runs/controls.rs` | Personal revision-bound status/control, planning-only credential admission and per-agent conversation identity. |
+| `components/intelligence/src/service/agent_controls.rs` | Personal revision-bound status/control and planning-only credential admission. `src/agent_runs/controls.rs` registers the routes. |
 | `crates/cognition/src/inference/budget.rs` | Task-local trusted authority and transactional allocations at actual central model egress. |
-| Native task/checkpoint/worker owners | Current credential/scope checks and lease-fenced continuation and final persistence. |
+| `components/intelligence/src/{service,store}/agent_runs.rs` | Current credential/scope checks, lease-fenced continuation and final persistence. |
 | Operation registry | `merchant.agents.status` and `merchant.agents.control`; HTTP `/api/agent/control`, MCP, generated TS/WIT/OpenAPI request contracts. `merchant.run.explain` reads explanations. |
 | `components/studio/src/{domain/simulation,service/proposal_simulation}.rs` | Shop twin replay, diff, projection and rule findings stored with the proposal; `service/proposal_apply.rs` refuses failed or blocking simulations and records the applied action. |
 | `components/intelligence/src/domain/explanation.rs` | Rationale and source references of every agent action, filtered by current permissions on read. |
-| Existing outbox/Flows | `intelligence.agent.allocated` and `intelligence.agents.controlled` carry IDs/counts/state, never credentials or prompt bodies. |
+| Outbox and Flows | `intelligence.agent.allocated` and `intelligence.agents.controlled` carry IDs/counts/state, never credentials or prompt bodies. |
 
 `agent_authorities` runs actual HTTP/PostgreSQL, two Rust replicas and a local
 synthetic model provider. It checks allocation races, independent token/cost

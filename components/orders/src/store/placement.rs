@@ -1,7 +1,7 @@
 //! The order rows the purchase transaction places and replays, written on the purchase connection, and the cart an order was placed from. Columns checked at compile time.
 use serde_json::Value;
 use sqlx::PgConnection;
-use veyndo_core::Result;
+use veyndo_core::{Result, conflict};
 
 /// The order an idempotency key already placed.
 pub struct Placed {
@@ -32,8 +32,25 @@ pub struct NewOrder<'a> {
     pub data: &'a Value,
 }
 
+/// Refuses to store an order that has no kernel agreement of its own yet.
+/// Checkout binds it while the order is settled, every other way in calls `ensure_agreement` first.
+pub(super) async fn require_agreement(
+    tx: &mut PgConnection,
+    tenant: &str,
+    order: &str,
+) -> Result<()> {
+    crate::ports::kernel()?
+        .find_agreement(tx, tenant, order)
+        .await?
+        .filter(|agreement| crate::ports::order_of(agreement) == order)
+        .map(drop)
+        .ok_or_else(|| conflict("An order needs its kernel agreement before it is stored"))
+}
+
 /// Inserts the order with the custom values of its cart; the unique idempotency key rejects a concurrent duplicate.
+/// The agreement of the order has to exist in this transaction.
 pub async fn insert_order(tx: &mut PgConnection, o: &NewOrder<'_>) -> Result<()> {
+    require_agreement(&mut *tx, o.tenant, o.id).await?;
     let custom = crate::ports::carts()?
         .custom(&mut *tx, o.tenant, o.cart)
         .await?;

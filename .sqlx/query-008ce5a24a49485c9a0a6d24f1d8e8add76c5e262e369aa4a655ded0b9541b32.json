@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_jobs SET state='queued',unclear_since=NULL,checks=0,refused=false,review_since=NULL,available_at=now(),lease_until=NULL WHERE id=$1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "008ce5a24a49485c9a0a6d24f1d8e8add76c5e262e369aa4a655ded0b9541b32"
+}

@@ -13,6 +13,7 @@ use veyndo_core::bad;
 use veyndo_core::document::view;
 pub(crate) use veyndo_marketing::store::flow_projection::project as project_flows;
 pub(crate) use veyndo_marketing::types::flow::{AppFlowAction, Flow};
+use veyndo_orders::store::order_reads;
 /// The saved flow job: its flow, the event it answers and the order it names, each as stored.
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -95,19 +96,22 @@ pub(crate) async fn flow_once(a: &App) -> Result<bool> {
         Ok(v) => ("completed", Some(v), None),
         Err(e) => ("failed", None, Some(e.1)),
     };
+    let noted = job_definition
+        .order_id
+        .as_str()
+        .filter(|order| !order.is_empty() && state == "completed" && f.action == "note");
     let mut tx = a.db.begin().await?;
+    // The order comes before its flows, as in the erasure of its guest.
+    if let Some(order) = noted {
+        order_reads::hold(&mut tx, t, order).await?;
+    }
     if job.finish(&mut tx, state, &value, error).await?
-        && state == "completed"
-        && f.action == "note"
-        && !job_definition.order_id.as_str().unwrap_or("").is_empty()
+        && let Some(order) = noted
     {
-        veyndo_orders::store::order_reads::flow_note(
+        order_reads::flow_note(
             &mut tx,
             t,
-            (
-                job_definition.order_id.as_str().unwrap_or(""),
-                f.actor.as_deref().unwrap_or("flow"),
-            ),
+            (order, f.actor.as_deref().unwrap_or("flow")),
             &json!({"text":instruction,"flowJob":id,"event":job_definition.event,"locale":f.locale}),
         )
         .await?;

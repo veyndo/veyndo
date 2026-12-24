@@ -34,13 +34,18 @@ export default function SetupWizard() {
     copy = text(step);
   const heading = useRef<HTMLHeadingElement>(null);
   const rail = useRef<HTMLOListElement>(null);
+  const shown = useRef<string>(undefined);
   useEffect(() => {
+    if (!progress) return;
+    // Opening the page leaves the focus alone; the heading takes it when the person goes to another step.
+    const moved = shown.current !== undefined;
+    shown.current = step;
     rail.current
       ?.querySelector<HTMLElement>('[aria-current="step"]')
       ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-    heading.current?.focus({ preventScroll: true });
+    if (moved) heading.current?.focus({ preventScroll: true });
     heading.current?.scrollIntoView?.({ block: "start" });
-  }, [step]);
+  }, [step, !progress]);
   const open = (
     tab: Parameters<typeof studio.selectTab>[0],
     settings?: string,

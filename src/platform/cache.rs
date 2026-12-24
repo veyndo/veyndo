@@ -1,4 +1,4 @@
-//! Operator purge of a shop's public response cache through the R2 invalidation notice: the whole shop, one sales channel, a resource kind or one product, confirmed and recorded in the audit trail.
+//! Operator purge of a shop's public response cache through the cache invalidation notice: the whole shop, one sales channel, a resource kind or one product, confirmed and recorded in the audit trail.
 use super::auth;
 use crate::foundation::App;
 use axum::Json;

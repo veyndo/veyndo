@@ -1,4 +1,5 @@
 //! Atom 2 (Scarcity & Allocation): Capacity/slot/window pools, logical-TTL holds without workers, and conservation invariant.
+use crate::references::impersonal;
 use crate::traits::KernelError;
 use serde::{Deserialize, Serialize};
 
@@ -20,9 +21,14 @@ impl ResourceRef {
                 "ResourceRef requires non-empty owner, kind, and id",
             ));
         }
-        Ok(())
+        impersonal("resource owner", &self.owner)?;
+        impersonal("resource kind", &self.kind)?;
+        impersonal("resource id", &self.id)
     }
 }
+
+/// The last second of the year 9999.
+const LAST_BOOKABLE: i64 = 253_402_300_799;
 
 /// Optional exclusive or overlapping interval `[start_epoch_secs, end_epoch_secs)`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -43,6 +49,17 @@ impl TimeWindow {
             start_epoch_secs,
             end_epoch_secs,
         })
+    }
+
+    /// A window somebody asks for. It lies in the years people book in, so that every clock and calendar can show it; a window
+    /// that is stored already is read with [`TimeWindow::new`].
+    pub fn bookable(start_epoch_secs: i64, end_epoch_secs: i64) -> Result<Self, KernelError> {
+        if start_epoch_secs < 0 || end_epoch_secs > LAST_BOOKABLE {
+            return Err(KernelError::validation(
+                "A time must lie between the years 1970 and 9999, given in seconds",
+            ));
+        }
+        Self::new(start_epoch_secs, end_epoch_secs)
     }
 
     pub fn overlaps(&self, other: &Self) -> bool {
@@ -78,6 +95,15 @@ pub struct ResourcePool {
     pub resource: ResourceRef,
     pub capacity: i64,
     pub unit: String,
+}
+
+impl ResourcePool {
+    /// Admits a pool to be stored: a complete resource, and names without contact data.
+    pub fn admit(&self) -> Result<(), KernelError> {
+        self.resource.validate()?;
+        impersonal("pool id", &self.id)?;
+        impersonal("pool unit", &self.unit)
+    }
 }
 
 /// Single allocation record on a ResourcePool.
@@ -172,4 +198,26 @@ pub fn try_reserve_allocation(
         expires_at_epoch_secs: ttl_seconds.map(|t| now_epoch_secs.saturating_add(t.max(1))),
         revision: 1,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_window_is_booked_within_the_years_a_calendar_shows() {
+        assert!(TimeWindow::bookable(0, 1).is_ok());
+        assert!(TimeWindow::bookable(LAST_BOOKABLE - 1, LAST_BOOKABLE).is_ok());
+        for (start, end) in [
+            (-1, 1),
+            (i64::MIN, 0),
+            (0, LAST_BOOKABLE + 1),
+            (0, i64::MAX),
+            (2, 2),
+            (2, 1),
+        ] {
+            let refused = TimeWindow::bookable(start, end).unwrap_err();
+            assert_eq!(refused.code, "validation_error", "{start} {end}");
+        }
+    }
 }

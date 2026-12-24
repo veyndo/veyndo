@@ -53,10 +53,25 @@ class HostApi:
         """`GET /api/merchant/commerce/glass/artifacts/{digest}`. Permission `channels.read`."""
         return self._transport.request("GET", "/api/merchant/commerce/glass/artifacts/{digest}", {"digest": digest}, body=body, query=query, headers=headers)
 
+    def get_merchant_commerce_glass_artifacts_by_digest_audit(self, digest: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/glass/artifacts/{digest}/audit`. Permission `channels.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/glass/artifacts/{digest}/audit", {"digest": digest}, body=body, query=query, headers=headers)
+
+    def get_merchant_commerce_glass_audits_by_id_screenshots_by_viewport(self, id: str, viewport: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/glass/audits/{id}/screenshots/{viewport}`. Permission `channels.read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/glass/audits/{id}/screenshots/{viewport}", {"id": id, "viewport": viewport}, body=body, query=query, headers=headers)
+
     def get_merchant_commerce_glass_runs_by_id(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/merchant/commerce/glass/runs/{id}`. Permission `channels.read`."""
         return self._transport.request("GET", "/api/merchant/commerce/glass/runs/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def get_merchant_commerce_models_active(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/merchant/commerce/models/active`. Permission `read`."""
+        return self._transport.request("GET", "/api/merchant/commerce/models/active", {}, body=body, query=query, headers=headers)
 
     def get_merchant_commerce_models_matrix_summary(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -108,10 +123,25 @@ class HostApi:
         """`GET /api/merchant/custom-types/{id}`. Permission `read`."""
         return self._transport.request("GET", "/api/merchant/custom-types/{id}", {"id": id}, body=body, query=query, headers=headers)
 
+    def get_platform_shop_moves(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/platform/shop-moves`. Permission `platform`."""
+        return self._transport.request("GET", "/api/platform/shop-moves", {}, body=body, query=query, headers=headers)
+
     def get_release_status(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /release/status`."""
         return self._transport.request("GET", "/release/status", {}, body=body, query=query, headers=headers)
+
+    def get_shop_moves(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/shop-moves`. Permission `settings.read`."""
+        return self._transport.request("GET", "/api/shop-moves", {}, body=body, query=query, headers=headers)
+
+    def get_shop_moves_by_id_archive(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/shop-moves/{id}/archive`. Permission `settings.write`."""
+        return self._transport.request("GET", "/api/shop-moves/{id}/archive", {"id": id}, body=body, query=query, headers=headers)
 
     def get_store_commerce_capacity_by_resource_key(self, resource_key: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -147,6 +177,16 @@ class HostApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /store-api/commerce/tasks/{profile}`."""
         return self._transport.request("GET", "/store-api/commerce/tasks/{profile}", {"profile": profile}, body=body, query=query, headers=headers)
+
+    def post_glass_quality_runs_by_id_build(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/glass/quality/runs/{id}/build`. Permission `public`."""
+        return self._transport.request("POST", "/api/glass/quality/runs/{id}/build", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_glass_quality_runs_by_id_measurement(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/glass/quality/runs/{id}/measurement`. Permission `public`."""
+        return self._transport.request("POST", "/api/glass/quality/runs/{id}/measurement", {"id": id}, body=body, query=query, headers=headers)
 
     def post_merchant_commerce_design_plan(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
@@ -268,6 +308,51 @@ class HostApi:
         """`POST /api/merchant/custom-types`. Permission `developer.manage`."""
         return self._transport.request("POST", "/api/merchant/custom-types", {}, body=body, query=query, headers=headers)
 
+    def post_platform_shop_moves(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/platform/shop-moves`. Permission `platform`."""
+        return self._transport.request("POST", "/api/platform/shop-moves", {}, body=body, query=query, headers=headers)
+
+    def post_platform_shop_moves_by_shop_by_id_check(self, shop: str, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/platform/shop-moves/{shop}/{id}/check`. Permission `platform`."""
+        return self._transport.request("POST", "/api/platform/shop-moves/{shop}/{id}/check", {"shop": shop, "id": id}, body=body, query=query, headers=headers)
+
+    def post_platform_shop_moves_by_shop_by_id_discard(self, shop: str, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/platform/shop-moves/{shop}/{id}/discard`. Permission `platform`."""
+        return self._transport.request("POST", "/api/platform/shop-moves/{shop}/{id}/discard", {"shop": shop, "id": id}, body=body, query=query, headers=headers)
+
+    def post_platform_shop_moves_by_shop_by_id_open(self, shop: str, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/platform/shop-moves/{shop}/{id}/open`. Permission `platform`."""
+        return self._transport.request("POST", "/api/platform/shop-moves/{shop}/{id}/open", {"shop": shop, "id": id}, body=body, query=query, headers=headers)
+
+    def post_shop_moves(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/shop-moves`. Permission `settings.write`."""
+        return self._transport.request("POST", "/api/shop-moves", {}, body=body, query=query, headers=headers)
+
+    def post_shop_moves_by_id_cancel(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/shop-moves/{id}/cancel`. Permission `settings.write`."""
+        return self._transport.request("POST", "/api/shop-moves/{id}/cancel", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_shop_moves_by_id_confirm(self, id: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/shop-moves/{id}/confirm`. Permission `settings.write`."""
+        return self._transport.request("POST", "/api/shop-moves/{id}/confirm", {"id": id}, body=body, query=query, headers=headers)
+
+    def post_shop_moves_pages(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/shop-moves/pages`. Permission `settings.write`."""
+        return self._transport.request("POST", "/api/shop-moves/pages", {}, body=body, query=query, headers=headers)
+
+    def post_store_commerce_capacity_release(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /store-api/commerce/capacity/release`."""
+        return self._transport.request("POST", "/store-api/commerce/capacity/release", {}, body=body, query=query, headers=headers)
+
     def post_store_commerce_capacity_reserve(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /store-api/commerce/capacity/reserve`."""
@@ -292,3 +377,8 @@ class HostApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`PUT /api/merchant/custom-types/{id}`. Permission `developer.manage`."""
         return self._transport.request("PUT", "/api/merchant/custom-types/{id}", {"id": id}, body=body, query=query, headers=headers)
+
+    def put_platform_shop_moves_by_shop_by_id_pieces_by_seq(self, shop: str, id: str, seq: str, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`PUT /api/platform/shop-moves/{shop}/{id}/pieces/{seq}`. Permission `platform`."""
+        return self._transport.request("PUT", "/api/platform/shop-moves/{shop}/{id}/pieces/{seq}", {"shop": shop, "id": id, "seq": seq}, body=body, query=query, headers=headers)

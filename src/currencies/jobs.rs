@@ -2,15 +2,10 @@
 use super::rates;
 use crate::foundation::App;
 use axum::extract::FromRef;
-use std::env;
 use veyndo_core::request_context::RequestContext;
 use veyndo_pricing::ports::Pricing;
 use veyndo_pricing::service::price_job_worker::batch;
 pub(crate) fn worker(a: &App) {
-    if !["all", "flow-worker"].contains(&env::var("PROCESS_ROLE").unwrap_or("all".into()).as_str())
-    {
-        return;
-    }
     let a = a.clone();
     let pricing = Pricing::from_ref(&a);
     tokio::spawn(veyndo::tenant_scope::scoped(

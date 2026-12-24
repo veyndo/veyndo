@@ -140,30 +140,6 @@ export const experimentWords = {
     "Lire le résultat actuel",
     "Consultar resultado actual",
   ],
-  experimentPending: [
-    "No positive effect established yet",
-    "Bisher keine positive Wirkung nachgewiesen",
-    "Aucun effet positif établi",
-    "No hay efecto positivo demostrado",
-  ],
-  experimentPositive: [
-    "Positive final bound under the stated assumptions",
-    "Positive Endauswertung unter den genannten Voraussetzungen",
-    "Borne finale positive sous les hypothèses indiquées",
-    "Resultado final positivo bajo los supuestos indicados",
-  ],
-  experimentUnits: [
-    "Control / treatment cart units",
-    "Warenkörbe Kontrolle / Variante",
-    "Paniers témoin / variante",
-    "Carritos control / variante",
-  ],
-  experimentNet: [
-    "Recorded net collected (minor units)",
-    "Erfasster Nettoeinzug (kleine Währungseinheiten)",
-    "Encaissement net (unités mineures)",
-    "Cobro neto (unidades menores)",
-  ],
   experimentEmpty: [
     "No experiment registered yet.",
     "Noch kein Experiment registriert.",

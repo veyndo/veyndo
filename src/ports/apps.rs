@@ -46,4 +46,10 @@ impl veyndo_app_platform::ports::Directory for Directory {
             environment,
         ))
     }
+
+    fn page_check_in_hand<'a>(&'a self, conn: &'a mut PgConnection) -> PortFuture<'a, bool> {
+        Box::pin(veyndo_studio::store::glass_quality::page_check_in_hand(
+            conn,
+        ))
+    }
 }

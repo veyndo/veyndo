@@ -156,21 +156,20 @@ pub async fn next_dirty(a: &State) -> Result<Option<String>> {
     )
 }
 
-/// Takes up to `limit` queued roots of a shop.
+/// Takes the marks of up to `limit` queued roots of a shop, as the storefront listing does: a change that is still open keeps
+/// its mark for the next round.
 pub async fn take_dirty(tx: &mut PgConnection, tenant: &str, limit: i64) -> Result<Vec<String>> {
-    Ok(sqlx::query_scalar!(
-        "DELETE FROM product_feed_dirty d USING (SELECT tenant,product_id FROM product_feed_dirty WHERE tenant=$1 ORDER BY queued_at,product_id LIMIT $2 FOR UPDATE SKIP LOCKED) x
-         WHERE d.tenant=x.tenant AND d.product_id=x.product_id RETURNING d.product_id",
-        tenant, limit
+    Ok(
+        sqlx::query_file_scalar!("src/store/feeds_take.sql", tenant, limit)
+            .fetch_all(tx)
+            .await?,
     )
-    .fetch_all(tx)
-    .await?)
 }
 
 /// A feed that is due for a rebuild step: `(tenant, id)`.
 pub async fn next_building(a: &State) -> Result<Option<(String, String)>> {
     Ok(sqlx::query!(
-        "SELECT tenant,id FROM product_feeds WHERE status='building' ORDER BY updated_at LIMIT 1"
+        "SELECT tenant,id FROM product_feeds WHERE status='building' AND public.veyndo_shop_open(tenant) ORDER BY updated_at LIMIT 1"
     )
     .fetch_optional(&a.db)
     .await?
@@ -403,7 +402,7 @@ pub async fn tombstone(
 /// A feed that has valid items whose mapped row is not current, and is not waiting for a retry.
 pub async fn next_unmapped(a: &State) -> Result<Option<(String, String, String)>> {
     Ok(sqlx::query!(
-        "SELECT f.tenant,f.id,f.surface FROM product_feeds f WHERE f.enabled AND (f.retry_at IS NULL OR f.retry_at<now())
+        "SELECT f.tenant,f.id,f.surface FROM product_feeds f WHERE f.enabled AND public.veyndo_shop_open(f.tenant) AND (f.retry_at IS NULL OR f.retry_at<now())
           AND EXISTS (SELECT 1 FROM product_feed_items i WHERE i.tenant=f.tenant AND i.feed_id=f.id AND i.valid AND NOT i.deleted AND i.mapped_hash IS DISTINCT FROM i.hash)
          ORDER BY f.updated_at LIMIT 1"
     )
@@ -536,7 +535,7 @@ pub async fn next_push(a: &State) -> Result<Option<(String, String, String, bool
         r#"SELECT tenant,id,surface,
   (last_full_at IS NULL OR last_full_at < now()-make_interval(hours=>coalesce((config->'schedule'->>'fullHours')::int,24))) AS "full!"
  FROM product_feeds
- WHERE enabled AND status='ready' AND coalesce((config->'schedule'->>'push')::boolean,false) AND (retry_at IS NULL OR retry_at<now())
+ WHERE enabled AND public.veyndo_shop_open(tenant) AND status='ready' AND coalesce((config->'schedule'->>'push')::boolean,false) AND (retry_at IS NULL OR retry_at<now())
    AND (last_delta_at IS NULL OR last_delta_at < now()-make_interval(mins=>coalesce((config->'schedule'->>'deltaMinutes')::int,15))
         OR last_full_at IS NULL OR last_full_at < now()-make_interval(hours=>coalesce((config->'schedule'->>'fullHours')::int,24)))
  ORDER BY last_delta_at NULLS FIRST LIMIT 1"#
@@ -573,7 +572,7 @@ pub async fn purge_tombstones(a: &State, tenant: &str, feed: &str) -> Result<()>
 /// A push feed whose diagnostics are older than `minutes`.
 pub async fn next_diagnostics(a: &State, minutes: i32) -> Result<Option<(String, String)>> {
     Ok(sqlx::query!(
-        "SELECT tenant,id FROM product_feeds WHERE enabled AND pushed_seq>0 AND (retry_at IS NULL OR retry_at<now())
+        "SELECT tenant,id FROM product_feeds WHERE enabled AND public.veyndo_shop_open(tenant) AND pushed_seq>0 AND (retry_at IS NULL OR retry_at<now())
           AND (last_diagnostics_at IS NULL OR last_diagnostics_at<now()-make_interval(mins=>$1)) ORDER BY last_diagnostics_at NULLS FIRST LIMIT 1",
         minutes
     )
@@ -962,10 +961,10 @@ pub async fn health(a: &State) -> Result<Vec<SurfaceHealth>> {
     .await?)
 }
 
-/// The queued product changes not yet applied to feeds, and the age of the oldest.
+/// The products with changes not yet applied to feeds, and the age of the oldest change.
 pub async fn dirty_backlog(a: &State) -> Result<(i64, Option<f64>)> {
     let row = sqlx::query!(
-        r#"SELECT count(*) AS "n!", extract(epoch FROM now()-min(queued_at))::float8 AS age FROM product_feed_dirty"#
+        r#"SELECT count(DISTINCT (tenant,product_id)) AS "n!", extract(epoch FROM now()-min(queued_at))::float8 AS age FROM product_feed_dirty"#
     )
     .fetch_one(&a.db)
     .await?;

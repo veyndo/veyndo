@@ -22,7 +22,7 @@ npm test
 ```
 
 ```sh
-VEYNDO_URL=https://api.veyndo.ai VEYNDO_SHOP=<shop id> npm start
+VEYNDO_URL=https://your-server.example VEYNDO_SHOP=<shop id> npm start
 ```
 
 Open http://localhost:3000. Use your live shop ID: private sandboxes refuse
@@ -36,5 +36,5 @@ to any Node host with the same two variables.
   [the hosted API guide](../../docs/hosted-component-api.md).
 - [API reference](../../docs/reference/catalog.md) for every catalog call.
 
-Inside this repository `src/sdk.ts` imports `sdks/typescript/src`; `veyndo app
-new storefront-starter` points it at a vendored copy of the same files.
+Inside this repository `src/sdk.ts` imports `sdks/typescript/src`. When you copy the folder
+elsewhere, copy the SDK sources too and change this one import.

@@ -17,8 +17,7 @@ same payment jobs a merchant uses.
 | Set it up in a shop | Studio, step by step | [Set up for a shop](#set-up-for-a-shop) |
 | Run it in production | operator configuration, roles, metrics | [Operate](#operate) |
 
-**Implementation state (1 December 2026):** implemented in the `payments` component and
-exercised locally against contract fixtures (`scripts/risk.py`, suite `risk`). No real
+It is exercised against local contract fixtures only (`scripts/risk.py`, suite `risk`). No real
 fraud provider or PSP was called. See [what is not covered](#limits).
 
 ## How a payment is assessed
@@ -145,7 +144,7 @@ Allowed conditions: `andContainer`, `orContainer`, `xorContainer`, `notContainer
 | `risk_agent_verified` | bool | the agent's signature was verified (Visa TAP, Web Bot Auth) |
 | `risk_credential_present` | bool | the agent pays with a delegated credential |
 | `risk_mandate_present` | bool | a verified AP2 checkout mandate binds the purchase |
-| `risk_agent_linked` | bool | a personal-agent link binds the agent to the customer (false until links exist) |
+| `risk_agent_linked` | bool | the shopper connected this personal agent to their account, and the agent buys their own cart |
 | `risk_device_present` | bool | the storefront sent a device or session reference |
 | `risk_address_mismatch` | bool | billing and shipping country differ |
 | `risk_score` | int | the highest score any source reported |
@@ -292,7 +291,7 @@ belongs to the Stripe service.
 
 ### Configuration
 
-There is no new environment variable. A fraud service is one more entry in the existing
+A fraud service is one more entry in the existing
 `PAYMENT_SERVICES` secret (same rules as payment providers: HTTPS, a private bearer
 credential per environment, `defaultEnvironment`, loopback HTTP only for
 `contract-fixture`):
@@ -313,14 +312,14 @@ What the owner must enter for a real fraud provider: the provider's own account 
 credentials stay **inside that provider's service** (the app's private service); Veyndo's
 secret holds only the service URL and the bearer credential Veyndo uses to call it. A
 Signifyd-, Riskified- or Forter-style integration is such a service implementing the
-[provider contract](#provider-contract); none is bundled yet, and Veyndo never connects
+[provider contract](#provider-contract); none is bundled, and Veyndo never connects
 to one without this entry. Stripe Radar needs nothing extra: the bundled Stripe service
 reports Radar's outcome on its receipts ([Stripe](stripe.md)); a risk score is present
 with Radar for Fraud Teams, the risk level with every Stripe account.
 
 ### Database role
 
-The forward migration `payments/0011-risk` creates `payment_risk_policies` and
+The migration `payments/0011-risk` creates `payment_risk_policies` and
 `payment_risk_assessments` with forced row security. On an installation whose runtime
 role received its grants by hand, grant the runtime login DML on them and re-run the
 authority configuration, which grants the tenant login:
@@ -386,7 +385,7 @@ the [payment job status](payments.md) and the existing route metrics apply too.
 Owner: [`components/payments`](../components/payments/): pure decisions in
 `domain/risk.rs`, SQL in `store/risk.rs`, gate/decision/review/chargeback loop in
 `service/risk.rs`; tables `payment_risk_policies` and `payment_risk_assessments`
-(forward migration `payments/0011-risk`, forced tenant RLS, unique per attempt, composite
+(migration `payments/0011-risk`, forced tenant RLS, unique per attempt, composite
 tenant foreign key to the attempt). Risk work uses the existing `payment_jobs`
 (operations `risk_assess`, `risk_feedback`, `risk_claim`); there is no second queue.
 
@@ -400,17 +399,16 @@ tenant foreign key to the attempt). Risk work uses the existing `payment_jobs`
 - Pre-authorization means *before Core asks the provider to capture or authorize*. A
   provider that authorizes or captures on its own (for example an agent credential
   charged on `create`) is assessed afterwards and refunded or voided on decline.
-- Digital downloads are not held by the risk hold yet; shipping, carrier booking and
+- Digital downloads are not held by the risk hold; shipping, carrier booking and
   merchant capture are.
 - No dedicated fraud service (Signifyd, Riskified, Forter) is bundled; each needs its own
   provider app and that provider's account.
-- `risk_agent_linked` stays false until personal-agent links are part of the purchase.
 
 ## Verification
 
 ```sh
 cargo test -p veyndo-payments --lib risk
-python3 scripts/verify_integration.py --container veyndo-roadmap-postgres-1 --only risk
+python3 scripts/verify_integration.py --container veyndo-postgres-1 --only risk
 cargo test -p veyndo-provider-stripe --lib radar
 ```
 

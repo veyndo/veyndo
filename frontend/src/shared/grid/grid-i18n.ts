@@ -19,6 +19,12 @@ const words = {
     "1 résultat sur cette page",
     "1 resultado en esta página",
   ],
+  countOfTotal: [
+    "{count} of {total}",
+    "{count} von {total}",
+    "{count} sur {total}",
+    "{count} de {total}",
+  ],
   readFailure: [
     "This list could not be loaded. Retry or check your access.",
     "Die Liste konnte nicht geladen werden. Versuche es erneut oder prüfe deine Zugriffsrechte.",
@@ -104,6 +110,13 @@ const words = {
     "Versuche eine andere Suche oder setze deine Filter zurück.",
     "Modifiez la recherche ou effacez les filtres.",
     "Prueba otra búsqueda o borra los filtros.",
+  ],
+  emptyList: ["No entries", "Keine Einträge", "Aucune entrée", "Sin entradas"],
+  emptyListHint: [
+    "There is nothing in this list yet.",
+    "In dieser Liste steht noch nichts.",
+    "Cette liste ne contient encore rien.",
+    "Esta lista todavía no contiene nada.",
   ],
   loading: [
     "Loading results…",
@@ -231,10 +244,9 @@ export function useGridText() {
     ({ en: 0, de: 1, fr: 2, es: 3 } as const)[locale.slice(0, 2) as "en"] ?? 0;
   return {
     locale,
-    g: (key: GridWord, count?: number) =>
-      words[key === "count" && count === 1 ? "countOne" : key][i].replace(
-        "{count}",
-        String(count ?? ""),
-      ),
+    g: (key: GridWord, count?: number, total?: number) =>
+      words[key === "count" && count === 1 ? "countOne" : key][i]
+        .replace("{count}", String(count ?? ""))
+        .replace("{total}", String(total ?? "")),
   };
 }

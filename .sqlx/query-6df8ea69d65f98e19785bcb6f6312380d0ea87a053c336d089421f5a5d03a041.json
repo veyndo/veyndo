@@ -1,0 +1,89 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT id AS \"id!\", transaction_id AS \"transaction_id!\",\n                   account_id AS \"account_id!\", unit AS \"unit!\",\n                   debit_minor AS \"debit_minor!\", credit_minor AS \"credit_minor!\"\n            FROM public.kernel_ledger_entries\n            WHERE tenant = $1 AND transaction_id = ANY($2)\n            ORDER BY created_at, id\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_ledger_entries",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "transaction_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_ledger_entries",
+            "name": "transaction_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "account_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_ledger_entries",
+            "name": "account_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "unit!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_ledger_entries",
+            "name": "unit"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "debit_minor!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_ledger_entries",
+            "name": "debit_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "credit_minor!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_ledger_entries",
+            "name": "credit_minor"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "6df8ea69d65f98e19785bcb6f6312380d0ea87a053c336d089421f5a5d03a041"
+}

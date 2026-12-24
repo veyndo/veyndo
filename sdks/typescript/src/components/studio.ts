@@ -8,6 +8,18 @@ export class StudioApi {
   constructor(transport: Transport) {
     this.#transport = transport;
   }
+  /** `DELETE /api/studio/views/{id}` · permission `read` */
+  deleteStudioViewsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("DELETE", "/api/studio/views/{id}", params, options);
+  }
+  /** `GET /api/business-packages` · permission `environments.read` */
+  getBusinessPackages(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/business-packages", {}, options);
+  }
+  /** `GET /api/business-packages/pages` · permission `channels.read` */
+  getBusinessPackagesPages(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/business-packages/pages", {}, options);
+  }
   /** `GET /api/environments` · permission `environments.read` */
   getEnvironments(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/environments", {}, options);
@@ -56,9 +68,17 @@ export class StudioApi {
   getMerchantOverview(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/overview", {}, options);
   }
+  /** `GET /api/merchant/reports/business` · permission `read` */
+  getMerchantReportsBusiness(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/reports/business", {}, options);
+  }
   /** `GET /api/merchant/site/context` · permission `channels.read` */
   getMerchantSiteContext(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/site/context", {}, options);
+  }
+  /** `GET /api/releases/{id}` · permission `environments.read` */
+  getReleasesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/releases/{id}", params, options);
   }
   /** `GET /api/runtime` · permission `settings.read` */
   getRuntime(options?: RequestOptions): Promise<JsonValue> {
@@ -68,6 +88,18 @@ export class StudioApi {
   getRuntimeOutboxQuarantine(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/runtime/outbox/quarantine", {}, options);
   }
+  /** `GET /api/studio/views` · permission `read` */
+  getStudioViews(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/studio/views", {}, options);
+  }
+  /** `GET /api/studio/views/{id}` · permission `read` */
+  getStudioViewsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/studio/views/{id}", params, options);
+  }
+  /** `GET /api/studio/views/sources` · permission `read` */
+  getStudioViewsSources(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/studio/views/sources", {}, options);
+  }
   /** `GET /api/studio/work` · permission `read` */
   getStudioWork(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/studio/work", {}, options);
@@ -76,9 +108,29 @@ export class StudioApi {
   getStudioWorkspace(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/studio/workspace", {}, options);
   }
+  /** `POST /api/business-packages/export` · permission `environments.manage` */
+  postBusinessPackagesExport(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/business-packages/export", {}, options);
+  }
+  /** `POST /api/business-packages/pages` · permission `channels.manage` */
+  postBusinessPackagesPages(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/business-packages/pages", {}, options);
+  }
+  /** `POST /api/business-packages/preview` · permission `environments.manage` */
+  postBusinessPackagesPreview(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/business-packages/preview", {}, options);
+  }
   /** `POST /api/environments` · permission `environments.manage` */
   postEnvironments(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/environments", {}, options);
+  }
+  /** `POST /api/environments/{id}/package` · permission `environments.manage` */
+  postEnvironmentsByIdPackage(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/environments/{id}/package", params, options);
+  }
+  /** `POST /api/environments/{id}/package/review` · permission `environments.manage` */
+  postEnvironmentsByIdPackageReview(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/environments/{id}/package/review", params, options);
   }
   /** `POST /api/environments/{id}/release` · permission `environments.manage` */
   postEnvironmentsByIdRelease(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
@@ -144,6 +196,10 @@ export class StudioApi {
   postMerchantSiteEdit(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/site/edit", {}, options);
   }
+  /** `POST /api/merchant/site/merge` · permission `channels.manage` */
+  postMerchantSiteMerge(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/site/merge", {}, options);
+  }
   /** `POST /api/merchant/site/plan` · permission `channels.manage` */
   postMerchantSitePlan(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/site/plan", {}, options);
@@ -156,6 +212,18 @@ export class StudioApi {
   postMerchantSiteTask(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/site/task", {}, options);
   }
+  /** `POST /api/releases` · permission `environments.manage` */
+  postReleases(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/releases", {}, options);
+  }
+  /** `POST /api/releases/{id}/take-back` · permission `environments.manage` */
+  postReleasesByIdTakeBack(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/releases/{id}/take-back", params, options);
+  }
+  /** `POST /api/releases/{id}/take-back/review` · permission `environments.manage` */
+  postReleasesByIdTakeBackReview(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/releases/{id}/take-back/review", params, options);
+  }
   /** `POST /api/runtime/outbox/{id}/retry` · permission `settings.write` */
   postRuntimeOutboxByIdRetry(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/runtime/outbox/{id}/retry", params, options);
@@ -167,6 +235,14 @@ export class StudioApi {
   /** `POST /api/search/product` · permission `catalog.read` */
   postSearchProduct(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/search/product", {}, options);
+  }
+  /** `POST /api/studio/views/preview` · permission `read` */
+  postStudioViewsPreview(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/studio/views/preview", {}, options);
+  }
+  /** `PUT /api/studio/views/{id}` · permission `read` */
+  putStudioViewsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/studio/views/{id}", params, options);
   }
   /** `PUT /api/studio/workspace` · permission `read` */
   putStudioWorkspace(options?: RequestOptions): Promise<JsonValue> {

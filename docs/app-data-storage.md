@@ -12,24 +12,15 @@ existing app history and the independent connector database contract stay separa
 | `app_record_indexes` | Declared scalar lookup/unique values using fixed bounded-size digest indexes |
 | `app_record_references` | Ordered app relationships and fixed native product/customer/order/channel/B2B/asset references |
 
-Apps 0.7.0 shares settings updates/projections and explicit schema evolution
-planning with the native host. All data stays in the existing shared tables;
-there is no per-app table or schema migration in this extraction.
-[Settings and evolution boundary](evidence/app-evolution-settings-2026-11-05.md).
-
-Apps 0.8.0 also shares event privacy/filter/delivery and schedule/webhook contracts.
-It introduces no new queue, event ledger or table. Actual durable processing still
-uses the existing native outbox, leases and replay receipts.
-[Event and trigger boundary](evidence/app-event-contracts-2026-11-05.md).
-
-Apps 0.9.0 also shares object-binding/AI graph contracts. Graph output is derived
-from existing admitted current rows; no second record/graph store is introduced.
-[Object and graph boundary](evidence/app-object-graph-contracts-2026-11-05.md).
-
-Apps 0.10.0 adds shared placement and named HTTP route contracts through required
-host policies. This registers no route, creates no table and grants no data access;
-native runtime admission remains connected.
-[Placement/route boundary](evidence/app-surface-contracts-2026-11-05.md).
+Settings, schema evolution planning, event privacy and delivery, schedules, webhooks, object
+bindings, the AI graph, placements and named HTTP routes are contracts of the same shared
+package. None of them brings a table, queue, event ledger or graph store of its own: durable work
+uses the native outbox, leases and replay receipts, graph output is derived from admitted current
+rows, and a registered route grants no data access. The boundaries are recorded for
+[settings and evolution](evidence/app-evolution-settings-2026-11-05.md),
+[events and triggers](evidence/app-event-contracts-2026-11-05.md),
+[objects and graph](evidence/app-object-graph-contracts-2026-11-05.md) and
+[placements and routes](evidence/app-surface-contracts-2026-11-05.md).
 
 ## One contract across every consumer
 
@@ -39,16 +30,16 @@ API, MCP, Flows, callbacks, AI proposals and selected sandbox releases. Apps can
 send SQL or create PostgreSQL objects. `components/apps/src/store/records.rs` is the shared internal
 storage adapter; app-specific behavior remains under its package directory.
 
-The low-level record and job SQL now belongs to the independent
+The low-level record and job SQL belongs to the independent
 [`veyndo-app-storage` package](https://github.com/veyndo/apps). Core imports an exact
 source snapshot in `extensions/services/app-storage/` and passes its existing
 scoped transaction to it. `Scope` and `RecordKey` are admitted storage keys, not
 credentials. Current identity/package checks, model rules, CAS, projections,
-history and publication remain in the native host. This introduces no second
-store, production schema migration or plugin SQL access.
+history and publication remain in the native host. There is no second
+store and no SQL access for plugins.
 [Extraction tests and remaining standalone host work](evidence/app-storage-component-2026-11-05.md).
 
-Version 0.2.0 also owns the shared record mutation and page-query sequence. Native
+The package also owns the shared record mutation and page-query sequence. Native
 writers keep package/model/reference/language checks, then call the common
 record lock, revision check, exact replay and atomic event path. Mandatory host
 hooks enforce lifecycle rules and retain bounded history in that transaction.
@@ -64,7 +55,7 @@ private form answers and credentials do not become public data.
 
 ## Package compiler before installation
 
-The shared Apps 0.6.0/model 0.3.0 compiler checks metadata and declared limits,
+The shared compiler checks metadata and declared limits,
 capabilities, models/index budgets, configuration and action cross-references,
 closed schemas, action privacy/effect rules, legacy slots and event names before
 installation. Required host extension validators and reference/scope/Wasm-kind
@@ -74,7 +65,7 @@ replace runtime rights/reference ownership, or authenticate a caller.
 
 ## Atomic package installation
 
-The Apps 0.5.0 `installation` module orchestrates the original package transaction
+The shared `installation` module orchestrates the package transaction
 through required host hooks. Its tenant installation lock prevents competing
 installs from exceeding the 128-package quota. Its exclusive app lock matches the
 existing shared writer fence. Package/version persistence and `app.installed`
@@ -82,13 +73,11 @@ share the transaction with native compiler/commerce/schema/model/configuration
 and schedule work. Hook failures propagate; the host rolls back every effect.
 Published version immutability and host-checked schema/downgrade rules remain in
 force; private preview must be admitted by the host before mutable version mode.
-No production schema migration is introduced by the extraction.
 [Independent and integrated evidence](evidence/app-installation-component-2026-11-05.md).
 
 ## Current authority and package identity
 
-Apps 0.4.0 shares the action/right/callback rules through explicit host authority
-ports. The storage package owns the original scoped active-package shared lock
+Explicit host authority ports share the action/right/callback rules. The storage package owns the original scoped active-package shared lock
 and read. Native writers keep the full typed digest comparison and hold the lock
 until their transaction ends; installs/upgrades use the same exclusive lock.
 This preserves package-before-record ordering and permits unrelated tenants to
@@ -97,7 +86,7 @@ continue. The host still authenticates callers and authorizes full packages.
 
 ## Shared model compiler
 
-Apps 0.3.0 supplies `veyndo-app-model` alongside the storage package. Native app
+`veyndo-app-model` accompanies the storage package. Native app
 entity/field types, declaration grammar, bounded input schemas, typed field values,
 enabled-language checks, publication declarations and record workflows use this
 pure package. Required policy ports reuse the host currency, rich-content, relation
@@ -132,10 +121,9 @@ Entities can declare `operational: true` for execution receipts, locks and other
 runtime records. These rows remain in shared storage but are excluded from sandbox
 cloning and configuration snapshots used by selected publication. An installed
 operational entity cannot become publishable by removing or disabling that flag.
-Omitting it retains the previous manifest serialization and package digest.
 Operational data stays separate from the configuration selected for publication.
 
-Existing limits remain: 128 registered packages/shop, 12 models/package,
+Limits: 128 registered packages/shop, 12 models/package,
 16 fields/model, 64 declared indexed/unique fields/package, 100,000 accounted rows
 and 64 MiB of logical storage per shop/app. Accounting includes ordered relation
 rows and app-owned native document artifacts. Counters are updated transactionally;
@@ -143,16 +131,15 @@ conflicting or quota-rejected writes roll back their projections and events.
 
 The byte counter is not total PostgreSQL disk usage: shared indexes, MVCC/WAL and
 retained history have their own costs. Fixed table count is not an unlimited-throughput
-claim. Sandbox catalog cloning and bounded release snapshots retain their existing
-record limits; this change does not implement copy-on-write product catalogs,
-automatic sharding or online tenant relocation.
+claim. Sandbox cloning and release snapshots have their own record limits, and there is no
+automatic sharding.
 
 ## Setup
 
 The fixed app tables, their projections and policies are part of the apps
 baseline (`components/apps/migrations/0001-baseline.sql`), applied by the normal
-setup job. A release replaces earlier installations, so there is no conversion of
-earlier per-app physical tables and no cutover procedure; set up a new database.
+setup job; later changes are numbered [forward migrations](rust-services.md#forward-migrations)
+in the same folder. A database from before that baseline is refused; set up a new one.
 
 ## Verification
 
@@ -166,7 +153,7 @@ required for deployment.
 The [dated local evidence](evidence/shared-app-storage-2026-10-15.json) records actual
 results, source hashes, the resolved local oracle prerequisite and deployment limits.
 
-The [15 October hosted acceptance](evidence/shared-app-storage-hosted-2026-10-15.json)
+The [hosted acceptance](evidence/shared-app-storage-hosted-2026-10-15.json)
 records the earlier release's public journeys with four physical app tables.
 
 [App platform](app-platform.md) · [Authenticated SQL authority](authenticated-database-scope.md) · [Testing](testing.md)
@@ -177,35 +164,35 @@ records the earlier release's public journeys with four physical app tables.
 
 ## Shared encrypted configuration
 
-Apps 0.18.0 also owns the existing fixed `app_service_secrets` queries and rotation
-transaction. The required host crypto port keeps keys and authenticated encryption
-with the native owner. No per-app storage objects, production schema migration or
-second key store are introduced. Native current authority/consent and secret-safe
+The package owns the queries and the rotation transaction of the fixed `app_service_secrets`
+table. The required host crypto port keeps keys and authenticated encryption
+with the native owner. There are no per-app storage objects and no
+second key store. Native current authority/consent and secret-safe
 projections remain attached. [Accepted boundary](evidence/app-encrypted-configuration-component-2026-11-06.md).
 
 ## Record history component
 
-Apps 0.21.0 shares existing `app_record_versions` persistence and restoration
+The package shares the `app_record_versions` persistence and restoration
 orchestration. This is one fixed table with logical tenant/app/entity/record keys,
-not a table or index per app/model/shop. The original package foreign key and
-production migration/RLS grants remain unchanged. Capture retains historical
+not a table or index per app/model/shop. Capture retains historical
 read scopes and actor/source metadata. The original transaction-scoped app lock
 bounds retention to 20 revisions per record and 16 MiB per tenant/app using actual
-`pg_column_size`. Restoration uses the normal admitted CAS writer, its history and
+`pg_column_size`. In the native host a merchant can name a stored version; a named version is a
+copy in `app_record_named_versions` (at most 50 per record), so retention never removes it.
+Restoration uses the normal admitted CAS writer, its history and
 atomic outbox. [Independent and composed evidence](evidence/app-record-history-component-2026-11-06.md).
 
 ## Schema conversion and recovery ownership
 
-Apps 0.23.0 storage `schema_upgrade` captures old declared values and manifest in
+The storage module `schema_upgrade` captures old declared values and manifest in
 `app_schema_history`, converts the affected records and writes model/revision/event
-changes on the complete installer's original transaction. Existing limits remain
+changes on the complete installer's original transaction. The limits are
 2,000 records per affected model, 4,000,000 serialized bytes per snapshot and
 16,000,000 retained bytes per tenant/app. Retention uses the original PostgreSQL
 JSON text accounting plus incoming serialized bytes; no history is silently pruned.
 Required same-transaction host validation keeps native field/content/language
 checks. Final reference/index projection and complete installation still run
-before commit. There are no new tables, indexes, pools or production migrations.
-Schema recovery capture differs from managed single-record restoration: a saved
+before commit. Schema recovery capture differs from managed single-record restoration: a saved
 snapshot does not authorize a blind schema downgrade or replay of old business
 effects. [Schema recovery evidence](evidence/app-schema-recovery-component-2026-11-06.md).
 
@@ -217,13 +204,15 @@ protocol as native Veyndo. Its current OAuth merchant/action admission is checke
 for every request; source/body fields cannot choose a shop. Serving code owns no
 migration connection and exposes no write/install operation. Native task scope,
 object/privacy policies, package lifecycle and write transactions keep their
-existing owners. The native historical migration is unchanged and the shared SQL
-verifier prefix is checked against it. [Evidence](evidence/app-data-reader-component-2026-11-06.md).
+existing owners. The shared SQL verifier is checked against the native one. [Evidence](evidence/app-data-reader-component-2026-11-06.md).
 
 ## Managed portable App records
 
 The [optional App Data write profile](app-data-writes.md) adds approved
 package-bound record changes, original state/history rules and atomic events via
 HTTP/MCP/SDK. Default reader permissions remain separate; native field/reference/
-language/commerce policies retain their owners. Full installation, native-resource,
-settings/jobs and publication hosting remain tracked in the component plan.
+language/commerce policies retain their owners. [Settings](app-settings-service.md),
+[installation](app-package-installation-service.md) and
+[job supervision](app-job-supervision-service.md) are further optional profiles; hosting of
+native resources and publication is tracked in the
+[component plan](commerce-components.md).

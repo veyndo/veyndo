@@ -11,10 +11,10 @@ import type { Message, Overview, Provider, StudioNotice } from "./studio-types";
 
 import { useDesignHandoff } from "./useDesignHandoff";
 import { useEntityNavigation } from "./useEntityNavigation";
-import { canOpenStudio, firstStudioTab } from "./permissions";
+import { canOpenStudio, firstStudioEntry } from "./permissions";
 import { useStudioNavigation } from "./navigation";
 import { useStudioRequests } from "./requests";
-import { useRead } from "./useRead";
+import { useRead, useInvalidateRead } from "./useRead";
 import { useServerHealth } from "./useServerHealth";
 import { useStudioPermissions } from "./useStudioPermissions";
 import { useStudioAccess } from "./useStudioAccess";
@@ -23,6 +23,7 @@ import { useStudioEnvironment } from "./useStudioEnvironment";
 import { useStudioTheme } from "./useStudioTheme";
 import { useCopilotDock } from "../../../../components/intelligence/ui/admin/assistant/useCopilotDock";
 import {
+  activeBusinessLines,
   extractActiveCommitments,
   extractActiveOfferPlanLines,
 } from "../../shared/commerce/activeOfferPlan";
@@ -38,7 +39,7 @@ export function useStudioController({
   const { w } = useWorkbenchText();
   const { x } = useConnectedText();
   const { locale, setLocale, t, date } = useLocale();
-  const serverReady = useServerHealth();
+  const { serverReady, serverVersion } = useServerHealth();
   const [access, setAccess] = useState<string[]>([]);
   const [environments, setEnvironments] = useState<Environment[]>([]);
   const [token, setToken] = useState(browserCredential);
@@ -104,32 +105,33 @@ export function useStudioController({
     "/store-api/commerce/models",
     { enabled: connected, staleMs: 60_000 },
   );
-  const activeOfferPlanLines = connected
-    ? extractActiveOfferPlanLines(modelsQuery.data)
-    : [];
-  const customOfferCommitments = connected
-    ? extractActiveCommitments(
-        extractActiveOfferPlanLines(modelsQuery.data, { customOnly: true }),
-      )
-    : [];
-  const { tabLabel, nav } = useStudioNavigation(customOfferCommitments);
+  const invalidateModels = useInvalidateRead(request);
+  const scopeKey = JSON.stringify([workspace, environment]);
+  const [modelFocus, setModelFocus] = useState<{ scope: string; id: string }>();
+  const focusedModelId =
+    modelFocus?.scope === scopeKey ? modelFocus.id : undefined;
+  const selectBusinessModel = (id: string, reload = false) => {
+    setModelFocus({ scope: scopeKey, id });
+    if (reload) invalidateModels("/store-api/commerce/models");
+  };
+  const { tabLabel, nav } = useStudioNavigation();
   const navigation = useEntityNavigation(
     scope,
     (connected ? nav.filter((n) => canOpenStudio(n.id, access)) : nav).map(
       (n) => n.id,
     ),
   );
-  const { tab } = navigation;
+  const { tab, view } = navigation;
   const agentWorkspace = useAgentWorkspaceContext(
     JSON.stringify([scope, token]),
     tab,
     navigation.entityTarget,
     appSurface?.app,
   );
-  const selectTab = (id: Parameters<typeof navigation.selectTab>[0]) => {
+  const selectTab: typeof navigation.selectTab = (id, nextView) => {
     if (id === "assistant") agentWorkspace.remember();
     setAppSurface(null);
-    navigation.selectTab(id);
+    navigation.selectTab(id, nextView);
   };
   const auth = useStudioAccess(
     token,
@@ -139,6 +141,26 @@ export function useStudioController({
     connected,
     liveRequest,
   );
+  // The models the shop runs are saved shop state; the focus above only previews one in this session.
+  const activeModelsQuery = useRead<unknown>(
+    auth.active ? request : undefined,
+    "/api/merchant/commerce/models/active",
+    { staleMs: 60_000 },
+  );
+  const reloadActiveModels = () =>
+    invalidateModels("/api/merchant/commerce/models/active");
+  // Until the first answer the sidebar waits instead of reordering under the pointer; a failed read shows every area.
+  const navigationReady =
+    activeModelsQuery.data !== undefined || !!activeModelsQuery.error;
+  const businessLines = activeBusinessLines(activeModelsQuery.data);
+  const activeCommitments = extractActiveCommitments(businessLines);
+  const activeOfferPlanLines = !connected
+    ? []
+    : businessLines.length && !focusedModelId
+      ? businessLines
+      : extractActiveOfferPlanLines(modelsQuery.data, {
+          modelId: focusedModelId,
+        });
   const copilot = useCopilotDock(
     JSON.stringify([scope, token, auth.identity?.user.id]),
     connected && !auth.expired && canOpenStudio("assistant", access),
@@ -161,11 +183,11 @@ export function useStudioController({
     },
   );
   useEffect(() => {
-    if (connected && !canOpenStudio(tab, access)) {
-      const first = firstStudioTab(access);
-      if (first) selectTab(first);
+    if (connected && navigationReady && !canOpenStudio(tab, access, view)) {
+      const first = firstStudioEntry(access, activeCommitments);
+      if (first) selectTab(first.id, first.view);
     }
-  }, [connected, access, tab]);
+  }, [connected, navigationReady, access, tab, view]);
   const refreshEnvironments = useCallback(
     async () =>
       setEnvironments((await liveRequest("/api/environments")).environments),
@@ -335,6 +357,7 @@ export function useStudioController({
     t,
     date,
     serverReady,
+    serverVersion,
     tabLabel,
     nav,
     access,
@@ -377,6 +400,8 @@ export function useStudioController({
     savedRun: chat.savedRun,
     progressUnavailable: chat.progressUnavailable,
     controlRun: chat.controlRun,
+    developNeed: chat.developNeed,
+    takeBack: chat.takeBack,
     setBusy,
     error,
     setError,
@@ -389,6 +414,11 @@ export function useStudioController({
     appSurface,
     setAppSurface,
     activeOfferPlanLines,
+    activeCommitments,
+    navigationReady,
+    reloadActiveModels,
+    focusedModelId,
+    selectBusinessModel,
     selectTab,
     data,
     setData,
@@ -412,6 +442,7 @@ export function useStudioController({
     intent,
     send: chat.send,
     apply,
+    mergeOf: chat.mergeOf,
     onProduct,
     selected,
     w,

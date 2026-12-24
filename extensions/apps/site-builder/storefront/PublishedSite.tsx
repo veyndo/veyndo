@@ -10,7 +10,8 @@ import {
 import { getContentLocale } from "../../../../frontend/src/shared/api/shop-api";
 import { useAppRegistry } from "../../../../frontend/src/shared/apps/AppSurfaces";
 import { useStorefront } from "../../../../frontend/src/storefront/shell/StorefrontContext";
-import { inheritedTheme, normalizePage, type Page } from "../model";
+import { inheritedTheme, type Page } from "../model";
+import { readPublishedPages } from "./published-pages";
 import { themeStyle } from "../Renderer";
 import { motionIntensity } from "../../../../frontend/src/kit/tokens";
 type Published = {
@@ -43,17 +44,8 @@ export default function PublishedSite({ children }: { children: ReactNode }) {
     setError(false);
     if (available)
       void (async () => {
-        const rows: Page[] = [];
-        let after: string | undefined;
-        do {
-          const value = await latest.current(
-            "/store-api/apps/site_builder/actions/pages",
-            { limit: 100, ...(after ? { after } : {}) },
-          );
-          if (!active) return;
-          rows.push(...(value.elements ?? []).map(normalizePage));
-          after = value.nextCursor ?? undefined;
-        } while (after);
+        const rows = await readPublishedPages(latest.current);
+        if (!active) return;
         setPages(rows);
         setLoaded(true);
       })().catch(() => {

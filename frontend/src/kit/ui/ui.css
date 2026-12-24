@@ -179,6 +179,7 @@ a.vy-button {
   color: var(--vy-color-danger);
 }
 .vy-input {
+  box-sizing: border-box;
   width: 100%;
   min-height: 40px;
   padding: var(--vy-space-2) var(--vy-space-3);
@@ -350,6 +351,7 @@ a.vy-button {
 .vy-stack {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 .vy-stack[data-direction="row"] {
   flex-direction: row;

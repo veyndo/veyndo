@@ -247,6 +247,7 @@ async fn authenticate_scoped(State(a): State<App>, mut request: Request, next: N
         || path.starts_with("/api/identity/")
         || preview
         || header(&h, "x-rac-role").is_some()
+        || h.access.as_ref().is_some_and(|shop| shop.parent.is_some())
         || request
             .extensions()
             .get::<crate::shop_domains::HostShop>()

@@ -6,12 +6,18 @@ from urllib.parse import urlsplit,urlunsplit
 from testing.database import psql
 from testing.runtime import ROOT,artifact_path,serve,stop
 from testing.app_approval import consent
-state={'invalid':False};seen=[]
+from testing import app_brief_checks,app_merge_checks
+from testing.app_reviews import reviewed
+state={'invalid':False,'triages':[]};seen=[]
 class Model(BaseHTTPRequestHandler):
  def log_message(self,*a):pass
  def do_POST(self):
   v=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-  if self.path=='/api/embed':out={'embeddings':[[1.0]+[0.0]*1023 for _ in v['input']]}
+  triage=app_brief_checks.is_triage(v)
+  if triage:
+   decisions=state.get('triage') or [app_brief_checks.RECORDS]
+   state['triages'].append(v);out={'message':{'content':json.dumps(decisions.pop(0) if len(decisions)>1 else decisions[0])},'done_reason':'stop'}
+  elif self.path=='/api/embed':out={'embeddings':[[1.0]+[0.0]*1023 for _ in v['input']]}
   else:
    assert self.path in ['/api/chat','/v1/responses'];seen.append(v)
    m=copy.deepcopy(state['manifest'])
@@ -20,12 +26,12 @@ class Model(BaseHTTPRequestHandler):
    if 'edits' in state:edits=state['edits']
    if state['invalid']:edits=[('/entities/0/fields',[])]
    out={'message':{'content':json.dumps({'patch':[{'op':'add','path':path,'valueJson':json.dumps(value)} for path,value in edits],'summary':m['name']})},'done_reason':'stop'}
-  if state.get('compose') and self.path!='/api/embed':
+  if state.get('compose') and self.path!='/api/embed' and not triage:
    candidate=copy.deepcopy(state['composed'])
    state['composeCalls']=state.get('composeCalls',0)+1
    if state.get('repair') and state['composeCalls']==1:candidate['views'][0]['blocks'][0]['childBlocks']=['absent_child']
    out={'message':{'content':json.dumps({'manifest':candidate,'summary':candidate['name']})},'done_reason':'stop'}
-  if state.get('brief') and self.path!='/api/embed':
+  if state.get('brief') and self.path!='/api/embed' and not triage:
    out={'message':{'content':json.dumps(state['brief'])},'done_reason':'stop'}
   if self.path=='/v1/responses':
    assert v['text']['format']['strict']
@@ -38,8 +44,8 @@ base=f'http://127.0.0.1:{port}';env={**os.environ,'BIND_ADDR':f'127.0.0.1:{port}
 database='app_generation_'+uuid.uuid4().hex;source=urlsplit(env['DATABASE_URL'])
 assert not env.get('DATABASE_RUNTIME_URL') and not env.get('DATABASE_TENANT_URL'),'Use the owned provider fixture, not existing restricted runtime databases'
 env['DATABASE_URL']=urlunsplit(source._replace(path='/'+database))
-def database_sql(statement):
- subprocess.run(psql(os.environ.get('TEST_DB_CONTAINER','veyndo-postgres-1'),source.username or 'commerce','postgres','-v','ON_ERROR_STOP=1'),input=statement,text=True,check=True,stdout=subprocess.DEVNULL)
+def database_sql(statement,name='postgres'):
+ return subprocess.run(psql(os.environ.get('TEST_DB_CONTAINER','veyndo-postgres-1'),source.username or 'commerce',name,'-v','ON_ERROR_STOP=1','-tA'),input=statement,text=True,check=True,stdout=subprocess.PIPE).stdout.strip()
 database_sql('CREATE DATABASE '+database)
 process=None;log=None;headers={}
 def call(path,body=None,expected=200,scope=None):
@@ -163,6 +169,8 @@ try:
  assert saved['design']==asset['id'] and saved['product_id']=='mug' and not asset['public']
  call('/api/apps/'+empty['id']+'/actions/list_entries',{},404)
  call('/store-api/apps/'+empty['id']+'/actions/list_entries',{},401,scope={'x-tenant':gp['environment']})
+ foreign_id=uuid.uuid4().hex[:10];foreign=call('/api/auth/register',{'workspaceId':'briefs-'+foreign_id,'workspaceName':'Foreign fixture','name':'Fixture','email':foreign_id+'@example.test','password':'Synthetic-generation-2026!'},scope={})
+ app_brief_checks.outcomes(call,state,seen,stage,denied,{'x-tenant':foreign['workspace'],'Authorization':'Bearer '+foreign['token']})
  state.pop('brief')
  print('PASS bounded new-app model HTTP → explicit native grants → private preview → scoped real upload/save/reload with live/public isolation')
  lifecycle=copy.deepcopy(json.loads((ROOT/'extensions/apps/production-review/manifest.json').read_text())['lifecycles'][0])
@@ -197,6 +205,7 @@ try:
  assert not any(s['app']==m['id'] for s in call('/api/apps/surfaces')['surfaces'])
  changes=call('/api/environments/'+stage+'/diff')['changes']
  selected=next(c for c in changes if c['key']=='app:'+m['id'])
+ reviewed(base,headers,workflow_build)
  call('/api/environments/'+stage+'/release',{'approve':True,'selections':[{'key':selected['key'],'digest':selected['digest']}]})
  pub={'x-tenant':headers['x-tenant']}
  cart=call('/store-api/checkout/cart',{},scope=pub);ch={**pub,'sw-context-token':cart['token']}
@@ -217,6 +226,11 @@ try:
  persisted=call(path)
  assert persisted['state']==order['state'] and persisted['nativeLifecycle']==order['nativeLifecycle']
  print('PASS model proposal → explicit private install → selected package release → native simulated order review; missing delivery blocks completion and the accepted workflow survives reload')
+ state.update(invalid=False,edits=[],compose=False)
+ v=uuid.uuid4().hex[:10];other=call('/api/auth/register',{'workspaceId':'generation-'+v,'workspaceName':'Foreign fixture','name':'Fixture','email':v+'@example.test','password':'Synthetic-generation-2026!'},scope={})
+ outsiders=[({'x-tenant':other['workspace'],'Authorization':'Bearer '+other['token']},404),(denied,403)]
+ app_merge_checks.iterations(call,state,seen,stage,m,u,outsiders)
+ app_merge_checks.quota(call,lambda statement:database_sql(statement,database),state,seen,stage,m,headers['x-tenant'])
 finally:
  if process is not None:stop(process)
  if log is not None:log.close()

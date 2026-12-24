@@ -73,20 +73,24 @@ struct AccountInput {
 /// Throttles sign-in, registration and redemption by peer prefix and account before the request is admitted.
 pub async fn run(a: &State, request: Request, next: Next) -> Response {
     let path = request.uri().path().to_owned();
-    let guarded = matches!(
-        path.as_str(),
-        "/api/auth/login"
-            | "/api/auth/mfa/verify"
-            | "/api/auth/mfa/enroll"
-            | "/api/auth/mfa/confirm"
-            | "/api/auth/mfa/disable"
-            | "/api/auth/register"
-            | "/api/auth/accept"
-            | "/api/auth/redeem"
-            | "/api/oauth/token"
-            | "/store-api/account/login"
-            | "/store-api/account/register"
-    );
+    // Reading where recovery is offered is free; every guarded action is a write.
+    let guarded = request.method() == axum::http::Method::POST
+        && matches!(
+            path.as_str(),
+            "/api/auth/login"
+                | "/api/auth/mfa/verify"
+                | "/api/auth/mfa/enroll"
+                | "/api/auth/mfa/confirm"
+                | "/api/auth/mfa/disable"
+                | "/api/auth/register"
+                | "/api/auth/accept"
+                | "/api/auth/redeem"
+                | "/api/auth/recovery"
+                | "/api/auth/recovery/complete"
+                | "/api/oauth/token"
+                | "/store-api/account/login"
+                | "/store-api/account/register"
+        );
     if !guarded {
         return admit_request(a, request, next).await;
     }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 3 / Gate G3 Economic Instruction Set (EIS v1) & ActionSpace end-to-end verification suite against real PostgreSQL."""
+"""Economic Instruction Set (EIS v1) & ActionSpace end-to-end verification suite against real PostgreSQL."""
 import argparse
 import hashlib
 import json
@@ -22,12 +22,15 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "scripts/testing"))
 sys.path.insert(0, str(ROOT / "sdks/python"))
 
-from testing.runtime import require_fresh_binary, serve, stop  # noqa: E402
+from testing import eis_access_checks  # noqa: E402
+from testing.database import client, create_temp_db, drop_temp_db  # noqa: E402,F401
+from testing.runtime import artifact_path, await_ready, require_fresh_binary, serve, stop  # noqa: E402
 from veyndo_sdk import Auth, VeyndoClient, VeyndoError  # noqa: E402
 
 CLI_BIN = ROOT / "sdks/cli/target/debug/veyndo"
 KERNEL_BIN = ROOT / "target/debug/veyndo-kernel"
 APP_BIN = ROOT / "target/debug/veyndo"
+BOOTSTRAP = "quality-only-synthetic-bootstrap-credential"
 DTC_BLUEPRINT = json.loads((ROOT / "profiles/dtc-retail/blueprint.json").read_text(encoding="utf-8"))
 
 def make_wit_component_wat(net_expr_wat: str) -> str:
@@ -139,6 +142,11 @@ HOLDOUT_WASM_WAT = make_wit_component_wat(
     "(i64.add (i64.add (i64.mul (local.get $unit_minor) (local.get $qty)) (i64.mul (local.get $usage) (i64.const 120))) (i64.const 500))"
 )
 
+# Evaluator pinned by an offer in the access checks: total = unit_minor * qty + 500
+FLAT_FEE_WAT = make_wit_component_wat(
+    "(i64.add (i64.mul (local.get $unit_minor) (local.get $qty)) (i64.const 500))"
+)
+
 
 def run_cmd(cmd, env=None, capture=True, check=True, cwd=ROOT):
     res = subprocess.run(cmd, cwd=cwd, env=env, text=True, capture_output=capture, check=False)
@@ -151,35 +159,6 @@ def free_port():
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
-
-
-def create_temp_db(base_url, prefix="veyndo_g3"):
-    parsed = urllib.parse.urlsplit(base_url)
-    db_name = f"{prefix}_{uuid.uuid4().hex[:12]}"
-    admin_url = urllib.parse.urlunsplit(parsed._replace(path="/postgres"))
-    scratch_url = urllib.parse.urlunsplit(parsed._replace(path=f"/{db_name}"))
-    psql_bin = os.environ.get("TEST_PSQL", "psql")
-    pg_version = run_cmd([psql_bin, admin_url, "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", "SELECT version();"]).stdout.strip()
-    assert "PostgreSQL" in pg_version and "PGlite" not in pg_version, pg_version
-    run_cmd([psql_bin, admin_url, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", f'CREATE DATABASE "{db_name}";'])
-    return db_name, scratch_url, pg_version, admin_url, psql_bin
-
-
-def drop_temp_db(psql_bin, admin_url, db_name):
-    run_cmd(
-        [
-            psql_bin,
-            admin_url,
-            "-X",
-            "-q",
-            "-v",
-            "ON_ERROR_STOP=1",
-            "-c",
-            f"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{db_name}' AND pid <> pg_backend_pid();",
-        ],
-        check=False,
-    )
-    run_cmd([psql_bin, admin_url, "-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", f'DROP DATABASE IF EXISTS "{db_name}";'], check=False)
 
 
 def http_req(base, path, body=None, headers=None, method=None, expected=None):
@@ -211,7 +190,7 @@ def start_veyndo(scratch_url):
         "DATABASE_URL": scratch_url,
         "BASE_URL": base,
         "BIND_ADDR": f"127.0.0.1:{port}",
-        "MERCHANT_TOKEN": "quality-only-synthetic-bootstrap-credential",
+        "MERCHANT_TOKEN": BOOTSTRAP,
         "APP_SERVICES": "{}",
         "SEED_DEMO": "false",
         "PROCESS_ROLE": "all",
@@ -235,6 +214,12 @@ def start_veyndo(scratch_url):
         raise RuntimeError(f"veyndo failed startup ({exc}):\n{logs[-2000:]}") from exc
 
 
+def kernel_tables():
+    """The tables the kernel's own migrations create, with their ledger."""
+    scripts = [path.read_text() for path in sorted((ROOT / "migrations/kernel").glob("*.sql"))]
+    return {"kernel_migrations", *(name for script in scripts for name in re.findall(r"CREATE TABLE (?:IF NOT EXISTS )?(?:public\.)?(\w+)", script))}
+
+
 def start_kernel_binary(scratch_url):
     assert KERNEL_BIN.exists(), f"Missing {KERNEL_BIN}; build workspace bins first"
     port = free_port()
@@ -248,22 +233,16 @@ def start_kernel_binary(scratch_url):
         log_path = Path(tf.name)
     log_handle = log_path.open("w")
     proc = subprocess.Popen([str(KERNEL_BIN)], cwd=ROOT, env=env, stdout=log_handle, stderr=log_handle)
-    last_err = None
-    for _ in range(100):
-        if proc.poll() is not None:
-            raise RuntimeError(f"veyndo-kernel exited early: {log_path.read_text()[:400]}")
-        try:
-            st, body = http_req(base, "/health")
-            last_err = (st, body)
-            if st == 200 and body.get("mode") == "ring0-empty-host":
-                assert 15 <= body.get("tableCount", 0) <= 22, body
-                return proc, base, log_path, log_handle
-        except Exception as exc:
-            last_err = repr(exc)
-            time.sleep(0.1)
-    stop(proc)
-    log_handle.flush()
-    raise RuntimeError(f"veyndo-kernel failed readiness check (last={last_err}):\n{log_path.read_text(encoding='utf-8', errors='replace')[-2000:]}")
+    try:
+        await_ready(proc, base)
+        st, body = http_req(base, "/health")
+        assert st == 200 and body["mode"] == "ring0-empty-host", (st, body)
+        assert set(body["tables"]) == kernel_tables() and body["tableCount"] == len(body["tables"]), body
+        return proc, base, log_path, log_handle
+    except BaseException as error:
+        stop(proc)
+        log_handle.flush()
+        raise RuntimeError(f"veyndo-kernel failed its start ({error}):\n{log_path.read_text(encoding='utf-8', errors='replace')[-2000:]}") from error
 
 
 def register_tenant_and_key(base, name_prefix, permissions=None):
@@ -306,6 +285,43 @@ def register_tenant_and_key(base, name_prefix, permissions=None):
     return tenant, token, api_key, hdrs
 
 
+def owner(tenant, token):
+    """The headers of the person who runs the shop. Only they give their own access, and the keys that act as them, a mandate."""
+    return {"Authorization": f"Bearer {token}", "x-tenant": tenant}
+
+
+def register_buyer(base, tenant, admin):
+    """A signed-in customer with a buyer mandate: their session headers and kernel principal."""
+    address = {"firstName": "Contract", "lastName": "Buyer", "name": "Contract Buyer", "street": "Hauptstr 1", "postalCode": "10115", "city": "Berlin", "country": "DE"}
+    _, made = http_req(
+        base,
+        "/store-api/account/register",
+        {"name": "Contract Buyer", "firstName": "Contract", "lastName": "Buyer", "email": f"buyer-{uuid.uuid4().hex[:8]}@example.test",
+         "password": "Synthetic-g3-buyer-2026!", "billingAddress": address, "shippingAddress": address},
+        headers={"x-tenant": tenant},
+        expected=200,
+    )
+    headers = {"x-tenant": tenant, "x-customer-token": made["customerToken"]}
+    _, space = http_req(base, "/store-api/commerce/eis/action-space", headers=headers, expected=200)
+    principal = space["actor"]
+    http_req(
+        base,
+        "/api/merchant/commerce/eis/setup",
+        {"principals": [{"id": principal, "partyRef": principal.removeprefix("principal:"), "displayKind": "customer", "active": True}],
+         "mandates": [{"id": f"m-{principal}", "principalId": principal, "role": "buyer", "allowedActions": ["accept_amendment"], "active": True}]},
+        headers=admin,
+        expected=200,
+    )
+    return headers, principal
+
+
+def accept_as_buyer(base, buyer, proposal, idem):
+    """The customer accepts the seller's stored proposal by its digest."""
+    args = {"agreementId": proposal["agreementId"], "amendmentId": proposal["id"], "proposalDigest": proposal["digest"]}
+    _, out = http_req(base, "/store-api/commerce/eis/execute", {"verb": "accept_amendment", "args": args}, headers={**buyer, "Idempotency-Key": idem}, expected=200)
+    return out
+
+
 def normalize_receipt(rec):
     return {
         "operation": rec["operation"],
@@ -331,7 +347,7 @@ def check_zero_catchall_and_100pct_resolution(base, kernel_base):
     assert len(k_mcp["result"]["tools"]) >= 14
 
     # 2. Tenant setup + restricted key test
-    tenant, _, api_key, hdrs = register_tenant_and_key(base, "g3zero")
+    tenant, token, api_key, hdrs = register_tenant_and_key(base, "g3zero")
     _, _, _, ro_cat_hdrs = register_tenant_and_key(base, "g3ro", permissions=["catalog.read"])
     ro_cat_hdrs = {**ro_cat_hdrs, "x-tenant": tenant}
 
@@ -403,7 +419,7 @@ def check_zero_catchall_and_100pct_resolution(base, kernel_base):
             {"id": "offer-g3", "modelLockId": "g3-dag-check@1.0.0", "offerVersion": 1, "parameters": {"baseMinor": 1500}, "active": True}
         ],
     }
-    http_req(base, "/api/merchant/commerce/eis/setup", setup_body, headers=hdrs, expected=200)
+    http_req(base, "/api/merchant/commerce/eis/setup", setup_body, headers=owner(tenant, token), expected=200)
 
     # RBAC check: catalog-only key rejected before any DB write
     http_req(base, "/api/merchant/commerce/eis/execute", {"verb": "reserve_allocation", "args": {"poolId": "pool-g3", "quantity": 1, "ttlSeconds": 60}}, headers={**ro_cat_hdrs, "Idempotency-Key": "ro-deny"}, expected=403)
@@ -411,12 +427,12 @@ def check_zero_catchall_and_100pct_resolution(base, kernel_base):
     # Storefront buyer scope check: merchant verb blocked on storefront endpoint
     http_req(base, "/store-api/commerce/eis/execute", {"verb": "close_billing_period", "principalId": "buyer-g3", "args": {"agreementId": "none", "periodKey": "p"}}, headers={"x-tenant": tenant, "Idempotency-Key": "sf-deny"}, expected=403)
 
-    # Buyer can reserve & inspect storefront action space
+    # A merchant server holds capacity for its buyer on the storefront endpoint
     sf_res_st, sf_res = http_req(
         base,
         "/store-api/commerce/eis/execute",
         {"verb": "reserve_allocation", "principalId": "buyer-g3", "args": {"poolId": "pool-g3", "quantity": 1, "ttlSeconds": 60}},
-        headers={"x-tenant": tenant, "Idempotency-Key": "sf-hold-1"},
+        headers={**hdrs, "Idempotency-Key": "sf-hold-1"},
         expected=200,
     )
     assert sf_res_st == 200
@@ -557,8 +573,8 @@ def check_cross_channel_receipt_equivalence(base):
 
     channels = {}
     for idx, ch_name in enumerate(["http", "ts_sdk", "cli", "mcp", "python_sdk"]):
-        tenant, _, api_key, hdrs = register_tenant_and_key(base, f"eq{ch_name}")
-        http_req(base, "/api/merchant/commerce/eis/setup", setup_payload, headers=hdrs, expected=200)
+        tenant, token, api_key, hdrs = register_tenant_and_key(base, f"eq{ch_name}")
+        http_req(base, "/api/merchant/commerce/eis/setup", setup_payload, headers=owner(tenant, token), expected=200)
         channels[ch_name] = {"tenant": tenant, "api_key": api_key, "hdrs": hdrs}
 
     proof = hashlib.sha256(b"eq-proof").hexdigest()
@@ -682,7 +698,7 @@ console.log(JSON.stringify([r1, r2, r3, r4, r5]));
 
 
 def check_unknown_wasm_auto_discoverable(base, kernel_base):
-    tenant, _, api_key, hdrs = register_tenant_and_key(base, "wasmplug")
+    tenant, token, api_key, hdrs = register_tenant_and_key(base, "wasmplug")
     bp = {
         "modelId": "unseen-wasm-host-check",
         "version": "1.0.0",
@@ -705,7 +721,7 @@ def check_unknown_wasm_auto_discoverable(base, kernel_base):
             "blueprints": [bp],
             "offers": [{"id": "offer-wasm", "modelLockId": "unseen-wasm-host-check@1.0.0", "offerVersion": 1, "parameters": {"unitMinor": 2000}, "active": True}],
         },
-        headers=hdrs,
+        headers=owner(tenant, token),
         expected=200,
     )
 
@@ -783,6 +799,236 @@ console.log(JSON.stringify(rec));
     return {"passed": True, "discoveredToolName": tool_name, "computedTotalMinor": 7050}
 
 
+def check_composed_checkout(base):
+    from decimal import Decimal
+    tenant, token, _, _ = register_tenant_and_key(base, "composed-checkout")
+    suffix = uuid.uuid4().hex[:8]
+    auth = {"x-tenant": tenant, "Authorization": "Bearer " + token}
+    public = {"x-tenant": tenant}
+    products = []
+    for _ in range(2):
+        pid = str(uuid.uuid4())
+        http_req(
+            base,
+            "/api/merchant/products",
+            {
+                "id": pid,
+                "revision": 0,
+                "catalog": {
+                    "active": True,
+                    "parentId": None,
+                    "productNumber": f"DTC-{pid[:8]}",
+                    "options": {},
+                    "categoryIds": [],
+                },
+                "commerce": {
+                    "price": 19.99,
+                    "taxRate": 19,
+                    "stock": 10,
+                    "minPurchase": 1,
+                    "purchaseSteps": 1,
+                    "maxPurchase": None,
+                    "deliveryDays": 2,
+                    "listPrice": None,
+                    "advancedPrices": [],
+                    "media": [],
+                    "properties": {},
+                },
+                "extra": {},
+                "translations": {"en": {"name": "DTC Kernel Sensor", "description": "Reference physical SKU"}},
+            },
+            headers=auth,
+        )
+        products.append(pid)
+    url = "/api/merchant/commerce/models/compile"
+    body = {"rootId": "device-plan", "definitions": [], "versionReq": "=1.0.0",
+            "composeProfiles": [{"id": "physical-goods", "version": "1.0.0"},
+                                {"id": "digital-access", "version": "1.0.0"}]}
+    body["composeProfiles"][0]["products"] = {"goods-delivery": products[1]}
+    body["composeProfiles"][1]["products"] = {"digital-unlock": products[0]}
+    _, preview = http_req(base, url, {**body, "previewOnly": True}, headers=auth, expected=200)
+    _, published = http_req(base, url, {**body, "reviewedDigest": preview["reviewedDigest"]}, headers=auth, expected=200)
+    items = []
+    for index, line in enumerate(preview["offerPlan"]["lines"]):
+        physical = line["commitment"] == "deliver"
+        items.append({"referencedId": products[index], "quantity": 1, "offer": {
+            "lineId": line["lineId"], "offerId": "offer:device-plan@1.0.0", "offerVersion": 1,
+            "subject": {"tenant": tenant, "source": "catalog" if physical else "orders",
+                        "resourceType": "product" if physical else "entitlement",
+                        "id": products[index] if physical else "ent-device-plan-digital-access:digital-unlock", "version": "1"},
+            "commitment": {"kind": line["commitment"]}, "charge": {"kind": line["charge"]}}})
+    def checkout(items, attempt):
+        _, cart = http_req(base, "/store-api/checkout/cart", {}, headers=public)
+        buyer = {**public, "sw-context-token": cart["token"]}
+        _, policy = http_req(base, "/store-api/legal", headers=buyer)
+        http_req(
+            base,
+            "/store-api/privacy/consent",
+            {"policyVersion": policy["policyVersion"], "choices": {"analytics": False}},
+            headers=buyer,
+            method="PUT",
+        )
+        status, cart = http_req(
+            base,
+            "/store-api/checkout/cart/line-item",
+            {"items": items},
+            headers=buyer,
+        )
+        if status != 200:
+            return status, cart
+        addr = {
+            "name": "DTC Buyer",
+            "firstName": "DTC",
+            "lastName": "Buyer",
+            "street": "Hauptstr 1",
+            "postalCode": "10115",
+            "city": "Berlin",
+            "country": "DE",
+        }
+        sel = {
+            **cart["checkout"],
+            "customerEmail": f"dtc-buyer-{suffix}@example.test",
+            "address": addr,
+            "billingAddress": addr,
+        }
+        _, cart = http_req(
+            base,
+            "/store-api/checkout/context",
+            {"revision": cart["revision"], "checkout": sel},
+            headers=buyer,
+            method="PUT",
+        )
+        total_minor = str(int(Decimal(str(cart["price"]["totalPrice"])) * 100))
+        return http_req(
+            base,
+            "/store-api/checkout/order",
+            {},
+            headers={
+                **buyer,
+                "Idempotency-Key": f"composed-{suffix}-{attempt}",
+                "x-commerce-cart-revision": str(cart["revision"]),
+                "x-commerce-total-minor": total_minor,
+                "x-commerce-currency": "EUR",
+            },
+        )
+    # Even after a new offer goes live the existing cart must use its original lock.
+    body["versionReq"] = "=2.0.0"
+    _, updated = http_req(base, url, {**body, "previewOnly": True}, headers=auth, expected=200)
+    http_req(base, url, {**body, "reviewedDigest": updated["reviewedDigest"]}, headers=auth, expected=200)
+    status, rejected = checkout(items[:1], "partial")
+    assert status == 409, (status, rejected)
+    status, rejected = checkout([{**items[0], "referencedId": products[1]}, items[1]], "price-change")
+    assert status == 409, (status, rejected)
+    status, order = checkout(items, "complete")
+    assert status == 200, (status, order)
+    assert "id" in order, order
+    order_id = order["id"]
+
+    # Rebuild order view purely from Ring-0 kernel tables via /projection!
+    _, proj = http_req(base, f"/api/merchant/orders/{order_id}/projection", headers=auth)
+    assert proj["agreement"]["modelLockId"] == "device-plan@1.0.0", proj["agreement"]["modelLockId"]
+    assert proj["agreement"]["modelLockDigest"] == published["digest"]
+    assert len(proj["obligations"]) == 2
+    _, bound = http_req(base, "/api/merchant/commerce/agreements/agr_" + order_id, headers=auth, expected=200)
+    assert bound["parity"]["matches"], bound["parity"]
+    return {"model": proj["agreement"]["modelLockId"], "lines": len(proj["obligations"])}
+
+
+def check_versioned_composition(base):
+    _, _, _, headers = register_tenant_and_key(base, "compose")
+    catalog = "/store-api/commerce/models"
+    compile_url = "/api/merchant/commerce/models/compile"
+
+    def models(h):
+        _, data = http_req(base, catalog, headers=h, expected=200)
+        return {m["id"]: m for m in data["models"]}
+
+    original = models(headers)
+    ids = ["rental", "usage-billing", "booking-capacity", "digital-access"]
+    refs = [{"id": i, "version": original[i]["version"]} for i in ids]
+    refs[0]["resources"] = [{"lineId": "asset-loan", "resourceKey": "vehicle-pool"}]
+    root = "fleet-contract"
+    request = {"rootId": root, "versionReq": "=1.0.0", "definitions": [], "composeProfiles": refs}
+    _, preview = http_req(base, compile_url, {**request, "previewOnly": True}, headers=headers, expected=200)
+    assert len(preview["surfaces"]) == 4 and root not in models(headers)
+    http_req(base, compile_url, {**request, "reviewedDigest": "stale"}, headers=headers, expected=409)
+    assert root not in models(headers)
+    _, first = http_req(base, compile_url, {**request, "reviewedDigest": preview["reviewedDigest"]}, headers=headers, expected=200)
+    assert first["digest"] == preview["digest"]
+    request["reviewedDigest"] = preview["reviewedDigest"]
+    refs.reverse()
+    _, replay = http_req(base, compile_url, request, headers=headers, expected=200)
+    assert first["digest"] == replay["digest"]
+    saved = models(headers)[root]
+    assert saved["digest"] == first["digest"]
+    keys = {line["lineId"]: line.get("resourceKey") for line in saved["offerPlan"]["lines"]}
+    assert keys["rental:asset-loan"] == "vehicle-pool" and keys["booking-capacity:capacity-slot"] == "booking-capacity"
+    expected_lines = {i + ":" + line["lineId"] for i in ids for line in original[i]["offerPlan"]["lines"]}
+    assert {line["lineId"] for line in saved["offerPlan"]["lines"]} == expected_lines
+    for channel in ("storefront", "agent", "admin", "embed"):
+        _, plan = http_req(base, f"/api/merchant/commerce/tasks/{root}/{channel}", headers=headers, expected=200)
+        assert plan["profileId"] == root and plan["profileVersion"] == "1.0.0" and plan["tasks"], plan
+    agreements = "/api/merchant/commerce/agreements"
+    binding = {"agreementId": "fleet-1", "modelId": root, "modelVersion": "1.0.0",
+               "compiledDigest": first["digest"], "openObligations": len(expected_lines)}
+    http_req(base, agreements, {**binding, "openObligations": 0}, headers=headers, expected=409)
+    _, agreement = http_req(base, agreements, binding, headers=headers, expected=200)
+    assert agreement["kernelOpenObligations"] == len(expected_lines)
+    assert set(agreement["obligations"]) == expected_lines
+
+    def review():
+        _, current = http_req(base, compile_url, {**request, "previewOnly": True}, headers=headers, expected=200)
+        request["reviewedDigest"] = current["reviewedDigest"]
+
+    refs.pop()
+    review()
+    http_req(base, compile_url, request, headers=headers, expected=409)
+    assert models(headers)[root] == saved
+    request["versionReq"] = "=2.0.0"
+    review()
+    _, second = http_req(base, compile_url, request, headers=headers, expected=200)
+    active = models(headers)[root]
+    assert active["digest"] == second["digest"] != first["digest"] and active["version"] == "2.0.0"
+    for remaining in reversed(range(len(expected_lines))):
+        _, agreement = http_req(base, agreements + "/settle", {
+            "agreementId": "fleet-1", "revision": agreement["revision"]}, headers=headers, expected=200)
+        assert agreement["kernelOpenObligations"] == agreement["openObligations"] == remaining
+    _, settled = http_req(base, agreements + "/fleet-1", headers=headers, expected=200)
+    assert settled["parity"]["matches"] and settled["status"] == "settled", settled
+    assert settled["modelVersion"] == "1.0.0" and settled["compiledDigest"] == first["digest"]
+    refs[0]["version"] = "9.9.9"
+    http_req(base, compile_url, request, headers=headers, expected=409)
+    _, _, _, other = register_tenant_and_key(base, "isolated")
+    assert root not in models(other)
+    # Drive each catalog profile through the actual API, then repeat with all
+    # profiles together. Assert against the original offers, not preview counts.
+    catalog_ids = sorted(i for i, model in original.items() if model["source"] == "builtin")
+    assert len(catalog_ids) == 13
+    settled_lines = 0
+    cases = [[i] for i in catalog_ids] + [catalog_ids]
+    for number, subset in enumerate(cases):
+        name = f"verified-model-{number}"
+        body = {"rootId": name, "definitions": [], "versionReq": "=1.0.0",
+                "composeProfiles": [{"id": i, "version": original[i]["version"]} for i in subset]}
+        _, candidate = http_req(base, compile_url, {**body, "previewOnly": True}, headers=headers, expected=200)
+        assert {p["channel"] for p in candidate["surfaces"] if p["tasks"]} == {"admin", "agent", "storefront", "embed"}
+        _, published = http_req(base, compile_url, {**body, "reviewedDigest": candidate["reviewedDigest"]}, headers=headers, expected=200)
+        expected = {i + ":" + line["lineId"] for i in subset for line in original[i]["offerPlan"]["lines"]}
+        _, current = http_req(base, agreements, {
+            "agreementId": name, "modelId": name, "modelVersion": "1.0.0",
+            "compiledDigest": published["digest"], "openObligations": len(expected)}, headers=headers, expected=200)
+        assert set(current["obligations"]) == expected
+        for remaining in reversed(range(len(expected))):
+            _, current = http_req(base, agreements + "/settle", {
+                "agreementId": name, "revision": current["revision"]}, headers=headers, expected=200)
+            assert current["kernelOpenObligations"] == current["openObligations"] == remaining
+        _, final = http_req(base, agreements + "/" + name, headers=headers, expected=200)
+        assert final["status"] == "settled" and final["parity"]["matches"]
+        settled_lines += len(expected)
+    return {"versions": 2, "channels": 4, "lines": len(expected_lines), "tenantIsolation": True,
+            "additionalSettledAgreements": len(cases), "additionalSettledLines": settled_lines}
+
+
 def check_four_orthogonal_compositions_via_eis(base):
     def eis_exec(hdrs, verb, args, idem):
         _, out = http_req(base, "/api/merchant/commerce/eis/execute", {"verb": verb, "args": args}, headers={**hdrs, "Idempotency-Key": idem}, expected=200)
@@ -793,7 +1039,7 @@ def check_four_orthogonal_compositions_via_eis(base):
         return out
 
     # Composition 1: dtc-retail via EIS only
-    _, _, _, h1 = register_tenant_and_key(base, "comp1dtc")
+    tenant1, token1, _, h1 = register_tenant_and_key(base, "comp1dtc")
     _, s1 = http_req(
         base,
         "/api/merchant/commerce/eis/setup",
@@ -804,14 +1050,14 @@ def check_four_orthogonal_compositions_via_eis(base):
             "blueprints": [DTC_BLUEPRINT],
             "offers": [{"id": "offer-dtc", "modelLockId": f"{DTC_BLUEPRINT['modelId']}@{DTC_BLUEPRINT['version']}", "offerVersion": 1, "parameters": {"unitMinor": 4000}, "active": True}],
         },
-        headers=h1,
+        headers=owner(tenant1, token1),
         expected=200,
     )
-    caller1 = s1["callerPrincipalId"]
+    buyer1, party1 = register_buyer(base, tenant1, h1)
     a1 = eis_exec(h1, "reserve_allocation", {"poolId": "sku-hoodie", "quantity": 2, "ttlSeconds": 300}, "c1-r")
     q1 = eis_exec(h1, "request_quote", {"offerId": "offer-dtc", "offerVersion": 1, "valuationInput": {"selectionKey": "hoodie-l", "unitMinor": 4000, "quantity": 2, "usageUnits": 0, "taxBps": 0, "currency": "EUR", "timeEpochSecs": 1700000000}}, "c1-q")
     qid1 = q1["result"]["quote"]["id"]
-    c1 = eis_exec(h1, "commit_agreement", {"quoteId": qid1, "allocationIds": [a1["result"]["allocation"]["id"]]}, "c1-c")
+    c1 = eis_exec(h1, "commit_agreement", {"quoteId": qid1, "allocationIds": [a1["result"]["allocation"]["id"]], "partyIds": [s1["callerPrincipalId"], party1]}, "c1-c")
     agr1 = c1["result"]["agreement"]["id"]
     att_idx = 0
     while True:
@@ -838,12 +1084,12 @@ def check_four_orthogonal_compositions_via_eis(base):
             ],
         },
     }, "c1-p")
-    eis_exec(h1, "accept_amendment", {"agreementId": agr1, "amendmentId": am1["result"]["amendment"]["id"]}, "c1-acc")
+    accept_as_buyer(base, buyer1, am1["result"]["amendment"], "c1-acc")
     led1 = eis_query(h1, "read_ledger_statement", {"agreementId": agr1})
     assert led1["result"]["conservedNetByUnit"].get("EUR") == 0, led1
 
     # Composition 2: External Equipment Fleet (0 catalog/customer!)
-    _, _, _, h2 = register_tenant_and_key(base, "comp2fleet")
+    tenant2, token2, _, h2 = register_tenant_and_key(base, "comp2fleet")
     fleet_bp = {
         "modelId": "external-fleet-eis",
         "version": "1.0.0",
@@ -853,7 +1099,7 @@ def check_four_orthogonal_compositions_via_eis(base):
         "values": {"depositMinor": {"amountMinor": 50000, "currency": "EUR"}},
         "obligations": [
             {"nodeKey": "handover", "debtorParty": "merchant", "creditorParty": "buyer", "typeUri": "veyndo:fleet:handover", "payload": {}, "state": "ready", "triggerKind": "manual"},
-            {"nodeKey": "return_asset", "debtorParty": "buyer", "creditorParty": "merchant", "typeUri": "veyndo:fleet:return", "payload": {}, "state": "ready", "triggerKind": "manual"},
+            {"nodeKey": "return_asset", "debtorParty": "buyer", "creditorParty": "merchant", "typeUri": "veyndo:fleet:return", "payload": {"tariff": {"unit": "hours", "minorPerUnit": 500}}, "state": "ready", "triggerKind": "manual"},
         ],
         "edges": [{"fromNode": "handover", "toNode": "return_asset"}],
         "submodels": [],
@@ -870,20 +1116,21 @@ def check_four_orthogonal_compositions_via_eis(base):
             "blueprints": [fleet_bp],
             "offers": [{"id": "offer-fleet", "modelLockId": "external-fleet-eis@1.0.0", "offerVersion": 1, "parameters": {"depositMinor": 50000}, "active": True}],
         },
-        headers=h2,
+        headers=owner(tenant2, token2),
         expected=200,
     )
+    buyer2, party2 = register_buyer(base, tenant2, h2)
     a2 = eis_exec(h2, "reserve_allocation", {"poolId": "excavator-07", "quantity": 1, "ttlSeconds": 3600, "slotStartSecs": 1700000000, "slotEndSecs": 1700086400}, "c2-r1")
     # Overlap on same window MUST conflict
     http_req(base, "/api/merchant/commerce/eis/execute", {"verb": "reserve_allocation", "args": {"poolId": "excavator-07", "quantity": 1, "ttlSeconds": 3600, "slotStartSecs": 1700010000, "slotEndSecs": 1700050000}}, headers={**h2, "Idempotency-Key": "c2-overlap"}, expected=409)
     q2 = eis_exec(h2, "request_quote", {"offerId": "offer-fleet", "offerVersion": 1, "valuationInput": {"selectionKey": "exc-07", "unitMinor": 20000, "quantity": 1, "usageUnits": 0, "taxBps": 0, "currency": "EUR", "timeEpochSecs": 1700000000}}, "c2-q")
-    c2 = eis_exec(h2, "commit_agreement", {"quoteId": q2["result"]["quote"]["id"], "allocationIds": [a2["result"]["allocation"]["id"]]}, "c2-c")
+    c2 = eis_exec(h2, "commit_agreement", {"quoteId": q2["result"]["quote"]["id"], "allocationIds": [a2["result"]["allocation"]["id"]], "partyIds": [party2]}, "c2-c")
     agr2 = c2["result"]["agreement"]["id"]
     _, sp2_a = http_req(base, f"/api/merchant/commerce/eis/action-space?agreementId={agr2}", headers=h2, expected=200)
     ob_hand = next(a["defaults"]["obligationId"] for a in sp2_a["actions"] if a["obligationNodeKey"] == "handover")
     eis_exec(h2, "submit_attestation", {"agreementId": agr2, "obligationId": ob_hand, "attestationType": "handover", "proofDigest": hashlib.sha256(b"handover").hexdigest()}, "c2-h")
     eis_exec(h2, "record_meter_reading", {"agreementId": agr2, "periodKey": "2026-12", "meterKey": "engine_hours", "quantity": 12, "unit": "hours"}, "c2-m")
-    eis_exec(h2, "close_billing_period", {"agreementId": agr2, "periodKey": "2026-12", "unitMinorPerUnit": 500, "currency": "EUR"}, "c2-close")
+    eis_exec(h2, "close_billing_period", {"agreementId": agr2, "periodKey": "2026-12"}, "c2-close")
     _, sp2_b = http_req(base, f"/api/merchant/commerce/eis/action-space?agreementId={agr2}", headers=h2, expected=200)
     ob_ret = next(a["defaults"]["obligationId"] for a in sp2_b["actions"] if a["obligationNodeKey"] == "return_asset")
     eis_exec(h2, "submit_attestation", {"agreementId": agr2, "obligationId": ob_ret, "attestationType": "return_clean", "proofDigest": hashlib.sha256(b"return").hexdigest()}, "c2-ret")
@@ -904,12 +1151,14 @@ def check_four_orthogonal_compositions_via_eis(base):
             ],
         },
     }, "c2-sp")
-    eis_exec(h2, "accept_amendment", {"agreementId": agr2, "amendmentId": am2["result"]["amendment"]["id"]}, "c2-sp-acc")
+    accept_as_buyer(base, buyer2, am2["result"]["amendment"], "c2-sp-acc")
     led2 = eis_query(h2, "read_ledger_statement", {"agreementId": agr2})
     assert led2["result"]["conservedNetByUnit"].get("EUR") == 0, led2
 
     # Composition 3: B2B RFQ with Mandate Approval Threshold + Close-Once Period
-    _, _, _, h3 = register_tenant_and_key(base, "comp3b2b")
+    tenant3, token3, _, h3 = register_tenant_and_key(base, "comp3b2b")
+    approver3 = {"Authorization": f"Bearer {BOOTSTRAP}", "x-tenant": tenant3}
+    _, second = http_req(base, "/api/merchant/commerce/eis/action-space", headers=approver3, expected=200)
     b2b_bp = {
         "modelId": "b2b-rfq-eis",
         "version": "1.0.0",
@@ -917,7 +1166,7 @@ def check_four_orthogonal_compositions_via_eis(base):
         "pinnedPorts": {},
         "parameters": {"seatQuota": {"unit": "quantity", "required": True, "min": 1}},
         "values": {"seatQuota": 10},
-        "obligations": [{"nodeKey": "deliver_batch", "debtorParty": "merchant", "creditorParty": "b2b-buyer", "typeUri": "veyndo:b2b:batch", "payload": {}, "state": "ready", "triggerKind": "manual"}],
+        "obligations": [{"nodeKey": "deliver_batch", "debtorParty": "merchant", "creditorParty": "b2b-buyer", "typeUri": "veyndo:b2b:batch", "payload": {"tariff": {"unit": "calls", "minorPerUnit": 100}}, "state": "ready", "triggerKind": "manual"}],
         "edges": [],
         "submodels": [],
         "crossEdges": [],
@@ -927,32 +1176,39 @@ def check_four_orthogonal_compositions_via_eis(base):
         base,
         "/api/merchant/commerce/eis/setup",
         {
-            "principals": [{"id": "@self", "partyRef": "@self", "displayKind": "operator", "active": True}],
-            "mandates": [{"id": "m-b2b", "principalId": "@self", "role": "merchant", "allowedActions": ["*"], "approvalThresholdMinor": 10000, "budgetCeilingMinor": 500000, "budgetUnit": "USD", "active": True}],
+            "principals": [{"id": "@self", "partyRef": "@self", "displayKind": "operator", "active": True}, {"id": second["actor"], "partyRef": "approver", "displayKind": "operator", "active": True}],
+            "mandates": [
+                {"id": "m-b2b", "principalId": "@self", "role": "merchant", "allowedActions": ["*"], "approvalThresholdMinor": 10000, "budgetCeilingMinor": 500000, "budgetUnit": "USD", "active": True},
+                {"id": "m-approver", "principalId": second["actor"], "role": "merchant", "allowedActions": ["approve_mandate_action"], "active": True},
+            ],
             "blueprints": [b2b_bp],
             "offers": [{"id": "offer-rfq", "modelLockId": "b2b-rfq-eis@1.0.0", "offerVersion": 1, "parameters": {"seatQuota": 10}, "active": True}],
         },
-        headers=h3,
+        headers=owner(tenant3, token3),
         expected=200,
     )
     q3 = eis_exec(h3, "request_quote", {"offerId": "offer-rfq", "offerVersion": 1, "valuationInput": {"selectionKey": "b2b-sku", "unitMinor": 25000, "quantity": 1, "usageUnits": 0, "taxBps": 0, "currency": "USD", "timeEpochSecs": 1700000000}}, "c3-q")
     qid3 = q3["result"]["quote"]["id"]
-    approval_digest = hashlib.sha256(f"approve:{qid3}".encode()).hexdigest()
-    # Must fail without approval above threshold 10000!
-    http_req(base, "/api/merchant/commerce/eis/execute", {"verb": "commit_agreement", "args": {"quoteId": qid3}}, headers={**h3, "Idempotency-Key": "c3-c-fail"}, expected=403)
-    # Explicitly approve mandate threshold via EIS
-    eis_exec(h3, "approve_mandate_action", {"mandateId": "m-b2b", "approvalDigest": approval_digest}, "c3-app")
+    # Above the threshold of 10000 the refusal names what another person has to approve; its holder cannot
+    _, refused = http_req(base, "/api/merchant/commerce/eis/execute", {"verb": "commit_agreement", "args": {"quoteId": qid3}}, headers={**h3, "Idempotency-Key": "c3-c-fail"}, expected=403)
+    approval_digest = refused["errors"][0]["approval"]["approvalDigest"]
+    approval = {"mandateId": "m-b2b", "approvalDigest": approval_digest}
+    http_req(base, "/api/merchant/commerce/eis/execute", {"verb": "approve_mandate_action", "args": approval}, headers={**h3, "Idempotency-Key": "c3-own"}, expected=403)
+    eis_exec(approver3, "approve_mandate_action", approval, "c3-app")
     c3 = eis_exec(h3, "commit_agreement", {"quoteId": qid3, "approvalDigest": approval_digest}, "c3-c-ok")
     agr3 = c3["result"]["agreement"]["id"]
     eis_exec(h3, "record_meter_reading", {"agreementId": agr3, "periodKey": "2026-12", "meterKey": "api_calls", "quantity": 40, "unit": "calls"}, "c3-mr")
-    eis_exec(h3, "close_billing_period", {"agreementId": agr3, "periodKey": "2026-12", "unitMinorPerUnit": 100, "currency": "USD"}, "c3-cl1")
+    # The agreement carries its tariff: a request that states one closes nothing.
+    http_req(base, "/api/merchant/commerce/eis/execute", {"verb": "close_billing_period", "args": {"agreementId": agr3, "periodKey": "2026-12", "unitMinorPerUnit": 1}}, headers={**h3, "Idempotency-Key": "c3-cl-own"}, expected=400)
+    cl3 = eis_exec(h3, "close_billing_period", {"agreementId": agr3, "periodKey": "2026-12"}, "c3-cl1")
+    assert cl3["result"]["bill"]["totalMinor"] == 40 * 100, cl3
     # Second close on closed period MUST fail (close-once invariant!)
-    http_req(base, "/api/merchant/commerce/eis/execute", {"verb": "close_billing_period", "args": {"agreementId": agr3, "periodKey": "2026-12", "unitMinorPerUnit": 100, "currency": "USD"}}, headers={**h3, "Idempotency-Key": "c3-cl2"}, expected=409)
+    http_req(base, "/api/merchant/commerce/eis/execute", {"verb": "close_billing_period", "args": {"agreementId": agr3, "periodKey": "2026-12"}}, headers={**h3, "Idempotency-Key": "c3-cl2"}, expected=409)
     led3 = eis_query(h3, "read_ledger_statement", {"agreementId": agr3})
     assert led3["result"]["conservedNetByUnit"].get("USD") == 0, led3
 
     # Composition 4: Holdout Marketplace Escrow + Dynamic Foreign Wasm Plugin + Outbox Reconcile
-    _, _, _, h4 = register_tenant_and_key(base, "comp4hold")
+    tenant4, token4, _, h4 = register_tenant_and_key(base, "comp4hold")
     holdout_bp = {
         "modelId": "holdout-escrow-wasm",
         "version": "1.0.0",
@@ -979,7 +1235,7 @@ def check_four_orthogonal_compositions_via_eis(base):
             "blueprints": [holdout_bp],
             "offers": [{"id": "offer-hold", "modelLockId": "holdout-escrow-wasm@1.0.0", "offerVersion": 1, "parameters": {}, "active": True}],
         },
-        headers=h4,
+        headers=owner(tenant4, token4),
         expected=200,
     )
     # Quote using holdout foreign Wasm: unit 3000 * qty 2 + usage 5 * 120 + 500 = 7100
@@ -1002,11 +1258,12 @@ def check_four_orthogonal_compositions_via_eis(base):
         "obligationId": ob_a,
         "attestationType": "milestone_acceptance",
         "proofDigest": hashlib.sha256(b"ms2").hexdigest(),
-        "outboxEffect": {"adapterId": "payout.webhook", "action": "release_escrow", "payload": {"amountMinor": 7100}},
+        "outboxEffect": {"adapterId": "payout.escrow", "action": "release_escrow", "payload": {"amountMinor": 7100}, "dispatchOutsideTx": True},
     }, "c4-m2")
-    eff_id = att_out["result"]["outboxEffect"]["id"]
-    rec_out = eis_exec(h4, "reconcile_effect", {"effectId": eff_id}, "c4-rec")
-    assert rec_out["externalStatus"] in ("confirmed", "Confirmed"), rec_out
+    # Nobody in this shop pays an escrow out: the effect waits, and asking for it confirms nothing.
+    eff = att_out["result"]["outboxEffect"]
+    assert eff["state"] == "pending" and not eff.get("externalRef"), att_out
+    http_req(base, "/api/merchant/commerce/eis/execute", {"verb": "reconcile_effect", "args": {"effectId": eff["id"]}}, headers={**h4, "Idempotency-Key": "c4-rec"}, expected=400)
     led4 = eis_query(h4, "read_ledger_statement", {"agreementId": agr4})
     assert led4["result"]["conservedNetByUnit"].get("USD") == 0, led4
 
@@ -1070,7 +1327,7 @@ def run_external_agent_session(scratch_url, session_dir: Path, pg_version: str):
 
     proc, base, log_path, log_handle = start_veyndo(scratch_url)
     try:
-        tenant, _, api_key, hdrs = register_tenant_and_key(base, "extagent")
+        tenant, token, api_key, hdrs = register_tenant_and_key(base, "extagent")
         # Brand-new unseen foreign business model: Acoustic Calibration Lab + Wasm Pricing + Metered Period
         cal_wat = make_wit_component_wat(
             "(i64.add (i64.mul (local.get $unit_minor) (local.get $qty)) (i64.const 880))"
@@ -1102,7 +1359,7 @@ def run_external_agent_session(scratch_url, session_dir: Path, pg_version: str):
                 "blueprints": [foreign_bp],
                 "offers": [{"id": "offer-acoustic-lab", "modelLockId": "acoustic-calibration-service@1.0.0", "offerVersion": 1, "parameters": {"calibrationFeeMinor": 4500}, "active": True}],
             },
-            headers=hdrs,
+            headers=owner(tenant, token),
             expected=200,
         )
         ext_pid = ext_setup["callerPrincipalId"]
@@ -1136,12 +1393,11 @@ def run_external_agent_session(scratch_url, session_dir: Path, pg_version: str):
         open_attestations = [a for a in space_after["actions"] + space_after["blockedActions"] if a["verb"] == "submit_attestation"]
         assert not open_attestations, f"Unresolved obligations remain after external agent run: {open_attestations}"
         # Verify Wasm quote math: 4500 * 1 + 880 = 5380; plus metered close 10 * 50 = 500
-        psql_bin = os.environ.get("TEST_PSQL", "psql")
-        q_total = run_cmd([psql_bin, scratch_url, "-X", "-qAt", "-c", f"SELECT total_minor FROM public.kernel_quotes WHERE tenant = '{tenant}' LIMIT 1;"]).stdout.strip()
+        q_total = run_cmd([*client(scratch_url), "-X", "-qAt", "-c", f"SELECT total_minor FROM public.kernel_quotes WHERE tenant = '{tenant}' LIMIT 1;"]).stdout.strip()
         assert int(q_total) == 5380, q_total
-        obs_states = run_cmd([psql_bin, scratch_url, "-X", "-qAt", "-c", f"SELECT string_agg(state, ',' ORDER BY node_key) FROM public.kernel_obligations WHERE tenant = '{tenant}' AND agreement_id = '{agr_id}';"]).stdout.strip()
+        obs_states = run_cmd([*client(scratch_url), "-X", "-qAt", "-c", f"SELECT string_agg(state, ',' ORDER BY node_key) FROM public.kernel_obligations WHERE tenant = '{tenant}' AND agreement_id = '{agr_id}';"]).stdout.strip()
         assert obs_states == "satisfied,satisfied", obs_states
-        period_cnt = run_cmd([psql_bin, scratch_url, "-X", "-qAt", "-c", f"SELECT count(*) FROM public.kernel_meter_readings WHERE tenant = '{tenant}' AND agreement_id = '{agr_id}' AND period_closed = true;"]).stdout.strip()
+        period_cnt = run_cmd([*client(scratch_url), "-X", "-qAt", "-c", f"SELECT count(*) FROM public.kernel_meter_readings WHERE tenant = '{tenant}' AND agreement_id = '{agr_id}' AND period_closed = true;"]).stdout.strip()
         assert int(period_cnt) == 1, period_cnt
         print(json.dumps({"passed": True, "agreementId": agr_id, "quoteTotalMinor": int(q_total), "obligations": obs_states, "closedPeriods": int(period_cnt), "conservedUsd": 0}, indent=2))
     finally:
@@ -1152,7 +1408,7 @@ def run_external_agent_session(scratch_url, session_dir: Path, pg_version: str):
 
 def main():
     parser = argparse.ArgumentParser(description="Gate G3 EIS & ActionSpace contract test suite")
-    parser.add_argument("--json-out", help="Write structured G3 report JSON")
+    parser.add_argument("--json-out", default=artifact_path("eis-contract.json"), help="File for the structured G3 report")
     parser.add_argument("--external-agent-session", help="Start isolated server and wait for external agent completion inside session directory")
     args = parser.parse_args()
 
@@ -1173,6 +1429,15 @@ def main():
             c2 = check_cross_channel_receipt_equivalence(base)
             c3 = check_unknown_wasm_auto_discoverable(base, kernel_base)
             c4 = check_four_orthogonal_compositions_via_eis(base)
+            c5 = check_versioned_composition(base)
+            c6 = check_composed_checkout(base)
+            c7 = eis_access_checks.check(
+                base,
+                lambda query: run_cmd([*client(scratch_url), "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", query]).stdout.strip(),
+                http_req,
+                register_tenant_and_key,
+                FLAT_FEE_WAT,
+            )
         finally:
             stop(k_proc)
             stop(proc)
@@ -1190,12 +1455,14 @@ def main():
                 "cross_channel_receipt_equivalence": c2,
                 "unknown_wasm_module_auto_discoverable": c3,
                 "four_orthogonal_compositions_via_eis": c4,
+                "versioned_composition": c5,
+                "composed_storefront_checkout": c6,
+                "principal_and_agreement_access": c7,
             },
         }
-        if args.json_out:
-            out_path = Path(args.json_out)
-            out_path.parent.mkdir(parents=True, exist_ok=True)
-            out_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+        out_path = Path(args.json_out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(summary, indent=2))
     finally:
         drop_temp_db(psql_bin, admin_url, k_db_name)

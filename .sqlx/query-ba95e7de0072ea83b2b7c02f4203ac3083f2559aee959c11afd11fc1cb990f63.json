@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT terms AS \"terms!\" FROM public.kernel_agreements WHERE tenant = $1 AND id = $2\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "terms!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "kernel_agreements",
+            "name": "terms"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ba95e7de0072ea83b2b7c02f4203ac3083f2559aee959c11afd11fc1cb990f63"
+}

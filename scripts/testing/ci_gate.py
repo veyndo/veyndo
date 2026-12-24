@@ -17,7 +17,7 @@ EXPECTED = {
     'frontend': {'frontend'},
     'full': {'frontend', 'native'},
 }
-JOBS = {'admission', 'documentation', 'frontend', 'native'}
+JOBS = {'admission', 'contracts', 'documentation', 'frontend', 'native'}
 
 
 def require(condition, message):
@@ -32,10 +32,15 @@ def check_jobs(needs, event_name=None):
     require(lane in EXPECTED, 'Missing or unknown verification scope')
     if event_name not in (None, 'push', 'pull_request'):
         require(lane == 'full', 'Scheduled, manual and unknown events require full verification')
+    contracts = needs['admission'].get('outputs', {}).get('contracts')
+    require(contracts in ('true', 'false'), 'Missing or unknown compiled contract decision')
+    # The full lane compares the compiled contracts in every native partition instead.
+    require(not (lane == 'full' and contracts == 'true'), 'Full verification needs no separate contract check')
+    required = EXPECTED[lane] | ({'contracts'} if contracts == 'true' else set())
     for job in sorted(JOBS - {'admission'}):
-        expected = 'success' if job in EXPECTED[lane] else 'skipped'
+        expected = 'success' if job in required else 'skipped'
         require(needs[job]['result'] == expected, f'{job}: expected {expected}')
-        if job in EXPECTED[lane] and job in REPORTS:
+        if job in required and job in REPORTS:
             artifact = needs[job].get('outputs', {}).get('artifact-id', '')
             require(isinstance(artifact, str) and artifact.isdecimal() and int(artifact) > 0,
                     f'{job}: missing immutable coverage artifact ID')

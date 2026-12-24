@@ -25,6 +25,7 @@ use veyndo_core::Error;
 use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_core::document::{lenient, view};
+use veyndo_core::document_merge::Decisions;
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::tenant;
 use veyndo_intelligence::knowledge;
@@ -39,7 +40,7 @@ mod planner;
 mod registry;
 mod schema;
 mod surfaces;
-pub(crate) use registry::{OPERATIONS, tool_schema};
+pub(crate) use registry::{OPERATIONS, find as operation, tool_schema};
 pub(crate) use registry::{agent_reads, export};
 pub(crate) use surfaces::{UCP as UCP_SURFACES, ucp as ucp_surface};
 
@@ -197,7 +198,7 @@ pub(super) async fn invoke_native(
         "cart.offer" => cognition::signed_offer::issue_offer(a, h).await,
         "offer.verify" => cognition::signed_offer::verify_offer(a, h, v).await,
         "cart.replace" => {
-            let i = serde_json::from_value(args.items.clone()).map_err(|e| bad(e.to_string()))?;
+            let i = crate::cart_mutation::sent_lines(a, h, &args.items).await?;
             let c = set_items(
                 a,
                 h,
@@ -243,6 +244,8 @@ pub(super) async fn invoke_native(
                 &t,
                 args.task_id.as_deref().ok_or(bad("task_id required"))?,
                 h,
+                // Only a person in Studio decides about places both sides changed.
+                &Decisions::new(),
             )
             .await
         }

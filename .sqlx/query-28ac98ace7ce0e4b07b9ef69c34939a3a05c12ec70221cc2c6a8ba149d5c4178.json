@@ -1,0 +1,65 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT account_id AS \"account_id!\", unit AS \"unit!\",\n                   debit_minor AS \"debit_minor!\", credit_minor AS \"credit_minor!\"\n            FROM public.kernel_ledger_entries\n            WHERE tenant = $1 AND transaction_id = $2\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "account_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_ledger_entries",
+            "name": "account_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "unit!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_ledger_entries",
+            "name": "unit"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "debit_minor!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_ledger_entries",
+            "name": "debit_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "credit_minor!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "kernel_ledger_entries",
+            "name": "credit_minor"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "28ac98ace7ce0e4b07b9ef69c34939a3a05c12ec70221cc2c6a8ba149d5c4178"
+}

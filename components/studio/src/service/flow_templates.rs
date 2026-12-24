@@ -10,6 +10,7 @@ use veyndo_core::document::{lenient, view};
 use veyndo_core::shop_scope::header;
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad, hash, uid};
 use veyndo_identity::allowed;
+use veyndo_intelligence::domain::run_result::shown;
 use veyndo_intelligence::service::run_journal::persist;
 use veyndo_marketing::domain::flow_text::effective;
 use veyndo_marketing::store::flow_access::proposal_headers;
@@ -125,6 +126,7 @@ pub async fn load(
     // deliberately rebuilt by the native owner before the new review.
     for step in &mut steps {
         step.binding = None;
+        step.base = None;
     }
     // Validate targets without resolving absent future event values.
     for binding in &template.bindings {
@@ -173,7 +175,7 @@ pub async fn prepare<H: WorkHost>(
     let id = uid();
     let evidence = json!({"instruction":instruction,"locale":f.locale,"actor":f.actor,"model":null,"inference":null,"catalogBefore":[],"applied":false,"flowTemplateLimit":template.daily_limit,"proposal":{"summary":instruction,"changes":[],"operations":steps},"templateSource":{"taskId":template.task_id,"flowJob":job,"bindings":template.bindings}});
     persist(host, t, &id, &evidence, &h).await?;
-    Ok(json!({"taskId":id,"preview":evidence,"approvalRequired":true}))
+    Ok(json!({"taskId":id,"preview":shown(&evidence),"approvalRequired":true}))
 }
 
 #[cfg(test)]

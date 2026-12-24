@@ -29,7 +29,7 @@ pub(crate) fn schema(name: &str) -> Option<Value> {
         "knowledge.autonomy.apply" => json!({"taskId":{"type":"string"}}),
         "knowledge.autonomy.status" => json!({}),
         "knowledge.autonomy.revert" => {
-            json!({"approve":{"type":"boolean"},"productId":{"type":"string","maxLength":160}})
+            json!({"approve":{"type":"boolean"},"productId":{"type":"string","maxLength":160},"taskId":{"type":"string","maxLength":64}})
         }
         "knowledge.claims" => json!({"productId":{"type":"string"}}),
         "knowledge.claim.propose" => {
@@ -70,7 +70,7 @@ pub(crate) async fn invoke_contract(
     }
     let t = merchant(a, h)?;
     auth::permit(h, "knowledge.read")?;
-    if name == "knowledge.experiments" || name.starts_with("knowledge.experiment.") {
+    if experiments_schema(name).is_some() {
         return experiments::invoke(a, h, name, v).await;
     }
     let product = || input.product_id.as_deref().ok_or(bad("Product required"));
@@ -86,7 +86,9 @@ pub(crate) async fn invoke_contract(
             .await
         }
         "knowledge.autonomy.status" => autonomy::status(a, &t, h).await,
-        "knowledge.autonomy.revert" => autonomy_revert::request(a, &t, h, v).await,
+        "knowledge.autonomy.revert" => {
+            autonomy_revert::request(&crate::agent_host::Host(a), &t, h, v).await
+        }
         "knowledge.claims" => evidence::claims(a, &t, product()?, false).await,
         "knowledge.claim.propose" => evidence::propose(a, h, v).await,
         "knowledge.claim.review" => evidence::decide(a, h, v).await,
@@ -95,10 +97,9 @@ pub(crate) async fn invoke_contract(
         _ => Err(bad("Unknown intelligence contract")),
     }
 }
+use veyndo_intelligence::domain::experiment_schema::schema as experiments_schema;
 pub(crate) use veyndo_intelligence::service::fact_compiler::compile;
-use veyndo_intelligence::service::fact_compiler::{
-    experiments_schema, public_compile, public_facts,
-};
+use veyndo_intelligence::service::fact_compiler::{public_compile, public_facts};
 async fn api(
     State(a): State<App>,
     h: RequestContext,

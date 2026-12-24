@@ -10,7 +10,7 @@ import uuid
 from email import policy
 from email.parser import BytesParser
 from testing.mail_contracts.connector_database import independent_database
-from testing.runtime import ROOT, serve, stop
+from testing.runtime import ROOT, await_ready, serve, stop
 from testing.reference_connector import email_config
 from testing.mail_contracts.wire import http
 
@@ -127,14 +127,7 @@ class NativeMailJourney:
         mail_service = subprocess.Popen([binary], cwd=ROOT,
                                        env=service_env, stdout=mail_log, stderr=mail_log)
         self.addCleanup(lambda: (mail_service.send_signal(signal.SIGINT), mail_service.wait(timeout=70)))
-        for _ in range(100):
-            try:
-                http("http://127.0.0.1:" + str(service.server_port) + "/health")
-                break
-            except OSError:
-                time.sleep(0.1)
-        else:
-            raise AssertionError("Rust connector did not start")
+        await_ready(mail_service, "http://127.0.0.1:" + str(service.server_port), "the connector")
         user = api(
             "/api/auth/register",
             {

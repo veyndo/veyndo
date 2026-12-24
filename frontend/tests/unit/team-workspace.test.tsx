@@ -158,3 +158,22 @@ it("opens native shop creation prominently and preserves the fields after a reje
   });
   expect(accepted).not.toHaveBeenCalled();
 });
+it("explains the members and the roles of a shop each in their own card", async () => {
+  accountNetwork(Promise.resolve(roleDefinitions));
+  render(
+    <UsersManager
+      token="synthetic-team-test"
+      workspace={session.workspace}
+      onSession={vi.fn()}
+      onWorkspace={vi.fn()}
+      onLogout={vi.fn()}
+    />,
+    { wrapper },
+  );
+  const heading = await screen.findByRole("heading", { name: "Team members" });
+  const card = heading.closest("section")!;
+  expect(
+    within(card).getByText(/^Everyone who may work in this shop/),
+  ).toBeVisible();
+  expect(within(card).queryByText(/reusable permissions/)).toBeNull();
+});

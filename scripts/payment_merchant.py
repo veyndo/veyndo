@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Merchant payment features through real HTTP/PostgreSQL and the neutral contract-fixture provider: dispute lifecycle
 (evidence, won, lost, held refunds), payout/balance reads and the reconciliation CSV, saved methods with off-session
-consent, subscription renewal with SCA and dunning, cancel/pause self-service, and a POS card-terminal sale."""
+consent, subscription renewal with SCA and dunning, the access each paid period of a subscription gives, cancel/pause
+self-service, and a POS card-terminal sale."""
 from testing.app_approval import consent
+from testing import kernel_ledger, published_sale
 from testing.database import psql
 from testing.payment_merchant_fixture import Fixture
+from testing.runtime import await_ready, free_port
 import copy, csv, hashlib, hmac, io, json, os, pathlib, subprocess, time, urllib.error, urllib.request, uuid
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -12,7 +15,8 @@ SECRET = 'synthetic-merchant-provider-credential-456'
 APP = 'merchant_fixture'
 CARD = 'merchant-fixture-card'
 READER = 'merchant-fixture-reader'
-BASE = 'http://127.0.0.1:8796'
+PORT = free_port()
+BASE = f'http://127.0.0.1:{PORT}'
 AH = {'Authorization': 'Bearer ' + os.environ['MERCHANT_TOKEN'], 'x-tenant': 'workshop'}
 PASSWORD = 'Synthetic-subscriber-2026!'
 
@@ -108,7 +112,7 @@ def purchase(items, funding=None, customer=None, expected=200):
         c = call('/store-api/account/login', {'email': customer, 'password': PASSWORD}, h)
         h['sw-context-token'] = c['token']
         h['x-customer-token'] = c['customerToken']
-    c = call('/store-api/checkout/cart/line-item', {'items': [{'referencedId': i, 'quantity': 1} for i in items]}, h)
+    c = call('/store-api/checkout/cart/line-item', {'items': [i if isinstance(i, dict) else {'referencedId': i, 'quantity': 1} for i in items]}, h)
     s = c['checkout']
     s.update(paymentMethodId=CARD, customerEmail=customer or 'fixture@example.test', billingAddress=address())
     if funding:
@@ -122,13 +126,23 @@ def state(attempt):
 
 
 def paid(fixture, items=('notebook',), funding=None, customer=None):
+    o, h, attempt = placed(items, funding, customer)
+    captured(fixture, h, attempt)
+    return o, h, attempt
+
+
+def placed(items, funding, customer):
+    """An order whose buyer has not approved the payment yet."""
     o, h = purchase(list(items), funding, customer)
     attempt = o['payment']['attemptId']
     until(lambda: state(attempt) == 'ready', 'attempt ready')
+    return o, h, attempt
+
+
+def captured(fixture, h, attempt):
     fixture.reference[attempt] = 'approved'
     call('/store-api/payments/' + attempt + '/reconcile', {}, {**h, 'Idempotency-Key': key()})
     until(lambda: state(attempt) == 'captured', 'attempt captured')
-    return o, h, attempt
 
 
 def disputes(fixture):
@@ -269,7 +283,12 @@ def subscriptions(fixture):
     assert outbox('subscription.created', 'subscriptionId', s['id']) == 1
     print('PASS a paid signup with off-session consent records the consent, the saved method and an active subscription')
 
+    # A shop that moved here charges nobody until its provider account is connected again.
+    sql("UPDATE payment_provider_accounts SET data=data||'{\"awaitingReconnect\":true}' WHERE tenant='workshop';")
     renew(s['id'])
+    time.sleep(5)
+    assert cycle(s['id'], 2) == '' and subscription_of(ch)[0]['status'] == 'active'
+    sql("UPDATE payment_provider_accounts SET data=data-'awaitingReconnect' WHERE tenant='workshop';")
     paid_cycle = until(lambda: cycle(s['id'], 2).startswith('paid|') and cycle(s['id'], 2), 'renewal paid')
     renewal = paid_cycle.split('|')[1]
     create = next(c for c in fixture.calls if c.get('attemptId') == renewal and c['operation'] == 'create')
@@ -326,6 +345,146 @@ def subscriptions(fixture):
     print('PASS customers pause, resume and cancel at period end; cancellation charges nothing further')
 
 
+def agreed_plan(fixture):
+    """A subscription follows the plan its buyer agreed to in the checkout. What the merchant changes before the money arrives is for the next buyer."""
+    email = 'agreed-' + key()[:10] + '@example.test'
+    register(email)
+
+    def bought(before, after, earlier_release=False):
+        """What the buyer has once the payment is captured, if the plan of the product changed from `before` to `after` in between."""
+        sku = product('Coffee box')
+        path = '/api/payments/subscription-plans/' + sku
+        revision = call(path, {'revision': 0, 'plan': before}, AH, 'PUT')['revision'] if before else 0
+        _, h, attempt = placed([sku], {'save': True, 'offSession': True}, email)
+        if earlier_release:
+            sql(f"UPDATE payment_attempts SET provider_context=provider_context #- '{{funding,agreedPlan}}' WHERE tenant='workshop' AND id='{attempt}';")
+        call(path, {'revision': revision, 'plan': after}, AH, 'PUT')
+        captured(fixture, h, attempt)
+        assert call('/store-api/payments/' + attempt, h=h)['savedPaymentMethodStatus'] == 'saved'
+        assert not any('agreedPlan' in json.dumps(asked) for asked in fixture.calls if asked.get('attemptId') == attempt), 'the provider charges and does not know the plan'
+        ch = {'x-tenant': 'workshop', 'x-customer-token': h['x-customer-token']}
+        return [(s['status'], s['intervalUnit'], s['intervalCount'], s['plan']['trialDays'], s['plan']['retryDays']) for s in subscription_of(ch) if s['productId'] == sku]
+
+    month = {'intervalUnit': 'month', 'intervalCount': 1, 'retryDays': [1, 2]}
+    week = {'intervalUnit': 'week', 'intervalCount': 2, 'trialDays': 10, 'retryDays': [3]}
+    monthly, weekly = ('active', 'month', 1, 0, [1, 2]), ('trialing', 'week', 2, 10, [3])
+    found = {
+        'a plan came': bought(None, month), 'the plan changed': bought(month, week), 'a trial was dropped': bought(week, month),
+        'the plan went': bought(month, {**month, 'active': False}),
+        'a plan came, ordered with the release before': bought(None, month, earlier_release=True),
+        'the plan changed, ordered with the release before': bought(month, week, earlier_release=True)}
+    assert found == {
+        'a plan came': [], 'the plan changed': [monthly], 'a trial was dropped': [weekly], 'the plan went': [monthly],
+        'a plan came, ordered with the release before': [monthly], 'the plan changed, ordered with the release before': [weekly]}, found
+    print('PASS a subscription starts from the plan that was agreed at the order, and a payment of the release before from the plan of the moment')
+
+    plain, tried = product('Coffee box'), product('Filter box')
+    for sku, plan in ((plain, month), (tried, {**month, 'trialDays': 10})):
+        call('/api/payments/subscription-plans/' + sku, {'revision': 0, 'plan': plan}, AH, 'PUT')
+
+    def begun(products):
+        o, h, _ = paid(fixture, products, {'save': True, 'offSession': True}, email)
+        return [(s['productId'], s['status']) for s in subscription_of({'x-tenant': 'workshop', 'x-customer-token': h['x-customer-token']}) if s['initialOrderId'] == o['id']]
+
+    found = begun([plain, tried]), begun([tried, plain])
+    assert found == ([(plain, 'active')], [(tried, 'trialing')]), (found, plain, tried)
+    print('PASS an order of several products with one interval follows the plan of its first product')
+
+
+def product(label):
+    sku = str(uuid.uuid4())
+    call('/api/merchant/products', {
+        'id': sku, 'revision': 0,
+        'catalog': {'active': True, 'parentId': None, 'productNumber': 'PLAN-' + sku[:8], 'options': {}, 'categoryIds': []},
+        'commerce': {'price': 25.0, 'taxRate': 19, 'stock': 50, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None,
+                     'deliveryDays': 2, 'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
+        'extra': {}, 'translations': {'en': {'name': label, 'description': label}}}, AH)
+    return sku
+
+
+def rights(order):
+    """The access rights of an order, and whether its agreement counts the access as given."""
+    return json.loads(sql(f"""SELECT COALESCE(jsonb_agg(to_jsonb(e) ORDER BY e.id), '[]') FROM (
+        SELECT id, subject_id, holder_id, state, valid_from, valid_until, max_uses, used_count, revision,
+               (SELECT o.state FROM kernel_attestations a JOIN kernel_obligations o ON o.tenant=a.tenant AND o.id=a.obligation_id
+                WHERE a.tenant=r.tenant AND a.attestation_type='line.claimed' AND a.evidence->>'record'=r.id) AS step
+        FROM order_entitlements r WHERE tenant='workshop' AND order_id='{order}') e;"""))
+
+
+def order_of(subscription, sequence):
+    return sql(f"SELECT coalesce(order_id,'') FROM payment_subscription_cycles WHERE tenant='workshop' AND subscription_id='{subscription}' AND sequence={sequence};")
+
+
+def renewed_access(fixture):
+    """Every paid period of a subscription gives its own access, for the days and uses its offer had when it was bought."""
+    day, sku = 86_400, product('Monthly tool licence')
+    call('/api/payments/subscription-plans/' + sku, {'revision': 0, 'plan': {'intervalUnit': 'month', 'retryDays': [1]}}, AH, 'PUT')
+    licence = published_sale.publish(call, AH, 'monthly-licence', [published_sale.part(published_sale.ACCESS, sku)])
+    terms = lambda version, days, uses: call('/api/merchant/commerce/offers/revise', {
+        'offerId': licence['id'], 'expectedVersion': version, 'accessTerms': {'digital-access:digital-unlock': {'days': days, 'maxUses': uses, 'afterFullRefund': 'ends'}}}, AH)
+    terms(1, 30, 5)
+    email = 'licensee-' + key()[:10] + '@example.test'
+    register(email)
+    fixture.off_session = 'capture'
+    items = published_sale.cart_lines(call, {'x-tenant': 'workshop'}, 'workshop', licence, version=2)
+    o, h, _ = paid(fixture, items, {'save': True, 'offSession': True}, email)
+    buyer = {'x-tenant': 'workshop', 'x-customer-token': h['x-customer-token']}
+    [first] = rights(o['id'])
+    assert (first['state'], first['step'], first['valid_until'] - first['valid_from'], first['max_uses']) == ('active', 'satisfied', 30 * day, 5), first
+    [sub] = until(lambda: subscription_of(buyer), 'subscription of the licence')
+    # What the merchant gives this buyer by hand, and what the offer says from now on, is no term of the subscription.
+    call('/api/merchant/commerce/entitlements/transition', {'id': first['id'], 'action': 'renew', 'revision': first['revision'], 'newValidUntil': first['valid_until'] + 90 * day}, AH)
+    terms(2, 7, 1)
+
+    renew(sub['id'])
+    until(lambda: cycle(sub['id'], 2).startswith('paid|'), 'second period paid')
+    second = order_of(sub['id'], 2)
+    [right] = rights(second)
+    same = lambda one: (one['subject_id'], one['holder_id'], one['max_uses'], one['used_count'])
+    assert (right['state'], right['step']) == ('active', 'satisfied') and same(right) == same(first), (right, first)
+    assert right['valid_until'] - right['valid_from'] == 30 * day and 0 <= time.time() - right['valid_from'] < 120, right
+    [kept] = rights(o['id'])
+    assert kept['state'] == 'active' and kept['valid_until'] == first['valid_until'] + 90 * day, kept
+    print('PASS a paid period of a subscription gives access of its own, for the days and uses its offer had when it was bought')
+
+    fixture.off_session = 'sca'
+    renew(sub['id'])
+    until(lambda: cycle(sub['id'], 3).startswith('action_required|'), 'third period waits for the bank')
+    third, attempt = order_of(sub['id'], 3), cycle(sub['id'], 3).split('|')[1]
+    [right] = rights(third)
+    assert (right['state'], right['step']) == ('pending', 'ready'), right
+    fixture.reference[attempt] = 'approved'
+    call(f'/api/payments/{attempt}/reconcile', {'approve': True}, {**AH, 'Idempotency-Key': key()})
+    until(lambda: cycle(sub['id'], 3).startswith('paid|'), 'third period paid')
+    [right] = rights(third)
+    assert (right['state'], right['step'], right['valid_until'] - right['valid_from']) == ('active', 'satisfied', 30 * day), right
+
+    fixture.off_session = 'decline'
+    renew(sub['id'])
+    until(lambda: cycle(sub['id'], 4).startswith('retrying|'), 'fourth period declined')
+    [right] = rights(order_of(sub['id'], 4))
+    assert (right['state'], right['step']) == ('revoked', 'cancelled'), right
+    fixture.off_session = 'capture'
+    sql(f"UPDATE payment_subscription_cycles SET next_retry_at=now() WHERE tenant='workshop' AND subscription_id='{sub['id']}' AND sequence=4;")
+    until(lambda: cycle(sub['id'], 4).startswith('paid|'), 'fourth period paid after all')
+    [right] = rights(order_of(sub['id'], 4))
+    assert (right['state'], right['step']) == ('active', 'satisfied'), right
+    print('PASS access of a period waits for its payment and is taken back when the bank declines it')
+
+    # Money the bank holds is not lost yet. Once it is, the access of that period goes with it and of no other one.
+    disputed = cycle(sub['id'], 2).split('|')[1]
+    fixture.dispute(disputed, sub['amountMinor'], id='dp_period')
+    call(f'/api/payments/{disputed}/dispute_sync', {'approve': True}, {**AH, 'Idempotency-Key': key()})
+    dispute = until(lambda: call('/api/payments/disputes?attemptId=' + disputed, h=AH)['disputes'], 'dispute about the second period')[0]
+    assert dispute['heldMinor'] == sub['amountMinor'] and rights(second)[0]['state'] == 'active', (dispute, rights(second))
+    call(f"/api/payments/disputes/{dispute['id']}/accept", {'approve': True, 'requestKey': key()}, AH)
+    until(lambda: rights(second)[0]['state'] == 'revoked', 'access of the lost period ended')
+    assert [rights(one)[0]['state'] for one in (o['id'], third)] == ['active', 'active']
+    print('PASS access of a period ends with its money once a dispute is lost, where the offer says so')
+    call(f"/api/payments/subscriptions/{sub['id']}/cancel", {'approve': True, 'atPeriodEnd': False}, AH)
+    call('/api/merchant/commerce/offers/withdraw', {'offerId': licence['id'], 'expectedVersion': 3}, AH)
+
+
 def terminal(fixture):
     channel = {'name': {'en-GB': 'Card register'}, 'kind': 'pos', 'active': True, 'locales': ['en-GB', 'de-DE', 'fr-FR', 'es-ES'], 'productIds': [],
                'pos': {'country': 'DE', 'columns': 4, 'compact': False, 'receiptMessage': {}}}
@@ -362,30 +521,27 @@ def terminal(fixture):
 
 fixture = Fixture(SECRET)
 cfg = {'url': fixture.url, 'token': SECRET, 'environment': 'contract-fixture', 'approvalOrigins': ['https://provider.example.test']}
-env = {**os.environ, 'BIND_ADDR': '127.0.0.1:8796', 'PAYMENT_SERVICES': json.dumps({APP: {'1.0.0': cfg}}), 'PAYPAL_ACCOUNTS': '{}', 'PAYPAL_SANDBOX_ACCOUNTS': '{}'}
+env = {**os.environ, 'BIND_ADDR': f'127.0.0.1:{PORT}', 'PAYMENT_SERVICES': json.dumps({APP: {'1.0.0': cfg}}), 'PAYPAL_ACCOUNTS': '{}', 'PAYPAL_SANDBOX_ACCOUNTS': '{}'}
 ROOT.joinpath('artifacts').mkdir(exist_ok=True)
 log = open(ROOT / 'artifacts/payment-merchant.log', 'w')
 server = None
+started = kernel_ledger.started()
 try:
     server = subprocess.Popen([str(ROOT / 'target/debug/veyndo')], cwd=ROOT, env=env, stdout=log, stderr=log)
-    for _ in range(100):
-        if server.poll() is not None:
-            raise RuntimeError('See artifacts/payment-merchant.log')
-        try:
-            call('/health')
-            break
-        except OSError:
-            time.sleep(0.2)
+    await_ready(server, lambda: call('/health'), 'see artifacts/payment-merchant.log')
     call('/api/apps', {'manifest': manifest()}, AH)
     call(f'/api/payment-providers/{APP}/onboarding', {'operation': 'start', 'channel': 'default', 'country': 'DE', 'requestKey': key(), 'approve': True}, AH)
     activate([CARD, READER])
     attempt, order = disputes(fixture)
     payouts(fixture, attempt, order)
     subscriptions(fixture)
+    agreed_plan(fixture)
+    renewed_access(fixture)
     terminal(fixture)
     # Later suites buy `notebook` as a one-off product: deactivate the plan this suite created.
     plan = next(p for p in call('/api/payments/subscription-plans', h=AH)['plans'] if p['productId'] == 'notebook')
     call('/api/payments/subscription-plans/notebook', {'revision': plan['revision'], 'plan': {**plan['plan'], 'active': False}}, AH, 'PUT')
+    kernel_ledger.report('workshop', started, 'dispute, subscription and terminal')
 finally:
     if server and server.poll() is None:
         server.terminate()

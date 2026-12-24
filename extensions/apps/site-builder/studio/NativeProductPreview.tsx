@@ -105,7 +105,6 @@ export default function NativeProductPreview(props: Props) {
               quantity={quantity}
               setQuantity={setQuantity}
               effective={p.min_purchase}
-              busy
               onAdd={() => {}}
             />
           </div>

@@ -3,10 +3,15 @@ use serde_json::{Value, json};
 use sqlx::{PgPool, Row};
 use veyndo_app_storage::{
     Error, Scope,
-    build_versions::{self, Build},
+    build_versions::{self, Build, Lineage},
 };
 #[path = "build_staging.rs"]
 mod staging;
+const IMPORTED: Lineage<'static> = Lineage {
+    origin: "agent",
+    parent: None,
+    document: None,
+};
 pub(super) async fn save(
     pool: &PgPool,
     tenant: &str,
@@ -29,6 +34,7 @@ pub(super) async fn save(
             provider: "fixture",
             model: None,
             summary: &json!({"de":"Entwurf"}),
+            lineage: IMPORTED,
         },
     )
     .await?;
@@ -69,6 +75,7 @@ pub async fn run(pool: &PgPool) -> Result<(), Box<dyn std::error::Error>> {
         save(pool, own.tenant, own.app, "changed", "1.0.0", true).await,
         Err(Error::Conflict(_))
     ));
+    lineage(pool).await?;
     let mut tx = pool.begin().await?;
     let rows = build_versions::list(&mut tx, own.tenant, false).await?;
     assert_eq!(rows.len(), 2);
@@ -115,6 +122,7 @@ pub async fn run(pool: &PgPool) -> Result<(), Box<dyn std::error::Error>> {
             provider: "fixture",
             model: None,
             summary: &json!({}),
+            lineage: IMPORTED,
         },
     )
     .await;
@@ -187,5 +195,111 @@ pub async fn run(pool: &PgPool) -> Result<(), Box<dyn std::error::Error>> {
     println!(
         "PASS version snapshots: legacy digest, tenant/app scope, bounded history, immutable archived identities, restore/rollback and concurrent save"
     );
+    Ok(())
+}
+
+/// The origin of a version is found by digest, as the newest one or as the last model version before it, only
+/// within its shop and app.
+async fn lineage(pool: &PgPool) -> Result<(), Box<dyn std::error::Error>> {
+    let own = Scope {
+        tenant: "version-lineage",
+        app: "example",
+    };
+    let documents = json!({"base":null,"input":{"id":"example"},"output":{"id":"example"}});
+    let mut digests: Vec<String> = vec![];
+    for (version, origin) in [("1.0.0", "model"), ("1.0.1", "person")] {
+        // One transaction each: the order of versions is their creation time.
+        let mut tx = pool.begin().await?;
+        let digest = build_versions::save(
+            &mut tx,
+            &Build {
+                scope: own,
+                id: &format!("lineage-{version}"),
+                environment: "version-private",
+                version,
+                manifest: &json!({"id":"example","version":version}),
+                prompt: "synthetic instruction",
+                provider: "fixture",
+                model: None,
+                summary: &json!({}),
+                lineage: Lineage {
+                    origin,
+                    parent: digests.last().map(String::as_str),
+                    document: (origin == "model").then_some(&documents),
+                },
+            },
+        )
+        .await?;
+        tx.commit().await?;
+        digests.push(digest);
+    }
+    let mut tx = pool.begin().await?;
+    let latest = build_versions::ancestor(&mut tx, own, None).await?.unwrap();
+    assert_eq!(latest.get::<String, _>("digest"), digests[1]);
+    assert_eq!(
+        latest.get::<Option<String>, _>("origin").as_deref(),
+        Some("person")
+    );
+    assert!(latest.get::<Option<Value>, _>("lineage").is_none());
+    let first = build_versions::ancestor(&mut tx, own, Some(&digests[0]))
+        .await?
+        .unwrap();
+    assert_eq!(first.get::<Value, _>("lineage"), documents);
+    let model = build_versions::model_before(&mut tx, own, "lineage-1.0.1")
+        .await?
+        .unwrap();
+    assert_eq!(model.get::<Value, _>("manifest")["version"], "1.0.0");
+    assert!(
+        build_versions::model_before(&mut tx, own, "lineage-1.0.0")
+            .await?
+            .is_none()
+    );
+    let proposal = build_versions::proposal(&mut tx, own.tenant, "lineage-1.0.0")
+        .await?
+        .unwrap();
+    assert_eq!(proposal.get::<Value, _>("lineage"), documents);
+    assert_eq!(build_versions::versions(&mut tx, own).await?.len(), 2);
+    for foreign in [
+        Scope {
+            tenant: "version-foreign",
+            ..own
+        },
+        Scope {
+            app: "another",
+            ..own
+        },
+    ] {
+        assert!(
+            build_versions::ancestor(&mut tx, foreign, Some(&digests[0]))
+                .await?
+                .is_none()
+        );
+        assert!(
+            build_versions::model_before(&mut tx, foreign, "lineage-1.0.1")
+                .await?
+                .is_none()
+        );
+        assert!(
+            build_versions::versions(&mut tx, foreign)
+                .await?
+                .iter()
+                .all(|v| v != "1.0.1")
+        );
+    }
+    assert!(
+        build_versions::proposal(&mut tx, "version-foreign", "lineage-1.0.0")
+            .await?
+            .is_none()
+    );
+    let rows = build_versions::list(&mut tx, own.tenant, false).await?;
+    let child = rows
+        .iter()
+        .find(|r| r.get::<String, _>("version") == "1.0.1")
+        .unwrap();
+    assert_eq!(
+        child.get::<Option<String>, _>("parent_digest"),
+        Some(digests[0].clone())
+    );
+    tx.commit().await?;
     Ok(())
 }

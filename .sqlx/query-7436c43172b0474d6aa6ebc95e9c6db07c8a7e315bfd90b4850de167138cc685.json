@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE agent_link_purchases SET status='placed',order_id=$3,updated_at=now() WHERE tenant=$1 AND id=$2 AND status IN ('approved','reserved')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7436c43172b0474d6aa6ebc95e9c6db07c8a7e315bfd90b4850de167138cc685"
+}

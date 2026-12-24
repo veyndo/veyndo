@@ -1,4 +1,5 @@
-# Local synthetic tour. Ports stay on loopback; provider credentials are not accepted here.
+# The complete system on one machine, started by scripts/try.sh. Ports stay on loopback; the image names come from
+# deploy/images.conf and the keys from the private file that script generates. Provider credentials are not accepted here.
 services:
   postgres:
     image: postgres:17-bookworm
@@ -16,8 +17,9 @@ services:
     image: qdrant/qdrant:v1.16.3
     volumes: ["try-search:/qdrant/storage"]
   commerce:
-    image: ${VEYNDO_IMAGE:-ghcr.io/sthamann/veyndo:preview}
+    image: ${VEYNDO_IMAGE:?Run scripts/try.sh, it reads deploy/images.conf}
     environment:
+      INSTALLATION: complete
       DATABASE_URL: postgres://commerce:${DB_PASSWORD}@postgres:5432/commerce
       QDRANT_URL: http://qdrant:6333
       BIND_ADDR: 0.0.0.0:8787
@@ -28,11 +30,71 @@ services:
       ALLOW_PUBLIC_SIGNUP: "true"
       ALLOW_BOOTSTRAP_AUTH: "false"
       IMAGE_GENERATION_ENABLED: "false"
+      # One process serves HTTP and runs every worker.
       PROCESS_ROLE: all
+      PLATFORM_SECRET_KEY: ${PLATFORM_SECRET_KEY:?Run scripts/try.sh first}
+      GLASS_QA_SIGNING_KEY: ${GLASS_QA_SIGNING_KEY:?Run scripts/try.sh first}
+      CONNECTOR_SERVICE_URL: http://connectors:8797
+      CONNECTOR_GATEWAY_TOKEN: ${CONNECTOR_GATEWAY_TOKEN:?Run scripts/try.sh first}
+      APP_SERVICE_PRIVATE_ORIGINS: http://connectors:8797
+      ACCOUNT_MAIL_SHOP: ${ACCOUNT_MAIL_SHOP:-}
     ports: ["127.0.0.1:${TRY_PORT:-8788}:8787"]
+    networks: [default, pages]
     depends_on:
       postgres: {condition: service_healthy}
       qdrant: {condition: service_started}
+  connectors:
+    image: ${VEYNDO_CONNECTORS_IMAGE:?Run scripts/try.sh, it reads deploy/images.conf}
+    environment:
+      CONNECTOR_DATABASE_URL: postgres://commerce:${DB_PASSWORD}@postgres:5432/commerce
+      CONNECTOR_SECRET_KEY: ${CONNECTOR_SECRET_KEY:?Run scripts/try.sh first}
+      CONNECTOR_GATEWAY_TOKEN: ${CONNECTOR_GATEWAY_TOKEN}
+      # Host names of the mail servers the Email app may use, separated by commas.
+      EMAIL_SMTP_HOSTS: ${EMAIL_SMTP_HOSTS:-}
+    depends_on:
+      # Commerce creates the tables of the connector service.
+      commerce: {condition: service_healthy}
+  # Compiles generated pages. It has no network, no key and no writable disk; the verifier reaches it through a socket file.
+  page-builder:
+    image: ${VEYNDO_VERIFIER_IMAGE:?Run scripts/try.sh, it reads deploy/images.conf}
+    command: ["node", "/app/scripts/glass/verifier.mjs", "--build"]
+    network_mode: none
+    environment: &pages
+      GLASS_BUILD_SOCKET: /run/glass/build.sock
+      GLASS_BUILD_IMAGE: ${VEYNDO_VERIFIER_IMAGE}
+    volumes: ["try-pages:/run/glass"]
+    tmpfs: ["/tmp:mode=1777,size=64m", "/w:mode=1777,size=64m"]
+    healthcheck: &pages-health
+      test: ["CMD", "node", "/app/scripts/glass/verifier.mjs", "--health"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+    <<: &confined
+      init: true
+      read_only: true
+      cap_drop: [ALL]
+      security_opt: ["no-new-privileges:true"]
+      pids_limit: 512
+      mem_limit: 2g
+  # Opens each built page in Chromium. It reaches the shop server and nothing else.
+  page-verifier:
+    image: ${VEYNDO_VERIFIER_IMAGE}
+    environment:
+      <<: *pages
+      GLASS_QA_BASE: http://commerce:8787
+      GLASS_QA_SIGNING_KEY: ${GLASS_QA_SIGNING_KEY}
+    networks: [pages]
+    volumes: ["try-pages:/run/glass"]
+    tmpfs: ["/tmp:mode=1777,size=512m"]
+    healthcheck: *pages-health
+    depends_on:
+      commerce: {condition: service_healthy}
+      page-builder: {condition: service_healthy}
+    <<: *confined
+networks:
+  pages:
+    internal: true
 volumes:
   try-data:
   try-search:
+  try-pages:

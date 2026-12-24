@@ -2,9 +2,8 @@
 
 **Deployment choices:** this page describes the optional Vercel frontend and
 self-hosted backend package. The active hosted system uses Northflank, documented
-in [managed hosting](managed-hosting.md). Its 15 October 2026 restricted-runtime
-transition includes live sign-in, shop creation and simulated checkout checks;
-it does not verify this alternative Vercel topology or real payment settlement.
+in [managed hosting](managed-hosting.md). The live checks recorded there do not cover this
+alternative Vercel topology or real payment settlement.
 GitHub Pages hosts documentation, not the Rust commerce service.
 
 ## Prepare the private host configuration
@@ -20,8 +19,11 @@ python3 scripts/prepare_host.py --domain commerce-api.YOUR-DOMAIN --admin-email 
 ```
 
 This creates ignored `deploy/.env` with mode 0600, independent generated database,
-instance and operator credentials. It refuses to overwrite an existing file and
-never prints secret values. Configure the private inference endpoint and optional
+instance and operator credentials and the keys the parts of the installation share.
+It refuses to overwrite an existing file and
+never prints secret values. A file from an earlier release lacks newer keys;
+`python3 scripts/prepare_host.py --add-missing-keys` appends only those and changes
+nothing else. Configure the private inference endpoint and optional
 provider/app endpoints there. Transfer this private file securely to the selected
 host; do not commit it or paste resolved Compose configuration into logs.
 
@@ -31,9 +33,24 @@ Public Compose enforces `SEED_DEMO=false`, `ALLOW_PUBLIC_SIGNUP=false` and
 ## Start the backend and your operator account
 
 ```sh
-docker compose --env-file deploy/.env -f deploy/compose.yaml up -d --build postgres qdrant commerce gateway
+docker compose --env-file deploy/.env -f deploy/compose.yaml up -d --build --wait
 docker compose --env-file deploy/.env -f deploy/compose.yaml --profile operator-setup run --rm operator
 ```
+
+This starts the shop server with its workers, the connector service, the page
+builder and the page verifier. The commerce service runs with `INSTALLATION=complete`:
+it refuses to start and names the setting when one of these is missing.
+
+| Setting | Shared with | Purpose |
+| --- | --- | --- |
+| `PLATFORM_SECRET_KEY` | every commerce process | Encrypts app secrets, signs recovery links. 64 hexadecimal characters |
+| `GLASS_QA_SIGNING_KEY` | page verifier | Signs measurements of generated pages |
+| `CONNECTOR_SERVICE_URL` | | Address of the connector service; every app it hosts is offered from there |
+| `CONNECTOR_GATEWAY_TOKEN` | connector service | Admits calls from commerce |
+| `COMMERCE_PUBLIC_ORIGIN` | | Address under which browsers reach the installation |
+
+Leave `INSTALLATION` unset for a partial installation, for example a development
+server. A part without its setting then answers with its own error.
 
 The image builds the real Rust binary and frontend, including the shared analytics
 SDK. Rust runs as UID 10001. The one-shot operator service receives the initial
@@ -54,7 +71,13 @@ Setup applies the checksummed component baselines and forward migrations
 setup or the upgrade without workers; `serve` requires every migration it ships to be
 recorded. Run the migration-only job, then `veyndo --provision`, then start
 `serve` replicas; forward migrations are expand/contract, so the previous release keeps
-serving meanwhile ([forward migrations](rust-services.md#forward-migrations)). Setup
+serving meanwhile ([forward migrations](rust-services.md#forward-migrations)). The job
+never stands in the queue of a table for more than two seconds at a time.
+`BOOTSTRAP_LOCK_SECONDS` (1 to 86400, default 900) limits the time it may lose to locks
+altogether; when it is used up, the job prints one sentence that begins with `Setup stopped.`
+and exits with code 1. End the session it names, or wait for it, and start the job again.
+Its log names the state and age of every session it waits for if the migration owner has
+`pg_read_all_stats`. Setup
 refuses a database of the pre-baseline incremental release
 ([release notes](current-release.md#what-operators-must-know)).
 
@@ -74,7 +97,7 @@ DB_SYSTEM_LOGIN=<runtime/system login> DB_TENANT_LOGIN=<tenant login> \
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `DB_RUNTIME_ROLE` | `veyndo_runtime` | Group granted `SELECT,INSERT,UPDATE,DELETE,REFERENCES` on every non-`connector_` table and `USAGE,SELECT` on every sequence; connector tables are revoked from it. Must exist. |
+| `DB_RUNTIME_ROLE` | `veyndo_runtime` | Group granted `SELECT,INSERT,UPDATE,DELETE,REFERENCES` on every non-`connector_` table, only `SELECT,INSERT,REFERENCES` on append-only tables, `SELECT` on views and `USAGE,SELECT` on every sequence; connector tables are revoked from it. Must exist. |
 | `DB_CONNECTOR_LOGIN` | `veyndo_connectors` | Connector service login granted DML on `connector_` tables, `USAGE,SELECT,UPDATE` on their sequences and `SELECT` on `commerce_migrations`. An explicitly named login must exist; the default is skipped when absent. |
 | `DB_SYSTEM_LOGIN`, `DB_TENANT_LOGIN` | unset | Both set: `--database-authority configure` with these logins, then `activate`. Both unset: an existing configuration is re-applied, a missing one is reported and left alone. |
 | `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` | unset | Both set: the first operator is bootstrapped as by `--bootstrap-operator` (also set `SEED_DEMO=false` and `ALLOW_BOOTSTRAP_AUTH=false`). |
@@ -90,13 +113,14 @@ the runtime group (when it exists) and the connector login (`DB_CONNECTOR_LOGIN`
 the default when it exists) receive the current tables, and an existing authority
 configuration is re-applied so the tenant login reaches tables a release adds. It
 never activates a staged authority. Set `DB_RUNTIME_ROLE` and `DB_CONNECTOR_LOGIN` on
-the migration job when your names differ from the defaults.
+the migration job when your names differ from the defaults. Each migration also grants its
+new tables in its own transaction, so the release that still serves reaches them at once.
 
 Ollama is an operator-controlled private service. Compose does not download a
 model or reserve a GPU. Optional OpenAI/Anthropic credentials stay in Rust.
-The [connected-app service](connected-apps.md) is optional; configure private
-Google/Slack clients, encryption/gateway keys and the actual callback URL before
-starting the `connected-apps` profile. Storyfront remains independently deployed;
+The [connected-app service](connected-apps.md) starts with the installation;
+configure private Google/Slack clients before a merchant connects those apps.
+Storyfront remains independently deployed;
 configure its admitted tenant mappings and `APP_SERVICES` as in
 [Storyfront setup](storyfront.md). Creating a commerce shop does not automatically
 provision those external services or enable real payment credentials.
@@ -112,20 +136,21 @@ python3 scripts/prepare_vercel.py --backend https://YOUR-BACKEND-DOMAIN
 
 Create the dedicated `veyndo` Vercel project from this GitHub repository.
 Select `frontend` as root, Vite, `npm run build`, and `dist`. **Enable including
-source files outside the root directory**: the frontend imports the shared
-`extensions/sdk/analytics` module. This is also covered by the corrected Docker
-build. Keep the generated `extensions/apps/vercel/frontend/vercel.json` in the deployment checkout or
-configure the same rewrites in the deployment's committed environment-specific
-configuration; it is ignored by this generic source repository and must be
-supplied before a Git-based build. Do not import a project with placeholder
-rewrites and call it a working deployment.
+source files outside the root directory**: the frontend imports files from `components/`,
+`extensions/`, `fixtures/` and `sdks/headless/`. The script writes `frontend/vercel.json`,
+which this repository ignores. Keep it in the deployment checkout, or configure the same
+rewrites in the deployment's own configuration, before a Git-based build. Do not import a
+project with placeholder rewrites and call it a working deployment.
 
 Set `COMMERCE_PUBLIC_ORIGIN` on Rust to the HTTPS origin of the Studio browser.
 MCP validates this configured origin; a proxy Host header cannot grant browser access.
 For a separate Vercel Studio, use its real public origin rather than the internal Rust host.
 
-Generated configuration proxies `/api`, `/store-api`, `/mcp`, `/ucp`,
-`/.well-known`, `/media` and `/health` to the backend and serves the SPA. It contains
+The generated configuration sends every path the backend serves there, from the APIs, MCP and
+sign-in of agents to product pages, feeds and health, and everything else to the SPA. The list comes from
+the server's own routes; generate the file again after an update. Build the frontend from the
+commit the backend runs: the backend writes the product pages and the checkout page, and they load the
+scripts of the interface by the names of its build. The file contains
 no credentials. Vercel supports [external rewrites](https://vercel.com/docs/routing/rewrites)
 and [Vite deployments](https://vercel.com/docs/frameworks/frontend/vite). Private
 API responses are marked non-cacheable. Authenticated/personalized results must
@@ -155,11 +180,10 @@ public HTTPS/Vercel deployment. `platform.py` and `platform_setup.py` are mandat
 HTTP/PostgreSQL CI tests.
 
 Additional public deployments need their own host/domain and operator identity.
-Broader production SaaS requires recovery/email verification, full provider/token/spend quotas, signed app trust, billing,
-large-catalog staged branches, backups/restores and measured failover. The
-[operator guide](platform.md) describes exactly what the dashboard measures.
-
-The Northflank topology, cost model and migration boundaries are in [managed-hosting.md](managed-hosting.md).
+Billing your own merchants, automatic backup and restore and measured failover are not part
+of the product. The [operator guide](platform.md) describes exactly what the dashboard
+measures. The Northflank topology, cost model and migration boundaries are in
+[managed hosting](managed-hosting.md).
 
 ## Central provider secrets and shop domains
 
@@ -181,6 +205,25 @@ operator console then shows the mode as fixed. `SOVEREIGN_MODEL_HOSTS` lists
 model hosts you operate under a public name. A cluster-internal model address
 such as `http://ollama:11434` comes from `OLLAMA_URL`, because the console
 accepts only HTTPS endpoints. [Sovereign AI mode](sovereign-ai.md).
+
+## Addresses of your installation
+
+The server and the browser code contain no host name of ours that an installation
+depends on. Without these settings every page stays on the address that served it.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `COMMERCE_PUBLIC_ORIGIN` | loopback address | Studio, sign-in and links in mails |
+| `SHOP_DOMAIN_SUFFIX` | unset | Domain below which every shop gets its own host |
+| `STUDIO_FRAME_ORIGINS` | your own Studio and `HOSTED_FRONTEND_ORIGIN` | Pages that may show a shop in a frame, separated by spaces |
+| `EXPERIENCE_ORIGIN` | unset | A separate page designer. Without it Studio says that self-service hosting is not configured |
+| `DOCUMENTATION_URL` | the handbook files in the source repository | Folder of the handbook that Studio links to |
+| `IDENTITY_RECOVERY_URL` | unset | Entry of your own identity service, see [account security](account-security.md) |
+
+`python3 scripts/distribution_inventory.py --addresses` reports every address of our
+services in a shipped source. Each remaining one is listed with its reason in
+[`deploy/addresses.json`](../deploy/addresses.json): links a person may open,
+identifiers that programs compare and origins of build dependencies.
 
 ## Personal agents and agent signatures
 
@@ -205,9 +248,10 @@ same-name products from colliding; translated slugs inherit through the existing
 chain. The server admits direct HTML requests through the same tenant, active-product
 and sales-channel checks as the Store API. Browser navigation and Back/Forward retain
 cart state, and reloads serve the application at that URL. Older slug addresses still find
-the SKU and canonicalize to the currently saved slug. Metadata and canonical tags are
-rendered by the client; server-side product HTML, sitemap generation and slug-only
-redirect history are not implemented by this change.
+the SKU and canonicalize to the currently saved slug. The served HTML already contains the
+product title and a summary with name, description, picture and price, so a crawler or a
+visitor without JavaScript sees the product. The canonical tag is set in the browser.
+There is no sitemap and no redirect by an old slug alone.
 
 ## Strict runtime and real transaction pooling
 
@@ -227,10 +271,12 @@ and a **direct/session** `DATABASE_LISTENER_URL` under the non-owner login. Set
 
 ## Production image compile-time dependencies
 
-Run `python3 scripts/testing/image_context.py` before building `deploy/Dockerfile`.
+Run `python3 scripts/testing/image_context.py` before building an image.
 This CI gate reads literal Rust `include_str!`/`include_bytes!` dependencies and
-checks them against the Rust stage COPY set. Its negative control removes the
-historical app-manifest COPY and must find the missing inputs. These files are used by app approval and package compatibility checks; tests against a full checkout
-alone cannot detect their absence from a container build. The final image still
-contains no Python interpreter. A green dependency check does not replace an
-actual image build.
+checks them against the Rust stage COPY set of every image: all sources for
+`deploy/Dockerfile`, and the workspace packages its binary compiles for each other
+one. For the interface stage it follows the imports of every file that the build
+type-checks or bundles. Its negative controls remove a COPY line and must find the
+missing inputs. Tests against a full checkout alone cannot detect their absence from
+a container build. The final image still contains no Python interpreter. A green
+dependency check does not replace an actual image build.

@@ -7,6 +7,7 @@ description = "Orders: their state machine, derived fields, audited mutations an
 
 [dependencies]
 chrono.workspace = true
+chrono-tz.workspace = true
 reqwest.workspace = true
 sha2.workspace = true
 image.workspace = true

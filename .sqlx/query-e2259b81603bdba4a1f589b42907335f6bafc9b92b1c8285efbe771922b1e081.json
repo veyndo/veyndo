@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT greatest(coalesce((owed_back->>$3)::bigint, 0), 0) AS \"owed!\"\n           FROM order_settlement_splits WHERE tenant=$1 AND order_id=$2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "owed!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "e2259b81603bdba4a1f589b42907335f6bafc9b92b1c8285efbe771922b1e081"
+}

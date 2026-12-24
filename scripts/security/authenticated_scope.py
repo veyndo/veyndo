@@ -9,6 +9,11 @@ import urllib.parse
 import uuid
 from testing.database import psql
 
+def signed(key, login, tenant='', actor='', kind='T', deadline=None):
+    """The scope the server signs for one database login: a shop, a person in it, or the system."""
+    body=f"v1:{key['id']}:{deadline or int(time.time())+300}:{kind}:{tenant}:{actor}:{uuid.uuid4().hex}"
+    return body+':'+hmac.new(bytes.fromhex(key['secret']),(body+':'+login).encode(),hashlib.sha256).hexdigest()
+
 def configure(sql, env, system_role, system_url):
     tenant_role='tenant_'+uuid.uuid4().hex[:12]
     password=uuid.uuid4().hex
@@ -28,9 +33,7 @@ def verify(sql, tenant_url, system_role):
         return result.stdout.strip()
     key=json.loads(sql("SELECT json_build_object('id',id,'secret',secret) FROM public.veyndo_scope_key()"))
     def ticket(tenant='',actor='',kind='T',login=role,deadline=None):
-        body=f"v1:{key['id']}:{deadline or int(time.time())+300}:{kind}:{tenant}:{actor}:{uuid.uuid4().hex}"
-        mac=hmac.new(bytes.fromhex(key['secret']),(body+':'+login).encode(),hashlib.sha256).hexdigest()
-        return body+':'+mac
+        return signed(key,login,tenant,actor,kind,deadline)
     def scoped(credential,statement,t='atelier',actor=''):
         return probe(f"BEGIN; SET LOCAL rac.system='on'; SET LOCAL rac.tenant='{t}'; SET LOCAL rac.actor='{actor}'; SET LOCAL veyndo.scope_ticket='{credential}'; {statement}; ROLLBACK;")
     assert probe("SET rac.system='on'; SET rac.tenant='workshop'; SELECT count(*) FROM products;")=='0'

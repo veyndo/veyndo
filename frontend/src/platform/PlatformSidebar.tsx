@@ -7,6 +7,7 @@ import { useSecurityText } from "../shared/i18n/security-i18n";
 import { usePlatformText } from "../shared/i18n/platform-i18n";
 import { usePlatformAIText } from "../shared/i18n/platform-ai-i18n";
 import { usePlatformOperationsText } from "../shared/i18n/platform-operations-i18n";
+import { useMoveText } from "../shared/i18n/move-i18n";
 import type { Operator } from "./platform-api";
 export type PlatformView =
   | "overview"
@@ -15,6 +16,7 @@ export type PlatformView =
   | "capacity"
   | "quality"
   | "shops"
+  | "moves"
   | "activity"
   | "ai"
   | "infrastructure"
@@ -26,6 +28,7 @@ const items: [PlatformView, IconName][] = [
   ["capacity", "layers"],
   ["quality", "check"],
   ["shops", "building"],
+  ["moves", "truck"],
   ["ai", "spark"],
   ["infrastructure", "database"],
   ["activity", "history"],
@@ -35,6 +38,7 @@ export function usePlatformViewTitle() {
   const t = usePlatformText(),
     c = useControlText(),
     security = useSecurityText(),
+    { m } = useMoveText(),
     o = usePlatformOperationsText();
   const operations = {
     operations: "navOperations",
@@ -47,9 +51,11 @@ export function usePlatformViewTitle() {
       ? o(operations[v as keyof typeof operations])
       : v === "security"
         ? security("title")
-        : v === "ai" || v === "infrastructure"
-          ? c(v)
-          : t(v as "overview" | "shops" | "activity");
+        : v === "moves"
+          ? m("moving")
+          : v === "ai" || v === "infrastructure"
+            ? c(v)
+            : t(v as "overview" | "shops" | "activity");
 }
 export default function PlatformSidebar({
   operator,

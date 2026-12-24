@@ -1,5 +1,6 @@
-//! Report transport: one bounded report query per request.
-use crate::service::reports::invoke;
+//! Report transport: one bounded report query or the figures of the business models per request.
+use crate::domain::business_figures::BusinessFigures;
+use crate::service::reports::{business, invoke};
 use axum::Json;
 use axum::extract::State as Shared;
 use serde_json::Value;
@@ -12,4 +13,12 @@ pub async fn report(
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
     Ok(Json(invoke(&a, &h, &v).await?))
+}
+
+/// `GET /api/merchant/reports/business`
+pub async fn business_figures(
+    Shared(a): Shared<State>,
+    h: RequestContext,
+) -> Result<Json<BusinessFigures>> {
+    Ok(Json(business(&a, &h).await?))
 }

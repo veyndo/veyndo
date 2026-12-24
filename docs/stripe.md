@@ -104,7 +104,7 @@ written to the service log at startup.
 ```json
 {
   "stripe": {
-    "1.0.0": {
+    "1.1.0": {
       "defaultEnvironment": "sandbox",
       "sandbox": {"url": "https://pay.example.com/payments/stripe", "token": "SAME_AS_sandbox.serviceToken", "environment": "sandbox", "approvalOrigins": ["https://pay.example.com"]},
       "live": {"url": "https://pay.example.com/payments/stripe", "token": "SAME_AS_live.serviceToken", "environment": "live", "approvalOrigins": ["https://pay.example.com"]}
@@ -113,22 +113,25 @@ written to the service log at startup.
 }
 ```
 
+The key is the version of the installed package. Shops that installed 1.0.0 keep it with its methods until they
+install 1.1.0; keep an entry for each version while shops or open payments use it, with the same values.
+
 `approvalOrigins` only needs the connector's public origin. Onboarding links, the buyer frame and
 approval links all start there and redirect server-side to Stripe (`connect.stripe.com`,
 `hooks.stripe.com`, bank pages).
 
 ### 4. Database role
 
-The connector login needs SELECT/INSERT/UPDATE/DELETE on the five new tables, in addition to the
-existing grants ([Rust services](rust-services.md#deployment)):
+The connector login needs SELECT/INSERT/UPDATE/DELETE on the five tables, in addition to the
+other grants ([Rust services](rust-services.md#deployment)):
 
 ```sql
 GRANT SELECT, INSERT, UPDATE, DELETE ON connector_stripe_accounts, connector_stripe_intents,
   connector_stripe_operations, connector_stripe_instruments, connector_stripe_events TO veyndo_connectors;
 ```
 
-The commerce setup (`BOOTSTRAP_MODE=migrate`) applies `connectors/0004-stripe-payments` as a forward
-migration. The previous release never reads these tables.
+The commerce setup (`BOOTSTRAP_MODE=migrate`) applies `connectors/0004-stripe-payments` with the
+other migrations.
 
 ### 5. Routes on the connector
 
@@ -151,7 +154,7 @@ migration. The previous release never reads these tables.
 3. Complete onboarding at Stripe, return to Studio and **refresh the status**. The account is ready
    when Stripe enables charges and has no outstanding requirement that blocks payments. The panel shows
    counts of open requirements and their deadline, never personal data.
-4. **Settings → Payment methods:** activate the Stripe methods Stripe enabled for your account.
+4. **Settings → Payment method:** activate the Stripe methods Stripe enabled for your account.
 
 Disconnecting marks the binding disconnected and hides the methods at checkout. For OAuth accounts it
 also revokes Veyndo's access. Express and Standard accounts stay with you at Stripe. Earlier payments
@@ -168,6 +171,7 @@ stay refundable through their original account.
 | `ideal`, `bancontact`, `eps`, `p24`, `blik` | the bank method | EUR / PLN | automatic | Redirect to the bank |
 | `klarna`, `affirm`, `afterpay_clearpay` | the BNPL method | per provider | authorize | Capture at shipment |
 | `bank_transfer` | customer_balance | EUR, GBP, USD, JPY, MXN | automatic | The order shows IBAN, BIC and reference; settles when Stripe matches the transfer |
+| `terminal` | card_present | EUR, GBP, USD, CHF, Nordic, CZK, AUD, NZD, SGD, MYR | automatic | Only at a register with a paired reader |
 
 Apple Pay and Google Pay appear automatically. When it creates a checkout session, the service
 registers the shop's domain and its own public domain as payment method domains on the connected
@@ -190,8 +194,8 @@ state does, observed through a signed notification or reconciliation.
   Refunds made in the Stripe Dashboard appear in Veyndo after the next reconciliation.
 - **Transaction details** show the Stripe fee and the platform fee and net amount for automatic
   captures in the invoice currency.
-- **Disputes**: Veyndo shows status, reason, the withdrawn amount and the evidence deadline. You can
-  submit or stage evidence, or accept the dispute (see the contract notes below).
+- **Disputes and payouts**: use the Stripe Dashboard. The bundled package does not declare these
+  capabilities, so they do not appear under **Payments** ([details](#agent-payments-and-merchant-operations)).
 
 ## Ledger mapping
 
@@ -221,7 +225,9 @@ Idempotency: every Stripe API mutation (all but the OAuth token exchange and rea
 environment, attempt, core request key)>`. A create is keyed by the attempt, so one attempt never
 gets two PaymentIntents. Before calling Stripe, the service reserves captures and refunds under the
 core request key. After a lost reply, the same key finds the original object. Timeouts, 5xx, 409 lock
-timeouts and 429 are reported as uncertain (502), so the core retries with the same key and reconciles.
+timeouts and 429 are reported as uncertain (502). The core then asks with `reconcile` and `input.effect`
+([contract](payment-provider-api.md#answer-for-an-operation-nobody-heard-about)): refunds and captures are found by
+their request key, a charge without the buyer by its attempt in the PaymentIntents of that time.
 
 ## Webhooks
 
@@ -240,20 +246,22 @@ For each delivery the service:
 
 `account.updated` and `account.application.deauthorized` update the account binding. `mandate.updated`
 (inactive) and `payment_method.detached` revoke saved-method handles. `payout.*` and
-`setup_intent.*` are recorded. The core has no notification for them yet, and payouts are read on
-demand.
+`setup_intent.*` are recorded; the core has no notification for them.
 
-## Sibling contracts (agent payments and merchant operations)
+## Agent payments and merchant operations
 
-These parts implement the contracts in the batch notes (`q-agentpay.md`, `q-merchant.md`).
-Their core sides land on separate branches. Until those merge, the current core does not call these
-operations:
+The package declares `disputes` and `payouts` on every method, `delegated_credential` on `card` and
+`checkout`, and the method `terminal`, which only a register offers. The core calls the service for them
+([disputes](disputes.md), [payouts and fees](payments.md), [agent payments](agent-payments.md),
+[register](pos.md)):
 
 - **Shared Payment Tokens** (`input.delegatedCredential`, kind `shared_payment_token`): the service
   checks digest, seller, account, currency, amount and expiry, then confirms with
   `payment_method_data[shared_payment_granted_token]` (no `setup_future_usage`). It stores only
-  `credentialId` and `tokenDigest`, echoes `{credentialId, tokenDigest, consumed, providerRef}`, and
-  answers refusals with `status: failed` and a contract refusal code.
+  `credentialId` and `tokenDigest` and echoes `{credentialId, tokenDigest, consumed, providerRef}`.
+  A credential that does not cover the payment, or that Stripe declines, answers with
+  `status: cancelled`, `confirmed: true`, `consumed: false` and the contract's `refusal`; the
+  PaymentIntent of a declined one is cancelled, so nothing charges it later.
 - **Disputes**: `dispute_sync`, `dispute_evidence` (text fields map to Stripe's text evidence; texts for
   Stripe's file-only fields are kept as labelled sections in `uncategorized_text`) and `dispute_accept`
   (close).
@@ -264,10 +272,12 @@ operations:
   declines answer `failed` with `declineCode` and `retryable`. Recurring schedules stay in the core;
   Stripe Billing is not used.
 - **Terminal**: `POST /v1/terminal` (`register_reader`, `list_readers`, `remove_reader`,
-  `connection_token`) and the execute operations `terminal_collect` and `terminal_cancel`. Card-present
-  receipts add `cardPresent {brand, last4, entryMode}`.
+  `connection_token`) and the execute operations `terminal_collect` and `terminal_cancel`. A reader stands
+  at a Terminal location of the connected account. The register sends only the pairing code and the name, so
+  the service uses the account's only location; an account with none or with several needs the location named in the
+  call. Card-present receipts add `cardPresent {brand, last4, entryMode}`. Interac cards are not offered.
 - **Incremental authorization**: the execute operation `increment_authorization` is implemented. The
-  core has no operation that raises an attempt's amount yet.
+  core has no operation that raises an attempt's amount.
 
 ## Verification
 

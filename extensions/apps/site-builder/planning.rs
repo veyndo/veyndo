@@ -4,6 +4,10 @@ use serde_json::json;
 
 /// The JSON contract of the page fields a planning agent edits.
 pub fn contract() -> Value {
+    let layouts: serde_json::Map<String, Value> = super::block_validation::LAYOUTS
+        .iter()
+        .map(|(kind, sections)| (format!("layout-{kind}"), json!(sections)))
+        .collect();
     json!({
         "slug":"1–100 lowercase ASCII letters, digits or hyphens",
         "content":{
@@ -25,12 +29,16 @@ pub fn contract() -> Value {
                     "link":"optional button {kind:product/page/category/url,target,label?}; product and category IDs observed only",
                     "cells":"only kind=columns: 1–6 columns {id, span?:{base,tablet,mobile}:1..6 of 6, blocks:[ordinary sections, no native/columns/form]}; prefer nestSections/unnestSection commands",
                     "global":"only kind=global: the slug global-… of an existing reusable section page; omit otherwise",
-                    "part":"only kind=part requires {id,version,config}; id and version from partSchemas, config valid against its JSON Schema with observed product IDs; preserve existing part blocks unless asked; omit for all other kinds"
+                    "part":"only kind=part requires {id,version,config}; id and version from partSchemas, config valid against its JSON Schema with observed product IDs; preserve existing part blocks unless asked; omit for all other kinds",
+                    "protected":"set by people only: a section with protected=true is returned unchanged and in place; never add or remove the mark"
                 }
             }
         },
         "partSchemas": super::part_schemas::catalogue(),
-        "nativeSections": "Only layout-product and layout-category may contain kind=native. Preserve each native section exactly once. Product IDs: purchase, details, assistance, reviews. Category IDs: filters, listing. Reorder existing sections by their block positions.",
+        "nativeSections": {
+            "rule":"Only these layout pages may contain kind=native, each with exactly its own native sections, every one once. Native sections are the built-in controls of the page: move them by their block positions, never remove or repeat them.",
+            "layouts": layouts
+        },
         "theme":{"optionalProperties":{"accent":"#RRGGBB","background":"#RRGGBB","foreground":"#RRGGBB","font":["sans","serif","mono"],"radius":"integer 0..32","spacing":"integer 12..96","columns":"integer 1..4"},"additionalProperties":false},
         "example":{"content":{"blocks":[{"id":"collection_intro","kind":"hero","text":{"it-IT":"La nostra collezione"}},{"id":"selected_products","kind":"products","products":["replace_with_observed_product_id"],"productMode":"selected"}]},"theme":{}},
         "selection":"Use only observed shop/channel/product IDs and enabled locales. Examples show shape, not permission to invent IDs or translations. Preserve fields not requested. Saving a page never publishes the sandbox."
@@ -56,6 +64,30 @@ mod tests {
         page["slug"] = json!("layout-product");
         page["content"]["blocks"].as_array_mut().unwrap().remove(3);
         assert!(super::super::validate("pages", &page).is_err());
+    }
+
+    #[test]
+    fn every_surface_is_a_page_with_its_own_controls_and_any_part() {
+        let rentals = json!({"id":"rentals","kind":"part","part":{"id":"record-list","version":1,"config":{"recordKind":"rentals"}}});
+        for (kind, sections) in super::super::block_validation::LAYOUTS.iter() {
+            let native = sections
+                .iter()
+                .map(|id| json!({"id":id,"kind":"native"}))
+                .rev();
+            let blocks: Vec<Value> = [rentals.clone()].into_iter().chain(native).collect();
+            let mut page =
+                json!({"slug":format!("layout-{kind}"),"theme":{},"content":{"blocks":blocks}});
+            assert!(super::super::validate("pages", &page).is_ok(), "{kind}");
+            page["content"]["blocks"].as_array_mut().unwrap().pop();
+            assert!(
+                super::super::validate("pages", &page).is_err() || sections.len() == 1,
+                "{kind}"
+            );
+            page["content"]["blocks"] = json!([{"id":"tasks_of_others","kind":"native"}]);
+            assert!(super::super::validate("pages", &page).is_err(), "{kind}");
+        }
+        let elsewhere = json!({"slug":"layout-other","theme":{},"content":{"blocks":[{"id":"offers","kind":"native"}]}});
+        assert!(super::super::validate("pages", &elsewhere).is_err());
     }
 
     #[test]

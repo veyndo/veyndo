@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.data FROM b2b_companies c JOIN b2b_units u ON u.tenant=c.tenant AND u.company_id=c.id WHERE u.tenant=$1 AND u.id=$2 FOR SHARE OF c",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "data",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "b2b_companies",
+            "name": "data"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "7acbdf618e9d4a6e405d21b40cb553ed17c0509d047d5d04a876adc7381dc28d"
+}

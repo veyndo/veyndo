@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE payment_jobs SET state='failed',error=$2,response=$3,lease_until=NULL,available_at=now() WHERE id=$1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "403a6358efcbfc03ba208c5579142a6a76ee3093e292da453a6301cf817ea57b"
+}

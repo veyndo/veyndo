@@ -114,6 +114,7 @@ it("seeds the shared composer without running AI and exports the actual current 
     providers: [],
     busy: false,
     proposal: null,
+    originOf: () => ({ parent: "digest" }),
     run: async (f: () => Promise<void>) => f(),
   } as any;
   render(
@@ -139,6 +140,7 @@ it("seeds the shared composer without running AI and exports the actual current 
     expect(request).toHaveBeenCalledWith("/api/developer/task", {
       environment: "private-stage",
       prompt: "Prepare material advice",
+      parent: "digest",
       agent: "codex",
       manifest: studio.manifest,
       references: { urls: [], images: [] },

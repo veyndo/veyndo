@@ -18,7 +18,7 @@ Each permission is granted by the shopper on its own:
 | Search products and see your prices | Search the catalog and look up price, availability and variants for a delivery country |
 | Build a cart in your account | Create carts in the shopper's account, prefilled with saved addresses |
 | Buy with your saved details, within your limits | Complete checkout, but only within the shopper's limits and approval mode |
-| See your order history and reorder | Read past orders (without addresses or payment details) and add a past item to the cart |
+| See your order history and reorder | Read past orders (without addresses or payment details) and add a past item to the cart; an item that belonged to an offer adds the whole offer as it is on sale now |
 | See your name, email and addresses | Read the shopper's contact details |
 
 Without the last permission an assistant never sees the shopper's name, email
@@ -47,7 +47,8 @@ assistant discovers everything else from
 `https://SHOP.DOMAIN/.well-known/oauth-authorization-server`.
 
 **3. Watch the links.** The **Shopper links** list shows every link with its
-permissions, approval mode, purchases and status. Customer emails appear only if
+permissions, approval mode and status, how often it was used to buy, and what it has spent and has
+left in the current period. Customer emails appear only if
 you also hold `customers.pii`. **Revoke** ends a link at once, for example after
 abuse.
 
@@ -68,7 +69,17 @@ controls. Untick what you do not want to allow and choose:
 | Ask me only above my limits | Buys | Waits for you |
 | Never ask; refuse purchases above my limits | Buys | Refused |
 
-Limits are set per order and per day, week or month, in the shop currency.
+Limits are set per order and per day, week or month, in the shop currency. A
+day starts at 00:00 UTC, a week on Monday and a month on its first day. The page
+shows what the assistant has spent in the current period and what is left. If an
+order is cancelled, runs out of time to pay or is withdrawn as a whole, its
+amount is free again. A purchase you approve may go above your limits. Approvals
+are for one cart at one amount and end if you switch to **Never ask**.
+
+If the assistant buys for a company unit you work for, the budget of the unit
+applies as well. The lower limit decides, and your approval does not raise that budget.
+An assistant can ask a colleague to approve a purchase above the unit's threshold. Only a
+person gives that approval, never their assistant.
 
 **Approving.** A purchase that waits for you appears under **Purchases by your
 agents** with its items and total. Approve or decline it there; the assistant
@@ -111,8 +122,9 @@ the shop bucket and the caller's address.
 Refused signatures and unreachable key directories also write one log line with
 the refusal code or the directory host, never the signature, token, agent key or
 customer. A rising `uncertain` count means checkouts under a link failed with a
-server error after the spending gate admitted them; such purchases keep counting
-against the shopper's limit until checked.
+server error after the limits admitted them. The order and what it counts are one
+transaction: a purchase counts if its order exists, and not otherwise. `released` counts checkouts
+that were refused after the limits admitted them.
 
 ## Troubleshooting
 
@@ -126,8 +138,9 @@ against the shopper's limit until checked.
 | HTTP 403 `agent_linking_disabled` | The merchant switched account linking off |
 | `link_approval_required` (HTTP 409) | The shopper must approve the purchase in their account first |
 | `link_order_limit_exceeded`, `link_period_limit_exceeded`, `link_currency_mismatch`, `link_purchase_declined` | The shopper's limits or decision refuse the purchase |
+| `Company unit budget exceeded` (HTTP 409) | The budget of the purchasing unit refuses it, whatever the shopper's limits are |
 
-## Limits of this release
+## Limits
 
 - Assistants are registered by the merchant; client ID metadata documents and
   dynamic client registration are not supported.

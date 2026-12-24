@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE products p SET product_number=NULL FROM unnest($3::text[],$4::text[]) AS taken(id,number) WHERE p.tenant=$1 AND p.id=ANY($2) AND p.product_number=taken.number AND p.id<>taken.id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "TextArray",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6e587c7328938a4b4d1ff786b01055be2c86321c166e37ccdfebcd901f615701"
+}

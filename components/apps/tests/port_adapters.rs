@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 use veyndo_app_model::Entity;
 use veyndo_app_model::manifest::Manifest;
+use veyndo_app_platform::domain::package_swap::{Change, Offer};
 use veyndo_app_platform::ports::{
     ActionFuture, CommerceInstall, EnvironmentFuture, HostActions, HostCall, HostedFuture,
     HostedInstall, RecordRules, RuleFuture,
@@ -49,6 +50,9 @@ impl RecordRules for ObjectRecords {
     fn planning_format(&self, m: &Manifest) -> Value {
         json!({"app": m.id, "format": "plain"})
     }
+    fn keep_protected(&self, _: &Manifest, _: &Value, _: &mut Value) -> Vec<String> {
+        vec![]
+    }
     fn validate<'a, 'c: 'a>(
         &'a self,
         _: Tx<'a, 'c>,
@@ -70,6 +74,12 @@ impl CommerceInstall for NoCommerce {
     }
     fn install<'a, 'c: 'a>(&'a self, _: Tx<'a, 'c>, _: &'a str, _: &'a Manifest) -> RuleFuture<'a> {
         Box::pin(async { Ok(()) })
+    }
+    fn settle<'a, 'c: 'a>(&'a self, _: Tx<'a, 'c>, _: &'a str, _: &'a str) -> RuleFuture<'a> {
+        Box::pin(async { Ok(()) })
+    }
+    fn swap_changes(&self, _: &Offer<'_>, _: &Offer<'_>) -> Vec<Change> {
+        vec![]
     }
 }
 

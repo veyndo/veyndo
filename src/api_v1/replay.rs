@@ -30,7 +30,7 @@ pub(crate) async fn layer(State(a): State<App>, request: Request, next: Next) ->
     if !veyndo_cognition::inference::settings::encryption_ready() {
         return refusal(
             StatusCode::SERVICE_UNAVAILABLE,
-            "service_unavailable",
+            "temporarily_unavailable",
             "Idempotent writes require configured response encryption",
             true,
         );
@@ -164,11 +164,12 @@ fn replayed(
     sealed: &str,
 ) -> Response {
     let Ok(body) = veyndo_cognition::inference::settings::open(&binding(id), sealed) else {
+        // Another platform key sealed it, as after a move to another installation. No retry can open it.
         return refusal(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "temporarily_unavailable",
-            "The stored answer of this Idempotency-Key cannot be read",
-            true,
+            StatusCode::BAD_GATEWAY,
+            "internal_error",
+            "The request ran but its kept answer cannot be read here; read the resource instead of retrying",
+            false,
         );
     };
     let mut response =

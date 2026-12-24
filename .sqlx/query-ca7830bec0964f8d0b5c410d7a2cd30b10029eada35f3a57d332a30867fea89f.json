@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT version||' '||checksum AS \"line!\" FROM public.commerce_migrations WHERE version<>'demo-v1' ORDER BY version COLLATE \"C\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "line!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "ca7830bec0964f8d0b5c410d7a2cd30b10029eada35f3a57d332a30867fea89f"
+}

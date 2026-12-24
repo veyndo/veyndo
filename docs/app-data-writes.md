@@ -1,9 +1,9 @@
 # Independent App Data: managed writes and history
 
 Create and update private App records from your own application or agent through
-HTTP, MCP and the existing JavaScript SDK. App Data service 0.2.0 adds an explicitly
-enabled write profile alongside the existing restricted reader. Veyndo embeds the
-same original mutation, workflow and retained-history implementation.
+HTTP, MCP and the existing JavaScript SDK. The write profile is enabled explicitly
+beside the restricted reader. Veyndo embeds the
+same mutation, workflow and retained-history implementation.
 
 ## One reviewed change
 
@@ -56,7 +56,7 @@ Startup rejects missing or excessive privileges and never runs a migration.
 
 ## Shared behavior and supported model policy
 
-The first write profile supports private declarative App-owned records with
+The write profile supports private declarative App-owned records with
 strings, integers, booleans, JSON, exact decimal strings, dates, choices, field
 validation and App-owned states/immutable fields. History retains the original
 20-version and 16 MiB App bounds. Historical reads require both current rights and
@@ -69,12 +69,13 @@ until those actual owners are connected. There are no permissive fallback
 validators. Native Veyndo keeps its complete existing field/reference/language/
 commerce admission and does not use this portable profile as a replacement.
 
-Native `components/apps/src/store/record_write.rs` now delegates its original state/history hooks to
-Apps `extensions/services/app-storage/src/managed_hooks.rs` on the same transaction around the existing mutation
-and outbox owner. This keeps normal native App functionality while making the
-portable operation independently usable.
+Native `components/apps/src/store/record_write.rs` delegates its state/history hooks to
+Apps `extensions/services/app-storage/src/managed_hooks.rs` on the same transaction around the
+mutation and outbox owner.
 
 [Acceptance](evidence/app-data-managed-writes-component-2026-11-06.md) records the
-actual environments and tests. Full independent installation, settings, jobs,
-native resource policies, historical restore, sandbox publication and standalone
-Flow/outbox dispatch remain on the [component list](commerce-components.md).
+actual environments and tests. [Settings](app-settings-service.md),
+[installation](app-package-installation-service.md) and
+[job supervision](app-job-supervision-service.md) are separate profiles. Native resource policies,
+historical restore, sandbox publication and standalone
+Flow/outbox dispatch are open on the [component list](commerce-components.md).

@@ -1,5 +1,10 @@
 /** Master/detail shipping and payment configuration, translated content and searchable country availability. */
-import { Button, Field, Select } from "../../../../../frontend/src/kit/ui";
+import {
+  Button,
+  Field,
+  Select,
+  TextInput,
+} from "../../../../../frontend/src/kit/ui";
 import { useState } from "react";
 import type {
   Payment,
@@ -188,7 +193,9 @@ export default function MethodSettings({
                     disabled={["app", "cash"].includes(
                       (method as Payment).mode,
                     )}
-                    onChange={(e) => update({ mode: e.target.value })}
+                    onChange={(e) =>
+                      update({ mode: e.target.value, netDays: undefined })
+                    }
                   >
                     {(method as Payment).mode === "cash" && (
                       <option value="cash">{i("cash")}</option>
@@ -200,6 +207,24 @@ export default function MethodSettings({
                     )}
                   </Select>
                 </Field>
+                {(method as Payment).mode === "manual" && (
+                  <Field label={i("netDays")} hint={i("netDaysHint")}>
+                    <TextInput
+                      type="number"
+                      min={1}
+                      max={365}
+                      value={(method as Payment).netDays ?? ""}
+                      onChange={(e) =>
+                        update({
+                          netDays:
+                            e.target.value === ""
+                              ? undefined
+                              : Number(e.target.value),
+                        })
+                      }
+                    />
+                  </Field>
+                )}
                 {(method as Payment).provider && (
                   <CaptureModeSettings
                     payment={method as Payment}

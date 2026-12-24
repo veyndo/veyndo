@@ -1,0 +1,48 @@
+# Load network: the production composition of compose.yaml on one small network whose addresses the
+# server counts as public buyers, so every load client has its own per-client limit.
+# scripts/load_network.py starts it, adds the clients and removes everything again; it also supplies
+# every value below, including throw-away credentials. Not a deployment.
+services:
+  postgres:
+    restart: "no"
+  qdrant:
+    restart: "no"
+  migrate:
+    image: ${LOAD_SERVER_IMAGE:?server image required}
+  provision:
+    image: ${LOAD_SERVER_IMAGE:?server image required}
+  # The bundled demo shop is written by one server start on the owner connection, then stopped.
+  # The measured server serves only, with the restricted database login of production.
+  seed:
+    image: ${LOAD_SERVER_IMAGE:?server image required}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?migration owner URL required}
+      BOOTSTRAP_MODE: auto
+      SEED_DEMO: "true"
+      DEMO_CATALOG: fashion
+      MERCHANT_TOKEN: ${LOAD_MERCHANT_TOKEN:?throw-away merchant credential required}
+      QDRANT_URL: http://qdrant:6333
+    depends_on:
+      provision: {condition: service_completed_successfully}
+    restart: "no"
+  commerce:
+    image: ${LOAD_SERVER_IMAGE:?server image required}
+    environment:
+      ALLOW_BOOTSTRAP_AUTH: "true"
+      MERCHANT_TOKEN: ${LOAD_MERCHANT_TOKEN:?throw-away merchant credential required}
+      RATE_LIMIT_DEFAULT_PLAN: ${LOAD_RATE_PLAN:-standard}
+    networks:
+      default:
+        ipv4_address: ${LOAD_SERVER_ADDRESS:?fixed server address required}
+    # Only for preparing carts and stock from this machine; the clients use the network.
+    ports: ["127.0.0.1::8787"]
+    restart: "no"
+  gateway:
+    profiles: [not-part-of-a-load-run]
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${LOAD_SUBNET:?small free subnet required}
+          # Containers without a fixed address stay out of the range of the server and the clients.
+          ip_range: ${LOAD_DYNAMIC_RANGE:?upper half of the subnet required}

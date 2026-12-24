@@ -17,6 +17,7 @@ import { useState } from "react";
 import "../../../../../frontend/src/shared/styles/apps.css";
 import AppActivity from "./AppActivity";
 import AppSandbox from "./AppSandbox";
+import AppSharedOrigin from "./AppSharedOrigin";
 import AppAccess from "./AppAccess";
 import AppSettings from "./AppSettings";
 import AppSecrets from "./AppSecrets";
@@ -113,6 +114,7 @@ export default function AppDetails({
       )}
       <div className="app-detail-body">
         {p.managedBy && <p>{text("managedHint")}</p>}
+        <AppSharedOrigin app={p.id} version={p.version} request={request} />
         {detailTab === "appDetails" && !!p.connections?.length && (
           <StoryfrontConnections frontends={p.connections} />
         )}

@@ -13,6 +13,29 @@ pub struct Contract {
     pub hooks: Vec<String>,
     #[serde(default)]
     pub records: Vec<Record>,
+    /// The program `source` was compiled from. A package without one carries a component of its author.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub program: Option<Program>,
+}
+/// Readable source of the component; the host decides whether it is the origin of `source`.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Program {
+    pub language: String,
+    pub source: String,
+}
+/// The only language a hook program may be written in.
+pub const PROGRAM_LANGUAGE: &str = "typescript";
+/// Longest program in bytes; it shares the package budget with the component compiled from it.
+pub const PROGRAM_LIMIT: usize = 12 * 1024;
+impl Program {
+    /// Whether the program is within the bounds a build accepts.
+    pub fn bounded(&self) -> bool {
+        self.language == PROGRAM_LANGUAGE
+            && !self.source.trim().is_empty()
+            && self.source.len() <= PROGRAM_LIMIT
+            && !self.source.contains('\0')
+    }
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -41,7 +64,8 @@ pub fn validate(m: &Context<'_>, component_source: impl Fn(&str) -> bool) -> Res
                     || r.id.len() > 100
                     || !m.entities.iter().any(|e| e.name == r.entity)
             })
-            || (!c.records.is_empty() && !m.permissions.iter().any(|p| p == "data.read")))
+            || (!c.records.is_empty() && !m.permissions.iter().any(|p| p == "data.read"))
+            || c.program.as_ref().is_some_and(|p| !p.bounded()))
     {
         return Err(bad("Invalid typed commerce hook contract"));
     }

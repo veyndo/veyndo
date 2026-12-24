@@ -1,13 +1,15 @@
-//! Serializes unit spending and binds an approved purchase to the authoritative native checkout quote.
+//! Serializes unit spending, which the kernel counts, and binds an approved purchase to the authoritative native checkout quote.
 use crate::store::access::{access, catalog_guard, guard_conn, require};
 use crate::types::events::PurchaseCompleted;
-use crate::types::model::{Access, Context};
+use crate::types::model::{Access, Company, Context};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, merge, view};
+use veyndo_core::store::purchase_limits::{self, CountedPurchase, Mandate, company_unit_limit};
 use veyndo_core::{Error, RequestContext, Result, State, StatusCode, bad, conflict, hash};
 use veyndo_kernel::verified_kernel;
 use veyndo_shop::types::cart::StoredCart;
+use veyndo_shop::types::settings::Payment;
 pub struct Purchase {
     pub context: Context,
     pub company_id: String,
@@ -67,22 +69,42 @@ struct FingerprintedLine {
     quantity: Value,
     price: Value,
 }
+/// The kernel's limit of a unit with what it has bound in the current period; with `lock` other purchases of the unit wait. The unit of a shop that was moving while the limits were taken over gets it here.
+async fn limit(conn: &mut sqlx::PgConnection, t: &str, unit: &str, lock: bool) -> Result<Mandate> {
+    let name = company_unit_limit(unit);
+    if let Some(limit) = purchase_limits::standing(conn, t, &name, lock).await? {
+        return Ok(limit);
+    }
+    sqlx::query!(
+        "SELECT public.b2b_keep_unit_limit(u) FROM b2b_units u WHERE u.tenant=$1 AND u.id=$2",
+        t,
+        unit
+    )
+    .fetch_optional(&mut *conn)
+    .await?;
+    purchase_limits::standing(conn, t, &name, lock)
+        .await?
+        .ok_or(conflict("The budget of this unit is not available"))
+}
+
+/// The start of the unit's current budget period and what the unit has spent in it.
 pub async fn usage(
     conn: &mut sqlx::PgConnection,
     c: &StoredCart,
     policy: &Access,
+    lock: bool,
 ) -> Result<(String, u64)> {
     let context = c.data.b2b.as_ref().ok_or(bad("Company context required"))?;
     let period: String = sqlx::query_scalar!(
-        r#"SELECT date_trunc($1,now() AT TIME ZONE 'UTC')::date::text AS "period!""#,
+        r#"SELECT date_trunc($1,economic_now() AT TIME ZONE 'UTC')::date::text AS "period!""#,
         &policy.unit.budget_period
     )
     .fetch_one(&mut *conn)
     .await?;
-    let spent:i64=sqlx::query_scalar!(r#"SELECT coalesce(sum(amount_minor),0)::bigint AS "spent!" FROM b2b_budget_allocations WHERE tenant=$1 AND unit_id=$2 AND period_start=$3::text::date AND currency=$4 AND NOT released"#, &c.tenant, &context.unit_id, &period, &policy.unit.currency).fetch_one(conn).await?;
+    let limit = limit(conn, &c.tenant, &context.unit_id, lock).await?;
     Ok((
         period,
-        u64::try_from(spent).map_err(|_| bad("Invalid company budget usage"))?,
+        u64::try_from(limit.spent_minor).map_err(|_| bad("Invalid company budget usage"))?,
     ))
 }
 pub async fn check_locked(
@@ -108,7 +130,7 @@ pub async fn check_locked(
         .ok_or(bad("Company context required"))?;
     require(&policy, "buy")?;
     catalog_guard(conn, c, &policy).await?;
-    let (period, spent) = usage(conn, c, &policy).await?;
+    let (period, spent) = usage(conn, c, &policy, true).await?;
     let price = view::<PreviewQuote>(q).price;
     if price.currency.as_deref() != Some(policy.unit.currency.as_str()) {
         return Err(conflict(
@@ -181,6 +203,20 @@ pub async fn record(
     purchase: Option<&Purchase>,
 ) -> Result<()> {
     let Some(p) = purchase else { return Ok(()) };
+    purchase_limits::count(
+        conn,
+        &c.tenant,
+        &company_unit_limit(&p.context.unit_id),
+        CountedPurchase {
+            order: id,
+            reference: id,
+            amount_minor: p.total,
+            unit: &p.currency,
+            approved: p.approval.is_some(),
+        },
+    )
+    .await?;
+    // The previous release reads what its budgets have left from this table.
     sqlx::query!("INSERT INTO b2b_budget_allocations(tenant,order_id,unit_id,period_start,currency,amount_minor) VALUES($1,$2,$3,$4::text::date,$5,$6)", &c.tenant, id, &p.context.unit_id, &p.period, &p.currency, p.total).execute(&mut *conn).await?;
     if let Some(approval) = &p.approval {
         sqlx::query!("UPDATE b2b_approvals SET state='consumed',revision=revision+1,data=data||jsonb_build_object('orderId',$3::text) WHERE tenant=$1 AND id=$2 AND state='approved'", &c.tenant, approval, id).execute(&mut *conn).await?;
@@ -220,7 +256,7 @@ pub async fn preview(a: &State, c: &StoredCart, q: &mut Value) -> Result<()> {
     let mut tx = a.db.begin().await?;
     let policy = access(&mut tx, &c.tenant, &context.unit_id, &context.customer_id).await?;
     catalog_guard(&mut tx, c, &policy).await?;
-    let (period, spent) = usage(&mut tx, c, &policy).await?;
+    let (period, spent) = usage(&mut tx, c, &policy, false).await?;
     let price = view::<PreviewQuote>(q).price;
     if price.currency.as_deref() != Some(policy.unit.currency.as_str()) {
         return Err(conflict(
@@ -249,10 +285,32 @@ pub async fn preview(a: &State, c: &StoredCart, q: &mut Value) -> Result<()> {
     Ok(())
 }
 
-/// Called only after the shared order state machine admits an actual cancellation.
+/// The payment terms of a company cart: what the shop agreed with the company the purchasing unit belongs to.
+pub async fn payment_terms(
+    conn: &mut sqlx::PgConnection,
+    c: &StoredCart,
+    methods: &mut [Payment],
+) -> Result<()> {
+    let Some(context) = &c.data.b2b else {
+        return Ok(());
+    };
+    let company = sqlx::query_scalar!(
+        "SELECT c.data FROM b2b_companies c JOIN b2b_units u ON u.tenant=c.tenant AND u.company_id=c.id WHERE u.tenant=$1 AND u.id=$2 FOR SHARE OF c",
+        &c.tenant,
+        &context.unit_id
+    )
+    .fetch_optional(conn)
+    .await?
+    .ok_or(bad("Company context required"))?;
+    serde_json::from_value::<Company>(company)
+        .map_err(|_| bad("Invalid company policy"))?
+        .agree_terms(methods);
+    Ok(())
+}
+
+/// Gives back, once, what an ended order counted. It locks no unit: an end may already hold stock, and a purchase holds its unit while it takes stock.
 pub async fn release_budget(conn: &mut sqlx::PgConnection, t: &str, order: &str) -> Result<()> {
-    // The same unit row serializes allocation and release across concurrent orders.
-    sqlx::query!("SELECT u.id FROM b2b_units u JOIN b2b_budget_allocations b ON b.tenant=u.tenant AND b.unit_id=u.id WHERE b.tenant=$1 AND b.order_id=$2 FOR UPDATE OF u", t, order).fetch_optional(&mut *conn).await?;
+    purchase_limits::give_back(conn, t, order, &[]).await?;
     sqlx::query!("UPDATE b2b_budget_allocations SET released=true WHERE tenant=$1 AND order_id=$2 AND NOT released", t, order).execute(conn).await?;
     Ok(())
 }

@@ -19,9 +19,9 @@ quote outcomes, reviewed checkout and idempotent order persistence, foreign shop
 isolation, malformed ABI and malicious host-call loops. See
 [the canonical hook contract](../../../docs/app-platform.md).
 
-Version 1.1.0 adds five frozen `capability.examples` cases to the same package.
-Installation and App Studio save execute the existing WIT component against those
-inputs before persisting a version. A wrong expectation or trap blocks admission.
-The Business goal tab shows localized intent, assumptions and expected adjustments.
-The native checkout still owns monetary effects, taxes, inventory and payment; these
-synthetic cases are not a replay of historical customer orders.
+The package carries five `capability.examples` cases. Saving in App Studio and
+installation run the WIT component against those inputs before a version is stored. A
+wrong expectation or trap blocks admission. **App idea** in App Studio shows the localized
+intent and assumptions, and its examples show the expected adjustments. The native
+checkout owns monetary effects, taxes, inventory and payment; these synthetic cases are
+not a replay of historical customer orders.

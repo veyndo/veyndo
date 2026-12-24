@@ -4,6 +4,7 @@ import concurrent.futures
 import json
 import os
 from pathlib import Path
+import re
 import socket
 import subprocess
 import time
@@ -142,17 +143,23 @@ try:
     stop(processes[0][0])
     slots=int(env['DB_POOL_MAX'])+2
     assert sql(f"SELECT count(*) FROM resource_leases WHERE tenant='__runtime' AND class='db-connections' AND slots={slots}")=='1', 'Graceful shutdown retained a fleet connection reservation'
+    # With a process for each role the replica answers and the role of the price jobs carries the job on.
+    with artifact_path('production-translation-worker.log').open('w') as log:
+        worker = subprocess.Popen([str(ROOT/'target/debug/veyndo')],cwd=ROOT,env={**env,'PROCESS_ROLE':'translation-worker'},stdout=log,stderr=log)
+        try:
+            for _ in range(300):
+                state = call(two, '/api/merchant/currencies/price-jobs/'+job['id'],h=h)
+                if state['state']=='completed': break
+                time.sleep(.1)
+        finally:
+            stop(worker)
+    assert state['state']=='completed' and state['processed']>=205,state
     resumed = {**env,'PROCESS_ROLE':'all','BASE_URL':one,'BIND_ADDR':one.removeprefix('http://')}
     processes[0] = (serve(resumed,one,processes[0][1]),processes[0][1])
     assert sql(f"SELECT count(*) FROM resource_leases WHERE tenant='__runtime' AND class='db-connections' AND slots={slots}")=='2', 'Restart lost the shared fleet budget'
-    for _ in range(200):
-        state = call(one, '/api/merchant/currencies/price-jobs/'+job['id'],h=h)
-        if state['state']=='completed': break
-        time.sleep(.03)
-    assert state['state']=='completed' and state['processed']>=205,state
     assert sql("SELECT count(*) FROM products WHERE tenant='atelier' AND id LIKE 'fx_bulk_%' AND id<>'fx_bulk_999' AND extra->'currencyPrices'->'USD'->>'price'='2.68';")=='205'
     assert sql("SELECT extra->'currencyPrices'->'USD' IS NULL FROM products WHERE tenant='atelier' AND id='fx_bulk_999';")=='t'
-    print('PASS fixed-price worker resumes a committed 100-product checkpoint after restart; 205 midpoint prices are exact and post-snapshot products excluded')
+    print('PASS the translation worker alone resumes a committed 100-product checkpoint of a price job that another process began; 205 midpoint prices are exact and post-snapshot products excluded')
     sql("INSERT INTO knowledge_hypotheses(tenant,id,kind,evidence,state) VALUES('atelier','currency-recommendation','association','{\"left\":\"mug\",\"right\":\"fx_bulk_001\"}','published');")
     rec = call(one, '/store-api/intelligence/recommendations/mug', h={'x-tenant':'atelier','x-commerce-currency':'USD'})
     assert rec['currencyContext']['code']=='USD' and len(rec['elements'])==1,rec
@@ -185,10 +192,10 @@ try:
     call(one, f'/api/platform/shops/{target}/quotas', h=operator, expected=403)
     sql(f"INSERT INTO platform_operators(user_id) VALUES('{user}');")
     quota = call(one, f'/api/platform/shops/{target}/quotas', h=operator)
-    updated = call(one, f'/api/platform/shops/{target}/quotas', {'dailyAi':2,'revision':quota['revision']}, operator, 'PUT')
+    updated = call(one, f'/api/platform/shops/{target}/quotas', {'dailyAi':2,'revision':quota['revision'],'reason':'two calls a day'}, operator, 'PUT')
     assert updated['dailyAi'] == 2 and updated['revision'] == 2
-    call(two, f'/api/platform/shops/{target}/quotas', {'dailyAi':3,'revision':1}, operator, 'PUT', 409)
-    call(two, f'/api/platform/shops/{target}/quotas', {'dailyAi':0,'revision':2}, operator, 'PUT', 400)
+    call(two, f'/api/platform/shops/{target}/quotas', {'dailyAi':3,'revision':1,'reason':'stale'}, operator, 'PUT', 409)
+    call(two, f'/api/platform/shops/{target}/quotas', {'dailyAi':0,'revision':2,'reason':'none'}, operator, 'PUT', 400)
     print('PASS quota administration requires platform grant, rejects stale revisions, and records bounded limits')
     # A corrupted/editable order snapshot cannot inflate a stock release.
     shopper = {'x-tenant':sessions[0]['workspace']}
@@ -223,8 +230,13 @@ try:
     for base in bases:
         call(base, '/api/merchant/commerce', h=cache_h)
     before = [call(base, '/api/runtime', h=h)['performance']['reads']['eventInvalidations'] for base in bases]
-    committed=sql(f"LISTEN veyndo_read_invalidation; UPDATE commerce_settings SET revision=revision+1 WHERE tenant='{cache_id}'; SELECT pg_sleep(.2);")
-    assert 'veyndo_read_invalidation' in committed and cache_id in committed,committed
+    # A worker may invalidate the same new shop meanwhile, so only what this session itself sent counts.
+    def sent(listened):
+        own=re.search(r'^own:(\d+)$',listened,re.M)[1]
+        return [line for line in listened.splitlines() if 'veyndo_read_invalidation' in line and cache_id in line and line.endswith(f'PID {own}.')]
+    listen="LISTEN veyndo_read_invalidation; SELECT 'own:'||pg_backend_pid();"
+    committed=sql(f"{listen} UPDATE commerce_settings SET revision=revision+1 WHERE tenant='{cache_id}'; SELECT pg_sleep(.2);")
+    assert sent(committed),committed
     for _ in range(50):
         after = [call(base, '/api/runtime', h=h)['performance']['reads']['eventInvalidations'] for base in bases]
         if all(b > a for a,b in zip(before,after)): break
@@ -232,8 +244,8 @@ try:
     assert all(b > a for a,b in zip(before,after)), (before,after)
     revision=sql(f"SELECT revision FROM commerce_settings WHERE tenant='{cache_id}'")
     events=sql(f"SELECT count(*) FROM outbox WHERE tenant='{cache_id}' AND kind='cache.invalidate'")
-    rolled_back=sql(f"LISTEN veyndo_read_invalidation; BEGIN; UPDATE commerce_settings SET revision=revision+1 WHERE tenant='{cache_id}'; ROLLBACK; SELECT pg_sleep(.2);")
-    assert cache_id not in rolled_back,rolled_back
+    rolled_back=sql(f"{listen} BEGIN; UPDATE commerce_settings SET revision=revision+1 WHERE tenant='{cache_id}'; ROLLBACK; SELECT pg_sleep(.2);")
+    assert not sent(rolled_back),rolled_back
     assert sql(f"SELECT revision FROM commerce_settings WHERE tenant='{cache_id}'")==revision
     assert sql(f"SELECT count(*) FROM outbox WHERE tenant='{cache_id}' AND kind='cache.invalidate'")==events
     for base in bases:

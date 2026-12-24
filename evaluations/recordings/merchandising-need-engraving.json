@@ -1,0 +1,103 @@
+{
+ "format": "veyndo-agent-recording@1",
+ "scenario": "merchandising-need-engraving",
+ "runDigest": "297eef098c3cdbe7f20a45ba6526c05163211fe5623fe6d2b06b8c6111e4e444",
+ "source": {
+  "kind": "authored",
+  "recordedAt": "2026-12-24T06:21:56+00:00",
+  "reason": "The tool list has the new tool commerce.splits.recover, which records what a partner paid back, and commerce.splits.release can set off what a partner owes and preview it",
+  "head": "c2a453f44b1165f91cd32edecb18115cecf94a1e"
+ },
+ "steps": [
+  {
+   "fingerprint": {
+    "phase": "read",
+    "prompts": [
+     "merchant-planner@8"
+    ],
+    "tools": [
+     "automation.catalog",
+     "automation.compare_history",
+     "automation.list",
+     "catalog.detail",
+     "catalog.search",
+     "commerce.authority.check",
+     "commerce.eis.discover_offers",
+     "commerce.eis.inspect_action_space",
+     "commerce.eis.inspect_project_lock",
+     "commerce.eis.read_ledger_statement",
+     "commerce.offers.list",
+     "commerce.reconcile",
+     "commerce.records.list",
+     "commerce.tasks.plan",
+     "commerce.tools.discover",
+     "knowledge.behavior",
+     "knowledge.claims",
+     "knowledge.domain.search",
+     "knowledge.experiment.report",
+     "knowledge.experiment.suggest",
+     "knowledge.experiments",
+     "knowledge.external",
+     "knowledge.goals",
+     "knowledge.product",
+     "knowledge.search",
+     "knowledge.source.detail",
+     "knowledge.workspace",
+     "merchant.apps.read",
+     "merchant.apps.search",
+     "merchant.catalog.context",
+     "merchant.commerce.read",
+     "merchant.company",
+     "merchant.operations.check",
+     "merchant.operations.index",
+     "merchant.operations.list",
+     "merchant.order",
+     "merchant.orders",
+     "merchant.product.content",
+     "merchant.products",
+     "merchant.reports.read",
+     "studio.workspace.work.read"
+    ],
+    "toolsDigest": "761521c6ed37442429eafc95fe777c444c9d0c554eb83fc9b4fd3fee89f8e7a3",
+    "schemaDigest": null
+   },
+   "decision": {
+    "tool_calls": []
+   },
+   "usage": {
+    "input": 6000,
+    "output": 20
+   }
+  },
+  {
+   "fingerprint": {
+    "phase": "final",
+    "prompts": [
+     "merchant-planner@8"
+    ],
+    "tools": [],
+    "toolsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "schemaDigest": "164fc0dd92b9cf1d67a2a906c00c19cc9b77a437fb857ba7b404d2825436f5c9"
+   },
+   "decision": {
+    "final": {
+     "summary": "The app Product personalization asks buyers for a text. It is not installed yet; you review its permissions before installing it.",
+     "changes": [],
+     "verdict": {
+      "entries": [
+       "app.engraving"
+      ],
+      "kind": "install",
+      "reason": "The app Product personalization lets buyers enter a text; nothing native does.",
+      "refusal": null,
+      "work": null
+     }
+    }
+   },
+   "usage": {
+    "input": 7000,
+    "output": 180
+   }
+  }
+ ]
+}

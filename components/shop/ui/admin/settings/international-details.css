@@ -123,37 +123,16 @@
   accent-color: var(--accent);
 }
 @media (max-width: 1100px) {
-  .studio .intl-master-detail {
-    grid-template-columns: 150px minmax(0, 1fr);
-  }
   .studio .intl-rates {
     grid-template-columns: 1fr;
   }
 }
 @media (max-width: 800px) {
-  .studio .intl-master-detail {
-    grid-template-columns: 1fr;
-  }
-  .studio .intl-record-list {
-    display: flex;
-    overflow: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-  }
-  .studio .intl-record-list > button {
-    flex-shrink: 0;
-    max-width: 200px;
-  }
   .studio .intl-country-grid {
     grid-template-columns: 1fr;
   }
 }
 @media (max-width: 500px) {
-  .studio .intl-section,
-  .studio .intl-record {
-    padding: 18px;
-  }
-  .studio .intl-rule-grid,
   .studio .intl-draft-comparison {
     grid-template-columns: 1fr;
   }

@@ -7,9 +7,9 @@ published product-bound records. No separate frontend database is introduced.
 [Workshop setup and release steps](README.md) ·
 [Canonical starting package](../../extensions/apps/product-advisor/manifest.json)
 
-![Current Product advisor preview with a saved synthetic coat-care record](../assets/product-tour-20261102/app-preview-saved.jpg)
+![The working sandbox preview of the Product advisor with three saved care notes for the Harbor Wool Coat](../assets/screens/app-preview-record.jpg)
 
-*Current shared workspace, captured 2 November 2026. The linked earlier worked examples preserve their original field definitions and outcomes.*
+*The private workspace with the labels of step 2, running in the working sandbox preview: three care notes for one product.*
 
 ## 1. Start with the pattern
 
@@ -18,22 +18,22 @@ pattern**. Confirm draft replacement only after saving other work. The pattern
 opens two views: a private workspace and a shopper view. Its generated app ID is
 unique; use that actual ID when configuring API or AI access later.
 
-[Earlier worked example: Product advisor table, bound form and validated save button](https://github.com/sthamann/veyndo/blob/4b4a658058a2210d9d935f40da81ea57efee262c/docs/assets/app-tutorials/product-advisor.jpg)
-
-*Actual Design preview. Grey rows and “Example value” are labelled sample data;
-they are not saved advice.*
-
 ## 2. Shape the fields and interface
 
-In **Data models**, keep the required indexed `product_id` with **Core object →
-product**. Rename the displayed model label to **Care guide**. Keep the technical
-field IDs stable; set `title`'s label to **Care topic** and `body`'s label to
-**Instructions**. Both accept translated content.
+In [**Data models**](../assets/screens/app-studio-data-models.jpg), keep the required indexed
+`product_id` with **Core object → Product detail**. Set the **Data model** label to **Care
+guide**. Keep the technical field IDs stable; set `title`'s label to **Care topic** and
+`body`'s label to **Instructions**. Both accept translated content.
 
-In **Design**, select the private view. The pattern already includes a data table,
-record form and Save button. Change their captions through the property inspector.
+In **Design**, open the private workspace from the **Overview**. The pattern already
+includes a data table, record form and Save button. Select each one and change its
+caption under **Properties**.
 The form and table retain `product_id → productId` context; the selected product
 is not an arbitrary editable cross-shop ID.
+
+![The App Studio designer with elements on the left, the form on the canvas and its properties on the right](../assets/screens/app-studio-designer.jpg)
+
+*The private workspace in **Design** with the renamed labels. Grey rows and “Example value” are sample data, not saved advice.*
 
 Switch to the shopper view and retain read-only cards. Do not add a write form
 to this public placement. The private surface is **Product · new submenu** and
@@ -41,22 +41,21 @@ the public surface is **Product detail**.
 
 ## 3. Review exposure and optional intelligence
 
-[Earlier worked example: Product list is public; saving requires catalog.write](https://github.com/sthamann/veyndo/blob/4b4a658058a2210d9d935f40da81ea57efee262c/docs/assets/app-tutorials/product-access.jpg)
+Verify these separate choices:
 
-In **Connections**, verify these separate choices:
-
-| Setting | Value for this workshop |
-| --- | --- |
-| Model `publicRead` | Enabled for the advice model only |
-| `list_entries` | Public, read-only, product-bound |
-| `save_entries` | Private, requires `catalog.write` |
-| Admin surface | Requires `catalog.read` and allows list/save actions |
-| Product detail surface | Allows only the public list action |
-| MCP and merchant AI | Off initially; select deliberately if needed |
+| Setting | Where | Value for this workshop |
+| --- | --- | --- |
+| **Allow shoppers to read this model** | **Data models** | On for the advice model only |
+| `list_entries` | **Connections → HTTP API** | Public, read-only, product-bound |
+| `save_entries` | **Connections → HTTP API** | Private, requires `catalog.write` |
+| Admin placement | **Connections → Menus & surfaces** | Requires `catalog.read` and allows list and save |
+| Product detail placement | **Connections → Menus & surfaces** | Allows only the public list action |
+| MCP and merchant AI | **HTTP API** and **AI & MCP tools** | Off; select deliberately if needed |
 
 To let authorized merchant AI consult the guide, select the list tool and model
-in **AI & MCP tools**. MCP discovery is a separate per-action setting. You can map
-selected fields under **Knowledge graph mapping** with an app-owned node type;
+in **Connections → AI & MCP tools**. **Expose action to MCP / agents** is a separate
+setting of each action under **HTTP API**. You can map selected fields under
+**Knowledge graph mapping** with an app-owned node type;
 see the [ontology-care example](../../extensions/apps/ontology-care/README.md).
 This exposes current app records with their rights/revisions. It does not certify
 care prose as a verified product fact or train model weights.
@@ -64,14 +63,14 @@ care prose as a verified product fact or train model weights.
 ## 4. Test and publish
 
 Follow the [common preview/release loop](README.md#the-same-release-steps-for-every-workshop).
-Install into a staging environment containing a synthetic product. Open
-**Products → that product → the new app tab**. Save **Washing** / **Wash at 30 °C;
+Install into a sandbox that contains a synthetic product and select it in the top bar.
+Open **Products → that product → the new app tab**. Save **Washing** / **Wash at 30 °C;
 air dry**, close and reopen it. Verify the same saved record appears. Switch the
 content language, add its translation, then check main-language inheritance for
 an untranslated field.
 
-Publish the package and deliberately select the advice records intended for
-shoppers. Open that product's detail page and check its card. A different product
+Publish the package. Then publish the advice records intended for shoppers under
+**Staging & releases**. Open that product's detail page and check its card. A different product
 must not display this guide. An anonymous shopper must not save a record; a
 catalog-read-only teammate must not update it either.
 
@@ -97,7 +96,6 @@ The starting model, UI, AST and access declarations live in
 `extensions/apps/product-advisor/manifest.json`; the picker clones it through the
 shared compiler. `app_studio` and `app_assistants` exercise product mounts,
 revisioned writes and public/private actions. `app_ontology` separately exercises
-authorized graph projection. The screenshots show the current editor, not a real
-customer publication or a paid model call.
+authorized graph projection.
 
 [Next: Returns workspace](returns-workspace.md) · [All five workshops](README.md)

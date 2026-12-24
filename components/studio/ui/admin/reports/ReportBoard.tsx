@@ -14,6 +14,7 @@ import {
   type ReportData,
 } from "./model";
 import ReportFilters from "./ReportFilters";
+import BusinessFigures from "./BusinessFigures";
 import ReportCard from "./ReportCard";
 import { downloadReport } from "./export";
 import "./reports.css";
@@ -76,6 +77,7 @@ export default function ReportBoard({
     onChange({ ...layout, widgets: items });
   return (
     <section className="report-board" aria-label={t("title")}>
+      <BusinessFigures request={request} version={authority} />
       <div className="report-actions">
         <div>
           <Button

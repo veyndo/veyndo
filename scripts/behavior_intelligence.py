@@ -90,6 +90,41 @@ call('/api/knowledge/behavior/journey',{'session':session},mh,expected=404)
 assert call('/api/merchant/orders/'+o['id'],h=mh)['id']==o['id']
 assert call('/store-api/behavior/events',h=h)['events']==[]
 print('PASS consent withdrawal, independent purposes, native cart/order, graph, duplicate/concurrent retries, geo spoof denial, API/MCP and foreign-tenant/PII controls',flush=True)
+# The next experiment names what consenting visitors did, with its count, base and period, and proposes nothing when nothing fits.
+qh,qs=fixture('behavior-signals-')
+def suggested(headers=None):return call('/api/intelligence/experiment.suggest',{},headers or qh)
+def seen(advice):return {s['kind']:(s['count'],s['base'],s['days']) for s in advice['signals']}
+quiet=suggested()
+assert quiet['fit']=='nothingObserved' and quiet['design'] is None and quiet['signal'] is None and quiet['saved'] is False,quiet
+assert set(seen(quiet))=={'viewsWithoutCart','cartsWithoutCheckout','failedCheckouts','questions','failedScenarioRuns','returns'} and all(v[:2]==(0,0) for v in seen(quiet).values()),quiet
+def visitor(steps,analytics=True):
+ vh=dict(qs);cart=call('/store-api/checkout/cart',{},vh);vh['sw-context-token']=cart['token'];law=call('/store-api/legal',h=vh)
+ call('/store-api/privacy/consent',{'policyVersion':law['policyVersion'],'choices':{'analytics':analytics,'personalization':True}},vh,'PUT')
+ for step in steps:
+  if step=='cart_add':call('/store-api/checkout/cart/line-item',{'items':[{'referencedId':'lamp','quantity':1}]},vh)
+  call('/store-api/behavior/events',event(step,None if step=='checkout_start' else 'lamp'),vh,expected=200 if analytics else 403)
+ return vh
+asked=visitor(['product_view','product_question']);visitor(['product_view','product_question','cart_add'])
+visitor(['product_view','cart_add','checkout_start'])
+named=suggested();assert named['fit']=='tooFewVisitors' and named['design'] is None and named['plan']['minimumPerArm']==100,named
+assert seen(named)=={'viewsWithoutCart':(1,3,30),'cartsWithoutCheckout':(1,2,30),'questions':(2,3,30),'failedCheckouts':(0,0,30),'failedScenarioRuns':(0,0,30),'returns':(0,0,30)},named['signals']
+visitor(['product_view'],analytics=False)
+assert suggested()['signals']==named['signals'],'a visitor without this consent is not counted'
+with concurrent.futures.ThreadPoolExecutor(max_workers=8) as p:list(p.map(lambda _:visitor(['product_view']),range(197)))
+fits=suggested()
+assert fits['fit']=='fits' and fits['signal']=={'kind':'viewsWithoutCart','count':198,'base':200,'days':30,'layout':True},fits
+design=fits['design']
+assert design['durationHours']==720 and design['minimumPerArm']==100 and design['automation']=={'finish':True,'apply':False} and {design['control'],design['treatment']}=={'discovery','comparison'},design
+assert fits['warnings']==['no_live_payments'] and call('/api/intelligence/experiments',{},qh)['experiments']==[],fits
+by_agent=call('/mcp',{'jsonrpc':'2.0','id':3,'method':'tools/call','params':{'name':'knowledge.experiment.suggest','arguments':{}}},qh)['result']['structuredContent']
+assert by_agent==fits,by_agent
+law=call('/store-api/legal',h=asked);call('/store-api/privacy/consent',{'policyVersion':law['policyVersion'],'choices':{}},asked,'PUT')
+assert seen(suggested())['questions']==(1,199,30) and suggested()['fit']=='tooFewVisitors'
+settings=call('/api/merchant/commerce',h=qh);settings['data']['legal']['behaviorAnalytics']['enabled']=False
+call('/api/merchant/commerce',settings,qh,'PUT')
+off=suggested();assert 'analytics_off' in off['warnings'] and off['fit']=='nothingObserved' and off['design'] is None,off
+assert seen(suggested(fh))['viewsWithoutCart'][:2]==(0,0),'another shop counts its own visitors only'
+print('PASS a suggestion names signal, count, base and period from consenting visitors only, saves nothing and says when nothing fits; HTTP and MCP agree',flush=True)
 # Actual signed-in identity is derived from the native customer session, never a request ID.
 address={'firstName':'Test','lastName':'Buyer','street':'Test Road 1','postalCode':'10115','city':'Berlin','country':'DE'}
 account=call('/store-api/account/register',{'email':uid+'@example.test','name':'Buyer','password':'Synthetic-behavior-2026!','billingAddress':address},sh)

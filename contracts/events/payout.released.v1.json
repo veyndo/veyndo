@@ -1,0 +1,52 @@
+{
+  "$id": "payout.released.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The share of one party of an order's settlement was paid out; `last` when no other share waits. `releasedMinor` is what the party gets. Where it owed the shop money from other orders, `setOffMinor` is what was deducted: both add up to the share, and nothing is left to pay when all of it was deducted.",
+  "properties": {
+    "currency": {
+      "type": "string"
+    },
+    "last": {
+      "type": "boolean"
+    },
+    "orderId": {
+      "type": "string"
+    },
+    "partyId": {
+      "type": "string"
+    },
+    "releasedMinor": {
+      "type": "integer"
+    },
+    "setOffMinor": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "currency",
+    "last",
+    "orderId",
+    "partyId",
+    "releasedMinor"
+  ],
+  "title": "payout.released",
+  "type": "object",
+  "x-veyndo-event": {
+    "consumers": [
+      "audit",
+      "apps",
+      "flows"
+    ],
+    "kind": "payout.released",
+    "producers": [
+      {
+        "component": "payments",
+        "crate": "veyndo-payments",
+        "source": "rust",
+        "type": "PayoutReleased"
+      }
+    ],
+    "version": 1
+  }
+}

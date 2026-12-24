@@ -4,12 +4,15 @@ use crate::domain::discovery::relevant;
 use crate::domain::planning::{AppChange, authorize_planned_action, bounded_context};
 use crate::domain::{core_extensions, field_values};
 use crate::ports::{Platform, RecordRules};
-use crate::store::managed_data;
+use crate::store::record_merge::{self, Proposed};
+use crate::store::{managed_data, records};
 use serde_json::{Value, json};
+use veyndo_app_model::Entity;
 use veyndo_app_model::declarations::identifier;
 use veyndo_app_model::manifest::Manifest;
+use veyndo_core::document_merge::{Decided, Met};
 use veyndo_core::shop_scope::channel;
-use veyndo_core::{RequestContext, Result, State, bad, conflict};
+use veyndo_core::{Error, RequestContext, Result, State, bad, conflict};
 use veyndo_identity::permit;
 
 /// The bounded record sample a planner sees in place of the full page.
@@ -18,10 +21,11 @@ struct PlannedRecords {
     elements: Vec<Value>,
 }
 
-/// The record revision a proposed save is bound to.
+/// The record revision a proposed save is bound to and the fields it may write over it.
 #[derive(serde::Serialize)]
-struct ExpectedRevision {
+struct ExpectedRecord {
     revision: i64,
+    fields: Value,
 }
 
 /// The installed apps a planner may use for a request: their selected tools and a bounded sample of records.
@@ -148,13 +152,43 @@ pub async fn planning_context(
     }
     Ok(json!(context))
 }
-/// Binds a proposed save to the current package and record revision after checking its shape and rights.
+/// The entity a proposed save writes, if the package still offers that save to planning and the actor may run it.
+fn target<'m>(m: &'m Manifest, c: &AppChange, h: &RequestContext) -> Result<&'m Entity> {
+    let action = m
+        .actions
+        .iter()
+        .find(|a| a.name == c.action && a.handler == "save")
+        .ok_or(bad("Planner supports managed save actions only"))?;
+    authorize_planned_action(m, action, h)?;
+    m.entities
+        .iter()
+        .find(|e| Some(&e.name) == action.entity.as_ref())
+        .ok_or(bad("Unknown app entity"))
+}
+/// The record a proposed save names and the fields it wants.
+fn proposed(c: &AppChange) -> Result<(Value, records::RecordMeta, String)> {
+    let args: Value =
+        serde_json::from_str(&c.arguments_json).map_err(|_| bad("Invalid app arguments JSON"))?;
+    let meta = records::RecordMeta::of(&args);
+    let id = meta
+        .id
+        .as_str()
+        .filter(|s| !s.is_empty() && s.len() <= 100)
+        .ok_or(bad("App record ID required"))?
+        .to_owned();
+    Ok((args, meta, id))
+}
+/// Binds a proposed save to the installed package and to the record version it started from, after checking its
+/// shape and rights. An older version named in the arguments is kept: the change since then is merged on apply.
+/// A record that exists is only saved from a version the proposal names; the current one is never assumed.
 pub async fn bind_change(
     a: &Platform,
     t: &str,
     c: &mut AppChange,
     h: &RequestContext,
 ) -> Result<()> {
+    // The starting version is the server's statement; a model cannot supply it.
+    c.base = None;
     if c.arguments_json.len() > 32768 {
         return Err(bad("App change too large"));
     }
@@ -168,41 +202,47 @@ pub async fn bind_change(
     .ok_or(bad("Unknown active app in proposal"))?;
     let m: Manifest =
         serde_json::from_value(row.manifest.clone()).map_err(|_| bad("Invalid app package"))?;
-    let action = m
-        .actions
-        .iter()
-        .find(|a| a.name == c.action && a.handler == "save")
-        .ok_or(bad("Planner supports managed save actions only"))?;
-    authorize_planned_action(&m, action, h)?;
-    let e = m
-        .entities
-        .iter()
-        .find(|e| Some(&e.name) == action.entity.as_ref())
-        .ok_or(bad("Unknown app entity"))?;
-    let mut args: Value =
-        serde_json::from_str(&c.arguments_json).map_err(|_| bad("Invalid app arguments JSON"))?;
-    let meta = crate::store::records::RecordMeta::of(&args);
+    let e = target(&m, c, h)?;
+    let (mut args, meta, id) = proposed(c)?;
     field_values::validate(e, &meta.fields)?;
-    a.rules.check(&m, e, &meta.fields)?;
-    let id = meta
-        .id
-        .as_str()
-        .filter(|s| !s.is_empty() && s.len() <= 100)
-        .ok_or(bad("App record ID required"))?;
-    let revision = managed_data::record_revision(a, t, &m, e, id).await?;
-    veyndo_core::document::merge(&mut args, ExpectedRevision { revision })?;
+    let (current, saved) = managed_data::readable(a, t, &m, e, &id).await?;
+    let started = match meta.revision {
+        _ if current == 0 => 0,
+        Some(revision) if (1..=current).contains(&revision) => revision,
+        _ => {
+            return Err(bad(format!(
+                "The {} record {id} is at revision {current}; read it before proposing a change",
+                e.name
+            )));
+        }
+    };
+    let base = if started == current {
+        saved
+    } else {
+        record_merge::version(a, t, &m, e, &id, started)
+            .await?
+            .ok_or(Error::revision(
+                current,
+                "App record changed while the proposal was prepared; ask again",
+            ))?
+    };
+    let mut fields = meta.fields;
+    // The reviewed proposal already shows protected parts as the person saved them.
+    a.rules.keep_protected(&m, &base, &mut fields);
+    a.rules.check(&m, e, &fields)?;
+    let revision = started;
+    veyndo_core::document::merge(&mut args, ExpectedRecord { revision, fields })?;
     c.arguments_json = args.to_string();
     c.expected_app_revision = row.revision;
+    c.base = (started > 0).then_some(base);
     Ok(())
 }
-/// Applies an approved proposal through the ordinary managed save, if the package is unchanged.
-pub async fn apply_change(
-    rules: &dyn RecordRules,
+/// The package a proposal was planned against, share-locked; a replaced package needs a new proposal.
+async fn planned_package(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     t: &str,
     c: &AppChange,
-    h: &RequestContext,
-) -> Result<()> {
+) -> Result<Manifest> {
     let row = sqlx::query!(
         "SELECT manifest,revision FROM app_packages WHERE tenant=$1 AND id=$2 AND active FOR SHARE",
         t,
@@ -214,23 +254,69 @@ pub async fn apply_change(
     if row.revision != c.expected_app_revision {
         return Err(conflict("App changed since proposal"));
     }
-    let m: Manifest =
-        serde_json::from_value(row.manifest.clone()).map_err(|_| bad("Invalid app package"))?;
-    let action = m
-        .actions
-        .iter()
-        .find(|a| a.name == c.action && a.handler == "save")
-        .ok_or(bad("Unknown managed app action"))?;
-    authorize_planned_action(&m, action, h)?;
-    let e = m
-        .entities
-        .iter()
-        .find(|e| Some(&e.name) == action.entity.as_ref())
-        .ok_or(bad("Unknown app entity"))?;
-    let args: Value =
-        serde_json::from_str(&c.arguments_json).map_err(|_| bad("Invalid app arguments"))?;
+    serde_json::from_value(row.manifest).map_err(|_| bad("Invalid app package"))
+}
+/// Applies an approved proposal through the ordinary managed save, if the package is unchanged. A record a person
+/// changed since is merged; places both sides changed need the person's decision before anything is written.
+pub async fn apply_change(
+    rules: &dyn RecordRules,
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    t: &str,
+    c: &AppChange,
+    h: &RequestContext,
+    decided: Option<&Decided>,
+) -> Result<Met> {
+    let m = planned_package(tx, t, c).await?;
+    let e = target(&m, c, h)?;
+    let (met, args, _) = merged(rules, tx, t, (&m, e), c, decided).await?;
+    if met.open {
+        return Err(Error::merge(vec![met]));
+    }
     managed_data::save_tx(rules, tx, t, &m, e, &args).await?;
-    Ok(())
+    Ok(met)
+}
+/// Shows how a proposal meets the record now without writing, and the change to run once nothing is open: bound
+/// to the version it was merged into.
+pub async fn review_change(
+    a: &Platform,
+    t: &str,
+    c: &AppChange,
+    h: &RequestContext,
+    decided: Option<&Decided>,
+) -> Result<(AppChange, Met)> {
+    let mut tx = a.db.begin().await?;
+    let m = planned_package(&mut tx, t, c).await?;
+    let e = target(&m, c, h)?;
+    let (met, args, now) = merged(a.rules, &mut tx, t, (&m, e), c, decided).await?;
+    tx.rollback().await?;
+    let mut change = c.clone();
+    if met.revision != met.started {
+        change.arguments_json = args.to_string();
+        change.base = Some(now);
+    }
+    Ok((change, met))
+}
+async fn merged(
+    rules: &dyn RecordRules,
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    t: &str,
+    (m, e): (&Manifest, &Entity),
+    c: &AppChange,
+    decided: Option<&Decided>,
+) -> Result<(Met, Value, Value)> {
+    let (mut args, meta, id) = proposed(c)?;
+    let change = Proposed {
+        id: &id,
+        revision: meta.revision.unwrap_or(0),
+        fields: &meta.fields,
+        base: c.base.as_ref(),
+    };
+    let (met, now) = record_merge::merge(rules, tx, t, (m, e), &change, decided).await?;
+    if met.revision != met.started {
+        let (revision, fields) = (met.revision, met.document.clone());
+        veyndo_core::document::merge(&mut args, ExpectedRecord { revision, fields })?;
+    }
+    Ok((met, args, now))
 }
 
 /// The managed-save models of the selected apps that the actor may write, for a planner.

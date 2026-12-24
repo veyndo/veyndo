@@ -11,9 +11,11 @@ A bulk export writes one resource of a shop as NDJSON or CSV in a durable backgr
 | `GET /api/merchant/exports/{id}/download` | stream the completed file |
 
 Resources are `products`, `variants`, `categories` (`catalog.read`), `customers`
-(`customers.read`, `customers.pii`) and `orders` (`orders.read`, `customers.pii`). Optional
-`customType` and `customFilter` narrow the rows by indexed [custom fields](custom-fields.md).
-At most three exports per shop run at once; files are kept for seven days.
+(`customers.read`, `customers.pii`) and `orders` (`orders.read`, `customers.pii`). Without
+`format` the file is NDJSON. `customType` and `customFilter` together narrow the rows by indexed
+[custom fields](custom-fields.md). An export needs a member's account. At most three exports per
+shop wait or run at once, a fourth answers `429`; files are kept for seven days. Studio offers the
+same under **Developers → API & integrations → Bulk exports**.
 
 ## Batches and resumption
 

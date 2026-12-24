@@ -2,71 +2,175 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs19 {
-  "commerce.capacity.pool.save": {
-    resourceKey: string;
-    totalCapacity: number;
-    unit?: string;
-  } & Record<string, JsonValue>;
-  "commerce.capacity.reserve": {
-    endsAt: number;
+  "b2b.quote.offer": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
     id?: string;
-    orderId?: string;
-    quantity: number;
-    resourceKey: string;
-    startsAt: number;
-  } & Record<string, JsonValue>;
-  "commerce.capacity.release": { id: string } & Record<string, JsonValue>;
-  "commerce.entitlements.grant": {
-    holderId: string;
-    maxUses?: number;
-    orderId: string;
-    paid: boolean;
-    subjectId: string;
-  } & Record<string, JsonValue>;
-  "commerce.entitlements.transition": {
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.quote.transition": {
     action: string;
     id: string;
+    message?: string;
     revision: number;
-  } & Record<string, JsonValue>;
-  "commerce.rentals.create": {
-    allocationId?: string;
-    depositMinor: number;
-    orderId: string;
-    resourceKey: string;
-  } & Record<string, JsonValue>;
-  "commerce.rentals.transition": {
-    action: string;
-    id: string;
-    revision: number;
-  } & Record<string, JsonValue>;
-  "commerce.metering.record": {
-    externalEventId: string;
-    meterUnit: string;
-    periodKey: string;
-    quantity: number;
-    source: string;
-    subscriptionId: string;
-  } & Record<string, JsonValue>;
-  "commerce.metering.rate": {
-    currency: string;
-    meterUnit: string;
-    periodKey: string;
-    subscriptionId: string;
-    tariff: JsonValue;
-    tariffVersion: string;
-  } & Record<string, JsonValue>;
-  "commerce.splits.record": { orderId: string; split: JsonValue } & Record<
-    string,
-    JsonValue
-  >;
-  "commerce.splits.release": {
-    orderId: string;
-    partyId: string;
-    revision: number;
-  } & Record<string, JsonValue>;
-  "commerce.splits.refund": {
-    orderId: string;
-    refundMinor: number;
-    revision: number;
-  } & Record<string, JsonValue>;
+  };
+  "b2b.quote.message": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.quote.reject": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.quote.accept": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.quote.release": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.lists": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.list.save": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.list.delete": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.list.apply": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.quick-order": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
+  "b2b.companies": {
+    cartRevision?: number;
+    companyId?: string;
+    customerId?: string;
+    data?: JsonValue;
+    id?: string;
+    lines?: Array<{ quantity: number; sku: string }>;
+    message?: string;
+    parentId?: string | null;
+    productIds?: Array<string>;
+    purchaseOrder?: string;
+    revision?: number;
+    state?: "approved" | "rejected";
+    unitId?: string;
+  };
 }

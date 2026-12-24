@@ -13,6 +13,7 @@ import {
   TextInput,
 } from "../../../../../frontend/src/kit/ui";
 import { useStudio } from "../../../../../frontend/src/admin/shell/StudioContext";
+import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useImportText, type ImportWord } from "./imports-i18n";
 import {
@@ -28,6 +29,7 @@ import {
   type RejectedRow,
 } from "./import-model";
 import "../reports/reports.css";
+import "./imports.css";
 
 const tones = {
   uploading: "accent",
@@ -49,7 +51,7 @@ const selectedRow = {
 } as const;
 
 export default function ImportsRoute() {
-  const { request, workspace, access } = useStudio();
+  const { request, liveRequest, workspace, access, auth } = useStudio();
   const m = useImportText(),
     { number, date } = useLocale();
   const write = access.includes("catalog.write");
@@ -69,6 +71,18 @@ export default function ImportsRoute() {
     [cursor, setCursor] = useState<number | null>(null),
     [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  // Only who manages the team may read its names; everyone else still learns whether it was their own approval.
+  const team = useRead<{ members: { id: string; name: string }[] }>(
+    liveRequest,
+    access.includes("team.manage") && list?.elements.some((j) => j.approvedBy)
+      ? "/api/workspace/members"
+      : null,
+  );
+  const approver = (id: string) => {
+    if (id === auth.identity?.user.id) return m("approvedByYou");
+    const name = team.data?.members.find((member) => member.id === id)?.name;
+    return name ? m("approvedBy", { name }) : m("approvedByTeam");
+  };
   const load = useCallback(
     () =>
       request("/api/merchant/catalog-imports")
@@ -246,7 +260,7 @@ export default function ImportsRoute() {
               <p className="muted">{m("readOnly")}</p>
             ) : (
               <form
-                className="workbench-row"
+                className="workbench-row import-upload"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void upload();
@@ -307,7 +321,10 @@ export default function ImportsRoute() {
           <Card title={m("jobs")}>
             {list.elements.length ? (
               <div className="report-table-wrap">
-                <table className="report-table" data-testid="import-table">
+                <table
+                  className="report-table import-table"
+                  data-testid="import-table"
+                >
                   <thead>
                     <tr>
                       <th>{m("source")}</th>
@@ -324,7 +341,7 @@ export default function ImportsRoute() {
                         aria-selected={j.id === selected}
                         style={j.id === selected ? selectedRow : undefined}
                       >
-                        <td>
+                        <th scope="row">
                           <Button
                             tone="ghost"
                             size="sm"
@@ -340,7 +357,7 @@ export default function ImportsRoute() {
                               {j.error}
                             </small>
                           )}
-                        </td>
+                        </th>
                         <td>
                           <Badge tone={tones[j.state]}>
                             {m(`state.${j.state}` as ImportWord)}
@@ -350,7 +367,7 @@ export default function ImportsRoute() {
                               className="muted"
                               style={{ display: "block" }}
                             >
-                              {m("approvedBy", { name: j.approvedBy })}
+                              {approver(j.approvedBy)}
                             </small>
                           )}
                         </td>
@@ -451,7 +468,10 @@ export default function ImportsRoute() {
             >
               {rejected.length ? (
                 <div className="report-table-wrap">
-                  <table className="report-table" data-testid="import-errors">
+                  <table
+                    className="report-table import-table"
+                    data-testid="import-errors"
+                  >
                     <thead>
                       <tr>
                         <th>{m("row")}</th>
@@ -462,7 +482,7 @@ export default function ImportsRoute() {
                     <tbody>
                       {rejected.map((r) => (
                         <tr key={r.row}>
-                          <td>{r.row + 1}</td>
+                          <th scope="row">{r.row + 1}</th>
                           <td>{r.productNumber ?? "—"}</td>
                           <td>{errorText(r.errors)}</td>
                         </tr>

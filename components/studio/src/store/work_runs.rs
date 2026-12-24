@@ -49,9 +49,9 @@ pub async fn release_turn(tx: &mut Tx<'_>, t: &str, conversation: &str, task: &s
     veyndo_intelligence::store::work_tasks::release_turn(tx, t, conversation, task).await
 }
 
-/// The full row of a queued or running work task, decoded by the identity authority mapper.
-pub async fn work_task(a: &State, t: &str, task: &str) -> Result<Option<PgRow>> {
-    veyndo_intelligence::store::work_tasks::work_task(a, t, task).await
+/// The full row of an active work task, decoded by the identity authority mapper; a paused one only to keep the result of a call already made.
+pub async fn work_task(a: &State, t: &str, task: &str, settling: bool) -> Result<Option<PgRow>> {
+    veyndo_intelligence::store::work_tasks::work_task(a, t, task, settling).await
 }
 
 /// Locks the translation job a work step started.

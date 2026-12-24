@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Typed page edit commands on the real Rust/PostgreSQL server: manual commands, designer-agent command lists (synthetic model) with
-accept/reject, private sandbox save with revision CAS, review and selective publication, stale revisions, refused agent commands and MCP parity."""
+accept/reject, private sandbox save with revision CAS, review and selective publication, stale revisions, refused agent commands, protected sections and MCP parity."""
 import copy, json, os, socket, threading, urllib.error, urllib.request, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from testing.native_tools import response as native_response
 from testing.runtime import ROOT, serve, stop
 
 state = {'mode': 'edit'}
@@ -19,6 +20,19 @@ class Model(BaseHTTPRequestHandler):
             out = {'embeddings': [[1.0] + [0.0] * 1023 for _ in value['input']]}
         else:
             seen.append(value)
+            if state['mode'] in ('regenerate', 'assistant'):
+                # A whole-page design (two alternatives), or the general assistant proposing a page save.
+                proposal = state['reply'] if state['mode'] == 'regenerate' else {
+                    'summary': 'Rewrite the campaign page', 'changes': [], 'app_action': {
+                        'app': 'site_builder', 'action': 'save_page', 'arguments_json': json.dumps(state['reply'])}}
+                # The assistant first decides which reads it needs; this one needs none.
+                out = native_response(value, {'tool_calls': []}, 'ollama') if value.get('tools') else {
+                    'message': {'role': 'assistant', 'content': json.dumps(proposal)}, 'done': True, 'done_reason': 'stop'}
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps(out).encode())
+                return
             changes = {
                 'edit': [
                     ({'op': 'setText', 'target': 'hero', 'language': 'en-GB', 'value': 'Spring'}, 'Shorter headline'),
@@ -53,6 +67,15 @@ class Model(BaseHTTPRequestHandler):
                     ({'op': 'insertSection', 'at': 1, 'block': {'id': 'broken', 'kind': 'part', 'text': {}, 'part': {'id': 'cinema-hero', 'version': 1,
                       'config': {'subline': {'en-GB': 'No headline'}}}}}, 'Incomplete element'),
                     ({'op': 'setStyle', 'target': 'opening', 'breakpoint': 'base', 'style': {'scroll': {'start': 0, 'end': 60, 'from': {'scale': 115}, 'to': {}}}}, 'Slow zoom'),
+                ],
+                # A model that ignores protected sections: only the last command leaves them alone.
+                'overreach': [
+                    ({'op': 'setText', 'target': 'opening', 'language': 'en-GB', 'value': 'Model headline'}, 'Rewrite the headline'),
+                    ({'op': 'removeSection', 'target': 'story'}, 'Drop the story'),
+                    ({'op': 'moveSection', 'target': 'story', 'to': 0}, 'Story first'),
+                    ({'op': 'insertSection', 'at': 0, 'block': {'id': 'banner', 'kind': 'text', 'text': {'en-GB': 'Above the opening'}}}, 'Banner on top'),
+                    ({'op': 'setProtected', 'target': 'opening', 'protected': False}, 'Lift the protection'),
+                    ({'op': 'setText', 'target': 'usp', 'language': 'en-GB', 'value': 'Repaired for life'}, 'Clearer promise'),
                 ],
                 'create': [
                     ({'op': 'insertSection', 'at': 0, 'block': {'id': 'sale_hero', 'kind': 'hero', 'text': {'en-GB': 'Winter sale'}, 'products': ['mug'], 'productMode': 'selected', 'link': {'kind': 'product', 'target': 'mug', 'label': {'en-GB': 'Shop the mug'}}}}, 'Lead with the offer'),
@@ -363,6 +386,7 @@ try:
     # 14. Named versions: a label keeps a version, is bounded and shows in the history.
     history = '/api/apps/site_builder/entities/pages/home/history'
     versions = call(history, h=private)['versions']
+    assert {(v['actor'], v['actorName']) for v in versions} == {(owner['user']['id'], 'site-commands')}, versions[0]
     revision = versions[-1]['revision']
     call(f'{history}/{revision}/label', {'label': 'Spring launch'}, private, method='PUT')
     call(f'{history}/{revision}/label', {'label': 'x' * 81}, private, 400, method='PUT')
@@ -445,6 +469,138 @@ try:
     assert any(v.get('properties', {}).get('id', {}).get('const') == 'cinema-stage' for v in schema['block']['properties']['part']['anyOf'])
     assert 'never invent image paths' in seen[-1]['messages'][-1]['content']
     print('PASS cinematic elements and scroll scenes validated per command and on save, app element animated like a native section, agent limited to real media')
+
+    # 17. Protected sections: what a merchant wrote and protected survives every machine writer, word for word and in place.
+    campaign = {**landing, 'slug': 'campaign', 'title': {'en-GB': 'Campaign'}, 'status': 'published', 'content': {'blocks': [
+        {'id': 'opening', 'kind': 'hero', 'text': {'en-GB': 'Generated headline'}},
+        {'id': 'usp', 'kind': 'text', 'text': {'en-GB': 'Free returns'}},
+        {'id': 'story', 'kind': 'text', 'text': {'en-GB': 'Our workshop'}},
+        {'id': 'offers', 'kind': 'products', 'products': ['mug'], 'productMode': 'selected'}]}}
+    call('/api/apps/site_builder/actions/save_page', {'id': 'campaign', 'revision': 0, 'fields': campaign}, private)
+    now = lambda: page(private, 'campaign')
+    blocks = lambda: now()['content']['blocks']
+    block = lambda id: next(b for b in blocks() if b['id'] == id)
+    def on_campaign(list_, status=200):
+        return call('/api/merchant/site/commands', {'id': 'campaign', 'revision': now()['revision'], 'commands': list_}, private, status)
+    on_campaign([
+        {'op': 'setText', 'target': 'opening', 'language': 'en-GB', 'value': 'Written by hand'},
+        {'op': 'setStyle', 'target': 'opening', 'breakpoint': 'base', 'style': {'tone': 'accent', 'align': 'center'}},
+        {'op': 'setProtected', 'target': 'opening', 'protected': True},
+        {'op': 'setProtected', 'target': 'story', 'protected': True}])
+    opening, story = block('opening'), block('story')
+    assert opening['protected'] is True and opening['text']['en-GB'] == 'Written by hand' and 'protected' not in block('usp')
+
+    def alternative(summary, list_, theme=None):
+        return {'summary': summary, 'content_json': json.dumps({'blocks': list_}), 'theme_json': json.dumps(theme or {'accent': '#112233'})}
+    text = lambda id, value, **more: {'id': id, 'kind': 'text', 'text': {'en-GB': value}, **more}
+    rewritten = [text('fresh', 'New promise'), text('usp', 'Returns within a year'), text('opening', 'Model headline'), text('closing', 'Join us', protected=True)]
+    wrapped = [{'id': 'pair', 'kind': 'columns', 'text': {}, 'cells': [{'id': 'left', 'blocks': [text('story', 'Shorter story')]}, {'id': 'right', 'blocks': [text('fresh', 'New')]}]}]
+    def regenerate(selected='', status=200, **scope):
+        state['mode'] = 'regenerate'
+        state['reply'] = {'interpretation': 'A new design', 'variants': [alternative('Rewritten', rewritten), alternative('Wrapped', wrapped)]}
+        return call('/api/merchant/site/plan', {'id': 'campaign', 'revision': now()['revision'], 'instruction': 'Redesign the whole page', 'selected': selected,
+                                                'style': True, 'structure': True, 'content': True, **scope}, private, status)
+    plan = regenerate()
+    assert 'Protected sections (return them unchanged and in place): ["opening", "story"]' in seen[-1]['messages'][-1]['content']
+    # The model changed and moved the opening, dropped the story, or put it into a column: the reply names both.
+    assert [v['protected'] for v in plan['variants']] == [['opening', 'story']] * 2, plan['variants']
+    order = lambda list_: [b['id'] for b in list_]
+    assert order(plan['variants'][1]['fields']['content']['blocks']) == ['opening', 'pair', 'story']
+    assert order(plan['variants'][1]['fields']['content']['blocks'][1]['cells'][0]['blocks']) == [], 'no second copy inside the column'
+    call('/api/merchant/site/apply', {'taskId': plan['variants'][0]['taskId'], 'approve': True}, private)
+    assert order(blocks()) == ['opening', 'fresh', 'story', 'usp', 'closing'], order(blocks())
+    assert block('opening') == opening and block('story') == story, 'protected sections are byte-equal after regeneration'
+    assert block('usp')['text']['en-GB'] == 'Returns within a year' and now()['theme']['accent'] == '#112233', 'the rest of the page is the new design'
+    assert 'protected' not in block('closing'), 'a model cannot protect a section'
+    # A request about a protected section alone never reaches the model.
+    calls = len(seen)
+    assert 'protected' in json.dumps(regenerate('story', 409))
+    call('/api/merchant/site/edit', {'id': 'campaign', 'revision': now()['revision'], 'instruction': 'Shorter', 'selection': ['opening', 'story']}, private, 409)
+    assert len(seen) == calls
+    print('PASS whole-page regeneration: protected sections keep content, style and place; changed, moved, dropped and nested ones are restored and named')
+
+    # An external coding agent returns whole page fields through the same review.
+    returned = now()
+    returned['content']['blocks'] = [text('opening', 'Agent headline'), text('usp', 'Agent promise')]
+    proposal = call('/api/merchant/site/propose', {'id': 'campaign', 'revision': returned['revision'], 'instruction': 'Rewrite', 'summary': 'Agent rewrite',
+                                                   'fields': {'content': returned['content'], 'theme': returned['theme']}}, private)
+    assert proposal['variants'][0]['protected'] == ['opening', 'story']
+    assert proposal['variants'][0]['fields']['content']['blocks'][0] == opening
+    # Typed agent edits: each command on a protected section is refused by name, the others stay.
+    state['mode'] = 'overreach'
+    typed = call('/api/merchant/site/edit', {'id': 'campaign', 'revision': now()['revision'], 'instruction': 'Rework the page'}, private)
+    assert [c['target'] for c in typed['changes']] == ['usp'], typed
+    assert [(r['code'], r['field']) for r in typed['refused']] == [('protectedSection', n) for n in ('opening', 'story', 'story', 'opening', 'opening')], typed['refused']
+    # MCP callers write without a review step, so a change to a protected section is refused as a whole.
+    def tool(name, arguments):
+        return call('/mcp', {'jsonrpc': '2.0', 'id': 9, 'method': 'tools/call', 'params': {'name': name, 'arguments': arguments}}, private)
+    revision = now()['revision']
+    for list_ in ([{'op': 'setText', 'target': 'opening', 'language': 'en-GB', 'value': 'MCP headline'}], [{'op': 'setProtected', 'target': 'opening', 'protected': False}]):
+        answer = tool('merchant.site.commands', {'id': 'campaign', 'revision': revision, 'commands': list_})
+        assert 'protectedSection opening' in json.dumps(answer), answer
+    raw = {k: v for k, v in now().items() if k not in ('id', 'revision')}
+    changed = copy.deepcopy(raw)
+    changed['content']['blocks'][0]['text']['en-GB'] = 'MCP headline'
+    answer = tool('app.site_builder.save_page', {'id': 'campaign', 'revision': revision, 'fields': changed})
+    assert 'Only a person may change protected parts of this record: opening' in json.dumps(answer), answer
+    # An integration key over plain HTTP is other software too, not the merchant.
+    key = call('/api/workspace/integrations', {'name': 'Content sync', 'permissions': ['channels.read', 'channels.manage', 'assistant.use', 'apps.read'], 'expiresInDays': 1}, live)
+    sync = {'x-tenant': stage, 'Authorization': 'Bearer ' + key['key']}
+    call('/api/apps/site_builder/actions/save_page', {'id': 'campaign', 'revision': revision, 'fields': changed}, sync, 409)
+    call('/api/merchant/site/commands', {'id': 'campaign', 'revision': revision, 'commands': [{'op': 'removeSection', 'target': 'opening'}]}, sync, 400)
+    print('PASS coding agents, typed agent edits and MCP writers: protected sections refused or restored by name, page unchanged')
+    assert now()['revision'] == revision
+    # The general Studio assistant proposes ordinary page saves; its proposal already carries the protected sections.
+    state['mode'], state['reply'] = 'assistant', {'id': 'campaign', 'fields': changed}
+    preview = call('/api/agent/plan', {'instruction': 'Rewrite the campaign page headline'}, private)
+    bound = json.loads(preview['preview']['proposal']['app_action']['arguments_json'])
+    assert bound['revision'] == revision and bound['fields']['content']['blocks'][0] == opening, bound
+    print('PASS general assistant: a proposed page save is bound with the protected sections as the merchant saved them')
+
+    # People keep full control: edit, move and lift the protection; without it the same regeneration changes the section.
+    on_campaign([{'op': 'setText', 'target': 'story', 'language': 'en-GB', 'value': 'Our workshop in Leipzig'}, {'op': 'moveSection', 'target': 'story', 'to': 4}])
+    assert order(blocks())[4] == 'story' and block('story')['protected'] is True
+    on_campaign([{'op': 'setProtected', 'target': 'opening', 'protected': False}])
+    plan = regenerate()
+    assert [v['protected'] for v in plan['variants']] == [['story']] * 2
+    call('/api/merchant/site/apply', {'taskId': plan['variants'][0]['taskId'], 'approve': True}, private)
+    assert block('opening')['text']['en-GB'] == 'Model headline', 'control: only the protection held the headline'
+    assert order(blocks()) == ['fresh', 'usp', 'opening', 'closing', 'story'] and block('story')['text']['en-GB'] == 'Our workshop in Leipzig'
+    print('PASS people edit, move and release protected sections; a released section follows the next regeneration')
+
+    # 18. Offer sections: the shop's own published models and pools reach the private sandbox, its reservations do not;
+    # what the palette writes for each commitment is a page the server accepts, and an empty reference is not.
+    composed = {'rootId': 'studio-day', 'versionReq': '=1.0.0', 'definitions': [], 'composeProfiles': [
+        {'id': 'booking-capacity', 'version': '1.0.0', 'resources': [{'lineId': 'capacity-slot', 'resourceKey': 'studio-room'}], 'products': {'capacity-slot': 'mug'}}]}
+    reviewed = call('/api/merchant/commerce/models/compile', {**composed, 'previewOnly': True}, live)['reviewedDigest']
+    call('/api/merchant/commerce/models/compile', {**composed, 'reviewedDigest': reviewed}, live)
+    call('/api/merchant/commerce/capacity/pools', {'resourceKey': 'studio-room', 'totalCapacity': 3, 'unit': 'room'}, live)
+    call('/api/merchant/commerce/capacity/reserve', {'id': 'live-booking', 'resourceKey': 'studio-room', 'startsAt': 100, 'endsAt': 200, 'quantity': 1}, live)
+    offers = headers(owner, call('/api/environments', {'name': 'Offer pages'}, live)['id'])
+    published = {m['id']: m for m in call('/store-api/commerce/models', h=offers)['models']}
+    assert published['studio-day']['source'] == 'custom', published.get('studio-day')
+    assert [(line['lineId'], line['resourceKey']) for line in published['studio-day']['offerPlan']['lines']] == [('booking-capacity:capacity-slot', 'studio-room')]
+    seen_pool = call('/store-api/commerce/capacity/studio-room', h=offers)
+    assert seen_pool['pool']['totalCapacity'] == 3 and seen_pool['allocations'] == [], seen_pool
+    assert len(call('/store-api/commerce/capacity/studio-room', h=live)['allocations']) == 1
+    call('/api/apps', consent({'builtIn': 'site_builder'}), offers)
+    cases = json.loads((ROOT / 'extensions/apps/site-builder/tests/offer-sections.json').read_text())
+    declared = {(m['id'], line['lineId'], line['commitment']) for m in published.values() for line in m['offerPlan']['lines']}
+    assert {(c['modelId'], c['lineId'], c['commitment']) for c in cases} <= declared, (cases, declared)
+    assert {c['commitment'] for c in cases} == {commitment for _, _, commitment in declared}, 'every commitment of the server has a saved page'
+
+    def offer_page(id, parts, status=200):
+        content = {'blocks': [{'id': f's{i}', 'kind': 'part', 'text': {'en-GB': 'Offer'}, 'part': part} for i, part in enumerate(parts)]}
+        return call('/api/apps/site_builder/actions/save_page', {'id': id, 'revision': 0, 'fields': {
+            **fields, 'slug': id, 'kind': 'page', 'status': 'draft', 'content': content}}, offers, status)
+    for case in cases:
+        id = case['commitment'].replace('_', '-')
+        assert offer_page(id, case['sections'])['revision'] == 1
+        saved = [b['part'] for b in page(offers, id)['content']['blocks']]
+        assert [(p['id'], p['config']) for p in saved] == [(p['id'], p['config']) for p in case['sections']], (saved, case)
+    for part in ('offer-bundle', 'capacity-slot'):
+        assert 'part.config' in json.dumps(offer_page('empty', [{'id': part, 'version': 1, 'config': {}}], 400)), part
+    print('PASS offer sections: one saved page per commitment type from the real models, empty references refused, sandbox shows the published offers without live reservations')
 finally:
     stop(process)
     log.close()

@@ -4,7 +4,9 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
   PartForm,
+  usageMeter,
   accountOverview,
+  offerBundle,
   addToCartEvent,
   cartSummary,
   checkoutEvent,
@@ -196,6 +198,69 @@ describe("part components", () => {
     expect(screen.getByText("SKU C-1")).toBeInTheDocument();
   });
 
+  it("shows a dot only for a colour it knows", () => {
+    const option = (value: string, label: string) => ({
+      value,
+      label,
+      swatch: value,
+      available: true,
+      selected: false,
+    });
+    const parsed = productSummary.parse({
+      product,
+      groups: [
+        {
+          id: "color",
+          label: "Colour",
+          selected: "Oak",
+          options: [option("oak", "Oak"), option("nebula", "Nebula")],
+        },
+      ],
+    });
+    if (!parsed.ok) throw new Error(parsed.issues.join("\n"));
+    render(<productSummary.Component {...parsed.props} />);
+    const dot = (name: string) =>
+      screen
+        .getByRole("button", { name })
+        .querySelector<HTMLElement>(".vy-sf-swatch");
+    expect(dot("Oak")!.style.background).not.toBe("");
+    expect(dot("Nebula")).toBeNull();
+  });
+
+  it("names a booked time as a booking and says the same word once", () => {
+    const line = (
+      id: string,
+      commitment: "reserve_window" | "loan_and_return" | "meter_usage",
+      charge: "once" | "metered",
+    ) => ({ id, label: id, commitment, charge, price: 1, currency: "EUR" });
+    const lines = [
+      line("room", "reserve_window", "once"),
+      line("lift", "loan_and_return", "once"),
+      line("power", "meter_usage", "metered"),
+    ];
+    for (const [locale, badges] of [
+      ["en-GB", ["Booking · One-time", "Rental · One-time", "Metered usage"]],
+      ["de-DE", ["Buchung · Einmalig", "Miete · Einmalig", "Nach Verbrauch"]],
+      ["fr-FR", ["Réservation · Unique", "Location · Unique", "À l’usage"]],
+      ["es-ES", ["Reserva · Único", "Alquiler · Único", "Por consumo"]],
+    ] as const) {
+      const { container, unmount } = render(
+        <offerBundle.Component
+          locale={locale}
+          bundleId="day"
+          title="Workshop day"
+          lines={lines}
+        />,
+      );
+      expect(
+        [...container.querySelectorAll(".vy-sf-badge")].map(
+          (badge) => badge.textContent,
+        ),
+      ).toEqual(badges);
+      unmount();
+    }
+  });
+
   it("disables buying when sold out", () => {
     const P = productSummary.Component;
     const props = productSummary.parse({ product: { ...product, stock: 0 } });
@@ -335,7 +400,8 @@ describe("part components", () => {
     expect(screen.getByText("1. November 2026")).toBeInTheDocument();
     expect(screen.queryByText("10003")).toBeNull(); // two recent orders
     fireEvent.click(
-      screen.getByRole("button", { name: "Bestellung ansehen 10001" }),
+      // The name holds every word the card shows, so that it can be called by what is seen.
+      screen.getByRole("button", { name: /^10001.*Bestellung ansehen/ }),
     );
     expect(onOpen).toHaveBeenLastCalledWith({ kind: "order", id: "o1" });
     fireEvent.click(screen.getByRole("button", { name: /Adressen/ }));
@@ -476,5 +542,25 @@ describe("builder form", () => {
       target: { value: "7" },
     });
     expect(onChange).toHaveBeenLastCalledWith({ recent: 7 });
+  });
+
+  it("drops an emptied optional field and keeps the text of a filled one", () => {
+    const onChange = vi.fn();
+    render(
+      <PartForm
+        part={usageMeter}
+        value={{ modelId: "energy", periodKey: "2026-12" }}
+        onChange={onChange}
+        label={(field) => field}
+      />,
+    );
+    const period = screen.getByRole("textbox", { name: "periodKey" });
+    fireEvent.change(period, { target: { value: "2027-01" } });
+    expect(onChange).toHaveBeenLastCalledWith({
+      modelId: "energy",
+      periodKey: "2027-01",
+    });
+    fireEvent.change(period, { target: { value: "" } });
+    expect(onChange).toHaveBeenLastCalledWith({ modelId: "energy" });
   });
 });

@@ -1,168 +1,252 @@
-//! Controlled experiments on the storefront layout: preregistration, transitions, assignment, the delayed readout from the payment ledger and the worker steps.
-use crate::domain::experiment_model::{Automation, Design, interval};
-use crate::types::events::{ExperimentChanged, ExperimentDecided, ExperimentResult};
-use serde::Deserialize;
+//! Controlled experiments in storage: preregistration, transitions, assignment, the readout from the payment ledger, what happened to an experiment beside it, and the work the worker finds. Columns checked at compile time.
+use crate::domain::experiment_model::{Design, interval};
+use crate::domain::experiment_outcome::Course;
+use crate::domain::goal::Measure;
 use serde_json::{Value, json};
-use sqlx::{Postgres, Transaction};
-use std::sync::atomic::{AtomicU64, Ordering};
-use veyndo_core::document::{lenient, merge, view};
-use veyndo_core::{Error, Result, State, bad, conflict, hash};
-use veyndo_pricing::types::currency::scale;
+use sqlx::{PgConnection, PgExecutor, Postgres, Transaction};
+use veyndo_core::{Result, bad, conflict, hash};
 
-static LAST: AtomicU64 = AtomicU64::new(0);
-const ACTOR: &str = "experiment-autopilot";
+/// A shop keeps at most this many experiments.
+const KEPT: i64 = 100;
 
-/// One registered experiment as the experiment list shows it; columns checked at compile time.
-struct ListedExperiment {
-    id: String,
-    data: Value,
-    revision: i64,
-    state: String,
-    started_at: Option<String>,
-    ends_at: Option<String>,
+/// An experiment as stored.
+pub struct ExperimentRow {
+    pub id: String,
+    pub data: Value,
+    pub revision: i64,
+    /// `draft`, `running`, `stopped` or `completed`.
+    pub state: String,
+    pub withdrawn: i32,
+    pub final_report: Option<Value>,
+    pub goal_id: Option<String>,
+    pub course: Value,
+    pub started_at: Option<String>,
+    pub ends_at: Option<String>,
+    /// The end of the settlement period.
+    pub settles_at: Option<String>,
+    pub settled: bool,
+    /// Whether the fixed end has passed.
+    pub over: bool,
+    /// Whether the watch of its published layout has ended.
+    pub watch_over: bool,
+}
+
+impl ExperimentRow {
+    /// The preregistered design.
+    pub fn design(&self) -> Result<Design> {
+        serde_json::from_value(self.data.clone()).map_err(|_| bad("Invalid stored experiment"))
+    }
+
+    /// What happened beside the readout.
+    pub fn course(&self) -> Result<Course> {
+        course(&self.course)
+    }
+}
+
+/// A course that cannot be read is an error: a missing stop would hand out the tested layout again.
+fn course(stored: &Value) -> Result<Course> {
+    serde_json::from_value(stored.clone()).map_err(|_| bad("Invalid stored experiment course"))
 }
 
 /// The registered experiments of a shop, newest first.
-pub async fn list(a: &State, t: &str) -> Result<Value> {
-    let rows = sqlx::query_as!(
-        ListedExperiment,
-        "SELECT id,data,revision,state,started_at::text,ends_at::text FROM intelligence_experiments WHERE tenant=$1 ORDER BY created_at DESC LIMIT 100",
+pub async fn list(e: impl PgExecutor<'_>, t: &str) -> Result<Vec<ExperimentRow>> {
+    Ok(sqlx::query_as!(
+        ExperimentRow,
+        r#"SELECT id,data,revision,state,withdrawn,final_report,goal_id,course,started_at::text,ends_at::text,
+            (ends_at+((data->>'settlementDays')::integer*interval '1 day'))::text AS settles_at,
+            coalesce(now()>=ends_at+((data->>'settlementDays')::integer*interval '1 day'),false) AS "settled!",coalesce(ends_at<=now(),false) AS "over!",coalesce(watch_until<=now(),false) AS "watch_over!"
+           FROM intelligence_experiments WHERE tenant=$1 ORDER BY created_at DESC,id LIMIT 100"#,
         t
     )
-    .fetch_all(&a.db)
-    .await?;
-    Ok(
-        json!({"experiments":rows.iter().map(|r|json!({"id":r.id,"design":r.data,"revision":r.revision,"state":r.state,"startedAt":r.started_at,"endsAt":r.ends_at})).collect::<Vec<_>>() }),
-    )
+    .fetch_all(e)
+    .await?)
 }
 
-/// The JSON fields `change` reads, typed as it reads them.
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct ChangeInput {
-    design: Value,
-    #[serde(deserialize_with = "lenient")]
-    id: Option<String>,
-    #[serde(deserialize_with = "lenient")]
-    revision: Option<i64>,
-}
-
-/// Registers a design or moves an experiment through its fixed transitions at the expected revision.
-pub async fn change(
-    a: &State,
-    t: &str,
-    name: &str,
-    v: &Value,
-    actor: &str,
-    currencies: &[String],
-) -> Result<Value> {
-    let input: ChangeInput = view(v);
-    let mut tx = a.db.begin().await?;
-    sqlx::query!("SELECT pg_advisory_xact_lock(hashtextextended($1,24))", t)
-        .execute(&mut *tx)
-        .await?;
-    let id = if name == "knowledge.experiment.create" {
-        let design: Design = serde_json::from_value(input.design.clone())
-            .map_err(|_| bad("Invalid experiment design"))?;
-        design.validate()?;
-        let count = sqlx::query_scalar!(
-            r#"SELECT count(*) AS "count!" FROM intelligence_experiments WHERE tenant=$1"#,
-            t
-        )
-        .fetch_one(&mut *tx)
-        .await?;
-        if count >= 100 {
-            return Err(bad("Experiment history limit reached"));
-        }
-        let exists = veyndo_marketing::store::behavior_channels::channel_exists(
-            &mut *tx,
-            t,
-            &design.channel,
-        )
-        .await?;
-        if !exists {
-            return Err(bad("Channel does not belong to shop"));
-        }
-        if !currencies.contains(&design.currency) {
-            return Err(bad("Experiment currency is not enabled"));
-        }
-        let id = uuid::Uuid::new_v4().to_string();
-        sqlx::query!("INSERT INTO intelligence_experiments(tenant,id,channel,data,state,actor) VALUES($1,$2,$3,$4,'draft',$5)",
-            t, id, design.channel, json!(design), actor).execute(&mut *tx).await?;
+/// One experiment, locked until the transaction ends.
+pub async fn locked(tx: &mut PgConnection, t: &str, id: &str) -> Result<ExperimentRow> {
+    sqlx::query_as!(
+        ExperimentRow,
+        r#"SELECT id,data,revision,state,withdrawn,final_report,goal_id,course,started_at::text,ends_at::text,
+            (ends_at+((data->>'settlementDays')::integer*interval '1 day'))::text AS settles_at,
+            coalesce(now()>=ends_at+((data->>'settlementDays')::integer*interval '1 day'),false) AS "settled!",coalesce(ends_at<=now(),false) AS "over!",coalesce(watch_until<=now(),false) AS "watch_over!"
+           FROM intelligence_experiments WHERE tenant=$1 AND id=$2 FOR UPDATE"#,
+        t,
         id
-    } else {
-        let id = input.id.as_deref().ok_or(bad("Experiment required"))?;
-        let r=sqlx::query!("SELECT data,revision,state FROM intelligence_experiments WHERE tenant=$1 AND id=$2 FOR UPDATE",
-            t, id).fetch_optional(&mut *tx).await?.ok_or(bad("Experiment not found"))?;
-        if input.revision != Some(r.revision) {
-            return Err(conflict("Experiment revision changed"));
-        }
-        let state = r.state;
-        if name == "knowledge.experiment.start" && state == "draft" {
-            let d: Design =
-                serde_json::from_value(r.data).map_err(|_| bad("Invalid stored experiment"))?;
-            d.validate()?;
-            let active=sqlx::query_scalar!(r#"SELECT EXISTS(SELECT 1 FROM intelligence_experiments WHERE tenant=$1 AND channel=$2 AND state='running') AS "active!""#,
-                t, d.channel).fetch_one(&mut *tx).await?;
-            if active {
-                return Err(conflict("A channel experiment is already running"));
-            }
-            sqlx::query!("UPDATE intelligence_experiments SET state='running',started_at=now(),ends_at=now()+($3*interval '1 hour'),revision=revision+1 WHERE tenant=$1 AND id=$2",
-                t, id, d.duration_hours as f64).execute(&mut *tx).await?;
-        } else if name == "knowledge.experiment.finish" && state == "running" {
-            let elapsed = sqlx::query_scalar!(
-                r#"SELECT ends_at<=now() AS "elapsed!" FROM intelligence_experiments WHERE tenant=$1 AND id=$2"#,
-                t,
-                id
-            )
-            .fetch_one(&mut *tx)
-            .await?;
-            if !elapsed {
-                return Err(conflict("Preregistered horizon has not elapsed"));
-            }
-            sqlx::query!("UPDATE intelligence_experiments SET state='completed',revision=revision+1 WHERE tenant=$1 AND id=$2",
-                t, id).execute(&mut *tx).await?;
-        } else if name == "knowledge.experiment.stop" && state == "running" {
-            sqlx::query!("UPDATE intelligence_experiments SET state='stopped',revision=revision+1 WHERE tenant=$1 AND id=$2",
-                t, id).execute(&mut *tx).await?;
-            sqlx::query!("UPDATE knowledge_relations SET data=jsonb_set(jsonb_set(jsonb_set(data,'{causalUpliftProven}','false'),'{interval95}','null'),'{stoppedEarly}','true') WHERE tenant=$1 AND kind='EXPERIMENT_RESULT' AND source_id=$2",
-                t, id).execute(&mut *tx).await?;
-        } else {
-            return Err(bad(
-                "Invalid experiment transition; design is immutable after registration",
-            ));
-        }
-        id.to_owned()
-    };
-    let changed = ExperimentChanged {
-        id: &id,
-        operation: name,
-        actor,
-    };
-    veyndo_core::events::emit(&mut *tx, t, &changed).await?;
-    tx.commit().await?;
-    Ok(json!({"id":id,"saved":true}))
+    )
+    .fetch_optional(tx)
+    .await?
+    .ok_or(bad("Experiment not found"))
 }
-/// The cart an assignment is made for.
+
+/// One change of an experiment at a time per shop.
+pub async fn lock_shop(tx: &mut PgConnection, t: &str) -> Result<()> {
+    sqlx::query!("SELECT pg_advisory_xact_lock(hashtextextended($1,24))", t)
+        .execute(tx)
+        .await?;
+    Ok(())
+}
+
+/// Registers an immutable design, for a goal or without one, and returns its id.
+pub async fn register(
+    tx: &mut PgConnection,
+    t: &str,
+    design: &Design,
+    goal: Option<&str>,
+    actor: &str,
+) -> Result<String> {
+    let count = sqlx::query_scalar!(
+        r#"SELECT count(*) AS "count!" FROM intelligence_experiments WHERE tenant=$1"#,
+        t
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    if count >= KEPT {
+        return Err(bad("Experiment history limit reached"));
+    }
+    let exists =
+        veyndo_marketing::store::behavior_channels::channel_exists(&mut *tx, t, &design.channel)
+            .await?;
+    if !exists {
+        return Err(bad("Channel does not belong to shop"));
+    }
+    let id = uuid::Uuid::new_v4().to_string();
+    sqlx::query!(
+        "INSERT INTO intelligence_experiments(tenant,id,channel,data,state,actor,goal_id) VALUES($1,$2,$3,$4,'draft',$5,$6)",
+        t,
+        id,
+        design.channel,
+        json!(design),
+        actor,
+        goal
+    )
+    .execute(&mut *tx)
+    .await?;
+    Ok(id)
+}
+
+/// Whether an experiment runs in the channel.
+pub async fn running(e: impl PgExecutor<'_>, t: &str, channel: &str) -> Result<bool> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT EXISTS(SELECT 1 FROM intelligence_experiments WHERE tenant=$1 AND channel=$2 AND state='running') AS "running!""#,
+        t,
+        channel
+    )
+    .fetch_one(e)
+    .await?)
+}
+
+/// Starts a registered experiment and remembers the shop's layout setting at that moment.
+pub async fn start(
+    tx: &mut PgConnection,
+    t: &str,
+    id: &str,
+    design: &Design,
+    layout: &str,
+) -> Result<()> {
+    if running(&mut *tx, t, &design.channel).await? {
+        return Err(conflict("A channel experiment is already running"));
+    }
+    let course = Course {
+        layout: Some(layout.to_owned()),
+        ..Course::default()
+    };
+    sqlx::query!(
+        "UPDATE intelligence_experiments SET state='running',started_at=now(),ends_at=now()+($3*interval '1 hour'),course=$4,revision=revision+1 WHERE tenant=$1 AND id=$2",
+        t,
+        id,
+        design.duration_hours as f64,
+        json!(course)
+    )
+    .execute(tx)
+    .await?;
+    Ok(())
+}
+
+/// Ends the assignment of a running experiment: `completed` at its fixed end, `stopped` before it.
+pub async fn end(tx: &mut PgConnection, t: &str, id: &str, state: &str) -> Result<()> {
+    sqlx::query!(
+        "UPDATE intelligence_experiments SET state=$3,revision=revision+1 WHERE tenant=$1 AND id=$2",
+        t,
+        id,
+        state
+    )
+    .execute(tx)
+    .await?;
+    Ok(())
+}
+
+/// Saves what happened beside the readout; `watch` opens or closes the watch of a published layout.
+pub async fn save_course(
+    tx: &mut PgConnection,
+    t: &str,
+    id: &str,
+    course: &Course,
+    watch: Option<&str>,
+) -> Result<()> {
+    sqlx::query!(
+        "UPDATE intelligence_experiments SET course=$3,watch_until=$4::text::timestamptz,revision=revision+1 WHERE tenant=$1 AND id=$2",
+        t,
+        id,
+        json!(course),
+        watch
+    )
+    .execute(tx)
+    .await?;
+    Ok(())
+}
+
+/// The running experiments of a goal.
+pub async fn running_of(e: impl PgExecutor<'_>, t: &str, goal: &str) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT id FROM intelligence_experiments WHERE tenant=$1 AND goal_id=$2 AND state='running' ORDER BY id",
+        t,
+        goal
+    )
+    .fetch_all(e)
+    .await?)
+}
+
+/// The cart an assignment is made for, and the shop's current layout setting.
 pub struct Subject<'a> {
     pub tenant: &'a str,
     pub cart: &'a str,
     pub channel: &'a str,
     pub open: bool,
     pub currency: &'a str,
+    pub layout: &'a str,
 }
 
 /// Called only inside the native consent-locked experience transaction. Never overrides non-consenting layouts.
+///
+/// After a limit stopped a run, every cart of the channel gets the control arm until the run's planned end. A later
+/// change of the layout setting by a person ends that.
 pub async fn assign(
     tx: &mut Transaction<'_, Postgres>,
     secret: &str,
     s: Subject<'_>,
 ) -> Result<Option<Value>> {
-    let r=sqlx::query!("SELECT id,data FROM intelligence_experiments WHERE tenant=$1 AND channel=$2 AND state='running' AND ends_at>now() FOR UPDATE",
-        s.tenant, s.channel).fetch_optional(&mut **tx).await?;
+    let r = sqlx::query!(
+        "SELECT id,data,state,course FROM intelligence_experiments WHERE tenant=$1 AND channel=$2 AND ends_at>now() AND (state='running' OR (state='stopped' AND course ? 'stopped')) ORDER BY state='running' DESC,started_at DESC LIMIT 1 FOR UPDATE",
+        s.tenant,
+        s.channel
+    )
+    .fetch_optional(&mut **tx)
+    .await?;
     let Some(r) = r else { return Ok(None) };
     let id = r.id;
     let d: Design = serde_json::from_value(r.data).map_err(|_| bad("Invalid stored experiment"))?;
+    // Page arms tell the storefront which page the assigned page stands in for.
+    let pages = d
+        .pages()
+        .map(|(control, treatment)| json!({"control":control,"treatment":treatment}));
+    if r.state == "stopped" {
+        let held = course(&r.course)?
+            .stopped
+            .is_some_and(|stop| stop.layout == s.layout);
+        return Ok(held.then(|| {
+            json!({"variant":d.control,"pages":pages,"propensity":1.0,"experimentId":id,"arm":0,"adaptation":{"localBehavior":false,"policy":"control arm for everyone after a broken limit"}})
+        }));
+    }
     if !s.open || s.currency != d.currency {
         return Ok(None);
     };
@@ -193,279 +277,208 @@ pub async fn assign(
             s.tenant, id, s.cart, arm, baseline.clamp(0,1000) as f64/1000.0).execute(&mut **tx).await?;
         arm
     };
-    // Page arms tell the storefront which page the assigned page stands in for.
-    let pages = d
-        .pages()
-        .map(|(control, treatment)| json!({"control":control,"treatment":treatment}));
     let variant = if arm == 0 { &d.control } else { &d.treatment };
     Ok(Some(
         json!({"variant":variant,"pages":pages,"propensity":0.5,"experimentId":id,"arm":arm,"adaptation":{"localBehavior":true,"policy":"randomized fixed-horizon experiment; no adaptive reward"}}),
     ))
 }
 
-/// The delayed readout; a mature one is cached, published as a relation and announced once.
-pub async fn report(a: &State, t: &str, id: &str) -> Result<Value> {
-    let mut tx = a.db.begin().await?;
-    let r=sqlx::query!("SELECT data,state,withdrawn,final_report,(now()>=ends_at+((data->>'settlementDays')::integer*interval '1 day')) AS settled FROM intelligence_experiments WHERE tenant=$1 AND id=$2 FOR UPDATE",
-        t, id).fetch_optional(&mut *tx).await?.ok_or(bad("Experiment not found"))?;
-    let d: Design = serde_json::from_value(r.data).map_err(|_| bad("Invalid experiment design"))?;
-    let state = r.state;
-    let withdrawn = r.withdrawn;
-    let settled = r.settled;
-    let cached = r.final_report;
-    if let Some(mut cached) = cached {
-        if withdrawn > 0 || state == "stopped" {
-            merge(
-                &mut cached,
-                Invalidated {
-                    causal_uplift_proven: false,
-                    withdrawals: withdrawn,
-                    stopped_early: state == "stopped",
-                    final_look: false,
-                    interval95: Value::Null,
-                },
-            )?;
+/// The outcome of every assigned cart as an interval, with what the payments add to it.
+pub struct Readout {
+    /// Units, difference and interval.
+    pub result: Value,
+    /// Whether a cart was paid in another currency.
+    pub mixed_currency: bool,
+    /// Net payments of all carts.
+    pub net_minor: i128,
+}
+
+/// Reads the outcome of every assigned cart. Only a `mature` readout may carry an interval.
+pub async fn readout(
+    tx: &mut PgConnection,
+    t: &str,
+    row: &ExperimentRow,
+    design: &Design,
+    (measure, simulated): (Measure, bool),
+) -> Result<Readout> {
+    let rows = sqlx::query_file!(
+        "src/store/experiments_report.sql",
+        t,
+        row.id,
+        design.currency,
+        simulated
+    )
+    .fetch_all(tx)
+    .await?;
+    let mixed_currency = rows.iter().any(|r| r.invalid_currency);
+    let outcome = |net: i64| match measure {
+        Measure::NetRevenue => {
+            net.clamp(0, design.outcome_cap_minor) as f64 / design.outcome_cap_minor as f64
         }
-        tx.commit().await?;
-        return Ok(cached);
-    }
-    let rows = sqlx::query_file!("src/store/experiments_report.sql", t, id, d.currency)
-        .fetch_all(&mut *tx)
-        .await?;
-    let invalid = rows.iter().any(|r| r.invalid_currency);
+        Measure::PaidOrders => f64::from(u8::from(net > 0)),
+    };
     let values = rows
         .iter()
         .map(|r| {
-            let net = r.net_minor;
-            let baseline = r.baseline;
             (
                 r.arm as usize,
-                net.clamp(0, d.outcome_cap_minor) as f64 / d.outcome_cap_minor as f64
-                    - d.cuped_theta * baseline,
+                outcome(r.net_minor) - design.cuped_theta * r.baseline,
             )
         })
         .collect::<Vec<_>>();
-    let mature = settled == Some(true)
-        && state != "draft"
-        && state != "stopped"
-        && withdrawn == 0
-        && !invalid;
-    let mut result = interval(&values, mature, d.minimum_per_arm, d.cuped_theta);
-    let as_of = chrono::Utc::now().to_rfc3339();
-    merge(
-        &mut result,
-        ReadoutFacts {
-            id,
-            currency: &d.currency,
-            currency_scale: scale(&d.currency),
-            withdrawals: withdrawn,
-            settled: settled == Some(true),
-            stopped_early: state == "stopped",
-            invalid_currency: invalid,
-            net_collected_minor: rows
-                .iter()
-                .map(|r| i128::from(r.net_minor))
-                .sum::<i128>()
-                .to_string(),
-            as_of: &as_of,
-        },
-    )?;
-    if mature {
-        sqlx::query!(
-            "UPDATE intelligence_experiments SET final_report=$3 WHERE tenant=$1 AND id=$2",
-            t,
-            id,
-            result
-        )
-        .execute(&mut *tx)
-        .await?;
-        sqlx::query!("INSERT INTO knowledge_relations(tenant,kind,source_kind,source_id,target_kind,target_id,state,confidence,data,actor) VALUES($1,'EXPERIMENT_RESULT','experiment',$2,'channel',$3,'evidenced',1,$4,'native-payment-readout') ON CONFLICT(tenant,kind,source_id,target_id) DO UPDATE SET data=excluded.data",
-            t, id, d.channel, result).execute(&mut *tx).await?;
-        let readout = ExperimentResult {
-            id,
-            channel_id: &d.channel,
-            causal_uplift_proven: view::<Readout>(&result).causal_uplift_proven.as_bool(),
-            as_of: &as_of,
-        };
-        veyndo_core::events::emit(&mut *tx, t, &readout).await?;
-    }
-    tx.commit().await?;
-    Ok(result)
+    let mature = row.settled
+        && !["draft", "stopped"].contains(&row.state.as_str())
+        && row.withdrawn == 0
+        && !mixed_currency;
+    Ok(Readout {
+        result: interval(&values, mature, design.minimum_per_arm, design.cuped_theta),
+        mixed_currency,
+        net_minor: rows.iter().map(|r| i128::from(r.net_minor)).sum(),
+    })
 }
 
-/// The shop figures a suggested preregistration starts from.
-pub struct Basis<'a> {
-    pub pricing_currency: &'a str,
-    pub enabled: &'a [String],
-    pub main_locale: &'a str,
-    pub channel: &'a str,
-}
-
-/// A prefilled preregistration with the figures it is based on. Nothing is saved and no model is called.
-pub async fn suggest(a: &State, t: &str, b: Basis<'_>) -> Result<Value> {
-    let currency = if b.enabled.contains(&b.pricing_currency.to_owned()) {
-        b.pricing_currency.to_owned()
-    } else {
-        b.enabled
-            .first()
-            .cloned()
-            .ok_or(bad("Enable a currency before planning an experiment"))?
-    };
-    let channel = b.channel;
-    let row = sqlx::query!(r#"SELECT count(*) AS "payments!",coalesce(percentile_cont(0.95) WITHIN GROUP (ORDER BY p.amount_minor),0)::bigint AS "p95!" FROM payment_attempts p WHERE p.tenant=$1 AND p.currency=$2 AND p.environment='live' AND p.state IN ('captured','captured_late') AND p.capture_confirmed_at>now()-interval '30 days'"#,
-        t, currency).fetch_one(&a.db).await?;
-    let (payments, p95) = (row.payments, row.p95);
-    let mode = sqlx::query_scalar!(
-        r#"SELECT coalesce(data->>'mode','balanced') AS "mode!" FROM experiences WHERE tenant=$1"#,
-        t
+/// Keeps the final readout; it is computed once.
+pub async fn save_final(tx: &mut PgConnection, t: &str, id: &str, result: &Value) -> Result<()> {
+    sqlx::query!(
+        "UPDATE intelligence_experiments SET final_report=$3 WHERE tenant=$1 AND id=$2",
+        t,
+        id,
+        result
     )
-    .fetch_optional(&a.db)
-    .await?
-    .unwrap_or_else(|| "balanced".into());
-    let running = sqlx::query_scalar!(r#"SELECT EXISTS(SELECT 1 FROM intelligence_experiments WHERE tenant=$1 AND channel=$2 AND state='running') AS "running!""#,
-        t, channel).fetch_one(&a.db).await?;
-    let control = if mode == "comparison" {
-        "comparison"
-    } else {
-        "discovery"
-    };
-    let treatment = if control == "discovery" {
-        "comparison"
-    } else {
-        "discovery"
-    };
-    // Both arms need the minimum; with fewer paid orders a month the readout would stay empty.
-    let warnings: Vec<&str> = [
-        (payments == 0, "no_live_payments"),
-        (payments > 0 && payments < 200, "low_volume"),
-        (running, "already_running"),
-    ]
-    .into_iter()
-    .filter_map(|(hit, code)| hit.then_some(code))
-    .collect();
-    let design = Design {
-        title: format!("{control} vs {treatment}"),
-        locale: b.main_locale.to_owned(),
-        channel: channel.to_owned(),
-        control: control.into(),
-        treatment: treatment.into(),
-        currency: currency.clone(),
-        duration_hours: if payments >= 400 { 168 } else { 336 },
-        settlement_days: 14,
-        minimum_per_arm: 100,
-        outcome_cap_minor: p95.clamp(1_000, 1_000_000_000_000),
-        cuped_theta: 0.0,
-        automation: Automation {
-            finish: true,
-            apply: false,
-        },
-    };
-    design.validate()?;
-    Ok(
-        json!({"design":design,"basis":{"scope":"shop","livePayments30Days":payments,"p95PaymentMinor":p95,"currentMode":mode,"currency":currency,"scale":scale(&currency)},"warnings":warnings,"saved":false}),
+    .execute(tx)
+    .await?;
+    Ok(())
+}
+
+/// Notes what was decided on a final readout: the layout was published, kept, or its publication refused.
+pub async fn decide(tx: &mut PgConnection, t: &str, id: &str, decision: &Value) -> Result<()> {
+    sqlx::query!(
+        "UPDATE intelligence_experiments SET final_report=final_report||$3 WHERE tenant=$1 AND id=$2 AND final_report IS NOT NULL",
+        t,
+        id,
+        decision
     )
-}
-/// What a cached readout becomes once withdrawals or an early stop invalidate it.
-#[derive(serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Invalidated {
-    causal_uplift_proven: bool,
-    withdrawals: i32,
-    stopped_early: bool,
-    final_look: bool,
-    interval95: Value,
+    .execute(tx)
+    .await?;
+    Ok(())
 }
 
-/// The facts a readout records beside its interval.
-#[derive(serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ReadoutFacts<'a> {
-    id: &'a str,
-    currency: &'a str,
-    currency_scale: Option<u8>,
-    withdrawals: i32,
-    settled: bool,
-    stopped_early: bool,
-    invalid_currency: bool,
-    net_collected_minor: String,
-    as_of: &'a str,
+/// Writes the result of an experiment to the shop's memory, or brings it up to date.
+pub async fn remember(
+    tx: &mut PgConnection,
+    t: &str,
+    id: &str,
+    channel: &str,
+    result: &Value,
+) -> Result<()> {
+    sqlx::query!(
+        "INSERT INTO knowledge_relations(tenant,kind,source_kind,source_id,target_kind,target_id,state,confidence,data,actor) VALUES($1,'EXPERIMENT_RESULT','experiment',$2,'channel',$3,'evidenced',1,$4,'native-payment-readout') ON CONFLICT(tenant,kind,source_id,target_id) DO UPDATE SET data=excluded.data",
+        t,
+        id,
+        channel,
+        result
+    )
+    .execute(tx)
+    .await?;
+    Ok(())
 }
 
-/// The readout flags the worker decides on.
-#[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
-struct Readout {
-    final_look: Value,
-    causal_uplift_proven: Value,
+/// The remembered results of a channel, newest first.
+pub async fn remembered(e: impl PgExecutor<'_>, t: &str, channel: &str) -> Result<Vec<Value>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT data FROM knowledge_relations WHERE tenant=$1 AND kind='EXPERIMENT_RESULT' AND target_id=$2 AND state='evidenced' ORDER BY recorded_from DESC,source_id LIMIT 100",
+        t,
+        channel
+    )
+    .fetch_all(e)
+    .await?)
 }
 
-/// Worker lane step, at most every 30 seconds per process. Every write repeats the manual transition's own state check.
-pub async fn auto_once(a: &State) -> Result<bool> {
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs());
-    let last = LAST.load(Ordering::Relaxed);
-    if now < last + 30
-        || LAST
-            .compare_exchange(last, now, Ordering::Relaxed, Ordering::Relaxed)
-            .is_err()
-    {
-        return Ok(false);
-    }
-    let mut worked = false;
-    let due = sqlx::query!("UPDATE intelligence_experiments SET state='completed',revision=revision+1 WHERE state='running' AND ends_at<=now() AND coalesce((data->'automation'->>'finish')::boolean,false) RETURNING tenant,id")
-        .fetch_all(&a.db).await?;
-    for row in due {
-        worked = true;
-        let finished = ExperimentChanged {
-            id: &row.id,
-            operation: "knowledge.experiment.finish",
-            actor: ACTOR,
-        };
-        veyndo_core::events::emit(&a.db, &row.tenant, &finished).await?;
-    }
-    let settled = sqlx::query!("SELECT tenant,id,data FROM intelligence_experiments WHERE state='completed' AND withdrawn=0 AND coalesce((data->'automation'->>'finish')::boolean,false) AND (final_report IS NULL OR NOT final_report ? 'decision') AND now()>=ends_at+((data->>'settlementDays')::integer*interval '1 day') ORDER BY ends_at LIMIT 50")
-        .fetch_all(&a.db).await?;
-    for row in settled {
-        let (t, id) = (row.tenant, row.id);
-        let outcome = async {
-            let design: Design =
-                serde_json::from_value(row.data).map_err(|_| bad("Invalid stored experiment"))?;
-            let result = report(a, &t, &id).await?;
-            let readout: Readout = view(&result);
-            if readout.final_look != true {
-                return Ok(false);
-            }
-            let publish = design.automation.apply && readout.causal_uplift_proven == true;
-            let mut tx = a.db.begin().await?;
-            let decided = sqlx::query!("UPDATE intelligence_experiments SET final_report=final_report||$3 WHERE tenant=$1 AND id=$2 AND final_report IS NOT NULL AND NOT final_report ? 'decision'",
-                t, id, json!({"decision":if publish {"published"} else {"kept"},"decidedAt":chrono::Utc::now().to_rfc3339(),"decidedBy":ACTOR}))
-                .execute(&mut *tx).await?.rows_affected();
-            if decided != 1 {
-                return Ok(false);
-            }
-            if publish {
-                // The proved layout becomes the shop's fixed layout; without proof the shop stays as it is.
-                sqlx::query!("UPDATE experiences SET data=jsonb_set(data,'{mode}',to_jsonb($2::text)),revision=revision+1 WHERE tenant=$1",
-                    t, design.treatment).execute(&mut *tx).await?;
-            }
-            let decided = ExperimentDecided {
-                id: &id,
-                operation: "knowledge.experiment.decide",
-                decision: if publish { "published" } else { "kept" },
-                actor: ACTOR,
-            };
-            veyndo_core::events::emit(&mut *tx, &t, &decided).await?;
-            tx.commit().await?;
-            Ok::<_, Error>(true)
+/// What the live payments of the last 30 days say about the size of an order.
+pub struct PaymentSize {
+    pub payments: i64,
+    pub p95: i64,
+}
+
+/// The number of live payments of the last 30 days and the amount 95 % of them stay under.
+pub async fn payment_size(e: impl PgExecutor<'_>, t: &str, currency: &str) -> Result<PaymentSize> {
+    Ok(sqlx::query_as!(
+        PaymentSize,
+        r#"SELECT count(*) AS "payments!",coalesce(percentile_cont(0.95) WITHIN GROUP (ORDER BY p.amount_minor),0)::bigint AS "p95!" FROM payment_attempts p WHERE p.tenant=$1 AND p.currency=$2 AND p.environment='live' AND p.state IN ('captured','captured_late','partially_refunded') AND p.capture_confirmed_at>now()-interval '30 days'"#,
+        t,
+        currency
+    )
+    .fetch_one(e)
+    .await?)
+}
+
+/// An experiment of a shop the worker has something to do for.
+#[derive(Default)]
+pub struct Due {
+    pub tenant: String,
+    pub id: String,
+}
+
+/// What the worker does for an experiment.
+#[derive(Clone, Copy, Debug)]
+pub enum Work {
+    /// Judges the limits of a goal while the readout is open. A run somebody reads out by hand is judged when it is read.
+    Limits,
+    /// Decides an automated experiment whose settlement period is over.
+    Decision,
+    /// Checks the limits of a published layout.
+    Watch,
+}
+
+/// The number of experiments [`due`] returns at once.
+pub const PAGE: usize = 200;
+
+/// Completes every automated experiment whose fixed end has passed.
+pub async fn complete_due(e: impl PgExecutor<'_>) -> Result<Vec<Due>> {
+    Ok(sqlx::query_as!(
+        Due,
+        "UPDATE intelligence_experiments SET state='completed',revision=revision+1 WHERE state='running' AND ends_at<=now() AND public.veyndo_shop_open(tenant) AND coalesce((data->'automation'->>'finish')::boolean,false) RETURNING tenant,id"
+    )
+    .fetch_all(e)
+    .await?)
+}
+
+/// The next page of experiments with that work after `after`, ordered by shop and id.
+pub async fn due(e: impl PgExecutor<'_>, work: Work, after: &Due) -> Result<Vec<Due>> {
+    let (t, id, page) = (after.tenant.as_str(), after.id.as_str(), PAGE as i64);
+    Ok(match work {
+        Work::Limits => {
+            sqlx::query_as!(
+                Due,
+                "SELECT tenant,id FROM intelligence_experiments WHERE public.veyndo_shop_open(tenant) AND goal_id IS NOT NULL AND state IN ('running','completed') AND final_report IS NULL AND NOT course ? 'stopped' AND (coalesce((data->'automation'->>'finish')::boolean,false) OR now()<ends_at+((data->>'settlementDays')::integer*interval '1 day')) AND (tenant,id)>($1,$2) ORDER BY tenant,id LIMIT $3",
+                t,
+                id,
+                page
+            )
+            .fetch_all(e)
+            .await?
         }
-        .await;
-        match outcome {
-            Ok(done) => worked |= done,
-            Err(e) => {
-                tracing::warn!(tenant = %t, status = e.0.as_u16(), "experiment automation failed")
-            }
+        Work::Decision => {
+            sqlx::query_as!(
+                Due,
+                "SELECT tenant,id FROM intelligence_experiments WHERE public.veyndo_shop_open(tenant) AND state='completed' AND NOT course ? 'stopped' AND coalesce((data->'automation'->>'finish')::boolean,false) AND (final_report IS NULL OR NOT final_report ? 'decision') AND now()>=ends_at+((data->>'settlementDays')::integer*interval '1 day') AND (tenant,id)>($1,$2) ORDER BY tenant,id LIMIT $3",
+                t,
+                id,
+                page
+            )
+            .fetch_all(e)
+            .await?
         }
-    }
-    Ok(worked)
+        Work::Watch => {
+            sqlx::query_as!(
+                Due,
+                "SELECT tenant,id FROM intelligence_experiments WHERE public.veyndo_shop_open(tenant) AND watch_until IS NOT NULL AND (tenant,id)>($1,$2) ORDER BY tenant,id LIMIT $3",
+                t,
+                id,
+                page
+            )
+            .fetch_all(e)
+            .await?
+        }
+    })
 }

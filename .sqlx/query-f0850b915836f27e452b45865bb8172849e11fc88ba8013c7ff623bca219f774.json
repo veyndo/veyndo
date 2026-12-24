@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n                UPDATE public.kernel_mandate_approvals\n                SET approver_principal_id = $3, approver_mandate_id = $4, approved_at = clock_timestamp(),\n                    approved_reference = $6,\n                    expires_at = clock_timestamp() + make_interval(secs => $5::bigint::double precision)\n                WHERE tenant = $1 AND id = $2\n                RETURNING EXTRACT(EPOCH FROM expires_at)::bigint AS \"expires!\"\n                ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "expires!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "f0850b915836f27e452b45865bb8172849e11fc88ba8013c7ff623bca219f774"
+}

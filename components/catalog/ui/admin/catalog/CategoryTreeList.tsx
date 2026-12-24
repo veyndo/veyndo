@@ -1,6 +1,7 @@
 /** Windowed category tree rows: only the rows in view are rendered, so tens of thousands of loaded categories stay responsive; rows can be dragged before, into or after another category. */
 import { useRef, useState, type DragEvent } from "react";
 import { IconButton } from "../../../../../frontend/src/kit/ui";
+import Icon from "../../../../../frontend/src/shared/ui/Icon";
 import { useCatalogText } from "../../../../../frontend/src/shared/i18n/catalog-i18n";
 import {
   dropPlacement,
@@ -163,7 +164,16 @@ export default function CategoryTreeList({
               <IconButton
                 size="sm"
                 tone="ghost"
-                icon={row.expanded ? "▾" : "▸"}
+                icon={
+                  <span
+                    style={{
+                      display: "grid",
+                      transform: `rotate(${row.expanded ? -90 : 180}deg)`,
+                    }}
+                  >
+                    <Icon name="chevron-left" size={18} />
+                  </span>
+                }
                 label={c(row.expanded ? "collapseCategory" : "expandCategory")}
                 aria-expanded={row.expanded}
                 disabled={node.childCount === 0}

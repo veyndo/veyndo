@@ -1,16 +1,14 @@
 //! Native revision-bound proposal validation and persistence shared by every design agent.
 use super::DesignRequest;
+use crate::protection;
 use serde_json::Value;
 use serde_json::json;
 use veyndo_app_model::Entity;
-use veyndo_app_model::manifest::Manifest;
 use veyndo_app_platform::domain::field_values;
 use veyndo_app_platform::domain::planning::AppChange;
-use veyndo_app_platform::store::managed_data::record_revision;
 use veyndo_core::Result;
 use veyndo_core::State;
 use veyndo_core::bad;
-use veyndo_core::conflict;
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::uid;
 use veyndo_identity::merchant;
@@ -57,7 +55,6 @@ fn keep_content(fields: &Value, content: &mut Value) -> Result<()> {
 pub(super) async fn prepare(
     a: &State,
     h: &RequestContext,
-    m: &Manifest,
     entity: &Entity,
     fields: &Value,
     v: &DesignRequest,
@@ -111,6 +108,10 @@ pub(super) async fn prepare(
         } else {
             next["theme"] = theme;
         }
+        // Whatever the model returned, protected sections go back to what a person saved, in their place.
+        next["content"] = content;
+        let restored = protection::keep(fields, &mut next);
+        let mut content = next["content"].take();
         // Reference choices are enforced, not merely included in the model prompt.
         if !v.structure() {
             let before = fields["content"]["blocks"]
@@ -153,6 +154,7 @@ pub(super) async fn prepare(
             operations: vec![],
             view: None,
             view_document: None,
+            saved_view: None,
             summary: candidate["summary"]
                 .as_str()
                 .unwrap_or("")
@@ -170,22 +172,19 @@ pub(super) async fn prepare(
                 action: "save_page".into(),
                 arguments_json: args.to_string(),
                 expected_app_revision: package_revision,
+                base: Some(fields.clone()),
             }),
         };
-        prepared.push((uid(), next, p));
+        prepared.push((uid(), next, p, restored));
     }
-    // All alternatives are validated before any review task becomes visible.
-    if record_revision(a, &t, m, entity, v.id.as_str().unwrap_or_default()).await?
-        != v.revision.as_i64().unwrap_or(-1)
-    {
-        return Err(conflict("Page changed during design generation"));
-    }
+    // All alternatives are validated before any review task becomes visible. Each one carries the page it started
+    // from, so an edit made while the model worked is merged when the proposal is reviewed.
     let mut tx = a.db.begin().await?;
     let at = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
-    for (id, _, p) in &prepared {
+    for (id, _, p, restored) in &prepared {
         // A page design is app-owned state: the twin names it as not simulated instead of projecting an effect.
         let simulation = unreplayed(p, None, at.clone());
-        let mut evidence = json!({"source":"site.designer","actor":h.principal.user,"instruction":instruction,"proposal":p,"interpretation":output["interpretation"],"sources":sources,"model":model,"usage":usage,"simulation":simulation,"promptId":"site-designer","applied":false});
+        let mut evidence = json!({"source":"site.designer","actor":h.principal.user,"instruction":instruction,"proposal":p,"interpretation":output["interpretation"],"sources":sources,"model":model,"usage":usage,"simulation":simulation,"promptId":"site-designer","protected":restored,"applied":false});
         let explanation = explanation::proposal(&veyndo_core::document::view(&evidence), None);
         veyndo_core::document::merge(&mut evidence, json!({ "explanation": explanation }))?;
         sqlx::query("INSERT INTO tasks(id,tenant,proposal) VALUES($1,$2,$3)")
@@ -197,6 +196,6 @@ pub(super) async fn prepare(
     }
     tx.commit().await?;
     Ok(
-        json!({"interpretation":output["interpretation"],"sources":sources,"variants":prepared.iter().map(|(id,fields,p)|json!({"taskId":id,"fields":fields,"summary":p.summary})).collect::<Vec<_>>(),"approvalRequired":true}),
+        json!({"interpretation":output["interpretation"],"sources":sources,"variants":prepared.iter().map(|(id,fields,p,restored)|json!({"taskId":id,"fields":fields,"summary":p.summary,"protected":restored})).collect::<Vec<_>>(),"approvalRequired":true}),
     )
 }

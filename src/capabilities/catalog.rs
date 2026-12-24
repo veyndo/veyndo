@@ -7,7 +7,7 @@ pub(super) fn definitions() -> Vec<(&'static str, &'static str)> {
         "Prepare a localized image caption and alt text for explicit editor review",
     ));
     all.extend(crate::agent_runs::CAPABILITIES.iter().copied());
-    all.extend(crate::agent_runs::scenarios::CAPABILITIES.iter().copied());
+    all.extend(crate::agent_runs::scenarios::capabilities());
     all.extend(crate::apps::discovery::CAPABILITIES.iter().copied());
     all.extend(crate::agent_runs::controls::CAPABILITIES.iter().copied());
     all.extend(COGNITIVE.iter().copied());
@@ -67,6 +67,9 @@ pub(super) fn definitions() -> Vec<(&'static str, &'static str)> {
             "Revise the current personal Studio workspace",
         ),
     ]);
+    all.extend(veyndo_studio::http::saved_views::OPERATIONS);
+    all.extend(crate::business_packages::OPERATIONS);
+    all.extend(crate::staging::tools::OPERATIONS);
     all.extend(crate::operations::CREATION_CAPABILITIES.iter().copied());
     all.extend(
         crate::commerce::catalog_intake::CAPABILITIES
@@ -105,6 +108,18 @@ const COGNITIVE: &[(&str, &str)] = &[
         "Read a private bounded customer or guest journey with PII permission",
     ),
     (
+        "knowledge.goals",
+        "List the shop's goals with their limits, deadline and what their kernel budget has left",
+    ),
+    (
+        "knowledge.goal.create",
+        "State a goal with limits, a budget and a deadline; experiments of the goal run within them",
+    ),
+    (
+        "knowledge.goal.close",
+        "Close a goal: its running experiments stop and its budget ends",
+    ),
+    (
         "knowledge.experiments",
         "List immutable preregistered controlled experiments",
     ),
@@ -126,11 +141,15 @@ const COGNITIVE: &[(&str, &str)] = &[
     ),
     (
         "knowledge.experiment.suggest",
-        "Prefill an experiment preregistration from the shop's live payment figures; saves nothing",
+        "Name the counted signal another layout could change, with earlier results, and prefill an experiment for it, or say that nothing fits; saves nothing",
+    ),
+    (
+        "knowledge.experiment.publish",
+        "Publish the proved layout of a goal's experiment within its budget; the state before is kept and restored if a limit breaks",
     ),
     (
         "knowledge.experiment.report",
-        "Read delayed live-cash outcomes with conservative final-only inference",
+        "Read an experiment's result: improved, taken back or not provable, with sample size, interval, limits and assumptions",
     ),
     (
         "catalog.facts",
@@ -142,7 +161,7 @@ const COGNITIVE: &[(&str, &str)] = &[
     ),
     (
         "knowledge.autonomy.revert",
-        "Restore today's automatic price changes to the day's baseline",
+        "Take back what agents changed: today's automatic price changes to the day's baseline, or with taskId the released extension a run built",
     ),
     (
         "knowledge.autonomy.status",

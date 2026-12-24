@@ -1,10 +1,8 @@
 /** Review list of agent changes shown live in the canvas: per-change explanation, accept or reject one by one or all at once; rejecting applies the inverse command. */
 import Icon from "../../../../frontend/src/shared/ui/Icon";
-import { useContentLanguage } from "../../../../frontend/src/shared/i18n/ContentLanguage";
-import { contentText } from "../../../../frontend/src/shared/i18n/content-language";
 import type { Page } from "../model";
-import type { CommandOp } from "../commands";
-import { useDesignText } from "./design-i18n";
+import { locate, type CommandOp } from "../commands";
+import { useSectionName } from "./section-name";
 import type { Designer, TrackedChange } from "./useDesigner";
 import { useWysiwygText, type WysiwygWord } from "./wysiwyg-i18n";
 
@@ -13,9 +11,8 @@ export const opWord = (op: CommandOp) =>
 
 /** A readable name for a command target: the section's text or kind, or the chrome/theme/page field. */
 export function useTargetLabel(page?: Page) {
-  const t = useDesignText(),
-    w = useWysiwygText(),
-    { language, mainLocale } = useContentLanguage();
+  const w = useWysiwygText(),
+    named = useSectionName();
   return (target: string) => {
     if (target.startsWith("chrome."))
       return w(
@@ -28,10 +25,8 @@ export function useTargetLabel(page?: Page) {
     if (target.startsWith("theme."))
       return `${w("globalStyles")} · ${target.slice(6)}`;
     if (target.startsWith("page.")) return target.slice(5);
-    const block = page?.content.blocks.find((b) => b.id === target);
-    return block
-      ? contentText(block.text, language, mainLocale) || t(block.kind)
-      : target;
+    const block = page && locate(page, target)?.block;
+    return block ? named(block) : target;
   };
 }
 

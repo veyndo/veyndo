@@ -2,6 +2,11 @@
 use crate::{Result, bad};
 use serde::{Deserialize, Serialize};
 
+/// Origins of the shop's own buyers.
+const ACCOUNTS: &str = "customers";
+const COMPANIES: &str = "b2b";
+const CARTS: &str = "carts";
+
 /// Economic party owning rights and obligations in a transaction, native or external.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -23,6 +28,62 @@ pub enum PartyKind {
 }
 
 impl PartyRef {
+    /// A customer account of the shop.
+    pub fn account(tenant: &str, id: &str) -> Self {
+        Self {
+            tenant: tenant.into(),
+            kind: PartyKind::Person,
+            source: ACCOUNTS.into(),
+            id: id.into(),
+        }
+    }
+
+    /// A company customer; its employees act for it.
+    pub fn company(tenant: &str, id: &str) -> Self {
+        Self {
+            tenant: tenant.into(),
+            kind: PartyKind::Organization,
+            source: COMPANIES.into(),
+            id: id.into(),
+        }
+    }
+
+    /// A buyer without an account: whoever holds the token of this cart.
+    pub fn cart(tenant: &str, id: &str) -> Self {
+        Self {
+            tenant: tenant.into(),
+            kind: PartyKind::Person,
+            source: CARTS.into(),
+            id: id.into(),
+        }
+    }
+
+    /// The buyer the server recorded for a purchase: the company it was made for, else the account, else the cart.
+    pub fn buyer(
+        tenant: &str,
+        company: Option<&str>,
+        account: Option<&str>,
+        cart: Option<&str>,
+    ) -> Option<Self> {
+        let known = |id: &&str| !id.trim().is_empty();
+        company
+            .filter(known)
+            .map(|id| Self::company(tenant, id))
+            .or(account.filter(known).map(|id| Self::account(tenant, id)))
+            .or(cart.filter(known).map(|id| Self::cart(tenant, id)))
+    }
+
+    /// The name agreements, ledgers and entitlements know a party by. An account is its ID; every other
+    /// party carries its kind in front, so no company or cart can be named like an account.
+    pub fn reference(&self) -> String {
+        match self.source.as_str() {
+            ACCOUNTS => self.id.clone(),
+            COMPANIES => format!("company:{}", self.id),
+            CARTS => format!("cart:{}", self.id),
+            source => format!("{source}:{}", self.id),
+        }
+    }
+
     pub fn external(
         tenant: impl Into<String>,
         source: impl Into<String>,
@@ -152,6 +213,18 @@ impl PartyContext {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_reference_tells_accounts_companies_and_carts_with_one_id_apart() {
+        let account = PartyRef::account("shop", "7").reference();
+        let company = PartyRef::company("shop", "7").reference();
+        let cart = PartyRef::cart("shop", "7").reference();
+        assert_eq!(account, "7");
+        assert_eq!(company, "company:7");
+        assert_eq!(cart, "cart:7");
+        let app = PartyRef::external("shop", "external:fleet-app", "7").unwrap();
+        assert_eq!(app.reference(), "external:fleet-app:7");
+    }
 
     #[test]
     fn external_app_party_and_delegated_agent_validate_without_native_customers() {

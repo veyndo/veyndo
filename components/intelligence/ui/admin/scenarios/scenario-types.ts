@@ -9,6 +9,8 @@ export type Profile = {
 };
 export type Scenario = {
   id: string;
+  /** A group of customers, a whole business with several roles or an offer through a year. */
+  kind?: "customers" | "business" | "year";
   title: string;
   members: number;
   updatedAt?: string;
@@ -33,6 +35,7 @@ export type Finding = {
 export type Run = {
   taskId: string;
   state: string;
+  pauseRequested?: boolean;
   revision: number;
   configurationReview?:
     "current" | "stale" | "changed_during_run" | "unverified";

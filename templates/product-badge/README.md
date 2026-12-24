@@ -19,13 +19,14 @@ npm test
 ```
 
 ```sh
-VEYNDO_URL=https://api.veyndo.ai VEYNDO_SHOP=<shop id> VEYNDO_TOKEN=<personal session> npm run deploy
+VEYNDO_URL=https://your-server.example VEYNDO_SHOP=<shop id> VEYNDO_TOKEN=<personal session> npm run deploy
 ```
 
 The deploy creates a private sandbox, imports `manifest.json` as a build and
 installs exactly that digest. Open Studio, choose the sandbox in the top bar,
 open a product and the **Badge** tab. The live shop is untouched.
-[Build your first app](../../docs/build-your-first-app.md) walks through it.
+[Build your first app](../../docs/build-your-first-app.md) walks through it; a live
+version needs [five reviews](../../docs/app-studio.md#five-reviews-before-a-release).
 
 ## Change it
 
@@ -34,5 +35,5 @@ open a product and the **Badge** tab. The live shop is untouched.
 - Every label needs English, German and Spanish; French is included too.
 - Raise `version` for each new build. A version is immutable once staged.
 
-`scripts/deploy-sandbox.mjs` and `tests/manifest.test.mjs` are shared by all
-app templates; keep them unchanged so `veyndo app new` can refresh them.
+`scripts/deploy-sandbox.mjs` and `tests/manifest.test.mjs` are the same in all
+app templates. Inside this repository `scripts/templates.py` checks that they are equal.

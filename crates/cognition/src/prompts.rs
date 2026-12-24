@@ -3,6 +3,18 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 const TEMPLATES: &[(&str, &str)] = &[
     (
+        "merchant-planner@8",
+        include_str!("../prompts/merchant-planner.v8.txt"),
+    ),
+    (
+        "app-brief-triage@2",
+        include_str!("../prompts/app-brief-triage.v2.txt"),
+    ),
+    (
+        "merchant-planner@7",
+        include_str!("../prompts/merchant-planner.v7.txt"),
+    ),
+    (
         "merchant-planner@6",
         include_str!("../prompts/merchant-planner.v6.txt"),
     ),
@@ -59,6 +71,10 @@ const TEMPLATES: &[(&str, &str)] = &[
         include_str!("../prompts/customer-scenario.v1.txt"),
     ),
     (
+        "business-actor@1",
+        include_str!("../prompts/business-actor.v1.txt"),
+    ),
+    (
         "grid-filter@1",
         include_str!("../prompts/grid-filter.v1.txt"),
     ),
@@ -73,6 +89,51 @@ const TEMPLATES: &[(&str, &str)] = &[
     (
         "site-edit@2",
         include_str!("../../../extensions/apps/site-builder/prompts/site-edit.v2.txt"),
+    ),
+    (
+        "merchant-repair@1",
+        include_str!("../prompts/merchant-repair.v1.txt"),
+    ),
+    ("app-brief@2", include_str!("../prompts/app-brief.v2.txt")),
+    (
+        "media-caption@1",
+        include_str!("../prompts/media-caption.v1.txt"),
+    ),
+    (
+        "app-brief-triage@1",
+        include_str!("../prompts/app-brief-triage.v1.txt"),
+    ),
+    (
+        "app-hook-contract@1",
+        include_str!("../prompts/app-hook-contract.v1.txt"),
+    ),
+    (
+        "app-hook-program@1",
+        include_str!("../prompts/app-hook-program.v1.txt"),
+    ),
+    (
+        "app-review-architecture@1",
+        include_str!("../prompts/app-review-architecture.v1.txt"),
+    ),
+    (
+        "app-review-behaviour@1",
+        include_str!("../prompts/app-review-behaviour.v1.txt"),
+    ),
+    (
+        "app-review-economics@1",
+        include_str!("../prompts/app-review-economics.v1.txt"),
+    ),
+    (
+        "app-review-interface@1",
+        include_str!("../prompts/app-review-interface.v1.txt"),
+    ),
+    (
+        "app-review-security@1",
+        include_str!("../prompts/app-review-security.v1.txt"),
+    ),
+    (
+        "native-module-task@1",
+        include_str!("../prompts/native-module-task.v1.txt"),
     ),
 ];
 pub fn evidence(system: &str) -> Value {
@@ -116,6 +177,17 @@ mod tests {
             );
             assert_ne!(proof["systemSha256"], evidence(template)["systemSha256"]);
             assert!(!proof.to_string().contains("untrusted shop context"));
+        }
+    }
+    #[test]
+    fn every_published_prompt_is_recognized_in_the_evidence_of_a_run() {
+        let published: Value =
+            serde_json::from_str(include_str!("../prompts/manifest.json")).unwrap();
+        for template in published["templates"].as_array().unwrap() {
+            let id = template["id"].as_str().unwrap();
+            let known = TEMPLATES.iter().find(|(known, _)| *known == id);
+            let proof = evidence(known.unwrap_or_else(|| panic!("{id} is unknown")).1);
+            assert_eq!(proof["templates"][0]["sha256"], template["sha256"], "{id}");
         }
     }
     #[test]

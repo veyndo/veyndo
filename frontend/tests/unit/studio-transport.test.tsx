@@ -12,6 +12,7 @@ import { LocaleProvider, locales, useLocale } from "../../src/shared/i18n/i18n";
 import { useStudio } from "../../src/admin/shell/StudioContext";
 import { useStorefront } from "../../src/storefront/shell/StorefrontContext";
 import type { ApiPath } from "../../src/kit/api";
+import { openDocuments } from "../../src/shared/merge/merge";
 // Transport tests use synthetic paths; the catalogue check is for screens.
 const items = "/api/items" as ApiPath;
 const upload = "/api/upload" as ApiPath;
@@ -48,6 +49,20 @@ describe("Studio transport", () => {
       "x-commerce-locale": "de-DE",
     });
     expect(fetcher.mock.calls[1][1].body).toBe('{"revision":6}');
+  });
+  it("hands on the documents that wait for a person, and nothing for any other refusal", async () => {
+    const documents = [{ key: "app", revision: 4, conflicts: [] }];
+    const refused = (problem: object) =>
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 409,
+        json: async () => ({ errors: [{ status: 409, ...problem }] }),
+      });
+    const api = createStudioRequest("token-fixture", "tenant-a", "de-DE");
+    vi.stubGlobal("fetch", refused({ kind: "merge_conflict", documents }));
+    expect(openDocuments(await api(items).catch((e) => e))).toEqual(documents);
+    vi.stubGlobal("fetch", refused({ kind: "revision_conflict" }));
+    expect(openDocuments(await api(items).catch((e) => e))).toBeUndefined();
   });
   it("preserves a stable job idempotency key across retries and omits empty options", async () => {
     const fetcher = vi.fn().mockResolvedValue({
@@ -141,23 +156,42 @@ describe("Studio transport", () => {
     vi.useFakeTimers();
     const fetcher = vi
       .fn()
-      .mockResolvedValueOnce({ ok: true })
+      .mockResolvedValueOnce(Response.json({ version: "0.6.1" }))
       .mockRejectedValueOnce(new Error("offline"))
-      .mockResolvedValue({ ok: false });
+      .mockResolvedValue(new Response("", { status: 503 }));
     vi.stubGlobal("fetch", fetcher);
     const { result, unmount } = renderHook(useServerHealth);
     await act(async () => {});
-    expect(result.current).toBe(true);
+    expect(result.current).toEqual({
+      serverReady: true,
+      serverVersion: "0.6.1",
+    });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(30000);
     });
-    expect(result.current).toBe(false);
+    // The version stays readable while the server does not answer.
+    expect(result.current).toEqual({
+      serverReady: false,
+      serverVersion: "0.6.1",
+    });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(30000);
     });
-    expect(result.current).toBe(false);
+    expect(result.current.serverReady).toBe(false);
     unmount();
     expect(vi.getTimerCount()).toBe(0);
+  });
+  it("states no version when the health answer has none", async () => {
+    for (const body of ["{}", "null", "ready"]) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(body)),
+      );
+      const { result, unmount } = renderHook(useServerHealth);
+      await waitFor(() => expect(result.current.serverReady).toBe(true));
+      expect(result.current.serverVersion).toBe("");
+      unmount();
+    }
   });
   it("ignores a late health reply after unmount", async () => {
     let reply!: (v: unknown) => void;
@@ -172,7 +206,7 @@ describe("Studio transport", () => {
     );
     const { unmount } = renderHook(useServerHealth);
     unmount();
-    await act(async () => reply({ ok: true }));
+    await act(async () => reply(Response.json({ version: "0.6.1" })));
   });
   it("ignores a late failed health reply after unmount", async () => {
     let reject!: (v: unknown) => void;

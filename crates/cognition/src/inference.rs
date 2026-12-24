@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use std::env;
 pub mod budget;
 mod error;
+pub mod meter;
 pub mod probe;
 pub use error::{Admission, InferenceError};
 mod protocol;
@@ -85,6 +86,18 @@ impl Inference {
         };
         inference.apply_sovereign(false);
         inference
+    }
+    /// Whether a provider is set up that could answer a request now.
+    pub async fn is_connected(&self) -> bool {
+        let Ok(resolved) = self.resolved().await else {
+            return false;
+        };
+        let listed = resolved.providers();
+        let providers = listed.get("providers").and_then(Value::as_array);
+        providers
+            .into_iter()
+            .flatten()
+            .any(|provider| provider.get("configured") == Some(&json!(true)))
     }
     pub fn providers(&self) -> Value {
         let current = match self.default_provider {

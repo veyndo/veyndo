@@ -1,6 +1,8 @@
 /** Native findings stay separate from simulated customer reasoning. */
 import { Button, Notice } from "../../../../../frontend/src/kit/ui";
+import { useExperimentFormat } from "../intelligence/experiment-format";
 import { useScenarioText, type ScenarioWord } from "./scenario-i18n";
+import type { RunAction } from "../../../../../frontend/src/admin/shell/useChatTurns";
 import type { Report, Run } from "./scenario-types";
 import ScenarioEvidence from "./ScenarioEvidence";
 import ScenarioSource from "./ScenarioSource";
@@ -9,14 +11,16 @@ export default function ScenarioReport({
   onControl,
 }: {
   report: Report;
-  onControl?: (run: Run, action: "cancel" | "resume") => void;
+  onControl?: (run: Run, action: RunAction) => void;
 }) {
   const t = useScenarioText();
+  const { money } = useExperimentFormat();
   const state = (s: string) =>
     t(
       ([
         "queued",
         "running",
+        "paused",
         "uncertain",
         "failed",
         "cancelled",
@@ -46,7 +50,9 @@ export default function ScenarioReport({
                           ? "purchase"
                           : finding.outcome) as ScenarioWord,
                       )
-                    : state(run.state)}
+                    : run.pauseRequested
+                      ? t("pausing")
+                      : state(run.state)}
                 </span>
               </header>
               <ScenarioEvidence run={run} />
@@ -71,19 +77,34 @@ export default function ScenarioReport({
                 <p>
                   {t("testOrder")}: <code>{finding.orderId}</code>
                   {finding.totalMinor != null &&
-                    ` · ${(finding.totalMinor / 10 ** (finding.scale ?? 2)).toFixed(finding.scale ?? 2)} ${finding.currency ?? ""}`}
+                    ` · ${money(finding.totalMinor, finding.currency ?? "", finding.scale ?? 2)}`}
                 </p>
               )}
-              {onControl && ["queued", "running"].includes(run.state) && (
-                <Button type="submit" onClick={() => onControl(run, "cancel")}>
-                  {t("cancel")}
-                </Button>
-              )}
-              {onControl && ["uncertain", "failed"].includes(run.state) && (
-                <Button type="submit" onClick={() => onControl(run, "resume")}>
-                  {t("resume")}
-                </Button>
-              )}
+              {onControl &&
+                ["queued", "running"].includes(run.state) &&
+                !run.pauseRequested && (
+                  <Button type="submit" onClick={() => onControl(run, "pause")}>
+                    {t("pause")}
+                  </Button>
+                )}
+              {onControl &&
+                ["queued", "running", "paused"].includes(run.state) && (
+                  <Button
+                    type="submit"
+                    onClick={() => onControl(run, "cancel")}
+                  >
+                    {t("cancel")}
+                  </Button>
+                )}
+              {onControl &&
+                ["paused", "uncertain", "failed"].includes(run.state) && (
+                  <Button
+                    type="submit"
+                    onClick={() => onControl(run, "resume")}
+                  >
+                    {t("resume")}
+                  </Button>
+                )}
             </article>
           );
         })}

@@ -12,6 +12,8 @@ Files and their individual responsibilities are listed in [the generated source 
 - [`studio-sign-in.css`](studio-sign-in.css): Dedicated access surface: responsive Veyndo login and native modal reauthentication.
 - [`studio.css`](studio.css): Ordered studio stylesheet entry; domain rules live in the adjacent folder.
 - [`workspace-polish.css`](workspace-polish.css): Consistent Studio density, readable hierarchy and independently scrollable navigation across workspaces.
+- [`assistant-layout.css`](assistant-layout.css): One reading column connects merchant context, conversation and intake in full Studio and the copilot.
+- [`workspace-copilot.css`](workspace-copilot.css): The conversation is a sibling of native editors; expanding it never remounts their drafts.
 
 ## Verification
 

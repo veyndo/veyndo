@@ -124,6 +124,10 @@ export type Backlogs = {
   }[];
   flows: { oldestDueSeconds: number | null };
   appDeliveries: { oldestDueSeconds: number | null };
+  due: Record<
+    "billingPeriods" | "overdueMarks",
+    { due: number; oldestSeconds: number | null; failing: number }
+  >;
 };
 export type PublicCache = {
   enabled: boolean;
@@ -261,37 +265,6 @@ export function usePlatformResource<T>(token: string, path: ApiPath | null) {
   }, [token, path, attempt]);
   const reload = useCallback(() => setAttempt((x) => x + 1), []);
   return { data, error, loading, reload };
-}
-
-/** A human duration from seconds (s, min, h, d). */
-export function duration(seconds: number | null | undefined): string {
-  if (seconds === null || seconds === undefined || !Number.isFinite(seconds))
-    return "—";
-  if (seconds < 60) return `${Math.round(seconds)} s`;
-  if (seconds < 3600) return `${Math.round(seconds / 60)} min`;
-  if (seconds < 86400) return `${(seconds / 3600).toFixed(1)} h`;
-  return `${(seconds / 86400).toFixed(1)} d`;
-}
-
-/** Bytes as KB, MB, GB or TB with one decimal. */
-export function bytes(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value))
-    return "—";
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  let n = Math.abs(value),
-    i = 0;
-  while (n >= 1024 && i < units.length - 1) {
-    n /= 1024;
-    i++;
-  }
-  return `${value < 0 ? "-" : ""}${i ? n.toFixed(1) : n} ${units[i]}`;
-}
-
-/** The share as a percentage with up to two decimals. */
-export function share(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value))
-    return "—";
-  return `${(value * 100).toFixed(value < 0.01 ? 2 : 1)} %`;
 }
 
 export const lightTone = {

@@ -176,6 +176,31 @@ if os.getenv('TEST_DATABASE'):
     call('/store-api/account/orders?after='+oid,h=oh,expected=404)
     call('/store-api/account/orders?after=missing',h=ch,expected=404)
     passed('Account history paginates tied timestamps without duplicates and refuses another customer order as a cursor')
+# A browser can keep carts beside the open one. A sign-in and a sign-out name them, and they follow the buyer like the open cart.
+def opened(headers,*lines):
+    token=call('/store-api/checkout/cart',{},headers)['token']
+    if lines:call('/store-api/checkout/cart/line-item',{'items':[{'referencedId':sample_item,'quantity':1}for _ in lines]},{**headers,'sw-context-token':token})
+    return token
+def owner(token,headers=public,expected=200):return call('/store-api/checkout/cart',h={**headers,'sw-context-token':token},expected=expected).get('customerId')
+def sign_in(token,waiting,expected=200):return call('/store-api/account/login',{'email':email,'password':password_now,'waitingCarts':waiting},{**public,'sw-context-token':token},expected=expected)
+password_now=new_password
+guest_carts=[opened(public,1),opened(public,1)];foreign_cart=opened(oh,1);other_shop=opened({'x-tenant':foreign})
+signed=sign_in(opened(public),[guest_carts[0],'no-such-cart',foreign_cart,other_shop,guest_carts[1]])
+assert len(signed['waitingCarts'])==2 and not set(signed['waitingCarts'])&set(guest_carts),signed['waitingCarts']
+session={**public,'x-customer-token':signed['customerToken']}
+for token in signed['waitingCarts']:
+    followed=call('/store-api/checkout/cart',h={**session,'sw-context-token':token});assert followed['customerId']==p['id'] and followed['lineItems'][0]['id']==sample_item and followed['checkout']['billingAddressId']==bid,followed
+for token in guest_carts:owner(token,expected=404)
+assert owner(foreign_cart,oh)==call('/store-api/account/profile',h=oh)['id'];owner(other_shop,{'x-tenant':foreign})
+sign_in(opened(public),['cart-'+str(i)for i in range(6)],400)
+call('/store-api/account/logout',{'waitingCarts':[*signed['waitingCarts'],foreign_cart]},{**session,'sw-context-token':signed['token']})
+for token in[signed['token'],*signed['waitingCarts']]:owner(token,expected=404)
+owner(foreign_cart,oh)
+# The sign-out takes no body from a client that has nothing to name.
+again=sign_in(opened(public),[]);assert again['waitingCarts']==[]
+bare=urllib.request.Request(BASE+'/store-api/account/logout',method='POST',headers={**public,'x-customer-token':again['customerToken'],'sw-context-token':again['token']})
+with urllib.request.urlopen(bare,timeout=30)as res:assert json.loads(res.read())=={'loggedOut':True}
+passed('Waiting carts of a browser take on the account that signs in and lead to nobody after the sign-out; the cart of another customer or shop stays as it is')
 fresh=call('/store-api/checkout/cart',{},ch);h['sw-context-token']=fresh['token'];h['x-customer-token']=ch['x-customer-token'];call('/store-api/account/logout',{},h);call('/store-api/account/profile',h=ch,expected=401);call('/store-api/checkout/cart',h=h,expected=404)
 passed('Logout revokes the independent customer session and invalidates its open authenticated cart')
 print(json.dumps({'passed':len(checks),'actualDatabase':True,'externalPayments':False}))

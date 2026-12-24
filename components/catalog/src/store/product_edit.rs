@@ -1,4 +1,14 @@
 //! Writes of one product edit inside its transaction: allocation lock, creation, clocks, identity, content and translations.
+//!
+//! Everything that writes a product takes the locks it needs in this order: the lock for product numbers where whole products are saved, created or
+//! released, the settings of the shop, the rows of the products in ID order, and then their texts. The editor, a catalogue import, a price run, an applied
+//! translation, a release of a test environment, a cancellation and a purchase all keep it, so none of them waits for another that waits for it. A purchase
+//! locks no text at all. The projection of placed orders handles many of them in one transaction and locks no product. A text is written only under the
+//! lock of its product and together with the product's revision, which moves the content clock.
+//!
+//! A row that names a product, such as a reservation for a payment, holds the key of that product, and it is written in the order of the cart and before the
+//! purchase locks its products. Whoever locks products therefore leaves their key free (`FOR NO KEY UPDATE`). Another product number changes the key, and
+//! that takes the whole row. Only the editor and the release do it, and both have the settings of the shop to themselves then, so no purchase is under way.
 use crate::store::exact::Exact;
 use crate::store::products::ProductRow;
 use crate::types::product_edit::CatalogFields;
@@ -7,7 +17,7 @@ use sqlx::PgConnection;
 use veyndo_core::Result;
 use veyndo_pricing::catalog::Product;
 
-/// Serializes product number allocation for this shop, not globally.
+/// Serializes product number allocation for this shop, not globally. The first of the locks a product needs: the settings of the shop come after it.
 pub async fn lock_numbers(tx: &mut PgConnection, tenant: &str) -> Result<()> {
     sqlx::query!(
         r#"SELECT pg_advisory_xact_lock(hashtextextended($1,727))"#,
@@ -47,8 +57,21 @@ pub struct Clocks {
     pub parent_id: Option<String>,
 }
 
+/// Whether this edit gives the product another number. The answer stays true under `lock_numbers`.
+pub async fn changes_number(
+    tx: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+    number: &str,
+) -> Result<bool> {
+    Ok(sqlx::query_scalar!(r#"SELECT EXISTS(SELECT 1 FROM products WHERE tenant=$1 AND id=$2 AND product_number IS DISTINCT FROM $3) AS "changes!""#, tenant, id, number)
+    .fetch_one(tx)
+    .await?)
+}
+
+/// Leaves the key free, which purchases that wait for this product may hold. It is the only product this edit locks.
 pub async fn lock_clocks(tx: &mut PgConnection, tenant: &str, id: &str) -> Result<Option<Clocks>> {
-    Ok(sqlx::query_as!(Clocks, r#"SELECT revision,content_revision,parent_id FROM products WHERE tenant=$1 AND id=$2 FOR UPDATE"#, tenant, id)
+    Ok(sqlx::query_as!(Clocks, r#"SELECT revision,content_revision,parent_id FROM products WHERE tenant=$1 AND id=$2 FOR NO KEY UPDATE"#, tenant, id)
     .fetch_optional(tx)
     .await?)
 }
@@ -77,6 +100,8 @@ pub async fn options_taken(
         .await?)
 }
 
+/// A statement that names the product number takes the key of the row even if the number stays what it is. So only another
+/// number is written, and whoever writes one has the settings of the shop to itself.
 pub async fn update_identity(
     tx: &mut PgConnection,
     tenant: &str,
@@ -84,9 +109,16 @@ pub async fn update_identity(
     fields: &CatalogFields,
 ) -> Result<()> {
     sqlx::query!(
-        r#"UPDATE products SET active=$1,product_number=$2,options=$3 WHERE tenant=$4 AND id=$5"#,
-        fields.active,
+        r#"UPDATE products SET product_number=$1 WHERE tenant=$2 AND id=$3 AND product_number IS DISTINCT FROM $1"#,
         &fields.product_number,
+        tenant,
+        id
+    )
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query!(
+        r#"UPDATE products SET active=$1,options=$2 WHERE tenant=$3 AND id=$4"#,
+        fields.active,
         json!(fields.options),
         tenant,
         id

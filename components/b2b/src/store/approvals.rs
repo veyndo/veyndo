@@ -116,9 +116,27 @@ pub async fn decide(
     state: &str,
     approver: &str,
 ) -> Result<()> {
-    sqlx::query!("UPDATE b2b_approvals SET state=$3,revision=revision+1,data=data||jsonb_build_object('approverId',$4::text,'decidedAt',now()::text) WHERE tenant=$1 AND id=$2",
+    sqlx::query!("UPDATE b2b_approvals SET state=$3,revision=revision+1,data=data||jsonb_build_object('approverId',$4::text,'decidedAt',economic_now()::text) WHERE tenant=$1 AND id=$2",
         tenant, id, state, approver)
     .execute(conn)
     .await?;
     Ok(())
+}
+
+/// Takes the person who asked out of their approval requests and returns the request IDs: items, prices and decisions
+/// stay, contact data and addresses go.
+pub async fn forget_buyer(
+    conn: &mut PgConnection,
+    tenant: &str,
+    buyer: &str,
+) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"UPDATE b2b_approvals a SET revision=revision+1,data=data||jsonb_build_object(
+            'quote',(SELECT coalesce(jsonb_object_agg(kept.key,kept.value),'{}') FROM jsonb_each(a.data->'quote') kept WHERE kept.key=ANY('{status,customerGroup,lineItems,price,shippingCosts,discounts,currencyContext}')))
+          WHERE tenant=$1 AND buyer_id=$2 RETURNING id"#,
+        tenant,
+        buyer
+    )
+    .fetch_all(conn)
+    .await?)
 }

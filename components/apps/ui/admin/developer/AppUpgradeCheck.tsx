@@ -16,7 +16,7 @@ export default function AppUpgradeCheck({
   disabled: boolean;
   install?: { label: string; run: () => void };
 }) {
-  const t = useUpgradeText(),
+  const { t } = useUpgradeText(),
     [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{
     request: RequestFn;
@@ -38,6 +38,7 @@ export default function AppUpgradeCheck({
           try {
             const v = await request("/api/apps/review", {
               manifest: build.manifest,
+              contract: build.contract,
               environment: build.environment,
             });
             setResult({ request, key, report: v.upgrade });

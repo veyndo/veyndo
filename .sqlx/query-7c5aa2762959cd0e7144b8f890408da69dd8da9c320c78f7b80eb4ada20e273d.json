@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE consumer_requests SET data=(data-'confirmation'-'reviewNote')||jsonb_build_object('name',null,'email',null,'reference','','message',null,'erasedAt',now()::text),revision=revision+1\n           WHERE tenant=$1 AND kind<>'withdrawal' AND lower(btrim(data->>'email'))=lower($2) RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "consumer_requests",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "7c5aa2762959cd0e7144b8f890408da69dd8da9c320c78f7b80eb4ada20e273d"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM entity_history WHERE tenant=$1 AND entity=$2 AND entity_id=ANY($3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f0416c43bfdbf8bf20b07a53e2bcdc74683649d7ed5e8e8c73db5faaf71ce460"
+}

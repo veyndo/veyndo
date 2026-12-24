@@ -5,13 +5,16 @@ The Studio, customer storefront and SaaS operator console are independent React 
 ```text
 src/
   application/ root routing and lazy-load recovery
-  admin/       shell, assistant, dashboard, catalog, orders, customers,
-               intelligence, automation, channels, apps, settings, team,
-               storyfronts, developer, environments, preview, styles
-  storefront/  shell, catalog, checkout, account, analytics, styles
-  platform/    operator login, shops and aggregate statistics
-  shared/      api, apps, customer, content, geography, history, ui, i18n, styles
+  admin/       Studio shell, extension registry and global styles
+  storefront/  storefront shell, embeddable elements and styles
+  platform/    operator console: login, shops, statistics and operations
+  shared/      building blocks used by all three
+  kit/         tokens, UI parts, storefront parts, catalog, api and query client
 ```
+
+The Studio and storefront screens of a component live beside its Rust crate, in
+`components/<name>/ui/admin/<area>` and `components/<name>/ui/storefront/<area>`. This folder builds,
+type-checks, tests and formats both roots as one tree ([source guide](src/README.md#component-ui-folders)).
 
 Every feature folder has a README and every source file has a responsibility comment. The [complete module inventory](../docs/module-inventory.md) is checked in CI. The Rust module/test mapping remains in [the source map](../docs/source-map.md).
 
@@ -27,7 +30,7 @@ Studio exposes contextual **Ask Veyndo** beside the current workspace, using the
 
 Shared modules cannot import Studio, storefront or operator code. Applications cannot import each other's workspaces. Type-only dependencies are checked for ownership but do not count as runtime cycles. The only outside-tree source import allowed by the architecture check is the documented public `extensions/sdk/analytics.js` adapter.
 
-Executable files and stylesheet fragments are limited to 400 lines. Translation modules have a 700-line data allowance; this does not excuse growing view/controller files. Ordered stylesheet entry imports preserve existing cascade order.
+Files have no length limit; the Studio stylesheets have a line budget that only shrinks (`scripts/admin-styles-budget.json`). Ordered stylesheet entry imports preserve existing cascade order.
 
 ## Build and tests
 
@@ -41,6 +44,6 @@ npm run test:coverage
 
 Unit/component tests use Testing Library and the real components/transports, with explicit synthetic HTTP fixtures and no external providers. Their coverage includes **all TS/TSX source files**, including untouched files. `npm run test:coverage:full` deliberately fails until all measured frontend statements, lines, branches and functions reach 100%; the current result must not be advertised as 100%.
 
-See [the cross-language testing guide](../docs/testing.md) for actual PostgreSQL/Qdrant integration and legacy conversion checks, original Shopware comparisons, Lean scope, reports and CI gates. UI integration fixtures are not proof that all products, accounts or provider configurations work in production.
+See [the cross-language testing guide](../docs/testing.md) for PostgreSQL/Qdrant integration, Lean scope, reports and CI gates. UI integration fixtures are not proof that all products, accounts or provider configurations work in production.
 
 Local in-place builds retain content-addressed chunks for already-open sessions. Deployment packaging should start in a fresh directory. Application and Studio workspace error boundaries offer an explicit reload if a chunk was removed by a deployment.

@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 7c28b7932fbe97623e5069951bbacad33521f9819d919967c3c0ce5be8e94f32 # shrinks to base = Object {"currency": String("EUR"), "label": String("A"), "taxRate": Number(19), "unitPrice": String("10.00")}, human = Object {"currency": String("EUR"), "label": String("A"), "taxRate": Number(19), "unitPrice": String("10.00")}, ai = Object {"currency": String("EUR"), "label": String("A"), "taxRate": Number(19), "unitPrice": Number(10)}

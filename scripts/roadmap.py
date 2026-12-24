@@ -95,7 +95,7 @@ def relative(target):
 def readme_block(data):
     done = sum(stage['status'] in DONE for stage in data['stages'])
     return (f'{START}\n**Roadmap:** {done} of {len(data["stages"])} stages work today. '
-            f'[See what comes next](docs/roadmap.md).\n{END}')
+            f'[See the stages](docs/roadmap.md).\n{END}')
 
 
 def readme(data, text):

@@ -132,6 +132,9 @@ pub fn resolve(base: &Settings, patch: Value, conditions: Conditions<'_>) -> Res
     }
     let settings = decode(v)?;
     validate(&settings, conditions)?;
+    if settings.active_business_models != base.active_business_models {
+        return Err(bad("Manage active business models in the shared basis"));
+    }
     if settings.currencies.pricing_currency != base.currencies.pricing_currency
         || settings.currencies.base_currency != base.currencies.base_currency
         || settings.currencies.definitions != base.currencies.definitions
@@ -158,12 +161,29 @@ pub fn resolve(base: &Settings, patch: Value, conditions: Conditions<'_>) -> Res
 #[cfg(test)]
 mod tests {
     use super::{difference, resolve as resolve_checked};
-    use crate::types::settings::Settings;
+    use crate::types::settings::{BusinessModelRef, Settings};
     use serde_json::{Value, json};
     use veyndo_core::Result;
     use veyndo_core::localized::Text;
     fn resolve(base: &Settings, patch: Value) -> Result<Settings> {
         resolve_checked(base, patch, &|_| Ok(()))
+    }
+    #[test]
+    fn a_channel_follows_the_shops_business_models_and_cannot_replace_them() {
+        let mut basis: Settings =
+            serde_json::from_str(include_str!("../../../../fixtures/demo-settings.json")).unwrap();
+        let mut local = basis.clone();
+        local.shipping[0].price = 12.;
+        let patch = difference(&basis, &local);
+        local.active_business_models = vec![BusinessModelRef {
+            id: "rental".into(),
+            version: "1.0.0".into(),
+        }];
+        assert!(resolve(&basis, difference(&basis, &local)).is_err());
+        basis.active_business_models = local.active_business_models.clone();
+        let scoped = resolve(&basis, patch).unwrap();
+        assert_eq!(scoped.active_business_models, basis.active_business_models);
+        assert_eq!(scoped.shipping[0].price, 12.);
     }
     #[test]
     fn sparse_updates_follow_ids_inherit_future_values_and_keep_explicit_null() {

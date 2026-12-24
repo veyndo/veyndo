@@ -1,9 +1,10 @@
 //! Separate optional DDL from immutable baseline files. A reduced installation gets its own
 //! ledger entries. Only completing the missing statements earns the original checksums.
+//! Later migrations of the component are whole files: they wait until their tables are there.
+use super::locks::{Job, Standing, Stopped};
 use super::{schema, store};
-use sqlx::PgPool;
 use std::{collections::BTreeMap, sync::LazyLock};
-use veyndo_core::hash;
+use veyndo_core::{Result, hash};
 
 // Only these reviewed snapshots have whole statements separated by blank lines at each
 // extraction site. Never apply this partition to new migrations or arbitrary SQL.
@@ -46,6 +47,12 @@ pub(super) const LEGACY: &str = "b2b/0001-baseline/without-procurement-v1";
 const APP_GUARD: &str = "ALTER TABLE ONLY public.app_record_references ADD CONSTRAINT app_no_procurement CHECK (company_id IS NULL AND unit_id IS NULL);";
 const RELEASE_GUARD: &str =
     "ALTER TABLE ONLY public.app_record_references DROP CONSTRAINT app_no_procurement;";
+
+/// Whether a migration waits as long as the tables of company buying are held back: every one its component made after
+/// the baseline. A migration of another component must not name a held-back table, because it is applied without them.
+pub(super) fn waits(version: &str) -> bool {
+    version != PROCUREMENT && version.starts_with("b2b/")
+}
 
 pub(super) type Parts = BTreeMap<&'static str, Split>;
 
@@ -107,43 +114,59 @@ fn parts(legacy: bool) -> Parts {
 static V1: LazyLock<Parts> = LazyLock::new(|| parts(true));
 pub(super) static CURRENT: LazyLock<Parts> = LazyLock::new(|| parts(false));
 
-pub(super) async fn installed<'a>(db: impl sqlx::PgExecutor<'a>) -> &'static Parts {
-    if store::applied_checksum(db, LEGACY)
-        .await
-        .expect("procurement installation")
-        .is_some()
-    {
+pub(super) async fn installed<'a>(db: impl sqlx::PgExecutor<'a>) -> Result<&'static Parts> {
+    Ok(if store::applied_checksum(db, LEGACY).await?.is_some() {
         &V1
     } else {
         &CURRENT
-    }
+    })
 }
 
 /// Restore withheld DDL in global order, including all cross-component foreign keys.
 /// A failed installation leaves the previously usable profile and ledger intact.
 pub(super) async fn complete(
-    pool: &PgPool,
+    job: &mut Job,
     parts: &'static Parts,
-    missing: Vec<(&'static str, &'static str)>,
-) {
+    missing: &[(&'static str, &'static str)],
+) -> std::result::Result<(), Stopped> {
     if missing.is_empty() {
-        return;
+        return Ok(());
     }
-    let mut tx = pool.begin().await.expect("begin procurement installation");
-    for (version, source) in missing {
-        store::run_script(&mut tx, &parts[version].deferred)
-            .await
-            .unwrap_or_else(|e| panic!("Completing {version}: {}", e.1));
-        store::record(&mut tx, version, &hash(source))
-            .await
-            .expect("record complete baseline");
-    }
-    tx.commit().await.expect("commit procurement installation");
+    job.run(
+        "The tables of procurement",
+        Standing::InTheWay,
+        async |db| {
+            let mut tx = db.begin().await?;
+            for (version, source) in missing {
+                store::run_script(&mut tx, &parts[version].deferred).await?;
+                store::record(&mut tx, version, &hash(source)).await?;
+            }
+            Ok(tx.commit().await?)
+        },
+    )
+    .await
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_migration_that_names_a_held_back_table_waits_with_it() {
+        let first = schema::MIGRATIONS
+            .iter()
+            .position(|(version, _)| {
+                !version.ends_with("-baseline") && !version.starts_with("core/0000")
+            })
+            .unwrap();
+        for (version, source) in &schema::MIGRATIONS[first..] {
+            let named = source
+                .lines()
+                .any(|line| !line.trim_start().starts_with("--") && line.contains("b2b_"));
+            assert_eq!(named, waits(version), "{version}");
+        }
+    }
+
     #[test]
     fn projections_retain_every_statement_and_only_defer_procurement() {
         for parts in [&*V1, &*CURRENT] {

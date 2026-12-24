@@ -7,6 +7,7 @@ import {
 } from "../../../../../frontend/src/admin/shell/useRead";
 import { Button, Notice } from "../../../../../frontend/src/kit/ui";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
+import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import ConfirmDialog from "../../../../../frontend/src/shared/ui/ConfirmDialog";
 import { useSandboxText, type SandboxWord } from "./sandbox-i18n";
 
@@ -80,6 +81,7 @@ export default function AppSandbox({
   request: RequestFn;
 }) {
   const t = useSandboxText();
+  const { locale } = useLocale();
   const path: ApiPath = `/api/apps/${app}/sandbox`;
   const read = useRead<Sandbox | null>(request, path);
   const setRead = useSetRead(request);
@@ -108,7 +110,7 @@ export default function AppSandbox({
     return loadError ? <Notice tone="danger">{loadError}</Notice> : null;
   const { declared, observed } = data;
   const time = (at: string) => (
-    <time dateTime={at}>{new Date(at).toLocaleString()}</time>
+    <time dateTime={at}>{new Date(at).toLocaleString(locale)}</time>
   );
   return (
     <section className="app-contract-summary app-sandbox">

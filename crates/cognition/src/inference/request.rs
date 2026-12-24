@@ -1,16 +1,27 @@
 //! One provider request owns native wire translation, bounded model admission and network egress.
 use super::{
-    Choice, Inference, InferenceError, Output, Provider, Value, budget, env, json, parse, protocol,
-    schema, tools,
+    Choice, Inference, InferenceError, Output, Provider, Value, budget, env, json, meter, parse,
+    protocol, schema, tools,
 };
 use crate::inference::strict_schema;
 use veyndo_core::document::view;
 
-/// The token count a local (Ollama) response reports, passed on as reported.
+/// The token counts a local (Ollama) response reports, passed on as reported.
 #[derive(serde::Deserialize, Default)]
 #[serde(default)]
 struct LocalUsage {
+    prompt_eval_count: Value,
     eval_count: Value,
+}
+/// The provider's own token counts, before its answer is read: an unusable answer was still paid for.
+fn usage(raw: &Value) -> Value {
+    raw.get("usage")
+        .filter(|v| v.is_object())
+        .cloned()
+        .unwrap_or_else(|| {
+            let local = view::<LocalUsage>(raw);
+            json!({"input_tokens":local.prompt_eval_count,"output_tokens":local.eval_count})
+        })
 }
 /// The properties a response schema declares, as local token budgeting reads them.
 #[derive(serde::Deserialize, Default)]
@@ -20,9 +31,11 @@ struct DeclaredProperties {
     properties: serde_json::Map<String, Value>,
 }
 impl DeclaredProperties {
-    /// Whether the answer is a whole app document or an app patch, which needs the larger budget.
+    /// Whether the answer is an app document, an app patch, a rule contract or a program, which need the larger budget.
     fn declares_app_document(&self) -> bool {
-        self.properties.contains_key("manifest") || self.properties.contains_key("patch")
+        ["manifest", "patch", "examples", "program"]
+            .iter()
+            .any(|member| self.properties.contains_key(*member))
     }
 }
 
@@ -184,6 +197,8 @@ impl Inference {
             .into());
         }
         let raw = crate::http_json::bounded(response, 2 * 1024 * 1024).await?;
+        let mut usage = usage(&raw);
+        meter::record(model, &usage);
         let (native_value, continuation) = if native_tools {
             let (v, c) = tools::parse(&provider, schema, &raw)?;
             (Some(v), Some(c))
@@ -204,11 +219,6 @@ impl Inference {
         } else {
             value
         };
-        let mut usage = raw
-            .get("usage")
-            .filter(|v| v.is_object())
-            .cloned()
-            .unwrap_or_else(|| json!({"output_tokens":view::<LocalUsage>(&raw).eval_count}));
         veyndo_core::document::merge(
             &mut usage,
             UsageEvidence {

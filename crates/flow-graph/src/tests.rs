@@ -71,6 +71,12 @@ fn unsafe_graphs_and_host_policy_are_rejected() {
     assert_eq!(validate(&nodes).err(), Some(Invalid::EntryOrSize));
 }
 #[test]
+fn agreement_events_are_triggers() {
+    use crate::catalog::{AGREEMENT_EVENTS, EVENTS};
+    assert!(AGREEMENT_EVENTS.iter().all(|name| EVENTS.contains(name)));
+}
+
+#[test]
 fn catalog_v1_preserves_all_published_names_and_order() {
     use crate::catalog::{EVENTS, FLOW_ACTIONS, PIPELINE_ACTIONS, VERSION};
 

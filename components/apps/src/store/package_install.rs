@@ -1,10 +1,13 @@
 //! Atomic installation and additive schema upgrades; required hooks preserve compiler/trust, commerce, schema, default-record and schedule admission in the shared transaction.
 use crate::domain::manifest_validation::validate;
 use crate::domain::package_contract::{Contract, Rollback};
+use crate::domain::package_swap::{self, older};
+use crate::domain::service_endpoint::Audience;
 use crate::domain::{approval, field_values};
 use crate::ports::{CommerceInstall, Platform, RecordRules};
 use crate::service::configuration_runtime::validate_fee;
 use crate::service::package_verification::verify_package;
+use crate::store::package_contracts::Wiring;
 use crate::store::{
     commerce_hooks, dependencies, managed_data, native_lifecycle, package_contracts, records,
     schedules, schema_upgrade, storage_usage,
@@ -12,6 +15,7 @@ use crate::store::{
 use serde_json::{Value, json};
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_storage::installation::{HookFuture, InstallError, InstallHooks};
+use veyndo_core::store::{environments::live_parent, tenants};
 use veyndo_core::{Error, Result, bad, conflict, process_config};
 
 /// The checks and side effects of one installation, run by the shared installer in its transaction.
@@ -20,6 +24,9 @@ pub struct Host<'a> {
     pub manifest: &'a Manifest,
     pub rules: &'a dyn RecordRules,
     pub commerce: &'a dyn CommerceInstall,
+    pub contract: Option<&'a Contract>,
+    /// Whether this installs a published version; a personal preview changes freely and serves nobody else.
+    pub versions: bool,
     /// The data steps of an explicit rollback, taken from the contract of the version being replaced.
     pub rollback: Option<&'a Rollback>,
 }
@@ -35,12 +42,13 @@ impl<'db> InstallHooks<'db> for Host<'_> {
         Box::pin(async move {
             let (t, m) = (self.tenant, self.manifest);
             crate::store::locks::tenant_scope(tx, t).await?;
+            // An event delivery locks the shop and then reads the package; an installation takes them in the same order.
+            tenants::keep(&mut **tx, t).await?;
             let config = process_config::get();
             validate(m, &config.publishers)?;
-            approval::installation(m, &config.services)?;
+            let stage = live_parent(tx, t).await?.is_some();
+            approval::installation(m, &config.services, Audience::of(stage))?;
             verify_package(m).await?;
-            self.commerce.lock(tx, t).await?;
-            self.commerce.install(tx, t, m).await?;
             if let Some(c) = &m.configuration {
                 let entity = m.entities.iter().find(|e| e.name == c.entity).unwrap();
                 field_values::validate(entity, &c.default_fields)?;
@@ -49,7 +57,8 @@ impl<'db> InstallHooks<'db> for Host<'_> {
                     .ok_or(bad("Default price required"))?;
                 validate_fee(c, fee).await?;
             }
-            Ok(())
+            // The shared installer takes the package fences next; nothing is written before them.
+            self.commerce.lock(tx, t).await
         })
     }
     fn admit<'a>(
@@ -60,6 +69,9 @@ impl<'db> InstallHooks<'db> for Host<'_> {
         'db: 'a,
     {
         Box::pin(async move {
+            self.commerce
+                .install(tx, self.tenant, self.manifest)
+                .await?;
             dependencies::check(
                 tx,
                 self.tenant,
@@ -68,7 +80,15 @@ impl<'db> InstallHooks<'db> for Host<'_> {
             )
             .await?;
             commerce_hooks::admission(tx, self.tenant, self.manifest).await?;
-            native_lifecycle::admission(tx, self.tenant, self.manifest).await
+            native_lifecycle::admission(tx, self.tenant, self.manifest).await?;
+            if !self.versions {
+                return Ok(());
+            }
+            let (m, next) = (self.manifest, Some((self.manifest, self.contract)));
+            package_swap::admit(
+                &package_contracts::swap_breaks(tx, self.commerce, self.tenant, &m.id, next)
+                    .await?,
+            )
         })
     }
     fn upgrade<'a>(
@@ -144,22 +164,9 @@ impl<'db> InstallHooks<'db> for Host<'_> {
                     .await?;
                 }
             }
+            self.commerce.settle(tx, t, &m.id).await?;
             schedules::sync(tx, t, m).await
         })
-    }
-}
-/// Whether `new` is an earlier version than `old`: semantic versions when both are, numeric parts otherwise.
-fn older(new: &str, old: &str) -> bool {
-    match (semver::Version::parse(new), semver::Version::parse(old)) {
-        (Ok(new), Ok(old)) => new < old,
-        _ => {
-            let parts = |s: &str| {
-                s.split('.')
-                    .map(|v| v.parse::<u32>().unwrap_or(0))
-                    .collect::<Vec<_>>()
-            };
-            parts(new) < parts(old)
-        }
     }
 }
 /// The response for a refused or failed installation.
@@ -179,7 +186,7 @@ pub async fn install_package(
     contract: Option<&Contract>,
 ) -> Result<Value> {
     let mut tx = a.db.begin_privileged().await?;
-    let result = install_inner(a.rules, a.commerce, &mut tx, t, m, true, contract, None).await?;
+    let result = install_tx(a.rules, a.commerce, &mut tx, t, m, contract).await?;
     tx.commit().await?;
     Ok(result)
 }
@@ -189,28 +196,37 @@ pub async fn install_package(
 pub async fn rollback(a: &Platform, t: &str, app: &str, version: &str) -> Result<Value> {
     let mut tx = a.db.begin_privileged().await?;
     crate::store::locks::tenant_scope(&mut tx, t).await?;
-    let current = package_contracts::of_app(&mut *tx, t, app).await?;
+    let steps = declared(&mut tx, t, app, version).await?.ok_or(conflict(
+        "The installed version declares no rollback to this version",
+    ))?;
     let (m, contract) = package_contracts::version(&mut tx, t, app, version).await?;
-    let steps = current
-        .as_ref()
-        .and_then(|c| c.rollbacks.iter().find(|r| r.to_version == version))
-        .ok_or(conflict(
-            "The installed version declares no rollback to this version",
-        ))?
-        .clone();
-    let result = install_inner(
-        a.rules,
-        a.commerce,
-        &mut tx,
-        t,
-        m,
-        true,
-        contract.as_ref(),
-        Some(&steps),
-    )
-    .await?;
+    let result = restore_tx(a, &mut tx, t, m, contract.as_ref(), &steps, Wiring::Now).await?;
     tx.commit().await?;
     Ok(result)
+}
+/// The rollback to `version` that the contract of the installed version declares, if it does.
+pub async fn declared(
+    tx: &mut sqlx::PgConnection,
+    t: &str,
+    app: &str,
+    version: &str,
+) -> Result<Option<Rollback>> {
+    Ok(package_contracts::of_app(tx, t, app)
+        .await?
+        .and_then(|c| c.rollbacks.into_iter().find(|r| r.to_version == version)))
+}
+/// Reinstalls an earlier published version with these data steps inside the transaction of the caller.
+pub async fn restore_tx(
+    a: &Platform,
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    t: &str,
+    m: Manifest,
+    contract: Option<&Contract>,
+    steps: &Rollback,
+    wiring: Wiring,
+) -> Result<Value> {
+    let (rules, commerce, steps) = (a.rules, a.commerce, Some(steps));
+    install_inner(rules, commerce, tx, t, m, true, contract, steps, wiring).await
 }
 /// Installs or upgrades a package inside the transaction of the caller and keeps its version history.
 pub async fn install_tx(
@@ -219,8 +235,23 @@ pub async fn install_tx(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     t: &str,
     m: Manifest,
+    contract: Option<&Contract>,
 ) -> Result<Value> {
-    install_inner(rules, commerce, tx, t, m, true, None, None).await
+    let now = Wiring::Now;
+    install_inner(rules, commerce, tx, t, m, true, contract, None, now).await
+}
+/// Installs one of several packages that change together. Whoever calls it checks their ports with
+/// [`package_contracts::admit_together`] once all are written.
+pub async fn install_together_tx(
+    rules: &dyn RecordRules,
+    commerce: &dyn CommerceInstall,
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    t: &str,
+    m: Manifest,
+    contract: Option<&Contract>,
+) -> Result<Value> {
+    let later = Wiring::Together;
+    install_inner(rules, commerce, tx, t, m, true, contract, None, later).await
 }
 /// Installs a mutable package into a personal preview environment, without version history.
 pub async fn install_preview(
@@ -236,7 +267,8 @@ pub async fn install_preview(
             "Mutable app preview requires a personal preview environment",
         ));
     }
-    install_inner(rules, commerce, tx, t, m, false, None, None).await
+    let now = Wiring::Now;
+    install_inner(rules, commerce, tx, t, m, false, None, None, now).await
 }
 #[allow(clippy::too_many_arguments)]
 async fn install_inner(
@@ -248,8 +280,15 @@ async fn install_inner(
     versions: bool,
     contract: Option<&Contract>,
     rollback: Option<&Rollback>,
+    wiring: Wiring,
 ) -> Result<Value> {
     let value = json!(m);
+    // The first lock of the installer, taken here already so that nobody changes what the ports are compared with.
+    crate::store::locks::tenant_scope(tx, t).await?;
+    let before = match wiring {
+        Wiring::Now => Some(package_contracts::active(&mut **tx, t).await?),
+        Wiring::Together => None,
+    };
     let result = veyndo_app_storage::installation::install(
         tx,
         &veyndo_app_storage::installation::Package {
@@ -266,6 +305,8 @@ async fn install_inner(
             manifest: &m,
             rules,
             commerce,
+            contract,
+            versions,
             rollback,
         },
     )
@@ -279,6 +320,7 @@ async fn install_inner(
         contract,
         &process_config::get().publishers,
         versions,
+        before.as_deref(),
     )
     .await?;
     Ok(result)

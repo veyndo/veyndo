@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""R5 extensibility over real HTTP: an order custom type created through the API, values set and filtered, an NDJSON/CSV export job, and OAuth client-credential tokens refused outside their scopes. No external services."""
+"""Extensibility over real HTTP: an order custom type created through the API, values set and filtered, an NDJSON/CSV export job, and OAuth client-credential tokens refused outside their scopes. No external services."""
 import base64,json,os,time,urllib.error,urllib.parse,urllib.request,uuid
 BASE=os.environ['BASE_URL'];checks=[]
 
@@ -99,7 +99,12 @@ request('/api/merchant/exports',{'resource':'orders','format':'xml'},h,expected=
 request('/api/merchant/exports',{'resource':'orders','customType':'delivery-slot'},h,expected=400)
 job=request('/api/merchant/exports',{'resource':'orders','format':'ndjson','customType':'delivery-slot','customFilter':[{'field':'slot','value':'evening'}]},h)
 assert job['state']=='queued' and job['download'] is None
-request(f"/api/merchant/exports/{job['id']}/download",h=h,expected=409)
+# The worker can finish one row before this request: anything but a refusal needs a completed job.
+def refused_until_completed(id):
+ try:request(f'/api/merchant/exports/{id}/download',h=h,raw=True)
+ except AssertionError as refusal:assert refusal.args[0][1]==409,refusal
+ else:assert request(f'/api/merchant/exports/{id}',h=h)['state']=='completed'
+refused_until_completed(job['id'])
 request(f"/api/merchant/exports/{job['id']}",h=oh,expected=404)
 done=wait(lambda:(lambda j:j if j['state']=='completed' else None)(request(f"/api/merchant/exports/{job['id']}",h=h)))
 assert done['rowsWritten']==1 and done['chunks']==1,done
@@ -112,7 +117,9 @@ body,head=request(done['download'],h=h,raw=True)
 lines=body.split('\r\n');assert lines[0].startswith('id,productNumber,name') and done['rowsWritten']==len([l for l in lines[1:] if l])>0
 assert any(e['id']==csv['id'] for e in request('/api/merchant/exports',h=h)['elements'])
 cancelled=request('/api/merchant/exports',{'resource':'categories'},h)
-assert request(f"/api/merchant/exports/{cancelled['id']}/cancel",{},h,'POST')['cancelled'] in (True,False)
+stopped=request(f"/api/merchant/exports/{cancelled['id']}/cancel",{},h,'POST')['cancelled']
+if stopped:request(f"/api/merchant/exports/{cancelled['id']}/download",h=h,expected=409)
+else:refused_until_completed(cancelled['id'])
 passed('Export jobs persist progress in bounded batches, honour the custom filter and stream NDJSON/CSV only once completed and only in their shop')
 
 # 6. OAuth 2.0 client credentials: scoped machine tokens on the existing permissions.

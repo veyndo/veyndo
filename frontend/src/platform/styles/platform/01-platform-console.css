@@ -1,5 +1,8 @@
 /* platform: operator shell — theme scope, sidebar/drawer, top bar, page rhythm and sign-in. Source order is preserved by the entry stylesheet. */
 /* Only design tokens: light and dark come from [data-theme] on .platform-theme, like the Studio. */
+body:has(.platform-theme) {
+  margin: 0;
+}
 .platform-theme {
   min-height: 100dvh;
   background: var(--vy-color-bg);

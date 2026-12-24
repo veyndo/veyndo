@@ -80,7 +80,7 @@ tools reference twelve. Veyndo publishes all twelve.
 
 ### Partners and their keys
 
-A partner is connected under **Developer → API & integrations → onX partners** (team
+A partner is connected under **Developers → API & integrations → onX partners** (team
 management right `team.manage`). Connecting creates an ordinary integration key
 that holds only the rights of the chosen capabilities; it never exceeds the
 creator's rights, expires after 1–90 days and is shown once.
@@ -180,7 +180,7 @@ foreign keys.
    and create a **Marketplace** channel. Choose its languages, catalogue and currency,
    and keep it active and public. A marketplace channel has no public Store API.
 2. Optional, for returns: install **Returns workspace** under **Apps**.
-3. Open **Developer → API & integrations → onX partners**. Enter a name and choose
+3. Open **Developers → API & integrations → onX partners**. Enter a name and choose
    the capabilities. For capture, also choose the marketplace channel and the order
    language. Select the order events the partner should receive and the key
    lifetime (1–90 days).

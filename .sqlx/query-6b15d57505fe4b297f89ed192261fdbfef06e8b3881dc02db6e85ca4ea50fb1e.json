@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT resource_key, total_capacity, unit FROM capacity_pools WHERE tenant=$1 ORDER BY resource_key",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "resource_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capacity_pools",
+            "name": "resource_key"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "total_capacity",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "capacity_pools",
+            "name": "total_capacity"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "unit",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capacity_pools",
+            "name": "unit"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "6b15d57505fe4b297f89ed192261fdbfef06e8b3881dc02db6e85ca4ea50fb1e"
+}

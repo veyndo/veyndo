@@ -2,6 +2,8 @@
 """Real assistant packages: editor context, rights, MCP opt-out, cron, signed webhooks, flows and local service fixtures."""
 from testing.database import psql
 from testing.app_approval import pin, consent
+from testing.app_reviews import held_by, reviewed
+from testing.app_sandbox_service import SandboxService
 import concurrent.futures
 import copy
 import hashlib
@@ -42,7 +44,8 @@ fixture = ThreadingHTTPServer(('127.0.0.1', 0), Service)
 threading.Thread(target=fixture.serve_forever, daemon=True).start()
 env = dict(os.environ)
 base = env['BASE_URL']
-env['APP_SERVICES'] = json.dumps(pin({'example_integration': {'url': f'http://127.0.0.1:{fixture.server_port}', 'token': 'local-service-fixture'}}, 'example_integration', json.loads((ROOT/'extensions/apps/assistant-examples/integration.json').read_text())))
+sandboxed = SandboxService(json.loads((ROOT/'extensions/apps/assistant-examples/integration.json').read_text()))
+env['APP_SERVICES'] = json.dumps({**sandboxed.config(), **pin({'example_integration': {'url': f'http://127.0.0.1:{fixture.server_port}', 'token': 'local-service-fixture'}}, 'example_integration', json.loads((ROOT/'extensions/apps/assistant-examples/integration.json').read_text()))})
 env['APP_WEBHOOK_KEYS'] = json.dumps({tenant: {'example_webhook': secret}})
 env['PROCESS_ROLE'] = 'all'
 log_path = ROOT / 'artifacts/app-assistants-server.log'
@@ -105,7 +108,12 @@ with log_path.open('w') as log:
             m = manifest(kind)
             b = call('/api/developer/import', {'environment': stage, 'prompt': 'Guided fixture', 'summary': m['name'], 'manifest': m}, headers)
             call('/api/developer/builds/' + b['id'] + '/stage', {'approve': True, 'digest': b['digest']}, headers)
-        print('PASS all assistant kinds import, version and install through the real private development lifecycle')
+            if m['runtime'] == 'service' and kind != 'integration':
+                # Nobody approved a service for these, so the security review holds them back.
+                assert held_by(base, headers, b, 'security') == ['service_unapproved']
+            else:
+                reviewed(base, headers, b)
+        print('PASS all assistant kinds import, version, install through the real private development lifecycle and pass their five reviews')
         m = manifest('admin')
         path = '/api/apps/' + m['id']
         fields = {'product_id': 'mug', 'title': {'en': 'Care'}, 'body': {'en': 'Wash gently'}, 'segment': 'standard'}
@@ -137,6 +145,7 @@ with log_path.open('w') as log:
         assert not any(t['name'].startswith('app.example_admin.') for t in listed)
         m['version'] = '0.1.1'
         m['actions'][0]['mcp'] = True
+        reviewed(base, headers, call('/api/developer/import', {'environment': stage, 'prompt': 'Open the list to agents', 'summary': m['name'], 'manifest': m}, headers))
         call('/api/apps', {'manifest': m}, headers)
         assert not mcp(headers, 'app.example_admin.list_entries').get('isError', False)
         print('PASS separate MCP discovery/invocation opt-out and real team rights through HTTP, direct entity routes and registry')
@@ -200,7 +209,9 @@ with log_path.open('w') as log:
         result = call('/api/apps/example_integration/actions/synchronize', {'payload': {'fixture': True}}, headers)
         assert result['synchronized']
         call('/api/apps/example_integration/actions/synchronize', {'payload': {}}, private, 400)
-        print('PASS external service action is genuinely callable with server-only credentials; staging blocks egress')
+        print('PASS external service action is genuinely callable with server-only credentials; a stage without a sandbox service blocks egress')
+        sandboxed.verify(call, headers, stage, base)
+        print('PASS a staged service action reaches only the sandbox service with its own token and test settings, the released action only the live one; unapproved packages are refused on either side')
         # Real webhook -> event -> persisted Flow -> managed app record, including event-field rule.
         webhook = manifest('webhook')
         call('/api/apps', {'manifest': webhook}, headers)
@@ -241,3 +252,4 @@ with log_path.open('w') as log:
     finally:
         stop(server)
         fixture.shutdown()
+        sandboxed.close()

@@ -130,6 +130,8 @@ try:
 
     # The overview reads no order history: with 6,500+ orders in the shop, every plan node over
     # `orders` returns or filters only the bounded recent rows (recent list and activity feed).
+    # The rows of this suite came in seconds; a planner without statistics about them is no measure of the statement.
+    sql('ANALYZE orders')
     plan = json.loads(sql("EXPLAIN (ANALYZE, FORMAT JSON) " + open('components/intelligence/src/store/overview.sql').read().replace('$1', f"'{shop}'")))
     touched = []
 

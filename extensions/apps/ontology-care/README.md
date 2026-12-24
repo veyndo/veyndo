@@ -26,7 +26,7 @@ The shipped manifest includes English, German, French and Spanish labels. Other
 content languages are supported without a package-specific translation form.
 
 Use `GET /api/apps/ontology_care/entities/guides` or the native list action via
-HTTP/MCP (`app.ontology_care.list_guides`). The existing response gains an
+HTTP/MCP (`app.ontology_care.list_guides`). The response contains an
 `ontology` view with tenant, nodes, selected properties, source record revision,
 package version and edges such as `app.ontology_care.applies_to → product`.
 The same view enters authorized merchant planner context. No app code or SQL runs
@@ -44,11 +44,11 @@ ordinary list records retain their existing page. Declare a list action and
 **These are current app records, not confirmed public product claims.** A public
 list action deliberately exposes its selected graph fields to shoppers; private
 models require current merchant rights. Source admission for the product claim
-compiler, global semantic traversal, and unstructured extraction from app content
-remain separate work. Do not treat a graph mapping as fact confirmation.
+compiler, global semantic traversal and unstructured extraction from app content
+are not part of a mapping. Do not treat a graph mapping as fact confirmation.
 
-Version 1.1.0 exposes the same native care view as an insertable `storefront.block`
-element. Install/update explicitly, open Shop design → Elements → From your apps,
-and insert Care knowledge. Data remains owned by this app; the page holds only the
+The package also offers the native care view as an insertable `storefront.block`
+element. Install or update it, open **Shop design → Elements → From your apps**
+and insert **Care knowledge**. Data remains owned by this app; the page holds only the
 app/surface reference. Preview reads use the existing public list with a server-narrowed
 grant. No app files are copied into the host.

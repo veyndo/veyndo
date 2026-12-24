@@ -21,9 +21,20 @@ flowchart LR
   SDK --> Page
 ```
 
+## The language of a first visit
+
+A shopper who chose no language sees the shop in the first language the browser asks
+for among the languages the shop has enabled; another region of the same language counts
+(`en-US` opens `en-GB`). When none matches, the shop opens in its main language. An
+enabled language without an interface of its own shows its content with the interface of
+the next language the browser asks for, else of the main language, else in English. The
+guess is not stored: a language chosen in the shop's
+menu or named with `?language=` wins, now and on later visits. Studio and the platform
+console open in the browser's language if it is one of the four, else in English.
+
 ## Translate interface text without editing components
 
-The existing TypeScript vocabulary modules remain the source of truth. Do not
+The TypeScript vocabulary modules are the source of truth. Do not
 introduce another runtime dictionary, DOM replacement layer or automatic model
 call for interface labels. Export one translator-friendly JSON document:
 
@@ -63,8 +74,7 @@ not select an arbitrary sibling region. Editing uses `contentKey`, which only
 edits a legacy base key when it is unambiguous among enabled languages.
 
 For example, a German product-app hint missing in a Spanish-main shop inherits
-Spanish. `de: ""` deliberately displays no hint. The old product-slot English
-fallback has been removed. Native public app views read the storefront's selected
+Spanish. `de: ""` deliberately displays no hint. Native public app views read the storefront's selected
 content language even when interface controls continue to use English.
 
 ## Native and external apps

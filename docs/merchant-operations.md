@@ -22,7 +22,7 @@ name, salutation/title, company, VAT IDs, phone, birthday, preferred payment
 method, language/sales-channel provenance, login timestamps, address defaults
 and derived order count/amount/last-order date. Price groups and account status
 are merchant-owned. Standard read fields are exposed in the customer detail;
-`profile` keeps backward compatibility with the early prototype.
+`profile` holds the contact record.
 
 Addresses include recipient, first/last name, company/department, VAT ID,
 street/house number, postal code (`zipcode` accepted as input alias), city,
@@ -47,7 +47,7 @@ Customer requests use `x-tenant` and `x-customer-token`. Cart requests additiona
 use the capability `sw-context-token`; address-ID selection needs both the owning
 customer session and its authenticated cart. **Entering an email grants no
 customer identity.** Account orders, PDFs and downloads require the immutable
-customer ID recorded at purchase, through `accounts::ORDER_ACCOUNT_SCOPE`.
+customer ID recorded at purchase.
 Matching email alone does not assign either new or historical guest orders.
 Legacy pre-snapshot records remain unassigned to accounts; there is no automatic
 claim/backfill from an unverified contact email. Qualified CRM staff still see
@@ -65,9 +65,6 @@ separate delivery address when wanted. Financial/manual methods require those
 fields server-side. The explicit simulated demo method retains compatibility
 with minimal historical headless fixtures. Registrations without addresses are
 allowed; the buyer supplies them before the visible storefront checkout.
-
-The explicit synthetic `buyer@example.test` fixture now has an example address.
-This does not insert invented addresses into real registered accounts.
 
 ### Use the signed-in browser with the SDK
 
@@ -244,15 +241,15 @@ if (selected) {
 
 Core checks the purchase and payment again on each download. The order pins
 the purchased file, so existing buyers keep access when it is withdrawn from
-sale. A full refund revokes access. The SDK returns bytes and MIME type for
+sale. A full refund or an accepted withdrawal of the article revokes access. The SDK returns bytes and MIME type for
 a download and uses a 1 MiB response limit by default. Configure the account
 client for files up to 20 MiB.
 
 ## Merchant API and MCP
 
 The CRM supports bounded customer search, detail, contact/group/status changes,
-address books and own associated order history. Address routes are:
-`/api/merchant/customers/{email}/addresses[/{id}]`. MCP exposes the same code as
+address books and own associated order history. Address routes are
+`/api/merchant/customers/{email}/addresses` and `…/addresses/{id}`. MCP exposes the same code as
 `merchant.customer.addresses`, `merchant.customer.address.save` and
 `merchant.customer.address.delete`; `id` is the customer's email, `addressId`
 is needed for updating/deleting and `revision` fences existing address writes.
@@ -260,10 +257,12 @@ is needed for updating/deleting and `revision` fences existing address writes.
 Orders have a bounded chronological cursor list, immutable customer/billing/
 shipping/quote snapshots, standard totals/line-item/address/transaction read
 fields, editable operational state, tracking per delivery, append-only notes,
-flow effects and generated documents. The prototype has one native payment
-transaction and currency-scaled immutable quotes; [multiple currencies](currencies.md)
+flow effects and generated documents. An order has one payment and an immutable quote in
+one currency; [multiple currencies](currencies.md)
 are selected by shop/channel context and retained by orders, payments and invoices.
-Multiple partial transactions on one order are not implemented.
+The payment can be [captured and refunded in parts](payments.md#capture-and-refund). An order also shows
+**What is still owed** by each side, from its
+[agreement](modular-business-models.md#agreements-and-their-terms).
 
 Order detail returns `workflow.actions` with translated labels, eligibility and
 reasons. The UI executes an eligible action once and updates directly from the
@@ -271,6 +270,81 @@ server. `requestKey`/`Idempotency-Key` makes repeated identical commands return
 the same result; reusing a key for another command or a stale revision fails.
 Provider work has a durable job ID and the UI checks that job rather than
 submitting another payment command.
+
+### Withdrawals, returns and refunds
+
+Accept a withdrawal under **Settings → Legal & privacy → Consumer requests**, with the order it belongs to
+and, if the buyer keeps a part, the pieces they send back. Over the API and MCP
+(`merchant.legal.review`) these are `orderReference` and `positions: [{"id", "quantity"}]`; without them the
+withdrawal covers everything that is left. Several partial withdrawals add up, and no piece
+can be withdrawn twice. What happens to the goods depends on where they are:
+
+- Goods still in the shop stay there and are in stock again. Their parcel becomes `withdrawn`,
+  and no transition sends it. A parcel with other goods leaves without the withdrawn pieces. A parcel that lists
+  no goods, as in the orders of a marketplace, holds the ordered lines no other parcel lists.
+- Goods that left have to come back. The order shows them as a return with the action
+  **Goods are back** (`kind: "return"`, `state: "received"`, `returnId`). Someone has to look at them
+  first, so they are not put on sale by themselves: say with `restock` which pieces the stock gets.
+- A digital article is in no parcel. Its download is locked as soon as its withdrawal is accepted.
+- Access, bookings and loans are withdrawn with the whole order only; naming one of them is refused with 409.
+  With the whole order, its access rights are revoked, booked windows are free again, and nothing is handed over
+  any more. A loan that is out has to come back first (`returnFirst`).
+
+A withdrawal is accepted once. Repeating it with the same pieces changes nothing; other pieces are refused with 409
+and need a request of their own. While a provider can still collect money for the order, the acceptance is refused as
+well: collect the payment in full, release the rest of its authorization or cancel it first. Withdrawing everything
+from the order that started a subscription [ends the subscription](subscriptions.md) in the same step; a later renewal
+does not inherit the withdrawal of single pieces.
+
+The refund stays owed until it is paid. A refund through the payment provider, one made in the
+provider's dashboard and a lost dispute all count towards it. If you paid the buyer back
+yourself, or the marketplace that collected the money did, record the amount on the order
+(`kind: "payment"`, `state: "refunded"`, `amountMinor`); no provider is called. A part of the amount leaves the rest open. The order is cancelled as soon as
+nothing is left of it, its goods are back and its money was returned; an order that keeps
+other goods goes on and can be completed. Each accepted withdrawal and each
+return emits `order.return_changed`.
+
+### Goods that come back without a withdrawal
+
+A buyer brings back what does not fit, or a parcel returns to its sender. Record it at the order with
+**Goods came back**, whether the order was shipped, handed over at the register or completed long ago:
+
+1. Enter for each article how many pieces are back. The order offers the pieces that left the shop and
+   were not returned yet, so no piece comes back twice.
+2. Enter how many of them go back into the stock. Leave out damaged ones.
+3. Choose the refund: none, for an exchange; to be paid out later, which shows the amount as owed; or just
+   paid out, which also records the money. The page shows what is still to be paid before you record it:
+   money that went back for this order earlier counts towards the price of the pieces.
+
+With a refund the step is an accepted withdrawal of exactly these pieces, with the same price and the same
+effect on the agreement. Without one the contract stands, and a withdrawal can still follow. A completed
+order stays completed. What a payment provider collected is paid back there, and its receipt records it. **Just
+paid out** is offered for money the shop took itself and for money a sales channel collected, whose refunds send
+no receipt here. Goods that are still on their way to the buyer come back together with their price.
+
+Over the API and MCP (`merchant.order.transition`) this is the action `goods_back` of the order:
+
+```json
+{
+  "id": "<order>",
+  "revision": 7,
+  "kind": "return",
+  "state": "received",
+  "positions": [{ "id": "<product>", "quantity": 2 }],
+  "restock": [{ "id": "<product>", "quantity": 1 }],
+  "refund": "paid",
+  "requestKey": "<stable key>"
+}
+```
+
+`refund` is `none`, `owed` or `paid`. `preview: true` answers with the order as it would be and changes nothing.
+In the last entry of `returns`, `refundMinor` is what the buyer gets back for the pieces in all; with `owed` the
+refund step in `workflow.openObligations` says under `owed.amountMinor` how much of it is still to be paid.
+Without `restock` the order asks later which of the pieces the stock gets (`state: "restocked"`, `returnId`,
+`restock`), once per return. The stock takes back at most what the order took from it. An order without goods of
+the stock does not offer the step, and a rented thing [comes back through its
+rental](modular-business-models.md). The step needs `orders.write` and `customers.pii`, and the history of the
+order names the person, the pieces and how many the stock has again.
 
 `GET/PUT /api/merchant/order-state-machine` exposes the shop-owned translated
 state graph. Merchant/app definitions can add states and transitions; validation
@@ -288,10 +362,9 @@ A committed transition produces one outbox event: `order.state_changed`,
 an immutable event snapshot, so rapid subsequent transitions do not change the
 meaning of an earlier event. Note flows append a visible order activity exactly
 once. AI-proposal flows still produce reviewed proposals rather than auto-applying
-LLM changes. The native graphical pipeline now supports conditions, true/false
-branches, consecutive domain/app actions, durable delays and stop nodes. Source
-FlowSequence interchange and every original trigger/configuration remain
-incomplete; [automation.md](automation.md) lists the exact action contracts.
+LLM changes. A flow has conditions, true/false
+branches, consecutive domain/app actions, durable delays and stop nodes;
+[automation.md](automation.md) lists the exact action contracts.
 The [playground](playground.md) exercises both branches and generated invoices.
 
 ## Central settings, apps and documents
@@ -319,8 +392,8 @@ order details; app installation is separate from a global payment ledger.
 
 ## Rights and files
 
-Fifteen fine scopes cover catalog, customers, orders, documents, payments,
-settings, team, apps and knowledge. Explicit member scopes replace role defaults;
+Fine scopes cover catalog, customers, orders, companies, documents, payments,
+channels, automation, environments, settings, team, apps and knowledge. Explicit member scopes replace role defaults;
 request-time checks re-evaluate active membership and integration-key scope.
 Delegation cannot grant rights the actor lacks, including role-default resets
 and invitations after an inviter's authority is revoked. Owners keep ownership
@@ -332,8 +405,8 @@ Sessions and invitations can be revoked individually.
 Product attachments/private digital downloads are immutable uploaded bytes
 with MIME/magic checks and digest-fenced publication. Paid owning orders pin
 published download IDs; a later publication withdrawal does not alter the
-purchase. Full refunds revoke access; partial refunds currently retain all
-files (there is no per-line refund allocation). Mixed carts only deliver
+purchase. Full refunds revoke access; partial refunds retain all
+files (there is no per-line refund allocation). An accepted withdrawal of an article locks its file. Mixed carts only deliver
 physical positions; all-digital carts have no delivery or shipping cost.
 Four-language rich descriptions render typed text/headings/lists/images/video
 without arbitrary HTML/script execution. Binary assets can be privately staged
@@ -406,8 +479,8 @@ Real HTTP regressions include anonymous, other-customer and foreign-shop order/r
 access; mismatched order/receipt IDs; immutable PDF equality; unsafe tracking rejection
 without a revision mutation; and the latest delivery state returned to the customer.
 Selected extracted Lean policies still cover only their documented production decisions,
-not these complete async/SQL/UI paths. Email changes, password-recovery email workflows
-and carrier push integrations are separate future capabilities.
+not these complete async/SQL/UI paths. Shoppers cannot change their email address or recover
+a forgotten password themselves.
 
 ## Guest buyers in the merchant customer directory
 
@@ -430,6 +503,6 @@ orders cannot supply an identifiable directory contact and remain in order manag
 The shared MCP operations `merchant.customers` / `merchant.customer` use these same
 permission-aware handlers. `components/studio/src/store/customer_directory.sql` owns the paged projection;
 `components/studio/src/store/customer_directory.rs` owns guest contact filtering. The schema baseline indexes guest
-email/latest-order lookup. Account ownership stays in `accounts/` and is unchanged.
+email/latest-order lookup. Account ownership stays in `components/customers`.
 The `customer_accounts` real PostgreSQL suite checks search, pagination, deduplication,
 existing guest purchases, account enrollment after purchase and foreign-tenant denial.

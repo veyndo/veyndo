@@ -71,38 +71,6 @@ pub async fn public_compile(
     admit_product(&a, &h, &id).await?;
     Ok(Json(compile(&a, &tenant(&h)?, &id, &v).await?))
 }
-/// The input schema of an experiment operation.
-pub fn experiments_schema(name: &str) -> Option<Value> {
-    let props = match name {
-        "knowledge.experiments" | "knowledge.experiment.suggest" => json!({}),
-        "knowledge.experiment.create" => {
-            json!({"design":{"type":"object"},"approve":{"type":"boolean"}})
-        }
-        "knowledge.experiment.report" => json!({"id":{"type":"string"}}),
-        "knowledge.experiment.start"
-        | "knowledge.experiment.stop"
-        | "knowledge.experiment.finish" => {
-            json!({"id":{"type":"string"},"revision":{"type":"integer"},"approve":{"type":"boolean"}})
-        }
-        _ => return None,
-    };
-    Some(json!({"type":"object","properties":props,"additionalProperties":false}))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn experiment_operations_have_closed_schemas() {
-        assert!(experiments_schema("knowledge.experiments").is_some());
-        assert_eq!(
-            experiments_schema("knowledge.experiment.start").unwrap()["additionalProperties"],
-            false
-        );
-        assert!(experiments_schema("knowledge.experiment.other").is_none());
-    }
-}
-
 /// A requested fact statement.
 #[derive(Deserialize, Default)]
 #[serde(default)]

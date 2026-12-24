@@ -1,5 +1,5 @@
 //! Scoped visual proposals and typed page commands reuse central inference and native revision-bound records; models cannot publish or execute.
-use crate::{SiteHost, SiteState};
+use crate::{SiteHost, SiteState, protection};
 use axum::Json;
 use axum::Router;
 use axum::extract::FromRef;
@@ -13,6 +13,7 @@ use veyndo_app_model::Entity;
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_platform::store::managed_data::list_page;
 use veyndo_app_platform::store::packages::package;
+use veyndo_app_platform::store::record_merge::version;
 use veyndo_core::Error;
 use veyndo_core::Result;
 use veyndo_core::admission::reserve_ai_attempt;
@@ -23,9 +24,11 @@ use veyndo_core::request_context::RequestContext;
 use veyndo_core::store::environments::parent;
 use veyndo_core::store::lease::Lease;
 use veyndo_identity::route_policy::SecureRoutes;
-use veyndo_identity::{merchant, permit};
+use veyndo_identity::{merchant, permit, person};
 use veyndo_shop::service::language::language_context;
+use veyndo_studio::domain::decisions::decisions;
 mod agent_handoff;
+mod drafts;
 mod edits;
 mod proposals;
 const DESIGN_PROMPT: &str = include_str!("prompts/site-design.v1.txt");
@@ -65,6 +68,11 @@ where
             &[("POST", "channels.manage")],
             post(apply_route),
         )
+        .secure_route(
+            "/api/merchant/site/merge",
+            &[("POST", "channels.manage")],
+            post(drafts::merge_route),
+        )
         .layer(axum::extract::DefaultBodyLimit::max(4 * 1024 * 1024))
 }
 /// The input schema of a design operation.
@@ -101,6 +109,8 @@ pub(crate) struct DesignRequest {
     approve: Option<bool>,
     #[serde(deserialize_with = "lenient")]
     task_id: Option<String>,
+    /// A person's decisions on the places both sides changed; not part of the schema agents call.
+    merge: Value,
     id: Value,
     revision: Value,
     instruction: Value,
@@ -151,12 +161,36 @@ impl DesignRequest {
     }
 }
 
-/// One design operation on the saved page of a design sandbox: plan alternatives, export a coding-agent task, propose agent results or apply an approved proposal.
+/// Who writes the page: a person in the designer edits every section, an agent works around protected ones.
+#[derive(Clone, Copy, PartialEq)]
+enum Writer {
+    Person,
+    Agent,
+}
+impl Writer {
+    /// The designer calls the HTTP routes with a personal session; integration keys act for other software.
+    fn over_http(h: &RequestContext) -> Self {
+        if person(h) { Self::Person } else { Self::Agent }
+    }
+}
+
+/// One design operation called by an agent (MCP and other machine callers); protected sections stay as a person saved them.
 pub async fn invoke(
     site: &dyn SiteHost,
     h: &RequestContext,
     name: &str,
     v: &Value,
+) -> Result<Value> {
+    run(site, h, name, v, Writer::Agent).await
+}
+
+/// One design operation on the saved page of a design sandbox: plan alternatives, export a coding-agent task, propose agent results or apply an approved proposal.
+async fn run(
+    site: &dyn SiteHost,
+    h: &RequestContext,
+    name: &str,
+    v: &Value,
+    writer: Writer,
 ) -> Result<Value> {
     let a = site.core();
     let t = merchant(h)?;
@@ -219,16 +253,20 @@ pub async fn invoke(
         .as_array()
         .and_then(|r| r.first())
         .ok_or(bad("Save the page before asking the agent"))?;
-    if row["revision"] != input.revision {
-        return Err(conflict("Page changed; reload before preparing a design"));
-    }
     let selected = input.selected.as_str().filter(|s| !s.is_empty());
     let mut fields = row.clone();
     fields.as_object_mut().unwrap().remove("id");
     fields.as_object_mut().unwrap().remove("revision");
-    if name == "merchant.site.commands" {
-        return edits::apply(site, h, entity, &fields, &input).await;
+    if row["revision"] != input.revision {
+        // A coding agent worked on the version it was given; its answer is merged with the edits made since.
+        fields = answered_version(a, &t, (&m, entity), name, &input)
+            .await?
+            .ok_or(conflict("Page changed; reload before preparing a design"))?;
     }
+    if name == "merchant.site.commands" {
+        return edits::apply(site, h, entity, &fields, &input, writer).await;
+    }
+    open_selection(&fields, &input)?;
     if name == "merchant.site.edit" {
         return edits::propose(site, h, entity, &fields, &input, instruction).await;
     }
@@ -236,18 +274,39 @@ pub async fn invoke(
         return agent_handoff::export(site, h, &fields, &input).await;
     }
     if name == "merchant.site.propose" {
-        return agent_handoff::propose(site, h, (&m, entity), &fields, &input, instruction).await;
+        return agent_handoff::propose(site, h, entity, &fields, &input, instruction).await;
     }
-    plan(
-        site,
-        h,
-        v,
-        (&m, entity),
-        &fields,
-        &input,
-        (instruction, selected),
-    )
-    .await
+    plan(site, h, v, entity, &fields, &input, (instruction, selected)).await
+}
+
+/// The earlier page version an answer names, if the answer may refer to one and the page history still keeps it.
+async fn answered_version(
+    a: &veyndo_core::State,
+    t: &str,
+    (m, entity): (&Manifest, &Entity),
+    name: &str,
+    input: &DesignRequest,
+) -> Result<Option<Value>> {
+    let (Some(id), Some(revision)) = (input.id.as_str(), input.revision.as_i64()) else {
+        return Ok(None);
+    };
+    if name != "merchant.site.propose" {
+        return Ok(None);
+    }
+    version(a, t, m, entity, id, revision).await
+}
+
+/// A model or agent asked only about protected sections has nothing it may change.
+fn open_selection(fields: &Value, input: &DesignRequest) -> Result<()> {
+    let one = input.selected.as_str().filter(|s| !s.is_empty());
+    let several = input.selection.iter().flatten().map(String::as_str);
+    let chosen = one.into_iter().chain(several).collect::<Vec<_>>();
+    if !chosen.is_empty() && chosen.iter().all(|id| protection::covers(fields, id)) {
+        return Err(conflict(
+            "This section is protected; remove its protection before an agent changes it",
+        ));
+    }
+    Ok(())
 }
 
 /// Approves a stored shop-design proposal as a whole after explicit approval.
@@ -274,7 +333,7 @@ async fn approve(
     {
         return Err(bad("Not a shop design proposal"));
     }
-    site.apply(t, id, h).await
+    site.apply(t, id, h, &decisions(h, &input.merge)?).await
 }
 
 /// Prepares two or three revision-bound design alternatives (theme, content, structure) from the instruction and references.
@@ -282,7 +341,7 @@ async fn plan(
     site: &dyn SiteHost,
     h: &RequestContext,
     v: &Value,
-    (m, entity): (&Manifest, &Entity),
+    entity: &Entity,
     fields: &Value,
     input: &DesignRequest,
     (instruction, selected): (&str, Option<&str>),
@@ -310,7 +369,8 @@ async fn plan(
         .map(|s| json!({"app":s["app"],"surface":s["surface"]["id"],"label":s["surface"]["label"]}))
         .collect::<Vec<_>>();
     let prompt = format!(
-        "Instruction: {instruction}\nSelected block: {selected:?}. Current fields: {fields}. Registered app elements: {elements:?}. App blocks use kind=app, extension={{app,surface}} from this registry only. Reference observations: {}. Apply reference style={}, structure={}, content={}. Preserve product IDs and facts. Return the same content/theme schema, no extra keys. If a block is selected, content_json must have blocks with only that one existing ID. text uses localized maps, rich uses localized safe rich-description blocks. Theme supports accent/background/foreground hex colors, font=sans/serif/mono, radius 0..32, spacing 12..96, columns 1..4. Missing references are unavailable, not evidence. Explain analysis and differences in {}.",
+        "Instruction: {instruction}\nSelected block: {selected:?}. Current fields: {fields}. Protected sections (return them unchanged and in place): {:?}. Registered app elements: {elements:?}. App blocks use kind=app, extension={{app,surface}} from this registry only. Reference observations: {}. Apply reference style={}, structure={}, content={}. Preserve product IDs and facts. Return the same content/theme schema, no extra keys. If a block is selected, content_json must have blocks with only that one existing ID. text uses localized maps, rich uses localized safe rich-description blocks. Theme supports accent/background/foreground hex colors, font=sans/serif/mono, radius 0..32, spacing 12..96, columns 1..4. Missing references are unavailable, not evidence. Explain analysis and differences in {}.",
+        protection::protected(fields),
         sources,
         input.style(),
         input.structure(),
@@ -345,7 +405,6 @@ async fn plan(
     proposals::prepare(
         a,
         h,
-        m,
         entity,
         fields,
         input,
@@ -360,19 +419,23 @@ async fn plan(
     .await
 }
 
+/// A designer request; only a person's own session may change protected sections.
+async fn by_http(site: &dyn SiteHost, h: &RequestContext, name: &str, v: &Value) -> Result<Value> {
+    run(site, h, name, v, Writer::over_http(h)).await
+}
 async fn plan_route(
     State(SiteState(site)): State<SiteState>,
     h: RequestContext,
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
-    Ok(Json(invoke(&*site, &h, "merchant.site.plan", &v).await?))
+    Ok(Json(by_http(&*site, &h, "merchant.site.plan", &v).await?))
 }
 async fn edit_route(
     State(SiteState(site)): State<SiteState>,
     h: RequestContext,
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
-    Ok(Json(invoke(&*site, &h, "merchant.site.edit", &v).await?))
+    Ok(Json(by_http(&*site, &h, "merchant.site.edit", &v).await?))
 }
 async fn commands_route(
     State(SiteState(site)): State<SiteState>,
@@ -380,7 +443,7 @@ async fn commands_route(
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
     Ok(Json(
-        invoke(&*site, &h, "merchant.site.commands", &v).await?,
+        by_http(&*site, &h, "merchant.site.commands", &v).await?,
     ))
 }
 async fn apply_route(
@@ -388,7 +451,7 @@ async fn apply_route(
     h: RequestContext,
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
-    Ok(Json(invoke(&*site, &h, "merchant.site.apply", &v).await?))
+    Ok(Json(by_http(&*site, &h, "merchant.site.apply", &v).await?))
 }
 
 async fn task_route(
@@ -396,12 +459,14 @@ async fn task_route(
     h: RequestContext,
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
-    Ok(Json(invoke(&*site, &h, "merchant.site.task", &v).await?))
+    Ok(Json(by_http(&*site, &h, "merchant.site.task", &v).await?))
 }
 async fn propose_route(
     State(SiteState(site)): State<SiteState>,
     h: RequestContext,
     Json(v): Json<Value>,
 ) -> Result<Json<Value>> {
-    Ok(Json(invoke(&*site, &h, "merchant.site.propose", &v).await?))
+    Ok(Json(
+        by_http(&*site, &h, "merchant.site.propose", &v).await?,
+    ))
 }

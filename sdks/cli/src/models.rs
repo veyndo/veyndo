@@ -1,12 +1,12 @@
 //! Modular business-model CLI commands built directly on the generated Rust SDK (`veyndo model …`).
 use crate::Run;
-use crate::failure::{Failure, Outcome};
+use crate::failure::{Exit, Failure, Outcome};
 use crate::output::{self, column};
 use clap::Subcommand;
 use serde_json::{Value, json};
 use std::path::PathBuf;
-use veyndo_sdk::RequestOptions;
 use veyndo_sdk::tools::{CommerceTasksPlanInput, CommerceToolsDiscoverInput};
+use veyndo_sdk::{Error, RequestOptions};
 
 /// `veyndo model …`
 #[derive(Subcommand, Debug)]
@@ -30,7 +30,7 @@ pub enum ModelCommand {
         /// Path to a JSON model compilation request (`{rootId, versionReq, definitions}`)
         file: PathBuf,
     },
-    /// Show live release-readiness counts & four-tier verification report from the server
+    /// Show what the shop runs and whether its release evidence is verified, unverified or blocked
     ReleaseStatus,
 }
 
@@ -107,10 +107,18 @@ pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
             Ok(())
         }
         ModelCommand::ReleaseStatus => {
-            let val = client
+            let answer = client
                 .host()
                 .get_merchant_commerce_release_status(RequestOptions::default())
-                .await?;
+                .await;
+            // Blocked evidence answers as a conflict and carries the same report.
+            let (val, blocked) = match answer {
+                Ok(val) => (val, false),
+                Err(Error::Api(refused)) if refused.body["release"].is_object() => {
+                    (refused.body, true)
+                }
+                Err(error) => return Err(error.into()),
+            };
             if run.json() {
                 println!(
                     "{}",
@@ -119,9 +127,24 @@ pub async fn run_command(run: &Run, cmd: ModelCommand) -> Outcome {
                 );
             } else {
                 println!(
-                    "templates={} operations={} modules={}",
-                    val["templatesCount"], val["operationsCount"], val["modulesCount"]
+                    "templates={} operations={} modules={} release={}",
+                    val["templatesCount"],
+                    val["operationsCount"],
+                    val["modulesCount"],
+                    output::cell(val["release"].get("status"))
                 );
+            }
+            if blocked {
+                let reasons: Vec<&str> = val["release"]["rejectionReasons"]
+                    .as_array()
+                    .map_or(&[][..], Vec::as_slice)
+                    .iter()
+                    .filter_map(|reason| reason.as_str())
+                    .collect();
+                return Err(Failure::new(
+                    Exit::Conflict,
+                    format!("The release evidence is blocked: {}", reasons.join("; ")),
+                ));
             }
             Ok(())
         }

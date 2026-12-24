@@ -1,9 +1,10 @@
 //! MCP discovery applies current merchant permissions through the same capability owners as invocation.
 use crate::{
-    agent, agent_runs, assets, auth, commerce, currencies, history, legal, marketing, operations,
-    studio,
+    agent, agent_runs, assets, auth, business_packages, commerce, currencies, history, legal,
+    marketing, operations, studio,
 };
 use veyndo_core::request_context::RequestContext;
+use veyndo_intelligence::service::development::DEVELOP;
 /// Principal admission is checked independently of project installation.
 fn merchant(h: &RequestContext) -> veyndo_core::Result<String> {
     veyndo_identity::merchant(h)
@@ -19,7 +20,10 @@ pub(super) fn visible(h: &RequestContext, name: &str) -> bool {
     if name.starts_with("merchant.scenario.") {
         return merchant(h).is_ok() && agent_runs::scenarios::visible(h);
     }
-    if name == crate::project::RESOLVE || name.starts_with("merchant.apps.") {
+    if name == crate::project::RESOLVE
+        || name == super::planner::INDEX
+        || name.starts_with("merchant.apps.")
+    {
         return merchant(h).is_ok() && auth::allowed(h, "apps.read");
     }
     if name.starts_with("merchant.agents.") {
@@ -31,7 +35,8 @@ pub(super) fn visible(h: &RequestContext, name: &str) -> bool {
     if n.starts_with("merchant.run.") {
         return merchant(h).is_ok()
             && agent::assistant_access(h).is_ok()
-            && h.principal.app.is_none();
+            && h.principal.app.is_none()
+            && (*n != DEVELOP || auth::allowed(h, "developer.manage"));
     }
     if n.starts_with("merchant.app.") {
         return merchant(h).is_ok()
@@ -60,6 +65,12 @@ pub(super) fn visible(h: &RequestContext, name: &str) -> bool {
         return merchant(h).is_ok() && auth::allowed(h, "pos.use");
     }
     if let Some(permission) = crate::modular_commerce::permission(n) {
+        return merchant(h).is_ok() && auth::allowed(h, permission);
+    }
+    if let Some(permission) = business_packages::permission(n) {
+        return merchant(h).is_ok() && auth::allowed(h, permission);
+    }
+    if let Some(permission) = crate::staging::tools::permission(n) {
         return merchant(h).is_ok() && auth::allowed(h, permission);
     }
     if let Some(permission) = currencies::permission(n) {

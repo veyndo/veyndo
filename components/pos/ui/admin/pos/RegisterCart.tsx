@@ -1,6 +1,6 @@
 /** Large quantity controls and shared app surface; every edit carries the current native cart revision. */
 import type { useRegister } from "./useRegister";
-import { usePosText } from "./pos-i18n";
+import { useItemCount, usePosText } from "./pos-i18n";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import Icon from "../../../../../frontend/src/shared/ui/Icon";
 import RegisterCustomer from "./RegisterCustomer";
@@ -20,17 +20,16 @@ export default function RegisterCart({
   mainLocale: string;
   rights: string[];
 }) {
-  const t = usePosText();
+  const t = usePosText(),
+    items = useItemCount();
   const { locale } = useLocale();
+  const count = r.cart?.lineItems.reduce((n, i) => n + i.quantity, 0) ?? 0;
   return (
     <aside className="pos-cart">
       <header>
         <div>
           <small>{t("cart")}</small>
-          <h2>
-            {r.cart?.lineItems.reduce((n, i) => n + i.quantity, 0) ?? 0} ·{" "}
-            {t("subtotal")}
-          </h2>
+          <h2>{items(count)}</h2>
         </div>
         <button
           className="pos-hold"
@@ -54,9 +53,10 @@ export default function RegisterCart({
             </div>
           ) : (
             r.cart.lineItems.map((i) => (
-              <article key={i.id}>
+              <article key={`${i.id}:${i.offer?.lineId ?? ""}`}>
                 <div>
                   <strong>{i.label}</strong>
+                  {i.offer && <small>{t("offerLine")}</small>}
                   <small>
                     {new Intl.NumberFormat(locale, {
                       style: "currency",
@@ -68,7 +68,7 @@ export default function RegisterCart({
                   <button
                     disabled={r.busy}
                     aria-label={`${t("remove")}: ${i.label}`}
-                    onClick={() => void r.quantity(i.referencedId ?? i.id, -1)}
+                    onClick={() => void r.quantity(i, -1)}
                   >
                     −
                   </button>
@@ -76,7 +76,7 @@ export default function RegisterCart({
                   <button
                     disabled={r.busy}
                     aria-label={`${t("add")}: ${i.label}`}
-                    onClick={() => void r.quantity(i.referencedId ?? i.id, 1)}
+                    onClick={() => void r.quantity(i, 1)}
                   >
                     +
                   </button>

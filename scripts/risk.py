@@ -9,8 +9,9 @@ from testing.app_approval import consent
 from testing.database import psql
 from testing.payment_merchant_fixture import Fixture
 from testing.risk_fixture import RiskFixture
+from testing.runtime import await_ready
 from testing import delegated_provider
-import copy, hashlib, hmac, json, os, pathlib, socket, subprocess, time, urllib.error, urllib.parse, urllib.request, uuid
+import base64, copy, hashlib, hmac, http.client, json, os, pathlib, socket, subprocess, time, urllib.error, urllib.parse, urllib.request, uuid
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PAY_SECRET = 'synthetic-risk-payment-credential-789'
@@ -389,13 +390,72 @@ def agent_rules():
     print('PASS velocity per customer: the third purchase of one buyer inside the window is reviewed')
 
 
+def linked_buyer():
+    """A shopper with an account who connected a personal agent to it: the headers of the shopper and those of the agent."""
+    client, back = 'https://risk-agent.example.test/client', 'https://risk-agent.example.test/callback'
+    call('/api/personal-agents/risk-agent', {'name': 'Risk agent', 'clientId': client, 'redirectUris': [back], 'active': True, 'revision': 0}, AH, 'PUT')
+    linking = call('/api/personal-agents', h=AH)['linking']
+    if not linking['enabled']:
+        call('/api/personal-agents/settings', {'enabled': True, 'revision': linking['revision']}, AH, 'PUT')
+    made = call('/store-api/account/register', {'name': 'Risk Buyer', 'firstName': 'Risk', 'lastName': 'Buyer', 'email': f'linked-{key()[:8]}@example.test',
+                                                'password': 'Synthetic-risk-buyer-2026!', 'billingAddress': address(), 'shippingAddress': address()}, SHOP)
+    shopper = {**SHOP, 'x-customer-token': made['customerToken']}
+    verifier = key() + key()
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b'=').decode()
+    query = urllib.parse.urlencode({'response_type': 'code', 'client_id': client, 'redirect_uri': back, 'scope': 'catalog cart purchase', 'state': 'risk',
+                                    'code_challenge': challenge, 'code_challenge_method': 'S256'})
+    asked = http.client.HTTPConnection('127.0.0.1', PORT, timeout=30)
+    asked.request('GET', '/oauth/agent/authorize?' + query, headers=SHOP)
+    answer = asked.getresponse()
+    assert answer.status == 303, answer.read()
+    wanted = urllib.parse.parse_qs(urllib.parse.urlsplit(answer.headers['Location']).query)['agent_link'][0]
+    given = call(f'/store-api/account/agent-links/requests/{wanted}', {'approve': True, 'scopes': ['catalog', 'cart', 'purchase'], 'controls': {
+        'approvalMode': 'over_limit', 'period': 'month', 'orderLimitMinor': 100000, 'periodLimitMinor': 200000, 'currency': 'EUR'}}, shopper)
+    code = urllib.parse.parse_qs(urllib.parse.urlsplit(given['redirectUrl']).query)['code'][0]
+    form = urllib.parse.urlencode({'grant_type': 'authorization_code', 'code': code, 'code_verifier': verifier, 'redirect_uri': back, 'client_id': client})
+    exchange = urllib.request.Request(BASE + '/oauth/agent/token', data=form.encode(), headers={**SHOP, 'Content-Type': 'application/x-www-form-urlencoded'})
+    with urllib.request.urlopen(exchange, timeout=30) as response:
+        access = json.load(response)['access_token']
+    return shopper, {**SHOP, 'Authorization': 'Bearer ' + access}
+
+
+def linked_agent():
+    """The rule for an agent the shopper connected to the account sees that agent, and no other one."""
+    policy(providers=[], rules=[rule('linked_agent', signal('risk_agent_linked', 'bool', '=', True), 'review')])
+    shopper, agent = linked_buyer()
+
+    def tool(name, arguments):
+        answer = call('/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': name, 'arguments': arguments}}, agent)
+        assert 'result' in answer and not answer['result'].get('isError'), answer
+        return answer['result']['structuredContent']
+
+    cart = tool('cart.create', {})
+    tool('cart.replace', {'cartToken': cart['token'], 'revision': cart['revision'], 'items': [{'id': 'notebook', 'quantity': 1}]})
+    h = {**shopper, 'sw-context-token': cart['token']}
+    chosen = call('/store-api/checkout/cart', h=h)
+    call('/store-api/checkout/context', {'revision': chosen['revision'], 'checkout': {**chosen['checkout'], 'paymentMethodId': CARD}}, h, 'PUT')
+    order = tool('checkout.complete', {'cartToken': cart['token'], 'idempotency_key': 'risk-' + key()})
+    attempt = sql(f"SELECT id FROM payment_attempts WHERE tenant='workshop' AND order_id='{order['id']}';")
+    approve_at_provider(attempt, h)
+    a = decided(attempt)
+    seen = json.loads(sql(f"SELECT signals::text FROM payment_risk_assessments WHERE attempt_id='{attempt}'"))['agent']
+    assert seen['present'] and seen['linked'] and a['decision'] == 'review' and 'rule:linked_agent' in a['reasons'], (seen, a)
+    _, attempt = acp_purchase()
+    a = decided(attempt)
+    assert a['decision'] == 'approve' and 'rule:linked_agent' not in a['reasons'], a
+    policy()
+    print('PASS an agent the shopper connected to the account is seen as linked, and an agent without a connection is not')
+
+
 def chargeback_loop(email, attempt, first):
     payments.dispute(attempt, first['amount_minor'])
     payments.disputes[attempt][0]['reason'] = 'fraudulent'
     webhook(attempt, 'dispute')
     claimed = until(lambda: (lambda a: a if a['claim'] and a['claim'].get('status') == 'submitted' else None)(assessment(attempt)), 'guarantee claim')
     assert claimed['outcome'] == 'chargeback' and claimed['claim']['amountMinor'] == first['amount_minor']
-    assert shield.of(first['id'], 'claim') and shield.of(first['id'], 'feedback')
+    assert shield.of(first['id'], 'claim')
+    # The claim and the feedback are two jobs of one dispute; either may run first.
+    until(lambda: shield.of(first['id'], 'feedback'), 'chargeback feedback')
     assert outbox('risk.chargeback', attempt) == 1 and outbox('risk.claim_submitted', attempt) == 1
     payments.dispute(attempt, first['amount_minor'], status='lost')
     payments.disputes[attempt][0]['reason'] = 'fraudulent'
@@ -433,14 +493,7 @@ log = open(ROOT / 'artifacts/risk.log', 'w')
 server = None
 try:
     server = subprocess.Popen([str(ROOT / 'target/debug/veyndo')], cwd=ROOT, env=env, stdout=log, stderr=log)
-    for _ in range(150):
-        if server.poll() is not None:
-            raise RuntimeError('See artifacts/risk.log')
-        try:
-            call('/health')
-            break
-        except OSError:
-            time.sleep(0.2)
+    await_ready(server, lambda: call('/health'), 'see artifacts/risk.log')
     pay, shield_app, broken_app = manifests()
     for m in (pay, shield_app, broken_app):
         call('/api/apps', {'manifest': m}, AH)
@@ -457,6 +510,7 @@ try:
     failure_flows()
     receipt_signals()
     agent_rules()
+    linked_agent()
     isolation(first)
     chargeback_loop(first_email, first_attempt, first)
     call('/api/payments/risk/settings', {'revision': call('/api/payments/risk/settings', h=AH)['revision'],

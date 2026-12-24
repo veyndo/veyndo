@@ -1,7 +1,8 @@
 //! Verifiable brand tokens, site planning, three differentiated design directions, review loop and static-editable publishing on top of TaskSpec (G04, G05, I01, I02, I06, I07).
 use crate::Check;
 use crate::profile::BusinessModelProfile;
-use crate::tasks::{SurfaceChannel, SurfacePlan, compile_surface_plan};
+use crate::resolved_plan::{Planner, ResolvedPlan};
+use crate::tasks::{SurfaceChannel, SurfacePlan};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -217,6 +218,9 @@ pub fn apply_scoped_region_patch(
 #[serde(rename_all = "camelCase")]
 pub struct PublishedSiteArtifact {
     pub profile_id: String,
+    pub profile_version: String,
+    /// The resolved plan these pages were built from.
+    pub plan_digest: String,
     pub direction_id: String,
     pub site_map: SiteMapPlan,
     pub tokens: BrandTokens,
@@ -226,14 +230,14 @@ pub struct PublishedSiteArtifact {
 }
 
 pub fn publish_site(
-    profile: &BusinessModelProfile,
+    plan: &ResolvedPlan,
     direction: &DesignDirection,
     caller_permissions: &BTreeSet<String>,
 ) -> Check<PublishedSiteArtifact> {
     if !caller_permissions.contains("storefront.publish") {
         return Err("missing storefront.publish permission".into());
     }
-    let surface = compile_surface_plan(profile, SurfaceChannel::Storefront, &[])?;
+    let surface = plan.surface(SurfaceChannel::Storefront);
     let site_map = plan_site_from_tasks(&surface)?;
     let report = audit_direction(&site_map, direction);
     if !report.passed {
@@ -243,7 +247,9 @@ pub fn publish_site(
         ));
     }
     Ok(PublishedSiteArtifact {
-        profile_id: profile.id.clone(),
+        profile_id: surface.profile_id,
+        profile_version: surface.profile_version,
+        plan_digest: surface.plan_digest,
         direction_id: direction.id.clone(),
         site_map,
         tokens: direction.tokens.clone(),
@@ -254,13 +260,13 @@ pub fn publish_site(
 }
 
 /// CLI entrypoint for `--design-plan PROFILE BRAND`.
-pub fn run(args: Vec<String>) -> Check<String> {
+pub fn run(planner: Planner, args: Vec<String>) -> Check<String> {
     let [profile_id, brand_name] = args.as_slice() else {
         return Err("usage: --design-plan PROFILE_ID BRAND_NAME".into());
     };
     let profile = BusinessModelProfile::builtin(profile_id)
         .ok_or_else(|| format!("unknown builtin profile {profile_id}"))?;
-    let surface = compile_surface_plan(&profile, SurfaceChannel::Storefront, &[])?;
+    let surface = planner(&profile)?.surface(SurfaceChannel::Storefront);
     let site_map = plan_site_from_tasks(&surface)?;
     let directions = propose_three_directions(brand_name)?;
     let audits: Vec<DesignQualityReport> = directions
@@ -268,6 +274,7 @@ pub fn run(args: Vec<String>) -> Check<String> {
         .map(|d| audit_direction(&site_map, d))
         .collect();
     serde_json::to_string_pretty(&serde_json::json!({
+        "planDigest": surface.plan_digest,
         "siteMap": site_map,
         "directions": directions,
         "audits": audits,
@@ -282,8 +289,8 @@ mod tests {
     #[test]
     fn three_distinct_directions_share_task_bindings_pass_audit_and_publish_without_llm() {
         let profile = BusinessModelProfile::combined_messdienst();
-        let surface = compile_surface_plan(&profile, SurfaceChannel::Storefront, &[]).unwrap();
-        let site = plan_site_from_tasks(&surface).unwrap();
+        let plan = crate::resolved_plan::tests::resolve(&profile);
+        let site = plan_site_from_tasks(&plan.surface(SurfaceChannel::Storefront)).unwrap();
         assert!(!site.pages.is_empty());
 
         let mut dirs = propose_three_directions("NordMess GmbH").unwrap();
@@ -303,10 +310,11 @@ mod tests {
         assert!(report2.open_decisions.is_empty());
 
         let no_perms = BTreeSet::new();
-        assert!(publish_site(&profile, &dirs[0], &no_perms).is_err());
+        assert!(publish_site(&plan, &dirs[0], &no_perms).is_err());
 
         let publish_perms = BTreeSet::from(["storefront.publish".into()]);
-        let artifact = publish_site(&profile, &dirs[0], &publish_perms).unwrap();
+        let artifact = publish_site(&plan, &dirs[0], &publish_perms).unwrap();
+        assert_eq!(artifact.plan_digest, plan.digest);
         assert!(!artifact.requires_runtime_llm);
         assert!(artifact.visually_editable);
     }

@@ -1,4 +1,5 @@
 //! What the app platform needs from the server: the shared state, its own execution limits, the record rules of bundled apps, the commerce side of an installation and the action handlers the server owns.
+use crate::domain::package_swap::{Change, Offer};
 use crate::service::limits::ServiceLimits;
 use serde_json::Value;
 use std::future::Future;
@@ -6,6 +7,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_model::{Action, Entity};
+use veyndo_core::document_merge::DocumentKind;
 use veyndo_core::{RequestContext, Result, State};
 
 /// The pending check of a record against the rules of its bundled app.
@@ -19,6 +21,13 @@ pub trait RecordRules: Send + Sync {
     fn check(&self, m: &Manifest, e: &Entity, fields: &Value) -> Result<()>;
     /// The nested format a planner must follow for the records of this app; null without one.
     fn planning_format(&self, m: &Manifest) -> Value;
+    /// The kind of document the records of an entity are, which decides how a proposal merges with later edits.
+    fn document(&self, _m: &Manifest, _e: &Entity) -> DocumentKind {
+        DocumentKind::Record
+    }
+    /// What a person protected in a record stays when a machine (model, agent, integration) writes it: puts it
+    /// back in `next`, removes protection the machine set itself, and names what it had changed.
+    fn keep_protected(&self, m: &Manifest, saved: &Value, next: &mut Value) -> Vec<String>;
     /// Checks a normalized record input before it is written.
     fn validate<'a, 'c: 'a>(
         &'a self,
@@ -45,6 +54,16 @@ pub trait CommerceInstall: Send + Sync {
         t: &'a str,
         m: &'a Manifest,
     ) -> RuleFuture<'a>;
+    /// Brings what an app registers outside of its package (price rules) in line with the package and its switch,
+    /// inside the transaction that changes them. It may be repeated.
+    fn settle<'a, 'c: 'a>(
+        &'a self,
+        tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
+        t: &'a str,
+        app: &'a str,
+    ) -> RuleFuture<'a>;
+    /// What callers of `old` lose when `new` answers instead, by the host's capability contracts; it reads nothing.
+    fn swap_changes(&self, old: &Offer<'_>, new: &Offer<'_>) -> Vec<Change>;
 }
 
 /// The pending result of an action the server runs itself.
@@ -136,6 +155,11 @@ pub trait Directory: Send + Sync {
         conn: &'a mut sqlx::PgConnection,
         environment: &'a str,
     ) -> veyndo_core::PortFuture<'a, ()>;
+    /// Whether the page verifier builds or measures a designed page of any shop; it does one piece of work at a time.
+    fn page_check_in_hand<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+    ) -> veyndo_core::PortFuture<'a, bool>;
 }
 
 static DIRECTORY: std::sync::OnceLock<Box<dyn Directory>> = std::sync::OnceLock::new();

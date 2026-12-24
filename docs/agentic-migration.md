@@ -2,26 +2,19 @@
 
 The Migration Assistant is an **independent Rust application** with a merchant
 workspace under Sales channels. Source-specific code, controls, translations and
-its deployment image live in `extensions/apps/migration/`. Core retains generic
-native import admission, current authorization and the original domain writers.
+its deployment image live in `extensions/apps/migration/`. Core owns generic
+native import admission, authorization and the domain writers.
 
-This is an implementation and local acceptance record, **not a declaration that
-all source shops or the entire migration concept are already accepted publicly**.
-See [current status](status.md) for deployed journeys.
+It moves the areas listed under [coverage](#coverage), one reviewed page at a time. It is not
+a complete, automatic move of an arbitrary shop, and no run against a hosted Veyndo shop
+is recorded. [Status](status.md) says what the hosted pilot runs. Product files without a
+source shop go through the [Import centre](catalog-imports.md#import-centre) or the
+[catalogue setup](merchant-catalogue-setup.md).
 
-## Actual WooCommerce source acceptance
-
-The 29 October local journey uses a disposable real WooCommerce installation,
-all eight implemented areas, an actual killed Rust service/retry, current-field
-replay comparison and a native browser purchase/return/empty basket. Product HTML
-now becomes a plain summary plus editable native rich content through the app-owned
-bounded parser; generic Core intake and inspection retain the native language and
-validation owners. Existing imported snapshots are not rewritten automatically.
-[Exact source, counts, screenshots and acceptance](evidence/woocommerce-source-2026-10-29.md).
+A [dated local record](evidence/woocommerce-source-2026-10-29.md) shows all eight areas
+from a real WooCommerce installation, with an interrupted service, a replay and a purchase.
 
 ## Compare one product with its actual private target
-
-[Local browser acceptance and screenshots](evidence/design-migration-2026-10-20.md).
 
 Choose an existing private target, inspect a source product page, then confirm the
 original gross/net price basis and the destination tax rate. **Read current target**
@@ -33,38 +26,36 @@ original/target price difference as a failed import.
 The comparison includes translated names/descriptions, product number, price and
 currency, tax, catalogue visibility, variant parent/options and current target
 images. Missing products are identified explicitly. Images have their own source
-record/byte/association checks; stock activation and selected publication remain
+record/byte/association checks; stock activation and selected publication are
 separate. A visible private catalogue product is not proof of public publication.
 
-This uses the existing `merchant.import.inspect` owner with `details: true`, scoped
+This uses `merchant.import.inspect` with `details: true`, scoped
 to the selected private workspace through Studio's normal authenticated request.
-Current `apps.manage` and `catalog.read` still apply server-side; foreign and denied
+The server checks `apps.manage` and `catalog.read`; foreign and denied
 reads fail. The UI also requires environment-read access. No target-tenant argument
-is accepted by the inspection operation, and no alternate importer is introduced.
-The default comparison remains values-free; explicit product previews whitelist
+is accepted by the inspection operation.
+The default comparison is values-free; explicit product previews whitelist
 catalogue fields, cap translations at 16, text at 4,000 characters and images at 8.
 Other source domains do not gain personal-data previews. Source/target values stay
 in transient UI state, not saved jobs or completion receipts. Changing target,
 source page, mapping choices or current access discards stale results; refresh after
 editing. Inspection does not write, import, release or activate stock.
 
-
 ## Saved migration work plans
 
 [Dated workflow evidence: Saved work plan and batch completion after reload](https://github.com/sthamann/veyndo/blob/4b4a658058a2210d9d935f40da81ea57efee262c/docs/evidence/images/migration-2026-10-18/work-plan-completed.jpg)
 
-Studio can save a named work plan with its source profile, planned domains and an
-existing private destination. Selecting it after a reload restores context, not
+Studio can save a named work plan with its source profile, planned domains and a
+private destination. Selecting it after a reload restores context, not
 approval. When the first private import needs a new preview, Studio saves that
 preview reference with the plan's current native record revision **before** queueing
 an import. A conflicting plan edit stops that action; it does not overwrite another
 administrator. Switching source/destination leaves the selected plan instead of
 silently rewriting its meaning. The shared agent sees this same limited context.
 
-Plans are private `migration/runs` logical app records in the existing four shared
-storage tables. They contain no source rows, API credentials, second job queue or
-per-app SQL objects. Native `list_runs`/`save_run` actions require current
-`apps.manage`; the read action is available to the existing MCP/agent gateway.
+Plans are private `migration/runs` logical app records in the shared app storage. They
+contain no source rows and no API credentials. Native `list_runs`/`save_run` actions
+require `apps.manage`; the read action is available to the MCP/agent gateway.
 Saving a plan neither imports records nor approves a batch. Unknown, duplicate,
 empty or non-array domain selections fail the save action; the UI also rejects
 malformed stored plans.
@@ -72,23 +63,20 @@ malformed stored plans.
 Source inspection and import jobs carry the generic, non-authoritative `jobGroup`
 label. `GET /api/apps/APP/jobs?group=ID&limit=100&after=CURSOR` uses scoped keyset
 pages and preserves current action/PII redaction. Studio shows older pages through
-**Load older jobs** instead of silently losing everything beyond the latest 100.
-If an anchor was archived before the next read, the API returns an explicit 409
-asking the caller to reload, rather than a false end of history. It resolves a
-present anchor once, so archival during that read cannot turn its position into
-SQL NULL. Native retention remains **1,000 jobs per shop**; grouping does not remove
+**Load older jobs**. If an anchor was archived before the next read, the API returns an
+explicit 409 asking the caller to reload, rather than a false end of history. Retention
+is **1,000 jobs per shop**; grouping does not remove
 this limit. Durable page evidence is stored separately as described below.
 
 A plan and its job labels are merchant metadata, not evidence that every source
 record was imported exactly once. They do not freeze mutable connection settings,
 bind a cross-domain snapshot, run final deltas or authorize cutover.
-The separate current-field comparison below reads actual target values. Job success still applies to one exact reviewed batch;
+The separate current-field comparison below reads actual target values. Job success applies to one exact reviewed batch;
 replaying a batch must not be summed as additional migrated source records.
-
 
 ## Continue a reviewed migration and compare its actual target
 
-A selected plan now guides the supported areas in dependency order: categories,
+A selected plan guides the supported areas in dependency order: categories,
 products, images, pages, customers, historical orders, reviews and coupons. Within
 an area it follows the actual source cursor. **Review next page** opens source
 inspection; every new page still needs deliberate approval. **Resume reviewed page**
@@ -114,13 +102,12 @@ the small extracted cancellation policy proof.
 It retains the next cursor, original source/export context, job ID, approving actor
 and package digest. A changed intent stops execution; a conflicting final save
 stops completion instead of overwriting another editor. Unknown external outcomes
-still require the existing explicit native job retry/review. There is no second
-queue, source-row store or physical table.
+require an explicit job retry/review.
 
 Technical jobs can be archived after their page evidence is retained. Reopening
 Studio reads the private page records and the service can resume after a process
 restart. The UI does not infer completion from a truncated history/page list: load
-remaining saved pages first. Native app storage limits still apply (including
+remaining saved pages first. Native app storage limits apply (including
 8 KiB per JSON field and 64 MiB logical storage per shop/app); these are bounded
 page intents, not copies of the original catalogue or customer records.
 
@@ -130,8 +117,8 @@ paths and a timestamp, without source values or mutations. Each import job also
 performs that read after all rows, including earlier rows of a resumed job.
 **Check target again** queues a read-only run against the same reviewed page;
 native callback admission refuses writes even if its service attempts one.
-A successful technical job with differences remains a difference in Studio.
-`reconciled=true` now requires every reviewed row's mapped current fields to match.
+A successful technical job with differences stays a difference in Studio.
+`reconciled=true` requires every reviewed row's mapped current fields to match.
 
 Comparison covers product name/description translations, original mapped price,
 tax, SKU, visibility, category/variant relations and provenance; category hierarchy
@@ -149,16 +136,14 @@ atomic observation, final deltas or cutover readiness.
 Current domain read rights and the separate PII right apply to personal records.
 Job callbacks additionally keep original creator/package/lease/record-digest/private
 workspace fences. Durable summaries contain counts rather than private source values;
-personal-domain path samples are omitted. The legacy settings read model now also
-requires `orders.read` **and** `customers.pii` before returning full orders, closing
-an alternative path to imported historical addresses/source snapshots.
-
+personal-domain path samples are omitted. Full orders, with imported historical
+addresses, need `orders.read` **and** `customers.pii` on every path.
 
 ## One connected workflow
 
 1. Open **Sales channels → Migration Assistant** and review installation consent.
-2. Select the original platform. Save its read-only connection in the existing
-   encrypted app settings. Credentials are write-only in the browser and never
+2. Select the original platform. Save its read-only connection in the encrypted app
+   settings. Credentials are write-only in the browser and never
    form part of the agent prompt. Pin the applicable API profile/version.
 3. Choose products, product images, categories, content pages, customers, original historical orders, reviews or coupons. Inspect the actual
    bounded source records and any mapping limitations. Source inspection itself is a
@@ -175,39 +160,39 @@ an alternative path to imported historical addresses/source snapshots.
    prevent duplicates; changed snapshots produce a conflict rather than overwrite.
 6. Open **Shop design**. The handoff selects the same private environment,
    opens its agent and pre-fills the reviewed source URL. Add screenshots and
-   prepare the existing reference-design proposal against the actual private preview. Publish selected configuration through the existing
-   release path. CRM customers and historical orders are operational data and are
+   prepare a reference-design proposal against the actual private preview. Publish selected configuration through
+   [the release of a sandbox](workbench.md). CRM customers and historical orders are operational data and are
    never sandbox release units. Stock activation is a separate deliberate action.
 
-The contextual agent drawer embeds the existing Studio conversation and central
-planner. It does not introduce another chat database, model gateway or execution
-queue. The agent can prepare a plan; approving a source record and publishing a
+The contextual agent drawer embeds the Studio conversation and the central
+planner. The agent can prepare a plan; approving a source record and publishing a
 shop remain distinct native actions. A generic migration prompt is not a claim of
 automatic semantic equivalence for arbitrary third-party plugins or theme code.
 
-## Current coverage
+## Coverage
 
 | Domain | Implemented path | Boundary |
 | --- | --- | --- |
-| Frozen export intake | Streamed original JSON lines → private immutable pages → separately authenticated pinned HTTPS reader → existing reviewed native jobs | Exact context/digest/count/cursor checks; one domain per package. Shallow references and truncated children stop. Immutable bytes are not a complete source transaction fence or whole-shop target parity. |
-| Products | Shopify variants, WooCommerce simple and concrete variable products, PrestaShop/Magento/Shopware 5 source projections; native private product creation | Retains original amount/basis, known source stock and source metadata; active target stock starts at zero. Multiple Shopify/Shopware variants use native parents/options; category source IDs resolve to the native category tree. Complex/bundle/combinations still need complete domain mapping. WooCommerce families retain their original parent/child IDs, declared axes/options, explicit published/private status and child images. Missing/duplicate/foreign children, wildcard combinations, standalone variations, and separate hidden/search-only/catalog-only visibility require explicit mapping rather than silent simplification. |
+| Frozen export intake | Streamed original JSON lines → private immutable pages → separately authenticated pinned HTTPS reader → reviewed native jobs | Exact context/digest/count/cursor checks; one domain per package. Shallow references and truncated children stop. Immutable bytes are not a complete source transaction fence or whole-shop target parity. |
+| Products | Shopify variants, WooCommerce simple and concrete variable products, PrestaShop/Magento/Shopware 5 source projections, Shopware 6 products; native private product creation | Retains original amount/basis, known source stock and source metadata; active target stock starts at zero. Multiple Shopify/Shopware variants use native parents/options; category source IDs resolve to the native category tree. Complex products, bundles and combinations have no mapping. WooCommerce families retain their original parent/child IDs, declared axes/options, explicit published/private status and child images. Missing/duplicate/foreign children, wildcard combinations, standalone variations, and separate hidden/search-only/catalog-only visibility require explicit mapping rather than silent simplification. |
 | Product images | Public source URLs → frozen original-byte digests → native private asset store and ordered product media | PNG/JPEG/WebP, 1 byte–8 MiB each, up to 20 images/product and 10 images/reviewed slice. Source credentials are never forwarded to CDNs; unsupported signed URLs, private/relative source paths and unknown collection profiles require an explicit mapping/export. |
-| Customers | All five local provider protocols → native billing/shipping/additional address books (up to 50 addresses) | Explicit country/subdivision codes, original contact fields and distinct defaults are retained. No password/account credential, marketing consent, verified identity or email-based historical ownership is invented. Existing email conflicts require a reviewed resolution. |
-| Historical orders | All five local provider protocols → original lines, invoice/delivery addresses, exact minor-unit total and timestamp/number → immutable native history | No repricing, new payment attempt, ordinary purchase event, stock consumption or invoice allocation. Source payment status is a historical claim, never native PSP confirmation. |
+| Customers | Shopify, WooCommerce, PrestaShop, Magento 2 and Shopware 5 → native billing/shipping/additional address books (up to 50 addresses) | Explicit country/subdivision codes, original contact fields and distinct defaults are retained. No password/account credential, marketing consent, verified identity or email-based historical ownership is invented. Email conflicts require a reviewed resolution. |
+| Historical orders | Shopify, WooCommerce, PrestaShop, Magento 2 and Shopware 5 → original lines, invoice/delivery addresses, exact minor-unit total and timestamp/number → immutable native history | No repricing, new payment attempt, ordinary purchase event, stock consumption or invoice allocation. Source payment status is a historical claim, never native PSP confirmation. |
 | Categories | Native private tree with stable IDs, localized names/slugs and explicit parent references | Parents must exist before children; missing parents stop the write instead of flattening the tree. |
 | Content pages | Source HTML → editable rich blocks → the installed Shop design model | Same package/schema, field/reference validation, history and private release owner. Unsafe links, executable embeds, unresolved media and unsupported markup stop import. No arbitrary PHP/Liquid/theme conversion. |
 | Reviews | Original author/text/date/rating → native review moderation | Hidden until ordinary moderation; visible source origin, never a fabricated native verified purchase. Original verification is only a typed boolean claim. Private imported author/provenance requires current product-read and PII rights. |
-| Coupons | WooCommerce percent/fixed-cart rules → inactive native promotions | Exact remaining-use snapshot; explicit review before activation, original currency only. Product/customer/shipping/plugin restrictions and malformed limits stop instead of becoming unrestricted. Other provider discount profiles still need explicit mapping. |
-| Design | Handoff to the existing visual editor and central reference-design proposals | No copied PHP/Liquid/theme executable and no automatic parity certification. |
-| Cutover | Per-page reconciliation and controlled private publication foundations | No source freeze, final delta, whole-shop cross-object reconciliation, automatic DNS switch or zero-downtime guarantee yet. |
+| Coupons | WooCommerce percent/fixed-cart rules → inactive native promotions | Exact remaining-use snapshot; explicit review before activation, original currency only. Product/customer/shipping/plugin restrictions and malformed limits stop instead of becoming unrestricted. Discounts of other providers have no mapping. |
+| Design | Handoff to the visual editor and central reference-design proposals | No copied PHP/Liquid/theme executable and no automatic parity certification. |
+| Cutover | Per-page reconciliation and controlled private publication | No source freeze, final delta, whole-shop cross-object reconciliation, automatic DNS switch or zero-downtime guarantee. |
 
 The direct source profiles target Shopify versioned Admin GraphQL, WooCommerce REST
 v3 / WordPress pages, PrestaShop webservice, Magento 2 REST and Shopware 5 REST.
-Their local HTTP fixtures prove the implemented protocol paths, **not admission
+Shopware 6 is read through its Admin API, products only; other areas need a frozen export.
+Local HTTP fixtures prove the implemented protocol paths, **not admission
 against arbitrary installed versions, private plugins or real merchant credentials**.
 Shopify protected customer data/older orders, third-party reviews and discounts can
 need additional access or explicit exports. API errors and nested pagination gaps
-remain visible; they are not counted as a completed extraction. REST page/count
+stay visible; they are not counted as a completed extraction. REST page/count
 evidence must be typed and agree with the requested offset and returned records.
 A short nonterminal page cannot silently skip rows. Shopify root and requested
 nested connections require explicit boolean pagination evidence.
@@ -235,11 +220,11 @@ are not an admitted package; prepare a new directory. Protect and remove source
 PII according to the merchant's retention policy.
 
 Serve this directory through a private HTTPS export endpoint with its **own**
-read credential. In the existing encrypted migration settings, select **Read a
+read credential. In the encrypted migration settings, select **Read a
 frozen source export**, enter its manifest URL, SHA-256 and separate credential.
 Keep the original source system/URL/API version/currency/language above: exporting
 through another host must not change native source identity. The original identity may be a legacy HTTP/on-prem URL; it is never fetched in
-export mode. The actual export endpoint still requires admitted HTTPS. An export-only
+export mode. The export endpoint itself requires admitted HTTPS. An export-only
 connection does not require the original shop API secret. Its secret is never
 forwarded to the export server. Settings keys are `export_manifest`,
 `export_digest`, `export_token`; operator `MIGRATION_SOURCES` profiles accept the
@@ -255,19 +240,19 @@ Before a review or write the service checks:
 - The cursor's pinned manifest digest; another export cannot silently reuse it.
 
 The reader remains on the admitted export origin, without proxies/redirects,
-through the existing pinned public-address transport. A changed/missing page,
+through the pinned public-address transport. A changed/missing page,
 mismatched language/currency/source or changed manifest stops at the current
-cursor. Expanded pages still use native byte-bounded review slices and exact
+cursor. Expanded pages use native byte-bounded review slices and exact
 reviewed record digests. The saved inspection and import result retain the export
-hash/counts. The Studio shows this evidence before approval. Current app rights,
+hash/counts. The Studio shows this evidence before approval. App rights,
 private destination, package/creator/lease fences and explicit per-page approval
-are unchanged.
+apply as with a direct source.
 
 The package profile admits at most 500,000 original rows, 2,000,000 normalized
 rows and 10,000 pages; each page has at most 50 original rows, 1 MiB raw data and
 bounded expanded content. These are configured software bounds, **not measured
 full-migration throughput or an assurance that every source row fits native review**.
-Images continue to use their separately reviewed original bytes. One package is
+Images use their separately reviewed original bytes. One package is
 one domain. A content checksum establishes immutable artifact bytes; it does not
 prove the source database was transactionally frozen, that all domains were
 exported, that the native target still matches, or that final cutover is ready.
@@ -277,21 +262,21 @@ Shallow order summaries, missing Presta customer address lists/order geography o
 currency references, and truncated Shopify nested connections are rejected before
 manifest publication and again before reading a package. Export preparation is
 not an implicit read of private on-prem databases or a generic provider-plugin
-converter. Unsupported source profiles still require an explicit adapter.
+converter. Unsupported source profiles require an explicit adapter.
 
 [Dated workflow evidence: Frozen export evidence in the actual local Studio](https://github.com/sthamann/veyndo/blob/4b4a658058a2210d9d935f40da81ea57efee262c/docs/evidence/images/migration-2026-10-18/export-review.png)
 
 ## Original customers, addresses and order history
 
 Customer imports retain separate billing/delivery addresses and additional source
-addresses through the existing native CRM transaction. Every address uses the
+addresses through the native CRM transaction. Every address uses the
 same geography validation as manual entry. The bounded address book has at most
 50 entries; unknown countries, unresolved subdivisions, absent referenced defaults
 and ambiguous multiple shipping destinations stop before destination intake.
 A malformed additional address rolls back the entire customer creation. Repeated
 imports retain the native fingerprint and do not duplicate the address book.
 Historical address intake emits its migration event without ordinary address-change
-workflows. Manual address creation and editing keep their existing events.
+workflows.
 
 Source-specific reads stay in the migration application:
 
@@ -303,7 +288,7 @@ Source-specific reads stay in the migration application:
   same pinned connection. Historical invoice and delivery addresses remain distinct.
 - Magento default address references and the original shipping assignment are
   retained. Multiple order destinations require a dedicated mapping.
-- Shopify uses the current `defaultEmailAddress` and paginated `addressesV2`
+- Shopify uses `defaultEmailAddress` and paginated `addressesV2`
   fields, and explicitly requests order addresses. Nested truncation is rejected.
   Full historical intake checks actual `read_all_orders` access: the default
   recent-order window is not presented as complete source history.
@@ -311,8 +296,8 @@ Source-specific reads stay in the migration application:
 The Studio review exposes original emails, addresses, subdivisions, historical
 positions and amounts before approval, under the same current domain/PII rights
 as the saved job. No imported email becomes a verified login or purchase owner.
-Local five-provider HTTP fixtures demonstrate these implemented shapes; real
-merchant credentials and arbitrary source versions/plugins still need admission.
+Local HTTP fixtures of five providers demonstrate these shapes; real
+merchant credentials and arbitrary source versions/plugins are not tested.
 Provider contracts: [Shopware 5 orders](https://developers.shopware.com/developers-guide/rest-api/api-resource-orders/),
 [PrestaShop orders](https://devdocs.prestashop-project.org/8/webservice/resources/orders/),
 [Shopify customers](https://shopify.dev/docs/api/admin-graphql/latest/objects/Customer)
@@ -326,8 +311,8 @@ bodies and credentials are not copied into diagnostic messages.
 
 ## Slow sources and variable families
 
-Source inspection and import both use the existing native `app_jobs` and outbox.
-The generic app request still keeps its five-second transport timeout; it returns
+Source inspection and import both use the native `app_jobs` and outbox.
+The generic app request has a five-second transport timeout; it returns
 a job acknowledgement immediately rather than holding a browser request open for
 source pagination. The merchant can reopen a saved inspection, review exact records
 and then separately approve an import. Current domain/PII rights also protect saved
@@ -345,9 +330,7 @@ not flattened into this active/inactive model.
 
 Native review pages have adaptive byte bounds, not a promise of exactly 100 rows.
 There are at most 100 records (10 images), 20 KiB estimated record payload, 28 KiB
-returned evidence and 32 KiB stored job result. Native rich-document result depth
-uses the existing bounded document validator; callback metadata/checkpoints retain
-the stricter app-input budget. A single oversized record stops with an explicit
+returned evidence and 32 KiB stored job result. A single oversized record stops with an explicit
 split-export requirement. Source cursor, offset and full-page digest bind every
 slice, so following pages neither silently omit variants nor shift after a change.
 
@@ -364,38 +347,34 @@ PrestaShop active flags accept explicit JSON booleans or 0/1; Magento uses enabl
 disabled 2, and Shopware 5 uses explicit boolean parent/child flags. A false parent or
 child stays false. Separate PrestaShop catalogue/search visibility and Magento
 visibility 1–3 stop instead of being flattened into native active=true. Source
-schemas remain authoritative: [PrestaShop products](https://devdocs.prestashop-project.org/8/webservice/resources/products/),
+schemas: [PrestaShop products](https://devdocs.prestashop-project.org/8/webservice/resources/products/),
 [Magento status](https://github.com/magento/magento2/blob/2.4-develop/app/code/Magento/Catalog/Model/Product/Attribute/Source/Status.php)
 and [Magento visibility](https://github.com/magento/magento2/blob/2.4-develop/app/code/Magento/Catalog/Model/Product/Visibility.php).
 Missing source publication data is shown as unknown in review; it is not claimed
-as proof of original public availability. Public target stock still starts at zero.
+as proof of original public availability. Public target stock starts at zero.
 
 ## Reviewed tax basis and provider-to-native intake
 
 Veyndo's stored base price is gross. The source amount remains exact in its declared
 currency, with original amount and basis retained as provenance. For a declared
-net source, the reviewed native import invokes the existing native tax
+net source, the reviewed native import invokes the native tax
 calculator (`gross=true`, `calculated=false`) at the configured currency precision;
-it does not introduce an adapter-side tax engine or a model-generated conversion.
-For example, 12.50 EUR net at reviewed 19% becomes 14.88 EUR gross. Existing native
-B2B presentation then derives net amounts through its ordinary pricing path.
+neither the adapter nor a model converts prices.
+For example, 12.50 EUR net at reviewed 19% becomes 14.88 EUR gross. B2B
+presentation then derives net amounts through its ordinary pricing path.
 
 PrestaShop declares its source amount as net. Studio displays that known basis and
 requires an explicit choice if the source projection does not declare one. Changing
 an unknown basis clears approval. A mismatch with a known declaration is refused
-natively. Existing older native requests without a declared basis preserve their
-legacy gross interpretation; that compatibility is not evidence of source-tax
-parity. Amounts with nonzero precision beyond the currency minor unit still stop
-for explicit source-rounding review.
+natively. A native request without a declared basis is read as gross. Amounts with
+nonzero precision beyond the currency minor unit stop for explicit source-rounding
+review.
 
-The original PrestaShop tax warning can now be confirmed after its basis/rate are
-visible. Other unresolved warnings still block the Studio import. An explicitly
-reviewed warning union is narrowed to each frozen record's actual warnings inside
-the existing job guard; the native exact-warning check stays in force. This avoids
-one record borrowing another's warning approval or changing replay identity based
-on unrelated rows. There is no blanket warning suppression.
+The PrestaShop tax warning can be confirmed after its basis/rate are
+visible. Other unresolved warnings block the Studio import. A confirmation covers only
+the warnings each frozen record actually has; there is no blanket warning suppression.
 
-Actual local fixtures now exercise all five HTTP source transports through saved
+Local fixtures exercise the HTTP transports of all six source platforms through saved
 review, exact approval, native jobs and private product creation. PrestaShop net
 conversion, preserved disabled publication, missing/mismatched basis, replay and
 configured zero-/three-decimal currencies have native controls. These fixtures do
@@ -405,9 +384,9 @@ not replace real provider credentials, complete field mapping or final cutover.
 
 Image review downloads bounded bytes to freeze their digest, MIME and length. A job
 refetches and verifies those exact bytes before sending bounded chunks to the native
-asset owner. Images use the existing asset quota/table; there is no migration file
-store or source token in the browser. Source image positions survive interleaved
-batches while existing manual media keep their slots.
+asset owner. Images count against the shop's asset quota; no source token reaches the
+browser. Source image positions survive interleaved
+batches while manual media keep their slots.
 
 The native owner commits immutable bytes before the ordinary product-media CAS.
 A failed association therefore may leave one known, private, unassociated asset.
@@ -419,12 +398,12 @@ Selected publication writes product parents before variants and images. A produc
 with a local image cannot publish unless its public attachment already exists live
 or is included in that same transaction. A protected download cannot masquerade
 as a product image. Live delivery URLs and actual database defaults are captured
-in the publication baseline, so a later content release still compares correctly.
+in the publication baseline, so a later content release compares correctly.
 Stock is never copied by image or content publication.
 
 ## Original reviews and coupons
 
-Reviews enter the existing moderation owner with their original timestamp, author,
+Reviews enter moderation with their original timestamp, author,
 content and rating. They start hidden and unverified, even if the original platform
 claims a verified purchase. The normal native moderation UI shows that origin;
 the storefront exposes only an imported label, never the private provenance object.
@@ -466,7 +445,7 @@ For the separate service configure:
 - `MIGRATION_CALLBACKS`: operator-bound tenant map with `coreUrl` and a revocable
   native migration app callback `token`, pinned to its reviewed package digest.
 - `MIGRATION_SOURCES`: optional operator-bound tenant/profile map. Normal merchant
-  setup uses the existing installed settings instead. Source URLs and credentials
+  setup uses the installed settings instead. Source URLs and credentials
   cannot be supplied in ordinary action arguments.
 - `MIGRATION_BIND`: listener, default `127.0.0.1:8809`.
 
@@ -481,15 +460,15 @@ settings. Personal job claims never return source secrets.
 Source HTTP requires admitted HTTPS, pinned DNS, no proxies/redirects and bounded
 streamed responses. `MIGRATION_ALLOW_FIXTURE=1` is only for synthetic loopback tests;
 it is not a production on-premise network bypass. Private installations can provide
-read-only exports to the Rust normalizer; a production private-network reader and
-large source bulk-export orchestration remain separate work.
+read-only exports to the Rust normalizer. There is no reader for private networks and no
+orchestration of large bulk exports.
 
 ## Storage, recovery and authority
 
-There are **no new per-shop/app/model database tables**. Native `app_jobs` and its
-existing outbox own claims, leases, cancellation, explicit retries and small durable
+There are **no database tables per shop, app or model**. Native `app_jobs` and its
+outbox own claims, leases, cancellation, explicit retries and small durable
 checkpoints. Source pages are streamed/transient; raw catalogues are not placed in
-the bounded managed app-record store. Existing native categories, products, managed pages, CRM and orders own
+the bounded managed app-record store. Native categories, products, managed pages, CRM and orders own
 the imported business objects and their provenance. Product identity metadata retains
 bounded source identity, record digest and known source stock; translated descriptions
 remain in the native translation fields instead of being duplicated into the 8 KiB
@@ -513,9 +492,8 @@ A process admission reserve prevents nested guard/native-owner transactions from
 exhausting the supported small pool; this is not fleet-wide throughput isolation.
 
 Historical orders emit `migration.record.imported`, rather than `order.placed`.
-Do not register this as evidence of a new sale. Existing source totals stay exact
-in minor units and a decimal provenance string; old UI compatibility amounts do
-not become a new payment or settlement. No unverified contact email becomes an
+It is no evidence of a sale. Source totals stay exact
+in minor units and a decimal provenance string and never become a payment or settlement. No unverified contact email becomes an
 immutable native order-customer binding.
 
 ## Reproduce acceptance
@@ -529,7 +507,7 @@ TEST_SIGNED_HTTP_SUITES=migration_assistant python3 scripts/verify_integration.p
 ```
 
 Tests use isolated synthetic shops, local HTTP sources and actual Rust/Core/
-PostgreSQL writes. They cover source money/identity, all five protocol fixtures,
+PostgreSQL writes. They cover source money/identity, the protocol fixtures of all six sources,
 private products/images/categories/pages, native variant/category relations, CRM addresses,
 immutable historical orders, moderated reviews, inactive coupons, explicit activation,
 malformed usage-limit controls, current PII role revocation and cross-currency
@@ -543,13 +521,13 @@ The real service/outbox test also publishes one selected imported product and it
 public bytes, repeats a later content release, explicitly
 activates its stock and completes/replays a simulated native buyer purchase. Stock
 decrements once and a fresh buyer cart is empty; the original completed cart remains
-immutable evidence. This API acceptance does not replace a Storyfront browser test.
+immutable evidence. This API test does not replace a Storyfront browser test.
 Eight concurrent editor/import first writes cover the shared page route/record lock
 order; unknown-field replay and changed destination-package digests are rejected.
 A green local test does not establish public deployment, real provider access,
 whole-shop completeness or large-scale performance.
 
-## Separate service image and hosted acceptance
+## Separate service image
 
 The `migration-image.yml` workflow builds the independent Rust Dockerfile, runs
 its actual non-root health endpoint and checks there is no Python interpreter.
@@ -557,7 +535,7 @@ After a main push affecting packaged or unknown inputs it publishes an immutable
 `ghcr.io/veyndo/migration:sha-SOURCE_SHA` tag. Core/Studio publication does
 not start this separate service automatically. Configure its private gateway and
 per-shop revocable callback identities, then approve the same package digest in
-Core's existing `APP_SERVICES` entry. Keep source credentials in the installed
+Core's `APP_SERVICES` entry. Keep source credentials in the installed
 app's encrypted settings. No service receives a database connection.
 
 Public documentation-only changes do not rebuild or publish the service. Choose
@@ -565,15 +543,9 @@ the source SHA from a successful image publication, or use **Run workflow** on m
 for an intentional rebuild. PR image checks run without publication.
 [Image admission and regression contract](testing.md#image-publication-scope).
 
-Hosted acceptance must verify actual source inspection, an explicit reviewed
-private import, current-field comparison, reload/resume and selected publication
-with simulated checkout on that deployed source tag. The [29 October actual
-WooCommerce source journey](evidence/woocommerce-source-2026-10-29.md) verifies
-local inspection, interrupted service recovery, replay, selected publication and
-browser checkout. The separate [main image publication](https://github.com/sthamann/veyndo/actions/runs/40879060443)
-smoke-tested and published source `fc4489c900038d76f0509baec44f75024c03d557` as
-non-root Rust without Python. These results do not establish a hosted migration
-service journey; see the single [current status](status.md).
+A hosted migration service is accepted only when source inspection, a reviewed private
+import, the current-field comparison, reload/resume and selected publication with a
+simulated checkout have run on the deployed source tag. No such run is recorded.
 
 A small public, credential-free source is available under
 [`extensions/apps/migration/examples/`](https://github.com/veyndo/veyndo/tree/main/extensions/apps/migration/examples).
@@ -582,7 +554,7 @@ or full-domain migration. Use an immutable raw commit URL plus the exact manifes
 hash; its README explains separate explicit review/publication and simulation.
 
 Public sample export hosting may explicitly select **Public export: send no
-credentials**. This sends no Authorization header even if an old private token is
-still stored. Protected exports remain the default and require their separately
+credentials**. This sends no Authorization header even if a private token is
+stored. Protected exports are the default and require their separately
 encrypted read credential. HTTPS, pinned manifest/page hashes, same-origin reads,
 byte bounds and reviewed source identities apply in both modes.

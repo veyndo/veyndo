@@ -34,13 +34,16 @@ import "./navigation.css";
 import "./palette.css";
 import { BlockEditingContext, useBlockEditing } from "./useBlockEditing";
 import "./interactions.css";
-import DesignSetup, { designIntent } from "./DesignSetup";
+import DesignSetup, { designIntent, intendedLayout } from "./DesignSetup";
+import { surfaceParts } from "../../../../frontend/src/shared/commerce/surfaces";
 import type { Props } from "./ShopDesigner";
 import useCommerceCanvas from "./useCommerceCanvas";
 import { preparePage } from "./prepare-page";
 import useDesignResume from "./useDesignResume";
 import { CanvasContext, breakpointOf } from "./canvas-context";
 import useAutosave from "./useAutosave";
+import useGlassProposal from "./useGlassProposal";
+import ProposalNotice from "./ProposalNotice";
 import useDesignerShortcuts from "./useDesignerShortcuts";
 import CommandPalette, { type PaletteAction } from "./CommandPalette";
 import DesignerCoach, { coachSeen } from "./DesignerCoach";
@@ -82,8 +85,7 @@ export default function DesignerView({
     d.setCatalogueLanguage(language);
   }, [language]);
   const intent = designIntent();
-  const resumeLayout =
-    intent === "product-layout" || intent === "category-layout";
+  const resumeLayout = !!intendedLayout(intent);
   const [device, setDevice] = useState<"desktop" | "tablet" | "mobile">(() =>
       window.matchMedia("(max-width: 650px)").matches ? "mobile" : "desktop",
     ),
@@ -132,6 +134,19 @@ export default function DesignerView({
     commerce.setVisible(false);
     setComparison(null);
   };
+  /** The document of a commerce page: the shop's own, or the controls and records its published offers start with. */
+  const layoutPage = (kind: CommerceLayout) =>
+    commercePage(d.workingPages, d.channel, kind) ??
+    commerceDraft(
+      kind,
+      d.channel,
+      mainLocale,
+      language,
+      surfaceParts(
+        kind,
+        (offerPlanLines ?? []).map((line) => line.commitment),
+      ),
+    );
   const beginSetup = useDesignResume({
     workspace,
     request,
@@ -145,25 +160,25 @@ export default function DesignerView({
     snapshotScope,
     scopeKey,
     setMode,
+    openLayout: (kind) => d.open(layoutPage(kind)),
   });
   const openLayout = (kind: CommerceLayout, id: string) => {
     setPreviewId(id);
     setOverview(false);
     setToolsOpen(true);
     setShowPages(true);
-    if (layoutKind(d.draft) !== kind)
-      open(
-        commercePage(d.workingPages, d.channel, kind) ??
-          commerceDraft(kind, d.channel, mainLocale, language),
-      );
-    if (!writable)
-      beginSetup(kind === "product" ? "product-layout" : "category-layout");
+    if (layoutKind(d.draft) !== kind) open(layoutPage(kind));
+    if (!writable) beginSetup(`${kind}-layout`);
     else setMode("edit");
   };
   const layout = layoutKind(d.draft);
   const previewProducts = d.context!.catalogue.elements;
-  const previewOptions =
-    layout === "product" ? previewProducts : previewCategories;
+  const previewOptions: { id: string }[] =
+    layout === "product"
+      ? previewProducts
+      : layout === "category"
+        ? previewCategories
+        : [];
   const currentPreviewId =
     previewOptions.find((item) => item.id === previewId)?.id ??
     previewOptions[0]?.id ??
@@ -237,6 +252,32 @@ export default function DesignerView({
     if (writable && d.draft && !coachSeen()) setCoach(true);
   }, [writable, !!d.draft]);
   useAutosave(d, writable && !comparison);
+  const glass = useGlassProposal({
+    incoming: initialProposal,
+    ready: writable,
+    d,
+    nativeHome: () =>
+      nativeSnapshot.current && snapshotScope === scopeKey
+        ? homeDraft(
+            d.channel,
+            mainLocale,
+            language,
+            d.context!.catalogue.elements,
+            nativeSnapshot.current,
+          )
+        : undefined,
+    onOpen: open,
+    onShow: () => {
+      setOverview(false);
+      commerce.setVisible(false);
+      setToolsOpen(true);
+      setMode("agent");
+    },
+    onConsumed: onProposalConsumed,
+  });
+  const selectedBlock = d.draft?.content.blocks.find(
+    (block) => block.id === d.selected,
+  );
   const openAgent = () => {
     setOverview(false);
     commerce.setVisible(false);
@@ -505,17 +546,24 @@ export default function DesignerView({
   );
   const setup =
     !writable || missing ? (
-      <DesignSetup
-        request={request}
-        workspace={workspace}
-        rights={rights}
-        sandbox={sandbox}
-        installed={d.context!.installed}
-        requiresForms={requiresForms}
-        loaded={d.loaded}
-        onSandbox={onSandbox}
-        onReload={d.load}
-      />
+      <>
+        {initialProposal && (
+          <p className="designer-context-hint" role="status">
+            {x("proposalKept", { instruction: initialProposal.instruction })}
+          </p>
+        )}
+        <DesignSetup
+          request={request}
+          workspace={workspace}
+          rights={rights}
+          sandbox={sandbox}
+          installed={d.context!.installed}
+          requiresForms={requiresForms}
+          loaded={d.loaded}
+          onSandbox={onSandbox}
+          onReload={d.load}
+        />
+      </>
     ) : null;
   return (
     <BlockEditingContext.Provider value={editing}>
@@ -534,15 +582,7 @@ export default function DesignerView({
                 if (d.hasUnsaved || commerce.dirty) setPendingChannel(channel);
                 else d.changeChannel(channel);
               }}
-              onSandbox={() =>
-                beginSetup(
-                  layout === "product"
-                    ? "product-layout"
-                    : layout === "category"
-                      ? "category-layout"
-                      : "edit",
-                )
-              }
+              onSandbox={() => beginSetup(layout ? `${layout}-layout` : "edit")}
               onEnvironments={onEnvironments}
               onTest={onTest}
               onAgent={openAgent}
@@ -594,6 +634,7 @@ export default function DesignerView({
                   open,
                   setPendingHome,
                   layout,
+                  offerPlanLines,
                   previewId: currentPreviewId,
                   setPreviewId,
                   setPreviewCategories,
@@ -629,8 +670,26 @@ export default function DesignerView({
                   width={panels.widths.inspector}
                   onWidth={(value) => panels.resize("inspector", value)}
                   initialReference={initialReference}
-                  initialProposal={initialProposal}
-                  onProposalConsumed={onProposalConsumed}
+                  proposal={glass.proposal}
+                  proposalNotice={
+                    glass.proposal && (
+                      <ProposalNotice
+                        proposal={glass.proposal}
+                        section={
+                          selectedBlock
+                            ? contentText(
+                                selectedBlock.text,
+                                language,
+                                mainLocale,
+                              ) || t(selectedBlock.kind)
+                            : ""
+                        }
+                        onWholePage={glass.useWholePage}
+                        onDismiss={glass.dismiss}
+                      />
+                    )
+                  }
+                  onProposalDone={glass.dismiss}
                   onViewport={setDevice}
                   scopeKey={`${workspace}:${d.channel}`}
                   d={d}

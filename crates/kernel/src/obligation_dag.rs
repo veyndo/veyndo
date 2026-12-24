@@ -1,4 +1,5 @@
 //! Atom 5 (Obligation DAG): Acyclic bilateral commitments, topological verification, and precondition readiness.
+use crate::references::impersonal_document;
 use crate::traits::KernelError;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -24,6 +25,16 @@ impl ObligationState {
     }
 }
 
+/// What can settle an obligation: a person's word (`manual`, `attestation`), the commit itself (`on_commit`), the shop's records (`auto`) or the outcome of an external effect (`effect`, `outbox`).
+pub const TRIGGER_KINDS: [&str; 6] = [
+    "manual",
+    "attestation",
+    "on_commit",
+    "auto",
+    "effect",
+    "outbox",
+];
+
 /// Bilateral commitment node (`debtor -> creditor`, typed capability URI, payload, state).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -38,6 +49,25 @@ pub struct ObligationNode {
     pub state: ObligationState,
     #[serde(default = "default_trigger")]
     pub trigger_kind: String,
+}
+
+impl ObligationNode {
+    /// Refuses a trigger nothing in the kernel acts on: such an obligation would stay open forever, or be settled by whom its author did not mean.
+    /// Its payload stays in the history of every agreement and names no person.
+    pub fn validate(&self) -> Result<(), KernelError> {
+        if TRIGGER_KINDS.contains(&self.trigger_kind.as_str()) {
+            return impersonal_document(
+                &format!("payload of obligation '{}'", self.node_key),
+                &self.payload,
+            );
+        }
+        Err(KernelError::validation(format!(
+            "obligation '{}' has the unknown triggerKind '{}'; known are {}",
+            self.node_key,
+            self.trigger_kind,
+            TRIGGER_KINDS.join(", ")
+        )))
+    }
 }
 
 fn default_pending() -> ObligationState {
@@ -154,12 +184,17 @@ impl ObligationDag {
         Ok(topo)
     }
 
-    /// Return keys of obligations whose preconditions are all Satisfied and that are not yet terminal.
+    /// Return keys of obligations that are not yet terminal and whose preconditions are all satisfied or left out.
     pub fn executable_nodes(&self) -> Vec<&ObligationNode> {
-        let satisfied: BTreeSet<&str> = self
+        let settled: BTreeSet<&str> = self
             .nodes
             .iter()
-            .filter(|n| n.state == ObligationState::Satisfied)
+            .filter(|n| {
+                matches!(
+                    n.state,
+                    ObligationState::Satisfied | ObligationState::Cancelled
+                )
+            })
             .map(|n| n.node_key.as_str())
             .collect();
         self.nodes
@@ -169,7 +204,7 @@ impl ObligationDag {
                 self.edges
                     .iter()
                     .filter(|e| e.to_node == n.node_key)
-                    .all(|e| satisfied.contains(e.from_node.as_str()))
+                    .all(|e| settled.contains(e.from_node.as_str()))
             })
             .collect()
     }

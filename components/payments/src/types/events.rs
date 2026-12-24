@@ -96,6 +96,52 @@ event! {
     }
 }
 
+event! {
+    /// The share of one party of an order's settlement was paid out; `last` when no other share waits. `releasedMinor` is what
+    /// the party gets. Where it owed the shop money from other orders, `setOffMinor` is what was deducted: both add up to the share,
+    /// and nothing is left to pay when all of it was deducted.
+    #[event(kinds = ["payout.released"], version = 1)]
+    pub struct PayoutReleased<'a> {
+        order_id: &'a str => "orderId",
+        party_id: &'a str => "partyId",
+        released_minor: i64 => "releasedMinor",
+        currency: &'a str => "currency",
+        last: bool => "last",
+    }
+    optional { set_off_minor: i64 => "setOffMinor" }
+}
+
+event! {
+    /// Money came back from a party that owed it, because a refund had taken from its share after the payout. `owedMinor` is what
+    /// it still owes for this order. `setOffAgainst` names the order whose payout it was deducted from; without it the party paid.
+    #[event(kinds = ["payout.recovered"], version = 1)]
+    pub struct PayoutRecovered<'a> {
+        order_id: &'a str => "orderId",
+        party_id: &'a str => "partyId",
+        amount_minor: i64 => "amountMinor",
+        owed_minor: i64 => "owedMinor",
+        currency: &'a str => "currency",
+    }
+    optional { set_off_against: &'a str => "setOffAgainst" }
+}
+
+event! {
+    /// Nobody knows whether a payment operation took place, and the provider did not say so in time: a person has to look
+    /// at the provider's own records. `jobId` names the operation in the shop's payment records.
+    #[event(kinds = ["payment.clarification_required"], version = 1)]
+    pub struct ClarificationRequired<'a> {
+        order_id: &'a str => "orderId",
+        attempt_id: &'a str => "attemptId",
+        job_id: &'a str => "jobId",
+        operation: &'a str => "operation",
+        amount_minor: i64 => "amountMinor",
+        currency: &'a str => "currency",
+        currency_scale: i16 => "currencyScale",
+        provider: &'a str => "provider",
+        environment: &'a str => "environment",
+    }
+}
+
 /// The registry entries of this component.
 pub const EVENTS: &[veyndo_core::events::Spec] = {
     use veyndo_core::events::Event;
@@ -106,6 +152,9 @@ pub const EVENTS: &[veyndo_core::events::Spec] = {
         DisputeRecorded::SPEC,
         SubscriptionChanged::SPEC,
         RiskChanged::SPEC,
+        PayoutReleased::SPEC,
+        PayoutRecovered::SPEC,
+        ClarificationRequired::SPEC,
     ]
 };
 
@@ -142,6 +191,30 @@ mod tests {
                 }
                 .payload(),
                 json!({"orderId":"o","attemptId":"a","order":order,"paymentInstructions":{"iban":"x"}}),
+            ),
+            (
+                PayoutReleased {
+                    order_id: "o",
+                    party_id: "vendor",
+                    released_minor: 900,
+                    currency: "EUR",
+                    last: true,
+                    set_off_minor: None,
+                }
+                .payload(),
+                json!({"orderId":"o","partyId":"vendor","releasedMinor":900,"currency":"EUR","last":true}),
+            ),
+            (
+                PayoutRecovered {
+                    order_id: "o",
+                    party_id: "vendor",
+                    amount_minor: 300,
+                    owed_minor: 600,
+                    currency: "EUR",
+                    set_off_against: Some("p"),
+                }
+                .payload(),
+                json!({"orderId":"o","partyId":"vendor","amountMinor":300,"owedMinor":600,"currency":"EUR","setOffAgainst":"p"}),
             ),
             (
                 InstrumentRevoked { instrument_id: "i" }.payload(),

@@ -26,7 +26,15 @@ export type Overview = {
   channels: Pick<Traffic, "channel" | "calls" | "failures" | "responses">[];
 };
 export type Shop = {
-  status: "active" | "paused" | "archived";
+  /** The last four belong to a move to or from another installation. */
+  status:
+    | "active"
+    | "paused"
+    | "archived"
+    | "leaving"
+    | "moving"
+    | "moved"
+    | "arriving";
   statusRevision: number;
   urls: { storefrontUrl: string; studioUrl: string };
   id: string;
@@ -125,6 +133,11 @@ export type Traffic = {
 };
 export type AIProvider = { model: string; endpoint: string; enabled: boolean };
 export type AIProviderId = "ollama" | "openai" | "anthropic";
+export const providerNames: Record<AIProviderId, string> = {
+  ollama: "Ollama",
+  openai: "OpenAI",
+  anthropic: "Claude",
+};
 /** Why a provider would fail before a request leaves the server. */
 export type AIIssue = "disabled" | "notConfigured" | "keyMissing" | "loopback";
 export type AIReadiness = {

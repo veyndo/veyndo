@@ -81,7 +81,7 @@ async fn answer(store: &Store, env: &Environment, body: &Value, mut a: Account) 
         store::update_account(&mut tx, &env.name, &a).await?;
         tx.commit().await?;
     }
-    let declared = methods::declared();
+    let declared = methods::declared(body["adapterVersion"].as_str().unwrap_or_default());
     let declared: Vec<&str> = declared.iter().map(String::as_str).collect();
     let enabled = if is_ready {
         methods::enabled(&account["capabilities"], &declared)

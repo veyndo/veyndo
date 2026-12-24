@@ -17,6 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       lane: ${{ steps.scope.outputs.lane }}
+      contracts: ${{ steps.contracts.outputs.contracts }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -75,6 +76,36 @@ jobs:
               ;;
             *) python3 scripts/testing/ci_scope.py ;;
           esac
+      - name: Select the compiled contract check for changes that can cause contract drift
+        id: contracts
+        run: python3 scripts/testing/ci_scope.py --contracts
+
+  # Admission compares generated files without compiling. This job compiles the server for the few
+  # source paths behind the committed contracts, so drift fails here instead of in the daily run.
+  contracts:
+    needs: admission
+    if: needs.admission.outputs.contracts == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # The generator formats the TypeScript contracts with the frontend's own Prettier.
+      - name: Install the pinned formatter
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: frontend
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: contracts
+      - name: Compare the compiled registry with every generated contract and run the project tests
+        run: python3 scripts/testing/contract_precheck.py
 
   documentation:
     needs: admission
@@ -109,6 +140,11 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Complete frontend verification
         run: npm ci && npm run format:check && npm run build && npm run architecture && npm run localization && npm run test:coverage
+        working-directory: frontend
+      - name: Repeat the Studio handoff boundary tests in random order
+        env:
+          HANDOFF_REPEATS: '50'
+        run: npx vitest run tests/unit/headless-glass.test.tsx --sequence.shuffle.tests
         working-directory: frontend
       - name: Enforce unchanged frontend coverage floors
         run: |
@@ -163,6 +199,9 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      # Glass experiences and hook programs are built in this image; the runner itself never downloads one.
+      - name: Load the locked build image
+        run: docker pull node:24-bookworm-slim
       - name: Install verification and offline-migration dependencies
         run: |
           python3 -m pip install -r scripts/testing/requirements.txt
@@ -335,7 +374,7 @@ jobs:
 
   # Keep this exact required check for branch protection, including failed/skipped dependencies.
   verify:
-    needs: [admission, documentation, frontend, native]
+    needs: [admission, contracts, documentation, frontend, native]
     if: always()
     runs-on: ubuntu-24.04
     steps:

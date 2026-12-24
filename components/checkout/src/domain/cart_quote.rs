@@ -2,11 +2,13 @@
 use crate::domain::quote_view::LineView;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::collections::HashMap;
 use veyndo_core::document::{merge, view};
 use veyndo_core::{Result, bad};
 use veyndo_pricing::catalog::Product;
 use veyndo_pricing::decimal::{Decimal, Ratio};
 use veyndo_pricing::domain::context;
+use veyndo_pricing::domain::offer::OfferLineRef;
 use veyndo_pricing::domain::provenance::{ContributionKind, PriceContribution, PriceExplanation};
 use veyndo_pricing::money::Minor;
 use veyndo_pricing::pricing::{PriceInput, calculate};
@@ -33,8 +35,43 @@ struct LineConfigurations<'a> {
     app_configurations: &'a [Value],
 }
 
-/// The priced cart: line prices with tiers, app configuration fees and taxes, totals summed in whole minor units.
+/// What the shop calls the offers of a cart in its language, by the ID its lines state.
+pub type OfferNames = HashMap<String, String>;
+
+/// The part of an offer a line stands for, with the name the offer had when the cart was priced.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct OfferPart<'a> {
+    line_id: &'a str,
+    offer_id: &'a str,
+    offer_version: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    name: Option<&'a String>,
+}
+
+impl<'a> OfferPart<'a> {
+    fn of(offer: &'a OfferLineRef, name: Option<&'a String>) -> Self {
+        Self {
+            line_id: &offer.line_id,
+            offer_id: &offer.offer_id,
+            offer_version: offer.offer_version,
+            name,
+        }
+    }
+}
+
+/// The priced cart without the names of its offers, for a calculation nobody reads as a cart.
 pub fn quote(c: &StoredCart, ps: &[Product], settings: &Settings) -> Result<Value> {
+    quote_named(c, ps, settings, &OfferNames::new())
+}
+
+/// The priced cart: line prices with tiers, app configuration fees and taxes, totals summed in whole minor units.
+pub fn quote_named(
+    c: &StoredCart,
+    ps: &[Product],
+    settings: &Settings,
+    names: &OfferNames,
+) -> Result<Value> {
     let b2b = settings.is_business(&c.data.group);
     let cfg = &settings.currencies;
     let currency = cfg.selected(&c.data.currency)?;
@@ -140,7 +177,12 @@ pub fn quote(c: &StoredCart, ps: &[Product], settings: &Settings) -> Result<Valu
             .and_then(|d| d.checked_mul(hundred))
             .and_then(|d| d.rounded(0))
             .map_err(bad)?;
-        lines.push(json!({"id":p.id,"referencedId":p.id,"productNumber":p.product_number,"parentId":p.parent_id,"media":p.media,"label":line_label(p),"quantity":i.quantity,"stock":p.stock,"price":{"unitPrice":calc.unit_price,"totalPrice":calc.total_price,"calculatedTaxes":calc.calculated_taxes.iter().map(|t|json!({"tax":t.tax,"taxRate":t.tax_rate,"price":t.price})).collect::<Vec<_>>(),"listPrice":calc.list_price,"regulationPrice":calc.regulation_price.map(|price|json!({"price":price})),"referencePrice":calc.reference_price},"discountPercent":discount_percent,"ruleId":tier.map(|t|&t.rule_id),"minPurchase":p.min_purchase,"purchaseSteps":p.purchase_steps,"maxPurchase":p.max_purchase}));
+        let offered = (i.offer.as_ref()).and_then(|offer| names.get(&offer.offer_id));
+        let mut line = json!({"id":p.id,"referencedId":p.id,"productNumber":p.product_number,"parentId":p.parent_id,"media":p.media,"label":line_label(p, offered),"quantity":i.quantity,"stock":p.stock,"price":{"unitPrice":calc.unit_price,"totalPrice":calc.total_price,"calculatedTaxes":calc.calculated_taxes.iter().map(|t|json!({"tax":t.tax,"taxRate":t.tax_rate,"price":t.price})).collect::<Vec<_>>(),"listPrice":calc.list_price,"regulationPrice":calc.regulation_price.map(|price|json!({"price":price})),"referencePrice":calc.reference_price},"discountPercent":discount_percent,"ruleId":tier.map(|t|&t.rule_id),"minPurchase":p.min_purchase,"purchaseSteps":p.purchase_steps,"maxPurchase":p.max_purchase});
+        if let Some(offer) = &i.offer {
+            merge(&mut line, json!({"offer": OfferPart::of(offer, offered)}))?;
+        }
+        lines.push(line);
     }
     for line in &mut lines {
         let mut configs = c
@@ -246,18 +288,23 @@ pub fn explain_quote(
     explanation.validate().map_err(|e| bad(e.to_string()))?;
     Ok(explanation)
 }
-/// The fee of an app configuration in the cart currency.
-/// A cart line's label: the product name and its option values in the cart's language ("Coat · Camel / L").
-/// The quote is frozen into the order snapshot, so a placed order keeps the names it was bought with.
-fn line_label(p: &Product) -> String {
+/// A cart line's label: the product name and its option values in the cart's language ("Coat · Camel / L"), behind the name
+/// of the offer it is bought with ("Workshop day – Bench"). The quote is frozen into the order snapshot, so a placed order,
+/// its documents and every list of its lines keep the names it was bought with.
+fn line_label(p: &Product, offer: Option<&String>) -> String {
     let options = veyndo_catalog::domain::option_values::display(&p.extra, &p.options);
-    if options.is_empty() {
+    let product = if options.is_empty() {
         p.name.clone()
     } else {
         format!("{} · {options}", p.name)
+    };
+    match offer {
+        Some(offer) if !product.starts_with(offer.as_str()) => format!("{offer} – {product}"),
+        _ => product,
     }
 }
 
+/// The fee of an app configuration in the cart currency.
 pub fn configuration_price(
     config: &AppConfiguration,
     cfg: &Config,
@@ -364,10 +411,20 @@ mod tests {
         let mut p = product(1, 1, None);
         p.name = "Harbor Wollmantel".into();
         p.options = json!({"color":"camel","size":"L"});
-        assert_eq!(line_label(&p), "Harbor Wollmantel · camel / L");
+        assert_eq!(line_label(&p, None), "Harbor Wollmantel · camel / L");
         p.extra = json!({"optionLabels":{"color":"Kamel","size":"L"}});
-        assert_eq!(line_label(&p), "Harbor Wollmantel · Kamel / L");
+        assert_eq!(line_label(&p, None), "Harbor Wollmantel · Kamel / L");
         p.options = json!({});
-        assert_eq!(line_label(&p), "Harbor Wollmantel");
+        assert_eq!(line_label(&p, None), "Harbor Wollmantel");
+    }
+
+    #[test]
+    fn a_line_label_says_which_offer_it_is_bought_with() {
+        let mut p = product(1, 1, None);
+        p.name = "Bench".into();
+        let named = |name: &str| line_label(&p, Some(&name.to_string()));
+        assert_eq!(named("Workshop day"), "Workshop day – Bench");
+        // An offer named after its one product is not repeated.
+        assert_eq!(named("Bench"), "Bench");
     }
 }

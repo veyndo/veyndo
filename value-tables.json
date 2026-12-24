@@ -1,0 +1,659 @@
+{
+  "about": "Every table of the migrations, checked by scripts/value_tables.py. \"carries\": it carries money, rights, stock or obligations; \"kernel\" says how its writes reach the kernel (kernel: a table of the kernel, with: in one transaction, before: until an agreement exists, without: no kernel record, with the reason) and \"path\" names the function. \"counts\": it only shows or prepares a value. \"plain\": nothing of value.",
+  "carries": {
+    "agent_link_purchases": {
+      "holds": "money",
+      "kernel": "with",
+      "path": "components/customers/src/service/agent_links.rs::count",
+      "note": "The consent and the approval of single purchases. A purchase counts in the kernel mandate of its link, in the transaction that places the order.",
+      "writers": [
+        "components/customers/src/store/agent_links.rs"
+      ]
+    },
+    "agent_payment_approvals": {
+      "holds": "rights",
+      "kernel": "before",
+      "path": "components/payments/src/store/agent_payments.rs::use_approval",
+      "note": "A person allows one cart to be paid; the order that follows opens the agreement.",
+      "writers": [
+        "components/payments/src/store/agent_payments.rs"
+      ]
+    },
+    "agent_payments": {
+      "holds": "money",
+      "kernel": "before",
+      "path": "components/payments/src/store/agent_payments.rs::bind_attempt",
+      "note": "The credential an agent pays with; its attempt books the money of the order.",
+      "writers": [
+        "components/payments/src/store/agent_payments.rs"
+      ]
+    },
+    "b2b_approvals": {
+      "holds": "rights",
+      "kernel": "before",
+      "path": "components/b2b/src/store/purchase.rs::check_locked",
+      "note": "A person of the company allows one cart; the order that follows opens the agreement.",
+      "writers": [
+        "components/b2b/src/store/approvals.rs",
+        "components/b2b/src/store/purchase.rs"
+      ]
+    },
+    "b2b_budget_allocations": {
+      "holds": "money",
+      "kernel": "with",
+      "path": "components/b2b/src/store/purchase.rs::record",
+      "note": "The order counts in the kernel mandate of its unit in the same transaction; these rows stay for the previous release.",
+      "writers": [
+        "components/b2b/src/store/purchase.rs"
+      ]
+    },
+    "b2b_quotes": {
+      "holds": "obligations",
+      "kernel": "before",
+      "path": "components/b2b/src/store/quotes.rs::consume",
+      "note": "A company quote binds with the order that accepts it, whose agreement then holds the prices.",
+      "writers": [
+        "components/b2b/src/store/quotes.rs"
+      ]
+    },
+    "business_model_agreements": {
+      "holds": "obligations",
+      "kernel": "with",
+      "path": "src/modular_commerce.rs::known_agreement",
+      "writers": [
+        "components/orders/src/store/commerce_models.rs"
+      ]
+    },
+    "capacity_allocations": {
+      "holds": "stock",
+      "kernel": "with",
+      "path": "src/ports/orders_kernel/capacity.rs::book",
+      "writers": [
+        "components/inventory/src/store/allocations.rs"
+      ]
+    },
+    "capacity_pools": {
+      "holds": "stock",
+      "kernel": "with",
+      "path": "src/ports/orders_kernel/capacity.rs::kernel_pool",
+      "writers": [
+        "components/inventory/src/store/allocations.rs"
+      ]
+    },
+    "inventory_reservations": {
+      "holds": "stock",
+      "kernel": "before",
+      "path": "components/inventory/src/store/attempt_reservations.rs::reserve",
+      "note": "Names what a pending payment covers and takes no stock; the order allocates it in the kernel when it is placed.",
+      "writers": [
+        "components/inventory/src/store/attempt_reservations.rs",
+        "extensions/apps/paypal/src/adapter.rs"
+      ]
+    },
+    "kernel_agreement_terms": {
+      "holds": "obligations",
+      "kernel": "kernel",
+      "writers": [
+        "crates/kernel/src/store/terms.rs"
+      ]
+    },
+    "kernel_agreements": {
+      "holds": "obligations",
+      "kernel": "kernel",
+      "writers": [
+        "crates/kernel/src/store.rs",
+        "crates/kernel/src/store/amendments.rs",
+        "crates/kernel/src/store/party_names.rs"
+      ]
+    },
+    "kernel_allocations": {
+      "holds": "stock",
+      "kernel": "kernel",
+      "writers": [
+        "crates/kernel/src/store.rs",
+        "crates/kernel/src/store/stock.rs"
+      ]
+    },
+    "kernel_amendments": {
+      "holds": "obligations",
+      "kernel": "kernel",
+      "writers": [
+        "crates/kernel/src/store/amendments.rs"
+      ]
+    },
+    "kernel_attestations": {
+      "holds": "obligations",
+      "kernel": "kernel",
+      "writers": [
+        "crates/kernel/src/store/attestations.rs"
+      ]
+    },
+    "kernel_ledger_accounts": {
+      "holds": "money",
+      "kernel": "kernel",
+      "writers": [
+        "crates/kernel/src/store/ledger_posting.rs",
+        "crates/kernel/src/store/party_names.rs"
+      ]
+    },
+    "kernel_ledger_entries": {
+      "holds": "money",
+      "kernel": "kernel",
+      "writers": [
+        "crates/kernel/src/store/ledger_posting.rs"
+      ]
+    },
+    "kernel_ledger_transactions": {
+      "holds": "money",
+      "kernel": "kernel",
+      "writers": [
+        "crates/kernel/src/store/ledger_posting.rs"
+      ]
+    },
+    "kernel_mandate_approvals": {
+      "holds": "rights",
+      "kernel": "kernel",
+      "writers": [
+        "crates/kernel/src/store/authority.rs"
+      ]
+    },
+    "kernel_mandate_spend": {
+      "holds": "money",
+      "kernel": "kernel",
+      "writers": [
+        "crates/kernel/src/store/authority.rs",
+        "crates/kernel/src/store/limits.rs"
+      ]
+    },
+    "kernel_mandates": {
+      "holds": "rights",
+      "kernel": "kernel",
+      "writers": [
+        "crates/kernel/src/store/authority.rs",
+        "crates/kernel/src/store/mandates.rs"
+      ]
+    },
+    "kernel_meter_readings": {
+      "holds": "obligations",
+      "kernel": "kernel",
+      "writers": [
+        "crates/kernel/src/store/metering.rs"
+      ]
+    },
+    "kernel_obligation_edges": {
+      "holds": "obligations",
+      "kernel": "kernel",
+      "writers": [
+        "crates/kernel/src/store.rs",
+        "crates/kernel/src/store/amendments.rs"
+      ]
+    },
+    "kernel_obligations": {
+      "holds": "obligations",
+      "kernel": "kernel",
+      "writers": [
+        "crates/kernel/src/store.rs",
+        "crates/kernel/src/store/amendments.rs",
+        "crates/kernel/src/store/attestations.rs",
+        "crates/kernel/src/store/deadlines.rs"
+      ]
+    },
+    "kernel_offers": {
+      "holds": "obligations",
+      "kernel": "kernel",
+      "writers": [
+        "crates/kernel/src/store.rs",
+        "crates/kernel/src/store/offers.rs"
+      ]
+    },
+    "kernel_outbox_effects": {
+      "holds": "money",
+      "kernel": "kernel",
+      "writers": [
+        "crates/kernel/src/store.rs"
+      ]
+    },
+    "kernel_quotes": {
+      "holds": "money",
+      "kernel": "kernel",
+      "writers": [
+        "crates/kernel/src/store.rs",
+        "crates/kernel/src/store/party_names.rs"
+      ]
+    },
+    "kernel_resource_pools": {
+      "holds": "stock",
+      "kernel": "kernel",
+      "writers": [
+        "crates/kernel/src/store.rs",
+        "crates/kernel/src/store/stock.rs"
+      ]
+    },
+    "order_downloads": {
+      "holds": "rights",
+      "kernel": "without",
+      "note": "The agreement of a digital article has a delivery and no access right: that right names one subject, a holder, a period and uses, and only what is sold as access gets one. The files open while the order is paid and not withdrawn, and the kernel has both facts.",
+      "writers": [
+        "components/catalog/src/store/order_downloads.rs",
+        "components/catalog/src/store/rule_products.rs"
+      ]
+    },
+    "order_entitlements": {
+      "holds": "rights",
+      "kernel": "with",
+      "path": "src/modular_commerce/records.rs::attest_access",
+      "writers": [
+        "components/orders/src/store/commerce_models.rs"
+      ]
+    },
+    "order_inventory_reservations": {
+      "holds": "stock",
+      "kernel": "with",
+      "path": "src/ports/inventory.rs::adopt",
+      "writers": [
+        "components/inventory/src/store/reservations.rs"
+      ]
+    },
+    "order_rentals": {
+      "holds": "money",
+      "kernel": "with",
+      "path": "src/modular_commerce/records.rs::attest_rental",
+      "writers": [
+        "components/orders/src/store/commerce_models.rs"
+      ]
+    },
+    "order_settlement_repayments": {
+      "holds": "money",
+      "kernel": "with",
+      "path": "src/modular_commerce/partner_debts.rs::came_back",
+      "writers": [
+        "components/payments/src/store/partner_repayments.rs"
+      ]
+    },
+    "order_settlement_splits": {
+      "holds": "money",
+      "kernel": "with",
+      "path": "src/modular_commerce.rs::record_split",
+      "writers": [
+        "components/payments/src/store/settlement_splits.rs"
+      ]
+    },
+    "orders": {
+      "holds": "obligations",
+      "kernel": "with",
+      "path": "components/orders/src/store/placement.rs::require_agreement",
+      "writers": [
+        "components/orders/src/store/custom_values.rs",
+        "components/orders/src/store/customer_orders.rs",
+        "components/orders/src/store/imports.rs",
+        "components/orders/src/store/order_mutation.rs",
+        "components/orders/src/store/order_reads.rs",
+        "components/orders/src/store/payment_ledger.rs",
+        "components/orders/src/store/placement.rs",
+        "components/orders/src/store/rule_orders.rs"
+      ]
+    },
+    "payment_attempts": {
+      "holds": "money",
+      "kernel": "with",
+      "path": "components/payments/src/store/kernel_ledger.rs::follow",
+      "writers": [
+        "components/payments/src/store/agent_payments.rs",
+        "components/payments/src/store/attempts.rs",
+        "components/payments/src/store/funding.rs",
+        "components/payments/src/store/instruments.rs",
+        "components/payments/src/store/order_ledger.rs",
+        "components/payments/src/store/provider_registry.rs",
+        "components/payments/src/store/subscriptions.rs",
+        "extensions/apps/paypal/src/adapter.rs",
+        "extensions/apps/paypal/src/receipts.rs"
+      ]
+    },
+    "payment_disputes": {
+      "holds": "money",
+      "kernel": "with",
+      "path": "components/payments/src/store/kernel_ledger.rs::disputed",
+      "writers": [
+        "components/payments/src/store/disputes.rs"
+      ]
+    },
+    "payment_jobs": {
+      "holds": "money",
+      "kernel": "before",
+      "path": "components/payments/src/store/kernel_ledger.rs::follow",
+      "note": "A capture or refund that waits for its provider; its receipt is booked in the kernel.",
+      "writers": [
+        "components/payments/src/store/jobs.rs",
+        "components/payments/src/store/refund_receipts.rs",
+        "components/payments/src/store/settlements.rs"
+      ]
+    },
+    "payment_receipt_claims": {
+      "holds": "money",
+      "kernel": "with",
+      "path": "components/payments/src/store/kernel_ledger.rs::follow",
+      "writers": [
+        "components/payments/src/store/receipt_claims.rs"
+      ]
+    },
+    "payment_refunds": {
+      "holds": "money",
+      "kernel": "with",
+      "path": "components/payments/src/store/kernel_ledger.rs::follow",
+      "writers": [
+        "components/payments/src/store/jobs.rs"
+      ]
+    },
+    "payment_subscription_cycles": {
+      "holds": "money",
+      "kernel": "with",
+      "path": "src/payments/subscriptions.rs::place",
+      "writers": [
+        "components/payments/src/store/subscriptions.rs"
+      ]
+    },
+    "payment_subscriptions": {
+      "holds": "obligations",
+      "kernel": "with",
+      "path": "src/ports/orders_kernel.rs::find_for_subscription",
+      "writers": [
+        "components/payments/src/store/subscriptions.rs"
+      ]
+    },
+    "products": {
+      "holds": "stock",
+      "kernel": "with",
+      "path": "src/ports/inventory.rs::taken",
+      "writers": [
+        "components/catalog/src/store/categories.rs",
+        "components/catalog/src/store/custom_values.rs",
+        "components/catalog/src/store/demo_template.rs",
+        "components/catalog/src/store/product_bulk.rs",
+        "components/catalog/src/store/product_edit.rs",
+        "components/catalog/src/store/product_fields.rs",
+        "components/catalog/src/store/products.rs",
+        "components/catalog/src/store/rule_products.rs",
+        "components/catalog/src/store/staging.rs",
+        "components/catalog/src/store/stock.rs",
+        "components/catalog/src/store/translation_jobs.rs",
+        "components/catalog/src/store/workspace.rs"
+      ]
+    },
+    "usage_measurements": {
+      "holds": "obligations",
+      "kernel": "with",
+      "path": "src/modular_commerce/metering.rs::record_reading",
+      "writers": [
+        "components/pricing/src/store/metering.rs"
+      ]
+    },
+    "usage_period_ratings": {
+      "holds": "money",
+      "kernel": "with",
+      "path": "src/modular_commerce/metering.rs::close_in_kernel",
+      "writers": [
+        "components/pricing/src/store/metering.rs"
+      ]
+    }
+  },
+  "counts": {
+    "agent_links": "Limits a customer sets for a personal agent; the kernel mandate they keep counts the purchases.",
+    "agent_payment_policies": "Limits a merchant sets for payments of agents; it moves nothing.",
+    "ai_price_budget": "The price a product had in the morning, to limit how far automatic changes go.",
+    "b2b_units": "The budget a shop gives a purchasing unit; the kernel mandate it keeps counts the orders.",
+    "business_model_definitions": "Models as they were compiled; the kernel keeps their locks and the versions of their offers.",
+    "carts": "What a buyer has chosen; nothing is owed before the order, and held times are kernel allocations.",
+    "commerce_promotions": "Discounts the price calculation applies; an order keeps the result in its agreement.",
+    "commerce_write_authority": "Whether a shop writes on agreements only; it says nothing about a single record.",
+    "connector_stripe_accounts": "Accounts the provider keeps; the shop holds no balance of its own there.",
+    "connector_stripe_intents": "Links a payment attempt to the object of the provider; the attempt carries the amount.",
+    "connector_stripe_operations": "What the connector asked the provider for, so that a repeat finds it; the payment books the money.",
+    "consumer_requests": "What a customer declared about an order, such as a withdrawal; the order step that follows is recorded in the kernel.",
+    "intelligence_goals": "What a merchant wants to reach and within which limits; its budget is a kernel mandate.",
+    "kernel_agreement_names": "The names an agreement can be found by, for the record lists; a trigger keeps them from the agreements.",
+    "kernel_billing_schedule": "When the next period of an agreement is over, for the worker that closes it; the bill is in the ledger.",
+    "order_daily_totals": "Sums for reports, rebuilt from the orders.",
+    "order_product_sales": "How often a product was sold, for sorting and reports.",
+    "order_receipts": "Invoices and credit notes as they were issued; they state what the order agreed.",
+    "order_total_deltas": "Changes of orders that still have to be added to the sums for reports.",
+    "order_totals": "Sums for reports, rebuilt from the orders.",
+    "payment_risk_assessments": "The amount a risk check looked at, copied from the payment attempt.",
+    "payment_subscription_plans": "What a merchant offers as a subscription; each sign-up opens an agreement with its terms.",
+    "promotion_uses": "Counts which orders used a promotion, to limit how often it applies.",
+    "release_unit_values": "What the models, offers and pools of a shop were at a release, as text to read and compare; a release writes the live tables through their owners.",
+    "storefront_listing": "Prices of products as the storefront filters them; the cart prices each line anew.",
+    "storefront_listing_sales": "How often a product was sold, for sorting the storefront.",
+    "usage_periods": "Which periods of a subscription were measured or billed, for the list; a trigger keeps it from the readings and bills."
+  },
+  "plain": {
+    "apps": [
+      "app_action_log",
+      "app_deliveries",
+      "app_evidence",
+      "app_export_cursors",
+      "app_jobs",
+      "app_models",
+      "app_packages",
+      "app_record_indexes",
+      "app_record_named_versions",
+      "app_record_references",
+      "app_record_versions",
+      "app_records",
+      "app_schedule_runs",
+      "app_schedules",
+      "app_schema_history",
+      "app_service_secrets",
+      "app_storage_usage",
+      "app_surface_grants",
+      "app_versions",
+      "app_webhook_receipts",
+      "developer_builds",
+      "developer_drafts",
+      "developer_jobs",
+      "developer_modules",
+      "developer_reviews",
+      "extensions",
+      "onx_deliveries",
+      "onx_partners",
+      "onx_receipts",
+      "shared_capabilities",
+      "shared_capability_reviews",
+      "shared_capability_uses",
+      "webhook_deliveries",
+      "webhook_subscriptions"
+    ],
+    "b2b": [
+      "b2b_catalog",
+      "b2b_companies",
+      "b2b_lists",
+      "b2b_members"
+    ],
+    "catalog": [
+      "categories",
+      "category_tree",
+      "media_jobs",
+      "page_media",
+      "product_assets",
+      "product_categories",
+      "product_channel_visibility",
+      "product_feed_dirty",
+      "product_feed_items",
+      "product_feed_products",
+      "product_feed_runs",
+      "product_feed_suggestions",
+      "product_feeds",
+      "product_review_stats",
+      "product_reviews",
+      "product_translations",
+      "storefront_listing_dirty",
+      "storefront_listing_names",
+      "storefront_listing_state",
+      "translation_items",
+      "translation_jobs"
+    ],
+    "checkout": [
+      "checkout_handoffs",
+      "exposures"
+    ],
+    "connectors": [
+      "connector_changes",
+      "connector_config",
+      "connector_jobs",
+      "connector_limits",
+      "connector_oauth",
+      "connector_sources",
+      "connector_stripe_events",
+      "connector_stripe_instruments"
+    ],
+    "core": [
+      "api_idempotency_keys",
+      "channel_metrics",
+      "channel_metrics_hourly",
+      "custom_types",
+      "kernel_agreement_acts",
+      "kernel_evaluator_registry",
+      "kernel_model_locks",
+      "kernel_principals",
+      "kernel_state_events",
+      "outbox",
+      "outbox_checkpoints",
+      "outbox_subscriber_failures",
+      "outbox_tenant_dispatch",
+      "platform_capacity_samples",
+      "projections",
+      "read_context_versions",
+      "resource_leases",
+      "sandbox_clocks",
+      "shop_environments",
+      "shop_move_parts",
+      "shop_moves",
+      "tenant_ai_usage",
+      "tenant_rate_limits",
+      "tenant_resource_limits",
+      "tenants"
+    ],
+    "customers": [
+      "agent_gateway_settings",
+      "customer_addresses",
+      "customer_sessions",
+      "customers",
+      "personal_agents"
+    ],
+    "identity": [
+      "agent_identity_keys",
+      "agent_signature_nonces",
+      "auth_attempt_buckets",
+      "identity_inference_daily",
+      "identity_nonces",
+      "integration_keys",
+      "memberships",
+      "merchant_handoffs",
+      "merchant_identities",
+      "merchant_mfa",
+      "merchant_mfa_challenges",
+      "merchant_users",
+      "oauth_clients",
+      "oauth_tokens",
+      "simulated_members",
+      "user_invites",
+      "user_sessions",
+      "workspace_roles"
+    ],
+    "intelligence": [
+      "chat_messages",
+      "conversations",
+      "embedding_generations",
+      "embedding_jobs",
+      "embedding_turns",
+      "experiences",
+      "failed_builds",
+      "intelligence_assignments",
+      "intelligence_experiments",
+      "knowledge_chunk_lexemes",
+      "knowledge_chunks",
+      "knowledge_documents",
+      "knowledge_hypotheses",
+      "knowledge_index_deltas",
+      "knowledge_index_error_deltas",
+      "knowledge_index_status",
+      "knowledge_nodes",
+      "knowledge_product_lexemes",
+      "knowledge_projections",
+      "knowledge_receipts",
+      "knowledge_relation_history",
+      "knowledge_relations",
+      "observed_pairs",
+      "pair_evidence",
+      "policy",
+      "private_preferences",
+      "semantic_products",
+      "session_signal_events",
+      "session_signals",
+      "simulated_bookings",
+      "tasks",
+      "vector_index_queue"
+    ],
+    "marketing": [
+      "automation_inputs",
+      "channel_previews",
+      "commerce_flows",
+      "commerce_rules",
+      "flow_jobs",
+      "flow_steps",
+      "sales_channels"
+    ],
+    "orders": [
+      "company_logos",
+      "company_overrides",
+      "order_activity",
+      "order_projection_state",
+      "order_state_machines",
+      "order_transition_requests",
+      "receipt_counters",
+      "receipt_settings"
+    ],
+    "payments": [
+      "payment_consents",
+      "payment_inbox",
+      "payment_instruments",
+      "payment_provider_accounts",
+      "payment_risk_policies",
+      "payment_terminal_readers"
+    ],
+    "pricing": [
+      "commerce_customer_groups",
+      "currency_price_jobs"
+    ],
+    "shop": [
+      "commerce_overrides",
+      "commerce_settings",
+      "consumer_request_reviews",
+      "hosted_frontends",
+      "languages",
+      "legal_acceptances",
+      "platform_ai",
+      "platform_audit",
+      "platform_operators",
+      "privacy_consent_log",
+      "privacy_consents"
+    ],
+    "studio": [
+      "bulk_export_chunks",
+      "bulk_exports",
+      "business_origins",
+      "catalog_import_rows",
+      "catalog_imports",
+      "entity_history",
+      "glass_audit_screenshots",
+      "glass_browser_audits",
+      "glass_build_runs",
+      "glass_deployments",
+      "glass_experience_artifacts",
+      "release_manifests",
+      "shop_releases",
+      "studio_views",
+      "studio_workspace_versions",
+      "studio_workspaces"
+    ]
+  }
+}

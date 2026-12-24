@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT payload AS \"payload!\" FROM public.kernel_state_events\n            WHERE tenant = $1 AND entity_kind = 'meter_period' AND entity_id = $2\n            ORDER BY seq DESC LIMIT 1\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "payload!",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "kernel_state_events",
+            "name": "payload"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "a433cf7ccb5fa75313acf1033a0fac743eca00d5ec19c0cef4e58b820c157f47"
+}

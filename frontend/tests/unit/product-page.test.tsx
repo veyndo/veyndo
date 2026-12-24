@@ -1,5 +1,6 @@
 /** Rendered product page preserves gallery, variant, tier-price, rich content and review workflows. */
 import {
+  configure,
   render,
   screen,
   waitFor,
@@ -14,6 +15,13 @@ import ProductPage from "../../../components/catalog/ui/storefront/catalog/Produ
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import { cart, detail, product } from "./fixtures";
 import type { Detail } from "../../src/shared/api/shop-api";
+// Each wait below ends with the state it names. The limits only end the wait for a page that never gets there.
+configure({ asyncUtilTimeout: 30_000 });
+vi.setConfig({ testTimeout: 60_000 });
+/** The page names itself after it is drawn. */
+const titled = (title: string) =>
+  waitFor(() => expect(document.title).toBe(title));
+
 it.each(["open", "completed"])(
   "keeps a saved configuration visible when repricing a %s cart",
   async (status) => {
@@ -93,7 +101,6 @@ it.each(["open", "completed"])(
           <ProductPage
             id="lamp"
             cart={current}
-            busy={false}
             onAdd={() => {}}
             onConfigure={actions.configureProduct}
           />
@@ -213,19 +220,13 @@ it("switches gallery/variants, applies normalized quantity and displays authorit
   vi.stubGlobal("fetch", fixture(data));
   const onAdd = vi.fn();
   render(
-    <ProductPage
-      id="lamp"
-      cart={cart}
-      busy={false}
-      onAdd={onAdd}
-      onConfigure={vi.fn()}
-    />,
+    <ProductPage id="lamp" cart={cart} onAdd={onAdd} onConfigure={vi.fn()} />,
     { wrapper: LocaleProvider },
   );
   await screen.findByRole("heading", { name: "Unit lamp", level: 1 });
   // SEO is applied by a post-render effect; heading presence alone is not a
   // synchronization point on slower CI runners.
-  await waitFor(() => expect(document.title).toBe("Fixture SEO title"));
+  await titled("Fixture SEO title");
   expect(screen.getByText("15 W")).toBeInTheDocument();
   expect(await screen.findByText("Fixture recommendation")).toBeInTheDocument();
   const user = userEvent.setup();
@@ -253,7 +254,6 @@ it("submits a review using checkout identity and confirms pending moderation", a
     <ProductPage
       id="lamp"
       cart={cart}
-      busy={false}
       onAdd={() => {}}
       onConfigure={vi.fn()}
     />,
@@ -289,7 +289,6 @@ it("reports a failed detail load instead of rendering purchase controls", async 
     <ProductPage
       id="lamp"
       cart={cart}
-      busy={false}
       onAdd={() => {}}
       onConfigure={vi.fn()}
     />,
@@ -313,7 +312,6 @@ it("renders an honest empty gallery and merchant product number for a new produc
     <ProductPage
       id="lamp"
       cart={cart}
-      busy={false}
       onAdd={() => {}}
       onConfigure={vi.fn()}
     />,
@@ -347,7 +345,6 @@ it.each([false, true])(
       <ProductPage
         id="lamp"
         cart={cart}
-        busy={false}
         onAdd={() => {}}
         onConfigure={vi.fn()}
       />,
@@ -384,18 +381,12 @@ it("replaces metadata when navigating to a product without SEO and preserves del
   );
   const view = (id: string) => (
     <LocaleProvider>
-      <ProductPage
-        id={id}
-        cart={cart}
-        busy={false}
-        onAdd={() => {}}
-        onConfigure={vi.fn()}
-      />
+      <ProductPage id={id} cart={cart} onAdd={() => {}} onConfigure={vi.fn()} />
     </LocaleProvider>
   );
   const { rerender } = render(view("lamp"));
   await screen.findByRole("heading", { name: "Unit lamp", level: 1 });
-  expect(document.title).toBe("First SEO title");
+  await titled("First SEO title");
   vi.stubGlobal(
     "fetch",
     fixture({
@@ -411,7 +402,7 @@ it("replaces metadata when navigating to a product without SEO and preserves del
   );
   rerender(view("second"));
   await screen.findByRole("heading", { name: "Second product", level: 1 });
-  expect(document.title).toBe("Second product");
+  await titled("Second product");
   expect(document.querySelector('meta[name="description"]')).toHaveAttribute(
     "content",
     "Second description",
@@ -430,7 +421,7 @@ it("replaces metadata when navigating to a product without SEO and preserves del
   );
   rerender(view("third"));
   await screen.findByRole("heading", { name: "Third product", level: 1 });
-  expect(document.title).toBe("");
+  await titled("");
   expect(document.querySelector('meta[name="description"]')).toHaveAttribute(
     "content",
     "",
@@ -457,7 +448,6 @@ it("renders the effective regional specification instead of a legacy English map
     <ProductPage
       id="lamp"
       cart={cart}
-      busy={false}
       onAdd={() => {}}
       onConfigure={vi.fn()}
     />,

@@ -246,6 +246,44 @@ it("compares a proposal on the shared canvas without adopting it and removes com
   expect(edit).not.toHaveBeenCalled();
 });
 
+it("gives the assistant the whole width while an app has no view to stand beside", () => {
+  const layout = (views: ReturnType<typeof template>["views"]) => {
+    const studio = {
+      manifest: { ...template(), views },
+      env: "private",
+      mainLocale: "en-GB",
+      edit: vi.fn(),
+    } as unknown as AppStudio;
+    const page = render(
+      <AppDesignWorkspace
+        studio={studio}
+        immediate={{ active: false } as ReturnType<typeof useAppPreview>}
+        view={views?.[0]}
+        selected=""
+        onSelect={() => {}}
+        onView={() => {}}
+        preview={false}
+        request={vi.fn(async () => ({ permissions: [] }))}
+        onLanguages={() => {}}
+        onEditFields={() => {}}
+        agentOpen
+        onAgent={() => {}}
+      />,
+      { wrapper },
+    );
+    const found = {
+      beside: !!page.container.querySelector(".with-inspector"),
+      message: screen.queryByRole("heading", {
+        name: "Add an app placement to start designing.",
+      }),
+    };
+    page.unmount();
+    return found;
+  };
+  expect(layout([])).toEqual({ beside: false, message: expect.anything() });
+  expect(layout(template().views)).toEqual({ beside: true, message: null });
+});
+
 it("uses the visible insertion target when a drop lands on canvas chrome instead of the article", () => {
   const m = template(),
     change = vi.fn();

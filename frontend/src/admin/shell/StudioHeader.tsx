@@ -26,6 +26,7 @@ export default function StudioHeader() {
     locale,
     tabLabel,
     tab,
+    view,
     connected,
     connectionPending,
     retryConnection,
@@ -53,6 +54,7 @@ export default function StudioHeader() {
         <button
           className="icon-button mobile-menu"
           aria-label={t("studio")}
+          aria-expanded={menu}
           onClick={() => setMenu(!menu)}
         >
           <Icon name="menu" />
@@ -60,7 +62,9 @@ export default function StudioHeader() {
         <span className="breadcrumb">
           {workspaceName} <span>/</span>{" "}
           <strong>
-            {appSurface ? surfaceLabel(appSurface, locale) : tabLabel(tab)}
+            {appSurface
+              ? surfaceLabel(appSurface, locale)
+              : tabLabel(tab, view)}
           </strong>
         </span>
       </div>
@@ -100,6 +104,7 @@ export default function StudioHeader() {
           <select
             className="environment-switch"
             aria-label={w("environments")}
+            title={environments.find((e) => e.id === environment)?.name}
             value={environment}
             disabled={connectionPending}
             onChange={(e) => {

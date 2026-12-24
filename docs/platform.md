@@ -5,7 +5,9 @@ multilingual control plane for the platform operator, with a light blue workspac
 shop directory, statistics, shop creation and a bounded activity log. Its personal
 session is independent of the merchant studio's browser session.
 
-![Current local operator overview with synthetic orders and simulated value](assets/product-tour-20261102/platform-overview.jpg)
+![Overview of the operator console with shops, orders, customers, recorded order value and API activity](assets/screens/operator-overview.jpg)
+
+*The shops of one installation with their orders of 30 days. Their payments are simulated, so the confirmed captures stay at zero.*
 
 ## What the numbers mean
 
@@ -73,8 +75,10 @@ bookmarks redirect to the shop subdomain and retain product/channel/locale conte
 Studio/login and private sandbox URLs stay on their original authenticated origin.
 One frontend serves many shops and selected sales channels. The configured `SHOP_DOMAIN_SUFFIX` can bind
 known shop subdomains to tenant scope; see [managed hosting](managed-hosting.md).
-Automatic DNS/certificate provisioning for arbitrary merchant domains, billing,
-resource quotas and automatic Storyfront-service provisioning remain absent.
+Limits for requests, AI calls and import rows of a shop are set in the
+[shop controls](operations-console.md#shop-controls). Automatic DNS/certificate
+provisioning for arbitrary merchant domains, billing of merchants and automatic
+Storyfront-service provisioning do not exist.
 The directory uses keyset pagination (default 50, maximum 100); searches and
 statistics periods are bounded. Sample-catalogue graph indexing is reported as
 `knowledgeIndexed`, independent of the already committed shop.
@@ -93,11 +97,16 @@ returned by the aggregate endpoints.
 | `GET /api/platform/shops/ID?days=30` | Registration/status, business identity, team, product/customer/app counts, channels, lifetime HTTP timings, currency totals and daily orders |
 | `POST /api/platform/shops` | `{id,name,ownerEmail?,seedCatalog?}`; returns canonical `urls`, legacy paths and payment/indexing state |
 | `POST /api/platform/shops/ID/status` | `{status,revision,reason,confirmShopId?}`; audited, reversible lifecycle |
+| `GET`/`PUT /api/platform/shops/ID/rate-limits`, `…/quotas`; `POST …/cache/purge` | Plan, overrides, daily AI quota, import row limit and cache purge ([shop controls](operations-console.md#shop-controls)) |
+| `GET /api/platform/operations`, `…/metrics`, `…/statements`, `…/backlogs`, `…/capacity`, `…/quality` | Data of the views in [operations and performance](operations-console.md) |
+| `GET /api/platform/outbox`; `POST …/outbox/ID/replay`, `…/outbox/ID/EVENT/replay` | Event lanes, quarantine and replay ([observability](observability.md#background-event-backlog-outbox)) |
+| `GET /api/platform/feeds`, `…/risk` | Health of [product feeds](product-feeds.md) and [risk checks](risk.md) across all shops; no console view |
+| `/api/platform/shop-moves…` | Shops that arrive and leave ([moving shops](#moving-shops)) |
 | `GET /api/platform/ai` | Current revision, sanitized settings and key-presence flags; never key values |
 | `PUT /api/platform/ai` | `{revision,settings,keys?,clearKeys?}`; encrypted write-only credentials; empty or deployment-equal values inherit |
 | `POST /api/platform/ai/test` | `{provider,endpoint?,model?,key?}`; lists the provider's models, stores nothing, never returns a key |
 | `GET /api/platform/infrastructure` | Real database/Qdrant probes, process pool/cache, queues, HTTP timings and optional Linux container resources |
-| `GET /api/platform/audit` | Latest 100 operator events without private audit payloads |
+| `GET /api/platform/audit?shop=&action=&before=&limit=` | Operator events, newest first: 100 without a limit, at most 200; recorded details only for consequential actions |
 
 The frontend and API support English, German, French and Spanish for UI copy.
 Shop names, authored evidence and provider codes retain their original content.
@@ -116,8 +125,9 @@ image against a uniquely named local database.
 The operator authorization conjunction is a production-bound Lean policy. SQL,
 provisioning, browser behavior and deployment are explicitly outside its proof.
 This console is an experimental platform control plane, not a complete hardened
-SaaS operations system. Backup restore, abuse control, SSO/MFA/account recovery,
-quotas, settlement accounting and measured failover still require work.
+SaaS operations system. Automatic backup restore, settlement accounting and measured
+failover do not exist. Operators protect their own account with a second factor under
+**Account security** ([account security](account-security.md)).
 
 ## Central AI, inherited by all shops
 
@@ -127,11 +137,15 @@ resolve the same server-side settings. Chat, app generation, product questions,
 translation jobs and AI flow proposals use the shared adapter. Choose **Platform
 default** to follow later operator changes; explicit provider choices remain
 available. Settings are cached per process for at most five seconds. Restarted
-replicas recover them from PostgreSQL. No browser account subscription is linked. **Configured** means the adapter has
+replicas recover them from PostgreSQL. No browser account subscription is linked. **Ready** means the adapter has
 the required settings/credentials, not that a paid request or provider-health
 probe has succeeded.
 
-The dialog names why the default provider would fail before a shop finds out:
+![Central AI configuration with the default provider and the settings of Ollama, OpenAI and Claude](assets/screens/operator-ai-providers.jpg)
+
+*Ollama is the default and ready. OpenAI and Claude wait for a key. The address of the model server is an example.*
+
+The page names why the default provider would fail before a shop finds out:
 no key for OpenAI/Claude (neither stored nor `OPENAI_API_KEY`/`ANTHROPIC_API_KEY`),
 no Ollama server (neither saved nor `OLLAMA_URL`; the built-in
 `http://127.0.0.1:11434` is a placeholder that only reaches a model server in the
@@ -157,14 +171,12 @@ fields retain stored keys. Removing a stored key restores environment fallback;
 it does not erase an environment credential. Disabling a provider denies its use.
 No key is returned to merchants, operators or audit responses.
 
-Ollama credentials/endpoints are also used by embeddings, while
-`EMBEDDING_MODEL` stays pinned to the indexed 1024-dimensional model. Changing the
-chat model cannot silently reinterpret the vector index. Optional product image
+Ollama credentials/endpoints are also used by embeddings unless `EMBEDDING_BASE_URL`
+names another service. The deployment sets `EMBEDDING_MODEL`, and each model has its own
+vector collection, so changing the chat model cannot reinterpret the vector index. Optional product image
 jobs use the inherited OpenAI connection but still require
 `IMAGE_GENERATION_ENABLED=true` and keep their independent image model. Central
 settings do not start a paid inference/image request by themselves.
-
-![Current central AI configuration; no provider credentials or model call used](assets/product-tour-20261102/platform-ai.jpg)
 
 ## Shop lifecycle and dossier
 
@@ -186,13 +198,26 @@ This is recoverable deletion, not physical erasure or a GDPR purge. Status chang
 are revision-checked in a transaction and record actor, time and reason. They do
 not automatically cancel orders, refund payments or terminate running providers.
 
+## Moving shops
+
+**Moving shops** shows the key of this installation, takes the archive of a shop from another installation in and opens the
+shop with the code of its source. It also lists shops that leave, with the date their locked copy is deleted and the proof
+of the deletion. While a shop moves, its status changes only through the move. See
+[how a shop moves](managed-hosting.md#moving-a-running-shop-to-another-installation).
+
+![Page on which the operator takes a shop in from another installation](assets/screens/operator-moving-shops.jpg)
+
+*The key of the installation, the form for an archive, and a shop that has arrived and waits for the opening code of its source.*
+
 ## Infrastructure and measurement boundaries
 
 The platform overview, performance, capacity and quality views and the shop controls (plans,
 quotas, cache purge, throttle, quarantine replay) are described in
 [operations and performance](operations-console.md).
 
-![Actual local PostgreSQL and Rust diagnostics; Qdrant is not configured](assets/product-tour-20261102/platform-infrastructure.jpg)
+![Infrastructure page with the state of PostgreSQL, Qdrant and the Rust process and the API activity per channel](assets/screens/operator-infrastructure.jpg)
+
+*PostgreSQL and Qdrant answer their probes. CPU and memory show a dash, because this process does not run in a Linux container.*
 
 **Infrastructure** shows PostgreSQL size/version/connection probes, Qdrant
 health, Rust pool/cache diagnostics and pending events. HTTP counters persist
@@ -203,9 +228,8 @@ operational diagnostics rather than billing or security logs.
 
 ### What the HTTP error counts mean
 
-The former **Failures** label combined every recorded HTTP 4xx and 5xx response.
-It was not a count of software defects. The dashboard, shop dossier and
-infrastructure view now share an exact response-code breakdown:
+A recorded HTTP 4xx or 5xx response is not always a software defect. The dashboard, shop
+dossier and infrastructure view share an exact response-code breakdown:
 
 - **Access rejected (401/403):** check the session, permission or browser Origin.
   A legitimate security refusal must not be “fixed” by relaxing access checks.
@@ -237,5 +261,7 @@ CPU/RAM come from Linux `/proc` and cgroup v2 when available; CPU needs two
 refreshes at least a second apart and is normalized to the container quota.
 Unavailable readings display **—**. Pool/cache/process readings describe the
 responding process/container, not every hosting service or the whole fleet.
-No p95/p99, host-wide load, database CPU, external LLM performance or GA visitor
-counts are invented. Use the hosting provider's monitoring for that broader view.
+This view has no percentiles; those of the responding process are in
+[Performance](operations-console.md#performance). It shows no host-wide load, database CPU,
+external LLM performance or GA visitor counts. Use the hosting provider's monitoring for
+that broader view.

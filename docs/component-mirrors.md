@@ -3,8 +3,8 @@
 The monorepo is the source of truth for every component. Each component repository
 is a **generated mirror**: `scripts/component_mirrors.py` produces it from one
 monorepo commit, checks that it builds and tests alone, and `components.release.json`
-records the commit it was generated from. This is item 5.4 of the
-[component architecture plan](plans/2026-11-19-component-architecture.md).
+records the commit it was generated from. The mirrors are generated and checked; they are
+not published to the component repositories.
 
 ## What a mirror contains
 
@@ -32,7 +32,7 @@ The server crate (`src/`) is never part of a mirror; a component that depends on
 cannot be generated (the generator refuses it). So a component's ports are satisfied
 in the mirror only by implementations inside the component, normally its test
 adapters in `components/<name>/tests/port_adapters.rs`. The check reports, for each
-port trait in `src/ports.rs`, whether the mirror implements it in tests, in the
+port trait in `src/ports.rs` or `src/ports/`, whether the mirror implements it in tests, in the
 component itself, or not at all (only the server does).
 
 ## Check that every mirror stands alone
@@ -55,18 +55,16 @@ runs negative controls (a server dependency and a path outside the monorepo are
 refused; test, component and missing port implementations are told apart).
 `--component <name>...` limits generation or the check to some components.
 
-### State on 25 November 2026
+### What the check covers
 
-All 19 mirrors build and test alone: core, identity, shop, catalog, inventory,
+19 components have a mirror: core, identity, shop, catalog, inventory,
 pricing, shipping, checkout, customers, orders, payments, marketing, b2b, pos, apps,
 automation, inference, intelligence and studio.
 
-Ports still implemented only by the server (listed by the check):
-
-| Component | Ports | Why not yet |
-| --- | --- | --- |
-| intelligence | `AgentHost`, `IntakeHost`, `KnowledgeHost` | host facades over agent runs, catalogue intake and knowledge workers; an adapter needs a database-free model of those workers |
-| studio | `ImportHost`, `ReleaseHost`, `WorkHost` | host facades over imports, staging releases and agent work |
+Many ports have no test adapter: only the server implements them, normally because the
+other side is a table or worker of another component. The mirror builds and tests without
+them, and the check names each one as `NEEDS`. Examples are `PurchasePayments` of checkout,
+`OrderKernel` of orders, `AgentHost` of intelligence and `ReleaseHost` of studio.
 
 Not mirrored, because they have no crate of their own: `host` (the server binary),
 `protocols` (MCP/UCP adapters still in `src/`) and `connectors` (a separate service
@@ -105,7 +103,7 @@ is the `veyndo/apps` app-storage repository; the mirror `apps` is the app platfo
 
 ## Release flow
 
-1. **Generate and check** on the release candidate:
+1. **Generate and check** the commit to be released:
    `python3 scripts/component_mirrors.py --check`. Every mirror must build and test
    alone; review new `NEEDS` lines. `python3 scripts/sdks/generate.py --check` (part of
    `scripts/structure.py`) confirms the contracts and SDKs match the code.
@@ -125,7 +123,7 @@ is the `veyndo/apps` app-storage repository; the mirror `apps` is the app platfo
    the npm, PyPI and crates.io packages of the SDKs, and writes the plan to
    `target/mirrors/publish-plan.json`. It warns when a mirror generated from the
    checkout differs from its recorded digest. Without `--dry-run` it refuses.
-5. **Publish** (not done yet, and not done by this tool): for each component with
+5. **Publish** (a separate step; this tool never pushes): for each component with
    `publish` not `false`, replace the tree of its repository with
    `target/mirrors/<component>/` regenerated from the recorded commit, commit it with the
    monorepo commit in the message, tag it `v<version>` and write that repository commit
@@ -146,8 +144,8 @@ the previous version's commit:
 | The contract is the same apart from descriptions or source locations, or only the component's own files changed | patch |
 | Nothing | none |
 
-The first recorded version of every contract is `1.0.0`: the contracts as served at the
-go-live on 27 November are the baseline. The comparison works on real contract files
+The first recorded version of every contract is `1.0.0`; `components.release.json` names its
+commit. Changes since then count toward the next recorded version. The comparison works on real contract files
 from git, so the reasons are listed in the changelog. HTTP bodies are open JSON in the
 contracts (see [contracts and SDKs](sdks.md)), so a change inside an HTTP body is not
 seen; tool schemas, routes, methods and permissions are.
@@ -167,7 +165,5 @@ are the tooling suite `testing/component_releases_test`: twelve contract changes
 their expected bump, output growth rules, version arithmetic, a source-only patch and
 the refusal to publish without `--dry-run`.
 
-Later, published mirrors can depend on each other's released repositories (Git
-dependencies at their `published` commits) instead of carrying source copies of their
-dependency crates. Until component repositories exist, the copies keep each mirror
-reproducible from one monorepo commit.
+Each mirror carries source copies of its dependency crates, so it is reproducible from one
+monorepo commit.

@@ -205,6 +205,12 @@ impl PaymentsApi<'_> {
             .request(Method::GET, "/api/payments/subscriptions", &[], options)
             .await
     }
+    /// `GET /api/payments/unclear` · permission `payments.read`
+    pub async fn get_payments_unclear(&self, options: RequestOptions) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/payments/unclear", &[], options)
+            .await
+    }
     /// `GET /store-api/account/payment-methods`
     pub async fn get_store_account_payment_methods(
         &self,
@@ -300,6 +306,20 @@ impl PaymentsApi<'_> {
     ) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/api/merchant/commerce/splits", &[], options)
+            .await
+    }
+    /// `POST /api/merchant/commerce/splits/recover` · permission `payments.manage`
+    pub async fn post_merchant_commerce_splits_recover(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/splits/recover",
+                &[],
+                options,
+            )
             .await
     }
     /// `POST /api/merchant/commerce/splits/refund` · permission `payments.manage`
@@ -404,6 +424,21 @@ impl PaymentsApi<'_> {
                 Method::POST,
                 "/api/payments/subscriptions/{id}/{operation}",
                 &[("id", id), ("operation", operation)],
+                options,
+            )
+            .await
+    }
+    /// `POST /api/payments/unclear/{id}` · permission `payments.manage`
+    pub async fn post_payments_unclear_by_id(
+        &self,
+        id: &str,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/payments/unclear/{id}",
+                &[("id", id)],
                 options,
             )
             .await

@@ -1,5 +1,5 @@
 //! Cart creation, loading and input validation.
-use crate::cart_mutation::set_cart;
+use crate::cart_mutation::{known_lines, set_cart};
 use crate::cart_price::cart_json;
 use crate::foundation::App;
 use crate::pos;
@@ -40,6 +40,10 @@ impl veyndo_shop::ports::Carts for Carts<'_> {
         items: Vec<Item>,
         expected: Option<i64>,
     ) -> veyndo_core::PortFuture<'a, StoredCart> {
-        Box::pin(set_cart(self.0, h, items, expected, None))
+        Box::pin(async move {
+            let cart = load_cart(self.0, h).await?;
+            let items = known_lines(&cart, items);
+            set_cart(self.0, h, items, expected, None).await
+        })
     }
 }

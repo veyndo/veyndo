@@ -107,7 +107,7 @@ export class McpProtocolError extends Error {
 }
 
 export interface ClientOptions {
-  /** Origin of the Veyndo server, for example `https://api.veyndo.ai`. */
+  /** Origin of the Veyndo server, for example `https://shop.example.com`. */
   baseUrl: string;
   auth?: Auth;
   /** Shop ID sent as `x-tenant`. */
@@ -247,7 +247,8 @@ export class Mcp {
 
 def runtime(contract):
     kinds = ' | '.join(json.dumps(k) for k in contract.problem_kinds)
-    types = {'string': 'string', 'integer': 'number', 'boolean': 'boolean'}
+    types = {'string': 'string', 'integer': 'number', 'boolean': 'boolean', 'object': 'Record<string, unknown>',
+             'array': 'JsonValue[]'}
     fields = '\n'.join(f'  {name}{"" if required else "?"}: {"ProblemKind" if name == "kind" else types[kind]};'
                        for name, required, kind in contract.problem_fields)
     return RUNTIME.replace('__KINDS__', kinds).replace('__PROBLEM__', fields)
@@ -357,6 +358,21 @@ export interface EisEvaluatorSummary {
   status: string;
 }
 
+/** One refused action that another person can approve once; every party is named by reference. */
+export interface EisMandateApproval {
+  mandateId: string;
+  holderPrincipalId: string;
+  verb: string;
+  subject: string;
+  amountMinor: number;
+  unit: string;
+  approvalDigest: string;
+  state: string;
+  expiresAtEpochSecs: number;
+  approverPrincipalId?: string;
+  canApprove: boolean;
+}
+
 export interface EisActionSpaceReport {
   tenant: string;
   actor: string;
@@ -364,6 +380,7 @@ export interface EisActionSpaceReport {
   agreementId?: string | null;
   actions: EisActionSpaceEntry[];
   blockedActions: EisActionSpaceEntry[];
+  approvals: EisMandateApproval[];
   evaluators: EisEvaluatorSummary[];
   mcpTools: JsonValue[];
 }
@@ -383,6 +400,7 @@ export interface EisOperationReceipt {
 
 export interface EisCallOptions {
   idempotencyKey?: string;
+  /** Act for another principal: needs a merchant credential, with `settings.write` for writes. A customer session always acts as its own principal. */
   principalId?: string;
   role?: string;
   headers?: Record<string, string>;
@@ -391,6 +409,7 @@ export interface EisCallOptions {
 
 export interface EisActionSpaceOptions {
   agreementId?: string;
+  /** Look at another principal: needs a merchant credential. A customer session always sees its own principal. */
   principalId?: string;
   role?: string;
   headers?: Record<string, string>;
@@ -473,6 +492,7 @@ export class EisClient {
     })) as unknown as EisActionSpaceReport;
   }
 
+  /** Storefront view of the caller: a customer session, a merchant credential, or a visitor without `agreementId`. */
   async storefrontActionSpace(options: EisActionSpaceOptions = {}): Promise<EisActionSpaceReport> {
     const query: Record<string, string> = {};
     if (options.agreementId) query.agreementId = options.agreementId;
@@ -506,6 +526,10 @@ export class EisClient {
     })) as unknown as EisOperationReceipt;
   }
 
+  /**
+   * Executes a buyer verb with a customer session (header `x-customer-token`), or with a merchant credential on behalf of `principalId`.
+   * A visitor may only discover offers, request quotes and hold capacity. Price, tax and currency of a quote come from the published offer.
+   */
   async executeStorefront(verb: string, args: { [key: string]: JsonValue } = {}, options: EisCallOptions = {}): Promise<EisOperationReceipt> {
     return (await this.#transport.request("POST", "/store-api/commerce/eis/execute", {}, {
       body: { verb, args, idempotencyKey: options.idempotencyKey, principalId: options.principalId },

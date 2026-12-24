@@ -50,17 +50,23 @@ pub fn merchant(h: &RequestContext) -> Result<String> {
     Ok(resolved.unwrap_or_default())
 }
 
+/// Whether a person acts in their own signed-in session (or the instance administrator does); integration
+/// keys, apps and agents are other software writing for them.
+pub fn person(h: &RequestContext) -> bool {
+    h.principal.personal_session || h.principal.user.as_deref() == Some("bootstrap")
+}
+
 /// The rights every assistant conversation needs together.
+pub const ASSISTANT: [&str; 4] = [
+    "assistant.use",
+    "catalog.read",
+    "orders.read",
+    "knowledge.read",
+];
+
+/// Refuses who lacks one of them.
 pub fn assistant_access(h: &RequestContext) -> Result<()> {
-    for right in [
-        "assistant.use",
-        "catalog.read",
-        "orders.read",
-        "knowledge.read",
-    ] {
-        permit(h, right)?;
-    }
-    Ok(())
+    ASSISTANT.into_iter().try_for_each(|right| permit(h, right))
 }
 
 #[cfg(test)]

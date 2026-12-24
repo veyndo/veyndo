@@ -113,6 +113,8 @@ export type Payment = {
   provider?: string;
   providerMethod?: string;
   captureMode?: "capture" | "authorize";
+  /** Days after the order in which its price is due; without them it is due with the order. */
+  netDays?: number;
   id: string;
   name: string;
   translations?: import("../geography/geography-types").TextMap;
@@ -123,7 +125,10 @@ export type Payment = {
   businessOnly: boolean;
   mode: string;
 };
+/** A business model the shop runs, pinned to the version the merchant activated. */
+export type BusinessModelRef = { id: string; version: string };
 export type Config = {
+  activeBusinessModels?: BusinessModelRef[];
   currencies?: CurrencyConfig;
   legal?: import("../legal/legal-types").LegalConfig;
   customerGroups?: import("../customer/customer-types").CustomerGroup[];
@@ -214,6 +219,8 @@ export type Cart = {
     purchaseSteps: number;
     maxPurchase?: number;
     price: Price;
+    /** The published offer the line is part of. */
+    offer?: { lineId: string; offerId: string; offerVersion: number };
     appConfigurations?: ConfigurationSnapshot[];
     configuration?: ConfigurationSnapshot;
   }[];
@@ -223,6 +230,8 @@ export type Cart = {
   availableShippingMethods: Shipping[];
   availablePaymentMethods: Payment[];
   deliveries: { deliveryDate: { earliest: string; latest: string } }[];
+  /** The payment term of the chosen method and the last day to pay. */
+  paymentTerms?: { netDays: number; dueDate: string };
   price: {
     currency?: string;
     currencyScale?: number;
@@ -357,7 +366,9 @@ export async function shopApi<T = unknown>(
   }
   if (!r.ok)
     throw Object.assign(
-      responseError(v.errors?.[0]?.detail ?? r.statusText, r.status),
+      responseError(v.errors?.[0]?.detail ?? r.statusText, r.status, {
+        documents: v.errors?.[0]?.documents,
+      }),
       {
         customerScope: { tenant: shop, generation: sessionGeneration },
         ...(r.checkoutAdmissionRefused

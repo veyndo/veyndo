@@ -178,7 +178,7 @@ export default function Merchant(props: {
                         </div>
                       )}
                       <WorkspaceBoundary
-                        key={`${workspace}:${environment}:${tab}:${appSurface?.surface.id ?? ""}:${controller.access.join(",")}`}
+                        key={`${workspace}:${environment}:${tab}:${controller.view ?? ""}:${appSurface?.surface.id ?? ""}:${controller.access.join(",")}`}
                         title={t("failure")}
                         retryLabel={t("refresh")}
                         onRetry={() => window.location.reload()}

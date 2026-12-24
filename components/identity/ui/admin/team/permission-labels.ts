@@ -61,16 +61,16 @@ export const permissionWords = {
     "Gestionar pruebas y publicaciones",
   ],
   "knowledge.read": [
-    "View shop knowledge",
+    "View shop intelligence",
     "Shopwissen ansehen",
-    "Voir les connaissances",
-    "Ver conocimientos de la tienda",
+    "Voir l’intelligence boutique",
+    "Ver la inteligencia de tienda",
   ],
   "knowledge.write": [
-    "Edit shop knowledge",
+    "Edit shop intelligence",
     "Shopwissen bearbeiten",
-    "Modifier les connaissances",
-    "Editar conocimientos de la tienda",
+    "Modifier l’intelligence boutique",
+    "Editar la inteligencia de tienda",
   ],
   "ai.manage": [
     "Manage AI connections",

@@ -1,18 +1,22 @@
 # src/assets
 
-This folder owns the Rust modules listed below. Each source begins with its responsibility contract. The crate currently shares internal types/imports through a facade; APIs, MCP and UCP delegate to shared domain operations.
+Files and images. The catalog component owns product assets and image jobs, the intelligence component the caption proposals; this folder keeps their routes and the server side.
 
-- [`captions.rs`](captions.rs): Current-language, current-rights AI caption proposals through shared inference; no content mutation.
-- [`caption_source.rs`](../../components/intelligence/src/service/caption_source.rs): Owned assets, exact public demo paths and DNS-pinned HTTPS images decoded into bounded evidence.
-- [`image_jobs.rs`](image_jobs.rs): Durable image jobs: tenant admission, revision-bound private previews and explicit publication, without automatic paid retries.
+The list names the modules with work of their own; those that only register a route or keep a short path to a component are in the source inventory.
+
+- [`app_files.rs`](app_files.rs): Scoped app access to the existing asset store; the catalog component owns the listing and binary reads.
+- [`captions.rs`](captions.rs): Caption route and the server's public egress; the intelligence component owns the proposal and its image evidence.
+- [`import.rs`](import.rs): Imported product images: the catalog component stores them; the server supplies the shop's content languages.
 - [`mod.rs`](mod.rs): Product attachments and paid digital downloads: bounded binary persistence and tenant/account ACL.
-- [`rich.rs`](../../components/catalog/src/domain/rich.rs): Safe structured rich content, never executable HTML. Same schema for merchant API and frontend.
-- [`rich_document.rs`](rich_document.rs): Allow-listed editor JSON with bounded depth and content; HTML/handlers/styles cannot enter the renderer.
-- [`upload.rs`](upload.rs): File admission, immutable bytes and explicit publishing; binary content never enters merchant list responses.
 
-The [source inventory](../../docs/module-inventory.md) is checked in CI. [The behavioral map](../../docs/source-map.md) identifies integration suites, and [testing](../../docs/testing.md) describes actual coverage and limits. Every file is limited to 320 lines; `main.rs` to 120.
+Owned by a component:
 
-`model_format.rs` validates bounded embedded GLB 2 and material names;
-`model_media.rs` validates typed product assignments against current owned or
-parent assets. `download.rs` provides authenticated inactive-product previews
-and current channel-aware public delivery. [3D product guide](../../docs/product-3d-models.md).
+- [`caption_source.rs`](../../components/intelligence/src/service/caption_source.rs): Image evidence uses owned product assets and page images, bundled demo fixtures or DNS-pinned public HTTPS; decoded thumbnails strip metadata before inference.
+- [`rich.rs`](../../components/catalog/src/domain/rich.rs): Safe structured rich content, never executable HTML.
+
+The [source inventory](../../docs/module-inventory.md) is checked in CI. [The source map](../../docs/source-map.md) names the owners, and [testing](../../docs/testing.md) describes actual coverage and limits.
+
+3D models: [`model_format.rs`](../../components/catalog/src/domain/model_format.rs) validates bounded embedded GLB 2 and
+material names, [`model_media.rs`](../../components/catalog/src/service/model_media.rs) the assignment to a product
+against its own or its parent's assets. [`downloads.rs`](../../components/catalog/src/http/downloads.rs) serves the
+merchant preview and the attachments a sales channel shows. [3D product guide](../../docs/product-3d-models.md).

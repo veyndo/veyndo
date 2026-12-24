@@ -2,16 +2,18 @@
 
 <!-- veyndo-language: de -->
 
-Stand 21. Dezember 2026. Auf der [Projektseite](https://veyndo.github.io/veyndo/#platform) lässt sich zwischen Verkauf und Vermietung wechseln. Bei der Miete bindet die Storefront den gewählten Zeitraum an die Übergabe. Die Vorschau zeigt echte React-Komponenten mit Beispieldaten.
+Diese Seite erklärt auf Deutsch, was Veyndo umfasst und wie die Teile zusammenarbeiten.
+Sie ist ein Überblick; die Einzelheiten stehen in den verlinkten englischen Anleitungen.
 
-Im [Modellbaukasten](https://veyndo.github.io/veyndo/?models=1712#prototype) lassen sich alle zwölf Profile kombinieren. Die Vorschau zeigt beispielhafte Aufgaben für Kunden, Betreiber und Agenten. Unter „Source“ stehen die tatsächlichen Anforderungen der Profile. Der [Rust-Test](evidence/architecture-v4/p2-model-composition.md) kompiliert 511 der 4.095 Auswahlen. Bei 3.584 unterscheiden sich die Herkunftsangaben in `derivedFrom`. Von 286 Paaren und Dreiergruppen bestehen 168 den Lebenszyklustest, 118 werden vorher abgewiesen.
+Auf der [Projektseite](https://veyndo.github.io/veyndo/#platform) lässt sich zwischen Verkauf und Vermietung wechseln. Bei der Miete bindet die Storefront den gewählten Zeitraum an die Übergabe. Die Vorschau zeigt echte React-Komponenten mit Beispieldaten. Im [Modellbaukasten](https://veyndo.github.io/veyndo/?models=1712#prototype) lassen sich zwölf Profile kombinieren. Ein [Rust-Test](evidence/architecture-v4/p2-model-composition.md) kompiliert alle 4.095 möglichen Auswahlen und prüft den Lebenszyklus aller 286 Paare und Dreiergruppen. Er führt nicht jede Kombination mit echten Anbietern aus.
 
-Mit [V4 P0](evidence/architecture-v4/p0-foundation.md) zeigt der Server außerdem Abweichungen zwischen bisherigen Vertragsdaten und der neuen Kernel-Sicht. Eine generierte Glass-Oberfläche gilt erst nach einer passenden Browserprüfung als geprüft. Vollständig automatisch erzeugte Anwendungen und die autonome Entwicklung neuer Module bleiben [Entwicklungsziele](plans/agent-commerce/MASTERPLAN.md).
+**Wie weit ist das?** Was unten beschrieben ist, steckt im Quellcode und läuft in einer
+eigenen Installation. Abgenommen ist davon noch nichts: Die
+[Checkliste](plans/agent-commerce/CHECKLIST.md) zählt 0 von 7 Phasen und 0 von
+28 Arbeitspaketen. Der gehostete Pilot betreibt ein früheres Release. Die
+[Statusseite](status.md) sagt, was geprüft ist, der Abschnitt [Was noch offen ist](#was-noch-offen-ist), was fehlt.
 
-Die [Statusseite](status.md) ordnet Implementierung, öffentliche Auslieferung und
-tatsächlich durchgespielte Abläufe ein.
-
-Veyndo ist ein Shop für Menschen und Agenten. Ein Kunde klickt sich durch das
+Veyndo ist ein Shop für Menschen und Agenten. Ein Kunde klickt sich durch die
 Storefront oder lässt einen Assistenten suchen, vergleichen und bestellen. Ein
 Händler bearbeitet ein Produkt in Studio oder lässt einen Agenten die Änderung
 vorbereiten. Eine Entwicklerin baut eine App von Hand oder beschreibt sie einem
@@ -20,20 +22,20 @@ Bestand, Rechte und Bestellung.
 
 | Agenten … | Was passiert | Einstieg |
 | --- | --- | --- |
-| **kaufen** | Ein Einkaufsagent liest den Katalog, erhält ein verbindliches Angebot und bestellt über denselben Checkout wie das Storefront. | [Einen Agenten einkaufen lassen](agent-purchase.md) |
+| **kaufen** | Ein Einkaufsagent liest den Katalog, erhält ein verbindliches Angebot und bestellt über denselben Checkout wie die Storefront. | [Einen Agenten einkaufen lassen](agent-purchase.md) |
 | **arbeiten** | Ein Händleragent stellt eine Arbeitsansicht zusammen, bereitet Änderungen privat vor und führt nur freigegebene Schritte aus. | [KI-Arbeitsbereich](agentic-workspace.md) |
 | **bauen** | Du beschreibst eine App. Studio und Coding-Agenten teilen eine versionierte Definition mit eigenen Daten, Ansichten und Aktionen. | [App Studio](app-studio.md) |
 
-Die verlinkten Anleitungen sind auf Englisch. Die [Startseite des Handbuchs](start-here.md)
-führt in fünf Minuten durch die Idee.
+Die [Startseite des Handbuchs](start-here.md) führt auf Englisch in fünf Minuten durch die Idee.
+Alle Funktionen in einer Liste stehen im [Funktionsüberblick](features.md).
 
 ## So liest du diese Seite
 
 - **Abschnitte 1 und 2** erklären den Aufbau, den Shop und den Kauf.
-- **Abschnitte 3 bis 5** beschreiben das App-System.
-- **Abschnitte 6 und 7** zeigen, wie KI, Agenten und Automatisierung eingebunden sind.
-- **Abschnitte 8 und 9** behandeln Kanäle, Betrieb und offene Punkte.
-- **Abschnitt 10** sammelt datierte Beobachtungen aus Tests und dem gehosteten Betrieb.
+- **Abschnitte 3 und 4** zeigen, wie ein Geschäftsmodell läuft und wo man es bedient.
+- **Abschnitte 5 bis 7** beschreiben Apps, ihre Daten und den Weg in den Live-Shop.
+- **Abschnitte 8 und 9** zeigen, wie KI, Agenten und Automatisierung eingebunden sind.
+- **Abschnitte 10 bis 12** behandeln Kanäle, Betrieb, offene Punkte und einzelne Bausteine.
 
 ## Die Idee an einem Beispiel
 
@@ -43,25 +45,30 @@ Frankreich vor“ kann dadurch Produkte, Übersetzungen, Kategorien und eine
 Landingpage zusammenführen. Preise, Bestand und Bestellungen bleiben bei den
 zuständigen Geschäftsoperationen.
 
+Ein zweites Beispiel: Ein Betrieb verkauft Maschinen, verleiht sie, rechnet Betriebsstunden
+ab und teilt die Zahlung mit einem Servicepartner. Das ist ein Angebot aus vier Zusagen. Shop,
+Kasse, Firmenportal und Agenten lesen dasselbe Angebot, und jede Bestellung wird zu einer
+Vereinbarung mit festen Bedingungen.
+
 ## 1. Der Aufbau
 
 ```mermaid
 flowchart TB
   Human[Menschen: Studio, Shop, POS und Storyfront] --> Entry[HTTP API und aktuelle Identität]
-  Agent[Agenten und externe Clients] --> Protocol[MCP und unterstützte UCP Operationen]
+  Agent[Agenten und externe Clients] --> Protocol[MCP und unterstützte UCP-Operationen]
   Protocol --> Entry
   Entry --> Admission[Shop, Kanal, Sprache, Rechte und Revision]
-  Admission --> Core[Gemeinsamer Rust Commerce-Kern]
+  Admission --> Core[Gemeinsamer Commerce-Kern in Rust]
   Core --> DB[(PostgreSQL: Geschäftsdaten, Aufgaben und Outbox)]
-  DB --> Workers[Getrennte Rust Worker]
-  Workers --> Flows[Regeln, Flows und App Ereignisse]
+  DB --> Workers[Getrennte Rust-Worker]
+  Workers --> Flows[Regeln, Flows und App-Ereignisse]
   Workers --> Knowledge[Shopwissen und Retrieval]
   Knowledge --> Index[(Qdrant: erneuerbarer Suchindex)]
-  Knowledge --> Models[Konfigurierte KI Anbieter]
+  Knowledge --> Models[Konfigurierte KI-Anbieter]
   Models --> Proposal[Geprüfter Änderungsvorschlag]
   Proposal --> Admission
-  Flows --> Gateway[App Gateway mit aktuellen Rechten]
-  Gateway --> Services[Freigegebene App Dienste und Anbieter]
+  Flows --> Gateway[App-Gateway mit aktuellen Rechten]
+  Gateway --> Services[Freigegebene App-Dienste und Anbieter]
   Services --> Callbacks[Begrenzte native Rückrufe]
   Callbacks --> Core
 ```
@@ -73,18 +80,20 @@ kommunizieren über die Erweiterungsverträge und können andere Sprachen verwen
 Python dient im Hauptprojekt der Entwicklung und Prüfung.
 
 Der Kern besteht aus 22 Komponenten, die `components.json` mit Quellen, Tabellen und
-erlaubten Abhängigkeiten festlegt; 19 davon haben eine eigene Crate (unter
-`components/` und `crates/`). Der Server setzt sie zusammen und hält die HTTP-, MCP-
-und UCP-Adapter. Keine zwei Komponenten hängen gegenseitig voneinander ab; wo eine
-Komponente eine andere braucht, spricht sie über einen Port. SQL steht nur in
-`store/`-Modulen und wird beim Kompilieren gegen das Schema geprüft. Jede Komponente
-besitzt genau ein Basisschema; eine Installation ist immer neu, einen Upgrade-Pfad
-von früheren Releases gibt es nicht. Geld läuft in ganzen kleinsten
-Währungseinheiten; 74 Geschäftsregeln sind in Lean bewiesen und an die Rust-Funktionen
-gebunden. Jede Komponente mit Crate hat einen eigenständig geprüften Mirror.
+erlaubten Abhängigkeiten festlegt; die meisten haben eine eigene Crate. Der Server setzt sie
+zusammen und hält die HTTP-, GraphQL-, MCP- und UCP-Adapter. Keine zwei Crates hängen
+gegenseitig voneinander ab; wo eine Komponente eine andere braucht, spricht sie über einen
+Port. SQL steht nur in `store/`-Modulen und wird beim Kompilieren gegen das Schema geprüft.
+
+Eine neue Installation beginnt mit dem Basisschema. Eine laufende Datenbank bekommt nummerierte
+Migrationen, die auch dann passen, wenn das vorige Release noch läuft. Datenbanken aus der
+Zeit vor dem Basisschema lehnt der Server ab. Geld läuft in ganzen kleinsten Währungseinheiten.
+Ausgewählte Geschäftsregeln sind in Lean bewiesen und an die Rust-Funktionen gebunden
+([welche](formal-coverage.md)). Komponenten mit eigener Crate lassen sich als eigenständig
+geprüfter [Mirror](component-mirrors.md) ausgeben.
 
 Quellen: [Komponentenarchitektur](architecture.md), [Produktionsarchitektur](production-architecture.md),
-[Rust Dienste](rust-services.md), [Modulverantwortung](source-map.md).
+[Rust-Dienste](rust-services.md), [Modulverantwortung](source-map.md).
 
 ## 2. Shop, Verkaufskanal und Sandbox
 
@@ -93,8 +102,11 @@ Verkaufskanäle mit eigenem Sortiment, Sprachen, Währungen und Konfigurationen
 haben. Storefront, Headless API, POS und Marktplatz sind unterschiedliche
 Verkaufskontexte desselben Händlers.
 
-Ein privater Entwurf besitzt einen eigenen berechtigten Kontext. Ausgewählte
-Konfigurationsänderungen lassen sich nach einer Prüfung veröffentlichen.
+Ein privater Entwurf, die Sandbox, besitzt einen eigenen berechtigten Kontext. Ausgewählte
+Änderungen lassen sich nach einer Prüfung veröffentlichen, von einem Produkt bis zu einer
+neuen Fassung des Geschäftsmodells mit Angebot, Seiten und Flows. Alles Ausgewählte geht
+zusammen live oder gar nicht. Zu jeder Veröffentlichung hält ein Protokoll fest, woraus der
+Shop danach besteht ([Release-Protokoll](model-digests.md#release-manifests)).
 Bestellungen, Zahlungen, tatsächliche Bestände und andere Laufzeitdaten werden
 dabei nicht als Konfiguration zurückgespult. Ein Versionskonflikt verlangt eine
 neue Prüfung des aktuellen Stands.
@@ -112,7 +124,7 @@ stimmt sich mit einem laufenden Kauf ab. Der lokale Test prüft beide Fälle.
 Die [Storyfront-Dokumentation](storyfront.md#responsibilities-and-contracts)
 beschreibt den Ablauf und die Reihenfolge der Auslieferung.
 
-Ein lokaler Beispielshop zeigt, dass Checkout auch mit einem anderen
+Ein Beispielshop zeigt, dass Checkout auch mit einem anderen
 Commerce-Dienst arbeiten kann. Checkout speichert die Sitzung. Der Beispielshop
 speichert Bestand, Bestellung und Ereignis gemeinsam. Beide greifen auf eigene
 Datenbanken zu. Zwei gleichzeitige Käufe des letzten Artikels ergeben genau
@@ -121,7 +133,56 @@ eine Bestellung. [Ablauf und Schnittstellen](checkout-component.md#a-purchase-wi
 [Verkaufskanäle](channel-management.md), [Arbeitsbereich und Veröffentlichung](workbench.md),
 [Checkout](checkout.md), [Währungen](currencies.md).
 
-## 3. Was eine App umfassen kann
+## 3. Geschäftsmodelle
+
+Ein Geschäftsmodell verbindet Zusagen: Ware liefern, ein Gerät verleihen, eine Zeit buchen,
+Verbrauch abrechnen, Zugang geben, eine Leistung erbringen, individuelle Bedingungen
+vereinbaren oder eine Zahlung unter Partnern aufteilen. Der Händler stellt in Studio ein
+Angebot daraus zusammen, veröffentlicht es als feste Version und wählt, mit welchen Modellen
+der Shop arbeitet.
+
+| Baustein | Was er leistet |
+| --- | --- |
+| Angebot | Hat Versionen. Eine Änderung gilt für neue Käufe; bestehende Vereinbarungen behalten Preis, Tarif und Bedingungen. |
+| Vereinbarung | Entsteht mit jeder Bestellung und hält fest, wer wem was schuldet. Eine Bestellung ist erst fertig, wenn nichts mehr offen ist. |
+| Belege des Geschäfts | Mieten, Reservierungen, Verbrauch, Zugänge, Anteile und Verträge als Listen mit genauer Anzahl und den Schritten, die gerade erlaubt sind. |
+| Mandate und Budgets | Legen fest, was ein Mensch oder ein Agent zusagen darf, bis zu welchem Betrag, bis wann, und ab wann jemand anderes freigibt. |
+| Fristen | Ein Worker schließt Abrechnungszeiträume, meldet Überfälliges und gibt abgelaufene Reservierungen frei. |
+
+Widerruf, Rückgabe und Erstattung wirken auf dieselben Zusagen: Zurück geht genau das, was
+für die widerrufenen Teile bezahlt wurde, sobald die Ware zurück ist oder ihr Versand belegt ist.
+
+[Geschäftsmodelle](modular-business-models.md), [Mandate und Budgets](kernel-authority.md),
+[Widerruf und Erstattung](merchant-operations.md#withdrawals-returns-and-refunds).
+
+## 4. Studio und die Portale
+
+Mit einem aktiven Geschäftsmodell beginnt die Seitenleiste von Studio mit **Dein Geschäft**:
+zum Beispiel „Maschinen & Reservierungen“, „Zähler & Verbrauch“ oder „Händler & Auszahlungen“.
+Darunter stehen **Meine Ansichten**. Eine Ansicht lässt sich in einem Satz beschreiben, etwa „jeden
+Morgen: Mieten, die heute zurückkommen und gefährdet sind“, und zeigt bei jedem Öffnen den
+aktuellen Stand mit den eigenen Rechten. Jeder sieht nur, was seine Rolle erlaubt.
+
+Dasselbe Angebot erscheint überall dort, wo Kunden, Partner und Mitarbeitende arbeiten:
+
+| Ort | Für wen und wofür |
+| --- | --- |
+| Shop, Buchungsseite, Marktplatzseite | Käuferinnen und Käufer |
+| Kundenkonto | Bestellungen, Mieten, Buchungen, Zugänge, Verbrauch und verbundene Agenten |
+| Firmeneinkauf | Mitarbeitende eines Firmenkunden mit Budget, Freigabe und Angeboten |
+| Partnerportal | Mitarbeitende eines Partners mit Anteilen und Auszahlungen |
+| Kasse | Verkauf vor Ort mit demselben Warenkorb und Bestand |
+| Aufgaben im Team | Übergeben, zurücknehmen, einlassen, leisten |
+| Eingebettetes Angebot | Ein Angebot auf einer fremden Website; gekauft wird im Checkout des Shops |
+
+Bis auf das eingebettete Angebot ist jeder dieser Orte eine Seite, die sich unter **Shop
+gestalten** anordnen lässt, von Hand oder mit dem Agenten. Feste Bedienelemente bleiben auf der Seite.
+
+[Studio](studio-interface.md), [Gespeicherte Ansichten](saved-views.md),
+[Wo ein Geschäft erscheint](modular-business-models.md#where-a-published-business-shows),
+[Shop gestalten](personal-workspace-and-shop-design.md), [Seiten aus einem Modell](glass-experiences.md).
+
+## 5. Was eine App umfassen kann
 
 Eine App besitzt ein gemeinsames Manifest mit Version und Inhaltsdigest.
 Visueller Editor, Coding-Agent, API und Installation arbeiten mit dieser Definition.
@@ -133,10 +194,10 @@ Visueller Editor, Coding-Agent, API und Installation arbeiten mit dieser Definit
 | Eigene Daten | Typisierte Felder, mehrsprachige Inhalte, Geld mit expliziter Einheit, Medien, Beziehungen, eindeutige Werte und begrenzte indizierte Filter. |
 | Erweiterte Kernobjekte | Versionierte Felder an Produkt, Kunde, Bestellung und Firma, mit Anbindung an native Details, Grids, exakte Filter und berechtigte Operationen. |
 | Einstellungen | Deklarierte Texte, Zahlen, Schalter und Geheimnisse; installierte Konfiguration ist zentral erreichbar. Geheimnisse bleiben verschlüsselt und werden nur passenden privaten Dienstaktionen aufgelöst. |
-| Aktionen | Deklarierte native oder externe Vorgänge über das App Gateway. MCP und Flow erhalten nur ausdrücklich freigegebene Aktionen. |
+| Aktionen | Deklarierte native oder externe Vorgänge über das App-Gateway. MCP und Flow erhalten nur ausdrücklich freigegebene Aktionen. |
 | Ereignisse | Abonnements und eigene Ereignisse mit stabiler Identität, gefilterten Nutzdaten und dauerhafter Zustellung. |
 | Lange Arbeit | Jobs mit Fortschritt, Ergebnis, begrenzten Wiederholungen, Laufzeitgrenzen und privaten Artefakten. |
-| Commerce Logik | Begrenzte Wasm-Komponenten für Preis-, Rabatt-, Versand- und Validierungsentscheidungen. Der Kern prüft die Ergebnisse. |
+| Commerce-Logik | Begrenzte Wasm-Komponenten für Preis-, Rabatt-, Versand- und Validierungsentscheidungen. App Studio schreibt solche Regeln auch aus einer Beschreibung. Der Kern prüft die Ergebnisse. |
 | Zustände | Deklarierte Abläufe für App-Datensätze und unterstützte Bestell- beziehungsweise Angebotszustände mit geprüften Übergängen. |
 | Verteilung | Unveränderliche Pakete, Freigabe des genauen Inhalts, signierte Herausgeber, Abhängigkeiten und Versionsprüfung. |
 
@@ -146,18 +207,18 @@ konkreten Einkauf. Die Bestellung speichert die akzeptierte Auswahl. Eine späte
 Nachbestellung verwendet die aktuellen Regeln, während die alte Bestellung ihren
 ursprünglichen Stand behält.
 
-[App Plattform](app-platform.md), [App Studio](app-studio.md),
+[App-Plattform](app-platform.md), [App Studio](app-studio.md),
 [Einbauorte und Einstellungen](app-studio-workspace.md),
 [Kernobjekte](app-core-extensions.md), [Zustandsabläufe](app-native-lifecycles.md).
 
-## 4. App Daten ohne Tabellenwachstum
+## 6. App-Daten ohne Tabellenwachstum
 
 Verwaltete Apps verwenden vier gemeinsame physische Tabellen für logische Modelle,
 Datensätze, Suchwerte und Beziehungen. Mandant, App und Modell gehören immer zum
 Schlüssel. App-Installation erzeugt keine eigenen SQL-Tabellen oder frei gewählten
 Datenbankindizes. Die Projektionen werden vom Kern gepflegt.
 
-Die derzeitigen Grenzen betragen unter anderem 12 Modelle je Paket, 16 Felder je
+Die Grenzen betragen unter anderem 12 Modelle je Paket, 16 Felder je
 Modell sowie 100.000 gezählte Zeilen und 64 MiB logischen Speicher je Shop und App.
 Diese Grenzen sind konfiguriertes Verhalten und keine zugesicherte Lastkapazität.
 
@@ -169,14 +230,14 @@ Veröffentlichung ausgeschlossen.
 
 [Speichermodell und Grenzen](app-data-storage.md).
 
-## 5. Wie Apps ausgeführt und freigegeben werden
+## 7. Wie Apps ausgeführt und freigegeben werden
 
 ```mermaid
 flowchart LR
-  Intent[Idee und App Definition] --> Build[Validieren und Version speichern]
-  Build --> Review[Inhalt und Berechtigungen prüfen]
-  Review --> Private[Privat installieren und testen]
-  Private --> Compare[Änderungen und Konflikte prüfen]
+  Intent[Idee und App-Definition] --> Build[Validieren und Version speichern]
+  Build --> Private[Privat installieren und testen]
+  Private --> Review[Fünf getrennte Prüfungen]
+  Review --> Compare[Änderungen und Konflikte prüfen]
   Compare --> Release[Ausgewählte Konfiguration veröffentlichen]
 ```
 
@@ -184,6 +245,12 @@ Eine gespeicherte App-Version enthält einen geprüften Inhalt. Installation und
 Upgrade verlangen den genauen Digest und die erforderlichen Berechtigungen.
 Alte Versionsnummern dürfen nicht mit anderem Inhalt überschrieben werden.
 Pakete und einzelne Datensätze sind getrennte Veröffentlichungsentscheidungen.
+
+Eine Version aus App Studio geht erst live, wenn fünf getrennte Prüfungen genau dieser
+Version bestanden sind: Architektur, Sicherheit, Verhalten, Oberfläche und Wirtschaftlichkeit.
+Eine geprüfte Version einer App, eines Flows oder eines Geschäftsmodells lässt sich den anderen
+Shops derselben Installation anbieten. Der Anbieter sieht jedes Feld, das seinen Shop verlässt;
+der andere Shop bekommt eine private Kopie. Einen öffentlichen Katalog gibt es nicht.
 
 Native Ansichten verwenden den gemeinsamen Renderer. Eigene HTML-Oberflächen
 werden nur aus konfigurierten, mit Hash freigegebenen Quellen geladen. Ihre
@@ -194,24 +261,31 @@ Wasm-Komponenten erhalten begrenzte, lesbare Ausschnitte des Warenkorbs und
 deklarierter Daten. Speicher, Rechenzeit und Zugriffe sind beschränkt. Sie besitzen
 keinen allgemeinen SQL-, Netzwerk- oder Dateisystemzugriff. Ein unabhängiger
 App-Dienst besitzt wiederum seinen eigenen Prozess und begrenzte Rückrufe in den
-Kern. Das Manifest-Build kompiliert noch keinen beliebigen Rust- oder
-TypeScript-Quellcode in einer vom Betreiber bereitgestellten isolierten Buildfarm.
+Kern.
 
-[App Sicherheit](app-security.md), [Tatsächlicher Umsetzungsstand](app-platform.md).
+Checkout-Regeln aus App Studio sind kleine TypeScript-Programme. Sie werden in einem Container
+ohne Netzwerk, Schlüssel und beschreibbare Platte gebaut und mit festen Beispielen geprüft.
+Dienste mit eigenem Quellcode baut und betreibt ihr Herausgeber selbst.
 
-## 6. Wie die KI eingebunden ist
+[App Studio](app-studio.md#five-reviews-before-a-release), [Fähigkeiten teilen](shared-capabilities.md),
+[App-Sicherheit](app-security.md), [App-Plattform](app-platform.md).
+
+## 8. Wie die KI eingebunden ist
 
 | Ebene | Aufgabe |
 | --- | --- |
-| Händler-Agent | Kennt den ausgewählten Arbeitskontext, recherchiert berechtigte Daten und bereitet prüfbare Änderungen vor. |
+| Händler-Agent | Kennt den ausgewählten Arbeitskontext, recherchiert berechtigte Daten und bereitet prüfbare Änderungen vor. Auf einen Bedarf antwortet er mit einem Weg: vorhandenes nutzen, verbinden, installieren, übernehmen, neu bauen oder begründet ablehnen. |
 | Dauerhafte Aufgaben | Speichern Gespräch, Fortschritt und abgeschlossene Schritte. Worker können Arbeit fortsetzen, abbrechen und verspätete Ergebnisse verwerfen. |
 | Shopwissen | Verknüpft Produkte, Dokumente, Quellen, Beziehungen und zulässige Beobachtungen mit ihrer Herkunft. |
 | Retrieval | Kombiniert native Suche und optionale Vektorsuche. PostgreSQL bleibt maßgeblich; Qdrant ist ein erneuerbarer Index. |
 | Modellanbindung | Zentrale Konfiguration und Werkzeugprotokolle für OpenAI, Anthropic und Ollama. Modellantworten werden validiert. |
-| App Erstellung | Der Assistent bereitet Änderungen an derselben App-Definition vor, die auch der visuelle Editor verwendet. Externe Coding-Agenten verwenden Export und geprüften Import. |
+| App-Erstellung | Der Assistent bereitet Änderungen an derselben App-Definition vor, die auch der visuelle Editor verwendet. Externe Coding-Agenten verwenden Export und geprüften Import. |
 | Shopgestaltung | Text, Referenz-URLs und Bilder können Vorschläge für den bestehenden Seiten- und Gestaltungsentwurf liefern. Manuelle und agentische Änderungen verwenden dasselbe Modell. |
 | Einkaufsassistent | Verwendet echte Produkte und Varianten, zeigt eine bearbeitbare Auswahl und führt zum nativen Warenkorb. |
 | Kundensimulator | Gespeicherte fiktive Kunden testen native Suche, Budgets, Warenkörbe und simulierte Käufe im privaten Shop. |
+| Simuliertes Geschäft | Händler, Kunde, Mitarbeiterin, Buchhaltung und Partner führen Vermietung, Marktplatz oder Firmeneinkauf in der Sandbox, jede Rolle mit eigener Identität und eigenen Rechten. |
+| Ein Jahr im Voraus | Ein Angebot läuft bis zu 366 Tage in einer Sandbox mit eigener Uhr. Das Ergebnis trennt Berechnetes von Angenommenem. |
+| Ziele und Experimente | Ein Ziel nennt Verbesserung, Grenzen, Budget und Frist. Experimente vergleichen zwei Fassungen, halten bei verletzten Grenzen an und holen auch nach der Veröffentlichung die vorige Fassung zurück. |
 
 Beispiel: Der Händler nennt zwei Produkte und den französischen Kanal. Der Agent
 bereitet Übersetzungen, Kategorie und Landingpage als zusammenhängende Aufgabe
@@ -223,15 +297,17 @@ erfolgreicher Kundensimulator prüft seine nativen Kaufhandlungen; er bewertet
 damit noch nicht automatisch die Verständlichkeit jeder Browseroberfläche.
 
 [Agentischer Arbeitsbereich](agentic-workspace.md), [Kognition](cognitive-commerce.md),
-[Shopwissen](knowledge-workspace.md), [Kundensimulator](customer-scenarios.md).
+[Shopwissen, Ziele und Experimente](knowledge-workspace.md), [Kunden und Geschäfte simulieren](customer-scenarios.md).
 
-## 7. Agenten, Rechte und Automatisierung
+## 9. Agenten, Rechte und Automatisierung
 
 Ein delegierter Planungsagent besitzt eine eigene widerrufbare Identität, explizite
 Leserechte, ein bestimmtes Modell und begrenzte Modellkontingente. Aktuelle
 Mitgliedschaft und Rechte werden erneut geprüft. Diese Identität kann keine
 eigenen Rechte erhöhen oder Vorschläge selbst freigeben. Der Not-Aus stoppt
-zugehörige Aufgaben im Live-Shop und seinen privaten Entwürfen.
+zugehörige Aufgaben im Live-Shop und seinen privaten Entwürfen. Ein Agent, der im Namen
+des Händlers Geld zusagt, braucht dafür ein Mandat (Abschnitt 3). Ein persönlicher Agent
+kauft für seinen Kunden nur in den Grenzen, die dieser im Kundenkonto gesetzt hat.
 
 Die Modellkontingente rechnen konservativ reservierte Aufrufe. Sie ersetzen keine
 Abrechnung des tatsächlichen Anbieterverbrauchs. Persönliche Nutzung und externe
@@ -241,15 +317,17 @@ Für bestimmte Preisvorschläge kann der Händler ausdrücklich begrenzte Autono
 erlauben. Gespeicherte Preisgrenzen, Tagesgrenzen und native Validierung bleiben
 wirksam. Das Einschalten einer Grenze startet allein keinen wiederkehrenden Agenten.
 
-Flows verbinden Ereignisse, Bedingungen und freigegebene Aktionen. Wiederverwendete
+Flows verbinden Ereignisse, Bedingungen und freigegebene Aktionen. Sie starten auch bei
+Ereignissen einer Vereinbarung, etwa einer überfälligen Rückgabe, erfüllen oder überspringen
+aber nie eine Zusage. Wiederverwendete
 Agentenarbeit beginnt als inaktiver Flow-Entwurf. Die Outbox besitzt getrennte
 Verarbeitungsstände für ihre Verbraucher. Worker beanspruchen Aufgaben über
 dauerhafte Leases; unklare externe Wirkungen verlangen eine bewusste Klärung.
 
-[Agentenrechte](agent-authority-controls.md), [dauerhafte Arbeit](durable-agent-runs.md),
+[Agentenrechte](agent-authority-controls.md), [persönliche Agenten](personal-agents.md), [dauerhafte Arbeit](durable-agent-runs.md),
 [Flows und Regeln](automation.md), [Besucherverhalten](behavior-intelligence.md).
 
-## 8. Was auf diesem Fundament aufsetzt
+## 10. Was auf diesem Fundament aufsetzt
 
 Standardshop und originale Storyfront-Experiences verwenden den gemeinsamen
 Commerce-Vertrag. Der Standardshop wird über die Site-Builder-App gestaltet;
@@ -260,150 +338,70 @@ POS verwendet native Warenkörbe, Preise, Bestände, Bestellungen und Belege.
 B2B ergänzt Firmen, Einkaufsbereiche, Budgets, Angebote, Freigaben und Listen.
 EDI besitzt begrenzte EDIFACT-, UBL- und cXML-Profile in einer eigenen App.
 Marktplätze verwenden ein separates Rust-Gateway für Angebote und Bestellübernahme.
+Produktfeeds beliefern Google Merchant Center, Meta und ChatGPT, sobald deren Konten verbunden sind.
 Migration übernimmt unterstützte Daten aus bestehenden Shops nach Veyndo.
 
 [POS](pos.md), [B2B](b2b-commerce.md), [EDI](edi.md),
-[Marktplätze](marketplaces.md), [Migration](agentic-migration.md),
+[Marktplätze](marketplaces.md), [Produktfeeds](product-feeds.md), [Migration](agentic-migration.md),
 [Dienstanbindungen](service-integrations.md).
 
-## 9. Betrieb, Schnittstellen und verbleibende Entwicklung
+## 11. Betrieb und offene Punkte
 
-HTTP, MCP und unterstützte UCP-Verträge verwenden dieselben nativen Operationen.
-Die Operation-Registry liefert Eingabeverträge; die vollständige Generierung aller
-Antworttypen ist noch offen. Geld läuft in ganzen kleinsten Währungseinheiten; der
-Preisrechner rechnet mit exakten Dezimalzahlen und rundet jeden Betrag einmal.
+HTTP, GraphQL, MCP und unterstützte UCP-Verträge verwenden dieselben nativen Operationen.
+Die [API-Referenz](reference/README.md) wird aus dem Quellcode erzeugt. Der Preisrechner rechnet
+mit exakten Dezimalzahlen und rundet jeden Betrag einmal.
 
 Mandantenprüfungen, getrennte eingeschränkte Datenbankrollen, signierter
 Datenbankkontext und erzwungene Zeilenregeln schützen den Zugriff. Worker und
-Dienste lassen sich als getrennte Prozesse betreiben. Lokale Messungen mit einer
-Million Produkten existieren; automatische Mandantenverteilung und Umzüge ohne
-Unterbrechung sind noch keine abgenommenen Betriebsabläufe.
+Dienste lassen sich als getrennte Prozesse betreiben. Datierte lokale
+[Messungen](benchmarks.md) mit einer Million Produkten existieren; sie sind keine
+zugesicherte Kapazität.
 
-Offen sind außerdem vollständige historische Checkout-Neuberechnung, isolierte
-Quellcode-Builds, umfassende Kompatibilitätsprüfungen über installierte Apps und
-automatisch bereitgestellte Enterprise-Umgebungen. Echte Anbieterzahlungen,
-Mailzustellung, Wiederherstellung und einzelne externe Integrationen benötigen
-ihre eigenen Abnahmen. Öffentliche Kaufbelege verwenden simulierte Zahlungen.
+Ein laufender Shop kann in eine andere Installation umziehen, mit offenen Zahlungen, Kautionen,
+Buchungen und nicht abgerechnetem Verbrauch. Der Shop ist dabei geschlossen. Zwischen den
+Installationen tragen Menschen eine Datei und vier kurze Texte: den Schlüssel des Ziels, den
+Fingerabdruck der Datei und zwei Codes. Bis zum letzten Schritt an der Quelle lässt sich der
+Umzug zurücknehmen.
+[Shop umziehen](managed-hosting.md#moving-a-running-shop-to-another-installation).
+
+### Was noch offen ist
+
+- **Nicht nachgewiesen:** Zahlungen bei einem echten Anbieter mit diesem Stand, ein
+  Buildcontainer auf einem entfernten Server, ein Lasttest auf zwei Servern, zehn Geschäftsmodelle, die Außenstehende beschreiben, und eine unabhängige Prüfung.
+- **Nicht gebaut:** ein Geschäft als signiertes Paket für fremde Server, das Übernehmen von
+  Verbesserungen des Ursprungs und das Zurücknehmen einer Veröffentlichung in einem Schritt.
+- **Nicht automatisch:** die Verteilung von Shops auf Datenbanken und Umzüge ohne Unterbrechung.
+- **Eigene Abnahme nötig:** Mailzustellung, Wiederherstellung und jede einzelne externe Integration.
 
 Shopware-Kompatibilität ist kein Ziel; Shopware bleibt nur als Datenquelle für den
-Import bestehender Shops unterstützt. OpenUI bleibt ein gesonderter lokaler Versuch für
-agentisch zusammengestellte Arbeitsansichten.
+Import bestehender Shops unterstützt. Veyndo ist mit einsehbarem Quellcode unter der
+Veyndo Sustainable Use License verfügbar ([Lizenz](licensing.md)).
 
-[Status und Abnahmen](status.md), [Architekturentwicklung](business-capabilities.md#the-operation-registry-underneath),
-[Lastmessungen](benchmarks.md), [Verifikation](formal-verification.md).
+[Status und Abnahmen](status.md), [Checkliste](plans/agent-commerce/CHECKLIST.md),
+[Verifikation](formal-verification.md), [Installation](deployment.md).
 
-## 10. Beobachtungen aus Tests und Betrieb
+## 12. Bausteine einzeln nutzen
 
-Die folgenden Absätze halten fest, was in lokalen Tests und im gehosteten
-Lumen-Pilot tatsächlich durchgespielt wurde. Sie ergänzen die Abschnitte oben
-um den jeweiligen Beleg.
+Veyndo lässt sich als ein Shop betreiben. Wer nur ein Modul braucht, kann es mit einem
+bestehenden System einsetzen. Der Commerce-Kern bleibt in beiden Fällen zuständig für den
+verbindlichen Preis, die Bestandsbuchung und die Bestellung.
+[Komponenten und Einstiege](one-shop-components.md).
 
-Veyndo lässt sich als ein Shop betreiben. Wer nur ein Modul braucht, kann
-beispielsweise das SDK, die App-Laufzeit oder den Marktplatzdienst mit einem
-bestehenden System einsetzen. In beiden Fällen bleibt der Commerce-Kern
-zuständig für den verbindlichen Preis, die Bestandsbuchung und die Bestellung.
-Checkout führt durch den Kauf. Hintergrunddienste übernehmen Aufgaben wie
-E-Mail, Synchronisierung und Suche. [Komponenten und Einstiege](one-shop-components.md).
+| Baustein | Was er für sich allein leistet | Anleitung |
+| --- | --- | --- |
+| Checkout | Führt durch den Kauf, auch aus einer eigenen Oberfläche oder mit einem anderen Commerce-Dienst. Geht die Antwort verloren, bleibt der ursprüngliche Beleg abrufbar. | [Checkout](checkout-component.md) |
+| JavaScript SDK | Liest Katalog, Warenkorb, Konto und Bestellungen mit typisierten Aufrufen. | [SDKs](sdks.md) |
+| Wissensdienst | Sucht über Dokumente und Produkttexte. Fällt er aus, verkauft der Shop weiter. | [Wissensdienst](knowledge-component.md) |
+| Automatisierung | Prüft Regeln und Flows mit Beispieldaten und arbeitet gespeicherte Aufträge in einem eigenen Prozess ab. | [Automatisierung](automation-component.md) |
+| App-Laufzeit | Führt Preis-, Versand-, Rabatt- und Prüfregeln als Simulation aus. | [App-Laufzeit](app-runtime-service.md) |
+| Konnektoren | E-Mail, Slack, Google, Stripe und weitere Anbieter mit eigener Warteschlange. | [Konnektoren](connector-component.md) |
 
-Eine installierte App kann ihre Ansicht direkt in eine Antwort einbetten. Im
-Shop kann jemand zum Beispiel Pflegehinweise filtern, im Studio kann das Team
-private Sortimentsnotizen durchsehen. Der Chat vermittelt den Aufruf, und die
-App prüft die Rechte mit dem aktuellen Shopkontext. MCP Apps beschreibt diese
-Verbindung. OpenUI kann eine passende Ansicht während einer Modellantwort
-zusammenbauen. A2UI zeigt in Studio die jeweils freigegebene Arbeitsansicht
-für Produkte, Bestellungen oder Kunden. Die Bearbeitung nutzt die vorhandenen
-Rechte und Aktionen des Shops. Externe Anwendungen können dieselbe A2UI
-Anbindung aus dem SDK verwenden. [Arbeitsansicht in Studio](agentic-component-ui.md#open-an-a2ui-working-view-in-studio).
-Im öffentlichen Lumen Shop hat der Produktratgeber Preis und Lieferung für
-einen konkreten Artikel prüfen lassen. Erst der Klick legte ihn in den
-Warenkorb. In Studio las der Agent eine private Sortimentsnotiz und schlug
-einen neuen Pflegesatz vor. Nach Freigabe erschien der Satz in der Sandbox.
+Eine installierte App kann ihre Ansicht auch in die Antwort eines Assistenten einbetten. Im Shop
+filtert jemand zum Beispiel Pflegehinweise, in Studio sieht das Team private Sortimentsnotizen
+durch. Der Chat vermittelt den Aufruf, und die App prüft die Rechte mit dem aktuellen Shopkontext.
+[Interaktive Ansichten und Dienstgrenzen](agentic-component-ui.md#one-capability-two-ways-to-present-it).
 
 ![Freigegebener Vorschlag im privaten Studio](assets/apps/product-guide-sandbox-applied-20261111.jpg)
 
-Die [englische Abnahme](status.md#hosted-pilot-earlier-release)
-zeigt beide Abläufe. [Interaktive Ansichten und Dienstgrenzen](agentic-component-ui.md#one-capability-two-ways-to-present-it).
-
-Ein Entwickler kann den Checkout auch mit einer eigenen Shopoberfläche
-verbinden. Der lokale Beispielshop hat den Kauf über das JavaScript SDK
-durchgespielt und die ursprüngliche Bestellung nach einer unterbrochenen
-Antwort wiedergefunden. Der separate Rust Dienst führt durch die Kaufschritte.
-Core berechnet den Preis, bucht den Bestand und speichert die Bestellung.
-Im gehosteten Lumen Pilot liefen beide Kaufwege über diesen Checkout bis zur
-Rückkehr mit leerem Warenkorb und zur Erstattung in der PayPal Sandbox. Für
-die durchgehende Abnahme fehlt noch die zugestellte Bestellmail zum selben
-bezahlten Kauf. [Beispielshop](checkout-component.md#external-reference-storefront) ·
-[Stand der Abnahme](status.md#platform-at-a-glance).
-Für diesen Weg bietet das SDK typisierte Aufrufe an. Geht die Antwort
-auf eine Bestätigung verloren, kann die Oberfläche den ursprünglichen
-Beleg über Core abrufen. [Checkout im SDK](checkout-component.md#use-the-checkout-relay-from-the-sdk).
-Vor dem Kauf kann eine eigene Oberfläche Preis und Lieferung einer
-Warenkorbänderung anzeigen. Core übernimmt die Änderung, wenn der geprüfte
-Stand noch gilt. [Warenkorb im SDK](checkout-component.md#review-a-cart-change-from-the-sdk).
-Die Oberfläche kann auch Versand und Zahlungsart auswählen. Danach liefert
-Core den Betrag und den Liefertermin für die gewählte Kombination.
-[Versand und Zahlung im SDK](checkout-component.md#choose-shipping-and-payment-from-the-sdk).
-Connected Shop zeigt die SDK Aufrufe zusammen mit einem Produktratgeber.
-Der Beispielshop prüft eine Variante und zeigt nach dem simulierten Kauf
-den ursprünglichen Beleg. [Connected Shop starten](agentic-component-ui.md#run-a-guide-and-checkout-in-an-external-host).
-Für ein eigenes Kundenkonto kann die Oberfläche die Bestellungen des
-angemeldeten Käufers samt sichtbaren Belegen abrufen.
-[Bestellhistorie im SDK](merchant-operations.md#read-order-history-with-the-sdk).
-Mit dem Katalogclient im JavaScript SDK liest eine eigene Oberfläche dieselben
-Produkte und Varianten wie der öffentliche Shop. Core liefert die passende
-Sprache, Währung und das Sortiment des Verkaufskanals. Der Checkout prüft
-beim Kauf den aktuellen Preis und Bestand.
-Das SDK Paket enthält ein Browserbeispiel, das sich lokal starten lässt
-und direkt im öffentlichen Lumen Sortiment sucht.
-[Browserbeispiel starten](one-shop-components.md#run-the-browser-example).
-Bei Storyfront ist der Warenkorb Teil der Experience. Nach der Zahlung fragt
-Storyfront den Stand der ursprünglichen Bestellung bei Core ab. Erst die
-bestätigte Bestellung leert den Warenkorb. [Abnahme für den Betrieb](storyfront.md#accept-a-hosted-release).
-Für Firmenkäufe prüft Commerce beim Bestellen die aktuelle Freigabe,
-Mitgliedschaft und das Budget. Diese Regeln gelten auch für einen Checkout,
-der in einem eigenen Prozess läuft. [Geprüfte Fälle](checkout-component.md#current-buyer-channel-and-company-authority).
-Im lokalen Ausfalltest konnten der normale Shop und die Storyfront Übergabe
-weiter Bestellungen anlegen. Core wickelte den bereits gestarteten
-Zahlungsversuch ab. Nach dem Neustart war derselbe Beleg wieder abrufbar.
-[Ablauf und Rückweg](checkout-component.md#pause-and-resume-checkout-confirmation).
-
-Der Wissensdienst hat eine eigene Suche über Dokumente und Produkttexte. Im
-Ausfalltest konnte der Shop weiter verkaufen. Die Produktänderung blieb in
-der Warteschlange und war nach dem Neustart als aktuelle Quelle verfügbar.
-[Wissensdienst und Schnittstellen](knowledge-component.md).
-
-Ein Agent kann Regeln mit Beispieldaten im separaten Dienst ausprobieren.
-Der Shop wertet dieselben Regeln mit seinem aktuellen Warenkorb aus. Im
-Ausfalltest hat der Shop den Rabatt berechnet, die Bestellung angelegt und
-die Rechnung über den Flow erstellt. [Regeln und Ausfalltest](automation-component.md).
-Für externe Anwendungen kann der Vorschauprozess denselben Shopzugang prüfen.
-Der Händler erstellt dafür einen eigenen Schlüssel mit Leserecht für Regeln.
-Im lokalen Test wirkte der Widerruf bereits beim nächsten Aufruf.
-[Einrichtung und Rechte](automation-component.md#connect-the-service-to-veyndo-core).
-Beim Speichern und beim späteren Ausführen prüft dieselbe Rust Bibliothek,
-ob alle Schritte im Flow erreichbar sind und ihre Verbindungen gültig sind.
-Nach einer Wartezeit findet der Worker den nächsten Schritt direkt über
-seine Kennung. [Flow Graph](automation-component.md#flow-graph-contract).
-Entwickler finden die eingebauten Flow Ereignisse und Aktionen über HTTP,
-MCP und dieselbe Rust Bibliothek. Core prüft pro Shop, welche Apps
-installiert sind und welche Aktionen der aktuelle Nutzer ausführen darf.
-[Flow Katalog](automation-component.md#built-in-flow-catalog).
-Nach dem Kauf übernimmt ein Worker den Flow aus der Warteschlange.
-Bei einer Wartezeit speichert er die Frist und gibt den Auftrag frei.
-Beim Fortsetzen prüft er die aktuellen Rechte und speichert Fortschritt
-nur für den Versuch, den er übernommen hat.
-[Wie Flow Aufträge gespeichert werden](automation-component.md#durable-flow-job-storage).
-Die Rust Bibliothek liefert dem Worker die nächste Anweisung aus der
-gespeicherten Definition. So kann ein separat laufender Worker nach einem
-Neustart beim richtigen Schritt weitermachen, während der Shop Bestellungen
-weiter annimmt. Core kann die App Verarbeitung gezielt an einen eigenen
-Prozess übergeben. Dazu zählen Flows, geplante App Aufgaben und
-Zustellungen. Beide Prozesse greifen auf dieselben gespeicherten Aufträge
-zu. So bleiben auch beim Wechsel und bei der Rückkehr zum gemeinsamen
-Betrieb die Aufträge erhalten.
-[Anweisungen und Prozessgrenzen](automation-component.md#portable-flow-directives) ·
-[Worker einrichten](automation-component.md#move-the-app-worker-out-of-core).
-Der App Prozess misst das Alter der ältesten fälligen Aufträge und
-Zustellungen. So lässt sich beim Wechsel erkennen, ob Arbeit liegen
-bleibt. Die Messung läuft im Hintergrund und enthält keine Auftragsdaten.
-[Warteschlange prüfen](automation-component.md#read-the-worker-queue-logs).
+Das Bild stammt aus dem gehosteten Piloten, der ein früheres Release betreibt: Der Agent las eine
+private Notiz und schlug einen Pflegesatz vor, der nach der Freigabe in der Sandbox erschien.

@@ -79,7 +79,7 @@ pub async fn list(Shared(a): Shared<State>, h: RequestContext) -> Result<Json<Va
     permit(&h, "customers.read")?;
     Ok(Json(store::list(&a, &t).await?))
 }
-/// Reviews a request at its revision.
+/// Reviews a request at its revision. A review that names the order of a withdrawal changes that order too.
 pub async fn update(
     Shared(a): Shared<State>,
     h: RequestContext,
@@ -88,6 +88,10 @@ pub async fn update(
 ) -> Result<Json<Value>> {
     let t = merchant(&h)?;
     permit(&h, "customers.write")?;
+    if store::names_order(&v) {
+        permit(&h, "orders.write")?;
+        permit(&h, "customers.pii")?;
+    }
     Ok(Json(store::review(&a, &h, &t, &id, &v).await?))
 }
 
@@ -99,6 +103,9 @@ pub fn permission(name: &str) -> Option<&'static str> {
         _ => None,
     }
 }
+/// What a review may leave out: only an accepted withdrawal needs its order, and pieces only when it covers some.
+const OPTIONAL: [&str; 3] = ["orderReference", "positions", "goodsReceived"];
+
 /// The input schema of a legal capability.
 pub fn schema(name: &str) -> Option<Value> {
     let properties = match name {
@@ -113,7 +120,9 @@ pub fn schema(name: &str) -> Option<Value> {
             json!({"kind":{"type":"string"},"name":{"type":"string"},"email":{"type":"string"},"reference":{"type":"string"},"message":{"type":"string"},"requestKey":{"type":"string"}})
         }
         "merchant.legal.review" => {
-            json!({"id":{"type":"string"},"state":{"type":"string"},"revision":{"type":"integer"},"note":{"type":"string"}})
+            json!({"id":{"type":"string"},"state":{"type":"string"},"revision":{"type":"integer"},"note":{"type":"string"},"orderReference":{"type":"string","description":"Order number or id a withdrawal is about. Completing it keeps goods that did not leave, opens the return and refund of what was shipped and paid, and cancels an order nothing is left of."},
+                "positions":{"type":"array","minItems":1,"maxItems":100,"description":"Withdrawn pieces of single articles. Without them the withdrawal covers everything that is left of the order.","items":{"type":"object","required":["id","quantity"],"additionalProperties":false,"properties":{"id":{"type":"string"},"quantity":{"type":"integer","minimum":1}}}},
+                "goodsReceived":{"type":"boolean","description":"Whether the goods that had left are back already."}})
         }
         _ => return None,
     };
@@ -121,6 +130,7 @@ pub fn schema(name: &str) -> Option<Value> {
         .as_object()
         .unwrap()
         .keys()
+        .filter(|key| !OPTIONAL.contains(&key.as_str()))
         .cloned()
         .collect::<Vec<_>>();
     Some(

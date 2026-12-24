@@ -197,46 +197,48 @@ export default function EmailPanel({
             }}
             change={change}
           />
-          <Button
-            tone="primary"
-            type="submit"
-            disabled={!manage || busy || !dirty}
-            onClick={() =>
-              void run(async () => {
-                const v = await call("configure", {
-                  revision: status.revision,
-                  settings,
-                  credentials: Object.fromEntries(
-                    Object.entries(credentials).filter(([, v]) => v),
-                  ),
-                });
-                setStatus(v);
-                setSettings(v.settings);
-                setCredentials({});
-                draftChanged.current = false;
-                setDirty(false);
-              })
-            }
-          >
-            {e("save")}
-          </Button>
-          <Button
-            type="submit"
-            disabled={!manage || busy || dirty}
-            onClick={() =>
-              void run(async () => {
-                const v = await call("configure", {
-                  revision: status.revision,
-                  settings: { ...settings, enabled: false },
-                  credentials: { apiKey: "", smtpPassword: "" },
-                });
-                setSettings(v.settings);
-                setCredentials({});
-              })
-            }
-          >
-            {e("removeCredentials")}
-          </Button>
+          <div className="studio-actions">
+            <Button
+              tone="primary"
+              type="submit"
+              disabled={!manage || busy || !dirty}
+              onClick={() =>
+                void run(async () => {
+                  const v = await call("configure", {
+                    revision: status.revision,
+                    settings,
+                    credentials: Object.fromEntries(
+                      Object.entries(credentials).filter(([, v]) => v),
+                    ),
+                  });
+                  setStatus(v);
+                  setSettings(v.settings);
+                  setCredentials({});
+                  draftChanged.current = false;
+                  setDirty(false);
+                })
+              }
+            >
+              {e("save")}
+            </Button>
+            <Button
+              type="submit"
+              disabled={!manage || busy || dirty}
+              onClick={() =>
+                void run(async () => {
+                  const v = await call("configure", {
+                    revision: status.revision,
+                    settings: { ...settings, enabled: false },
+                    credentials: { apiKey: "", smtpPassword: "" },
+                  });
+                  setSettings(v.settings);
+                  setCredentials({});
+                })
+              }
+            >
+              {e("removeCredentials")}
+            </Button>
+          </div>
           <section>
             <h3>{e("test")}</h3>
             <label>

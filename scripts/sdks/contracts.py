@@ -17,7 +17,8 @@ Development tooling only. Inputs, all of them checked elsewhere against the comp
 HTTP handlers take and return `Json<Value>` (167 of 180 bodies), and the workspace has no
 `schemars`, so HTTP bodies are declared as open JSON. Typed request and response schemas come
 from the operation registry: every native tool a component owns appears under
-`components.schemas` and in `x-veyndo-tools`.
+`components.schemas` and in `x-veyndo-tools`. A route in `SERVES` returns exactly what a read
+operation returns, so it carries that operation's query parameters and result schema.
 
     python3 scripts/sdks/contracts.py            write contracts/http/*.openapi.json
     python3 scripts/sdks/contracts.py --check    fail on drift
@@ -41,6 +42,8 @@ ROUTE_CATALOGUE = ROOT / 'frontend/src/kit/api/generated/routes.ts'
 RELEASE = ROOT / 'components.release.json'
 METHODS = ('get', 'post', 'put', 'patch', 'delete', 'head', 'options')
 DEFAULT_VERSION = '0.1.0'
+# Read routes and the operation whose arguments and result they serve unchanged.
+SERVES = {('GET', '/api/apps/system-index'): 'merchant.operations.index'}
 
 
 def component_names():
@@ -148,6 +151,13 @@ def assign(rows, operations, names):
         operation['component'] = longest_prefix(table['operations'], operation['name'], '')
         if not operation['component']:
             problems.append(f"operation {operation['name']} has no owner in contracts/ownership.json")
+    by_name = {operation['name']: operation for operation in operations}
+    for (method, path), name in SERVES.items():
+        row = next((row for row in rows if (row['method'], row['path']) == (method, path)), None)
+        if not row or not by_name.get(name, {}).get('outputSchema') or not by_name[name]['readOnly']:
+            problems.append(f'{method} {path} cannot serve {name}: the route or a read operation with a result schema is missing')
+        else:
+            row['serves'] = by_name[name]
     if problems:
         sys.exit('\n'.join(problems))
 
@@ -157,12 +167,23 @@ def problem_schema():
     text = FAILURE.read_text()
     kinds_block = re.search(r'enum Kind \{(.*?)\}', text, re.S)[1]
     kinds = [re.sub(r'(?<!^)([A-Z])', r'_\1', name).lower() for name in re.findall(r'^\s*([A-Z]\w*),', kinds_block, re.M)]
-    struct = re.search(r'struct Problem \{(.*?)\n\}', text, re.S)[1]
     properties, required = {}, []
-    rust_types = {'bool': {'type': 'boolean'}, 'String': {'type': 'string'}, 'i64': {'type': 'integer'}, 'Kind': {'type': 'string', 'enum': kinds}}
-    for attributes, name, rust in re.findall(r'((?:\s*#\[[^\]]*\]\s*)*)\s*(\w+):\s*([^,]+),', struct):
+    rust_types = {'bool': {'type': 'boolean'}, 'str': {'type': 'string'}, 'i64': {'type': 'integer'}, 'Kind': {'type': 'string', 'enum': kinds},
+                  'Value': {'type': 'object', 'additionalProperties': True},
+                  'Waiting': v1.open_documents()}
+
+    def fields(struct):
+        """What a struct writes: the fields of a flattened one stand in its place, and a skipped one stays inside the server."""
+        body = re.search(rf'struct {struct} \{{(.*?)\n\}}', text, re.S)[1]
+        for attributes, name, rust in re.findall(r'((?:\s*#\[[^\]]*\]\s*)*)\s*(\w+):\s*([^,]+),', body):
+            inner = re.fullmatch(r'Option<(?:Box<)?(\w+)>{1,2}', rust.strip())
+            if '#[serde(flatten)]' in attributes:
+                yield from fields(inner[1])
+            elif '#[serde(skip)]' not in attributes:
+                yield attributes, name, rust, inner
+
+    for attributes, name, rust, inner in fields('Problem'):
         key = re.sub(r'_([a-z])', lambda m: m[1].upper(), name)
-        inner = re.fullmatch(r'Option<(\w+)>', rust.strip())
         properties[key] = dict(rust_types[(inner[1] if inner else rust.strip())])
         if 'skip_serializing_if' not in attributes and not inner:
             required.append(key)
@@ -171,6 +192,10 @@ def problem_schema():
     properties['code'] = {'type': 'string', 'description': 'HTTP status code as a string (compatible legacy field)'}
     properties['status'] = {'type': 'integer'}
     properties['detail'] = {'type': 'string'}
+    text_field = {'type': 'string'}
+    properties['reasons'] = {'type': 'array', 'description': 'Every cause of a conflict that has several, for example why a business model has no plan in this shop.',
+                             'items': {'type': 'object', 'required': ['code', 'capabilityId'], 'properties': {
+                                 'code': text_field, 'capabilityId': text_field, 'message': text_field, 'requiredBy': text_field}}}
     required += ['code', 'status', 'detail']
     problem = {'type': 'object', 'description': 'One safe, actionable failure; never contains SQL or provider payloads.',
                'required': required, 'properties': properties}
@@ -217,13 +242,17 @@ def security_schemes():
 def path_operation(row):
     params = [{'name': name, 'in': 'path', 'required': True, 'schema': {'type': 'string'}}
               for name in re.findall(r'\{\*?(\w+)\}', row['path'])]
+    served = row.get('serves')
+    if served:
+        params += [{'name': name, 'in': 'query', 'required': False, 'schema': schema}
+                   for name, schema in served['inputSchema']['properties'].items()]
     params.append({'$ref': '#/components/parameters/Tenant'})
     operation = {
         'operationId': operation_id(row['method'], row['path']),
         'tags': [row['component']],
         'parameters': params,
         'responses': {
-            '200': {'description': 'Success', 'content': {'application/json': {'schema': {}}}},
+            '200': {'description': 'Success', 'content': {'application/json': {'schema': served['outputSchema'] if served else {}}}},
             'default': {'description': 'Failure envelope', 'content': {'application/json': {'schema': {'$ref': '#/components/schemas/ErrorEnvelope'}}}},
         },
         'x-veyndo-source': row['source'],
@@ -258,7 +287,7 @@ def document(title, version, rows, tools, problem, envelope, component=None):
         'openapi': '3.1.0',
         'info': {'title': title, 'version': version,
                  'description': 'Generated by scripts/sdks/contracts.py; do not edit. HTTP bodies are open JSON (the handlers take serde_json::Value); typed schemas are the native MCP tool contracts in x-veyndo-tools, called through POST /mcp.'},
-        'servers': [{'url': 'https://api.veyndo.ai'}],
+        'servers': [{'url': '/'}],
         'paths': paths,
         'components': {
             'schemas': schemas,

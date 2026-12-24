@@ -29,158 +29,21 @@ flowchart LR
   Component --> Quote[Native cart and checkout calculation]
 ```
 
-## Complete standard compiler
+## Four kinds of extension
 
-Apps 0.16.0/model 0.12.0 provides `compiler::compile` for the complete Manifest.
-All 19 original standard domain stages run in their original order; standard
-validation is no longer implemented through host before/after callbacks. Required
-policies retain actual native field/reference/currency/scope/source/base, signature,
-namespace/destination/read-effect and clock decisions. First-error model kinds,
-pointers and real host errors remain unchanged. Native identity, consent, current
-reference ownership, actual module preparation/ABI verification and effects remain
-with their original owners. The [independent full compiler example](https://github.com/veyndo/apps/blob/main/runtime/examples/package_compile.rs)
-uses actual bounded Wasm kind parsing and all 34 native packages. Its host policy
-is synthetic and rejects unsupported values/publisher signatures.
-[Compiler evidence](evidence/app-complete-compiler-component-2026-11-06.md).
+Every extension is one of four kinds. The [system index and the capability
+inventory](business-capabilities.md#capability-contracts-and-the-system-index) name the
+kind of each entry as `substrate`.
 
-## Complete portable package contract
+| Kind | What the package contains | Where it runs |
+| --- | --- | --- |
+| `declarative` | Data models, views, actions, workflows and triggers, no code of its own | The shared native runtime |
+| `wasm` | Also a component: a typed product configuration, commerce hooks or [price rules](#price-rules-of-an-app) | A [bounded sandbox](#pure-commerce-components) inside the server |
+| `service` | `runtime: "service"` | A process of your own behind an [approved endpoint](#service-apps-in-a-sandbox) |
+| `native` | Not a package: a Rust module of the running server | The server itself. It changes only with a new release, see [native modules](app-studio.md#native-modules) |
 
-Apps 0.15.0/model 0.11.0 supplies the full strict `manifest::Manifest` used by
-Studio, native installation, API/MCP and publication. Shared canonical fingerprints
-and signature messages retain all original fields and defaults, including when
-a downstream host enables ordered JSON maps. The storage
-package delegates to that same fingerprint implementation. Publisher metadata,
-semantic-version/dependency graph rules, passive artwork and payment declarations
-are shared too. Signature verification is a mandatory trusted-host port; native
-operator keys, exact service approval, current rights and financial effects retain
-their existing owners. The [independent package example](https://github.com/veyndo/apps/blob/main/examples/package_contracts.rs)
-reads all 34 native packages and checks a synthetic Ed25519 signature without Core
-or SQL. [Integration evidence](evidence/app-complete-package-component-2026-11-06.md).
-
-## Portable native lifecycle compiler
-
-Apps 0.14.0/model 0.10.0 shares native order/quote lifecycle and accepted graph
-contracts, bounded graph compilation and current-permission/fact narrowing.
-A required policy supplies the native order base, scope catalogue and locale grammar.
-Native adapters compute the digest from the complete admitted Manifest; accepted
-snapshots preserve its exact app/version/digest through later updates. Actual
-order-domain validation, identity, transaction locks and the final verified
-transition predicate retain their existing owners. The independent
-[lifecycle example](https://github.com/veyndo/apps/blob/main/examples/native_lifecycles.rs)
-runs without a Core process or database. [Integration evidence](evidence/app-native-lifecycle-component-2026-11-06.md).
-
-## Portable business contract checks
-
-Apps 0.13.0/model 0.9.0 shares configuration fields, record selection, exact integer
-arguments, typed commerce hooks and frozen business snapshots/expected decisions.
-Runtime 0.2.0 uses that pure model for admitted snapshot-to-WIT projection,
-actual frozen-example evaluation and bounded contribution execution. There is no
-separate pricing implementation or inference-based acceptance path.
-
-The [business preflight example](https://github.com/veyndo/apps/blob/main/runtime/examples/business_preflight.rs)
-validates and executes the original configuration and commerce examples without
-a Core process or database. Native installation and runtime adapters retain the
-complete validation order, canonical currency/value/reference policies, real Wasm
-source probing, selected library/package ownership, cache and transactional release.
-[Business contract acceptance](evidence/app-business-contracts-2026-11-06.md).
-
-## Independently hosted execution API
-
-Apps 0.24.0 adds a separate Rust runtime service with HTTP, OpenAPI and stateless
-MCP over the same existing engine. Current OAuth introspection is required on each
-protected request; the existing SDK connects unchanged. Inputs are synthetic typed
-snapshots only and results explicitly carry no applied commerce effect. Required
-resource admission, guest isolation and bounded task capacity remain enforced.
-The complete native installer and live checkout keep their current owners.
-[Setup and examples](app-runtime-service.md). [Runtime service acceptance](evidence/app-runtime-service-component-2026-11-06.md).
-
-## Independent execution package
-
-Apps 0.12.0 supplies `veyndo-app-runtime` 0.1.0. It executes the same core-Wasm
-approval/configuration and typed WIT commerce hooks used in Veyndo. Independent
-hosts pass a required resource policy, explicit namespace configuration and
-already-authorized snapshots. The runtime has no Core/kernel, SQL/network, WASI
-or environment dependency. Native `crates/apps` adapts the original verified
-predicate and operator configuration; preparation/cache, current identities,
-package/digest checks, applying outcomes and release remain native.
-
-The [standalone quote example](https://github.com/veyndo/apps/blob/main/runtime/examples/quote.rs)
-runs a real component without Core or PostgreSQL. Native and independent paths
-retain memory/table/fuel/epoch/host-call/snapshot/output limits and the same WIT
-bytes. [Runtime acceptance](evidence/app-wasm-runtime-component-2026-11-05.md).
-
-## Common package compiler
-
-Apps 0.11.0/model 0.8.0 shares native view/control types, geometry, editor bindings
-and bounded typed UI behavior. Native validation calls the same compiler with
-its canonical field policies and verified public-read predicate. Payload projection
-follows existing surface admission; runtime execution, current grants, records
-and publication retain their native owners. The independent
-[native editor example](https://github.com/veyndo/apps/blob/main/examples/native_views.rs)
-runs without a Core binary or database.
-[Native view/behavior evidence](evidence/app-native-views-component-2026-11-05.md).
-
-Apps 0.10.0/model 0.7.0 shares Surface/ApiRoute types and placement/route
-validation. Required host policies resolve native views, team scopes and read-only
-effects; the native adapter retains the verified predicate. Shared native view
-compilation is described above; actor/context grants, pinned UI, current package authority and action execution
-remain separate native owners.
-[Placement/HTTP component evidence](evidence/app-surface-contracts-2026-11-05.md).
-
-Apps 0.9.0/model 0.6.0 shares native object-binding declarations, strict AI
-metadata and namespaced graph mapping/projection. Native authorized lists and
-object-extension projections supply current rows; native current object/PII rights,
-reference ownership, MCP/agent admission and verified configuration release retain
-their existing owners.
-[Object/graph component evidence](evidence/app-object-graph-contracts-2026-11-05.md).
-
-Apps 0.8.0/model 0.5.0 also shares strict event filter/delivery contracts,
-subscription and payload minimization, clock-injected UTC schedule validation and
-private webhook declarations. Destination admission requires the host's explicit
-policy. Native installed-package dispatch, signing/verification, current authority,
-durable queues/ticks and replay receipts retain their owners.
-[Event/trigger component evidence](evidence/app-event-contracts-2026-11-05.md).
-
-Apps 0.7.0/model 0.4.0 also owns strict settings declarations/updates and
-secret-safe projections, plus explicit schema evolution planning and exact value
-conversion. The native setting routes and upgrade review/install paths reuse the
-same implementation. Encryption, authenticated authority and actual checked
-transactional data changes remain native.
-[Settings and upgrade extraction](evidence/app-evolution-settings-2026-11-05.md).
-
-Apps 0.6.0/model 0.3.0 supplies `package::compile`: the original common metadata,
-capability, model/index/configuration, action schema/privacy/effect, legacy-slot
-and event grammar. It requires trusted scope/reference/Wasm-kind policies and
-ordered before/after host extension checks. Native `manifest_validation.rs`
-provides every original domain extension validator around that shared grammar.
-The borrowed common projection comes from the complete shared strict Manifest
-described above. Final native domain policies, provider approval and current
-installation consent remain authoritative. [Independent and integrated acceptance](evidence/app-package-compiler-2026-11-05.md).
-
-## Shared atomic installation
-
-Apps 0.5.0 owns the installation sequence consumed by native installation, hosted
-app setup, private preview, staging/release and upgrade review. Required host hooks
-preserve the existing compiler/trust and commerce lock before package locks,
-dependency/lifecycle checks under those locks, checked data migration, model
-attachment, default configuration and schedule synchronization. The component
-owns the original tenant/package locks, quota, immutable version check and package,
-version and `app.installed` persistence. Every stage uses the caller transaction;
-any error must roll it back. Native private preview authorization controls the
-mutable version mode. [Acceptance and remaining host work](evidence/app-installation-component-2026-11-05.md).
-
-## Shared admission and package fence
-
-The Apps 0.4.0 component supplies Action types and shared admission through
-trusted-host current-identity/scope ports. Native authentication resolves the
-principal; app input cannot provide its authority implementation. Callback scope
-planning retains declared consent, PII pairing and current role checks. The native
-verified callback predicate still combines separate consent and role facts.
-
-The component also supplies the existing active-package lock/read and canonical
-fingerprint. Native full typed digest comparison, reserved/provider trust,
-installation consent, key issuance and revocation remain with their existing
-owners. [Integrated tests and remaining standalone host work](evidence/app-admission-component-2026-11-05.md).
+The kind follows from the Manifest; nobody declares it. A service app that also brings a
+component counts as `service`.
 
 ## Install and update
 
@@ -196,6 +59,9 @@ Reserved bundled names, including payment apps, cannot inherit operator authorit
 from a merchant-authored lookalike. A service configuration needs its own
 `approvedDigests` pin even when a publisher has signed the package.
 [Security, migration and operator configuration](app-security.md).
+
+A version made in App Studio also needs [five separate reviews](app-studio.md#five-reviews-before-a-release)
+of exactly its digest before it reaches the live shop, whether it is released or installed directly.
 
 ## Data and core capabilities
 
@@ -222,7 +88,7 @@ an automatic one-click rollback of external service effects.
 
 ### Check an upgrade before installation
 
-The package consent dialog now runs the native installer against the current
+The package consent dialog runs the native installer against the current
 shop in a rollback-only transaction. App Studio also offers **Check before
 installing** for each immutable build in its owned stage. The report shows stored
 record counts, whether a migration is needed, its declared step count and the
@@ -264,7 +130,7 @@ still needs exact candidate digest/permissions. Restore a previous interface as 
 new immutable version. Restoring data needs an explicit compatible migration;
 never downgrade or rewind orders, payment effects or installed setting values.
 
-An app can request a separate callback key under **Apps → Access**. Keys are
+Create a separate callback key for an app under **Apps → the app → App details → Core data access**. Keys are
 app/tenant/package bound, expire within 90 days, show plaintext once and intersect
 scopes with the creator's **current** membership rights. Upgrade, revocation or
 membership removal invalidates access. They cannot call ordinary merchant endpoints.
@@ -281,6 +147,7 @@ membership removal invalidates access. They cannot call ordinary merchant endpoi
 | `jobs.write` | Claim/progress/completion of this app's admitted jobs |
 | `events:self`, `events:order.*`, exact event scopes | Subscription selection; sensitive payload fields still require separate data rights |
 | `commerce.hooks` | Bounded WIT price/discount/shipping/validation hooks |
+| `commerce.prices` | Up to two price rules of the kernel valuation contract, registered for the installing shop only |
 
 Callbacks live at `/api/apps/APP/core/OPERATION`. The callback identity does not
 become a merchant session. JSON aliases, MCP tools and flows call declared actions
@@ -342,13 +209,13 @@ receives a minimized job-ID event, claims a fenced lease and reports progress vi
 its scoped callback. Cancellation must be acknowledged by a running service.
 Expired leases produce **uncertain**, not an automatic replay of external effects.
 Apps shows progress, results, review/retry/archive and private artifact downloads.
-Limits are ten active jobs/app, 100/tenant and 1,000 retained jobs/app.
+Limits are ten active jobs per app, 100 active jobs per shop and 1,000 retained jobs per shop.
 
 ## Pure commerce components
 
 [`veyndo:commerce/extension@1.0.0`](../extensions/sdk/wit/commerce.wit) defines
 read-only cart, product and explicitly declared app-record snapshots. The four hooks
-return an accepted flag, integer money adjustment and bounded reason code. The core
+(price, discount, shipping, validation) return an accepted flag, integer money adjustment and bounded reason code. The core
 checks currency/scale, bounds and validation semantics, then uses existing native
 allocation/tax/delivery code. Checkout retains stock, payment and idempotency owners.
 No arbitrary SQL, network, filesystem or mutable commerce host functions are imported.
@@ -358,7 +225,28 @@ pooling, fuel, epoch deadlines, 1 MiB memory and 10,000 table-element limits. Ei
 active hook apps/tenant are admitted; record snapshots are bounded to four/app and
 host reads to 128/instance. Declared record revisions are included in quote outcomes.
 The [snapshot-pricing example](../extensions/apps/snapshot-pricing/manifest.json)
-and typed WAT component run through real quote and order paths. General source builds and arbitrary asynchronous hooks are external deployment concerns.
+and typed WAT component run through real quote and order paths. App Studio also
+[writes such a hook from a description](app-studio.md#rules-for-the-checkout-written-from-a-description)
+and builds its TypeScript program in a locked container. General source builds and arbitrary asynchronous hooks are external deployment concerns.
+
+### Price rules of an app
+
+An app may bring up to two price rules for the quotes and agreements of the business
+kernel. Each entry of `priceRules` names the rule, its version, its label, the component
+text of `veyndo:kernel/evaluator@1.0.0` (at most 24 KiB) and one to twelve examples with
+the expected total and tax. The package needs the permission `commerce.prices`.
+
+- Every example runs in the real component before a version is saved or a package is
+  installed. A wrong total is refused and names the example.
+- Installing the app registers its rules for this shop as `app.<app>.<rule>` with version
+  and digest. No other shop can see or name them. A sandbox gets them with the app and
+  the live shop with the release. The app and its rules change in one transaction.
+- Names that begin with `app.` belong to apps: the evaluator routes refuse them with `409`.
+  A handover lists such rules as `priceRulesOfApps`; the receiving shop gets them by
+  installing the app.
+- Switching the app off, or a new version without the rule, retires it. A retired rule
+  takes no new quotes. Open agreements keep the rule they were made with.
+- Changed content needs a new rule version, because quotes and agreements name the version.
 
 ## Publisher distribution
 
@@ -373,6 +261,17 @@ missing/wrong-publisher/foreign-tenant dependencies, cycles, incompatible upgrad
 and deactivation of required dependencies. Channels are signed metadata; there is
 no automatic marketplace update-feed deployment. A local unsigned merchant app is
 still allowed outside registered namespaces and has tenant-specific storage.
+
+A manifest can state its `license` as an SPDX expression such as `Apache-2.0`, and its
+`origin` with `publisher`, `name`, `version` and `digest`. The origin names the release the
+package was made from, for example after a merchant adapted it. Both are part of the package
+digest and appear in the app comparison and the system index. A version for the other shops of
+the same installation needs no signature: see [share a checked capability](shared-capabilities.md).
+
+The name of a registered publisher, and `veyndo` itself, may stand in `origin.publisher`
+only when that publisher signed the package. A signed package may name only its own
+publisher. Any other name is accepted and marked as unproven (`verified: false`), so check
+the source yourself. A bundled package counts as verified while its digest is the shipped one.
 
 ## Examples and evidence
 
@@ -444,8 +343,8 @@ and `extensions/apps/ontology-care/manifest.json`.
 
 An app can declare up to 16 typed `settings` fields (localized label, key, kind and
 required flag). Values are managed under Apps → installed app → App settings through
-`GET/PUT /api/apps/{app}/settings`. The host reuses `apps/settings.rs`, the encrypted
-`apps/secrets.rs` owner and the schema baseline; it does not create a second settings store.
+`GET/PUT /api/apps/{app}/settings`. Values are encrypted like every other app secret
+(`components/apps/src/http/settings.rs`, `components/apps/src/store/settings.rs`).
 Current personal `team.manage`, active digest, explicit approval and optimistic
 revision are required for writes. Configuration values are live-only operational
 state, excluded from native preview/release records, agent exports and public views.
@@ -484,122 +383,25 @@ a separately trusted operator-approved observation producer. No new physical app
 table, credential authority or queue is added. Preserve `PLATFORM_SECRET_KEY` across
 restarts; key rotation needs deliberate evidence revalidation.
 
-## Independent durable job history and control
+## App functions in your own process
 
-Apps 0.17.0 supplies actual scoped history/detail queries and the merchant control
-transaction. Native routes call that same package. Cancellation, explicit review
-of uncertain outcomes, retry, archival, row/revision fences and outbox writes do
-not have a second native implementation. The required retry hook checks the
-current installed action, primary/additional rights and stored input before
-requeueing. Core keeps current package/actor admission and message/result redaction.
-Callback leases, creator-role checks, signed identities and sealed completion
-records keep their existing owners. [Acceptance and runnable example](evidence/app-job-workflows-component-2026-11-06.md).
+The Manifest model, compiler, installer, record and job store and the component runtime
+live in [`extensions/services/app-storage/`](../extensions/services/app-storage/README.md).
+Veyndo itself uses them; identity, rights, consent, commerce data and publication stay
+with the server. Parts of them also run without a Veyndo server, through HTTP, MCP and
+the JavaScript SDK:
 
-## Independent encrypted configuration
+| Service | What it does |
+| --- | --- |
+| [App Runtime](app-runtime-service.md) | Evaluates a commerce component with example values. The result is never applied |
+| [App Data reader](app-data-service.md) | Reads private list actions of installed apps |
+| [Managed writes](app-data-writes.md) | Approved record changes and their history |
+| [Installation settings](app-settings-service.md) | Reads and updates declared settings; secrets are never returned |
+| [Package installation](app-package-installation-service.md) | Reviews and installs a complete data app |
+| [Job supervision](app-job-supervision-service.md) | Lists jobs; cancels, retries, resolves and archives them |
 
-Apps 0.18.0 shares encrypted app settings and transport credential persistence.
-Required host crypto uses the existing key owner; there is no alternate cipher or
-key store. Metadata-only listing, package-bound resolution, original rotation/CAS
-and webhook read fences reuse existing fixed tables and transactions. Current
-administrator/consent/sandbox admission and browser-safe settings projection remain
-native. Revision exhaustion rejects safely. [Boundary and executable example](evidence/app-encrypted-configuration-component-2026-11-06.md).
-
-## Independent immutable Studio versions
-
-Apps 0.19.0 shares immutable development snapshots, original digest bytes, bounded
-active/archive history, recovery and row-fenced private staging. Required native
-admission checks environment ownership, typed package/compiler, current actor
-rights and the actual installation path on the original transaction. Archive and
-restore preserve installed packages/data and immutable version identities. Mutable
-autosaves use Apps 0.20.0 as described below; selective live publication remains native.
-[Runnable example and accepted scope](evidence/app-studio-versions-component-2026-11-06.md).
-
-## Independent private autosaves
-
-Apps 0.20.0 owns the actual actor-private mutable draft save/list/delete path.
-Required host environment admission uses the same transaction; Core retains current
-identity/developer rights and signed SQL scope. The original typed wire contract,
-64 KiB budget, per-actor quota/advisory lock, row CAS and submitted locale values
-are preserved. Unfinished drafts remain separate from compiled immutable versions,
-installation and selective publication. [Example and evidence](evidence/app-private-drafts-component-2026-11-06.md).
-
-## Independent app-record history
-
-Apps 0.21.0 owns immutable record capture, historical read-scope admission,
-bounded listing and restore orchestration. The same native writer is required
-for restoration, with current package, typed fields/references, lifecycle, CAS,
-history and atomic event checks. A restoration creates a new revision. Original
-actor/source attribution, 20 revisions per record and 16 MiB history per app remain
-on the existing shared table. Current entity rights, field projection, explicit
-review, signed scope and commit/rollback stay with the host.
-[Independent example and native acceptance](evidence/app-record-history-component-2026-11-06.md).
-
-## Independent package state changes
-
-Apps 0.22.0 owns the existing activation/deactivation sequence and active-dependant
-check. Mandatory native hooks retain current management/package consent/trust,
-commerce/lifecycle and connected-frontend admission, with actual configuration
-locking before shared tenant/app fences. Installation and state changes use the
-same lifecycle lock. Current records, immutable versions, credentials and jobs
-retain their separate lifecycles. Original revision/error behavior is preserved;
-caller rollback is required on failure. [Example and acceptance](evidence/app-activation-component-2026-11-06.md).
-
-## Shared schema migration transaction
-
-Apps 0.23.0 owns the actual explicit rename/remove/convert/fill transaction and
-bounded recovery capture, using the existing shared evolution planner. The old
-manifest and old declared field values, record IDs and revisions are retained
-before conversion. Model/record changes and `app.schema.migrated` remain atomic
-with the complete installation. Required host validation runs typed values and
-current enabled-language checks on the same transaction. Native consent, trust,
-references, projections and tenant/package fences retain their actual owners.
-The migration never opens a pool, creates SQL objects, commits independently or
-automatically rewinds historical schemas. Exhausted revisions reject after field
-validation. [Schema recovery evidence](evidence/app-schema-recovery-component-2026-11-06.md).
-
-## Independent App Data reads
-
-The [App Data reader](app-data-service.md) supplies standalone HTTP/OpenAPI/MCP
-and JavaScript access to installed private App list actions with current rights,
-a restricted read-only database and signed shop isolation. Native pages share the
-same query/projection and scope protocol. Complete write/lifecycle hosting and
-cross-service generated UI remain separate tasks.
-
-## Managed portable App records
-
-The [optional App Data write profile](app-data-writes.md) adds approved
-package-bound record changes, original state/history rules and atomic events via
-HTTP/MCP/SDK. Default reader permissions remain separate; native field/reference/
-language/commerce policies retain their owners. Full native-resource,
-settings/jobs and publication hosting remain tracked in the component plan.
-
-## Independent App job supervision
-
-The [optional job supervisor](app-job-supervision-service.md) exposes existing
-job history/detail and approved cancel/retry/resolve/archive through HTTP, MCP
-and SDK. Shared projection/event ownership preserves current rights, package
-binding and original control/lease/CAS semantics in Veyndo. The schema-5 serving
-login cannot create jobs or change worker input/results; execution retains its
-actual producer/consumer owner. [Acceptance](evidence/app-job-supervision-component-2026-11-06.md).
-
-## Independent portable package installation
-
-The [explicit App installation profile](app-package-installation-service.md) uses
-Apps 0.28.0 / Data service 0.4.0 for package review/install through HTTP, MCP and
-the unchanged SDK. The full compiler and original installer/model sequence retain
-exact approval, immutable versions, current personal/live authority and fixed-table
-row/byte budgets. Native model installation supplies its actual compatibility
-policy to the same owner. [Independent and native acceptance](evidence/app-package-installer-component-2026-11-06.md).
-
-## Independent installation settings
-
-The [optional App settings profile](app-settings-service.md) provides HTTP, MCP
-and JavaScript access to declared configuration. It shares native encrypted
-partial updates, package/revision fences and secret-safe projection, with explicit
-personal live administrator admission. The serving role cannot install packages
-or create schema objects. Reader/write profiles retain their separate grants.
-The original vault envelope is shared; existing native ciphertext stays readable.
-
+The services with data use a restricted database login of their own. How records, history, versions and
+recovery snapshots are stored is described in [app data storage](app-data-storage.md).
 
 ## Present an app tool in a conversation
 
@@ -689,6 +491,37 @@ deactivation of a provider is refused when it would leave an active consumer
 without one. Ports are wired at call time from the active package contracts;
 there is no stored binding to drift.
 
+## Compatible versions
+
+A new version may add, but it must keep what callers already rely on. Installation,
+upgrade, rollback, activation and deactivation compare the package that answers today
+with the one that would answer afterwards, using the same swap check as the
+capability contracts of the kernel:
+
+| Compared | When | Breaking |
+| --- | --- | --- |
+| The app's own operations, workflows and lifecycles | A shop's version is replaced, up or back | An operation, state, step or surface is gone; a step leads elsewhere; an operation needs another permission, or needs or loses an approval |
+| Each port an active app consumes | Another version or another app would answer it | The same rules for the action behind the port |
+| Input and output schemas of both | Always | A type changes, a field disappears, an input gets required or accepts less, an output is no longer guaranteed or may exceed its former values |
+
+Orders and quote requests that are already running keep the steps they started with,
+whatever the new version changes ([Versions belong to the running
+object](app-native-lifecycles.md#versions-belong-to-the-running-object)). The comparison
+protects who works with new ones.
+
+A breaking difference is refused with 409, unless the version announces it: a new major
+version, or a new minor version before 1.0. For the app itself the package version
+counts, for a port the port's own version. The consumer's range must still accept the
+new port version. The earlier version is always the measure, so a rollback does not
+fail because the later version had added something.
+
+`POST /api/apps/review` lists every difference in `upgrade.breaks` with the operation or
+port, the rule (`kind`), the field or step, both versions, the consuming app and whether
+it is `announced`. Unannounced ones set `ready` to `false`. App Studio and the app
+library show the same list in the merchant's language. A stage is measured against its
+live shop, so drafts of an app the shop does not have yet can change freely; a personal
+preview is not checked.
+
 ## Signed packages, versions and rollback
 
 The Manifest wire is the strict shared model, so everything above lives in a
@@ -712,6 +545,21 @@ Manifest digest and the contract digest, so neither can be exchanged or edited
 without the other; an unsigned local app carries no contract signature. Package
 and port versions are semantic versions. A published version keeps the contract it
 was first installed with.
+
+A new sandbox has the contracts of its shop, and a [release](model-digests.md#units-of-the-business-model)
+carries the contract with the version of the app, in both directions. A version the
+live shop published with a contract keeps it, also when the sandbox has that version
+without one. Ports are judged
+once, by the apps the release leaves: a consumer and its provider can arrive or change
+together, and one that would be left without the other is refused with
+`/contract/consumes` or `/contract/provides`. A contract grants nothing. Whoever
+releases an app needs every right the app uses, as for its installation.
+
+A contract also leaves with its app: in a [business package](business-package.md#what-belongs-to-the-business) for another
+installation and in an [offer to other shops](shared-capabilities.md#what-may-leave) of the same one. The signature
+of the package or the digest of the offer covers it, every field is on the list of what may leave, and the
+person who takes the app over approves it before it is installed. An unsigned app has no signature of its own there
+either. A version that a shop published with a contract keeps it against any other under the same number.
 
 **Upgrade** stays the ordinary explicit installation with consent and the
 Manifest's `schemaMigrations`. A plain downgrade is refused. **Rollback** is
@@ -739,6 +587,38 @@ lists recent calls and service calls from the metadata-only action log and recen
 record changes from app record history. No payloads, field values or secrets are
 returned. The panel also lists the shop's published versions and offers the
 explicit rollback where the installed version declares one.
+
+## Service apps in a sandbox
+
+A private stage never reaches the live service of an app. An operator can add a
+`sandbox` object to the app's `APP_SERVICES` entry with its own `url`, `token`,
+`approvedDigests` and optional test `settings`; the format is in
+[app security](app-security.md). The server refuses to start when the address is
+not admitted or the token is missing or equal to the live one.
+
+| Caller | Endpoint, token | Package approval | `_appSettings` |
+| --- | --- | --- | --- |
+| Live shop | `url`, stored secret or `token` | `approvedDigests` | what the shop saved |
+| Private stage | `sandbox.url`, `sandbox.token` | `sandbox.approvedDigests` | `sandbox.settings`, declared keys only |
+
+Calls of a stage carry `x-app-environment: sandbox` and the stage ID as
+`x-tenant`. Without a `sandbox` object they are refused; nothing falls back to the
+live address, credential or settings. Event deliveries, schedules, signed webhooks
+and payments stay off in stages.
+
+A package approved only for the sandbox can be staged but not installed or
+released live. The release of a service package needs the live approval of exactly
+that digest and the right to manage the team.
+
+The Studio keeps an imported service package exactly as it was written, so the
+fingerprint of the publisher's file stays the one the operator approved. The first
+edit in the Studio makes a new version with its own fingerprint.
+
+Every Studio version of a service app reports `service`: the digest to pin and
+whether each side is configured and approved. **Versions & releases** calls an
+action of the installed version with JSON input; the gateway checks it against the
+declared schema before anything is sent. `scripts/app_assistants.py` and the
+`app-studio-service` browser journey prove the separation with two loopback services.
 
 ### Developer guide: ship a signed, versioned package
 

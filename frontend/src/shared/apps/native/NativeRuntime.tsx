@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 import type { Block, NativePayload, Statement, Text } from "./types";
+import { Checkbox, Stack } from "../../../kit/ui";
 import type { RequestFn } from "../../api/types";
 import { execute } from "./logic";
 import { contentText } from "../../i18n/content-language";
@@ -238,16 +239,13 @@ export default function NativeRuntime({
     >
       {children}
       {debug && (
-        <aside className="native-debug">
+        <Stack as="aside" gap="3" className="native-debug">
           <h4>{a("debug")}</h4>
-          <label>
-            <input
-              type="checkbox"
-              checked={pause}
-              onChange={(e) => setPause(e.target.checked)}
-            />
-            {a("breakpoint")}
-          </label>
+          <Checkbox
+            label={a("breakpoint")}
+            checked={pause}
+            onChange={(e) => setPause(e.target.checked)}
+          />
           <label>
             {a("breakAt")}
             <input
@@ -269,15 +267,16 @@ export default function NativeRuntime({
             </button>
           )}
           <ol>
+            {/* The number of a step is the one "stop at step" takes. */}
             {traces.map((t, i) => (
-              <li key={i}>
+              <li key={i} value={t.step}>
                 <code>
-                  {t.step} · {t.op} {t.action ?? ""}
+                  {t.op} {t.action ?? ""}
                 </code>
               </li>
             ))}
           </ol>
-        </aside>
+        </Stack>
       )}
       {message && (
         <div className="native-message" role="status">

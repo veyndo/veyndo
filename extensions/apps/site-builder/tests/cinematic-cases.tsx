@@ -21,8 +21,14 @@ import {
   type Shop,
 } from "../cinematic/templates";
 import { isPlaceholder } from "../cinematic/template-copy";
-import { frameAt, passOf, sceneProgress } from "../cinematic/scenes";
-import { cinematicIssues } from "../studio/QualityPanel";
+import {
+  frameAt,
+  observeScenes,
+  passOf,
+  sceneProgress,
+} from "../cinematic/scenes";
+import { cinematicIssues, type Issue } from "../studio/QualityPanel";
+import { useSectionName } from "../studio/section-name";
 import CinematicElement, { remaining } from "../cinematic/CinematicElement";
 import { cinematicProducts } from "../site-parts";
 import { presetOf, scenePresets } from "../studio/TimelinePanel";
@@ -178,6 +184,68 @@ it("computes scroll progress, eased keyframes and the subtle intensity", () => {
   ).toBe("fadeUp");
 });
 
+it("draws every section of a frame that never scrolls as it looks in the middle of the screen", () => {
+  const page = document.createElement("div");
+  page.dataset.motion = "expressive";
+  const section = document.createElement("section");
+  section.dataset.cine = "";
+  section.setAttribute("data-cine-scroll", JSON.stringify(scenePresets.fadeUp));
+  page.append(section);
+  document.body.append(page);
+  // The section stands far below the first screen.
+  section.getBoundingClientRect = () => ({ top: 9000, height: 400 }) as DOMRect;
+  let stop = observeScenes(page);
+  expect(section.style.opacity).toBe("0");
+  stop();
+  page.style.setProperty("--site-vh", "8px");
+  stop = observeScenes(page);
+  expect(section.style.opacity).toBe("1");
+  expect(section.style.getPropertyValue("--cine-pass")).toBe("0.5000");
+  stop();
+  page.remove();
+});
+
+it("names a section in the quality checks by its headline or its kind, never by its ID", () => {
+  const page: Page = {
+    ...newPage("default", "en-GB", "Launch"),
+    id: "p",
+    revision: 1,
+  };
+  const large = { start: 0, end: 40, from: { x: -400 }, to: {} };
+  page.content.blocks = [
+    {
+      ...newBlock("part", "en-GB", ""),
+      id: "season_3",
+      style: { base: { scroll: large } },
+      part: {
+        id: "cinema-marquee",
+        version: 1,
+        config: { items: [{ text: { "en-GB": "New" } }] },
+      },
+    },
+    {
+      ...newBlock("text", "en-GB", "Made slowly"),
+      id: "text_9",
+      style: { base: { scroll: large } },
+    },
+  ];
+  let issues: Issue[] = [];
+  function Checks() {
+    issues = cinematicIssues(page, {}, "en-GB", "en-GB", useSectionName());
+    return null;
+  }
+  render(
+    <LocaleScope locale="en-GB">
+      <Checks />
+    </LocaleScope>,
+  );
+  expect(
+    issues
+      .filter((i) => i.word === "cineMovementLarge")
+      .map((i) => i.values!.section),
+  ).toEqual(["Marquee", "Made slowly"]);
+});
+
 it("checks motion, accessibility and performance of cinematic sections with command fixes", () => {
   const page: Page = {
     ...newPage("default", "en-GB", "Launch"),
@@ -217,6 +285,7 @@ it("checks motion, accessibility and performance of cinematic sections with comm
     {},
     "en-GB",
     "en-GB",
+    (block) => block.kind,
     Date.parse("2026-11-28T12:00:00Z"),
   );
   const words = issues.map((i) => i.word);
@@ -236,7 +305,9 @@ it("checks motion, accessibility and performance of cinematic sections with comm
   ).toMatchObject({ op: "setPart", target: "fast" });
   page.theme = { motion: "expressive" };
   expect(
-    cinematicIssues(page, {}, "en-GB", "en-GB").map((i) => i.word),
+    cinematicIssues(page, {}, "en-GB", "en-GB", (block) => block.kind).map(
+      (i) => i.word,
+    ),
   ).not.toContain("cineMotionOff");
 });
 
@@ -431,9 +502,12 @@ it("animates a section on a scroll timeline per viewport with presets, keyframes
         .getAttribute("data-cine-scroll-b"),
     ).toContain('"scale":115'),
   );
-  fireEvent.change(within(panel).getByRole("slider", { name: /Preview at/ }), {
-    target: { value: "30" },
-  });
+  fireEvent.change(
+    within(panel).getByRole("slider", { name: "Preview at 100%" }),
+    {
+      target: { value: "30" },
+    },
+  );
   expect(document.querySelector('[data-cine-scrub="30"]')).toBeInTheDocument();
   fireEvent.change(
     within(panel).getByRole("combobox", { name: "Shop motion" }),

@@ -1,4 +1,5 @@
 //! Explanations of agent actions: each tool call, proposal, twin simulation and applied change records a rationale and the references it relied on. Sources are IDs, revisions and digests, never copied results, credentials or customer data; model text stays marked untrusted.
+use super::knowledge_domain::{DomainContext, KnowledgeDomain};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, view};
@@ -25,7 +26,7 @@ pub struct Explanation {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Action {
-    /// `toolCall`, `proposal`, `simulation` or `applied`.
+    /// `toolCall`, `verdict`, `proposal`, `simulation` or `applied`.
     pub kind: String,
     /// The native operation of a tool call.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -58,7 +59,7 @@ pub struct Rationale {
 #[serde(rename_all = "camelCase")]
 pub struct Source {
     pub id: String,
-    /// `instruction`, `product`, `operation`, `document`, `externalSource`, `knowledge`, `facts`, `rule`, `orders`, `app`, `event`, `model` or `history`.
+    /// `instruction`, `product`, `operation`, `document`, `externalSource`, `knowledge`, `facts`, `rule`, `orders`, `app`, `indexEntry`, `event`, `model` or `history`.
     #[serde(rename = "type")]
     pub kind: String,
     /// The referenced record: an ID or a stable name, never its content.
@@ -83,6 +84,12 @@ pub struct RunEvidence {
     pub catalog_before: Vec<Value>,
     pub tool_trace: Vec<Value>,
     pub document_sources: Value,
+    #[serde(deserialize_with = "lenient")]
+    pub business_model_sources: DomainContext,
+    #[serde(deserialize_with = "lenient")]
+    pub architecture_sources: DomainContext,
+    #[serde(deserialize_with = "lenient")]
+    pub experience_sources: DomainContext,
     pub external_sources: Value,
     pub knowledge: Value,
     pub verified_facts: Value,
@@ -90,10 +97,30 @@ pub struct RunEvidence {
     #[serde(deserialize_with = "lenient")]
     pub policy_revision: Option<i64>,
     pub proposal_repair: Value,
+    #[serde(deserialize_with = "lenient")]
+    pub verdict: Option<Decided>,
     pub simulation: Value,
     /// The prompt of a proposal that did not come from the merchant planner.
     #[serde(deserialize_with = "lenient")]
     pub prompt_id: Option<String>,
+}
+
+/// The verdict of a run: its kind, the reason and the index entries it rests on.
+#[derive(Deserialize)]
+pub struct Decided {
+    kind: String,
+    reason: String,
+    entries: Vec<Named>,
+    #[serde(default)]
+    derived: bool,
+}
+
+/// One index entry a verdict names.
+#[derive(Deserialize)]
+struct Named {
+    id: String,
+    #[serde(default)]
+    app: Option<String>,
 }
 
 /// Identity fields of a referenced record, as stored.
@@ -206,7 +233,7 @@ fn prompt_id(e: &RunEvidence) -> &str {
     if let Some(prompt) = &e.prompt_id {
         prompt
     } else if e.proposal_repair.is_null() {
-        "merchant-planner@6"
+        "merchant-planner@7"
     } else {
         "merchant-repair@1"
     }
@@ -250,6 +277,9 @@ pub fn proposal(e: &RunEvidence, event: Option<&str>) -> Explanation {
             },
             source_ids: instruction.iter().chain(call.iter()).cloned().collect(),
         });
+    }
+    if let Some(decided) = &e.verdict {
+        actions.push(verdict(&mut sources, decided, instruction.as_ref()));
     }
     let mut used: Vec<String> = instruction.iter().chain(started.iter()).cloned().collect();
     let written = view::<Written>(&e.proposal);
@@ -302,16 +332,25 @@ pub fn proposal(e: &RunEvidence, event: Option<&str>) -> Explanation {
             used.push(s);
         }
     }
-    for document in e.document_sources.as_array().into_iter().flatten() {
-        let r = view::<Reference>(document);
-        if let Some(id) = r.source_id {
-            used.extend(sources.add(
-                "document",
-                &id,
-                r.revision,
-                r.content_hash,
-                "knowledge.read",
-            ));
+    for (domain, passages) in [
+        (KnowledgeDomain::Enterprise, &e.document_sources),
+        (
+            KnowledgeDomain::BusinessModel,
+            &e.business_model_sources.sources,
+        ),
+        (
+            KnowledgeDomain::SoftwareArchitecture,
+            &e.architecture_sources.sources,
+        ),
+        (KnowledgeDomain::Experience, &e.experience_sources.sources),
+    ] {
+        // A reader sees the reference only with the right to read what the source describes.
+        let scope = domain.origin_permission().unwrap_or("knowledge.read");
+        for document in passages.as_array().into_iter().flatten() {
+            let r = view::<Reference>(document);
+            if let Some(id) = r.source_id {
+                used.extend(sources.add("document", &id, r.revision, r.content_hash, scope));
+            }
         }
     }
     for external in e.external_sources.as_array().into_iter().flatten() {
@@ -352,6 +391,33 @@ pub fn proposal(e: &RunEvidence, event: Option<&str>) -> Explanation {
         actions,
         sources: sources.list,
         omitted_sources: sources.omitted,
+    }
+}
+
+/// The verdict's action: how the need was answered and the index entries that answer rests on.
+fn verdict(sources: &mut Sources, decided: &Decided, instruction: Option<&String>) -> Action {
+    let mut used: Vec<String> = instruction.into_iter().cloned().collect();
+    for entry in &decided.entries {
+        let scope = if entry.app.is_some() {
+            "apps.read"
+        } else {
+            "assistant.use"
+        };
+        used.extend(sources.add("indexEntry", &entry.id, None, None, scope));
+    }
+    Action {
+        kind: "verdict".into(),
+        tool: None,
+        at: None,
+        actor: None,
+        // A verdict the server read from the changes has no reason of its own; its text would only repeat the summary.
+        rationale: Rationale {
+            origin: if decided.derived { "planner" } else { "model" }.into(),
+            untrusted: !decided.derived,
+            text: (!decided.derived).then(|| decided.reason.clone()),
+            code: Some(decided.kind.clone()),
+        },
+        source_ids: used,
     }
 }
 
@@ -636,7 +702,7 @@ mod tests {
         );
         assert!(
             used.iter()
-                .any(|s| s.kind == "model" && s.reference == "openai/gpt-x@merchant-planner@6")
+                .any(|s| s.kind == "model" && s.reference == "openai/gpt-x@merchant-planner@7")
         );
         let simulation = &e.actions[2];
         assert_eq!(simulation.rationale.code.as_deref(), Some("simulated"));
@@ -645,6 +711,48 @@ mod tests {
                 .source_ids
                 .iter()
                 .any(|id| source(id).scope == "orders.read")
+        );
+    }
+
+    #[test]
+    fn a_verdict_names_the_index_entries_it_rests_on() {
+        let mut e = evidence();
+        e.verdict = serde_json::from_value(json!({
+            "kind":"install","reason":"The app asks buyers.","derived":false,
+            "entries":[{"id":"catalog","app":null},{"id":"app.engraving","app":"engraving"}]
+        }))
+        .unwrap();
+        let full = json!(proposal(&e, None));
+        let action = &full["actions"][1];
+        assert_eq!(
+            (
+                &action["kind"],
+                &action["rationale"]["code"],
+                &action["rationale"]["untrusted"]
+            ),
+            (&json!("verdict"), &json!("install"), &json!(true))
+        );
+        let entries = |v: &Value| {
+            v["sources"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|s| s["type"] == "indexEntry")
+                .map(|s| s["reference"].as_str().unwrap().to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(entries(&full), ["catalog", "app.engraving"]);
+        assert_eq!(
+            entries(&visible(&full, |scope| scope == "assistant.use")),
+            ["catalog"],
+            "apps are named only to readers of apps"
+        );
+        e.verdict.as_mut().unwrap().derived = true;
+        let read = &json!(proposal(&e, None))["actions"][1]["rationale"];
+        assert_eq!(
+            (&read["origin"], &read["untrusted"], read.get("text")),
+            (&json!("planner"), &json!(false), None),
+            "the server read this verdict from the changes and quotes nobody"
         );
     }
 

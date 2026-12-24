@@ -4,6 +4,8 @@ use serde_json::Value;
 use veyndo_app_model::manifest::Manifest;
 use veyndo_core::{Result, bad};
 
+const REVIEWED_ONLY: &str = "Reserved apps and Wasm configuration require a separate reviewed package; service code remains operator deployed";
+
 /// Admits a package App Studio may build: valid, not a reserved app, and without Wasm configuration that needs a reviewed package.
 pub fn validate(m: &Manifest, publishers: &Value) -> Result<()> {
     manifest_validation::validate(m, publishers)?;
@@ -26,9 +28,7 @@ pub fn validate(m: &Manifest, publishers: &Value) -> Result<()> {
                     && m.configuration.as_ref().is_some_and(|c| c.inputs.is_some()))
         })
     {
-        return Err(bad(
-            "Reserved apps and Wasm configuration require a separate reviewed package; service code remains operator deployed",
-        ));
+        return Err(bad(REVIEWED_ONLY));
     }
     let labels = std::iter::once(&m.name)
         .chain(m.entities.iter().map(|e| &e.label))
@@ -92,8 +92,10 @@ pub fn main_language(m: &Manifest, summary: &Value, main: &str) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{main_language, validate};
-    use serde_json::json;
+    use super::{REVIEWED_ONLY, main_language, validate};
+    use crate::domain::approval;
+    use serde_json::{Value, json};
+    use std::path::{Path, PathBuf};
     use veyndo_app_model::manifest::Manifest;
     use veyndo_core::hash;
 
@@ -132,6 +134,47 @@ mod tests {
             *label = "x".repeat(101);
         }
         assert!(validate(&long, &json!({})).is_err());
+    }
+
+    /// Every JSON document below a folder of the repository, without installed npm packages.
+    fn documents(folder: &Path, found: &mut Vec<PathBuf>) {
+        for entry in std::fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() && path.file_name().is_none_or(|name| name != "node_modules") {
+                documents(&path, found);
+            } else if path.extension().is_some_and(|kind| kind == "json") {
+                found.push(path);
+            }
+        }
+    }
+
+    #[test]
+    fn every_package_of_the_repository_passes_the_import_or_is_installed_from_the_server() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let mut files = vec![];
+        for folder in ["extensions/apps", "templates"] {
+            documents(&root.join(folder), &mut files);
+        }
+        let mut imported = 0;
+        for file in files {
+            let value: Value =
+                serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+            if value["coreApi"].is_null() {
+                continue;
+            }
+            let name = file.display();
+            let package: Manifest =
+                serde_json::from_value(value).unwrap_or_else(|e| panic!("{name}: {e}"));
+            // Bundled packages are installed by their approved content and never imported.
+            if approval::bundled_ids().any(|id| id == package.id) {
+                continue;
+            }
+            match validate(&package, &json!({})) {
+                Ok(()) => imported += 1,
+                Err(refused) => assert_eq!(refused.1, REVIEWED_ONLY, "{name}"),
+            }
+        }
+        assert!(imported > 20, "only {imported} packages were imported");
     }
 
     #[test]

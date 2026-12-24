@@ -1,0 +1,128 @@
+{
+  "site_builder": {
+    "en": "Design the pages of the shop and edit them in blocks.",
+    "de": "Gestalte die Seiten des Shops und bearbeite sie in Blöcken.",
+    "fr": "Concevoir les pages de la boutique et les modifier par blocs.",
+    "es": "Diseñar las páginas de la tienda y editarlas por bloques."
+  },
+  "site_forms": {
+    "en": "Collect answers from a form on a shop page in one inbox.",
+    "de": "Sammle Antworten aus einem Formular auf einer Shopseite in einem Eingang.",
+    "fr": "Réunir les réponses d’un formulaire de la boutique dans une boîte de réception.",
+    "es": "Reunir las respuestas de un formulario de la tienda en un buzón."
+  },
+  "migration": {
+    "en": "Import products, customers and orders from another shop system.",
+    "de": "Übernimm Produkte, Kunden und Bestellungen aus einem anderen Shopsystem.",
+    "fr": "Importer les produits, clients et commandes d’une autre boutique.",
+    "es": "Importar productos, clientes y pedidos de otra tienda."
+  },
+  "marketplaces": {
+    "en": "Sell products on marketplaces such as Amazon, eBay and Kaufland and import their orders.",
+    "de": "Verkaufe Produkte auf Marktplätzen wie Amazon, eBay und Kaufland und übernimm deren Bestellungen.",
+    "fr": "Vendre les produits sur des places de marché comme Amazon, eBay et Kaufland et importer leurs commandes.",
+    "es": "Vender productos en marketplaces como Amazon, eBay y Kaufland e importar sus pedidos."
+  },
+  "engraving": {
+    "en": "Let shoppers add a personal engraving or message to a product for a surcharge.",
+    "de": "Lass Käufer ein Produkt gegen Aufpreis mit einer persönlichen Gravur oder Botschaft versehen.",
+    "fr": "Permettre aux clients d’ajouter une gravure ou un message personnel à un produit, avec supplément.",
+    "es": "Permitir que los compradores añadan un grabado o mensaje personal a un producto con recargo."
+  },
+  "storyfront": {
+    "en": "Advise shoppers in a conversation and let them buy from the catalogue there.",
+    "de": "Berate Käufer im Gespräch und lass sie dort aus dem Katalog kaufen.",
+    "fr": "Conseiller les clients dans une conversation et leur permettre d’y acheter depuis le catalogue.",
+    "es": "Asesorar a los compradores en una conversación y permitirles comprar allí desde el catálogo."
+  },
+  "paypal": {
+    "en": "Accept payments with PayPal in the checkout.",
+    "de": "Nimm im Checkout Zahlungen mit PayPal an.",
+    "fr": "Accepter les paiements PayPal lors de la commande.",
+    "es": "Aceptar pagos con PayPal en la compra."
+  },
+  "shopware_payments": {
+    "en": "Accept payments through Shopware Payments in the checkout.",
+    "de": "Nimm im Checkout Zahlungen über Shopware Payments an.",
+    "fr": "Accepter les paiements via Shopware Payments lors de la commande.",
+    "es": "Aceptar pagos mediante Shopware Payments en la compra."
+  },
+  "stripe": {
+    "en": "Accept payments by card, wallet and local payment methods through Stripe.",
+    "de": "Nimm Zahlungen per Karte, Wallet und lokalen Zahlarten über Stripe an.",
+    "fr": "Accepter les paiements par carte, portefeuille et moyens locaux via Stripe.",
+    "es": "Aceptar pagos con tarjeta, monedero y métodos locales mediante Stripe."
+  },
+  "google_analytics": {
+    "en": "Measure visits and conversions of the shop with Google Analytics, with consent.",
+    "de": "Miss Besuche und Käufe im Shop mit Google Analytics, mit Einwilligung.",
+    "fr": "Mesurer les visites et les ventes de la boutique avec Google Analytics, avec consentement.",
+    "es": "Medir las visitas y ventas de la tienda con Google Analytics, con consentimiento."
+  },
+  "gmail": {
+    "en": "Bring support emails from Gmail into the knowledge of the shop.",
+    "de": "Übernimm Support-Mails aus Gmail in das Wissen des Shops.",
+    "fr": "Ajouter les e-mails d’assistance de Gmail aux connaissances de la boutique.",
+    "es": "Incorporar los correos de soporte de Gmail al conocimiento de la tienda."
+  },
+  "email": {
+    "en": "Send customers order confirmations and other messages by email.",
+    "de": "Sende Kunden Bestellbestätigungen und andere Nachrichten per E-Mail.",
+    "fr": "Envoyer aux clients les confirmations de commande et d’autres messages par e-mail.",
+    "es": "Enviar a los clientes confirmaciones de pedido y otros mensajes por correo."
+  },
+  "slack": {
+    "en": "Notify the team in a Slack channel: tell it about an order or another shop event.",
+    "de": "Benachrichtige das Team in einem Slack-Kanal: informiere es über eine Bestellung oder ein anderes Ereignis im Shop.",
+    "fr": "Prévenir l’équipe dans un canal Slack : l’informer d’une commande ou d’un autre événement de la boutique.",
+    "es": "Avisar al equipo en un canal de Slack: informarle de un pedido u otro evento de la tienda."
+  },
+  "vercel": {
+    "en": "Request a new deployment of a separate storefront on Vercel.",
+    "de": "Fordere eine neue Bereitstellung einer eigenen Storefront auf Vercel an.",
+    "fr": "Demander un nouveau déploiement d’une vitrine séparée sur Vercel.",
+    "es": "Solicitar un nuevo despliegue de un escaparate propio en Vercel."
+  },
+  "klaviyo": {
+    "en": "Send shop events to Klaviyo for marketing messages.",
+    "de": "Übertrage Shop-Ereignisse für Marketing-Nachrichten an Klaviyo.",
+    "fr": "Transmettre des événements de la boutique à Klaviyo pour les messages marketing.",
+    "es": "Enviar eventos de la tienda a Klaviyo para mensajes de marketing."
+  },
+  "hubspot": {
+    "en": "Create and update a customer as a contact in the HubSpot CRM.",
+    "de": "Lege Kunden als Kontakte im CRM HubSpot an und aktualisiere sie.",
+    "fr": "Créer et mettre à jour un client comme contact dans le CRM HubSpot.",
+    "es": "Crear y actualizar un cliente como contacto en el CRM HubSpot."
+  },
+  "contentful": {
+    "en": "Read published content from Contentful into the knowledge of the shop.",
+    "de": "Übernimm veröffentlichte Inhalte aus Contentful in das Wissen des Shops.",
+    "fr": "Ajouter les contenus publiés de Contentful aux connaissances de la boutique.",
+    "es": "Incorporar los contenidos publicados en Contentful al conocimiento de la tienda."
+  },
+  "algolia": {
+    "en": "Send the catalogue to the Algolia search index.",
+    "de": "Übertrage den Katalog in den Suchindex von Algolia.",
+    "fr": "Envoyer le catalogue à l’index de recherche Algolia.",
+    "es": "Enviar el catálogo al índice de búsqueda de Algolia."
+  },
+  "google_merchant": {
+    "en": "Publish the product feed to Google Merchant Center.",
+    "de": "Veröffentliche den Produktfeed im Google Merchant Center.",
+    "fr": "Publier le flux produits dans Google Merchant Center.",
+    "es": "Publicar el feed de productos en Google Merchant Center."
+  },
+  "meta_catalog": {
+    "en": "Publish the product feed to a Meta catalogue for Facebook and Instagram.",
+    "de": "Veröffentliche den Produktfeed in einem Meta-Katalog für Facebook und Instagram.",
+    "fr": "Publier le flux produits dans un catalogue Meta pour Facebook et Instagram.",
+    "es": "Publicar el feed de productos en un catálogo de Meta para Facebook e Instagram."
+  },
+  "openai_feed": {
+    "en": "Offer the product feed to shopping in ChatGPT.",
+    "de": "Stelle den Produktfeed für das Einkaufen in ChatGPT bereit.",
+    "fr": "Proposer le flux produits aux achats dans ChatGPT.",
+    "es": "Ofrecer el feed de productos a las compras en ChatGPT."
+  }
+}

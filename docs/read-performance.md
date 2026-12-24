@@ -3,8 +3,8 @@
 Rust removes PHP runtime overhead; it cannot remove a network round trip, an
 unbounded query or a contended database row. VEYNDO's fast path therefore reuses
 immutable decoded context, reduces SQL statements, bounds work and preserves
-authoritative purchase decisions. This document separates delivered changes
-from the next architecture stages.
+authoritative purchase decisions. This page lists what is delivered, the dated
+measurements and what is still open.
 
 ## Delivered
 
@@ -20,7 +20,7 @@ from the next architecture stages.
 | Public asset admission | Native public shell/assets skip SQL identity checks, including an expired bearer | Hosted/private shop assets, scoped uploads, product pages and previews still require current admission |
 | HTTP compression | Gzip/Brotli for explicitly selected secret-free read models | Credentials, customer/cart/order/payment responses, MCP/UCP, arbitrary hosted HTML, SSE and ranges retain their security/delivery boundary |
 | Inventory batching | One statement per stock deduction/allocation/release phase, rather than per item | Checkout retains sorted product locks; release locks in the same order and uses persisted quantities exactly once |
-| Overview facts | One SQL statement for bounded recent activity, order/revenue/learning facts; at most three independent read branches | Historical currencies stay separate; history aggregates still need incremental projections for very large shops (4–5 s at 200,000 orders, see R1) |
+| Overview facts | One SQL statement for bounded recent activity, order/revenue/learning facts; at most three independent read branches | Historical currencies stay separate; order counts and revenue come from [incremental order totals](read-side-scaling.md#2-incremental-projections) |
 | Category tree | `category_tree` projection; one level, breadcrumb, search or chosen IDs per read | Navigation without parameters stops after 2,000 entries at a complete level; whole-tree merchant read only within 2,000 categories |
 | Studio searches | Trigram candidates (`order_search_text`, `customer_directory_text`, `order_guest_contact_text`) before the unchanged exact `strpos` filters | Orders without an order email stay candidates (their email lives in the cart) |
 | Decoded settings ownership | Warm reads borrow `Arc<Settings>`; mutations clone only at their actual mutable boundary | Existing version checks, checkout locks and cache weight limits remain authoritative |
@@ -109,7 +109,7 @@ The changed build was measured from a working tree with its source-tree digest
 retained. These figures do not measure browser rendering, slow AI requests, cold
 database behavior, large shops or production capacity.
 
-## R1 hot paths on an L-sized shop, 30 November 2026
+## Hot paths on an L-sized shop, 30 November 2026
 
 One shop with 150,000 root products, 50,000 variants, 150,000 translations, 56,424
 categories four levels deep, 300,000 category assignments, 200,000 orders and 50,000
@@ -141,11 +141,11 @@ scope `SET`s. Baseline: main `784ce703`. [Raw results and dataset](assets/read-p
 
 The search, list and Studio search responses are byte-identical before and after.
 
-**Still missed, input for R2/R3.**
+**Targets missed in this run, and what answers them.**
 
-1. *Studio overview* totals and revenue read every order of the shop (4–5 s serial at 200,000
-   orders). It needs the incremental per-tenant/day/currency order read model of the next
-   stages below; a trigger-maintained counter row would serialize concurrent checkouts.
+1. *Studio overview* totals and revenue read every order of the shop in this run (4–5 s serial
+   at 200,000 orders). They come from
+   [incremental order totals](read-side-scaling.md#2-incremental-projections).
 2. *Cart line item* (≈23 scoped transactions, 290 statements) and *order placement* (129):
    the cost is the number of transactions per request (each binds its scope in one round
    trip plus the ticket), not a slow statement. Fewer, shared read transactions per request.
@@ -155,9 +155,9 @@ The search, list and Studio search responses are byte-identical before and after
    product before sorting; it needs a maintained localized sort key per content language.
 5. *Storefront search for a very common term*: the trigram estimate (48 rows for 18,000
    matches) picks a bitmap scan over all hits instead of the ID-ordered scan that would stop
-   after one page. A search projection or a two-phase query is needed.
-   **R2:** the [storefront listing projection](storefront-listing.md) answers it: `cotton` with
-   75,897 hits on L went from 692 to 33 ms p95 (one client), with facets, sorts and typo tolerance.
+   after one page. The [storefront listing projection](storefront-listing.md) answers it:
+   `cotton` with 75,897 hits on L went from 692 to 33 ms p95 (one client), with facets, sorts
+   and typo tolerance.
 6. *Navigation without parameters* still returns up to 2,000 entries (53 KB here) for
    storefronts that render the whole tree; `CatalogNavigation.tsx` and the remaining Studio
    pickers (product categories, catalogue filter, channel root, automation, agent views) still
@@ -187,16 +187,20 @@ the whole tree of shops within 2,000 categories (`complete: true`).
 
 The provider suite `query_plans` (`scripts/query_plans.py`) loads dataset M
 (`scripts/testing/query_plans_dataset.sql`: 20,000 root products, 5,110 categories, 20,000
-orders, 5,000 customers) into its own database, enables `auto_explain` (JSON, no ANALYZE)
+orders, 5,000 customers and 50,000 records of each kind a business model leads) into its own
+database, enables `auto_explain` (JSON, no ANALYZE)
 for that database only and sends the requests of the SLO table plus the Studio lists
 (anonymous requests with `Cache-Control: no-cache`, so the public response cache does not
 answer them without SQL). It
 reads the plans of the statements the code actually runs from the container log and compares
-them with `scripts/testing/query-plans.json`, the 30 most expensive distinct statements:
+them with `scripts/testing/query-plans.json`, the 40 most expensive distinct statements:
 
 - it fails on a sequential scan of a large table (at least 5,000 rows in M) unless the
-  snapshot allows it with a reason (today only the Studio overview's live aggregation, which
-  runs only while the incremental order totals are being rebuilt);
+  snapshot allows it with a reason: the Studio overview's live aggregation, which runs only
+  while the incremental order totals are being rebuilt, and the record lists, which count and
+  order every record their filter matches in a dataset of one shop;
+- it fails when a statement of a record list with a model filter (rentals, reservations, access
+  rights, shares of partners, metered periods) takes 100 ms or longer at the best of five runs;
 - it fails when a recorded plan's shape (node types, tables and indexes in pre-order) has a
   similarity below 0.75 to the snapshot; statements cheaper than planner cost 20 (lookups on
   tiny tables whose index choice flips on ties) and smaller changes are reported;
@@ -236,8 +240,9 @@ inappropriate for paths holding a transaction while acquiring another connection
 instance bootstrap credential when bootstrap authentication is enabled. Personal
 merchant sessions receive `performance: null`, preserving fleet activity privacy.
 Public production hosting disables that credential. The authenticated platform
-infrastructure API now exposes pool/cache diagnostics, process admission metrics
-and strict-runtime configuration status; external telemetry export remains open.
+infrastructure API exposes pool/cache diagnostics, process admission metrics and
+strict-runtime configuration status; the [route metrics](observability.md#route-metrics) are
+also available as Prometheus text. Both need an operator session.
 
 Run the real two-replica regression against a disposable database:
 
@@ -273,12 +278,11 @@ do not transfer the small-fixture percentage improvement to that dataset.
 
 ## Next architecture stages
 
-1. **Incremental read models.** Publish per-tenant/day/channel order and support
-   aggregates through the durable outbox instead of scanning the full order
-   history whenever a dashboard opens. Keep idempotent event IDs, replay/rebuild,
-   an exposed update watermark and a canonical drill-down path. The knowledge
-   workspace uses bounded evidence retrieval; graph/vector projections do not
-   replace transactional product or payment authority.
+1. **Incremental read models.** Order totals per shop, day and currency are
+   [delivered](read-side-scaling.md#2-incremental-projections). Merchant report ranges still
+   aggregate the orders of their period. The knowledge workspace uses bounded evidence
+   retrieval; graph/vector projections do not replace transactional product or payment
+   authority.
 2. **Versioned public content projections.** Separate descriptions/media/category
    content from live stock and customer-specific pricing. An edge cache key must
    include tenant/domain, channel, effective locale, currency and relevant
@@ -293,18 +297,17 @@ do not transfer the small-fixture percentage improvement to that dataset.
    four HTTP replicas with 12 connections and three workers with four connections
    reserve 60 application connections, before operator/setup/failover headroom.
    A shared pooler is a deployment option, not an automatic speed improvement.
-   Validate prepared statements, session `SET` values and advisory locks against
-   the [PgBouncer mode compatibility table](https://www.pgbouncer.org/features.html).
-   Existing setup uses a dedicated session; do not route migration/session-lock
-   work through an untested transaction pooler.
-4. **Fair admission and independent cells.** Bound per-tenant in-flight work and
-   queue length at the gateway; preserve separate checkout and AI/background
-   budgets. Distribute shops into independently operated PostgreSQL/Rust/search
-   cells; grant very large shops dedicated capacity. Partition event/order history
+   PgBouncer in transaction mode is supported with `DB_POOLER_MODE=transaction` and a
+   direct `DATABASE_LISTENER_URL` ([deployment](deployment.md#strict-runtime-and-real-transaction-pooling)).
+   Do not route migrations through the pooler.
+4. **Independent cells.** Per-shop request rates and concurrency are bounded, with separate
+   checkout and AI budgets ([capacity](capacity.md)). Still open: distribute shops into
+   independently operated PostgreSQL/Rust/search cells; grant very large shops dedicated capacity. Partition event/order history
    by measured access/retention needs. PostgreSQL
    [partitioning](https://www.postgresql.org/docs/current/ddl-partitioning.html)
-   does not itself distribute writes across machines. Tenant movement requires
-   copy/catch-up, single-writer fencing and tested cutover/restore.
+   does not itself distribute writes across machines. A shop
+   [moves with a freeze](managed-hosting.md#moving-a-running-shop-to-another-installation); a
+   move without a pause would need copy and catch-up.
 5. **Optional shared cache when measured useful.** A self-hosted Valkey cache can
    share public projections and burst protection across replicas. Keep durable
    authority in PostgreSQL and define miss/failure behavior. The
@@ -324,33 +327,31 @@ See [the broader scalability plan](scalability.md) for the fault-isolation, inve
 backup and cost contract. Async cache/SQL correctness is tested here; the existing
 Lean policy extraction does not prove database, browser or distributed behavior.
 
-## Production foundation update
+## Fleet behavior
 
-Committed outbox events now notify every replica to evict the affected tenant's
+Committed outbox events notify every replica to evict the affected tenant's
 settings cache. Configuration writes emit an explicit event. Reconnect clears the
 cache, and authoritative versions remain the correctness gate; notification delivery
 is not durable business delivery. HTTP/worker processes reserve their pool plus two listeners against a database-backed
 fleet budget. Identity/grants/status are consolidated into one current lookup, and
-session mode removes the extra reset query. The subsequent request-hotpath change
-shares one fresh domain/environment/status/channel/mount snapshot and joins the
-selected channel into personal identity resolution. Transaction-mode PgBouncer is supported
+session mode needs no extra reset query. One fresh domain/environment/status/channel/mount
+snapshot is shared per request, and personal identity resolution joins the selected channel. Transaction-mode PgBouncer is supported
 through `ScopedPool` and SET LOCAL, with direct/session notification listeners.
-The dated latency baseline above predates these changes; do not reuse it as a
-measurement of the hardened path. Admission leases also add real SQL work.
+The dated measurements of October above predate this path; do not reuse them for it.
+Admission leases also add real SQL work.
 
 HTTP has bounded local and shared tenant permits, reserved checkout capacity,
 429/Retry-After saturation responses, persistent login throttles, daily interactive
 AI quotas and operator histogram buckets. Actual model calls and app/provider work
-have shared concurrency caps. Token/spend quotas and telemetry export remain open.
+have shared concurrency caps. Token/spend quotas remain open.
 [Security and database configuration](security.md).
 
 ## CPU and RLS changes deliberately requiring measurement
 
-The extra session-mode reset was removed by the earlier core-hardening change,
-not measured as part of this comparison. Every borrow still binds its current
+Every borrow binds its current
 server-derived scope; transaction-mode poolers use `SET LOCAL`. Retaining a pool
 connection for an entire HTTP request would also retain it during nested reads or
-external calls and can starve/deadlock small pools. It was not introduced.
+external calls and can starve/deadlock small pools, so the server does not do it.
 
 An alternative allocator, fat LTO and `target-cpu=x86-64-v3` are hypotheses, not
 risk-free improvements. No allocator throughput percentage has been established;

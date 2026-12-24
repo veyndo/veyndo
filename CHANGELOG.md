@@ -1,5 +1,605 @@
 # Changelog
 
+## Money partners owe back, apps and pages in a business package, choices through a year · 24 December 2026
+
+- **Record repayment** settles what a partner owes after a refund, whole or in parts. **Pay out and set off** deducts it from the next payout
+  of the same partner in the same currency, after a preview of the share, the deduction and what is left to pay. No money is moved: the
+  transfer happens at your bank or provider. See
+  [money a partner owes back](docs/modular-business-models.md#money-a-partner-owes-back).
+- The contract of an app travels with a [business package](docs/business-package.md) and with an offer to other shops. The receiving shop
+  sees and approves every field, and the ports of the app answer after the release.
+- Pages made with Glass travel in a business package as the sources they are built from. The shop that takes them over
+  [builds, measures and publishes them itself](docs/business-package.md#build-a-page-that-arrived).
+- What is locked on the live page stays when another page goes online or an earlier one comes back. Studio names the areas, and somebody
+  who may change the settings of the shop can [let them give way](docs/glass-experiences.md#regions-that-survive-a-new-build).
+- A page is built and measured in the live shop only. In a private sandbox the request is refused with the reason; before, such a run
+  failed after a long wait.
+- A later version of a business asks for every permission, price and contract statement of a part the shop did not take before.
+- A simulated year plays an offer with [a choice or a later part](docs/customer-scenarios.md#choices-and-later-parts). Its assumptions ask how
+  many of 100 buyers take each part, and its result shows customers, orders and refusals for each part.
+- An offer with relations between its parts can be a part of another offer. Both are judged, sold, ended and shared together.
+- An offer with a choice or with shares for partners [renews by a subscription plan](docs/modular-business-models.md#an-offer-that-renews).
+  Every period charges what was chosen at the first purchase and divides its own money. The preview of **End this part** says when the next
+  period charges the part again. The order of the parts holds in every period of an offer of goods, access and services; an offer that
+  lends, books time or bills use and states only the order renews by its lines.
+- An import or a release refuses a new offer that cannot renew by the plans its products have in the receiving shop, and names the offer
+  and its version.
+- A subscription starts from [the plan its buyer agreed to](docs/subscriptions.md#the-plan-the-buyer-agreed-to-holds) in the checkout. A
+  plan that is added, changed or switched off before the payment is captured counts for the next order. An order of several plan products
+  follows the plan of its first product.
+- A partner whose share is zero is told so when somebody asks for a payout. It used to say that the share stays with the shop.
+- A request that contains a zero character is refused with `400`. It used to end as an internal error.
+- `preview` of an order step has to be `true` or `false`. Any other value is refused; it used to be read as `false` and carried the step out.
+
+For API clients: new route `POST /api/merchant/commerce/splits/recover` with the tool `commerce.splits.recover`. `splits/release` takes
+`setOffMinor` and `preview` and answers `shareMinor`, `setOffMinor`, `releasedMinor` and `setOff`. New event `payout.recovered`;
+`payout.released` has the optional field `setOffMinor`, and its `releasedMinor` is what the partner really gets. The filter `to_recover` of the
+splits finds every split a partner owes money of. `flowCatalogVersion` is 4. Taking over an offered app needs `contractDigest` with
+the approval. New route `/api/business-packages/pages`. A business package with an app contract has format 2; an installation of an earlier
+state refuses it, and a package with Glass pages, without writing anything. `agreements/end-part` answers `renews`. Relations are refused
+with the new codes `choice_inside`, `renews`, `renews_kind` and `renews_alone`. Migration
+`components/payments/migrations/0050-partner-repayments.sql`. The suite `simulated_year_choices` is new; `modular_commerce_p03`,
+`business_package`, `business_package_screens`, `capability_reuse`, `composed_relations` and `kernel_order_lifecycle` have new stories.
+`glass/promote` and `glass/rollback` take `allowLockedOverride` and answer `regionOverride` when locked areas gave way; the run records it as
+`onlineOverride`. They refuse with `409` at `/glass/locked/<areas>` and with `403` at `/glass/lockRight/<areas>`. In a private sandbox
+`glass/runs`, `glass/runs/{id}/resume`, `glass/custom`, `studio-edit`, `upgrade-sdk` and `audit` answer `409` at `/glass/live/`, and
+`glass/handover/import` lists its pages under `refusedExperiences`. A release or an import that is refused because of the plans of the shop
+points at `/release/renews/<offer>@<version>`.
+
+## Goods that come back, and models that travel whole · 24 December 2026
+
+- **Goods came back** records at the order which pieces came back without a withdrawal, how many of them the stock gets, and what happens to
+  their price: nothing, owed or paid back. It also works for a finished sale at the register. A preview names the amount. If nobody said
+  what the stock gets, the order asks once later. See
+  [goods that come back](docs/merchant-operations.md#goods-that-come-back-without-a-withdrawal).
+- A sale that was paid at the register offers and accepts no step about parcels or shipping, and its obligations no longer list the
+  shipment. One that was never handed over offers the hand-over as one step.
+- The share a model leaves to the shop is paid out to nobody; asking for it answers `409`. A refund after a payout gives the share the state
+  `to_recover` and names in `owedBackMinor` what the partner owes back.
+- **End this part** also shows which parts stay, and what each partner has less or owes back once the refund is made (`stays`, `partners`).
+- A model whose parts belong together can leave the shop, in a business package or as a shared capability. No partner is named in it:
+  whoever takes it over names a partner of their own for each share.
+- An app that arrives by release, in a new sandbox or by taking a release back brings its contract, so its ports answer at once. Apps that
+  need each other can arrive and change together.
+- When a release cannot be taken back because of a model, an offer or a port, Studio offers to leave the app or the offer in its way as it is.
+- A booking that is too short for its access is refused before payment, in the shop, at the register and to agents, and the answer says how
+  long it has to be.
+- A request about a business package that cannot be read is answered with the place that is wrong and what is wrong there.
+- An offer embedded in another website says in the language of that page why the shop refuses it.
+- Two people who save the same product at once no longer wait for each other at the marks of the listing or the product feeds.
+- A change of the settings, a comparison of a sandbox and a release get their turn in a shop that sells without a pause: purchases that
+  come later let them go first for up to two seconds.
+- An edit of a product and two purchases of it can no longer wait for each other in a circle. One of them used to end as an internal error.
+- A change that waits too long for another one of the same offer, agreement or account is answered with `503` and may be sent again. It
+  used to end as an internal error.
+
+For API clients: `merchant.order.transition` has the return fields `positions`, `restock`, `refund` and `preview`, the return state `restocked`
+and the delivery action `hand_over`; the order workflow names `atRegister`, and `order.return_changed` has the optional field `restocked`.
+Migrations `components/catalog/migrations/0049-marks-per-change.sql` and `components/payments/migrations/0049-refunds-to-recover.sql`. Suites
+`composed_package` and `released_apps`; `pos`, `product_locks`, `composed_relations` and `release_take_back` have new stories.
+
+## All eight relations between the parts of an offer · 23 December 2026
+
+- A model states how its parts belong together, and the shop carries it out: waiting, side by side, a choice of the buyer, a
+  part that comes later by itself, one booking for several parts, shares for partners, what ends with what, and stated times.
+  See [relations between the parts](docs/modular-business-models.md#relations-between-the-parts) and
+  [ADR-005](docs/adr/0005-relations-between-parts.md).
+- One rule judges relations when a model is checked, compiled, previewed, published or imported. It names every reason at once,
+  each with a code. `POST /api/merchant/commerce/models/relations/validate` answers before a model exists. A published model from before
+  that breaks one of these rules stays on sale; its next version is judged.
+- Buyer and cashier choose one part of a choice before they see the price. Lists show the smallest price as *from …*.
+- **End this part** withdraws one part of an order. A preview shows what ends with it and why, the price of each part, the refund and
+  whether goods have to come back. The shares of the partners follow the refund. Route
+  `POST /api/merchant/commerce/agreements/end-part`, operation `commerce.parts.end`.
+- Partners get their share of what was really paid, also of a paid bill for metered use. A payout waits while a promised refund is open.
+- Each paid period of a subscription gives the access it was paid for. The access is taken back when its charge fails for good.
+- An offer states whether access outlives a full refund (`afterFullRefund`: `stays` or `ends`). Without a statement it stays, as before.
+- The report of a damage also records that the thing is back.
+- No migration. The suites `composed_relations` and `composed_business` play the relations over HTTP and in the browser.
+
+## One step back, and a new version of a business · 23 December 2026
+
+- **Take back** returns the shop to what it was before a release, in one step after a preview. What was changed since stays, and what
+  the release added is switched off, not deleted. Orders, payments, stock, bookings and agreements stay. Taking back is a release too.
+  In Studio, with `veyndo sandbox take-back`, or with `POST /api/releases/{id}/take-back`; an agent can only read the preview. See
+  [take a release back](docs/modular-business-models.md#take-a-release-back).
+- A release goes into a live shop that somebody changed meanwhile. Changes at different places stand together; the same place, and every
+  price, tax and term changed on both sides, waits for a choice. A product number that is in use is named instead of ending in an error.
+- A shop takes over a later version of a business it got as signed files. What only the publisher changed arrives, what the shop changed
+  stays, and a changed price, tax or term always waits. See [a new version](docs/business-package.md#a-new-version).
+- No migration. Suites `release_merge`, `release_take_back`, `business_upgrade` and `business_upgrade_screens`.
+
+## Repairs and names in words · 23 December 2026
+
+- Purchases, edits, imports, price runs, releases and cancellations of the same products wait for each other in one order. None of them ends
+  in an error because of another ([lock order](docs/product-management.md)).
+- An order proves the content of every product it holds before it is stored, also of an access right that takes no stock.
+- Veyndo can be installed without company buying and get it later. The setup then applies the migrations that waited.
+- A personal agent and a saved company list order an offer again in the version on sale, with the part the buyer once chose, or say why
+  that is not possible.
+- The check of a catalogue import names sales channels the shop does not have.
+- The build runner of App Studio reports that it still works. When it stops, its job goes to the next runner two minutes after the last
+  report; a runner of an earlier version keeps a job for 15 minutes as before.
+- The operator's activity says what a created shop, changed AI settings and each step of a move were about.
+- Studio names people, products, resources and partners in words, and writes numbers, units and times in the language of the interface.
+  The catalogue of a business unit shows name and number of every chosen product.
+- Histories and order activities name the person behind each step, also in a sandbox. A divided payment counts as open only while a partner
+  waits for a share; the share of the shop itself is shown as staying with it.
+- The list of past releases calls each product, category, rule, flow, promotion and channel what the shop calls it today. A price that
+  waits for a choice is written with its currency.
+- The handover of a model states what its format leaves out. Values in texts and parameters are not examined.
+
+## A business as signed files · 23 December 2026
+
+- A shop packs its models, offers, prices, apps, flows, rules, promotions and pages as readable JSON files, one per part. The
+  files live in a Git repository and leave no customer, order, stock or credential. In *Staging & releases → Business as
+  files*, with `veyndo package export`, or over MCP with `merchant.package.preview` and `merchant.package.export`. See
+  [business packages](docs/business-package.md).
+- The publisher signs the folder on their own machine with `veyndo --sign-package`. The server never sees the private key.
+- Another installation reviews every permission, price, text and address and states the values of its own shop. Then the
+  business arrives in a private sandbox, flows switched off and products without stock, and is released like any change.
+- The shop keeps where the business came from. Exported unchanged, it gives exactly the files that came.
+- Routes under `/api/business-packages`. Migration `components/studio/migrations/0043-business-origins.sql`. The suites
+  `business_package` and `business_package_screens` prove the way between two installations.
+
+## Limits of agents and company units are counted once · 23 December 2026
+
+- What a customer allows a personal agent and what a purchasing unit may spend are mandates of the kernel with a period.
+  The check, the cart, the account and Studio read the same count, also when several purchases run at once.
+- An order that is cancelled, runs out of time to pay or is withdrawn as a whole gives its amount back once.
+- When an agent buys for a unit, both limits hold; the refusal names the one that is too low.
+
+Breaking for API clients:
+
+- Only a person approves the purchase of a colleague. An agent can ask for it.
+
+See [limits for purchases](docs/kernel-authority.md#limits-for-purchases). Migrations
+`components/core/migrations/0046-purchase-limits.sql`, `components/b2b/migrations/0046-unit-budgets.sql` and
+`components/customers/migrations/0046-agent-link-limits.sql`; suite `spending_limits`.
+
+## Offers have names, and a cart is checked as a whole · 23 December 2026
+
+- An offer has a name and a short description in each content language of the shop. They belong to the version of the offer:
+  another name is the next version, and orders, contracts, rentals and access rights keep the name the buyer read. See
+  [the name of an offer](docs/modular-business-models.md#the-name-of-an-offer).
+- The cart that results from a change is checked on every way into it: shop, company order, quick order, register, GraphQL,
+  MCP, UCP and ACP. For an offer that is ordered on its own the shop starts a second order; the first cart waits.
+- Two parts of a model that run in parallel can no longer wait for each other, not even through a third part.
+- `POST /api/merchant/commerce/models/relations/validate` says for each relation whether the shop carries it out, and Studio shows it.
+
+Breaking for API clients:
+
+- A line beside an offer of several models answers `409` when it is added, not only when the cart is ordered.
+
+## The upgrade gives way to the shop that sells · 23 December 2026
+
+- The setup job waits at most two seconds for a lock, lets the requests pass and tries again.
+  `BOOTSTRAP_LOCK_SECONDS` limits the time it may lose. Then it ends with one sentence that names what stood in front, and
+  the next run goes on from there. See [forward migrations](docs/rust-services.md#forward-migrations).
+- Each migration grants its new tables in its own transaction, so the release that still serves reaches them at once.
+- The suite `schema_upgrade_load` upgrades a database while the previous release sells.
+- Migrations of tables that grow with the shops run in short steps and build their indexes beside the writers. With 82,000 orders
+  the job took 44 seconds and no request waited longer than 1.3 seconds; before, it did not get through
+  within the five minutes it was given for locks, and requests waited up to ten seconds. The suite `schema_upgrade_large` checks it with 40,000 orders.
+
+## Repairs and a clearer interface · 23 December 2026
+
+- Reorder proposals between two shops work when the server demands a database scope for every query.
+- Catalogue imports of several shops no longer wait for each other. An import that cannot succeed ends as `failed` with
+  its reason (`components/studio/migrations/0042-import-attempts.sql`).
+- A sale that is paid at the register is handed over at once and completed unless it still owes something else.
+- The figure for payouts due to partners leaves out the share of the shop.
+- A mandate can name the start of an experiment and the publication of its result.
+- Stripe package 1.1.0 covers card payments at the register, disputes, payouts and agent payments.
+- Every server answers `GET /v1/openapi.json`. `veyndo app new`, `app validate --offline` and `agent eval` need no server.
+- Studio names fields, values and people in words where it showed raw names. Lists, forms, the flow diagram, the register and
+  the storefront header were laid out again for desk and phone. The suites `studio_layout` and `storefront_appearance`
+  measure them.
+- A shopper who chose no language sees the shop in the first enabled language of the browser.
+
+Breaking for API clients:
+
+- `PUT /api/platform/shops/{id}/quotas` needs a `reason`.
+
+## The handbook shows the present product · 23 December 2026
+
+- README, architecture, status, release notes and the guides describe this state of the code. New drawings show the way
+  from an idea to a running business and one kit sold or lent ([architecture](docs/architecture.md)).
+- `scripts/handbook_pictures.py` takes the pictures of the guides from the running application in fictional shops. See
+  [retake the pictures](docs/documentation-site.md#retake-the-pictures).
+
+## A running shop moves to another installation · 23 December 2026
+
+- An owner takes a shop with its orders, open payments, deposits, bookings, partner payouts and usage to another
+  installation, in *Settings → Move the shop* or with `veyndo move …`. The operator of the target takes it in under
+  *Platform → Moving shops*. See
+  [how a shop moves](docs/managed-hosting.md#moving-a-running-shop-to-another-installation).
+- The shop is frozen while it moves: writing requests get 503 with `Retry-After`, reading goes on. The status of a shop has
+  the new values `leaving`, `moving`, `moved` and `arriving`.
+- The archive is sealed for the key of the target. The target compares every row, balance and obligation and rebuilds the
+  history of the kernel before the shop can open. One changed byte or one missing row stops it by name.
+- Provider accounts, secrets, keys and people are connected again. Until then the target asks the provider nothing, and a
+  due subscription charges nobody.
+- An event keeps its first number in `outbox.first_id`, so a receiver recognises it after a move.
+- Every table of the database has a class in `move-tables.json`. `scripts/structure.py` fails for a table without one.
+- Migration `components/core/migrations/0038-shop-moves.sql` adds two tables, functions and a trigger on each table of a shop.
+- The suites `shop_move` and `shop_move_screens` prove the way with two installations, on the command line and in the browser.
+
+## An offer runs through a year · 23 December 2026
+
+- *Shop knowledge → Customer simulator → A year* plays an offer that lends one thing through up to 366 days of a private
+  sandbox, on the normal orders, capacity, agreements and bills and without an AI model. Calculated figures open the
+  bookings they were counted from; assumptions stand apart. Two variants can be compared. Routes under
+  `/api/agent/scenario-years`. See [an offer through a year](docs/customer-scenarios.md#run-an-offer-through-a-year).
+- `POST /api/agent/scenario-clock` sets the clock of a private sandbox forward. The clock of a live shop cannot be set
+  ([decision](docs/adr/0004-economic-time.md)).
+- Record lists, the records of a buyer and quotes return `now`, the time of the shop in epoch seconds.
+- Migrations `components/core/migrations/0039-economic-time.sql` and
+  `components/intelligence/migrations/0039-simulated-bookings.sql`.
+
+## The published business in every portal · 23 December 2026
+
+- The customer account, the company portal, the partner portal, the counter and the staff view show the published offers
+  with places, prices and records. `GET /store-api/account/commerce?company=<ID>` returns the records of a company and,
+  for employees with the right **Partner payouts** (`payouts`), its own share of each order. See
+  [companies as partners](docs/b2b-commerce.md#companies-as-partners).
+
+## Lists from a sentence, mandates in Studio and payment terms · 23 December 2026
+
+- A member describes a list in a sentence in the AI workspace or builds it by hand, for example the rentals that are due
+  back today and at risk. It is stored as typed data, opens without a model call, has a place in the member's navigation
+  and can be shared with a role. New routes under `/api/studio/views`. See [saved views](docs/saved-views.md).
+- A view names every part it lost with the reason: a withdrawn right, an inactive business model, a removed app, a value
+  that no longer exists, no connected AI. The rest is shown.
+- Lists and orders offer only the steps the member may take. `GET /api/merchant/orders/{id}` returns no `workflow.actions`
+  and no way to confirm an obligation without `orders.write` and `customers.pii`.
+- **Mandates & budgets** in Studio shows and changes who may bind how much, for what, until when and who approves. New routes
+  `GET` and `PUT /api/merchant/commerce/mandates`. Nobody widens a mandate their own rights rest on. See
+  [mandates, budgets and approvals](docs/kernel-authority.md).
+- A payment method that the shop confirms itself can state a [payment term](docs/checkout.md#payment-terms) of 1 to 365 days
+  (`netDays`), a company its own (`paymentNetDays`). The order, its agreement and the invoice state the last day to pay.
+  Set these two fields once every process runs this release: an earlier one refuses settings with a field it does not know.
+- Record lists filter by business model in less than 100 ms for 50,000 records of one kind.
+- `GET /api/merchant/commerce/usage/units` lists every unit the open periods counted, page by page.
+- A period of a subscription takes readings of several meters and bills each by its line in one bill.
+- The terms an accepted change puts in force are part of the history of the agreement.
+
+Breaking for API clients:
+
+- The workflow of an order or a quote leaves out a step of an app whose permission the member lacks. It was listed as
+  disabled with the reason `lifecyclePermission`.
+- `POST /api/merchant/commerce/eis/setup` with `settings.write` alone cannot give the caller, or the person who made the
+  calling key, a mandate or widen one. A caller with `team.manage` can.
+- `POST /api/merchant/commerce/metering/record` answers `409` when the agreement has no usage line for the unit.
+- An unknown `after` cursor of a record list answers `400`.
+- `POST /api/merchant/commerce/capacity/release` answers `409` for a window an order holds. It ends when the rental is
+  returned or the order is cancelled.
+
+## Business models are released from a sandbox · 22 December 2026
+
+Breaking for API clients:
+
+- `GET /store-api/commerce/models` returns the version of a model that is on sale, which the settings name in
+  `activeBusinessModels`. `latestVersion` is the highest version the shop published.
+- An order of a version the shop replaced is refused with 409. The buyer adds the offer again.
+- `POST /api/environments/{id}/release` publishes at most 2,000 changes, up from 50, all or none.
+
+New:
+
+- Published models, their offers and capacity pools are changes of a sandbox like pages, apps and flows. The comparison
+  states how many agreements stay open on the version a change replaces and which changes belong together
+  ([details](docs/modular-business-models.md#release-a-model-from-a-sandbox)).
+- A release whose settings sell a version that is neither live nor part of it is refused with 409 and changes nothing.
+  The same holds for an app, an operation, a price product or a price rule a released model needs.
+- Every release records what the live shop consists of, with a digest for each part
+  ([release manifests](docs/model-digests.md#release-manifests)). `POST /api/releases` records it at any time,
+  `GET /api/releases/{id}` reads it, and `scripts/release_manifest.py` checks it against the database.
+- `veyndo sandbox diff`, `contents` and `record` show the same on the command line.
+- A manifest states of a named input of the kind `mail`, `webhook` or `text` only whether it has a value
+  ([named inputs](docs/model-digests.md#named-inputs)).
+- Migrations `components/studio/migrations/0033-release-manifests.sql` and
+  `components/core/migrations/0033-agreements-by-model.sql` add two tables and an index.
+
+## Shops share checked capabilities · 23 December 2026
+
+- A shop offers a version of an app, a flow or a business model to the other shops of its installation. The owner sees
+  every field that leaves, decides each held value and needs five reviews of exactly this version and a licence
+  ([guide](docs/shared-capabilities.md)). Routes under `/api/shared-capabilities`, page *Developers → Shared*.
+- `GET /api/apps/system-index?need=` answers with `shared`, the matching offers of other shops. The planner has the
+  verdict `reuse`, and App Studio names such an offer instead of building it again.
+- Taking an offer over creates a version in a private environment. Tests, reviews and the release stay with the shop
+  that takes it. No model writes code.
+- An owner can withdraw an offer. Shops that use it keep it and see a notice.
+- A version has one running offer: another card for it needs the withdrawal of the first. An id of an app or a model
+  belongs to one shop: an offer that would follow the work of another shop is refused.
+- The release check and the security review know the keys and webhook secrets this platform issues.
+- The model handover and the glass handover are described as older formats. They keep working and get no new features.
+- Migration `components/apps/migrations/0034-shared-capabilities.sql` adds three tables.
+
+## What is due happens by itself, and flows know what is owed · 22 December 2026
+
+- A worker closes the billing periods of agreements whose model states `billingPeriods`, and marks late obligations as
+  overdue. Shop health, `/api/platform/backlogs` and `veyndo_due_work_*` show what waits. See
+  [billing periods and late obligations](docs/modular-business-models.md#billing-periods-and-late-obligations).
+  Such an agreement takes readings only for periods of its interval that are still billed. `records/usage` returns
+  `closedBy`, `orders/{id}/obligations` returns `overdueAt`.
+- Eight new events: `agreement.committed`, `obligation.satisfied`, `obligation.overdue`, `usage.period_closed`,
+  `rental.handed_over`, `rental.returned`, `entitlement.changed` and `payout.released`. `flowCatalogVersion` is 3.
+- Rules in flows ask about [the agreement behind an order](docs/automation.md#what-an-order-still-owes).
+- `POST /api/merchant/commerce/models/compile` takes `relations` between the parts of a composition.
+- Rules and flows keep [values of one shop as named inputs](docs/automation.md#values-of-one-shop-named-inputs).
+  Breaking for clients that compare a saved definition with what they sent: `automation.save` and
+  `PUT /api/automation/{rules,flows}/{id}` store names in place of such values and return the stored definition.
+- `GET /api/automation/catalog` no longer returns `kernelLifecycleEvents` and `kernelBridge`; it returns `fieldKinds` and `inputKinds`.
+
+## Goals with limits, a budget and one honest result · 22 December 2026
+
+- A merchant states a goal in **Shop knowledge → Experiments** or in a sentence in the AI workspace: a measure,
+  limits, a budget with an amount per step, and a deadline. New operations `knowledge.goals`,
+  `knowledge.goal.create` and `knowledge.goal.close`. The budget is a kernel mandate of its own; a start or a
+  publication it does not cover does not begin.
+- A broken limit stops the run and everybody sees the control layout. `knowledge.experiment.publish` keeps the layout
+  it replaces, and a limit that breaks during the watch period restores it unless a person changed the layout since.
+- `knowledge.experiment.report` answers exactly one `result`: `improved`, `takenBack` or `notProvable`, with visitors per
+  group, interval, limits and assumptions. Measurements of a private sandbox are marked and never published.
+- `knowledge.experiment.suggest` names one counted signal with its base and period, uses earlier results of the shop
+  and proposes nothing when nothing fits.
+- `knowledge.goal.create` accepts an `id`; the same goal under the same id is stated once.
+- A layout the shop fixes reaches every consenting visitor, also one who saw another layout before.
+- Breaking for API clients: `POST /api/merchant/commerce/optimization/evaluate` is gone. `automation.apply` needs a goal.
+  A person with a kernel mandate starts experiments only when it names `start_experiment`.
+- Parallel paid orders of one product no longer wait for each other in a circle at the checkout.
+
+See [goals and experiments](docs/knowledge-workspace.md#goals-and-experiments).
+
+## A shop sells what it published · 22 December 2026
+
+Breaking for API clients. These rules now hold, see
+[what a shop sells](docs/modular-business-models.md#what-a-shop-sells):
+
+- A cart line with an `offer` is compared with the published offer in the cart and at the order. Offer, version, product,
+  charge, subject, time, quantity and access terms have to match; a line that differs is refused with a reason. `offerId`
+  names an offer of the shop (`offer:<model>` or `offer:<composition>@<version>`) or a built-in model.
+- A field with a price in a line item, a model or a quote request that nobody reads is refused, such as `unit_minor`.
+- Offers have versions. `commerce.offers.list`, `revise` and `withdraw`, the routes under
+  `/api/merchant/commerce/offers` and **Offers** in Studio put the next version on sale or end the sale. Quotes and
+  agreements keep the version they were made on.
+- `paid` in a request no longer starts an access right. The right waits for the payment of its order or agreement.
+  [When it starts and ends](docs/modular-business-models.md#what-a-shop-sells): a cancelled or expired order revokes its
+  access, money that arrives later starts nothing, and `entitlement.changed` tells each start and end, also without a
+  person (`change`: `activate` or `revoke`). Days of a sold right count from its start; dates a merchant stated stay.
+- `POST /store-api/commerce/capacity/reserve` and `release` need `sw-context-token`. A hold belongs to that cart, ends with it
+  or after 24 hours, and a cart or visitor holds a limited number.
+- New shops write records of value only with an order or agreement behind them. Existing shops switch the rule on after a
+  check: `GET` and `PUT /api/merchant/commerce/authority`, `POST /api/merchant/commerce/authority/take-over`.
+- Orders and counts also book their stock in the kernel. The product row stays the one that decides. Only orders take goods
+  and give them back; the routes for reservations and EIS refuse the pool of a product.
+- An access right counts the uses of every unit bought. UCP and ACP updates keep the offers a cart holds.
+- A reservation outside the years 1970 to 9999 answers `400`.
+- Commerce routes answer `500` for an internal error and `409` for a conflict.
+- `veyndo-kernel` starts on an address other than the loopback only with `KERNEL_ACCESS_TOKEN`.
+
+## Returns, refunds, unclear payments and erasure · 22 December 2026
+
+Breaking for API clients. These rules now hold:
+
+- An accepted withdrawal stops the parcels of the withdrawn goods; goods on their way become a return that is
+  confirmed with `kind: "return"`. `PUT /api/merchant/legal/requests/{id}` and `merchant.legal.review` take
+  `positions` and `goodsReceived`, so a withdrawal can cover single pieces. The parcel states `withdrawn` and `returned`
+  and the event `order.return_changed` are new. An order nothing is left of ends as cancelled once its goods are back and
+  its money was returned, whoever collected it
+  ([withdrawals, returns and refunds](docs/merchant-operations.md#withdrawals-returns-and-refunds)). The withdrawal of a
+  whole signup order ends its subscription, the downloads of a withdrawn article are locked, and a wholly withdrawn order
+  hands over no loan, takes no new promise and has its access rights revoked. A withdrawal waits while a
+  provider can still collect money for the order, and accepting it again for other pieces is a 409.
+- An order ends as a whole only after what it lent is back (`409 returnFirst`). The deposit of a rental that never left
+  is released with it. Access that waited for withdrawn goods starts once the buyer owes nothing, and an order without
+  goods is completed without a parcel.
+- A refund settles its part of what is owed and leaves the rest open with its amount. Refunds from Veyndo, from the
+  provider's dashboard, by hand (`kind: "payment"`, `state: "refunded"`, `amountMinor`) and a lost dispute lead to the
+  same books.
+- A payment operation without an answer is never sent again while it is unclear. The payment worker asks the provider
+  about it with growing pauses and ends it as confirmed or failed, or hands it to a person: **Payments → Unclear**,
+  `GET /api/payments/unclear`, `POST /api/payments/unclear/{id}` and the event `payment.clarification_required`.
+  Payment providers receive the new operation `reconcile`
+  ([provider contract](docs/payment-provider-api.md)).
+- A kernel effect of `effect.psp` is confirmed only by what the shop's payment records say. The notice to
+  `/api/merchant/commerce/ops/psp/webhook` and `/store-api/commerce/ops/psp/webhook` names `effectId` and, for a result that
+  took place, the `externalRef` those records know; anything else is a 409. The adapter `payout.webhook` is removed.
+- A guest can be erased: with a link from the mail to their address (`POST /store-api/account/erasure`) or by the shop
+  (`DELETE /api/merchant/customers/{email}` with `{"guest": true}`). Agreements of earlier releases that name their
+  buyer in words get the reference instead, in small steps after the start
+  ([erase a guest](docs/european-operation.md#erase-a-guest)).
+- An agreement an employee binds for their company names the employee by account ID (`acts`), an idempotency key counts
+  per employee, and the rules of the purchasing unit are checked in the transaction that binds.
+- What the shop owes its partners needs `payments.read` in every view of the books. Without it the accounts are left out
+  and named in `withheld`.
+- A version of an app that changes or drops a workflow step is a new major version. Orders and quote requests that are
+  already running finish with the steps they started with.
+
+## App Studio writes rules, and five reviews release a version · 22 December 2026
+
+Breaking for API clients:
+
+- A version made in App Studio goes live only after five separate reviews of exactly its digest: architecture,
+  security, behaviour, interface and economics. `POST /api/environments/{id}/release` and `POST /api/apps` answer
+  409 and name the open ones. Start and read them with `POST` and `GET /api/developer/builds/{id}/reviews`.
+- `POST /api/developer/generate` answers a description of a new app with `outcome`: `build`, `exists` with the
+  entry of the system index, or `not_possible` with a reason. Only `build` stores a version.
+- A changed definition of an app developed in App Studio is saved as a version before it is installed in the live shop.
+- A version that an agent or integration key hands in keeps every example of the newest version of the app;
+  otherwise `POST /api/developer/import` and the merge of a proposal answer 409.
+- Price rule names that begin with `app.` belong to installed apps. The evaluator routes refuse them, and
+  `glass/handover/import` lists them as `priceRulesOfApps` instead of registering them.
+
+New:
+
+- `POST /api/developer/briefs` starts a build from a description for planners and agents.
+- App Studio writes checkout rules from a description: first the contract with frozen examples, then a TypeScript
+  program that is built in a locked container without network.
+- An app can bring its own price rules (`priceRules`, permission `commerce.prices`). They are registered for the
+  installing shop only and retired with the app.
+- The page *System* shows native modules with their contract, a contract test and a coding task.
+- Building programs and reviewing app views need the runner `scripts/glass_qa_runner.py` and `GLASS_QA_SIGNING_KEY`.
+
+## One entrance for every need · 22 December 2026
+
+- A need stated in the workspace chat ends with one reasoned answer: use, combine, install, build or
+  refuse. It names the parts of the shop it rests on, what the run cost and the next step. The server
+  checks it against what exists for the asking person ([details](docs/durable-agent-runs.md#one-entrance-for-every-need)).
+- `POST /api/agent/runs/{id}/develop` approves proposed development. It runs inside the same saved run,
+  with pause, continue, shop stop and the daily AI limit, and ends with a version for review.
+- `POST /api/intelligence/autonomy.revert` accepts `taskId` and takes a released result of a run back. The
+  earlier version returns with its records, or the version stays when the earlier one cannot take them over.
+- Rejected builds are kept with their cost. With refused and cancelled runs they reach the next plan of the shop.
+- Migration `components/intelligence/migrations/0028-failed-builds.sql` adds one table. After the
+  update each shop projects its knowledge once more.
+
+## Agreements carry their own terms · 22 December 2026
+
+Breaking for API clients. These rules now hold:
+
+- Closing a billing period names the agreement and the period only. `POST /api/merchant/commerce/metering/rate`
+  and `commerce.metering.rate` accept `subscriptionId` and `periodKey`; the EIS verb `close_billing_period`
+  accepts `agreementId`, `periodKey` and `approvalDigest`. A request that states a tariff, currency, price rule
+  or ledger account is refused.
+- A tariff is published with the model: `tariffs` per usage line in `composeProfiles`, or `payload.tariff` of an
+  obligation in a blueprint. Usage without an agreement that prices its unit cannot be closed.
+- An agreement stores model, price rule with digest, positions, tariff, currency, tax basis and due dates at
+  commit. Another model version does not change them. Agreements from before stay readable and need one accepted
+  amendment that fixes the tariff before their next period close.
+- Wasm price rules belong to the shop that registered them and are found by name, version and digest. The names
+  of the host's native rules are reserved, and other code under a stored name and version is refused.
+- A storefront quote is priced by the rule its model pins, else by the host's default for the model. A request that
+  names another rule, a tax basis or a tax split is refused.
+- An idempotency key closes one period. Each reading is billed with the tariff of the line its meter names when
+  several lines price the same unit, and `capMinor` limits a period whatever the price rule adds.
+- `handover/import` publishes imported compositions with their tariffs.
+
+## Steps of an order follow its records · 22 December 2026
+
+Breaking for API clients:
+
+- `POST /api/merchant/commerce/agreements/settle`, `commerce.agreements.settle` and a merchant's
+  `submit_attestation` no longer settle the payment, parcel, access right, rental or booking of an order. They
+  answer 409; record the payment or delivery on the order with
+  `POST /api/merchant/orders/{id}/transition` or `merchant.order.transition`, which settles the step and posts the
+  money. Steps without a record of their own, such as a service, still settle by hand.
+- An order whose agreement has open obligations is not reported as settled.
+
+Orders of earlier releases: their agreements recorded neither the reserved stock nor the booked
+receivable. The next change of such an order records both once, against the entry that opened its
+books, so it can be delivered and completed.
+
+Offers whose model pins a price rule that ships with Veyndo, such as the retail model, are listed and
+quoted on the storefront again.
+
+## Mandates, approvals and amendments · 22 December 2026
+
+Breaking for API clients. These rules now hold, see
+[mandates, budgets and approvals](docs/kernel-authority.md):
+
+- A mandate's `budgetCeilingMinor` covers everything its holder binds: committed agreements,
+  proposed and accepted changes with money, effects and closed billing periods. The amount is
+  recorded in the transaction of the action, once per idempotency key. Saving a mandate keeps the
+  sum. A mandate with `delegatedFrom` counts against its origin as well and ends with it.
+- An action above `approvalThresholdMinor` is refused with an `approval` object that names it.
+  Another person approves exactly that action with `approve_mandate_action` and the named
+  `approvalDigest`; the approval works once and expires. Approving needs a mandate that permits it.
+- `accept_amendment` needs the `proposalDigest` and applies the stored change. Only the other party
+  accepts. Customers can propose changes of obligations and accept changes of the seller. A change
+  the kernel cannot read completely is refused.
+- A repeated `approve_mandate_action` with the same key returns its approval and grants no second one.
+  If the approver loses the right before the action runs, another person can approve it.
+- A merchant credential proposes, accepts and approves only as itself.
+- `POST /api/merchant/commerce/metering/rate` closes a period within the mandate of the person who
+  asks, if they hold one, and takes an `approvalDigest`.
+- One idempotency key closes one billing period. The same key for another period is a conflict.
+- A repeated `submit_attestation` returns its confirmed effect. The same key from another person is a conflict.
+- A payload of an obligation or effect that names money in another `…Minor` field states an
+  `amountMinor` that covers it.
+- Under a mandate with a ceiling or threshold, an `outboxEffect` states `amountMinor` and `currency`.
+## Simulated businesses · 22 December 2026
+
+- `POST /api/agent/scenario-businesses` and the tool `merchant.scenario.business` run a rental, a
+  marketplace or a supply business in a private sandbox. Every role acts through the normal
+  interfaces with an identity of its own and only the rights of that role; the report names each step,
+  its requests, the orders with their obligations and whether the ledger balances
+  ([customer scenarios](docs/customer-scenarios.md)).
+- `GET /api/agent/scenarios` also returns the `kind` of a run and the businesses the caller may start.
+- Simulated records stay out of releases.
+
+## Record lists for business models · 22 December 2026
+
+- `GET /api/merchant/commerce/records/{kind}` and the operation `commerce.records.list` page through
+  rentals, access rights, reservations, resources, metered periods, splits and agreements with exact
+  totals, and name the steps the caller may take on each record.
+- `GET /api/merchant/commerce/orders/{id}/obligations` shows what an order still owes;
+  `GET /api/merchant/reports/business` gives the dashboard figures of the active models.
+- For API clients: the server alone decides whether a payout provider is verified. `providerVerified`
+  in a split is ignored, and a release needs a connected provider account that can pay out. A private
+  sandbox moves no money and records payouts without one.
+- For API clients: creating a rental, access right or reservation again with the same `id` answers 409.
+
+## Access rules of the commerce kernel API · 22 December 2026
+
+Breaking for API clients. These rules now hold:
+
+- **Merchant EIS routes and MCP:** `principalId`, `role` and `x-principal-id` name someone else only
+  with `settings.write` for a write and `orders.read` for a read. A call in the role `buyer` follows
+  the buyer rules below. A Glass run for a named principal or agreement needs `orders.read`.
+- **Signed-in customers** on `/store-api/commerce/eis/*` and over MCP act as their own principal and
+  see and change only agreements they are a party of or whose order is theirs. A server acts for a
+  customer with a merchant credential, under the same two permissions. A linked shopping agent never
+  commits or attests; it buys through `checkout.complete`.
+- **Employees** act as their company on its agreements, within the purchase rights of their unit.
+- **Visitors** may discover offers, request quotes and hold capacity as the shared principal `buyer`,
+  and reach the agreement of an order with the cart token it was placed with. Naming a principal,
+  another agreement and every other verb are refused with 401.
+- **Who the buyer is:** the checkout names the signed-in account, the company or the cart the token
+  proves; the `session` text of a cart names nobody. A principal the shop has deactivated stays
+  deactivated, and its owner's checkout is refused with 403.
+- **`read_ledger_statement`** needs an `agreementId` from a buyer and shows their accounts, balances
+  and entries of that agreement. **`commit_agreement`** accepts `quoteId`, `allocationIds` and
+  `approvalDigest`. **`submit_attestation`** covers obligations the caller owes, as the principal the
+  agreement was quoted for or by name, that the model leaves to a person (`triggerKind` `manual` or
+  `attestation`), never a `ledger`, `effect` or `allocation` type and no `outboxEffect`. **`GET
+  /store-api/commerce/eis/action-space`** accepts `orderId`.
+- **Quotes:** unit price, tax rate, currency and evaluator come from the published offer and its
+  model. A request may leave them out; a contradicting value is refused, as is an offer without one
+  published price. Buyers and visitors see offers on sale only.
+- **Durations:** `ttlSeconds` is at most 24 hours for a hold and 30 days for a quote; a longer one is
+  refused.
+- **References, not people:** the kernel refuses names and contact data in references, evidence and
+  payloads with 400, and a model with an unknown `triggerKind`.
+- **`GET /store-api/commerce/entitlements/{holder}`** needs the customer session of the holder or of
+  the order, the cart token (`sw-context-token`) for a cart or order ID, or a merchant credential
+  with `orders.read`, which looks up by holder.
+- **Public capacity and Glass routes:** `GET /store-api/commerce/capacity/{resourceKey}` returns
+  time and quantity of a taken window without IDs; `POST …/capacity/reserve` refuses `id` and
+  `orderId`; `GET /store-api/commerce/glass/active` serves `storefront` and `embed` only.
+
+What to set up, through `POST /api/merchant/commerce/eis/setup`
+([details](docs/modular-business-models.md#who-may-act-and-at-which-price)):
+
+- Each customer who quotes, holds or commits over EIS needs a principal with `partyRef` = account ID
+  and an active mandate in the role `buyer`; a company needs one for `company:<company ID>`. The
+  mandate of the shared principal `buyer` covers visitors only. The normal checkout needs neither.
+- An offer or its model states the price as `priceMinor`, the rate as `taxBps` or `taxRateBps`, and
+  the `currency`. **Without a rate a quote carries no tax.**
+- A Wasm evaluator prices storefront quotes only if the model pins it under `pinnedPorts`; otherwise
+  the built-in linear one applies. Rebuild storefront experiences made before this release.
+- A quote issued before this release does not name its price rule and cannot be committed. The answer is
+  `409`; the buyer requests a new quote.
+
+## Customer erasure · 22 December 2026
+
+- `DELETE /api/merchant/customers/{email}` removes the person behind an account at its revision and
+  emits `customer.erased`. It also covers product reviews, company quotes and approvals, running
+  flows and what payment providers reported about the payer. Orders, agreements and balances keep the
+  account ID ([what it covers and what stays](docs/european-operation.md#erase-a-customer)).
+- A sign-in or a new cart that arrives while the account is erased is answered with 401.
+
 ## V4 foundation · 21 December 2026
 
 - [PR #565](https://github.com/veyndo/veyndo/pull/565) introduced model-based fulfilment, agreement parity reporting and digest-bound Glass audits.
@@ -219,7 +819,7 @@
   release is not carried over.
 - Open before acceptance: one complete suite run on the merged build, the two-replica
   regression, the benchmark comparison and the production image check.
-  [Release notes](docs/current-release.md#component-architecture--release-candidate).
+  See [the architecture today](docs/architecture.md).
 
 ## Sovereign AI mode
 

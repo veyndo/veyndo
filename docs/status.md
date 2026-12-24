@@ -1,194 +1,121 @@
-# Current status: what is live and tested
+# Status: what works, what was tested and what is open
 
-This page says what the current release is, what was verified for it, what runs in
-the hosted pilot and what is still open. It is kept short on purpose: the dated
-observations of earlier releases are in the [changelog](../CHANGELOG.md), in
-[`docs/evidence/`](evidence/) and in Git history. The [release notes](current-release.md)
-describe what changed.
+This page describes the V5 development branch, `feature/veyndo-v5`. The branch is not
+merged into `main` and not rolled out: the hosted service runs an earlier release of `main`.
+The [release notes](current-release.md) say what changed; dated records of earlier
+releases are in [`docs/evidence/`](evidence/) and the [changelog](../CHANGELOG.md).
 
-| You want to know | Go to |
+Updated 24 December 2026.
+
+## In short
+
+- **You can run it.** One shop describes its business, sells it, runs it in Studio and
+  portals, tries changes in a sandbox, moves to another installation or hands its business over as signed files. The table
+  [by area](#status-by-area) names the limit of each part.
+- **It was tested on one machine.** 203 of 205 registered suites passed. The complete CI run on
+  GitHub, a load test over several hosts and tests against real providers have not happened for this state.
+- **Nothing is formally accepted.** The [plan](plans/agent-commerce/CHECKLIST.md) has seven
+  phases with 28 work packages. Each needs eight fields of proof, and some need people
+  outside the project. None is signed off, also where the code is finished.
+- **It is a prototype.** Do not run real money or real customer data on it.
+
+## What was tested
+
+Run on macOS with PostgreSQL 17 and Qdrant in containers, on 23 and 24 December 2026:
+
+| Check | Result |
 | --- | --- |
-| The idea and where to begin | [Start here](start-here.md) |
-| How the parts fit together | [Component architecture](architecture.md) · [One shop, composable parts](one-shop-components.md) |
-| Masterplan V4 & V3 archive | [Masterplan V4](plans/agent-commerce/MASTERPLAN.md) · [V4 P0 evidence](evidence/architecture-v4/p0-foundation.md) · [V3 archive](evidence/architecture-v3/README.md) |
-| What changed in this release | [Release notes](current-release.md) |
-| Which page owns a topic | [Handbook index](README.md) |
+| Registered suites | 203 of 205 passed. The complete run found one fault of the server: a zero character in a repayment ended as an internal error. It is repaired. Four suites stopped at a time limit or at a fault of the check itself; repeated, they passed. Two changes came after the complete run: the plan a buyer agreed to, and the locks of a page that goes online. 28 suites about payments, offers, releases, packages, pages and the kernel passed again after them |
+| Rust tests | 2,336 passed, 13 ignored; Clippy without warnings |
+| Frontend tests | 2,136 passed in 297 files; type check, build, localization and architecture checks passed |
+| Two server replicas with separate database logins for shops and system | The HTTP suites passed |
+| Upgrade of a database from the previous release | Rows kept, same schema as a fresh installation. The previous release sold a small shop during the whole upgrade: no request was lost, and the longest waited two seconds. When people buy and count the same product at that moment, the previous release sends some requests back, and one waited six seconds |
+| A business as signed files | Packed on one installation, taken over, released and sold on a second one. A changed file, a missing decision or an unknown key stops it |
+| Move of a running shop between two installations | Every row, balance and obligation compared; a changed byte or missing row stops it |
+| A simulated year | 500 customers ask 1,500 times in 365 days, on a release build. Two runs with the same start value gave the same result. With 60 instead of 120 machines the shop refused 676 requests instead of 35, as computed beforehand |
+| Combinations of business models | All 8,191 combinations of 13 profiles compile; 66 pairs and 220 triples of 12 profiles were bound, retired and settled inside the host, without a provider |
+| Agent evaluation | 23 recorded scenarios and 9 negative controls, replayed without a model |
+| Lean proofs against the Rust rules | 76 rules, 237,681 compared cases, no difference |
 
-Updated 21 December 2026.
+A combination that compiles is not a business that was played through.
 
-## Release state
+The two suites without a result on this state:
 
-Branch `main` carries the **consolidated Masterplan V3 architecture**
-(PR #561 `9306d197`, merging local V3 `fd460e03` with remote V2 `866d32ee` in
-`9954bbe0` while preserving both histories on `backup/v3-local-fd460e03` and
-`backup/v2-remote-866d32ee`), followed by PR #562 (`3f8d61b4`: documentation
-links, Prettier formatting, component gallery, `orders` UI coverage test, and
-60s release-binary `normal` benchmark), PR #563 (`4d5ef8ad`: full workspace and
-`sdks/cli` `rustfmt`/`clippy` cleanup keeping `too-many-lines-threshold = 150`,
-overflow-safe `±300s` PSP HMAC replay-window hardening, and `psp_hmac_tests`),
-and PR #564 (`7d54dd0c`: `/health` host-resolution order and forced-RLS
-`preview_scope` fixes).
+- `component_gallery` compares pictures of the building blocks. The repository holds reference pictures for
+  Linux and none for macOS.
+- `unknown_models` builds ten businesses nobody in the project knows. The descriptions have to come from outside.
 
-[PR #565](https://github.com/veyndo/veyndo/pull/565) merged the first three P0 changes. [PR #566](https://github.com/veyndo/veyndo/pull/566) followed with integration fixes and an order state index. The [browser comparison](https://veyndo.github.io/veyndo/#platform) uses fixtures. The [test record](evidence/architecture-v4/p0-foundation.md) distinguishes local retests from full CI acceptance.
+## What is open
 
-Active roadmap pivoted to **[Masterplan V4](plans/agent-commerce/MASTERPLAN.md)**
-(`P0`–`P6`: autonomous model synthesis, functional & creative UI generation,
-autonomous module authoring, and closed-loop optimization; no new hardcoded
-business models). All implementation modules and unit-test evidence for `P0`–`P6`
-are now merged on `main` (PRs #565–#576: [`p0-foundation.md`](evidence/architecture-v4/p0-foundation.md),
-[`p1-capability-contracts.md`](evidence/architecture-v4/p1-capability-contracts.md),
-[`p2-model-composition.md`](evidence/architecture-v4/p2-model-composition.md)
-with the `derivedFrom` fix restoring `4,095 / 4,095` compilations and
-`286 / 286` lifecycles, [`p3-functional-ui.md`](evidence/architecture-v4/p3-functional-ui.md),
-[`p4-glass-studio.md`](evidence/architecture-v4/p4-glass-studio.md) with the
-upgraded Glass renderer and `TrustedHostShell` handoff,
-[`p5-autonomous-dev.md`](evidence/architecture-v4/p5-autonomous-dev.md), and
-[`p6-optimization-benchmark.md`](evidence/architecture-v4/p6-optimization-benchmark.md)).
-In `docs/plans/agent-commerce/progress.json`, 3 of 4 `P0` items are promoted
-while `P1`–`P6` await `V4_G0` (full `verify.yml` CI green on `main`).
+### In the software
 
-The 5/5 local V3 gates (`G0`–`G4`, `A1`–`A5`) remain archived under
-[`docs/evidence/architecture-v3/`](evidence/architecture-v3/README.md)
-(`v3-progress.json`);
-[`docs/evidence/architecture-v3/release-ledger.json`](evidence/architecture-v3/release-ledger.json)
-remains pinned to `feedd15e` so `veyndo-host --release-check` honestly reports
-**`Blocked`** (`stale sourceTreeSha`) until full GitHub CI and the external
-proof gaps below are closed. Layer 2A and Layer 2B remain paused.
+- **Offers that renew.** All [eight relations](modular-business-models.md#relations-between-the-parts) between parts are carried out. An offer that
+  adds a part by a condition, shares one booking, ends parts together or states a start time cannot
+  [renew by a subscription plan](modular-business-models.md#an-offer-that-renews). The shop names the reason.
+- **Metered bills.** The shop records that a bill for use was paid; it does not collect it.
+- **Releases from before this version** hold no recorded contents and cannot be taken back in one step.
+- **Pages made with Glass** travel in a business package as sources. The shop that takes them over builds and measures them itself and needs
+  a page verifier for that. A page cannot be offered to other shops on its own.
+- **Money a partner owes back** is recorded or deducted from a later payout. The transfer itself happens at the bank or provider. A split that
+  an earlier release refunded in full names no amount, so nothing can be recorded for it.
+- **Stock.** The product row decides whether goods are available. The kernel keeps its own books beside it and compares.
+- **Local models.** In the [last documented run](agent-evaluation.md#latest-local-real-model-run) `qwen3.6:35b` gave the expected verdict for
+  four of six needs. The server checks every verdict against what exists; that does not make a weak model choose well.
 
-## Platform at a glance
+### Before a release
 
-- **7-atom microkernel & empty host.** `crates/kernel` owns 18 `kernel_*` tables
-  (`core/0020-kernel-atoms.sql`) with zero model-name branches; `crates/host`
-  compiles declarative models, `ActionSpace`, and signed Glass artifacts
-  (`studio/0021-glass-artifacts.sql`).
-- **One core, 22 components.** `components.json` declares 22 components with
-  1,706 Rust sources and 241 tables, 127 declared dependencies, 0 mutual crate
-  pairs, 32 documented read-only Category-B foreign table accesses, and 0 foreign
-  writes. `scripts/components.py` rejects silent read-to-write escalations.
-- **Checked queries & forward migrations.** 1,876 queries are checked at compile
-  time from `.sqlx/` against PostgreSQL 17.11 (64 migrations through
-  `pricing/0022-immutable-ratings.sql` and
-  `core/0023-conditional-scope-grants.sql`, 3,099 schema statements in
-  `fixtures/schema/reference.sql`).
-- **APIs, EIS v1 & SDKs.** 566 static route/method pairs, 422 explicit API
-  route rights (0 wildcard fallbacks), 14 universal EIS v1 verbs, 260 typed
-  native operations, and 76 generated SDK files (TypeScript, Python, Rust).
-- **Consolidated V2 hardening.** Immutable sealed usage ratings with advisory
-  locks (`metering.rs`), conditional subset scope grants (`0023`), sweep-line
-  peak occupancy (`inventory/allocations.rs`), deadlock-safe sales fold ordering
-  (`catalog/store/listing.rs`), panic-safe payment cart guards (`order_ledger.rs`),
-  fail-closed API v1 replay encryption (`src/api_v1/replay.rs`), `/health` outside
-  auth/route gating (`src/routes.rs`), and `process_includes(...)` minimal-build
-  guards (`outbox/retention.rs`, `store/process.rs`).
-- **Fail-closed Glass & PSP secrets.** `src/glass_ops.rs` rejects missing or empty
-  `PLATFORM_SECRET_KEY` and `PSP_WEBHOOK_SECRET` with HTTP `503` (verified by
-  negative control even with the legacy hardcoded HMAC) and enforces an
-  overflow-safe `±300s` replay window via `now_secs.abs_diff(ts_val) > 300`
-  (HTTP `401`, covered by `glass_ops::psp_hmac_tests`).
-- **Signed-scope RLS & health host checks.** `src/routes.rs` keeps `/health`
-  outside auth/route gating while placing it under `shop_domains::resolve` so
-  mismatched `Host`/`x-tenant` (`400`) and unknown shop hosts (`404`) fail
-  closed; `veyndo_core::store::environments::preview_scope` lets
-  `work_tasks::completed_work` read `shop_environments` without joining parent
-  `tenants` under forced RLS.
-- **Exact money & proofs.** Prices and ledger entries operate in exact integer
-  minor units with deferred PostgreSQL conservation triggers; 74 Lean commerce
-  rules bind domain logic ([proof coverage](proof-coverage.md),
-  [domain inventory](formal-coverage.md)).
-- **Frontend.** 1,259 modules, 7,280 EN/DE/FR/ES localization keys, 237 Vitest
-  suites (1,369 tests), `tsc --noEmit` + three Vite builds.
+- **The complete CI run on GitHub.** The required checks for pull requests pass. The complete run has not been started for this state.
+- **Public images.** On 23 December 2026 the images of the one-command start could not be loaded without signing in. Until they
+  are public, [build the three images first](first-tour.md#options-and-limits).
+- **Migrations of a very large database.** The migration job applies 51 new files while the previous release sells. With 82,000 orders
+  it took 44 seconds and no request waited longer than 1.3 seconds. This was one shop on one machine; millions of orders were not
+  measured. [Read this first](current-release.md#what-operators-must-know).
+- **Load over a real network.** [Measurements](capacity.md) come from one machine. The run that sells one product very fast misses its
+  error limit at the default concurrency of a shop.
 
-## Verified locally on the consolidated branch
+### From outside the project
 
-- **Structure, boundaries & CI admission:** `scripts/components.py` (incl.
-  write-escalation negative controls), `scripts/testing/workspace_boundaries.py`,
-  `scripts/commerce_plan.py check`, `scripts/testing/commerce_plan_test.py`,
-  `scripts/testing/documentation_hygiene.py`, `scripts/testing/source_inventory.py`,
-  `scripts/module_contracts.py`, `scripts/api_catalogue.py`,
-  `scripts/testing/image_context.py`, `test_ci_scope.py`, `test_ci_gate.py`,
-  `tooling_tests.py`, `test_parallel_check.py`, `test_integration_partitions.py`,
-  `test_partition_coverage.py`, `nightly_alarm.py self-test`.
-- **Frontend:** `format:check`, `localization`, `architecture`, `test:coverage`
-  (237/237 files, 1,369/1,369 tests, 75.38% lines), `coverage_report.py --frontend-only`
-  (all component floors green), `build` (`dist/`, `dist/mcp/`, `dist/gallery/`).
-- **Rust & PostgreSQL 17.11:** `cargo build --offline --workspace --bins`,
-  `schema_baseline.py` (3,099 statements), `schema_upgrade.py` from `fd460e03`
-  (5/5 checks incl. side-by-side serving), `veyndo-host` (26/26),
-  `veyndo-inventory` (7/7), `veyndo-pricing` (62/62), `veyndo-kernel` (7/7 +
-  10,000 proptest sequences).
-- **V3 gates & hardening:** `kernel_invariants.py` (G1), `model_algebra.py`
-  (G2 + 11 P0.3 checks), `eis_contract_suite.py` (G3), `recovery_and_release.py`
-  (G4 incl. SIGABRT PG lease recovery, A5 CAS rollback, OTel PII scrubbing,
-  streaming replica lag fallback, cold `pg_dump` restore), `glass_browser_suite.py`
-  (G4/A4, 0 axe violations), `architecture_counterexamples.py` (11 offline checks),
-  and fail-closed `PSP_WEBHOOK_SECRET` negative control (`503`).
-- **60s release-binary `normal` benchmark** ([`load-release-normal-60s.json`](evidence/architecture-v3/load-release-normal-60s.json),
-  `target/release/veyndo` + `veyndo-load`, `--scale 0.5`, local PG 17.11,
-  `SEED_DEMO=true` + `MERCHANT_TOKEN`, 154.57 req/s achieved, 0.00% errors,
-  `PASS within SLOs, thresholds and correctness`): `product-list` p95 2.4 ms /
-  50 ms, `navigation` 3.1 ms / 40 ms, `category-page` 3.8 ms / 50 ms,
-  `product-detail` 4.3 ms / 60 ms, `merchant-products` 4.8 ms / 120 ms, `search`
-  5.7 ms / 120 ms, `cart-add` 17.7 ms / 60 ms, `order-place` **25.9 ms / 150 ms**
-  (136 samples, p99 31.9 ms / 300 ms). Earlier 30s debug smoke:
-  [`load-smoke-consolidated.json`](evidence/architecture-v3/load-smoke-consolidated.json).
+- a Stripe test account and access to an external build sandbox
+- ten business descriptions and six needs that nobody in the project has seen
+- an independent reviewer for the acceptance
+- a staging environment with two hosts
 
-## Open before release certification & Layer 2A/2B
+## Status by area
 
-- **Full nightly/dispatch `verify.yml` (`native_checks` matrix):** `main`
-  (`4d5ef8ad`) passed all five push workflows. On dispatch run `50736060628`,
-  `admission` and `frontend` passed; `signed` (`/health` host mismatch) and
-  `pooler` (`completed_work` `JOIN tenants` under `TEST_SIGNED_SCOPE=1`) were
-  fixed in PR #564 (`7d54dd0c`). In `native_checks (core)` (job `156561057920`),
-  `platform.py` is covered by PR #564 and 10 remaining suites are catalogued in
-  [`p0-foundation.md`](evidence/architecture-v4/p0-foundation.md)
-  (`modular_commerce_surfaces_and_release`, `schema_contracts`, `ui_documents`,
-  `component_gallery`, `agent_evaluation`, `query_plans`, `customer_accounts`,
-  `agentic_scenarios`, `providers`, `payment_providers`).
-- **External PSP sandbox certification:** No live Stripe/PayPal sandbox
-  credentials are present in this environment; `recovery_and_release.py` tests
-  against a local HTTP `PspSandboxServer`.
-- **External UI build sandbox:** Browser iframe isolation (`origin="null"`,
-  `sandbox="allow-scripts allow-forms"`, `SecurityError` on cookies/parent
-  storage) is verified locally; remote E2B cloud build sandbox execution requires
-  external credentials.
-- **Multi-IP / cloud M-L-XL load soak:** Local release benchmark uses
-  `builtin-demo` on single-host macOS; `import` scenario needs `ImportRequests`.
-- **Re-certify `release-ledger.json`:** Update once full CI and external evidence
-  gaps are closed; keep `veyndo-host --release-check` fail-closed until then.
+| Area | Guide | What works | Known limits |
+| --- | --- | --- | --- |
+| Business models | [Modular business models](modular-business-models.md) | 13 profiles, combinations, versions, published offers, release from a sandbox, one step back | Stock is decided by the product row |
+| Agreements and authority | [Mandates, budgets and approvals](kernel-authority.md) | One agreement per order, amendments, ceilings for people, personal agents and company units, approval by another person, replay of the history | Agreements of earlier releases need one amendment before their next period closes |
+| Checkout and orders | [Checkout](checkout.md), [merchant operations](merchant-operations.md) | Sale, rental, access, booking and usage in one order; withdrawals and returns by piece | One payment transaction per order |
+| Payments | [Payments](payments.md), [subscriptions](subscriptions.md), [provider API](payment-provider-api.md) | Capture, refunds, unclear results, disputes, payouts | Tested against local fixtures, not certified with a provider |
+| Portals | [B2B](b2b-commerce.md), [POS](pos.md), [features](features.md) | Shop, company portal and counter sell the published offers; customers, partners and staff see the records they may see | No live register, EDI network or seller account is certified |
+| Studio | [Studio interface](studio-interface.md), [saved views](saved-views.md) | Navigation from the business and the rights, lists from a sentence, dashboards | Describing a list in a sentence needs a connected AI |
+| Generated pages | [Glass experiences](glass-experiences.md) | Locked build, browser audit, protected regions that also stay when another page goes online, merge with changes of a person | Building needs the page builder and page verifier; an external sandbox is not connected |
+| Apps | [App Studio](app-studio.md), [app platform](app-platform.md), [shared capabilities](shared-capabilities.md) | Apps and checkout rules from a description, five reviews, reuse between shops of one installation | No public catalogue |
+| Flows and rules | [Rules and flows](automation.md) | Rules know what an order still owes; billing periods with an agreed interval close by themselves | 108 of 114 catalogued conditions are evaluated; the editor says why the other six are off |
+| Knowledge and agents | [AI workspace](agentic-workspace.md), [how the intelligence layer works](cognitive-commerce.md) | One entrance for every need, saved runs with pause, stop and taking back | Quality depends on the model you connect |
+| Goals and experiments | [Knowledge workspace](knowledge-workspace.md#goals-and-experiments) | Limits, a budget and one of three results: improved, taken back or not provable | Needs real visitors who consent |
+| Simulation | [Customer scenarios](customer-scenarios.md) | Customers, businesses with several roles, one offer through a year | A year plays an offer that lends one thing, also with a choice or a later part; assumptions about demand are inputs, not forecasts |
+| Installation and moving | [Deployment](deployment.md), [managed hosting](managed-hosting.md), [business packages](business-package.md) | One command starts every part; a running shop moves with its data; a business leaves and arrives as signed files | The images are not public yet; provider accounts, secrets and people are connected again after a move; no automatic backup, restore or failover |
+| APIs | [API v1](reference/api-v1.md), [SDKs](sdks.md), [GraphQL](graphql.md), [onX](onx.md) | REST, GraphQL, MCP, UCP, ACP and generated clients | GraphQL has no subscriptions or persisted queries |
+| Security | [Security](security.md), [tenant isolation](tenant-isolation.md) | Forced row security, separate logins, signed scope | Database administrators keep system authority; nobody outside the project has reviewed it |
 
 ## Hosted pilot (earlier release)
 
-Until go-live, the hosted Lumen pilot on Northflank runs the **earlier release**.
-Its recorded journeys keep their dates and scope and are not evidence for the
-consolidated V3 branch:
+The hosted service was built from earlier releases of `main`. Its recorded journeys keep their date and scope.
+They are not evidence for this branch:
 
 | Area | Record |
 | --- | --- |
 | Separately hosted services composed into one shop, recovery and load | [Composed release rehearsal, 10 November](evidence/composed-release-rehearsal-2026-11-10.md) |
-| Roadmap stages 1 to 3, proof coverage, sovereign AI, trade network, signed offers, experiments, autopilot, shop twin, attack test | [Stages 1–3](evidence/stages-1-3-completion-2026-11-18.md) and the linked records of 18 November |
+| Proof coverage, sovereign AI, trade network, signed offers, experiments, autopilot, shop twin, attack test | [Stages 1–3](evidence/stages-1-3-completion-2026-11-18.md) and the records of 18 November |
 | PayPal Sandbox purchases and refunds through Shopware Payments | [Provider acceptance](shopware-payments-acceptance.md) |
 | Separately hosted components and app storage | [Component hosting, 5 November](evidence/component-hosting-2026-11-05.md), [app storage](evidence/app-storage-component-2026-11-05.md) |
 | Earlier releases up to 21 October | [Release history](evidence/release-history-through-2026-10-21.md) |
 
-## Status by area
+The earlier architecture plans are archived: [V4](evidence/architecture-v4/README.md) with open gaps,
+[V3](evidence/architecture-v3/README.md), and [V2](evidence/architecture-v2/README.md), which was withdrawn.
 
-| Area | Owner guide | Known limits |
-| --- | --- | --- |
-| Microkernel, EIS v1 & Glass | [Masterplan V3](plans/agent-commerce/MASTERPLAN.md) | External PSP & E2B build sandboxes still require credentials |
-| Catalogue, stock and categories | [Product management](product-management.md) | Bounded category navigation; no product streams or CMS layouts |
-| Cart, checkout and orders | [Checkout](checkout.md), [merchant operations](merchant-operations.md) | One payment transaction per order |
-| Payments | [Payments](payments.md), [provider API](payment-provider-api.md) | Local PSP sandbox server in V3 G4; external PSP certification open |
-| Fraud and risk | [Fraud and risk](risk.md) | Local contract fixtures only; no bundled fraud service |
-| Currencies, taxes and countries | [Currencies](currencies.md), [international commerce](international-commerce.md) | Merchant-entered tax configuration; no external tax services |
-| B2B, EDI, POS, marketplaces | [B2B](b2b-commerce.md), [EDI](edi.md), [POS](pos.md), [marketplaces](marketplaces.md) | Live seller accounts and EDI networks are not certified |
-| Order exchange (onX) | [onX](onx.md) | onX 1.0.0 draft; four tools unimplemented |
-| Rules and flows | [Rules and flows](automation.md) | 108 of 114 catalogued condition types are bound |
-| APIs and SDKs | [SDKs](sdks.md), [GraphQL](graphql.md) | GraphQL has no subscriptions or persisted queries |
-| Intelligence and agents | [How the intelligence layer works](cognitive-commerce.md), [AI workspace](agentic-workspace.md) | Layer 2A/2B paused until CI and external proofs close |
-| Security and tenancy | [Security](security.md), [tenant isolation](tenant-isolation.md) | Database administrators keep system authority |
-| Operations | [Production architecture](production-architecture.md), [deployment](deployment.md), [cloud releases](cloud-releases.md) | No automatic backup, restore or failover |
+## Try it
 
-## Start testing
-
-Run Veyndo locally with the [quickstart](quickstart.md), take the
-[first tour](first-tour.md) or let an agent buy with [agent purchase](agent-purchase.md).
+Start with the [quickstart](quickstart.md) and take the [first tour](first-tour.md).

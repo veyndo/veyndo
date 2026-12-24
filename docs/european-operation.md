@@ -7,13 +7,15 @@ customer type, product and national implementation. Sources below were checked
 on 6 October 2026. Have the applicable texts and classifications reviewed before
 opening real sales.
 
-![Current legal and privacy workspace in a synthetic local shop](assets/product-tour-20261102/legal.jpg)
+![Legal and privacy settings with four tabs, the chosen assortment and the state of six legal texts](assets/screens/legal-and-privacy.jpg)
+
+*The Requirements tab of a fictional shop that sells consumer goods, fashion and textiles. Two of six legal texts are available, four are not published.*
 
 ## Configure one shop, inherit into its sales channels
 
-Open **Studio → Settings → Legal & privacy**. Four tabs cover requirements,
-documents, consent and consumer requests. Select the shared shop configuration or
-a sales channel. A channel inherits the shared `legal` area until explicitly
+Open **Studio → Settings → Legal & privacy**. Four tabs cover **Requirements**,
+**Legal documents**, **Privacy choices** and **Consumer requests**. Select the shared
+shop configuration or a sales channel. A channel inherits the shared `legal` area until explicitly
 overridden; restoring inheritance removes that area's override. This is the same
 revision/history system used by tax, shipping and payment configuration.
 Independent SaaS merchants remain separate tenants.
@@ -22,26 +24,26 @@ Independent SaaS merchants remain separate tenants.
    structured address, legal form, representatives, register court/number,
    responsible editor and logo support channel overrides. `#legal` renders the
    explicit public projection; private bank/domestic-tax fields stay private.
-2. Select the shop's sectors. The requirements catalog shows 19 topics, their
-   relevance, current technical support, remaining work and official sources.
-   Operator review notes are private, not storefront content or consent inputs.
+2. Select the shop's sectors under **Your assortment**. The tab then lists the topics
+   that concern them, out of 19, each with a short explanation, the official source and
+   a field for notes. Operator review notes are private, not storefront content or
+   consent inputs.
 3. Supply reviewed privacy, terms, withdrawal, shipping, accessibility and dispute
-   information in the **Documents** tab. Use one content-language selector and
+   information in the **Legal documents** tab. Use one content-language selector and
    per-field main-language inheritance, rather than parallel language inputs.
 4. Configure optional purposes and disclose each provider, purpose, description,
    retention statement and HTTPS privacy URL. Disabling a purpose prevents a
    visitor from enabling it. Providers are not automatically disclosed merely
    because their app is installed: review the active service inventory.
-5. Fill product facts under **Products → product → Legal & safety**: manufacturer,
+5. Fill product facts under **Products → product → Safety & product information**: manufacturer,
    contact/identifier, non-EU responsible person, warnings and relevant sector data.
-6. Enable **strict checkout** after configuration is ready. It defaults to **off**
-   for existing prototypes/demo shops; do not mistake a working demo checkout for
-   legal readiness. Optional tracking consent is enforced independently, even
+6. Enable strict checkout (**Enforce reviewed checkout requirements** in the Requirements
+   tab) after configuration is ready. It is **off** until you switch it on; do not
+   mistake a working demo checkout for legal readiness. Optional tracking consent is enforced independently, even
    when strict checkout is off.
-7. Install/update Email Delivery **1.1.0**, connect SMTP/Resend/SendGrid, enable
-   delivery and consumer-request notifications, and leave dry-run only when ready
-   for real messages. Existing installed 1.0.0 manifests need an explicit app
-   update to subscribe to the new consumer events. Configure the service mapping
+7. Install the **Email Delivery** app, connect SMTP/Resend/SendGrid, switch on
+   **Enable delivery** and **Email confirmation of consumer requests**, and switch off
+   **Test mode** only when ready for real messages. Configure the service mapping
    and encrypted credentials as described in [email delivery](email-delivery.md).
 
 A missing translation inherits the main language technically. That does **not**
@@ -103,8 +105,8 @@ storage succeeding. This is native storefront behavior; separate frontends must
 use the same original-capability contract.
 
 - Analytics uses the shared current receipt; the SDK loads after analytics consent.
-  Revocation disables GA and removes its SDK script and GA cookies. Existing legacy
-  local-storage grants cannot authorize the native storefront.
+  Revocation disables GA and removes its SDK script and GA cookies. A grant in the
+  browser's local storage cannot authorize the native storefront.
 - Personalization and experiment exposure require fresh affirmative consent in
   the server transaction. Withdrawal removes the linked carts' behavior signals, private preferences
   and experiment exposure. The displayed ranking returns to static discovery.
@@ -120,7 +122,7 @@ The built-in boundaries cannot sandbox arbitrary third-party app JavaScript or
 undo information already sent to a provider. App authors and private Storyfront
 frontends must integrate the same consent contract. Retention/export/erasure
 across all historical tables, backups, email processors and providers still needs
-an operator policy and workflow; the new choice log is not automatically purged.
+an operator policy and workflow; the choice log is not automatically purged.
 
 ## Strict checkout and durable documents
 
@@ -133,7 +135,7 @@ even if a custom client bypasses the visual form.
 
 Consumer digital products require a **separate**, initially unchecked acknowledgement
 of immediate supply and loss of the withdrawal right. Business-group carts are
-not asked for that consumer waiver. The current download path only offers
+not asked for that consumer waiver. Downloads only offer
 immediate delivery, not a deferred-delivery alternative. Providing a checkbox
 alone does not establish that every legal condition for loss of the right is met.
 
@@ -150,7 +152,7 @@ provides a public withdrawal entry point and a separate data-rights form. A visi
 can enter name, contract reference and email, review the declaration, then confirm
 submission without logging into a customer account. The receipt includes date/time
 and can be downloaded as text. A configured email app sends the receipt through
-its durable queue; missing credentials/dry-run means **no delivered email**.
+its durable queue; missing credentials or test mode mean **no delivered email**.
 
 Requests support withdrawal, access, erasure, correction, portability and objection.
 They do not grant access to orders by guessing a reference. Cart-held receipt
@@ -158,9 +160,65 @@ access is tenant/channel scoped. Merchant listing needs `customers.read`; review
 needs `customers.write`, an exact revision and an audit note. Private reviewer
 identity and notes are excluded from public receipts and generic Flow Builder
 jobs. Review records are durable; the current list shows the latest review note.
-A request does not automatically verify identity, refund money, cancel an order,
+Apart from the erasure link below, a request does not automatically verify identity, refund money, cancel an order,
 erase records or adjudicate the deadline/exceptions. Connect reviewed action steps
-through the existing order/payment/flow system.
+through the existing order/payment/flow system. An accepted **withdrawal** does act on the order it
+is matched with: its parcels stop, goods on their way become a return and the refund is
+owed ([withdrawals, returns and refunds](merchant-operations.md#withdrawals-returns-and-refunds)).
+
+### Erase a customer
+
+After a reviewed erasure request, open the customer in Studio and choose **Erase
+customer**, or call `DELETE /api/merchant/customers/{email}` with
+`{"revision": <current revision>}`. Both need `customers.write` and `customers.pii`.
+In one transaction the shop
+
+- empties the account and deletes its addresses, sessions, linked agents and change history,
+- removes the person from their carts, private preferences and observations,
+- deletes their product reviews,
+- drops what payment providers answered and reported about the payer; amounts, states and references stay,
+- ends company memberships and revokes saved payment methods; quotes and approvals they asked for keep items, prices and decisions, without contact data, addresses and messages,
+- ends waiting and running flows for the person and drops what finished flows and delivered events held about them.
+
+The account ID stays, without a person behind it. Orders, agreements, balances and
+obligations refer to that ID, so they stay complete and verifiable. The event
+`customer.erased` carries the ID only. Flows that events from before the erasure start
+later end when it is delivered. A step that was running at that moment may have taken
+effect; its job says so.
+
+The person's access, correction, objection and erasure requests keep their kind, dates and
+outcome, without name, address and message. The call is refused with 409 while a
+subscription still runs, for an outdated revision and for an address without an account.
+
+### Erase a guest
+
+A guest has no account; they are known by the e-mail address of their orders. There are two ways:
+
+- **With a link.** The guest files an erasure request in the storefront. The receipt goes to the
+  address in the request and contains a link. Whoever opens it and confirms has proven the address, and the
+  shop erases the guest at once (`POST /store-api/account/erasure`). The link works once and for
+  seven days. The storefront never shows it to the person who filed the request. The mail needs the email app
+  with **Email confirmation of consumer requests** switched on; without it your team reviews the request.
+- **By the shop.** Open the guest under **Customers** and choose **Erase customer**, or call
+  `DELETE /api/merchant/customers/{email}` with `{"guest": true}`. This needs `customers.write` and
+  `customers.pii`, like the erasure of an account.
+
+Both empty the guest's carts, preferences, observations and consent choices, delete their product reviews
+and requests, and drop what payment providers, flows and delivered events held about them. Their orders leave the
+customer list. The event `customer.guest_erased` carries the order IDs only. The kernel knows a guest by the ID of the
+cart, so balances and obligations stay as they are.
+
+An account with the same address stays. After the link was confirmed, the shop sees in **Consumer requests**
+that the address is proven and can erase the account.
+
+**What stays:** orders and issued documents keep the contact data of the purchase as business
+records of the shop; deleting them after the legal retention period is not automated. An order that
+is still running when its buyer is erased writes this contact data into its later events and change
+history as well, so finish or cancel it first where you can. A withdrawal declaration stays with its
+order for the same reason. An event that an app or a flow has not finished with keeps its payload
+until `OUTBOX_RETENTION_DAYS` (default 90) after delivery. Notes of your team on orders and in
+conversations with the assistant, what a payment provider answers after the erasure, data already
+sent to apps, e-mail and payment providers, and backups are not covered.
 
 ## Requirements catalog and actual implementation boundary
 
@@ -180,7 +238,7 @@ through the existing order/payment/flow system.
 | Electronics | Instructions, energy label/sheet URLs and registration fields | Applicable CE/Ecodesign/energy/WEEE/battery rules and registrations | [CE marking](https://europa.eu/youreurope/business/product-rules-compliance/general-product-compliance/ce-marking/index_en.htm) |
 | Age-restricted goods | Review profile and translated procedure description | Actual age-verification and delivery enforcement **not implemented** | [Tobacco directive](https://eur-lex.europa.eu/eli/dir/2014/40/oj) |
 | Digital content | Compatibility facts, separate immediate-supply acknowledgement, existing entitled downloads | Contract conformity/update obligations and optional deferred delivery | [Directive 2019/770](https://eur-lex.europa.eu/eli/dir/2019/770/oj) |
-| Subscriptions | Requirement profile and documents | Recurring billing and dedicated German cancellation-button workflow **not implemented** | [BGB §312k](https://www.gesetze-im-internet.de/bgb/__312k.html) |
+| Subscriptions | [Renewals with stored consent](subscriptions.md); buyers cancel in their account; requirement profile and documents | A German cancellation button that works without signing in is **not implemented** | [BGB §312k](https://www.gesetze-im-internet.de/bgb/__312k.html) |
 | Regulated goods | Explicit sector review profile | Licenses, jurisdiction-specific restrictions and professional approval | [EU product compliance](https://europa.eu/youreurope/business/product-rules-compliance/index_en.htm) |
 | Packaging/EPR | Requirement profile and registration information fields | Destination registrations, reporting and phased packaging requirements | [European Commission packaging rules](https://environment.ec.europa.eu/topics/waste-and-recycling/packaging-waste_en) |
 | AI transparency | Product-assistant AI disclosure, provider review | Role-specific AI Act duties, notices, evaluation and deployed-model/data policy | [EU AI regulatory framework](https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai) |
@@ -221,14 +279,18 @@ processor contracts and notification targets before sharing private consumer dat
 
 ## Implementation map and verification
 
-- `src/legal/`: bounded settings, policy fingerprints, transactional consent,
-  checkout guard/snapshot, product facts, private request review and MCP adapters.
+- `src/legal/` registers the routes. `components/shop/src/types/legal.rs` holds the bounded
+  settings, `components/shop/src/domain/legal_product.rs` the product facts and
+  `components/shop/src/store/` the receipts and requests. Consent, request review and the MCP
+  adapters are in `components/intelligence/src/service/consent.rs` and
+  `components/intelligence/src/http/legal.rs`, the order snapshot in
+  `components/checkout/src/store/legal_snapshot.rs`.
 - `components/shop/migrations/0001-baseline.sql` (legal and privacy tables): composite tenant/cart/channel ownership,
   five RLS-protected tables, consent log and review audit.
-- `components/shop/ui/admin/legal/`, `shared/legal/`, `storefront/legal/`: inherited
+- `components/shop/ui/admin/legal/`, `frontend/src/shared/legal/`, `components/shop/ui/storefront/legal/`: inherited
   settings, requirement catalog, single-language editors, actual integration gates
   and public forms. Product safety shares these data, not another legal database.
-- `extensions/services/connectors/email_*`: existing encrypted service settings,
+- `extensions/apps/email/src/`: encrypted service settings,
   bounded localized receipt template and durable SMTP/HTTP delivery queue.
 - `scripts/legal_privacy.py`: real PostgreSQL/HTTP negative and positive cases,
   foreign-tenant/session denial, current/stale policy, digital consent, immutable

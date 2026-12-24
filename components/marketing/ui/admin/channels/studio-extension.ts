@@ -11,6 +11,7 @@ export default defineStudioExtension({
       icon: "layers",
       group: "experiences",
       rights: { any: ["channels.read"] },
+      business: { commitments: ["deliver"], position: 110 },
       component: lazy(() => import("./ChannelsRoute")),
     },
   ],

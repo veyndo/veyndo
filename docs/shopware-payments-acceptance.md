@@ -1,19 +1,21 @@
 # Shopware Payments: integration and test acceptance
 
 This page is a dated test record for the Shopware Payments connector. Read it
-to find out what was actually tested, where and with which result. To build or
+to find out what was actually tested, where and with which result. The last run is from
+10 November 2026. Each section names the versions it ran on; no run used the current version of
+the core, so a purchase and a refund with the provider have to be repeated for it. To build or
 deploy a payment provider, use [the provider contract](payment-provider-api.md).
 To add PayPal to your checkout, start with [checkout](checkout.md).
 
 | You want to know | Jump to |
 | --- | --- |
 | Whether real PayPal Sandbox purchases and refunds worked | [4 November 2026](#actual-paypal-sandbox-purchases-and-refunds-4-november-2026) |
-| What you can test yourself today | [What can be tested now](#what-can-be-tested-now) |
+| What you can test without a provider | [What can be tested now](#what-can-be-tested-now) |
 | How the connector compares with Shopware | [Comparison with Shopware](#comparison-with-shopware) |
 | How to repeat the local test | [Repeating the local test](#repeating-the-local-test) |
 
-Updated 10 November 2026. The private Rust connector implements the provider path;
-the public Core owns the order and payment ledger. The public catalogue now ships
+The private Rust connector implements the provider path;
+the public Core owns the order and payment ledger. The public catalogue ships
 the versioned 1.6.0 contract for all 17 methods. Install or upgrade it through the
 existing app lifecycle, connect the configured account and enable its methods.
 Installing the contract does not provision the private service or activate methods. Use [the provider contract](payment-provider-api.md) for deployment.
@@ -117,8 +119,8 @@ Contract 1.6.0 adds explicit save consent, encrypted private tokens, account-bou
 second purchases and revocation. It preserves the separately recorded capture,
 transaction detail and invoice contracts. Local native-service acceptance covers
 HTTP/MCP, guest/foreign denial and delayed confirmation across restart without a
-second capture. Hosted schema, key and service rollout completed on 4 November; actual PSP saved-method tests remain pending. Automatic
-recurring debits remain open. [Customer guide](payments.md#saved-payment-methods).
+second capture. Hosted schema, key and service rollout completed on 4 November; actual PSP saved-method tests remain pending. The contract
+declares no `recurring` capability, so this connector charges no [subscription renewals](subscriptions.md). [Customer guide](payments.md#saved-payment-methods).
 
 ## Transaction details, 3 November 2026
 
@@ -134,12 +136,11 @@ Contract 1.3.0 adds native partial/multiple capture, exact per-capture refunds,
 confirmed remainder void and pending/lost-response recovery. The order and
 payment views share the balance/allocation controls; shop/channel settings choose
 immediate capture or authorization. [Workflow and acceptance boundary](payments.md#capture-and-refund).
-These additions have local native-service acceptance. They are not yet a new
-public provider acceptance. The owner deferred external account tests until later.
+These additions have local native-service acceptance, not a public provider acceptance.
 
 ## What can be tested now
 
-The existing private `tests/local_stack.py` starts the actual private Rust service,
+The private `tests/local_stack.py` starts the actual private Rust service,
 public Rust Core and disposable PostgreSQL against a synthetic PayPal-shaped HTTP
 server. This exercises financial state changes through the real services. The PSP
 responses and merchant are synthetic; no external payment network is contacted.
@@ -301,9 +302,9 @@ through the existing start workspace and its same-account resume control.
 ![The same new order is fully refunded in native Studio](assets/payments-recheck-20261103/storyfront-refund-complete.jpg)
 
 [Machine-readable result](evidence/public-storyfront-payment-recheck-2026-11-03.json).
-This accepts the new Core against the existing private runtime. Private
-migrations 003/004, its encryption key and the 1.6.0 runtime/configuration rollout
-remain pending. Saved-method 1.6.0 and invoice 1.5.0 acceptance are separate.
+This accepts that Core against the private runtime of that day. Private
+migrations 003/004, its encryption key and the 1.6.0 runtime followed on
+4 November. Saved-method 1.6.0 and invoice 1.5.0 acceptance are separate.
 
 ## Comparison with Shopware
 
@@ -333,8 +334,9 @@ Completed hosted steps and remaining provider work are tracked explicitly:
 - [x] Implement locally accepted customer-present saved methods, multi-capture,
   per-capture refunds and read-only transaction/fee details. These changes are
   merged into main. The saved-method and invoice schema/configuration rollout completed on 4 November; method-specific provider acceptance remains separate.
-- [ ] Complete merchant-initiated recurring lifecycle, dispute reconciliation,
-  broader reporting and shipment tracking.
+- [ ] Complete merchant-initiated charges, disputes, payouts, broader reporting and
+  shipment tracking in the private connector. The core has [renewals](subscriptions.md),
+  [disputes](disputes.md) and [payouts](payouts.md) for providers that declare them.
 - [x] Accept the public original Storyfront embedded card simulation through the
   actual hosted private provider, return, empty original cart after reload and
   complete native merchant refund on 3 November.
@@ -379,7 +381,7 @@ Synthetic merchant onboarding succeeded. Enabling the expanded method catalogue
 exposed the ordinary 64 KiB settings request limit. Only shop and channel settings
 now allow 1 MiB, with a structured JSON rejection above that limit. A targeted real
 HTTP test covers the larger catalogue, the unchanged ordinary route limit and the
-oversized settings error. The completed public original Storyfront card journey is recorded below.
+oversized settings error. The public original Storyfront card journey is recorded in the next section.
 
 ## Public original Storyfront purchase and refund, 3 November 2026
 
@@ -426,7 +428,7 @@ parity remain in the comparison above. No bank or card network was charged.
 
 ## Deferred invoice implementation, 1.5.0
 
-The feature branch adds source-backed invoice creation, pending-review recipient
+Contract 1.5.0 adds source-backed invoice creation, pending-review recipient
 instructions, restart and lost-response recovery, exact native refunds and scoped
 HTTP/MCP reads. Actual local service/PG and explicit 17-method simulation checks
 passed. [Detailed contract and rollout prerequisites](payments.md#invoice-payment-and-recipient-details).

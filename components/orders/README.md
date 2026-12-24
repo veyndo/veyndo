@@ -1,7 +1,13 @@
 # Orders component
 
-Order state, fulfilment, receipts, documents, company master data and merchant
-order work (`veyndo-orders`). Order transitions, splits, carrier documents and
+Order state, fulfilment, receipts, documents, company master data, merchant
+order work and the records of business models (`veyndo-orders`): the published
+definitions, their agreements, access rights and rentals
+([`commerce_models.rs`](src/store/commerce_models.rs)) and the paged lists over them
+([`record_lists.rs`](src/store/record_lists.rs)). The agreement itself, its obligations and
+its ledger belong to the kernel; orders reaches them through the `OrderKernel` port.
+
+Order transitions, splits, carrier documents and
 receipts change the order document with typed patches
 (`domain::order_patches` and per-file `#[derive(Serialize)]` structs merged through
 `veyndo_core::document::merge`). `store::placement` holds the order rows the
@@ -11,11 +17,15 @@ component with SQL on them.
 
 ## Remaining foreign tables
 
+All of them are read only. `components.json` states the statement of each. Carts are reached
+through the `OrderCarts` port, because checkout builds on orders.
+
 | Table | Why it stays |
 | --- | --- |
-| `carts` | The order mirror into `carts.data.order` is written in the same order mutation statements, and order list, detail, account and download reads join the cart in the statement that filters and pages them (buyer email, channel, token). Checkout builds on orders, so a direct call would be a cycle; a port would have to reach every merchant handler. |
+| `kernel_agreements`, `kernel_agreement_names`, `kernel_obligations`, `kernel_quotes`, `capacity_allocations` | The record lists filter and page by the model of an agreement, its open steps, the currency of a deposit and the end of a booked window in one statement. |
+| `kernel_billing_schedule`, `kernel_state_events`, `kernel_meter_readings` | How far a shop is behind with billing, and what an agreement has not billed yet, for rules and flows. |
 | `order_downloads`, `product_assets` | The download list and file reads join the grant and asset with the order in one statement. |
-| `sales_channels` | Two existence checks of company data (`company::records`, `company_logos::admit_public`); orders does not depend on marketing and these handlers have no port. |
+| `sales_channels` | Existence checks of company data (`company.rs`, `company_logos.rs`); orders does not depend on marketing and these handlers have no port. |
 
 ## Open JSON
 

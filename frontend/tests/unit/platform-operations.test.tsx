@@ -11,8 +11,13 @@ import PlatformShopControls, {
 } from "../../src/platform/PlatformShopControls";
 import PlatformQuality, { outcome } from "../../src/platform/PlatformQuality";
 import PlatformCapacity from "../../src/platform/PlatformCapacity";
-import { detailText, protocolPath } from "../../src/platform/PlatformProtocol";
-import { bytes, duration, share } from "../../src/platform/operations-api";
+import PlatformProtocol, {
+  protocolPath,
+} from "../../src/platform/PlatformProtocol";
+import PlatformPerformance from "../../src/platform/PlatformPerformance";
+import PlatformShopDetail from "../../src/platform/PlatformShopDetail";
+import PlatformShops from "../../src/platform/PlatformShops";
+import type { Shop, ShopDetail } from "../../src/platform/platform-api";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -93,7 +98,7 @@ it("lists shops with their light and sends window, sort and filter to the server
   const table = await screen.findByTestId("operations-table");
   expect(within(table).getByText("Objective missed")).toBeTruthy();
   expect(within(table).getByText("Too little traffic")).toBeTruthy();
-  expect(within(table).getByText("9.0 %")).toBeTruthy();
+  expect(within(table).getByText("9.0%")).toBeTruthy();
   await u.selectOptions(screen.getByLabelText("Sort by"), "errors");
   await waitFor(() =>
     expect(String(f.mock.calls.at(-1)?.[0])).toContain("sort=errors"),
@@ -219,6 +224,35 @@ it("reports a revision conflict instead of overwriting", async () => {
   ).toBeTruthy();
 });
 
+it("sends the reason with the limits and with the quotas", async () => {
+  const answers = transport([
+    [/rate-limits/, limits],
+    [/quotas/, quotas],
+    [/\/api\/platform\/outbox\?/, { quarantined: [] }],
+  ]);
+  const u = userEvent.setup();
+  render(<PlatformShopControls token="fixture" shop="big-shop" />, {
+    wrapper: LocaleProvider,
+  });
+  await u.click(await screen.findByTestId("save-limits"));
+  await u.type(screen.getByLabelText(/Reason/), "launch week");
+  await u.type(screen.getByLabelText(/Type the shop ID/), "big-shop");
+  await u.click(screen.getByTestId("confirm-action"));
+  await waitFor(() =>
+    expect(
+      answers.mock.calls
+        .filter(([, init]) => init?.method === "PUT")
+        .map(([path, init]) => [
+          String(path).split("/").at(-1),
+          JSON.parse(String(init?.body)).reason,
+        ]),
+    ).toEqual([
+      ["rate-limits", "launch week"],
+      ["quotas", "launch week"],
+    ]),
+  );
+});
+
 it("states missing quality and cost sources instead of inventing them", async () => {
   transport([
     [/quality/, { configured: false, deployedCommit: null }],
@@ -261,6 +295,190 @@ it("states missing quality and cost sources instead of inventing them", async ()
   expect(screen.getByText("1.0 MB")).toBeTruthy();
 });
 
+it("names every recorded action and its details, and says when the server keeps them", async () => {
+  // Every action the server writes to the trail.
+  const silent = ["operator.bootstrap"];
+  const move = "4b1c",
+    archive = "9f2e";
+  const detailed = {
+    "shop.created": { seedCatalog: true },
+    "ai.updated": { defaultProvider: "anthropic", sovereign: false },
+    "shop.move_started": { move, targetKey: "77aa", retentionDays: 14 },
+    "shop.move_packed": { move, archive },
+    "shop.move_cancelled": { move },
+    "shop.moved": { move, archive, retentionDays: 14 },
+    "shop.move_deleted": {
+      shops: ["a-shop", "a-shop-trial"],
+      tables: { orders: 1200, carts: 34 },
+      rowsLeft: 0,
+      objectCopies: 2,
+    },
+    "shop.move_arrived": { move, archive },
+    "shop.move_opened": { move, archive },
+    "shop.move_discarded": { move, state: "arrived" },
+    "shop.status_changed": {
+      before: "active",
+      after: "paused",
+      reason: "Stocktaking",
+    },
+    "shop.quota_changed": { dailyAi: 1500, importRows: null, revision: 2 },
+    "shop.rate_limits_changed": {
+      plan: "standard",
+      overrides: { store: { rate: 400, burst: 800 } },
+      overridesExpireAt: null,
+      reason: "Mailing",
+      revision: 2,
+    },
+    "cache.purged": {
+      scope: "product",
+      id: "p-1",
+      tag: "product:p-1",
+      reason: "Old price",
+    },
+    "outbox.replayed": { eventId: 71 },
+    "outbox.replayed_shop": { released: 12, reason: "Provider is back" },
+  };
+  const entry = (action: string, details: unknown, id: number) => ({
+    id,
+    action,
+    details,
+    shop: "a-shop",
+    actor: "op",
+    actorName: "Operator",
+    time: "2026-12-04T10:00:00Z",
+  });
+  const elements = [
+    ...silent.map((action) => [action, null] as const),
+    ...Object.entries(detailed),
+  ].map(([action, details], n) => entry(action, details, n + 1));
+  transport([[/\/api\/platform\/audit/, { elements, nextBefore: null }]]);
+  render(<PlatformProtocol token="fixture" />, { wrapper: LocaleProvider });
+  const rows = within(await screen.findByTestId("protocol-table"))
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) =>
+      within(row)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    );
+  for (const [, action, , , details] of rows) {
+    expect(action).not.toMatch(/\w\.\w/);
+    expect(details).not.toMatch(/[{}"]|[a-z][A-Z]/);
+  }
+  expect(new Set(rows.map(([, action]) => action)).size).toBe(rows.length);
+  expect(
+    rows.slice(0, silent.length).map(([, , , , details]) => details),
+  ).toEqual(silent.map(() => "Not shown here"));
+  expect(rows.slice(silent.length).map(([, , , , details]) => details)).toEqual(
+    [
+      "Sample catalogue: yes",
+      "Default provider: Claude · Self-hosted models only: no",
+      "Days the locked copy is kept: 14 · Move: 4b1c · Key of the target: 77aa",
+      "Move: 4b1c · Fingerprint of the archive: 9f2e",
+      "Move: 4b1c",
+      "Days the locked copy is kept: 14 · Move: 4b1c · Fingerprint of the archive: 9f2e",
+      "Deleted shops: a-shop, a-shop-trial · Deleted rows: 1,234 · Deleted files: 2 · Rows left: 0",
+      "Move: 4b1c · Fingerprint of the archive: 9f2e",
+      "Move: 4b1c · Fingerprint of the archive: 9f2e",
+      "State at that time: Arrived, not open yet · Move: 4b1c",
+      "Active → Paused · Reason: Stocktaking",
+      "Daily AI attempts: 1,500",
+      "Plan: standard · Override: Store API (Shop rate /s 400, Shop burst 800) · Reason: Mailing",
+      "Emptied: One product · ID: p-1 · Reason: Old price",
+      "Event: 71",
+      "Released events: 12 · Reason: Provider is back",
+    ],
+  );
+});
+
+it("lists and opens a shop that moves between two installations", async () => {
+  const shop = (status: string) =>
+    ({ id: `shop-${status}`, name: status, status }) as Shop;
+  render(
+    <PlatformShops
+      page={
+        {
+          elements: ["leaving", "moving", "moved", "arriving", "later"].map(
+            shop,
+          ),
+        } as never
+      }
+      busy={false}
+      onSearch={() => {}}
+      onMore={() => {}}
+      onDetail={() => {}}
+    />,
+    { wrapper: LocaleProvider },
+  );
+  expect(
+    screen
+      .getAllByRole("article")
+      .map((one) => one.querySelector(".vy-badge")!.textContent),
+  ).toEqual([
+    "Preparing to move",
+    "Frozen for the move",
+    "Moved away",
+    "Arriving",
+    "later",
+  ]);
+});
+
+it("offers no change of state while a move decides over the shop", () => {
+  const detail = (status: Shop["status"]) =>
+    ({
+      id: "shop",
+      name: "Shop",
+      status,
+      statusRevision: 1,
+      urls: { storefrontUrl: "https://shop.example", studioUrl: "https://s" },
+      createdAt: "2026-10-06T12:00:00Z",
+      counts: {},
+      members: [],
+      salesChannels: [],
+      business: {},
+      traffic: [],
+      days: 7,
+      amounts: [],
+      timeline: [],
+    }) as unknown as ShopDetail;
+  const shown = render(
+    <PlatformShopDetail
+      token="fixture"
+      data={detail("arriving")}
+      onChanged={() => {}}
+    />,
+    { wrapper: LocaleProvider },
+  );
+  expect(screen.getByText(/moving between two installations/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Move to trash" })).toBeNull();
+  shown.unmount();
+});
+
+it("refreshes the routes on demand and offers another try only after a failure", async () => {
+  const metrics = {
+    instance: "web-1",
+    uptimeSeconds: 60,
+    routes: [],
+    pools: [],
+    httpReplicas: 1,
+  };
+  transport([[/\/api\/platform\/metrics/, metrics]]);
+  const shown = render(<PlatformPerformance token="fixture" />, {
+    wrapper: LocaleProvider,
+  });
+  const routes = async () =>
+    within(
+      (await screen.findByRole("heading", { name: "Routes" })).closest(
+        ".vy-card",
+      )! as HTMLElement,
+    );
+  (await routes()).getByRole("button", { name: "Refresh" });
+  expect((await routes()).queryByRole("button", { name: "Try again" })).toBe(
+    null,
+  );
+  shown.unmount();
+});
+
 it("derives throttles, expiries, outcomes and protocol queries", () => {
   const t = throttleOverrides({ store: rule, admin: rule, mcp: rule }, 25);
   expect(t.store).toEqual({
@@ -285,12 +503,4 @@ it("derives throttles, expiries, outcomes and protocol queries", () => {
   expect(protocolPath("cache.", " big-shop ", 9)).toBe(
     "/api/platform/audit?limit=50&action=cache.&shop=big-shop&before=9",
   );
-  expect(detailText({ scope: "product", id: null, reason: "x" })).toBe(
-    "scope: product · reason: x",
-  );
-  expect(duration(30)).toBe("30 s");
-  expect(duration(7200)).toBe("2.0 h");
-  expect(duration(null)).toBe("—");
-  expect(bytes(2048)).toBe("2.0 KB");
-  expect(share(0.0005)).toBe("0.05 %");
 });

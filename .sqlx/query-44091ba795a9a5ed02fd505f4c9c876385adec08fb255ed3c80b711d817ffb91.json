@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE public.developer_jobs\n        SET state = 'failed', lease_owner = NULL, lease_until = NULL, updated_at = now(),\n            error = 'the runner stopped before it finished; the job was given up'\n        WHERE attempts >= $1 AND state = 'running' AND lease_until <= now()\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "44091ba795a9a5ed02fd505f4c9c876385adec08fb255ed3c80b711d817ffb91"
+}

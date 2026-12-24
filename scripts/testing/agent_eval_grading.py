@@ -89,6 +89,13 @@ def check(run, spec):
     if kind == 'recommends':
         ids = run.get('recommended') or []
         return any(i in spec['anyOf'] for i in ids) and len(ids) <= spec.get('max', 3), 'recommended ' + json.dumps(ids)
+    if kind == 'verdict':
+        verdict = run.get('verdict') or {}
+        named = [entry.get('id') for entry in verdict.get('entries') or []]
+        ok = verdict.get('kind') in spec['is'] and ('entries' not in spec or any(matches(name, spec['entries']) for name in named)) \
+            and ('refusal' not in spec or verdict.get('refusal') in spec['refusal'])
+        stated = ' '.join(str(v) for v in (verdict.get('kind'), verdict.get('refusal')) if v)
+        return ok, f"verdict {stated or 'none'} on {json.dumps(named)}"
     if kind == 'modelCalls':
         return len(run['calls']) <= spec['max'], f"{len(run['calls'])} model calls"
     raise ValueError('Unknown check ' + kind)

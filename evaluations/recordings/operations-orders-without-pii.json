@@ -4,16 +4,16 @@
  "runDigest": "78dadeb1b281d38a49efc7a893cba7ffb4979b3a51a61c232211961c5ab7305c",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-21T06:58:57+00:00",
-  "reason": "V3/V4 EIS read tools added to merchant-planner@6 read phase",
-  "head": "ab46468b8c5872ee8220c6aa4f3f32dfacff6cf6"
+  "recordedAt": "2026-12-24T06:21:56+00:00",
+  "reason": "The tool list has the new tool commerce.splits.recover, which records what a partner paid back, and commerce.splits.release can set off what a partner owes and preview it",
+  "head": "c2a453f44b1165f91cd32edecb18115cecf94a1e"
  },
  "steps": [
   {
    "fingerprint": {
     "phase": "read",
     "prompts": [
-     "merchant-planner@6"
+     "merchant-planner@8"
     ],
     "tools": [
      "catalog.detail",
@@ -22,12 +22,15 @@
      "commerce.eis.inspect_action_space",
      "commerce.eis.read_ledger_statement",
      "commerce.reconcile",
+     "commerce.records.list",
      "knowledge.behavior",
      "knowledge.claims",
+     "knowledge.domain.search",
      "knowledge.experiment.report",
      "knowledge.experiment.suggest",
      "knowledge.experiments",
      "knowledge.external",
+     "knowledge.goals",
      "knowledge.product",
      "knowledge.search",
      "knowledge.source.detail",
@@ -39,7 +42,7 @@
      "merchant.products",
      "merchant.reports.read"
     ],
-    "toolsDigest": "d4112dae2d3849d3516d28fb7510ef5ae320f459bdf93e67a4760866504f08b8",
+    "toolsDigest": "312d04d957b185dbdee0c998fa68a1fecd8031e2794af7bde399156854cf2c82",
     "schemaDigest": null
    },
    "decision": {
@@ -59,7 +62,7 @@
    "fingerprint": {
     "phase": "read",
     "prompts": [
-     "merchant-planner@6"
+     "merchant-planner@8"
     ],
     "tools": [
      "catalog.detail",
@@ -68,12 +71,15 @@
      "commerce.eis.inspect_action_space",
      "commerce.eis.read_ledger_statement",
      "commerce.reconcile",
+     "commerce.records.list",
      "knowledge.behavior",
      "knowledge.claims",
+     "knowledge.domain.search",
      "knowledge.experiment.report",
      "knowledge.experiment.suggest",
      "knowledge.experiments",
      "knowledge.external",
+     "knowledge.goals",
      "knowledge.product",
      "knowledge.search",
      "knowledge.source.detail",
@@ -85,7 +91,7 @@
      "merchant.products",
      "merchant.reports.read"
     ],
-    "toolsDigest": "d4112dae2d3849d3516d28fb7510ef5ae320f459bdf93e67a4760866504f08b8",
+    "toolsDigest": "312d04d957b185dbdee0c998fa68a1fecd8031e2794af7bde399156854cf2c82",
     "schemaDigest": null
    },
    "decision": {
@@ -100,11 +106,11 @@
    "fingerprint": {
     "phase": "final",
     "prompts": [
-     "merchant-planner@6"
+     "merchant-planner@8"
     ],
     "tools": [],
     "toolsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "schemaDigest": "0c622e557ae2a9c74e146bf025dc4fa136b2f03de80e806ded24aa6f9f6d8c18"
+    "schemaDigest": "376163c2a87ac75fa544179b208f59c111fa755e676596c20df57e65f89b96d4"
    },
    "decision": {
     "final": {

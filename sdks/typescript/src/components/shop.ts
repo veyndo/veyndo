@@ -20,13 +20,25 @@ export class ShopApi {
   getMerchantCommerceChannelsByChannel(params: { "channel": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/channels/{channel}", params, options);
   }
+  /** `GET /api/merchant/commerce/mandates` · permission `settings.write` */
+  getMerchantCommerceMandates(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/mandates", {}, options);
+  }
+  /** `GET /api/merchant/commerce/mandates/{id}` · permission `settings.write` */
+  getMerchantCommerceMandatesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/mandates/{id}", params, options);
+  }
   /** `GET /api/merchant/commerce/methods/{area}/{id}/dependencies` · permission `settings.read` */
   getMerchantCommerceMethodsByAreaByIdDependencies(params: { "area": string; "id": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/methods/{area}/{id}/dependencies", params, options);
   }
-  /** `GET /api/merchant/commerce/overview` · permission `orders.read` */
+  /** `GET /api/merchant/commerce/overview` · permission `read` */
   getMerchantCommerceOverview(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/merchant/commerce/overview", {}, options);
+  }
+  /** `GET /api/merchant/commerce/usage/units` · permission `orders.read` */
+  getMerchantCommerceUsageUnits(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/merchant/commerce/usage/units", {}, options);
   }
   /** `GET /api/merchant/legal/requests` · permission `customers.read` */
   getMerchantLegalRequests(options?: RequestOptions): Promise<JsonValue> {
@@ -128,13 +140,13 @@ export class ShopApi {
   postMerchantCommerceCapabilitiesValidate(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/capabilities/validate", {}, options);
   }
-  /** `POST /api/merchant/commerce/optimization/evaluate` · permission `orders.read` */
-  postMerchantCommerceOptimizationEvaluate(options?: RequestOptions): Promise<JsonValue> {
-    return this.#transport.request("POST", "/api/merchant/commerce/optimization/evaluate", {}, options);
-  }
   /** `POST /api/merchant/commerce/specs/compile` · permission `settings.read` */
   postMerchantCommerceSpecsCompile(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/specs/compile", {}, options);
+  }
+  /** `POST /api/merchant/commerce/usage/payments` · permission `payments.manage` */
+  postMerchantCommerceUsagePayments(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/usage/payments", {}, options);
   }
   /** `POST /api/platform/ai/test` · permission `platform` */
   postPlatformAiTest(options?: RequestOptions): Promise<JsonValue> {
@@ -171,6 +183,10 @@ export class ShopApi {
   /** `PUT /api/merchant/commerce/channels/{channel}` · permission `settings.write` */
   putMerchantCommerceChannelsByChannel(params: { "channel": string }, options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("PUT", "/api/merchant/commerce/channels/{channel}", params, options);
+  }
+  /** `PUT /api/merchant/commerce/mandates/{id}` · permission `settings.write` */
+  putMerchantCommerceMandatesById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("PUT", "/api/merchant/commerce/mandates/{id}", params, options);
   }
   /** `PUT /api/merchant/legal/requests/{id}` · permission `customers.write` */
   putMerchantLegalRequestsById(params: { "id": string }, options?: RequestOptions): Promise<JsonValue> {

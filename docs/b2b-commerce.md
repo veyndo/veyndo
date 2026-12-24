@@ -21,35 +21,34 @@ select a unit or change prices. Merchants link the customer's existing identity
 to purchasing units under **Companies & purchasing → Customers & employees**.
 Without a current assignment the portal explains that company access must first
 be enabled. Unit selection, RFQs, approval, budgets and purchases continue through
-the same authorized native operations described below. Component regressions
-exercise both entry routes and real session transport; hosted buyer acceptance is
-recorded separately in the [current status](status.md). The [17 October hosted
-follow-up](evidence/buyer-pos-hosted-2026-10-17.md) accepts the unsigned entry without
-automatic login and a preserved native checkout. It does not newly accept a
-hosted signed-buyer RFQ/approval journey.
+the same authorized native operations described below.
 
 ## Build only the modules a buyer needs
+
+Company purchasing is on by default. **Settings → Company purchasing** switches it off, or only quotes,
+approvals, lists, quick order, EDI or private catalogs; limits and approvals of existing units keep applying.
 
 | Module | Configuration / actual behavior |
 | --- | --- |
 | Organization | Companies, VAT/external IDs, purchasing-unit hierarchy and cost centers. Names use one content-language editor and shop-main-language inheritance. |
 | Employees | Assign existing customer identities to units, enable/pause access, choose buying/approval/list/RFQ/unit-order rights and an individual approval threshold. |
-| Budgets | Optional unit budget in exact minor currency units, UTC week/month/quarter/year period and unit currency. Parallel orders serialize against the same unit; retries allocate once. |
+| Budgets | Optional unit budget in exact minor currency units, UTC week/month/quarter/year period and unit currency. The budget is a [mandate of the kernel](kernel-authority.md#limits-for-purchases) that people and their agents share. Parallel orders serialize against the same unit; retries count once. |
 | Approval | Optional unit and/or employee threshold. Another currently authorized employee approves the exact cart, prices, methods and current policy. Changes invalidate it; self-approval is denied. |
 | Catalog | Optional private product selection, searched/paged by native SQL before results leave the server. Parent selection admits native variants; the cart rechecks selection. |
 | Checkout policy | Optional required purchase-order reference and allowed shipping/payment methods, selected by their translated native names. Native destination rules still apply. |
-| Buying tools | SKU/quantity quick order, private or unit-shared repeat-order lists. Shared reading does not authorize overwriting another buyer's list. |
+| Payment term | Optional days a company pays in, in place of the days of the payment methods that have a term. 0 means due with the order. See [payment terms](checkout.md#payment-terms). |
+| Buying tools | SKU/quantity quick order, private or unit-shared repeat-order lists. A list saved from a cart keeps an offer as an offer and orders it whole, in the version on sale at that time; an offer that is booked for a time or no longer sold is refused with the reason. Shared reading does not authorize overwriting another buyer's list. |
 | Quotes | Request an offer on a current company cart, exchange messages, let the merchant offer integer unit prices and an expiry, accept on the original buyer/cart, release or reject. Native tax, stock, methods and approval still apply. |
 | Company history | Explicit unit-wide order permission, shared customer order details, native status/tracking projections and already-issued receipt PDFs. No matching by email. |
 | Extensions | Private company/unit admin sections, a read-only authenticated buyer slot, native core references, scoped callbacks, Flow events and MCP commands. |
 
 ### Try it
 
-1. Sign in to Studio with `b2b.manage`, `customers.write` and the necessary PII/catalog rights. Open **B2B → New company** and enter the name in the shop's main language.
+1. Sign in to Studio with `b2b.manage`, `customers.write` and the necessary PII/catalog rights. Open **B2B → Companies**, choose **New company** and enter the name in the shop's main language.
 2. The guided create dialog creates the first purchasing unit atomically, with an optional existing customer. Open that unit, or add another purchasing unit. Choose its currency, cost center and optional budget/approval threshold. Amount inputs explicitly use minor units: `100000` is EUR 1,000.00, not EUR 100,000.
 3. Assign two existing customers: a buyer and a different approver. Keep independent rights explicit. Pause access instead of deleting historical identities.
 4. Sign in as the buyer in the storefront. Open **Account → Company purchasing**, select the unit and enter a purchase-order reference. Add products, use SKU lines or a saved list.
-5. Optionally request an offer; the merchant negotiates it in the quote inbox. For purchase approval, open the native checkout and first review addresses, delivery, payment and total. Then use **Request purchase approval** inside checkout. A different approver reviews the unit inbox and confirms the exact current quote.
+5. Optionally request an offer; the merchant negotiates it under **B2B → B2B quotes**. For purchase approval, open the native checkout and first review addresses, delivery, payment and total. Then use **Request purchase approval** inside checkout. A different approver reviews the unit inbox and confirms the exact current quote.
 6. Use **Refresh** in checkout to read the confirmed approval without changing the cart revision, then place the order. Changed items, price, methods or policy require another review and approval. A pending approval or exceeded budget disables purchase, including direct form submission. The resulting order stores the company/unit/PO and consumes the approval/offer and budget atomically. Generate an invoice in the existing order detail; permitted unit colleagues can open the same PDF.
 
 ```mermaid
@@ -69,29 +68,19 @@ flowchart LR
   Order --> Outbox[Existing outbox / Flow / apps / MCP]
 ```
 
-## Browser walkthrough — 12 October 2026
+### What stays after a reload
 
-These unretouched captures show a synthetic local merchant and buyer. A unit cost-center edit persisted with actor/revision history; the buyer selected that unit, entered a PO, submitted two SKU lines and requested an approval. No external payment, email or model call was made.
+Reopening the account keeps the selected unit and purchase-order reference. A confirmed approval survives a
+refresh of the checkout; a changed price or revision invalidates it.
 
-[Archived capture from the preceding release: Native company and purchasing-unit workspace](https://github.com/sthamann/veyndo/blob/ced4a3887086e8c6a943d774a78bc8cca5deb5dd/docs/assets/showcase/b2b-company-20261012.png)
+Captures of an earlier release with synthetic data:
 
-[Archived capture from the preceding release: Buyer account reuses the native cart, budget and purchasing policy](https://github.com/sthamann/veyndo/blob/ced4a3887086e8c6a943d774a78bc8cca5deb5dd/docs/assets/showcase/b2b-buyer-20261012.png)
-
-[Archived capture from the preceding release: The same account at 390 × 844 without horizontal overflow](https://github.com/sthamann/veyndo/blob/ced4a3887086e8c6a943d774a78bc8cca5deb5dd/docs/assets/showcase/b2b-buyer-mobile-20261012.png)
-
-A complete local Chrome buyer → independent approver → checkout run saved order **RAC-f0646e6d**, **134.83 EUR**, and Bag **0**. After reloading, the same order remained visible. PostgreSQL held exactly one unreleased `13483`-minor-unit EUR budget allocation and the consumed approval. The shared final-order transport now forwards the current tenant-scoped customer session; a read-only approval refresh preserves checkout review, while changed price/revision invalidates it. These are synthetic products/contact details and a simulated payment.
-
-[Archived capture from the preceding release: Independent approval confirmed inside the reviewed checkout](https://github.com/sthamann/veyndo/blob/ced4a3887086e8c6a943d774a78bc8cca5deb5dd/docs/assets/showcase/b2b-checkout-approved-20261012.png)
-
-[Archived capture from the preceding release: Actual local order completion persisted after reload](https://github.com/sthamann/veyndo/blob/ced4a3887086e8c6a943d774a78bc8cca5deb5dd/docs/assets/showcase/b2b-purchase-completed-20261012.png)
-
-Reopening the account preserves its current unit and purchase-order reference. The unit/PO restoration, independent employee grants, list ownership and one-field language inheritance have UI regressions; approval completion, native order, PDF and Flow effects have HTTP/PostgreSQL acceptance.
-
-### Hosted configuration acceptance
-
-The hosted B2B source tree from PR #93 passed both full CI runs, its migration job completed, and the Core reached Running, 1/1. A synthetic company and unit were saved through Studio, reloaded and reopened with their original EUR budget, approval threshold, cost center and required PO. During this test a digit-led UUID exposed an invalid generated reference; the shared generator now guarantees the native identifier contract, with a regression covering both editors. The capture uses explicit valid references. It confirms hosted configuration persistence, not certified EDI transport or a real provider charge.
-
-[Archived capture from the preceding release: Public company and unit configuration after reload](https://github.com/sthamann/veyndo/blob/ced4a3887086e8c6a943d774a78bc8cca5deb5dd/docs/assets/showcase/b2b-public-unit-20261012.png)
+- [Archived capture from the preceding release: Native company and purchasing-unit workspace](https://github.com/sthamann/veyndo/blob/ced4a3887086e8c6a943d774a78bc8cca5deb5dd/docs/assets/showcase/b2b-company-20261012.png)
+- [Archived capture from the preceding release: Buyer account reuses the native cart, budget and purchasing policy](https://github.com/sthamann/veyndo/blob/ced4a3887086e8c6a943d774a78bc8cca5deb5dd/docs/assets/showcase/b2b-buyer-20261012.png)
+- [Archived capture from the preceding release: The same account at 390 × 844 without horizontal overflow](https://github.com/sthamann/veyndo/blob/ced4a3887086e8c6a943d774a78bc8cca5deb5dd/docs/assets/showcase/b2b-buyer-mobile-20261012.png)
+- [Archived capture from the preceding release: Independent approval confirmed inside the reviewed checkout](https://github.com/sthamann/veyndo/blob/ced4a3887086e8c6a943d774a78bc8cca5deb5dd/docs/assets/showcase/b2b-checkout-approved-20261012.png)
+- [Archived capture from the preceding release: Actual local order completion persisted after reload](https://github.com/sthamann/veyndo/blob/ced4a3887086e8c6a943d774a78bc8cca5deb5dd/docs/assets/showcase/b2b-purchase-completed-20261012.png)
+- [Archived capture from the preceding release: Public company and unit configuration after reload](https://github.com/sthamann/veyndo/blob/ced4a3887086e8c6a943d774a78bc8cca5deb5dd/docs/assets/showcase/b2b-public-unit-20261012.png)
 
 ## HTTP, MCP and app integration
 
@@ -121,6 +110,33 @@ Events include `b2b.organization_changed`, `b2b.employee_changed`,
 App subscriptions require `events:b2b.*` (or an exact event) and `b2b.read`;
 the app projection strips customer identity, addresses and private quote/cart tokens.
 
+### Companies as partners
+
+When a payment is divided, each share names a party. Enter the ID of a company as the
+partner, and its employees with the right **Partner payouts** (`payouts`) find the
+share under **Account → Partner portal**: the order number, their role, the amount, what
+refunds took back, whether it was paid out, what has to be paid back when a refund came
+after the payout, what came back already and what a payout was less because of it. They see neither the order nor its buyer, its total or the shares of others.
+
+`GET /store-api/account/commerce?company=<ID>` returns both portals: the records of the
+company's orders as far as the employee's seat reaches, and `shares` with the `payouts`
+right. Someone who does not belong to the company gets `403`. Without `company` the answer
+holds the records of the person's own orders.
+
+### Company purchases in the commerce kernel
+
+An order placed in a company context belongs to the company: its agreement names
+`principal:company:<company ID>`, whoever of the employees ordered. An employee
+reaches the agreements of orders they placed for the company, and with
+`companyOrders` those of their unit. Someone who has left the company reaches none.
+Under **Account → Company purchasing** the same rule decides which rentals, deposits, access
+rights, usage and contracts an employee sees, and which published offers they buy for the
+unit.
+A direct `commit_agreement` for the company needs `buy` and a unit without budget,
+approval threshold below the total, purchase order, private catalogue or method
+restriction; every other purchase goes through the company cart. The kernel record
+of a direct commit names the company, not the employee.
+
 ## Compared with established B2B suites
 
 [Shopware B2B Components](https://docs.shopware.com/en/shopware-6-en/commercial-features/b2b-components)
@@ -133,12 +149,13 @@ threshold approvals and unit budgets in the connected path described above.
 
 Still open: delegated buyer-managed employee invitations, sequential/multi-level
 approval chains, aggregate parent budgets, negotiated contract catalogs,
-credit limits and payment terms/dunning, customer-company addresses, PunchOut,
+credit limits and dunning, customer-company addresses, PunchOut,
 buyer-specific bulk import wizards, and partner-specific EDI/network certification.
-Parent hierarchy currently organizes units; it does not imply role inheritance.
-Budgets measure placed orders (including pending payment), not financial settlement;
-only admitted order cancellation releases their allocation. Currency/period changes
-are denied while unreleased allocations exist, preventing edits from erasing spending.
+Parent hierarchy organizes units; it does not imply role inheritance.
+Budgets measure placed orders (including pending payment), not financial settlement.
+An order that is cancelled, runs out of time to pay or is withdrawn as a whole gives its amount back once;
+a partial return or a refund does not. Currency/period changes
+are denied while purchases count, preventing edits from erasing spending.
 
 ## Evidence and limits
 
@@ -182,4 +199,4 @@ configuration without resolving dependencies.
 
 ## Concurrent checkout and customer preferences
 
-The native budget allocation remains in the purchase transaction. The optional last-used payment-method preference is saved after commit, only when changed, and its failure cannot turn a committed purchase into an error. This avoids the customer-SHARE/unit-UPDATE inversion exposed by two parallel original-cart checkouts. `scripts/testing/b2b_checkout_race.py` holds the actual product row, observes both blocked native backends and then releases the gate; the original implementation returned HTTP 500. The corrected path must return one successful budgeted order and one native budget rejection, including with the separate signed tenant/system logins. It does not weaken active-customer checks or retry a financial effect.
+The native budget allocation remains in the purchase transaction. The optional last-used payment-method preference is saved after commit, only when changed, and its failure cannot turn a committed purchase into an error. This avoids the customer-SHARE/unit-UPDATE inversion exposed by two parallel original-cart checkouts. `scripts/testing/b2b_checkout_race.py` holds the actual product row, observes both blocked native backends and then releases the gate. It expects one successful budgeted order and one native budget rejection, including with the separate signed tenant/system logins. It does not weaken active-customer checks or retry a financial effect.

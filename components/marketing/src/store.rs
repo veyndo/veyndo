@@ -22,6 +22,7 @@ pub mod flow_projection;
 pub mod flow_proposal_reads;
 pub mod flow_steps;
 pub mod imports;
+pub mod inputs;
 pub mod manual_orders;
 pub mod outbox_retention;
 pub mod pos_channels;

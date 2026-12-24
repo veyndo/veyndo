@@ -1,12 +1,17 @@
 # admin/customers
 
-Customer directory and account/address editing through merchant APIs.
+Customer directory, account/address editing and the personal agents shoppers link, through merchant APIs.
 
 Files and their individual responsibilities are listed in [the generated source inventory](../../../../../docs/module-inventory.md). Each file starts with its contract summary.
 
 ## Modules
 
 - [`CustomersManager.tsx`](CustomersManager.tsx): CRM list and editable customer profile with linked order history.
+- [`EraseCustomer.tsx`](EraseCustomer.tsx): erases the person behind an account after a confirmation; [what goes and what stays](../../../../../docs/european-operation.md#erase-a-customer).
+- [`CustomerDirectory.tsx`](CustomerDirectory.tsx): Registered and guest contacts share native directory filters and permission-aware grid controls.
+- [`GuestContact.tsx`](GuestContact.tsx): Read-only checkout snapshots distinguish guest contacts from authenticated customer accounts.
+- [`PersonalAgentsRoute.tsx`](PersonalAgentsRoute.tsx): Studio "Personal agents": the shop's registry of personal agents shoppers may link (OAuth clients with an optional required signature identity) and every shopper link with its scopes, approval mode and purchases; customer emails only with PII permission.
+- [`customer-columns.tsx`](customer-columns.tsx): The columns of a customer list, shared by the customer directory and saved views.
 
 ## Studio registration
 

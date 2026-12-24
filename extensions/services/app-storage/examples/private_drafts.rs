@@ -33,6 +33,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         manifest: &manifest,
         environment: None,
         revision: Some(0),
+        lineage: None,
     };
     assert_eq!(
         drafts::save(&mut tx, owner, &draft, &NoEnvironments).await?,
@@ -61,6 +62,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             &Draft {
                 environment: Some("unadmitted"),
                 revision: Some(1),
+                lineage: None,
                 ..draft
             },
             &NoEnvironments

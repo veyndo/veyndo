@@ -9,10 +9,6 @@
 .shop-nav-settings {
   display: contents;
 }
-.shop-nav-menu-panel > *,
-.shop-nav-settings > * {
-  min-width: 0;
-}
 @media (max-width: 760px) {
   .shop .shop-nav {
     position: sticky;
@@ -133,6 +129,7 @@
     border-bottom: 1px solid var(--vy-color-border);
     font-size: var(--vy-font-size-lg);
     text-align: left;
+    white-space: normal;
   }
   .shop .shop-nav-settings {
     display: flex;
