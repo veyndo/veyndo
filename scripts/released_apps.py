@@ -5,7 +5,7 @@ import json
 import uuid
 
 from business_release import req, sql, verify
-from release_merge import Merging
+from release_merge import Merging, waiting
 from release_take_back import look, states, take, units
 from testing.app_approval import consent
 from testing.business_records import Shop
@@ -132,6 +132,31 @@ def verify_next_version(shop, stage):
     check('Two apps that change together are judged by what the release leaves; taking it back brings both versions back with the contracts they had')
 
 
+def verify_unknown_contract(shop):
+    """The live shop states a contract for a version a sandbox has had without one. The switch the sandbox changed is released and the contract stays."""
+    late = package(f'late_{SUFFIX}', '1.0.0')
+    app = late['manifest']['id']
+    key, stored = f'app:{app}', f"SELECT active,contract FROM app_packages WHERE id='{app}' AND tenant='{shop.id}'"
+    install(shop.owner, {'manifest': late['manifest']})
+    stage = Merging(shop, 'Before the contract')
+    install(shop.owner, late)
+    assert stage.comparison() == {}, stage.comparison()
+    contract = json.loads(sql(stored).split('|')[1])
+    assert set(contract['tools']) == set(KEEPS), contract
+    switch(stage.owner, app, False)
+    # Both shops changed the app since, so a person says which one stands.
+    assert set(waiting(stage.onto(key, expected=409))) == {(key, '')}
+    release = stage.onto(key, decisions={key: {'': 'ai'}})['id']
+    active, after = sql(stored).split('|')
+    assert active == 'f' and json.loads(after) == contract, (active, after)
+    verify(shop)
+    take(shop, release)
+    active, after = sql(stored).split('|')
+    assert active == 't' and json.loads(after) == contract, (active, after)
+    verify(shop)
+    check('An app keeps the contract its version was published with when a sandbox that knows of none releases it, and on the way back')
+
+
 def verify_rights(shop):
     """A contract grants nothing: who releases an app needs the rights it uses, as for its installation."""
     stage = Merging(shop, 'Notes about orders')
@@ -151,6 +176,7 @@ def main():
     verify_first_release(shop, installed)
     stage = verify_new_sandbox(shop)
     verify_next_version(shop, stage)
+    verify_unknown_contract(shop)
     verify_rights(shop)
     print('PASS released apps')
 

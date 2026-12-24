@@ -1,7 +1,8 @@
 //! Whether access that ends a stated time before the return of a loan can be used at all in the time a buyer chose.
 //!
-//! The parts of an order begin and end as agreed: a loan with its booking, everything else once the order is paid or once
-//! what it waits for has happened. Access that would be over before it begins is not sold.
+//! The parts of an order begin and end as agreed: a loan with its booking, a booked time no sooner than it was booked for, and
+//! everything else once the order is paid or once what it waits for has happened. Access that would be over before it begins
+//! is not sold.
 use super::relations::is_in;
 use super::sale::books_time;
 use std::collections::BTreeMap;
@@ -34,16 +35,21 @@ impl<'a> Taken<'a> {
         (self.lines.iter()).any(|(line, _)| is_in(&line.line_id, part))
     }
 
+    /// The times a part books, each with whether it lends a thing for that time.
+    fn booked(&self, part: &str) -> impl Iterator<Item = (Span, bool)> {
+        let own = (self.lines.iter())
+            .filter(move |(line, _)| is_in(&line.line_id, part) && books_time(line));
+        own.filter_map(|(line, term)| {
+            let lends = LineKind::of_commitment(&line.commitment) == LineKind::Rental;
+            term.map(|term| ((term.start_epoch_secs, term.end_epoch_secs), lends))
+        })
+    }
+
     /// The time a part lends its things for: all of them are there from the last start to the last agreed return.
     fn lent(&self, part: &str) -> Option<Span> {
-        let own = self.lines.iter().filter(|(line, _)| {
-            is_in(&line.line_id, part)
-                && books_time(line)
-                && LineKind::of_commitment(&line.commitment) == LineKind::Rental
-        });
-        let terms = own.filter_map(|(_, term)| *term);
-        terms
-            .map(|term| (term.start_epoch_secs, term.end_epoch_secs))
+        let loans = self.booked(part).filter(|(_, lends)| *lends);
+        loans
+            .map(|(span, _)| span)
             .reduce(|a, b| (a.0.max(b.0), a.1.max(b.1)))
     }
 
@@ -69,9 +75,11 @@ impl<'a> Taken<'a> {
             let reached = if at_start { begun } else { done };
             begin = begin.max(reached.saturating_add(one.offset_secs.unwrap_or_default()));
         }
+        // As agreed, a booked time is given from its start on.
+        let starts = self.booked(part).map(|((start, _), _)| start);
+        let begin = starts.fold(begin, i64::max);
         let span = match self.lent(part) {
-            Some((start, end)) => {
-                let begin = begin.max(start);
+            Some((_, end)) => {
                 let more = if part == loan { later } else { 0 };
                 (begin, begin.max(end.saturating_add(more)))
             }

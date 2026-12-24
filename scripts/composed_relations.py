@@ -819,6 +819,18 @@ def long_enough(shop):
     status, told = ways.store_add(buyer, lines)
     assert status == 409 and 'book a time longer than' in told, told
     check('Access that begins with the payment can be used until its end, also when the loan is short, and is refused only once that end has passed')
+
+    # The briefing uses the booking of the machine, so it is given once the machine is there and not when the order is paid.
+    briefing = part(SLOT, shop.product(20.0), 'lift')
+    briefed = publish(request, shop.auth, 'lift-with-briefing', [*parts, briefing], relations=[
+        together(LOAN, SLOT, 'lift'), plain('depends_on', SLOT, ACCESS), ending])
+    buyer = visitor(shop)
+    assert ways.store_add(buyer, cart_lines(request, buyer, shop.tenant, briefed, (begin, begin + hour))) == words
+    order = order_of(shop, briefed, 'briefed-in-time', (begin, begin + 3 * hour))
+    settle(shop, order, SEAT)
+    right = right_of(shop, order)
+    assert right['state'] == 'active' and right['validUntil'] == begin + hour, right
+    check('Access that waits for a briefing on the machine needs a loan longer than the time it ends before the return, and opens with the briefing')
     proven(shop)
 
 

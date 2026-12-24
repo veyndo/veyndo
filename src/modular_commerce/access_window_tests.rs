@@ -117,6 +117,41 @@ fn access_that_waits_for_other_parts_begins_with_the_last_of_them() {
 }
 
 #[test]
+fn access_that_waits_for_a_booked_time_begins_with_that_time_at_the_earliest() {
+    let hire = [
+        after("talk", "access"),
+        couple("rental", "access", "before_end", 2 * HOUR),
+    ];
+    let (loan, talk, access) = (
+        line("rental:loan", "loan_and_return"),
+        line("talk:seat", "reserve_window"),
+        line("access:open", "grant_access"),
+    );
+    let sold = |length: i64, begins: i64| {
+        let booked = |start: i64, end: i64| {
+            Some(TermWindow {
+                start_epoch_secs: start,
+                end_epoch_secs: end,
+            })
+        };
+        let lines = [
+            (&loan, booked(START, START + length)),
+            (&talk, booked(begins, begins + HOUR)),
+            (&access, None),
+        ];
+        admit(&hire, &lines, START - DAY)
+            .map_err(|refused| (refused.1.clone(), refused.pointer().map(str::to_owned)))
+    };
+    // The briefing on the machine begins with the loan, so nobody opens anything before the handover.
+    assert_eq!(longer_than(sold(HOUR, START)), 120);
+    assert_eq!(sold(2 * HOUR + 60, START), Ok(()));
+    // A briefing of its own the next day needs a loan that lasts until then.
+    assert_eq!(longer_than(sold(DAY, START + DAY)), 1440 + 120);
+    assert_eq!(sold(DAY + 2 * HOUR + 60, START + DAY), Ok(()));
+    assert_eq!(sold(HOUR, START - 3 * HOUR), Ok(()));
+}
+
+#[test]
 fn access_that_begins_with_the_payment_is_sold_until_its_end_has_passed() {
     let from_payment = [couple("rental", "access", "before_end", 2 * HOUR)];
     // A booking of tomorrow ends the access an hour before the handover, and until then the buyer has it.
