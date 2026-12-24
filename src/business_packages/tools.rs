@@ -22,11 +22,11 @@ pub(crate) const OPERATIONS: [(&str, &str); 4] = [
     ),
     (
         REVIEW,
-        "Check a signed business package against a private environment: what arrives, what the shop changed since the version it has, every place that waits for a choice, every permission, price, address and statement of an app contract to approve, the inputs to state and every reason against it. Writes nothing",
+        "Check a signed business package against a private environment: what arrives, what the shop changed since the version it has, every place that waits for a choice, every permission, price, address, statement of an app contract and page source to approve, the inputs to state and every reason against it. Writes nothing",
     ),
     (
         IMPORT,
-        "Import a reviewed business package, the first or a later version, into a private environment with the approved permissions, prices, addresses and contract statements and the choice of a person at every place that waits; the live shop changes only with a release",
+        "Import a reviewed business package, the first or a later version, into a private environment with the approved permissions, prices, addresses, contract statements and page sources and the choice of a person at every place that waits; the live shop changes only with a release",
     ),
 ];
 
@@ -99,7 +99,7 @@ pub(crate) fn schema(name: &str) -> Option<Value> {
         IMPORT => (
             json!({
                 "id": id, "files": files, "digest": digest, "approve": approve,
-                "approved": {"type": "array", "items": digest, "description": "The ids of the permissions, prices, addresses and contract statements that were approved."},
+                "approved": {"type": "array", "items": digest, "description": "The ids of the permissions, prices, addresses, contract statements and page sources that were approved."},
                 "inputs": inputs,
                 "upgrade": {"type": "string", "minLength": 64, "maxLength": 64, "description": "`upgrade.digest` of the review with the same choices, needed when the shop has something the package meets."},
                 "decisions": decisions, "keep": keep

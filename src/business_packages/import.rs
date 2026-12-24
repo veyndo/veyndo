@@ -1,7 +1,7 @@
 //! The shop that takes a business over: into a private sandbox, in one transaction, after a person agreed to every
-//! permission, price, address and statement of a contract in it and stated every value of their own. The writers are those of a release, so what
-//! they refuse here is what a release would refuse, and a refusal leaves no row. The live shop changes only with the
-//! release of the sandbox.
+//! permission, price, address, statement of a contract and source of a page in it and stated every value of their own.
+//! The writers are those of a release, so what they refuse here is what a release would refuse, and a refusal leaves no
+//! row. The live shop changes only with the release of the sandbox.
 use super::review::{Checked, Place, admit, checked, place, refused, standing, stated};
 use super::understood;
 use super::upgrade::{self, Plan, Said, State as Became};
@@ -28,7 +28,7 @@ struct Asked {
     /// The digest of the package the person looked at.
     digest: String,
     approve: bool,
-    /// The permissions, prices, addresses and statements of a contract the person agreed to.
+    /// The permissions, prices, addresses, statements of a contract and sources of a page the person agreed to.
     #[serde(default)]
     approved: BTreeSet<String>,
     /// Values of this shop for the inputs of the package.
