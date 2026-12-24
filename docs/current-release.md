@@ -106,7 +106,7 @@ This release contains breaking changes. The changelog names them under each head
   on selling, but its workers for events and tasks can stand still for up to 30 minutes once the job has added columns to their tables.
   Nothing is lost, the new release handles what waited. The previous release also does not understand named inputs in a rule or flow that
   this release saved.
-- **50 new migrations.** No applied file changed. 27 run in separate steps, each other file is one transaction. At the end the job
+- **50 new migrations.** No applied file changed. 26 run in separate steps, each other file is one transaction. At the end the job
   adds a trigger to each table that moves with a shop. The job gives way to the release that serves: it waits at most two seconds for a
   lock, then lets the requests pass and tries again. `BOOTSTRAP_LOCK_SECONDS` (default 900) is the time it may lose to that. When it is
   used up, the job ends with code 1 and one sentence that names the migration, the table and the session in front; what is finished stays
