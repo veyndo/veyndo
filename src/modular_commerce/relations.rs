@@ -7,11 +7,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use veyndo_core::document_release::input;
 use veyndo_core::{Error, Result, bad};
 use veyndo_host::composition::{ModelDefinition, ParameterSpec};
+pub(crate) use veyndo_host::model_relations::is_in;
 use veyndo_host::model_relations::{
-    CompensationPolicy, GroupShare, ModelRelation, OpenParts, RelationGraph, RelationKind,
-    TemporalAnchor, shared_bookings,
+    CompensationPolicy, Composition, GroupShare, ModelRelation, OpenParts, RelationGraph,
+    RelationKind, TemporalAnchor, shared_bookings,
 };
-use veyndo_host::profile::{CommitmentSpec, joined_lines};
+use veyndo_host::profile::{BusinessModelProfile, CommitmentSpec, joined_lines};
 use veyndo_kernel::binding::{ModelDefinition as KernelModel, ModelLock};
 use veyndo_kernel::obligation_dag::{ObligationEdge, ObligationNode};
 use veyndo_kernel::references::reference;
@@ -25,11 +26,6 @@ pub(crate) const PARTS: &str = "composedOf";
 const MAX_RELATIONS: usize = 256;
 /// The facts a condition can ask for.
 pub(crate) const CONDITIONS: [&str; 4] = ["started", "returned", "damaged", "fulfilled"];
-
-/// The kinds beside the order of the parts. A model that states one of them follows rules a renewal does not know.
-pub(crate) fn is_more(kind: RelationKind) -> bool {
-    !matches!(kind, RelationKind::DependsOn | RelationKind::Parallel)
-}
 
 /// Keep what a composition states about its parts in its definition.
 pub(super) fn state(
@@ -55,9 +51,13 @@ pub(super) fn state(
     Ok(judged)
 }
 
-/// The relations a definition or a published lock states. They are read as they stand: what was published before a rule was
-/// added keeps working.
-pub(crate) fn stated(value: Option<&Value>) -> Result<Vec<ModelRelation>> {
+/// The parts of a definition or a published lock and what holds between them, also inside of a composition among them. It is
+/// read as it stands: what was published before a rule was added keeps working.
+pub(crate) fn composition(parameters: &BTreeMap<String, Value>) -> Result<Composition> {
+    Composition::of(&|name| parameters.get(name)).map_err(bad)
+}
+
+fn stated(value: Option<&Value>) -> Result<Vec<ModelRelation>> {
     value.map_or_else(
         || Ok(Vec::new()),
         |stated| serde_json::from_value(stated.clone()).map_err(|e| bad(e.to_string())),
@@ -69,15 +69,10 @@ pub(crate) fn stated(value: Option<&Value>) -> Result<Vec<ModelRelation>> {
 pub(super) fn sold_with(
     parameters: &BTreeMap<String, Value>,
     lines: &[CommitmentSpec],
-) -> Result<(OpenParts, Vec<Vec<String>>, Vec<ModelRelation>)> {
-    let relations = stated(parameters.get(RELATIONS))?;
-    let open = OpenParts::of(&relations);
-    Ok((open, joined_lines(&relations, lines), relations))
-}
-
-/// Whether a line of a composition belongs to this part of it.
-pub(crate) fn is_in(line: &str, part: &str) -> bool {
-    (line.strip_prefix(part)).is_some_and(|rest| rest.starts_with(':'))
+) -> Result<(OpenParts, Vec<Vec<String>>, Composition)> {
+    let composition = composition(parameters)?;
+    let booked = joined_lines(&composition.relations, lines);
+    Ok((composition.open(), booked, composition))
 }
 
 /// The value of a lock made from another one that names what the order took.
@@ -92,8 +87,8 @@ const BY_LINE: [&str; 2] = ["priceProducts", "accessTerms"];
 /// purchases share it, and it is a record that is never on sale.
 pub(super) fn taken(published: &ModelLock, lines: &BTreeSet<&str>) -> Result<ModelLock> {
     let model = &published.definition;
-    let parts = model.parameters.get(PARTS).and_then(Value::as_object);
-    let parts: BTreeSet<&String> = (parts.into_iter().flat_map(|parts| parts.keys()))
+    let parts = composition(&model.parameters)?.parts;
+    let parts: BTreeSet<&String> = (parts.iter())
         .filter(|part| lines.iter().any(|line| is_in(line, part)))
         .collect();
     let holds = |line: &str| parts.iter().any(|part| is_in(line, part));
@@ -252,7 +247,9 @@ pub(super) fn moments(
 ) -> Result<()> {
     let access = LineKind::Access.composed_type();
     let lent = LineKind::Rental.composed_type();
-    for one in stated(parameters.get(RELATIONS))? {
+    let composition = composition(parameters)?;
+    let open = composition.open();
+    for one in composition.relations {
         let (Some(anchor), Some(secs)) = (one.temporal_anchor, one.offset_secs) else {
             continue;
         };
@@ -262,7 +259,7 @@ pub(super) fn moments(
         }
         let counts = |node: &&ObligationNode| {
             let start = node.type_uri == HAND_OVER_RENTAL;
-            is_in(&node.node_key, &one.from)
+            open.holds(&one.from, &node.node_key)
                 && match anchor {
                     TemporalAnchor::AfterStart => start || node.type_uri == access,
                     TemporalAnchor::AfterCompletion => !start,
@@ -299,9 +296,7 @@ struct Line {
 /// The products of a composed model that no subscription may charge again, because it states more than the order of its
 /// parts: a renewal would charge a part that has ended.
 pub(super) fn paid_once(parameters: &BTreeMap<String, Value>) -> Result<Vec<String>> {
-    let more = stated(parameters.get(RELATIONS))?
-        .iter()
-        .any(|one| is_more(one.kind));
+    let more = (composition(parameters)?.relations.iter()).any(|one| one.kind.is_more());
     Ok(if more {
         Parts::of(parameters)?.products()
     } else {
@@ -313,51 +308,28 @@ pub(super) fn paid_once(parameters: &BTreeMap<String, Value>) -> Result<Vec<Stri
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Part {
     lines: Vec<Line>,
-    /// A composition that states a relation of its own beside the order of its parts.
-    own_rules: bool,
 }
 
 impl Part {
     fn new<'a>(
         lines: impl IntoIterator<Item = &'a CommitmentSpec>,
         product: impl Fn(&CommitmentSpec) -> Option<String>,
-        own: Option<&Value>,
-    ) -> Result<Self> {
-        let lines = lines
-            .into_iter()
-            .map(|line| {
-                let kind = LineKind::of_commitment(&line.commitment);
-                let product = product(line);
-                Line {
-                    kind,
-                    pool: (line.resource_type == "capacity_window")
-                        .then(|| line.resource_key.clone())
-                        .flatten(),
-                    paid: product.is_some() || line.tariff.is_some() || kind == LineKind::Delivery,
-                    product,
-                }
-            })
-            .collect();
-        let own_rules = stated(own)?.iter().any(|one| is_more(one.kind));
-        Ok(Self { lines, own_rules })
-    }
-
-    /// A model of the shop or a built-in one, before anybody chose its products.
-    pub(crate) fn of_profile(profile: &veyndo_host::profile::BusinessModelProfile) -> Result<Self> {
-        let pool = |line: &CommitmentSpec| {
-            let stated = profile
-                .parameters
-                .get("resourceKey")
-                .and_then(Value::as_str);
-            (line.resource_key.clone()).or_else(|| stated.map(str::to_owned))
-        };
-        let lines: Vec<CommitmentSpec> = (profile.commitments.iter())
-            .map(|line| CommitmentSpec {
-                resource_key: pool(line).or_else(|| Some(profile.id.clone())),
-                ..line.clone()
-            })
-            .collect();
-        Self::new(&lines, |_| None, profile.parameters.get(RELATIONS))
+    ) -> Self {
+        let lines = lines.into_iter().map(|line| {
+            let kind = LineKind::of_commitment(&line.commitment);
+            let product = product(line);
+            Line {
+                kind,
+                pool: (line.resource_type == "capacity_window")
+                    .then(|| line.resource_key.clone())
+                    .flatten(),
+                paid: product.is_some() || line.tariff.is_some() || kind == LineKind::Delivery,
+                product,
+            }
+        });
+        Self {
+            lines: lines.collect(),
+        }
     }
 
     fn has(&self, kind: LineKind) -> bool {
@@ -373,9 +345,14 @@ impl Part {
     }
 }
 
-/// The parts of a composition by name; nothing for a name the shop does not know.
+/// What a composition is judged by: its parts by name, nothing for a name the shop does not know, and what compositions
+/// among them state about their own. A composition that was opened stands beside its parts, with what it promises when it is
+/// bought.
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Parts(BTreeMap<String, Option<Part>>);
+pub(crate) struct Parts {
+    known: BTreeMap<String, Option<Part>>,
+    inner: Composition,
+}
 
 impl Parts {
     /// The parts a composed definition or a published lock names, with the lines the composition gave them.
@@ -391,29 +368,64 @@ impl Parts {
             let product = values.get("priceProducts")?.get(&line.line_id)?;
             Some(product.as_str()?.to_owned())
         };
-        let mut parts = BTreeMap::new();
-        for (name, part) in values
-            .get(PARTS)
-            .and_then(Value::as_object)
-            .into_iter()
-            .flatten()
-        {
-            let own = part.pointer("/parameters/relations");
-            let first = format!("{name}:");
-            let lines = lines.iter().filter(|line| line.line_id.starts_with(&first));
-            parts.insert(name.clone(), Some(Part::new(lines, product, own)?));
-        }
-        Ok(Self(parts))
+        let inner = Composition::of_parts(values.get(PARTS)).map_err(bad)?;
+        Ok(Self::sorted(inner, &lines, product))
     }
 
-    pub(crate) fn named(parts: impl IntoIterator<Item = (String, Option<Part>)>) -> Self {
-        Self(parts.into_iter().collect())
+    /// The models of the shop or built-in ones, before anybody chose their products.
+    pub(crate) fn of_profiles(
+        named: impl IntoIterator<Item = (String, Option<BusinessModelProfile>)>,
+    ) -> Result<Self> {
+        let (mut inner, mut lines, mut unknown) = (Composition::default(), Vec::new(), Vec::new());
+        for (name, profile) in named {
+            let Some(profile) = profile else {
+                unknown.push((name, None));
+                continue;
+            };
+            let stated = |value: &str| profile.parameters.get(value);
+            inner.add(&name, Composition::of(&stated).map_err(bad)?);
+            let pool = stated("resourceKey").and_then(Value::as_str);
+            lines.extend(profile.commitments.iter().map(|line| {
+                CommitmentSpec {
+                    line_id: format!("{name}:{}", line.line_id),
+                    resource_key: (line.resource_key.clone())
+                        .or_else(|| Some(pool.unwrap_or(&profile.id).to_owned())),
+                    ..line.clone()
+                }
+            }));
+        }
+        let mut parts = Self::sorted(inner, &lines, |_| None);
+        parts.known.extend(unknown);
+        Ok(parts)
+    }
+
+    fn sorted(
+        inner: Composition,
+        lines: &[CommitmentSpec],
+        product: impl Fn(&CommitmentSpec) -> Option<String>,
+    ) -> Self {
+        let open = inner.open();
+        let promised = |name: &String| {
+            let own = (lines.iter()).filter(|line| open.holds(name, &line.line_id));
+            (name.clone(), Some(Part::new(own, &product)))
+        };
+        let known = (inner.parts.iter().chain(&inner.opened)).map(promised);
+        Self {
+            known: known.collect(),
+            inner,
+        }
+    }
+
+    /// The place of a relation in the list that is judged; nothing for one that a composition among the parts states.
+    fn place(&self, index: usize) -> Option<usize> {
+        index.checked_sub(self.inner.relations.len())
     }
 
     /// The products the parts are sold for.
     pub(crate) fn products(&self) -> Vec<String> {
-        let lines = self.0.values().flatten().flat_map(|part| &part.lines);
-        lines.filter_map(|line| line.product.clone()).collect()
+        let lines = self.known.values().flatten().flat_map(|part| &part.lines);
+        let products: BTreeSet<&String> = lines.filter_map(|line| line.product.as_ref()).collect();
+        products.into_iter().cloned().collect()
     }
 }
 
@@ -421,7 +433,7 @@ impl Parts {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Refusal {
-    /// The place of the relation in its list; a model can also be refused for its parts.
+    /// The place of the relation in its list; a model can also be refused for its parts and for what they state themselves.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub index: Option<usize>,
     pub code: &'static str,
@@ -601,7 +613,8 @@ pub(super) fn schema() -> Value {
 
 /// The search for reasons against a model, over all of its relations.
 struct Search<'a> {
-    parts: &'a BTreeMap<String, Option<Part>>,
+    parts: &'a Parts,
+    /// What the compositions among the parts state, followed by the relations that are judged.
     graph: &'a RelationGraph,
     choices: &'a [Vec<String>],
     later: &'a [String],
@@ -611,7 +624,15 @@ struct Search<'a> {
 impl<'a> Search<'a> {
     /// What a part promises; a part nobody knows promises nothing that could be refused.
     fn part(&self, name: &str) -> Option<&'a Part> {
-        self.parts.get(name).and_then(Option::as_ref)
+        self.parts.known.get(name).and_then(Option::as_ref)
+    }
+
+    /// The parts a buyer gets one by one. An opened composition promises nothing beside its parts.
+    fn single(&self) -> impl Iterator<Item = (&'a String, &'a Part)> + use<'a> {
+        let Parts { known, inner } = self.parts;
+        (known.iter())
+            .filter(|(name, _)| !inner.opened.contains(*name))
+            .filter_map(|(name, part)| Some((name, part.as_ref()?)))
     }
 
     fn of(&self, kind: RelationKind) -> impl Iterator<Item = (usize, &'a ModelRelation)> + use<'a> {
@@ -622,7 +643,7 @@ impl<'a> Search<'a> {
     fn refuse(&mut self, index: usize, code: &'static str, reason: String) {
         let one = &self.graph.relations[index];
         self.found.push(Refusal {
-            index: Some(index),
+            index: self.parts.place(index),
             code,
             from: one.from.clone(),
             to: one.to.clone(),
@@ -630,9 +651,15 @@ impl<'a> Search<'a> {
         });
     }
 
+    /// Whether a buyer who takes one of two parts goes without the other one.
     fn members(&self, a: &str, b: &str) -> bool {
-        let holds = |group: &&Vec<String>, name: &str| group.iter().any(|member| member == name);
-        a != b && (self.choices.iter()).any(|group| holds(&group, a) && holds(&group, b))
+        let around = |group: &'a Vec<String>, name: &str| {
+            (group.iter()).position(|member| member == name || is_in(name, member))
+        };
+        (self.choices.iter()).any(|group| match (around(group, a), around(group, b)) {
+            (Some(a), Some(b)) => a != b,
+            _ => false,
+        })
     }
 
     fn fields(&mut self) {
@@ -645,6 +672,28 @@ impl<'a> Search<'a> {
                     "foreign_field",
                     format!("'{field}' does not belong to the relation {kind} between '{from}' and '{to}'"),
                 );
+            }
+        }
+    }
+
+    /// A relation names the parts of its own composition. One about a part of an inner composition would reach into what
+    /// that one promises as a whole.
+    fn names(&mut self) {
+        let opened = &self.parts.inner.opened;
+        for (index, one) in self.graph.relations.iter().enumerate() {
+            if self.parts.place(index).is_none() {
+                continue;
+            }
+            for name in [&one.from, &one.to] {
+                if let Some(around) = opened.iter().find(|around| is_in(name, around)) {
+                    self.refuse(
+                        index,
+                        "unknown_part",
+                        format!(
+                            "'{name}' belongs to '{around}'; a relation names '{around}' as a whole"
+                        ),
+                    );
+                }
             }
         }
     }
@@ -683,6 +732,27 @@ impl<'a> Search<'a> {
                         "the buyer takes either '{}' or '{}', so nothing else can join them",
                         one.from, one.to
                     ),
+                );
+            }
+        }
+    }
+
+    /// A choice is made with the purchase of the offer around it, by whoever buys all of it.
+    fn inner_choices(&mut self) {
+        for (index, one) in self.graph.relations.iter().enumerate() {
+            let named = match one.kind {
+                RelationKind::Alternative => vec![&one.from, &one.to],
+                RelationKind::Conditional => vec![&one.to],
+                _ => continue,
+            };
+            let leaves = |part: &&&String| {
+                (self.choices.iter().flatten()).any(|member| is_in(member, part.as_str()))
+            };
+            if let Some(part) = named.iter().find(leaves) {
+                self.refuse(
+                    index,
+                    "choice_inside",
+                    format!("'{part}' leaves its buyer a choice, so it is neither one side of another choice nor comes later; compose its parts instead"),
                 );
             }
         }
@@ -784,15 +854,15 @@ impl<'a> Search<'a> {
             });
             let Some((index, _)) = first else { continue };
             let mut lent: Vec<&str> = Vec::new();
-            for name in &booking.parts {
-                let lines = self
-                    .part(name)
-                    .map(|part| part.lines.as_slice())
-                    .unwrap_or_default();
+            for (name, part) in self.single() {
+                let within = |one: &String| one == name || is_in(name, one);
+                if !booking.parts.iter().any(within) {
+                    continue;
+                }
                 let lends = |line: &&Line| {
                     line.kind == LineKind::Rental && line.pool.as_deref() == Some(pool)
                 };
-                lent.extend(lines.iter().filter(lends).map(|_| name.as_str()));
+                lent.extend(part.lines.iter().filter(lends).map(|_| name.as_str()));
             }
             let twice = lent.iter().enumerate().find_map(|(at, a)| {
                 let b = (lent[at + 1..].iter()).find(|b| !self.members(a, b))?;
@@ -863,15 +933,15 @@ impl<'a> Search<'a> {
             .of(RelationKind::SharedSettlement)
             .flat_map(|(_, one)| [one.from.as_str(), one.to.as_str()])
             .collect();
-        for (name, part) in self.parts {
-            let Some(part) = part else { continue };
+        for (name, part) in self.single() {
+            let inside = |one: &&str| name == one || is_in(name, one);
             if part.has(LineKind::Settlement) {
                 self.refuse(
                     index,
                     "split_twice",
                     format!("'{name}' already divides the money of the order"),
                 );
-            } else if part.paid() && !within.contains(name.as_str()) {
+            } else if part.paid() && !within.iter().any(inside) {
                 self.refuse(
                     index,
                     "outside_group",
@@ -1029,8 +1099,9 @@ impl<'a> Search<'a> {
                 self.of(RelationKind::TemporalCoupling)
                     .take(index + 1)
                     .any(|(earlier, other)| {
+                        let (a, b) = (&other.to, &one.to);
                         earlier < index
-                            && other.to == one.to
+                            && (a == b || is_in(a, b) || is_in(b, a))
                             && (other.temporal_anchor == Some(TemporalAnchor::BeforeEnd)) == ends
                             && (ends || other.offset_secs.is_some_and(|offset| offset > 0))
                     });
@@ -1069,12 +1140,8 @@ impl<'a> Search<'a> {
             return;
         };
         let mut sold: BTreeMap<&str, &str> = BTreeMap::new();
-        for (name, part) in self.parts {
-            for product in part
-                .iter()
-                .flat_map(|part| &part.lines)
-                .filter_map(|line| line.product.as_deref())
-            {
+        for (name, part) in self.single() {
+            for product in (part.lines.iter()).filter_map(|line| line.product.as_deref()) {
                 let first = *sold.entry(product).or_insert(name);
                 if first != name && !self.members(first, name) {
                     self.refuse(
@@ -1094,22 +1161,19 @@ impl<'a> Search<'a> {
             .graph
             .relations
             .iter()
-            .position(|one| is_more(one.kind))
+            .position(|one| one.kind.is_more())
         else {
             return;
         };
-        for (name, part) in self.parts {
+        for (name, part) in self.single() {
             let renews = |line: &Line| {
                 line.product
                     .as_ref()
                     .is_some_and(|product| renewing.contains(product))
             };
-            if part
-                .as_ref()
-                .is_some_and(|part| part.lines.iter().any(renews))
-            {
+            if part.lines.iter().any(renews) {
                 self.found.push(Refusal {
-                    index: Some(index),
+                    index: self.parts.place(index),
                     code: "renews",
                     from: self.graph.relations[index].from.clone(),
                     to: name.clone(),
@@ -1118,27 +1182,12 @@ impl<'a> Search<'a> {
             }
         }
     }
-
-    /// The rules of a composition that is a part itself hold for its own purchase, which nobody makes here.
-    fn nested(&mut self) {
-        for (name, part) in self.parts {
-            if part.as_ref().is_some_and(|part| part.own_rules) {
-                self.found.push(Refusal {
-                    index: None,
-                    code: "nested",
-                    from: name.clone(),
-                    to: name.clone(),
-                    reason: format!("'{name}' states relations that hold only where it is sold by itself; compose its parts instead"),
-                });
-            }
-        }
-    }
 }
 
 /// What nobody stated but follows from the start and the end of the parts.
-fn implied(parts: &Parts, graph: &RelationGraph) -> Vec<Implied> {
+fn implied(parts: &Parts, relations: &[ModelRelation]) -> Vec<Implied> {
     let mut found = Vec::new();
-    for one in &graph.relations {
+    for one in relations {
         let (from, to) = (&one.from, &one.to);
         if one.temporal_anchor == Some(TemporalAnchor::AfterStart) {
             found.push(Implied {
@@ -1150,7 +1199,7 @@ fn implied(parts: &Parts, graph: &RelationGraph) -> Vec<Implied> {
         }
         let lends = |name| {
             parts
-                .0
+                .known
                 .get(name)
                 .and_then(Option::as_ref)
                 .is_some_and(|part| part.has(LineKind::Rental))
@@ -1179,24 +1228,24 @@ pub(crate) fn judge(
     renewing: &BTreeSet<String>,
 ) -> Judgement {
     let graph = RelationGraph {
-        instances: parts.0.keys().cloned().collect(),
-        relations: relations.to_vec(),
+        instances: parts.known.keys().cloned().collect(),
+        relations: [&parts.inner.relations[..], relations].concat(),
     };
-    let OpenParts { choices, later } = OpenParts::of(relations);
+    let OpenParts { choices, later } = OpenParts::of(&graph.relations);
     let mut refusals: Vec<Refusal> = graph
         .contradictions()
         .into_iter()
         .map(|found| Refusal {
-            index: Some(found.index),
+            index: parts.place(found.index),
             code: found.code,
-            from: relations[found.index].from.clone(),
-            to: relations[found.index].to.clone(),
+            from: graph.relations[found.index].from.clone(),
+            to: graph.relations[found.index].to.clone(),
             reason: found.reason,
         })
         .collect();
     let fits = refusals.is_empty();
     let mut search = Search {
-        parts: &parts.0,
+        parts,
         graph: &graph,
         choices: &choices,
         later: &later,
@@ -1212,10 +1261,11 @@ pub(crate) fn judge(
         });
     }
     search.fields();
-    search.nested();
+    search.names();
     // The rules below read statements that fit together and name only what belongs to them.
     if fits && search.found.is_empty() {
         search.choice();
+        search.inner_choices();
         search.conditions();
         search.resources();
         search.settlement();
@@ -1225,7 +1275,7 @@ pub(crate) fn judge(
         search.renewals(renewing);
     }
     refusals.extend(search.found);
-    let known = |name: &String| parts.0.get(name).is_some_and(Option::is_some);
+    let known = |name: &String| parts.known.get(name).is_some_and(Option::is_some);
     let judged: Vec<Judged> = relations
         .iter()
         .enumerate()
@@ -1266,7 +1316,7 @@ pub(crate) fn judge(
             Some(refusals.is_empty())
         },
         relations: judged,
-        implied: implied(parts, &graph),
+        implied: implied(parts, relations),
         choices,
         later,
         refusals,
@@ -1293,9 +1343,9 @@ fn values_of(definition: &ModelDefinition) -> BTreeMap<String, Value> {
     values
 }
 
-/// Who a definition gives a share of the money.
+/// Who a definition gives a share of the money, itself or in a composition among its parts.
 pub(super) fn shares(definition: &ModelDefinition) -> Result<Vec<GroupShare>> {
-    let relations = stated(values_of(definition).get(RELATIONS))?;
+    let relations = composition(&values_of(definition))?.relations;
     Ok(relations.into_iter().flat_map(|one| one.shares).collect())
 }
 
@@ -1307,7 +1357,7 @@ pub(super) fn admit_definition(definition: &ModelDefinition) -> Result<()> {
     }
     let relations = stated(values.get(RELATIONS))?;
     judge(&Parts::of(&values)?, &relations, &BTreeSet::new()).admit()?;
-    admit_overall_price(&OpenParts::of(&relations), &values)?;
+    admit_overall_price(&composition(&values)?.open(), &values)?;
     admit_parts(values.get(PARTS))
 }
 

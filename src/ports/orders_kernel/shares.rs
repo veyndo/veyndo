@@ -34,8 +34,7 @@ pub(crate) async fn stated(
     let Some(graph) = parts::agreed(conn, tenant, agreement).await? else {
         return Ok(None);
     };
-    let one = graph
-        .relations
+    let one = (graph.says.relations)
         .into_iter()
         .find(|one| one.kind == RelationKind::SharedSettlement && !one.shares.is_empty());
     Ok(one.map(|one| Shares {

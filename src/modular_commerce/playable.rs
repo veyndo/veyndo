@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use veyndo_catalog::store::catalog_reads;
 use veyndo_catalog::store::references::known_ids;
 use veyndo_core::{Result, StatusCode};
-use veyndo_host::model_relations::{ModelRelation, OpenParts, RelationGraph, RelationKind};
+use veyndo_host::model_relations::{Composition, RelationGraph, RelationKind};
 use veyndo_host::profile::CommitmentSpec;
 use veyndo_intelligence::domain::year::offer::{
     Bookable, Branch, ExtraLine, Fact, LaterLine, LaterPart, Lines, LoanLine, Promise, Unplayable,
@@ -74,7 +74,7 @@ async fn bookable(
     sold: &OnSale,
     model: &str,
 ) -> Result<std::result::Result<Bookable, Unplayable>> {
-    let arranged = match Arranged::of(&sold.lines, &sold.open, sold.relations()) {
+    let arranged = match Arranged::of(&sold.lines, sold.says()) {
         Ok(arranged) => arranged,
         Err(reason) => return Ok(Err(reason)),
     };
@@ -248,12 +248,12 @@ impl<'a> Arranged<'a> {
     /// The lines every buyer gets, those of each part of a choice and those that come later, or why no year can be played.
     fn of(
         lines: &'a [CommitmentSpec],
-        open: &OpenParts,
-        relations: &[ModelRelation],
+        says: &Composition,
     ) -> std::result::Result<Self, Unplayable> {
+        let open = &says.open();
         let of_part = |part: &str| {
             let part = part.to_owned();
-            lines.iter().filter(move |line| is_in(&line.line_id, &part))
+            (lines.iter()).filter(move |line| open.holds(&part, &line.line_id))
         };
         let apart: Vec<&String> = open.choices.iter().flatten().chain(&open.later).collect();
         let held = |line: &&CommitmentSpec| !apart.iter().any(|part| is_in(&line.line_id, part));
@@ -290,7 +290,7 @@ impl<'a> Arranged<'a> {
         if metering + usize::from(always.usage.is_some()) > 1 {
             return Err(Unplayable::TwoMeters);
         }
-        if loan_waits(lines, relations) {
+        if loan_waits(lines, says) {
             return Err(Unplayable::LoanWaits);
         }
         let mut later = Vec::new();
@@ -302,7 +302,7 @@ impl<'a> Arranged<'a> {
                     promise,
                 })
             };
-            let facts = (relations.iter())
+            let facts = (says.relations.iter())
                 .filter(|one| one.kind == RelationKind::Conditional && one.to == *part);
             later.push(LaterPart {
                 part: part.clone(),
@@ -326,16 +326,16 @@ impl<'a> Arranged<'a> {
 
 /// Whether something is lent only after access or use. Access starts with the payment and use ends with the return, so a year
 /// could not hand the thing over on the day it was booked for.
-fn loan_waits(lines: &[CommitmentSpec], relations: &[ModelRelation]) -> bool {
+fn loan_waits(lines: &[CommitmentSpec], says: &Composition) -> bool {
     let promises = |part: &str, wanted: &[&str]| {
         (lines.iter())
             .any(|line| is_in(&line.line_id, part) && wanted.contains(&line.commitment.as_str()))
     };
     let graph = RelationGraph {
         instances: Default::default(),
-        relations: relations.to_vec(),
+        relations: says.in_time(),
     };
-    (relations.iter())
+    (graph.relations.iter())
         .filter(|one| promises(&one.from, &["grant_access", "meter_usage"]))
         .any(|one| {
             let behind = graph.waiting_for(&one.from);
@@ -371,26 +371,28 @@ mod tests {
         line(id, "provide_service", &json!({"charge":"milestone"}))
     }
 
-    fn relations(stated: Value) -> Vec<ModelRelation> {
-        serde_json::from_value(stated).unwrap()
-    }
-
     /// What a year makes of an offer, or why it makes nothing of it.
     fn arranged<'a>(
         lines: &'a [CommitmentSpec],
-        stated: &[ModelRelation],
+        stated: &Value,
     ) -> std::result::Result<Arranged<'a>, Unplayable> {
-        Arranged::of(lines, &OpenParts::of(stated), stated)
+        let parts = (lines.iter()).filter_map(|line| line.line_id.split_once(':'));
+        let says = Composition {
+            parts: parts.map(|(part, _)| part.to_owned()).collect(),
+            relations: serde_json::from_value(stated.clone()).unwrap(),
+            ..Composition::default()
+        };
+        Arranged::of(lines, &says)
     }
 
     fn refused(lines: &[CommitmentSpec], stated: Value) -> Option<Unplayable> {
-        arranged(lines, &relations(stated)).err()
+        arranged(lines, &stated).err()
     }
 
     #[test]
     fn a_year_is_played_with_one_loan_and_use_billed_by_the_month() {
         let named = |lines: &[CommitmentSpec]| {
-            arranged(lines, &[]).map(|found| {
+            arranged(lines, &json!([])).map(|found| {
                 let always = found.always;
                 (always.usage.is_some(), always.extras.len())
             })
@@ -450,8 +452,7 @@ mod tests {
             loan("large:loan"),
             meter("use:meter", "month"),
         ]);
-        let stated = relations(either.clone());
-        let found = arranged(&lines, &stated).unwrap();
+        let found = arranged(&lines, &either).unwrap();
         let parts: Vec<Vec<&str>> = (found.choices.iter())
             .map(|group| group.iter().map(|(part, _)| part.as_str()).collect())
             .collect();
@@ -478,9 +479,9 @@ mod tests {
 
     #[test]
     fn a_later_part_is_known_with_the_facts_it_waits_for() {
-        let stated = relations(json!([
+        let stated = json!([
             {"kind":"conditional","from":"rental","to":"check","condition":"damaged"},
-            {"kind":"conditional","from":"start","to":"check","condition":"fulfilled"}]));
+            {"kind":"conditional","from":"start","to":"check","condition":"fulfilled"}]);
         let lines = [
             loan("rental:loan"),
             service("start:talk"),
@@ -507,6 +508,32 @@ mod tests {
             1,
             "what comes later is nobody's to order"
         );
+    }
+
+    #[test]
+    fn an_offer_inside_of_another_one_is_played_with_its_own_choice_and_later_part() {
+        let stated = json!([
+            {"kind":"alternative","from":"small","to":"large"},
+            {"kind":"conditional","from":"small","to":"check","condition":"damaged"}]);
+        let parts = json!({"small": {}, "large": {}, "check": {}});
+        let inner = json!({"parameters": {"composedOf": parts, "relations": stated}});
+        let around = json!({"hire": inner, "course": {}});
+        let says = Composition::of(&|name| (name == "composedOf").then_some(&around)).unwrap();
+        let lines = [
+            loan("hire:small:loan"),
+            loan("hire:large:loan"),
+            service("hire:check:work"),
+            service("course:talk"),
+        ];
+        let found = Arranged::of(&lines, &says).unwrap();
+        let [group] = found.choices.as_slice() else {
+            panic!("one choice: {:?}", found.choices)
+        };
+        let parts: Vec<&str> = group.iter().map(|(part, _)| part.as_str()).collect();
+        assert_eq!(parts, ["hire:large", "hire:small"]);
+        assert_eq!(found.later[0].part, "hire:check");
+        assert_eq!(found.later[0].when[0].from, "hire:small");
+        assert_eq!(found.always.extras.len(), 1);
     }
 
     #[test]

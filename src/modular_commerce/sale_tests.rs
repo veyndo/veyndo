@@ -7,7 +7,7 @@ use crate::ports::orders_kernel::price::LinePrice;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use veyndo_core::Result;
-use veyndo_host::model_relations::OpenParts;
+use veyndo_host::model_relations::{Composition, OpenParts};
 use veyndo_host::profile::CommitmentSpec;
 use veyndo_inventory::store::allocations::AllocationRow;
 use veyndo_kernel::binding::ModelLock;
@@ -44,7 +44,7 @@ fn studio(parameters: Value) -> OnSale {
         ],
         open: OpenParts::default(),
         same_booking: Vec::new(),
-        relations: Vec::new(),
+        says: Composition::default(),
         parameters: stated,
     }
 }

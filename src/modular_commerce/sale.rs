@@ -18,7 +18,7 @@ use sqlx::PgConnection;
 use std::collections::{BTreeMap, BTreeSet};
 use veyndo_core::document::{lenient, view};
 use veyndo_core::{Error, Result, State, bad, conflict, economic_time};
-use veyndo_host::model_relations::{ModelRelation, OpenParts};
+use veyndo_host::model_relations::{Composition, OpenParts};
 use veyndo_host::profile::CommitmentSpec;
 use veyndo_inventory::store::allocations::AllocationRow;
 use veyndo_kernel::binding::{ModelLock, OfferVersion};
@@ -145,7 +145,7 @@ pub(super) struct OnSale {
     /// The lines of a composition that use one booking together.
     same_booking: Vec<Vec<String>>,
     /// What a composition says about its parts.
-    relations: Vec<ModelRelation>,
+    says: Composition,
     parameters: BTreeMap<String, Value>,
 }
 
@@ -236,7 +236,7 @@ impl OnSale {
         if lines.is_empty() {
             return Ok(None);
         }
-        let (open, same_booking, relations) = if composition.is_some() {
+        let (open, same_booking, says) = if composition.is_some() {
             relations::sold_with(&lock.definition.parameters, &lines)?
         } else {
             Default::default()
@@ -251,7 +251,7 @@ impl OnSale {
             lines,
             open,
             same_booking,
-            relations,
+            says,
             parameters,
         }))
     }
@@ -281,7 +281,7 @@ impl OnSale {
             lines: profile.commitments,
             open: OpenParts::default(),
             same_booking: Vec::new(),
-            relations: Vec::new(),
+            says: Composition::default(),
             parameters: profile.parameters,
         }))
     }
@@ -292,8 +292,8 @@ impl OnSale {
     }
 
     /// What a composition says about its parts.
-    pub(super) fn relations(&self) -> &[ModelRelation] {
-        &self.relations
+    pub(super) fn says(&self) -> &Composition {
+        &self.says
     }
 
     fn text(&self, name: &str) -> Option<&str> {
@@ -803,7 +803,7 @@ async fn read(
         if !renewing(&mut *conn, tenant, &products).await?.is_empty() {
             return Err(conflict(RENEWS));
         }
-        if offer.relations.iter().any(access_window::ends_early) {
+        if (offer.says.relations.iter()).any(access_window::ends_early) {
             let now = economic_time::seconds(&mut *conn, tenant).await?;
             sold.admits_access(items, now)?;
         }
@@ -864,7 +864,7 @@ impl Sold {
                     (&part.spec, stated.and_then(|stated| stated.term))
                 })
                 .collect();
-            access_window::admit(&offer.relations, &lines, now)?;
+            access_window::admit(&offer.says.in_time(), &lines, now)?;
         }
         Ok(())
     }

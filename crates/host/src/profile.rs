@@ -1,5 +1,5 @@
 //! Versioned business-model profile definitions compiled through the same deterministic project planner without hardcoded model names (D01/D02).
-use crate::model_relations::{ModelRelation, OpenParts, shared_bookings};
+use crate::model_relations::{Composition, ModelRelation, OpenParts, is_in, shared_bookings};
 use crate::plan::{self, Frozen, Preview, ProjectSpec, Requirement};
 use crate::{Catalog, Check};
 use semver::Version;
@@ -53,12 +53,9 @@ pub fn joined_lines(relations: &[ModelRelation], lines: &[CommitmentSpec]) -> Ve
     let mut joined = Vec::new();
     for booking in shared_bookings(relations) {
         let books = |line: &&CommitmentSpec| {
-            let part = |part: &String| {
-                (line.line_id.strip_prefix(part.as_str())).is_some_and(|rest| rest.starts_with(':'))
-            };
             line.resource_type == "capacity_window"
                 && line.resource_key.as_ref() == Some(&booking.resource_key)
-                && booking.parts.iter().any(part)
+                && (booking.parts.iter()).any(|part| is_in(&line.line_id, part))
         };
         let of_booking = lines.iter().filter(books);
         joined.push(of_booking.map(|line| line.line_id.clone()).collect());
@@ -243,14 +240,9 @@ impl BusinessModelProfile {
         } else {
             "declared_model"
         };
-        let relations = match self.parameters.get("relations") {
-            Some(stated) if self.parameters.contains_key("composedOf") => {
-                serde_json::from_value::<Vec<ModelRelation>>(stated.clone())
-                    .map_err(|e| format!("relations of {}: {e}", self.id))?
-            }
-            _ => Vec::new(),
-        };
-        let OpenParts { choices, later } = OpenParts::of(&relations);
+        let composition = Composition::of(&|name| self.parameters.get(name))
+            .map_err(|e| format!("{}: {e}", self.id))?;
+        let OpenParts { choices, later } = composition.open();
         Ok(CompiledOfferPlan {
             profile_id: self.id.clone(),
             profile_version: self.version.clone(),
@@ -262,7 +254,7 @@ impl BusinessModelProfile {
             lines: self.commitments.clone(),
             choices,
             later,
-            same_booking: joined_lines(&relations, &self.commitments),
+            same_booking: joined_lines(&composition.relations, &self.commitments),
         })
     }
 

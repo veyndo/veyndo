@@ -50,6 +50,17 @@ impl RelationKind {
         Self::CompensatesWith,
         Self::TemporalCoupling,
     ];
+
+    /// Whether a kind says more than the order of the parts.
+    pub fn is_more(self) -> bool {
+        !matches!(self, Self::DependsOn | Self::Parallel)
+    }
+}
+
+/// Whether a line, or a part of an inner composition, belongs to this part of a composition: its name begins with the name
+/// of the part.
+pub fn is_in(name: &str, part: &str) -> bool {
+    (name.strip_prefix(part)).is_some_and(|rest| rest.starts_with(':'))
 }
 
 /// Effect of reversing `from` on `to` when a `CompensatesWith` relation is triggered.
@@ -200,7 +211,8 @@ pub struct SharedBooking {
     pub parts: BTreeSet<String>,
 }
 
-/// The bookings a model shares between its parts. Two statements about one pool with a part in common mean one booking.
+/// The bookings a model shares between its parts. Two statements about one pool with a part in common mean one booking, and
+/// so do one about an inner composition and one about a part of it.
 pub fn shared_bookings(relations: &[ModelRelation]) -> Vec<SharedBooking> {
     let mut found: Vec<SharedBooking> = Vec::new();
     for one in relations {
@@ -212,8 +224,9 @@ pub fn shared_bookings(relations: &[ModelRelation]) -> Vec<SharedBooking> {
             parts: BTreeSet::from([one.from.clone(), one.to.clone()]),
         };
         found.retain(|known| {
-            let apart =
-                known.resource_key != joined.resource_key || known.parts.is_disjoint(&joined.parts);
+            let meet =
+                |a: &String| (joined.parts.iter()).any(|b| a == b || is_in(a, b) || is_in(b, a));
+            let apart = known.resource_key != joined.resource_key || !known.parts.iter().any(meet);
             if !apart {
                 joined.parts.extend(known.parts.iter().cloned());
             }
@@ -222,6 +235,104 @@ pub fn shared_bookings(relations: &[ModelRelation]) -> Vec<SharedBooking> {
         found.push(joined);
     }
     found
+}
+
+/// The parts of a composition and what holds between them. A part that is a composition itself and states more than the order
+/// of its parts is opened: its own parts stand in its place under names that begin with its name, and what it states holds
+/// for them. Every other part is one whole.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Composition {
+    /// The parts a buyer gets and a merchant ends.
+    pub parts: BTreeSet<String>,
+    /// The compositions among the parts that were opened. The composition around one speaks of it as a whole.
+    pub opened: BTreeSet<String>,
+    /// What is stated, the innermost compositions first.
+    pub relations: Vec<ModelRelation>,
+}
+
+impl Composition {
+    /// Read the parameters of a model; `stated` finds one by its name. A model that is no composition has no parts.
+    pub fn of<'a>(stated: &dyn Fn(&str) -> Option<&'a Value>) -> Check<Self> {
+        let parts = stated("composedOf");
+        let mut found = Self::of_parts(parts)?;
+        if let Some(own) = stated("relations").filter(|_| parts.is_some()) {
+            let own: Vec<ModelRelation> =
+                serde_json::from_value(own.clone()).map_err(|e| format!("relations: {e}"))?;
+            found.relations.extend(own);
+        }
+        Ok(found)
+    }
+
+    /// Read the parts of a composition and what those of them state that were opened.
+    pub fn of_parts(parts: Option<&Value>) -> Check<Self> {
+        let mut found = Self::default();
+        for (name, part) in parts.and_then(Value::as_object).into_iter().flatten() {
+            let own = Self::of(&|value| part.get("parameters")?.get(value))?;
+            found.add(name, own);
+        }
+        Ok(found)
+    }
+
+    /// Take a part in under its name, with what it holds and states itself.
+    pub fn add(&mut self, name: &str, part: Self) {
+        if !part.relations.iter().any(|one| one.kind.is_more()) {
+            self.parts.insert(name.into());
+            return;
+        }
+        let own = |inner: &String| format!("{name}:{inner}");
+        self.opened.insert(name.into());
+        self.opened.extend(part.opened.iter().map(own));
+        self.parts.extend(part.parts.iter().map(own));
+        self.relations
+            .extend(part.relations.into_iter().map(|one| ModelRelation {
+                from: own(&one.from),
+                to: own(&one.to),
+                settlement_group: one.settlement_group.as_ref().map(own),
+                ..one
+            }));
+    }
+
+    /// The parts a name stands for: the part itself, or those of an opened composition.
+    pub fn behind<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a str> {
+        (self.parts.iter().map(String::as_str))
+            .filter(move |part| *part == name || is_in(part, name))
+    }
+
+    /// What is left open until somebody buys the composition.
+    pub fn open(&self) -> OpenParts {
+        OpenParts::of(&self.relations)
+    }
+
+    /// What is stated about time, between the parts themselves: what waits for an opened composition waits for each part
+    /// bought with it, and what one waits for holds up each of its parts. Access that ends before the return of what a
+    /// composition lends counts from the last of these things.
+    pub fn in_time(&self) -> Vec<ModelRelation> {
+        let later = self.open().later;
+        let bought = |name: &str, part: &str| {
+            !(later.iter()).any(|one| is_in(one, name) && (one == part || is_in(part, one)))
+        };
+        let mut found = Vec::new();
+        for one in &self.relations {
+            let ends = one.temporal_anchor == Some(TemporalAnchor::BeforeEnd);
+            if !one.orders() && !ends {
+                continue;
+            }
+            let first: Vec<&str> = if ends {
+                vec![&one.from]
+            } else {
+                let parts = self.behind(&one.from);
+                parts.filter(|part| bought(&one.from, part)).collect()
+            };
+            for from in first {
+                found.extend(self.behind(&one.to).map(|to| ModelRelation {
+                    from: from.into(),
+                    to: to.into(),
+                    ..one.clone()
+                }));
+            }
+        }
+        found
+    }
 }
 
 /// What a model leaves open until somebody buys it.
@@ -266,6 +377,13 @@ impl OpenParts {
 
     pub fn is_empty(&self) -> bool {
         self.choices.is_empty() && self.later.is_empty()
+    }
+
+    /// Whether a line belongs to what a part promises. What a fact adds to a composition later is no part of it for the
+    /// composition around it: it holds nothing up, and it does not end with it.
+    pub fn holds(&self, part: &str, line: &str) -> bool {
+        is_in(line, part)
+            && !(self.later.iter()).any(|later| is_in(later, part) && is_in(line, later))
     }
 }
 
@@ -461,33 +579,62 @@ pub struct Withdrawal {
 }
 
 impl RelationGraph {
+    /// The innermost parts a name stands for: itself, or those of a composition among the instances.
+    pub fn behind(&self, name: &str) -> Vec<&String> {
+        let whole = |one: &String| self.instances.iter().any(|other| is_in(other, one));
+        (self.instances.iter())
+            .filter(|one| (*one == name || is_in(one, name)) && !whole(one))
+            .collect()
+    }
+
     /// What follows when `named` are withdrawn. A cascade takes the next part along, and so does a start that will never
     /// come. A part that merely ends keeps its price if it had started; one that had not gave nothing and goes as well.
-    pub fn withdrawal(&self, named: &[&str], started: &BTreeSet<String>) -> Withdrawal {
+    /// A composition among the instances is withdrawn with the last of its parts. `empty` are the parts of which nothing is
+    /// left that somebody bought: they were withdrawn before, or only a fact adds them.
+    pub fn withdrawal(
+        &self,
+        named: &[&str],
+        started: &BTreeSet<String>,
+        empty: &BTreeSet<String>,
+    ) -> Withdrawal {
         let mut found = Withdrawal::default();
-        for &name in named {
-            found.withdrawn.insert(name.into(), None);
+        for part in named.iter().flat_map(|name| self.behind(name)) {
+            found.withdrawn.insert(part.clone(), None);
         }
         let mut open: Vec<String> = found.withdrawn.keys().cloned().collect();
-        while let Some(from) = open.pop() {
-            for one in self.relations.iter().filter(|one| one.from == from) {
-                if found.withdrawn.contains_key(&one.to) {
-                    continue;
-                }
-                let begun = started.contains(&one.to);
+        while let Some(gone) = open.pop() {
+            let left = |part: &&String| {
+                !found.withdrawn.contains_key(*part) && !empty.contains(part.as_str())
+            };
+            let emptied =
+                |around: &&String| is_in(&gone, around) && !self.behind(around).iter().any(left);
+            let from: BTreeSet<&String> = (self.instances.iter())
+                .filter(|one| **one == gone || emptied(one))
+                .collect();
+            for one in self.relations.iter().filter(|one| from.contains(&one.from)) {
+                let came = self
+                    .behind(&one.from)
+                    .iter()
+                    .any(|part| started.contains(*part));
                 let ends = one.compensation_policy == Some(CompensationPolicy::Terminate);
-                let goes = one.compensation_policy == Some(CompensationPolicy::Cascade)
-                    || ends && !begun
-                    || one.temporal_anchor == Some(TemporalAnchor::AfterStart)
-                        && !begun
-                        && !started.contains(&from);
-                if goes {
-                    found.ended.remove(&one.to);
-                    found.withdrawn.insert(one.to.clone(), Some(from.clone()));
-                    open.push(one.to.clone());
-                } else if ends {
-                    let because = found.ended.entry(one.to.clone());
-                    because.or_insert_with(|| from.clone());
+                for to in self.behind(&one.to) {
+                    if found.withdrawn.contains_key(to) {
+                        continue;
+                    }
+                    let begun = started.contains(to);
+                    let goes = one.compensation_policy == Some(CompensationPolicy::Cascade)
+                        || ends && !begun
+                        || one.temporal_anchor == Some(TemporalAnchor::AfterStart)
+                            && !begun
+                            && !came;
+                    if goes {
+                        found.ended.remove(to);
+                        found.withdrawn.insert(to.clone(), Some(gone.clone()));
+                        open.push(to.clone());
+                    } else if ends {
+                        let because = found.ended.entry(to.clone());
+                        because.or_insert_with(|| gone.clone());
+                    }
                 }
             }
         }
@@ -1584,6 +1731,91 @@ mod tests {
         // Repeating a statement, or stating the opposite direction, is no contradiction.
         assert!(conflicting(compensates("plan", "device", Cascade)).is_ok());
         assert!(conflicting(compensates("device", "plan", Terminate)).is_ok());
+    }
+
+    #[test]
+    fn an_inner_composition_goes_with_the_last_of_its_parts() {
+        use CompensationPolicy::{Cascade, Terminate};
+        let inner = |parts: &[&str], relations: &[ModelRelation]| Composition {
+            parts: parts.iter().map(|part| (*part).to_owned()).collect(),
+            relations: relations.to_vec(),
+            ..Composition::default()
+        };
+        let mut hire = Composition::default();
+        let after = |condition: &str| ModelRelation {
+            condition: Some(condition.into()),
+            ..rel(RelationKind::Conditional, "machine", "check")
+        };
+        let own = [
+            compensates("machine", "manual", Terminate),
+            after("damaged"),
+        ];
+        hire.add("box", inner(&["machine", "manual", "kit", "check"], &own));
+        hire.add(
+            "plain",
+            inner(&["a", "b"], &[rel(RelationKind::DependsOn, "a", "b")]),
+        );
+        hire.add("course", Composition::default());
+        hire.add("card", Composition::default());
+        assert_eq!(
+            names(&hire.parts),
+            [
+                "box:check",
+                "box:kit",
+                "box:machine",
+                "box:manual",
+                "card",
+                "course",
+                "plain"
+            ]
+        );
+        assert_eq!(names(&hire.opened), ["box"]);
+        hire.relations.push(compensates("box", "course", Cascade));
+        hire.relations.push(compensates("card", "box", Terminate));
+        hire.relations
+            .push(rel(RelationKind::DependsOn, "box", "card"));
+        // What waits for the composition waits for what was bought with it.
+        let waits: Vec<String> = (hire.in_time().into_iter()).map(|one| one.from).collect();
+        assert_eq!(waits, ["box:kit", "box:machine", "box:manual"]);
+
+        let graph = RelationGraph {
+            instances: hire.parts.union(&hire.opened).cloned().collect(),
+            relations: hire.relations.clone(),
+        };
+        let of = |names: &[&str]| -> BTreeSet<String> {
+            names.iter().map(|name| (*name).to_owned()).collect()
+        };
+        let found = |named: &[&str], started: &[&str], empty: &[&str]| {
+            let found = graph.withdrawal(named, &of(started), &of(empty));
+            let gone: BTreeSet<String> = found.withdrawn.into_keys().collect();
+            (gone, found.ended)
+        };
+        let later = ["box:check"];
+        // One part of it leaves the rest and what belongs to the whole.
+        let one = found(&["box:machine"], &["box:manual"], &later);
+        let machine = BTreeMap::from([("box:manual".to_owned(), "box:machine".to_owned())]);
+        assert_eq!(one, (of(&["box:machine"]), machine));
+        // The last one takes along what belongs to the whole, also when the others went before.
+        let last = found(
+            &["box:kit"],
+            &[],
+            &["box:check", "box:machine", "box:manual"],
+        );
+        assert_eq!(last.0, of(&["box:kit", "course"]));
+        let whole = found(&["box"], &[], &later);
+        let parts = [
+            "box:check",
+            "box:kit",
+            "box:machine",
+            "box:manual",
+            "course",
+        ];
+        assert_eq!(whole.0, of(&parts));
+        // What ends the whole ends each part that had begun and withdraws the others.
+        let (gone, ended) = found(&["card"], &["box:machine", "box:manual"], &later);
+        assert_eq!(gone, of(&["box:check", "box:kit", "card"]));
+        let ended: Vec<&str> = ended.keys().map(String::as_str).collect();
+        assert_eq!(ended, ["box:machine", "box:manual"]);
     }
 
     /// The expected outcome by definition: transitive closure of the cascades, computed without the planner.
