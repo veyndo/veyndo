@@ -2036,7 +2036,7 @@ ALTER TABLE ONLY public.product_channel_visibility
 ALTER TABLE ONLY public.product_channel_visibility FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.product_feed_dirty
-    ADD CONSTRAINT product_feed_dirty_pkey PRIMARY KEY (tenant, product_id);
+    ADD CONSTRAINT product_feed_dirty_pkey PRIMARY KEY (tenant, product_id, writer);
 
 ALTER TABLE ONLY public.product_feed_dirty FORCE ROW LEVEL SECURITY;
 
@@ -2307,7 +2307,7 @@ ALTER TABLE ONLY public.storefront_listing ALTER COLUMN search_text SET STATISTI
 ALTER TABLE ONLY public.storefront_listing FORCE ROW LEVEL SECURITY;
 
 ALTER TABLE ONLY public.storefront_listing_dirty
-    ADD CONSTRAINT storefront_listing_dirty_pkey PRIMARY KEY (tenant, product_id);
+    ADD CONSTRAINT storefront_listing_dirty_pkey PRIMARY KEY (tenant, product_id, writer);
 
 ALTER TABLE ONLY public.storefront_listing_dirty FORCE ROW LEVEL SECURITY;
 
@@ -4588,6 +4588,20 @@ CREATE FUNCTION public.seed_workspace_roles(t text) RETURNS void
 (t,'editor',jsonb_build_object('name',jsonb_build_object('en-GB','Editor','de-DE','Redakteur','es-ES','Editor','fr-FR','Éditeur'),'permissions','["catalog.read", "orders.read", "payments.read", "settings.read", "knowledge.read", "overview.read", "assistant.use", "automation.read", "channels.read", "environments.read", "apps.read", "catalog.write", "knowledge.write"]'::jsonb,'active',true),true),
 (t,'viewer',jsonb_build_object('name',jsonb_build_object('en-GB','Viewer','de-DE','Leser','es-ES','Lector','fr-FR','Lecteur'),'permissions','["catalog.read", "orders.read", "payments.read", "settings.read", "knowledge.read", "overview.read", "assistant.use", "automation.read", "channels.read", "environments.read", "apps.read"]'::jsonb,'active',true),true) ON CONFLICT DO NOTHING;
 $$;
+
+CREATE FUNCTION public.settlement_paid_parties(shares jsonb) RETURNS jsonb
+    LANGUAGE sql IMMUTABLE PARALLEL SAFE
+    AS $_$ SELECT jsonb_path_query_array(shares, '$[*] ? (@.shareMinor > 0 && !(@.role == "platform")).partyId') $_$;
+
+CREATE FUNCTION public.settlement_split_state(gross_minor bigint, refunded_minor bigint, shares jsonb, released_parties jsonb, owed_back jsonb) RETURNS text
+    LANGUAGE sql IMMUTABLE PARALLEL SAFE
+    AS $_$ SELECT CASE
+        WHEN refunded_minor < gross_minor AND NOT released_parties @> public.settlement_paid_parties(shares) THEN 'open'
+        WHEN jsonb_path_exists(owed_back, '$.* ? (@ > 0)') THEN 'to_recover'
+        WHEN refunded_minor >= gross_minor AND jsonb_path_exists(released_parties, '$[*] ? (@ == $paid[*])',
+            jsonb_set('{}', '{paid}', public.settlement_paid_parties(shares))) THEN 'to_recover'
+        WHEN NOT released_parties @> public.settlement_paid_parties(shares) THEN 'refunded'
+        ELSE 'released' END $_$;
 
 CREATE FUNCTION public.stamp_language_registry() RETURNS trigger
     LANGUAGE plpgsql
@@ -9105,6 +9119,7 @@ CREATE TABLE public.order_settlement_splits (
     revision bigint DEFAULT 1 NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     created_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
+    owed_back jsonb DEFAULT '{}'::jsonb NOT NULL,
     CONSTRAINT order_settlement_splits_gross_check CHECK ((gross_minor >= 0))
 );
 
@@ -9638,7 +9653,8 @@ CREATE TABLE public.product_channel_visibility (
 CREATE TABLE public.product_feed_dirty (
     tenant text NOT NULL,
     product_id text NOT NULL,
-    queued_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL
+    queued_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    writer xid8 DEFAULT pg_current_xact_id() NOT NULL
 );
 
 CREATE TABLE public.product_feed_items (
@@ -10118,7 +10134,8 @@ CREATE TABLE public.storefront_listing (
 CREATE TABLE public.storefront_listing_dirty (
     tenant text NOT NULL,
     product_id text NOT NULL,
-    queued_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL
+    queued_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    writer xid8 DEFAULT pg_current_xact_id() NOT NULL
 );
 
 CREATE TABLE public.storefront_listing_names (
@@ -11635,7 +11652,7 @@ COPY public.order_receipts (id, tenant, order_id, kind, number, locale, snapshot
 COPY public.order_rentals (tenant, id, order_id, resource_key, allocation_id, state, deposit_minor, deposit_captured_minor, revision, created_at, starts_at, ends_at) FROM stdin;
 
 
-COPY public.order_settlement_splits (tenant, order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, revision, updated_at, created_at) FROM stdin;
+COPY public.order_settlement_splits (tenant, order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, revision, updated_at, created_at, owed_back) FROM stdin;
 
 
 COPY public.order_state_machines (tenant, data, revision) FROM stdin;
@@ -11759,7 +11776,7 @@ COPY public.product_categories (tenant, product_id, category_id) FROM stdin;
 COPY public.product_channel_visibility (tenant, product_id, channel_id, visible) FROM stdin;
 
 
-COPY public.product_feed_dirty (tenant, product_id, queued_at) FROM stdin;
+COPY public.product_feed_dirty (tenant, product_id, queued_at, writer) FROM stdin;
 
 
 COPY public.product_feed_items (tenant, feed_id, item_id, product_id, seq, hash, item, valid, errors, deleted, mapped_hash, mapped_row, mapped_errors, issues, issues_at, updated_at) FROM stdin;
@@ -11858,7 +11875,7 @@ COPY public.simulated_members (tenant, id, run_id, role, digest, permissions, ex
 COPY public.storefront_listing (tenant, chain_key, product_id, hidden_channels, category, category_ids, name_sort, search_text, option_text, document, prices, price_min, price_max, available, facets, created_at, sales, source_revision, projected_at) FROM stdin;
 
 
-COPY public.storefront_listing_dirty (tenant, product_id, queued_at) FROM stdin;
+COPY public.storefront_listing_dirty (tenant, product_id, queued_at, writer) FROM stdin;
 
 
 COPY public.storefront_listing_names (tenant, chain_key, facet_key, name) FROM stdin;

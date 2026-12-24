@@ -1600,6 +1600,7 @@
         "refundMinor": {
           "type": "integer"
         },
+        "restocked": {},
         "returnId": {
           "type": "string"
         },
