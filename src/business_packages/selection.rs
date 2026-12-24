@@ -101,6 +101,22 @@ struct Reader<'a> {
 }
 
 impl Reader<'_> {
+    /// Remembers an app of the shop, with its contract if the app runs.
+    fn know(&mut self, app: &Value) -> Result<()> {
+        let (manifest, contract) = apart(document(Kind::App, app, &self.locales));
+        let manifest: Manifest =
+            serde_json::from_value(manifest).map_err(|_| bad("Invalid app"))?;
+        if let Some(contract) = contract
+            && view::<Switched>(app).active
+        {
+            let contract =
+                serde_json::from_value(contract).map_err(|_| bad("Invalid contract of an app"))?;
+            self.contracts.push((manifest.id.clone(), contract));
+        }
+        self.apps.insert(manifest.id.clone(), manifest);
+        Ok(())
+    }
+
     /// The apps that answer the ports an app calls.
     fn answer(&self, app: &str) -> Vec<String> {
         let running: Vec<Installed<'_>> = self
@@ -219,17 +235,7 @@ pub(super) async fn collect(
                 reader.models.insert(key.clone(), document);
             }
         } else if key.starts_with("app:") {
-            let (manifest, contract) = apart(document(Kind::App, value, &reader.locales));
-            let manifest: Manifest =
-                serde_json::from_value(manifest).map_err(|_| bad("Invalid app"))?;
-            if let Some(contract) = contract
-                && view::<Switched>(value).active
-            {
-                let contract = serde_json::from_value(contract)
-                    .map_err(|_| bad("Invalid contract of an app"))?;
-                reader.contracts.push((manifest.id.clone(), contract));
-            }
-            reader.apps.insert(manifest.id.clone(), manifest);
+            reader.know(value)?;
         }
     }
     let mut business = Business::default();

@@ -84,7 +84,6 @@ impl Definition {
     /// The first source nobody can read.
     fn unreadable(&self) -> Option<&str> {
         let files = self.files.iter().flatten();
-        let files = files.map(|(name, text)| (name, text));
         let regions = self.regions.iter();
         let mut all = files.chain(regions.map(|(name, region)| (name, &region.content)));
         all.find(|(_, text)| !readable(text))
