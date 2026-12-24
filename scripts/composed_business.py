@@ -113,14 +113,15 @@ def business(shop, period):
             named_part(KIT, GOODS, priced[KIT]), named_part(START, SERVICE, priced[START]), {'id': SERVICE, 'version': '1.0.0'}]
 
 
-def story(shop, sold, times):
-    """Rented, used, paid for by the month, partly refunded, damaged, returned and billed to the end."""
+def story(shop, sold, times, partner=PARTNER):
+    """Rented, used, paid for by the month, partly refunded, damaged, returned and billed to the end. The shop pays its share to `partner`."""
+    first_share, less, used = ({partner if party == PARTNER else party: minor for party, minor in shares.items()} for shares in (PAID, REFUNDED, USED))
     kit = article(sold, KIT)
     in_stock = stock(shop, kit)
     order = order_of(shop, sold, f'story-{shop.tenant}', times.window, taken=(START,))
     states = {LENT: 'ready', HANDED_OVER: 'ready', OPENED: 'pending', METERED: 'pending', SEAT: 'ready', TALK: 'pending'}
     assert owed(shop, order) == states and stock(shop, kit) == in_stock, owed(shop, order)
-    assert taken(shop, times.window) and left(shop, order) == PAID, left(shop, order)
+    assert taken(shop, times.window) and left(shop, order) == first_share, left(shop, order)
     right = mine(shop, order)
     assert (right['state'], right['waitsFor'], right['title']) == ('pending', [{'title': NAMES[LOAN], 'handover': True}], NAMES[ACCESS]), right
     waits = {LOAN: 'waiting', ACCESS: 'waiting', USAGE: 'waiting', SLOT: 'waiting', START: 'waiting'}
@@ -140,10 +141,10 @@ def story(shop, sold, times):
     assert billed() == {first: [5000]}, billed()
     pay = {'orderId': order, 'periodKey': first, 'amountMinor': 5000, 'receipt': 'bank-1', 'kind': 'paid'}
     assert [request(PAY, pay, shop.auth)['recorded'] for _ in range(2)] == [True, False]
-    assert left(shop, order) == both(PAID, USED), left(shop, order)
+    assert left(shop, order) == both(first_share, used), left(shop, order)
     before = owed(shop, order)
     refund(shop, order, 3333)
-    assert left(shop, order) == both(REFUNDED, USED) and owed(shop, order) == before and right_of(shop, order)['state'] == 'active', left(shop, order)
+    assert left(shop, order) == both(less, used) and owed(shop, order) == before and right_of(shop, order)['state'] == 'active', left(shop, order)
 
     ask = {'id': rental_of(shop, order)['id'], 'action': 'claim_damage', 'revision': rental_of(shop, order)['revision'], 'claimMinor': 0}
     with ThreadPoolExecutor(2) as pair:

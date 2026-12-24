@@ -120,6 +120,8 @@ A purchase that a payment provider settles reserves its products before it locks
 reservation holds the key of its product. So a lock on several products leaves their keys free
 (`FOR NO KEY UPDATE`); only the editor, which locks one product, and the release, which has the settings to itself,
 lock whole rows, because they can change a product number.
+The products a company may buy are saved with the unit of the company first and its products after it, and a release takes
+all units before the products too.
 A purchase reads its products and their texts without a lock and locks the products last: every change of a text also
 advances the content clock of its product, and a purchase whose clocks have moved is refused and looked at again. This
 holds for an order that takes no stock, such as an access right, as well. The projection of orders into

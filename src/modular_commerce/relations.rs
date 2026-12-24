@@ -4,11 +4,12 @@ use super::sale::admit_overall_price;
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
+use veyndo_core::document_release::input;
 use veyndo_core::{Error, Result, bad};
 use veyndo_host::composition::{ModelDefinition, ParameterSpec};
 use veyndo_host::model_relations::{
-    CompensationPolicy, ModelRelation, OpenParts, RelationGraph, RelationKind, TemporalAnchor,
-    shared_bookings,
+    CompensationPolicy, GroupShare, ModelRelation, OpenParts, RelationGraph, RelationKind,
+    TemporalAnchor, shared_bookings,
 };
 use veyndo_host::profile::{CommitmentSpec, joined_lines};
 use veyndo_kernel::binding::{ModelDefinition as KernelModel, ModelLock};
@@ -63,13 +64,15 @@ pub(crate) fn stated(value: Option<&Value>) -> Result<Vec<ModelRelation>> {
     )
 }
 
-/// What a published composition leaves open until somebody buys it, and which of its lines use one booking together.
+/// What a published composition leaves open until somebody buys it, which of its lines use one booking together, and what it
+/// says about its parts.
 pub(super) fn sold_with(
     parameters: &BTreeMap<String, Value>,
     lines: &[CommitmentSpec],
-) -> Result<(OpenParts, Vec<Vec<String>>)> {
+) -> Result<(OpenParts, Vec<Vec<String>>, Vec<ModelRelation>)> {
     let relations = stated(parameters.get(RELATIONS))?;
-    Ok((OpenParts::of(&relations), joined_lines(&relations, lines)))
+    let open = OpenParts::of(&relations);
+    Ok((open, joined_lines(&relations, lines), relations))
 }
 
 /// Whether a line of a composition belongs to this part of it.
@@ -843,9 +846,7 @@ impl<'a> Search<'a> {
             .map(|share| u64::from(share.share_bps))
             .sum();
         if parties.len() != one.shares.len()
-            || parties
-                .iter()
-                .any(|party| reference("partyId", party).is_err() || *party == "merchant")
+            || !parties.iter().all(|party| names_partner(party))
             || one.shares.iter().any(|share| {
                 let role = share.role.trim();
                 share.share_bps == 0 || role.is_empty() || role != share.role || role == "platform"
@@ -1273,8 +1274,14 @@ pub(crate) fn judge(
     }
 }
 
-/// Refuse a definition whose relations, or those of a part of it, cannot be published. A model without relations passes.
-pub(super) fn admit_definition(definition: &ModelDefinition) -> Result<()> {
+/// Whether somebody can be paid a share under this reference. The shop keeps the rest itself, and the input of a package
+/// or of a shared model names nobody yet.
+pub(crate) fn names_partner(party: &str) -> bool {
+    reference("partyId", party).is_ok() && party != "merchant" && input(party).is_none()
+}
+
+/// The values of a definition with the defaults of those it leaves out.
+fn values_of(definition: &ModelDefinition) -> BTreeMap<String, Value> {
     let mut values = definition.values.clone();
     for (name, spec) in &definition.parameters {
         if let Some(default) = &spec.default {
@@ -1283,6 +1290,18 @@ pub(super) fn admit_definition(definition: &ModelDefinition) -> Result<()> {
                 .or_insert_with(|| default.clone());
         }
     }
+    values
+}
+
+/// Who a definition gives a share of the money.
+pub(super) fn shares(definition: &ModelDefinition) -> Result<Vec<GroupShare>> {
+    let relations = stated(values_of(definition).get(RELATIONS))?;
+    Ok(relations.into_iter().flat_map(|one| one.shares).collect())
+}
+
+/// Refuse a definition whose relations, or those of a part of it, cannot be published. A model without relations passes.
+pub(super) fn admit_definition(definition: &ModelDefinition) -> Result<()> {
+    let values = values_of(definition);
     if !values.contains_key(PARTS) {
         return Ok(());
     }

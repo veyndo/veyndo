@@ -18,6 +18,7 @@ use veyndo_app_model::manifest::Manifest;
 use veyndo_app_platform::domain::consent::actor_permissions;
 use veyndo_app_platform::domain::core_extensions::configuration;
 use veyndo_app_platform::domain::entity_access::entity_access;
+use veyndo_app_platform::domain::package_contract::Contract;
 use veyndo_app_platform::domain::service_endpoint;
 use veyndo_app_platform::service::release_reviews;
 use veyndo_app_platform::store::records::{get as get_record, lock_key};
@@ -84,6 +85,16 @@ pub(super) struct AppUnit {
     manifest: Value,
     #[serde(deserialize_with = "lenient")]
     pub(super) active: Option<bool>,
+    contract: Option<Value>,
+}
+impl AppUnit {
+    /// The contract the version was installed with. It states ports, tool facts and views and grants no right.
+    pub(super) fn contract(&self) -> Result<Option<Contract>> {
+        let contract = self.contract.clone().map(serde_json::from_value);
+        contract
+            .transpose()
+            .map_err(|_| bad("Invalid contract of an app"))
+    }
 }
 /// A record's revision.
 #[derive(Deserialize, Default)]
@@ -338,6 +349,7 @@ async fn publish_app<H: ReleaseHost>(
     // An app that goes back runs a version its reviewers released once, or only its switch changes.
     let back = matches!(shops.from, Source::History);
     let runs = back && db::manifest(tx, t, app).await?.as_ref() == Some(&unit.manifest);
+    let contract = unit.contract()?;
     let m: Manifest =
         serde_json::from_value(unit.manifest).map_err(|_| bad("Invalid app package"))?;
     if !runs {
@@ -348,7 +360,7 @@ async fn publish_app<H: ReleaseHost>(
         host.restore_app(tx, t, m).await?;
     } else if !back {
         release_reviews::admit(tx, t, &m).await?;
-        host.install_app(tx, t, m).await?;
+        host.install_app(tx, t, m, contract).await?;
     }
     db::set_app_active(tx, t, app, unit.active).await?;
     host.settle_app(tx, t, app).await?;
@@ -560,6 +572,7 @@ async fn experiment_pages(
 }
 /// A refusal of one unit of a release that is taken back names it, so that a person can leave the unit as it is.
 pub(super) fn named(refusal: Error, shops: ReleasePath<'_>, key: &str) -> Error {
+    let refusal = refusal.about(key);
     if matches!(shops.from, Source::History) {
         refusal.or_at(|| child("/release/unit", key))
     } else {

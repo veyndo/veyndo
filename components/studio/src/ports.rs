@@ -2,6 +2,7 @@
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::BTreeSet;
+use veyndo_app_platform::domain::package_contract::Contract;
 use veyndo_app_platform::domain::planning::AppChange;
 use veyndo_core::document_merge::{Decided, Met};
 use veyndo_core::{PortFuture, RequestContext};
@@ -229,19 +230,21 @@ pub trait ReleaseHost: Send + Sync {
         tenant: &'a str,
         pools: &'a [String],
     ) -> PortFuture<'a, Vec<(String, i64)>>;
-    /// Runs an earlier version of an installed app again, with its records on the way back.
+    /// Runs an earlier version of an installed app again, with the contract it had and its records on the way back.
     fn restore_app<'a, 'c: 'a>(
         &'a self,
         tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
         t: &'a str,
         manifest: veyndo_app_model::manifest::Manifest,
     ) -> PortFuture<'a, ()>;
-    /// Installs an app package inside the caller's transaction.
+    /// Installs an app package with its contract inside the caller's transaction, which checks the ports of all its apps
+    /// together.
     fn install_app<'a, 'c: 'a>(
         &'a self,
         tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
         t: &'a str,
         manifest: veyndo_app_model::manifest::Manifest,
+        contract: Option<Contract>,
     ) -> PortFuture<'a, Value>;
     /// Asks for an app that got another switch what is asked of a person who switches it, when every app has its switch.
     fn admit_app<'a, 'c: 'a>(

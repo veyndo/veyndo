@@ -9,7 +9,7 @@ import json
 import os
 import urllib.request
 
-from testing.reuse_checks import app_plants, flow_story, model_story
+from testing.reuse_checks import app_plants, flow_story, model_story, partner_story
 from testing.reuse_conflicts import one_copy, one_offer, one_owner
 from testing.reuse_models import Models
 from testing.reuse_shops import BASE, CARD, Installation, Shop, decided, held, until
@@ -267,6 +267,7 @@ def main():
             triaged(server, models, made)
             flow = flow_story(north, south, server, PERSON, indexed, passed)
             model = model_story(north, south, server, indexed, passed)
+            partner_story(north, south, indexed, passed)
             isolated(north, south, server, models, made, secret)
             unreadable(server, made)
             withdrawn(north, south, server, models, build, made)

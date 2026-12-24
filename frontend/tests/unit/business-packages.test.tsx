@@ -214,6 +214,7 @@ const review = {
       settled: false,
     },
   ],
+  shares: [],
   units: [
     { key: "flow:ring", title: { "en-GB": "Ring" }, state: "new" },
   ] as Part[],
@@ -413,6 +414,41 @@ describe("the screen", () => {
         keep: [],
       },
     ]);
+  });
+
+  it("says what each partner of the shop will get before the shop names one", async () => {
+    const asked = { suggested: null, settled: false, kind: "partner" };
+    const share = { model: "hire@1.0.0", input: "partner_1", role: "service" };
+    const request = await choose({
+      ...review,
+      asks: [],
+      inputs: [
+        { ...asked, name: "partner_1" },
+        { ...asked, name: "partner_2" },
+      ],
+      shares: [
+        { ...share, shareBps: 1505 },
+        { ...share, input: "partner_2", role: "transport", shareBps: 500 },
+      ],
+    } as never);
+    const inputs = screen.getByRole("group", { name: "Values of your shop" });
+    const [service, transport] = within(inputs).getAllByRole("textbox");
+    expect(service).toHaveValue("");
+    expect(service).toHaveAccessibleDescription(
+      /^Gets 15\.05% of every payment for hire as service\. Name a partner of your own/,
+    );
+    expect(transport).toHaveAccessibleDescription(
+      /^Gets 5% of every payment for hire as transport\./,
+    );
+    fireEvent.change(service!, { target: { value: "my-workshop" } });
+    fireEvent.change(transport!, { target: { value: "my-carrier" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Import into the sandbox" }),
+    );
+    await screen.findByText(/^The business is in the sandbox/);
+    expect(request.mock.calls.at(-1)?.[1]).toMatchObject({
+      inputs: { partner_1: "my-workshop", partner_2: "my-carrier" },
+    });
   });
 
   it("asks for the one place both sides changed and sends the choice with the review and the import", async () => {

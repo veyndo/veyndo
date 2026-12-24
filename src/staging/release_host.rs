@@ -8,8 +8,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use veyndo_app_model::Entity;
 use veyndo_app_model::manifest::Manifest;
+use veyndo_app_platform::domain::package_contract::Contract;
 use veyndo_app_platform::service::released_build;
 use veyndo_app_platform::store::activation;
+use veyndo_app_platform::store::package_contracts::Wiring;
 use veyndo_apps::sandbox::Sandbox;
 use veyndo_core::PortFuture;
 use veyndo_core::Result;
@@ -204,7 +206,7 @@ impl ReleaseHost for Releases<'_> {
     ) -> PortFuture<'a, ()> {
         Box::pin(async move {
             let platform = apps::service_limits::platform(self.0);
-            released_build::restore(&platform, tx, t, manifest).await
+            released_build::restore(&platform, tx, t, manifest, Wiring::Together).await
         })
     }
     fn install_app<'a, 'c: 'a>(
@@ -212,8 +214,9 @@ impl ReleaseHost for Releases<'_> {
         tx: &'a mut sqlx::Transaction<'c, sqlx::Postgres>,
         t: &'a str,
         manifest: Manifest,
+        contract: Option<Contract>,
     ) -> PortFuture<'a, Value> {
-        Box::pin(apps::install_tx(tx, t, manifest))
+        Box::pin(apps::install_released_tx(tx, t, manifest, contract))
     }
     fn admit_app<'a, 'c: 'a>(
         &'a self,

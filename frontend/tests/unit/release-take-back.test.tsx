@@ -394,6 +394,65 @@ describe("taking a release back", () => {
     );
   });
 
+  const notes = { ...units.app, state: "back", reason: null, facts: null };
+  it.each([
+    {
+      what: "a model on sale",
+      pointer: "/release/app/fleet@2.0.0",
+      says: /^fleet, version 2\.0\.0 is on sale and would no longer work/,
+      unit: notes,
+      leave: "Leave this as it is: Notes",
+    },
+    {
+      what: "a port",
+      pointer: "/contract/provides",
+      says: /^Another active app depends on an interface/,
+      unit: notes,
+      leave: "Leave this as it is: Notes",
+    },
+    {
+      what: "a version the settings sell",
+      pointer: "/release/sale/fleet@2.0.0",
+      says: /^The settings of the shop sell fleet, version 2\.0\.0/,
+      unit: { ...units.back, key: "offer:offer:fleet", before: product(1) },
+      leave: "Leave this as it is: Bag",
+    },
+  ])(
+    "names the part to leave when the refusal speaks of $what",
+    async ({ pointer, says, unit, leave }) => {
+      const refused = { unit: unit.key, pointer, detail: "Text", status: 409 };
+      const { request, region } = await start((path, ask) =>
+        path.endsWith("/review")
+          ? looked(
+              ask.keep.length
+                ? { units: [{ ...unit, state: "left" }] }
+                : { units: [unit], blocked: refused },
+            )
+          : undefined,
+      );
+      const against = await region.findByRole("alert");
+      expect(against).toHaveTextContent(says);
+      fireEvent.click(within(against).getByRole("button", { name: leave }));
+      expect(
+        await region.findByRole("button", { name: /^Take this back too: / }),
+      ).toBeVisible();
+      expect(request).toHaveBeenLastCalledWith(
+        "/api/releases/abc~1/take-back/review",
+        { decisions: {}, keep: [unit.key], apps: {} },
+      );
+    },
+  );
+
+  it("offers no button where no part of the release can stay", async () => {
+    const pointer = "/release/app/fleet@2.0.0";
+    const refused = { unit: null, pointer, detail: "Text", status: 409 };
+    const { region } = await start((path) =>
+      path.endsWith("/review") ? looked({ blocked: refused }) : undefined,
+    );
+    const against = await region.findByRole("alert");
+    expect(within(against).queryByRole("button")).toBeNull();
+  });
+
   it("looks again when the shop changed in between", async () => {
     let reviews = 0;
     const { region } = await start((path) => {

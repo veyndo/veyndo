@@ -23,7 +23,7 @@ from testing import offline
 from testing.app_approval import consent
 from testing.business_records import Shop
 from testing.installation import BINARY, Installation, until
-from testing.packaged_business import FIXED, MODEL, OFFER, UNITS, Gateway, Workshop, bell, goods, words
+from testing.packaged_business import FIXED, MODEL, OFFER, UNITS, Gateway, Workshop, bell, goods, notes, words
 from testing.runtime import ROOT, artifact_path, browser_driver
 
 CLIENT = ROOT / 'sdks/cli/target/debug/veyndo'
@@ -364,6 +364,29 @@ def a_part_of_its_own_waits(target, receiver, package):
     passed('A part the shop has under the same key waits for a person; the one they keep stays, and the rest of the business arrives')
 
 
+def a_malformed_request_says_where(target, receiver, package):
+    """A request that cannot be read is refused with the place that is wrong and what stands there instead of what belongs there."""
+    sandbox = receiver.sandbox
+    before = at_rest(target)
+    review = receiver.review(package, sandbox)
+    approved = {'digest': review['digest'], 'upgrade': review['upgrade']['digest'], 'approve': True}
+    at = f'/api/environments/{sandbox}/package'
+    whole, name = {'files': package}, {'publisher': 'werkstatt', 'name': 'bench-day'}
+    for path, body, pointer, told in (
+            (f'{at}/review', {**whole, 'decisions': ['mine']}, '/decisions', 'expected a map'),
+            (f'{at}/review', {**whole, 'decisions': {'rule:big_order': {'revision': 0}}}, '/decisions/rule:big_order', 'missing field `decisions`'),
+            (f'{at}/review', {**whole, 'decisions': {'rule:big_order': {'revision': 0, 'decisions': {'/a': 'ours'}}}}, '/decisions/rule:big_order/decisions/~1a', 'unknown variant `ours`'),
+            (at, {**whole, **approved, 'decisions': {'rule:big_order': {'revision': '0', 'decisions': {}}}}, '/decisions/rule:big_order/revision', 'expected i64'),
+            (f'{at}/review', {**whole, 'decision': {}}, '/decision', 'unknown field `decision`'),
+            (f'{at}/review', {'decisions': {}}, '', 'missing field `files`'),
+            (f'{PACKAGES}/preview', {**name, 'decisions': {'rule:big_order': [{'pointer': '/name', 'reason': 'lucky'}]}}, '/decisions/rule:big_order/0/reason', 'unknown variant `lucky`'),
+            (f'{PACKAGES}/export', {'business': name, 'approve': True}, '', 'missing field `digest`')):
+        [refused] = target.call(path, body, receiver.shop.owner, 400)['errors']
+        assert refused['pointer'] == pointer and told in refused['detail'], (body.get('decisions'), refused)
+    untouched(target, before, 'a request nobody can read')
+    passed('A request about a package that cannot be read is answered with the place that is wrong and what is wrong with it')
+
+
 def only_what_a_shop_could_save(target, receiver, package, publisher):
     """What the editors of the shop refuse arrives by no signature, a head states what its files hold, and a number belongs to one product."""
     product = next(key for key in (unit['key'] for unit in files.value(package[files.HEAD])['units']) if key.startswith('product:'))
@@ -442,6 +465,14 @@ def what_is_there_stays(target, package, publisher):
     shop = Receiver(target, f'twice-{MARK}')
     first = shop.review(package)
     shop.take(package, first)
+    # An app has its ports from its contract, which a package never holds. The shop installs the same version with one.
+    owner = {**shop.shop.owner, 'x-tenant': shop.sandbox}
+    app = notes()
+    contract = {'app': app['id'], 'version': app['version'], 'tools': {'save': {'reversibility': {'kind': 'reversible'}, 'risk': 'low'}}}
+    target.call('/api/apps', consent({'manifest': app, 'contract': contract}), owner)
+    held = f"SELECT contract FROM app_packages WHERE tenant='{shop.sandbox}' AND id='{app['id']}'"
+    stated = target.sql(held)
+    assert json.loads(stated)['tools'], stated
     plain = {name: text for name, text in package.items() if name != files.SIGNATURE}
     second = publisher.sign({**plain, files.HEAD: files.file({**files.value(package[files.HEAD]), 'name': 'bench-week'})})
     review = shop.review(second)
@@ -450,7 +481,13 @@ def what_is_there_stays(target, package, publisher):
     assert (taken['replayed'], taken['written'], taken['off']) == (False, [], []), taken
     assert target.sql(f"SELECT data->>'value' FROM automation_inputs WHERE tenant='{shop.sandbox}' AND id='mail'") == OWN['mail']
     assert target.sql(f"SELECT string_agg(name,' ' ORDER BY name) FROM business_origins WHERE tenant='{shop.sandbox}'") == 'bench-day bench-week'
-    passed('A part the shop has already stays with the values of the shop, and the review says so before the import')
+    assert target.sql(held) == stated
+    shop.release(shop.sandbox)
+    assert target.sql(held.replace(shop.sandbox, shop.shop.id)) == stated
+    preview = target.call(f'{PACKAGES}/preview', {'publisher': 'werkstatt', 'name': 'bench-day'}, shop.shop.owner)
+    [packed] = [unit['stays'] for unit in preview['units'] if unit['key'] == f"app:{app['id']}"]
+    assert packed == ['/contract'], packed
+    passed('A part the shop has already stays with the values of the shop, and the review says so before the import; an app keeps its contract, which leaves with no package')
 
 
 def many_at_once(target, package):
@@ -642,6 +679,7 @@ def main():
             an_address_needs_a_yes(target, gateways[1], receiver, package, good)
             a_shop_it_does_not_fit(target, receiver, package, good)
             a_part_of_its_own_waits(target, receiver, package)
+            a_malformed_request_says_where(target, receiver, package)
             only_what_a_shop_could_save(target, receiver, package, good)
             only_readers_see_values(target, receiver, package)
             in_the_languages_of_the_shop(target, package)

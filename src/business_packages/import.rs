@@ -3,6 +3,7 @@
 //! they refuse here is what a release would refuse, and a refusal leaves no row. The live shop changes only with the
 //! release of the sandbox.
 use super::review::{Checked, Place, admit, checked, place, refused, standing, stated};
+use super::understood;
 use super::upgrade::{self, Plan, Said, State as Became};
 use crate::foundation::App;
 use crate::staging::Releases;
@@ -14,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use veyndo::tenant_scope::{Scope, scoped};
 use veyndo_core::document_merge::{Decisions, Met};
 use veyndo_core::process_config;
-use veyndo_core::{Error, RequestContext, Result, StatusCode, bad};
+use veyndo_core::{Error, RequestContext, Result, StatusCode};
 use veyndo_host::business_package::{Files, Head};
 use veyndo_host::plan::canonical;
 use veyndo_studio::service::staging::package;
@@ -114,8 +115,7 @@ pub(super) async fn import_of(
     asked: Value,
 ) -> Result<Value> {
     let t = place(a, h, environment).await?;
-    let asked: Asked = serde_json::from_value(asked)
-        .map_err(|_| bad("State the files of a package and its approval"))?;
+    let asked: Asked = understood(asked)?;
     let found = checked(&asked.files, &process_config::get().publishers)?;
     agreed(&asked, &found)?;
     let head = &found.package.head;

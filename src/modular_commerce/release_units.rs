@@ -40,6 +40,7 @@ const POOL: &str = "pool:";
 const APP: &str = "app:";
 const PRODUCT: &str = "product:";
 const PRICE_RULE: &str = "price-rule:";
+const SETTINGS: &str = "settings";
 
 /// One published version of a model: the definition as the shop stores it and the lock agreements are made on. A model
 /// that only occurs inside others has no lock; one an agent published through the kernel has no definition.
@@ -56,6 +57,10 @@ struct ModelUnit {
 impl ModelUnit {
     fn name(&self) -> String {
         format!("{}@{}", self.id, self.version)
+    }
+
+    fn key(&self) -> String {
+        format!("{MODEL}{}", self.name())
     }
 
     /// The lock agreements on this version are made on.
@@ -100,17 +105,21 @@ impl ModelUnit {
             .map(|pin| rule_key(&pin.port_id, &pin.version))
     }
 
-    /// The units of apps, price rules and price products this version cannot be sold without and that `shop` does not have.
-    fn lacks(&self, shop: &Selling) -> Vec<String> {
+    /// The units of the apps this version is bound to that `shop` does not run in a version it accepts.
+    fn stopped(&self, shop: &Selling) -> impl Iterator<Item = String> {
         let apps = self.value(BOUND_APPS).map(parse_bindings);
         let apps = apps.and_then(|apps| apps.ok()).unwrap_or_default();
         let missing = apps.into_iter().filter(|app| !shop.runs(app));
+        missing.map(|app| format!("{APP}{}", app.app))
+    }
+
+    /// The units of apps, price rules and price products this version cannot be sold without and that `shop` does not have.
+    fn lacks(&self, shop: &Selling) -> Vec<String> {
         let products: BTreeMap<String, String> = self
             .value("priceProducts")
             .and_then(|products| serde_json::from_value(products.clone()).ok())
             .unwrap_or_default();
-        missing
-            .map(|app| format!("{APP}{}", app.app))
+        self.stopped(shop)
             .chain(products.into_values().map(|id| format!("{PRODUCT}{id}")))
             .chain(self.price_rules())
             .filter(|key| !shop.has.contains(key))
@@ -131,6 +140,21 @@ struct OfferUnit {
 }
 
 impl OfferUnit {
+    fn read(value: &Value) -> Result<Self> {
+        serde_json::from_value(value.clone()).map_err(|_| bad("Invalid offer"))
+    }
+
+    /// The digest of a version that states terms of its own, as the kernel computes it.
+    fn content_digest(&self) -> Result<String> {
+        canonical_sha256(&(
+            &self.id,
+            &self.model_lock_id,
+            self.version,
+            &self.parameters,
+        ))
+        .map_err(bad)
+    }
+
     /// Whether this offer is `other` or a later version of it.
     fn covers(&self, other: &Self) -> bool {
         self == other
@@ -155,10 +179,7 @@ impl From<KernelOfferVersion> for OfferUnit {
 /// `offer` as it follows the one a shop has. Numbers only go forward, so an earlier price that comes back, or one from a
 /// sandbox that counted less, is a new version. The end of a sale is none.
 pub(crate) fn next_offer(offer: &Value, live: &Value) -> Result<Value> {
-    let read = |value: &Value| -> Result<OfferUnit> {
-        serde_json::from_value(value.clone()).map_err(|_| bad("Invalid offer"))
-    };
-    let (mut next, live) = (read(offer)?, read(live)?);
+    let (mut next, live) = (OfferUnit::read(offer)?, OfferUnit::read(live)?);
     if (&next.model_lock_id, &next.parameters) == (&live.model_lock_id, &live.parameters)
         && !next.active
     {
@@ -168,14 +189,18 @@ pub(crate) fn next_offer(offer: &Value, live: &Value) -> Result<Value> {
         }));
     }
     next.version = live.version + 1;
-    let content = (
-        &next.id,
-        &next.model_lock_id,
-        next.version,
-        &next.parameters,
-    );
-    next.digest = canonical_sha256(&content).map_err(bad)?;
+    next.digest = next.content_digest()?;
     Ok(json!(next))
+}
+
+/// Writes the digest of an offer over what it says now: with the names of inputs when it leaves a shop, with the values of
+/// the other shop once they stand in their places.
+pub(crate) fn state_digest(offer: &mut Value) -> Result<()> {
+    let digest = OfferUnit::read(offer)?.content_digest()?;
+    if let Some(fields) = offer.as_object_mut() {
+        fields.insert("digest".into(), json!(digest));
+    }
+    Ok(())
 }
 
 /// The code of a price rule the shop registered itself. The text of one version never changes; `active` says whether it
@@ -349,7 +374,8 @@ async fn publish_price_rule(conn: &mut PgConnection, t: &str, rule: PriceRuleUni
             format!(
                 "Price rule {name} exists with other code than this release brings; give the changed rule a new version"
             ),
-        ));
+        )
+        .about(&rule_key(&rule.name, &rule.version)));
     }
     let (name, version) = (&rule.name, &rule.version);
     if rule.active {
@@ -409,7 +435,8 @@ async fn publish_models(
                 format!(
                     "Business model {model} contains {part}, which is neither live nor part of this release"
                 ),
-            ));
+            )
+            .about(&format!("{MODEL}{model}")));
         }
     }
     let registry = registry_of(known.iter().chain(&released))?;
@@ -432,7 +459,8 @@ async fn publish_models(
                     format!(
                         "Business model {model} does not match the digest it is sold under; publish it in the sandbox as a new version"
                     ),
-                ));
+                )
+                .about(&unit.key()));
             }
         }
         veyndo_orders::ports::kernel()?
@@ -444,6 +472,7 @@ async fn publish_models(
 
 async fn publish_offers(conn: &mut PgConnection, t: &str, offers: Vec<OfferUnit>) -> Result<()> {
     for offer in &offers {
+        let key = format!("{OFFER}{}", offer.id);
         match PgKernelStore::get_model_lock_in_conn(&mut *conn, t, &offer.model_lock_id).await {
             Ok(_) => {}
             Err(missing) if missing.code == "validation_error" => {
@@ -454,7 +483,8 @@ async fn publish_offers(conn: &mut PgConnection, t: &str, offers: Vec<OfferUnit>
                         "Offer {} sells {}, which is neither live nor part of this release",
                         offer.id, offer.model_lock_id
                     ),
-                ));
+                )
+                .about(&key));
             }
             Err(failed) => return Err(map_kernel_err(failed)),
         }
@@ -467,6 +497,7 @@ async fn publish_offers(conn: &mut PgConnection, t: &str, offers: Vec<OfferUnit>
                     offer.id, offer.version
                 ),
             )
+            .about(&key)
         };
         let version = KernelOfferVersion {
             tenant: t.to_owned(),
@@ -590,28 +621,36 @@ pub(crate) async fn admit(
     let after = released(before, keys, values);
     if !activating.is_empty() || !sold.is_empty() {
         admit_models(&mut *conn, h, t, &activating, &sold).await?;
-        let names = sold.iter().map(|unit| unit.name());
-        let names = names.chain(activating.iter().map(name_of)).collect();
-        offered(&mut *conn, t, &names, values).await?;
+        let names = activating
+            .iter()
+            .map(|model| (name_of(model), SETTINGS.into()));
+        let names = names.chain(sold.iter().map(|unit| (unit.name(), unit.key())));
+        offered(&mut *conn, t, &names.collect(), values).await?;
     }
     sold_as_named(&Selling::of(before)?, &Selling::of(&after)?)?;
     if ran.is_empty() {
         return Ok(());
     }
     let runs = running(conn, h, t, &after).await?;
-    let still = Selling::of(&after)?.on_sale();
-    let still: BTreeSet<String> = still.iter().map(name_of).collect();
+    let next = Selling::of(&after)?;
+    let still: BTreeSet<String> = next.on_sale().iter().map(name_of).collect();
     match ran
         .iter()
         .find(|name| still.contains(*name) && !runs.contains(*name))
     {
-        Some(stopped) => Err(refused(
-            "app",
-            stopped,
-            format!(
-                "Business model {stopped} is on sale and could not run after this release, because an app it needs changes; release a version of the model that fits the app too"
-            ),
-        )),
+        Some(stopped) => {
+            let refusal = refused(
+                "app",
+                stopped,
+                format!(
+                    "Business model {stopped} is on sale and could not run after this release, because an app it needs changes; release a version of the model that fits the app too"
+                ),
+            );
+            Err(match next.stopped_by(stopped, keys) {
+                Some(app) => refusal.about(&app),
+                None => refusal,
+            })
+        }
         None => Ok(()),
     }
 }
@@ -635,7 +674,8 @@ fn sold_as_named(before: &Selling, after: &Selling) -> Result<()> {
                 format!(
                     "The settings of the live shop sell {name} and an offer of this release sells another version; release the settings with it"
                 ),
-            ))
+            )
+            .about(&own_offer(&named.id)))
         }
         None => Ok(()),
     }
@@ -643,16 +683,16 @@ fn sold_as_named(before: &Selling, after: &Selling) -> Result<()> {
 
 /// Buyers accept the offer of a model, so a model is released together with the offers the sandbox sells it by. Without
 /// them the first order would record an offer of its own that nobody reviewed. A newer version of an offer in the live
-/// shop stands.
+/// shop stands. `names` has each model with the unit that puts it on sale.
 async fn offered(
     conn: &mut PgConnection,
     t: &str,
-    names: &BTreeSet<String>,
+    names: &BTreeMap<String, String>,
     values: &Value,
 ) -> Result<()> {
     let stage = Selling::of(values)?;
     let live = live_offers(conn, t).await?;
-    for name in names {
+    for (name, unit) in names {
         for key in stage.offers_of(&format!("{MODEL}{name}")) {
             let offer: OfferUnit = serde_json::from_value(values[&key].clone())
                 .map_err(|_| bad(format!("Invalid release unit {key}")))?;
@@ -664,7 +704,8 @@ async fn offered(
                         "Business model {name} is sold by offer {}, which is neither live nor part of this release",
                         offer.id
                     ),
-                ));
+                )
+                .about(unit));
             }
         }
     }
@@ -680,7 +721,8 @@ async fn admit_models(
     sold: &[&ModelUnit],
 ) -> Result<()> {
     let stored = order_store::list_model_definitions(&mut *conn, t).await?;
-    let mut profiles: BTreeMap<String, BusinessModelProfile> = BTreeMap::new();
+    // Each with the unit that puts it on sale.
+    let mut profiles: BTreeMap<String, (String, BusinessModelProfile)> = BTreeMap::new();
     for model in activating {
         let name = name_of(model);
         let profile = exact_profile(&stored, model).ok_or_else(|| {
@@ -691,13 +733,14 @@ async fn admit_models(
                     "The settings sell business model {name}, which is neither live nor part of this release"
                 ),
             )
+            .about(SETTINGS)
         })?;
-        profiles.insert(name, profile);
+        profiles.insert(name, (SETTINGS.into(), profile));
     }
     for unit in sold {
         let exact = format!("={}", unit.version);
         if let Some(profile) = build_custom_profile_version(&stored, &unit.id, &exact)? {
-            profiles.insert(unit.name(), profile);
+            profiles.insert(unit.name(), (unit.key(), profile));
         }
     }
     let packages = project::packages_in(&mut *conn, t).await?;
@@ -705,10 +748,10 @@ async fn admit_models(
         price_rules(&mut *conn, t, unit, &packages).await?;
     }
     let shop = ShopCapabilities::with_packages(h, &packages);
-    for (name, profile) in profiles {
+    for (name, (unit, profile)) in profiles {
         let plan = shop
             .plan(&profile)
-            .map_err(|refusal| refusal.at(&pointer("binding", &name)))?;
+            .map_err(|refusal| refusal.at(&pointer("binding", &name)).about(&unit))?;
         let missing = plan.missing_bindings();
         if !missing.is_empty() {
             let missing: Vec<_> = missing.into_iter().collect();
@@ -719,9 +762,12 @@ async fn admit_models(
                     "Business model {name} needs {}, which no module or app of the live shop provides after this release",
                     missing.join(", ")
                 ),
-            ));
+            )
+            .about(&unit));
         }
-        priced_products(&mut *conn, t, &name, &profile).await?;
+        priced_products(&mut *conn, t, &name, &profile)
+            .await
+            .map_err(|refusal| refusal.about(&unit))?;
     }
     Ok(())
 }
@@ -757,7 +803,8 @@ async fn price_rules(
                     "Business model {model} is priced by rule {}@{}, which the live shop does not have after this release",
                     pin.port_id, pin.version
                 ),
-            ));
+            )
+            .about(&unit.key()));
         }
     }
     Ok(())
@@ -902,6 +949,21 @@ impl Selling {
         let version = self.apps.get(&binding.app);
         version.is_some_and(|version| {
             semver::VersionReq::parse(&binding.version).is_ok_and(|req| req.matches(version))
+        })
+    }
+
+    /// The app among `keys` that the version of a model no longer runs with. If the model does not say which one it needs,
+    /// it is the only app that changed.
+    fn stopped_by(&self, model: &str, keys: &[String]) -> Option<String> {
+        let bound = self.models.get(&format!("{MODEL}{model}"));
+        let mut bound = bound
+            .into_iter()
+            .flat_map(|(unit, _)| unit.stopped(self))
+            .filter(|app| keys.contains(app));
+        bound.next().or_else(|| {
+            let mut apps = keys.iter().filter(|key| key.starts_with(APP));
+            let only = apps.next().cloned();
+            only.filter(|_| apps.next().is_none())
         })
     }
 
@@ -1497,8 +1559,34 @@ mod tests {
         };
         let refused = release(&[&made, "model:fleet@2.0.0"]).unwrap_err();
         assert_eq!(refused.problem()["pointer"], "/release/sale/fleet@1.0.0");
+        assert_eq!(refused.unit(), Some(made.as_str()));
         assert!(release(&[&made, "model:fleet@2.0.0", "settings"]).is_ok());
         assert!(release(&["model:fleet@2.0.0"]).is_ok());
+    }
+
+    #[test]
+    fn the_app_a_model_no_longer_runs_with_is_the_one_it_is_bound_to() {
+        let bound = |app: &str| json!([{"app": app, "version": "^2.0.0"}]);
+        let app = |version: &str| json!({"manifest": {"version": version}, "active": true});
+        let shop = |model: Value| {
+            let units = json!({"model:gifts@1.0.0": {"id": "gifts", "version": "1.0.0", "digest": "d", "definition": model, "lock": null},
+                "app:cards": app("1.0.0"), "app:notes": app("1.0.0")});
+            Selling::of(&units).unwrap()
+        };
+        let keys = ["app:cards", "app:notes", "settings"].map(String::from);
+        let stated = shop(json!({"values": {BOUND_APPS: bound("notes")}}));
+        assert_eq!(
+            stated.stopped_by("gifts@1.0.0", &keys).as_deref(),
+            Some("app:notes")
+        );
+        assert_eq!(stated.stopped_by("gifts@1.0.0", &keys[2..]), None);
+        // Without a name only the one app that changed can be it.
+        let silent = shop(json!({"values": {}}));
+        assert_eq!(silent.stopped_by("gifts@1.0.0", &keys), None);
+        assert_eq!(
+            silent.stopped_by("gifts@1.0.0", &keys[1..]).as_deref(),
+            Some("app:notes")
+        );
     }
 
     #[test]

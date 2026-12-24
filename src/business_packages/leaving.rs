@@ -2,7 +2,8 @@
 //! states itself. A business that came in a package answers most of it with that package: what still says what the
 //! publisher signed needs no second decision, and an input keeps its name.
 use super::selection::Business;
-use super::units::texts;
+use super::units::{self, texts};
+use crate::modular_commerce::{release_units, sharing};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use veyndo_core::document_release::{
@@ -254,6 +255,33 @@ pub(super) fn all(
     let found = read(own);
     meanings(&found, &own.inputs)?;
     Ok(found)
+}
+
+/// Writes the digests models and offers state about themselves over what leaves, and gives those of the models by their
+/// unit. As long as a place is open, a document is not what will leave and may have none.
+pub(super) fn state_digests(
+    found: &mut BTreeMap<String, Release>,
+) -> Result<BTreeMap<String, String>> {
+    let mut models = BTreeMap::new();
+    for (key, release) in found {
+        let open = release.open().next().is_some();
+        let stated = match units::kind(key) {
+            Some(Kind::Model) => sharing::state_digest(&mut release.document).map(Some),
+            Some(Kind::Offer) if !release.inputs.is_empty() => {
+                release_units::state_digest(&mut release.document).map(|()| None)
+            }
+            _ => continue,
+        };
+        match stated {
+            Ok(Some(digest)) => {
+                models.insert(key.clone(), digest);
+            }
+            Ok(None) => {}
+            Err(_) if open => {}
+            Err(refused) => return Err(refused),
+        }
+    }
+    Ok(models)
 }
 
 #[cfg(test)]

@@ -66,6 +66,8 @@ An export hands over what is published. A caller can name the model by its id or
 
 A [business package](business-package.md) uses the same rule. The digest of a unit covers its released document, not the row of the shop, so it differs from the digest of the same unit in a release manifest. The digest of the package is that of its `business.json`, which names the digest of every unit. It is computed in [`business_package.rs`](../crates/host/src/business_package.rs).
 
+A model and an offer of a package state a digest of their own, by the same rule and over what leaves. Where a value of the shop became an input, the name of the input stands in its place, so the digest says nothing about the value. It differs from the digest of the published model then. The other shop checks it against the files, puts its own values in the places and publishes the model under the digest of what it says now. Without such a place both are the same.
+
 ## Release manifests
 
 Every release from a private sandbox records what the live shop consists of afterwards. The record is a manifest:
@@ -96,6 +98,7 @@ The content of a unit is stored once per digest, as the exact text the digest is
 | `offer:{id}` | The newest version of an offer: `id`, `version`, `modelLockId`, `digest`, `parameters`, `active`. The name and the description are in `parameters`, so a manifest covers them. |
 | `pool:{resourceKey}` | `resourceKey`, `totalCapacity`, `unit` |
 | `price-rule:{name}@{version}` | A price rule the shop registered itself: `name`, `version`, `digest`, the program as text in `source`, `unitSchema`, and `active`, which says whether it takes new quotes. The rules of an app belong to the unit of the app, and those of the host to `software`. |
+| `app:{id}` | `manifest`, `active` and, when the installed version has one, its [`contract`](app-platform.md#signed-packages-versions-and-rollback). A release installs both together, so ports, declared effects and rollbacks arrive with the app. |
 | `business:{publisher}/{name}` | A business the shop took over from a [signed package](business-package.md): `publisher`, `name`, `version`, `digest`, the signed `head` and the `signature`. It is released together with every unit of its head that the sandbox has and the live shop lacks, or that the sandbox changed; otherwise the answer is `409` with `/release/origin/{unit}` or `/release/business/{unit}`. |
 
 Which version of a model a shop sells is part of the unit `settings`, in `activeBusinessModels`. Stock, orders, customers, agreements and bookings are never units. A model that is priced by a price rule can be released when the live shop has the rule or the same release brings it. A version of a price rule never gets another program: such a release is refused with `409` and `/release/code/{name}@{version}`.

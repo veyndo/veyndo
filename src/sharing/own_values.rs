@@ -4,6 +4,7 @@
 //! rows.
 use crate::commerce;
 use crate::foundation::App;
+use crate::modular_commerce::relations::names_partner;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
 use veyndo_core::document_release::{Lookup, Own, name_keys};
@@ -139,6 +140,18 @@ pub(crate) async fn chosen_in(
             "shippingMethod" => settings.shipping.iter().any(|s| s.id == *value),
             "paymentMethod" => settings.payments.iter().any(|p| p.id == *value),
             "taxRate" => settings.taxes.iter().any(|t| t.id == *value),
+            "partner" if names_partner(value) => {
+                unchecked.push(name.clone());
+                true
+            }
+            "partner" => {
+                return Err(Error::validation(
+                    &format!("/inputs/{name}"),
+                    format!(
+                        "{name} names who is paid: the reference of a partner without spaces, which is no mail address and not this shop"
+                    ),
+                ));
+            }
             _ => {
                 unchecked.push(name.clone());
                 !value.trim().is_empty()

@@ -83,6 +83,13 @@ export type Preview = {
   };
   reviews: Reviews;
 };
+/** What a model gives a partner of every payment, and the input under which the shop that takes it over names its own. */
+export type Share = {
+  model: string;
+  input: string | null;
+  role: string;
+  shareBps: number;
+};
 /** What a shop sees of the version another one offers. */
 export type Offer = {
   id: string;

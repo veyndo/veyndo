@@ -2,6 +2,7 @@
 import type {
   Decision,
   Finding,
+  Share,
 } from "../../../../../apps/ui/admin/developer/sharing/sharing-model";
 import type {
   Decisions,
@@ -126,6 +127,7 @@ export type Review = Known & {
     /** The shop stated this value with an earlier version. */
     settled: boolean;
   }[];
+  shares: Share[];
   units: Part[];
   asks: Ask[];
   against: { reason: string; name: string; detail: string }[];

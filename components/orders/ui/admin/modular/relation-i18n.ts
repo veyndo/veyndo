@@ -1,5 +1,6 @@
 /** Four-language vocabulary for the relations between the parts of a business model: how each reads as a sentence, what its fields are called and why the shop refuses one. */
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
+import { measures } from "../../../../../frontend/src/shared/i18n/measures";
 import type { ModelRelation, RelationKind } from "./model-relation";
 
 type Words = readonly [string, string, string, string];
@@ -443,13 +444,6 @@ const texts: Record<string, keyof typeof refusals> = {
   unknown_part: "incomplete",
 };
 
-const SPANS = [
-  ["day", 86_400],
-  ["hour", 3_600],
-  ["minute", 60],
-  ["second", 1],
-] as const;
-
 export type RelationRefusal = {
   index?: number;
   code: string;
@@ -470,14 +464,7 @@ export function useRelationText() {
     );
   const t = (key: keyof typeof words, values: Record<string, string> = {}) =>
     fill(words[key][index], values);
-  const span = (seconds: number) => {
-    const [unit, size] = SPANS.find(([, size]) => seconds % size === 0)!;
-    return new Intl.NumberFormat(locale, {
-      style: "unit",
-      unit,
-      unitDisplay: "long",
-    }).format(seconds / size);
-  };
+  const { span } = measures(locale);
   const percent = (bps: number) =>
     new Intl.NumberFormat(locale, {
       style: "percent",

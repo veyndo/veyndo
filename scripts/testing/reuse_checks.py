@@ -229,3 +229,51 @@ def model_story(north, south, server, indexed, passed):
     assert published['digest'], published
     passed('a business model leaves after a decision about its price, with an input for the product it charges, and is published in the sandbox')
     return made
+
+
+def partner_story(north, south, indexed, passed):
+    """A model that pays a partner leaves without a word about who that is; the shop that takes it over names its own."""
+    commerce, secret = '/api/merchant/commerce/models/compile', 'partner-of-the-north'
+    parts = [{'id': 'digital-access', 'version': '1.0.0', 'products': {'digital-unlock': METER}},
+             {'id': 'services', 'version': '1.0.0', 'products': {'service-milestone': 'coat'}}]
+    bill = {'kind': 'shared_settlement', 'from': 'digital-access', 'to': 'services', 'settlementGroup': 'bill',
+            'shares': [{'partyId': secret, 'role': 'care', 'shareBps': 1250}]}
+    body = {'rootId': 'care-with-partner', 'versionReq': '=1.0.0', 'definitions': [], 'composeProfiles': parts, 'relations': [bill]}
+    preview = north.call(commerce, {**body, 'previewOnly': True})
+    published = north.call(commerce, {**body, 'reviewedDigest': preview['reviewedDigest']})
+    card = {**CARD, 'title': {'de-DE': 'Pflege mit Partner'}, 'description': {'de-DE': 'Zugang und Pflege durch einen Partner auf einer Rechnung'}}
+    model = ('model', 'care-with-partner', '1.0.0')
+    seen = north.preview(*model, card)['offer']
+    [party] = [finding for finding in seen['findings'] if finding.get('input') == 'partner']
+    assert (party['reason'], party['releasable']) == ('shopValue', False) and party['pointer'].endswith('/shares/0/partyId'), party
+    decisions, named = decided(seen), {}
+    for one in decisions:
+        kind = next(finding.get('input') for finding in seen['findings'] if finding['pointer'] == one['pointer'] and finding['reason'] == one['reason'])
+        if kind:
+            value = seen_value(seen, one['pointer'])
+            one['choice'] = {'as': 'input', 'name': named.setdefault((kind, value), f'{kind}_{len(named)}')}
+    north.call(BASE + '/reviews', dict(zip(('kind', 'id', 'version'), model)))
+    ready = north.preview(*model, card, decisions)
+    assert ready['offer']['open'] == 0 and ready['reviews']['releasable'], ready
+    made = north.offer(*model, ready['offer']['offerDigest'], card, decisions)
+    indexed(north.server, made['id'])
+    detail = south.call(f"{BASE}/{made['id']}")
+    said = json.dumps(detail)
+    assert secret not in said and published['digest'] not in said, 'The offer tells who the publisher pays'
+    asked = {kind: name for (kind, _), name in named.items() if kind == 'partner'}
+    assert detail['shares'] == [{'model': 'care-with-partner@1.0.0', 'input': asked['partner'], 'role': 'care', 'shareBps': 1250}], detail['shares']
+    own = [one['id'] for one in south.call('/api/merchant/products?limit=5')['elements']]
+    products = [name for (kind, _), name in named.items() if kind == 'product']
+    values = {**dict(zip(products, own)), asked['partner']: 'partner-of-the-south'}
+    for wrong in ('merchant', 'input:partner:care', 'two words', 'care@example.test'):
+        refused = south.take(made['id'], made['digest'], {**values, asked['partner']: wrong}, expected=400)
+        assert refused['pointer'] == '/inputs/' + asked['partner'], (wrong, refused)
+    south.take(made['id'], made['digest'], values)
+    paid = south.server.sql(f"SELECT DISTINCT definition#>>'{{values,relations,0,shares,0,partyId}}' FROM business_model_definitions WHERE model_id='care-with-partner' AND tenant='{south.environment}'")
+    assert paid == 'partner-of-the-south', paid
+    passed('a model with a share for a partner leaves without the name; the other shop sees role and size and names a partner of its own')
+
+
+def seen_value(offer, pointer):
+    """The value at a place of an offer, as its owner sees it."""
+    return next((json.dumps(field['value']) for field in offer['leaving'] if field['pointer'] == pointer), pointer)

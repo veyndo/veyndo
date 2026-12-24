@@ -700,21 +700,24 @@ async fn look<H: ReleaseHost>(
         sells: host.sales(own, &plan.values)?,
         written: plan.changed().len(),
         reading,
-        blocked: refusal.as_ref().map(blocked),
+        blocked: refusal
+            .as_ref()
+            .map(|refusal| blocked(refusal, &plan.changed())),
     });
     tx.rollback().await?;
     Ok(answer)
 }
 
-/// The refusal of a writer with the unit it concerns, which a person can leave as it is.
-fn blocked(refusal: &Error) -> Value {
+/// The refusal of a writer with the unit it comes from, if a person can leave that one as it is: it is one of the
+/// `changed` ones.
+fn blocked(refusal: &Error, changed: &[String]) -> Value {
     let pointer = refusal.pointer().unwrap_or_default();
     let name = |reason: &str| {
         pointer
             .strip_prefix(reason)
             .map(|n| n.replace("~1", "/").replace("~0", "~"))
     };
-    let unit = [
+    let stated = [
         "/release/unit/",
         "/release/needed/",
         "/release/takeback/",
@@ -723,6 +726,8 @@ fn blocked(refusal: &Error) -> Value {
     ]
     .into_iter()
     .find_map(name);
+    let unit = refusal.unit().map(str::to_owned).or(stated);
+    let unit = unit.filter(|unit| changed.contains(unit));
     json!({"unit": unit, "pointer": pointer, "detail": refusal.1, "status": refusal.0.as_u16()})
 }
 
@@ -839,7 +844,31 @@ async fn act<H: ReleaseHost>(
 
 #[cfg(test)]
 mod tests {
-    use super::{link, next_link, taken_link};
+    use super::{blocked, link, next_link, taken_link};
+    use serde_json::json;
+    use veyndo_core::Error;
+
+    #[test]
+    fn a_refusal_offers_the_unit_it_comes_from_and_only_one_that_would_change() {
+        let changed = ["app:notes".to_owned(), "product:a/b".to_owned()];
+        let unit = |refusal: Error| blocked(&refusal, &changed)["unit"].clone();
+        let of = |pointer: &str| Error::conflict_at(pointer, "Refused".into());
+        assert_eq!(unit(of("/release/number/product:a~1b")), "product:a/b");
+        assert_eq!(unit(of("/release/app/gifts@1.0.0")), json!(null));
+        assert_eq!(
+            unit(of("/release/app/gifts@1.0.0").about("app:notes")),
+            "app:notes"
+        );
+        let port = blocked(&of("/contract/provides").about("app:notes"), &changed);
+        assert_eq!(
+            (&port["unit"], &port["pointer"]),
+            (&json!("app:notes"), &json!("/contract/provides"))
+        );
+        assert_eq!(
+            unit(of("/release/unit/rule:big").about("rule:big")),
+            json!(null)
+        );
+    }
 
     #[test]
     fn a_chain_of_taking_back_counts_its_links() {

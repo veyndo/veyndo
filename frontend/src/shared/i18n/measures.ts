@@ -4,6 +4,12 @@ import { useLocale } from "./i18n";
 type Measured = number | null | undefined;
 
 const BYTE_UNITS = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"];
+const SPANS = [
+  ["day", 86_400],
+  ["hour", 3_600],
+  ["minute", 60],
+  ["second", 1],
+] as const;
 
 export function measures(locale: string) {
   const write = (value: Measured, options: Intl.NumberFormatOptions) =>
@@ -52,6 +58,18 @@ export function measures(locale: string) {
     milliseconds: (value: Measured, digits = 0) => {
       const written = decimal(value, digits);
       return written === "—" ? written : `${written} ms`;
+    },
+    /** A stated number of seconds written out in the largest unit that leaves a whole number, such as 90 minutes or 2 hours. */
+    span: (seconds: number) => {
+      const [unit, size] = SPANS.find(([, size]) => seconds % size === 0) ?? [
+        "second",
+        1,
+      ];
+      return write(seconds / size, {
+        style: "unit",
+        unit,
+        unitDisplay: "long",
+      });
     },
     /** Seconds as s, min, h or d. */
     duration: (seconds: Measured) => {

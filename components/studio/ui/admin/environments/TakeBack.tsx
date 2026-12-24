@@ -38,6 +38,15 @@ const REASONS: Record<NonNullable<Returning["reason"]>, TakeBackWord> = {
   values: "reasonValues",
   app: "reasonApp",
 };
+/** Refusals that speak of a model while another part of the release is in its way. */
+const OF_MODEL: Record<string, TakeBackWord> = {
+  app: "againstApp",
+  sale: "againstSale",
+  model: "againstModel",
+  offer: "againstModel",
+  binding: "againstModel",
+  product: "againstModel",
+};
 /** What a person can leave as it is. */
 const RETURNS = new Set<State>(["waits", "back", "merged", "off", "sells"]);
 
@@ -229,15 +238,25 @@ export default function TakeBack({
     names.name(unit.key, unit.after ?? unit.before);
   const blocked = looked?.blocked;
   const concerned = units.find((unit) => unit.key === blocked?.unit);
+  const [, reason, model, version] =
+    /^\/release\/([a-z]+)\/([^/]+)@([^@]+)$/.exec(blocked?.pointer ?? "") ?? [];
+  const ofModel = OF_MODEL[reason ?? ""];
   const refusal =
     blocked &&
-    responseError(blocked.detail, blocked.status, {
-      kind: "conflict",
-      pointer: blocked.pointer,
-    }).message.replaceAll(
-      blocked.unit ?? "\u0000",
-      concerned ? nameOf(concerned) : (blocked.unit ?? ""),
-    );
+    (ofModel
+      ? t(ofModel, { name: names.model({ id: model, version }) })
+      : responseError(blocked.detail, blocked.status, {
+          kind: "conflict",
+          pointer: blocked.pointer,
+        }).message.replaceAll(
+          blocked.unit ?? "\u0000",
+          concerned ? nameOf(concerned) : (blocked.unit ?? ""),
+        ));
+  // A sentence about a model or another app does not say which part of the release stays.
+  const stays =
+    concerned && !refusal?.includes(nameOf(concerned))
+      ? `${t("leaveIt")}: ${nameOf(concerned)}`
+      : t("leaveIt");
   return (
     <section aria-label={t("title", { date: date(release.createdAt) })}>
       <Stack gap="4">
@@ -393,7 +412,7 @@ export default function TakeBack({
                       disabled={busy}
                       onClick={() => keep(concerned.key, true)}
                     >
-                      {t("leaveIt")}
+                      {stays}
                     </Button>
                   )
                 }

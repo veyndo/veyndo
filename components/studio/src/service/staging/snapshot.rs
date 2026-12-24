@@ -57,10 +57,11 @@ pub async fn snapshot(
         let manifest = package.manifest;
         let m: Manifest =
             serde_json::from_value(manifest.clone()).map_err(|_| bad("Invalid app"))?;
-        result.insert(
-            format!("app:{app}"),
-            json!({"manifest":manifest,"active":package.active}),
-        );
+        let mut unit = json!({"manifest":manifest,"active":package.active});
+        if let (Some(contract), Some(unit)) = (package.contract, unit.as_object_mut()) {
+            unit.insert("contract".into(), contract);
+        }
+        result.insert(format!("app:{app}"), unit);
         scope_app_records(tx, t).await?;
         for e in m.entities.iter().filter(|e| {
             configuration(e)

@@ -43,6 +43,8 @@ pub(super) struct Business {
     pub left: Vec<Left>,
     /// Units of the package this business came from that the shop no longer has.
     pub gone: Vec<String>,
+    /// Apps the shop holds a contract of. A package has the definition of an app and not its ports.
+    pub contracted: BTreeSet<String>,
 }
 
 /// What the owner said about the selection.
@@ -173,13 +175,10 @@ pub(super) async fn collect(
             .filter(|(start, _)| start.is_empty())
         {
             let (id, version) = name.split_once('@').unwrap_or((name, ""));
-            if let Some((digest, mut document)) = shared_document(&mut *tx, t, id, version)
+            if let Some((_, document)) = shared_document(&mut *tx, t, id, version)
                 .await
                 .unwrap_or(None)
             {
-                if let Some(root) = document.get_mut("root").and_then(Value::as_object_mut) {
-                    root.insert("digest".into(), digest.into());
-                }
                 reader.models.insert(key.clone(), document);
             }
         } else if key.starts_with("app:") {
@@ -190,6 +189,10 @@ pub(super) async fn collect(
         }
     }
     let mut business = Business::default();
+    let contracted = shop.iter().filter(|(key, unit)| {
+        matches!(kind(key), Some(Kind::App)) && unit.get("contract").is_some()
+    });
+    business.contracted = contracted.map(|(key, _)| key.clone()).collect();
     let mut roots: BTreeSet<String> = wish.with.iter().cloned().collect();
     if let Some(missing) = roots.iter().find(|key| reader.read(key).is_none()) {
         return Err(Error::validation(

@@ -10,6 +10,7 @@ import agreed_terms as base
 from agreed_terms import check, request, sql
 from due_work import WORKER, closes, day, kernel_id, owe, waiting, work_off
 from owed_flows import move, owed, right_of, withdraw
+from testing import composed_cart
 from testing.business_records import connect_payout_provider
 from testing.kernel_replay import differences, rebuild
 from testing.published_sale import ACCESS, COMMERCE, GOODS, LOAN, SERVICE, SLOT, USAGE, bind, cart_lines, named_part, one_line_model, part, publish
@@ -773,6 +774,62 @@ def at_its_time(shop):
     proven(shop)
 
 
+def long_enough(shop):
+    """A booking in which access would be over before it begins is refused before anybody pays, and the refusal says how long it has to be."""
+    pool(shop, 'lift', 20)
+    hour = 3600
+    begin = slot(2)[0]
+    parts = [part(LOAN, shop.product(150.0), 'lift'), part(ACCESS, shop.product(10.0))]
+    ending = couple(LOAN, ACCESS, 'before_end', 2 * hour)
+    sold = publish(request, shop.auth, 'lift-hire', parts, relations=[couple(LOAN, ACCESS), ending])
+    words = (409, 'The access in this offer would end before it begins; book a time longer than 2 hours')
+
+    buyer = visitor(shop)
+    refused = request(CART, {'items': cart_lines(request, buyer, shop.tenant, sold, (begin, begin + 2 * hour))}, buyer, 409)
+    assert (409, said(refused)) == words and refused['errors'][0]['pointer'] == '/offer/bookLonger/120', refused
+    ways = composed_cart.Ways(base.answer, shop.tenant, shop.auth)
+    for name in ways.STATING:
+        buyer = visitor(shop)
+        for length, expected in ((hour, words), (2 * hour + 60, (200, None))):
+            lines = cart_lines(request, buyer, shop.tenant, sold, (begin, begin + length))
+            assert getattr(ways, name)(buyer, lines) == expected, (name, length)
+            assert len(ways.cart(buyer)['lineItems']) == (2 if expected[0] == 200 and name != 'store_preview' else 0), (name, length)
+    composed_cart.open_register(base.answer, shop.auth)
+    cashier = lambda call, sale, resource, window, quantity: call(COMMERCE + 'capacity/reserve', {
+        'resourceKey': resource, 'startsAt': window[0], 'endsAt': window[1], 'quantity': quantity, 'cartId': sale['id']}, shop.auth)
+    for how in ('add', 'items'):
+        till = composed_cart.Register(base.answer, shop.auth)
+        for length, expected in ((hour, words), (2 * hour + 60, (200, None))):
+            lines = cart_lines(request, till.sale, shop.tenant, sold, (begin, begin + length), hold=cashier)
+            assert till.change(how, lines) == expected, (how, length)
+            assert len(till.sale['lineItems']) == (2 if expected[0] == 200 else 0), (how, length)
+    check('A loan that is not longer than the time its access ends before the return is refused in the cart, by an agent and at the register, and one of a minute more is sold')
+
+    # The order looks again: a cart can be older than the rule.
+    buyer, cart = shop.fill(lambda buyer: cart_lines(request, buyer, shop.tenant, sold, (begin, begin + 3 * hour)))
+    token = buyer['sw-context-token']
+    sql(f"UPDATE carts SET data=replace(data::text, '{begin + 3 * hour}', '{begin + hour}')::jsonb WHERE tenant='{shop.tenant}' AND token='{token}'")
+    assert (409, said(shop.place(buyer, cart, 'stored-short', 409))) == words
+    assert sql(f"SELECT count(*) FROM orders WHERE tenant='{shop.tenant}'") == '0'
+    check('An order of a cart that already holds such a booking is refused as well, and nothing is owed or paid')
+
+    order = order_of(shop, sold, 'long-enough', (begin, begin + 3 * hour))
+    lend(shop, order, 'handover')
+    assert right_of(shop, order)['validUntil'] == begin + hour, right_of(shop, order)
+    at_once = publish(request, shop.auth, 'lift-with-guide', parts, relations=[ending])
+    order = order_of(shop, at_once, 'guide-before', (begin, begin + hour))
+    right = right_of(shop, order)
+    assert right['state'] == 'active' and right['validUntil'] == begin - hour, right
+    request(COMMERCE + 'entitlements/transition', {'id': right['id'], 'action': 'redeem', 'revision': right['revision']}, shop.auth)
+    now = int(sql('SELECT floor(extract(epoch FROM now()))::bigint'))
+    buyer = visitor(shop)
+    lines = cart_lines(request, buyer, shop.tenant, at_once, (now, now + hour))
+    status, told = ways.store_add(buyer, lines)
+    assert status == 409 and 'book a time longer than' in told, told
+    check('Access that begins with the payment can be used until its end, also when the loan is short, and is refused only once that end has passed')
+    proven(shop)
+
+
 PAY = COMMERCE + 'usage/payments'
 SHARED = [bill(LOAN, ACCESS, [SHARE]), *(bill(LOAN, other) for other in (USAGE, SLOT, KIT, START))]
 
@@ -841,7 +898,7 @@ def by_hand_and_paid_out(shop, order, name):
 def main():
     server = base.Server()
     try:
-        for number, one in enumerate((one_judgement, with_the_machine, one_bill, a_choice, one_booking, a_part_ends, at_its_time, paid_use)):
+        for number, one in enumerate((one_judgement, with_the_machine, one_bill, a_choice, one_booking, a_part_ends, at_its_time, long_enough, paid_use)):
             if one.__name__ in (sys.argv[1:] or [one.__name__]):
                 one(base.Shop(f'related-{number}'))
     finally:

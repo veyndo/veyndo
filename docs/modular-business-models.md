@@ -437,6 +437,14 @@ Only these facts count:
 - `terminate` and `cascade` differ in the money. The return of a machine ends the access and the hours of a part with either of them, and no money moves. When a part is withdrawn, its price goes back, together with that of every part tied to it by `cascade`, and of every part that ends with it and has not begun. What has begun and ends by `terminate` stays paid, so `terminate` is for access and metered use.
 - A withdrawn part counts as done for the parts that wait for it.
 
+**Access that ends before the return** needs a booking that leaves time for it. A booking in which it would be over before it begins
+is refused before anybody pays: in the cart, by an agent, at the register and once more when the order is placed. The answer is a `409` whose sentence
+names the time the booking has to be longer than, and whose pointer `/offer/bookLonger/<minutes>` names it as a number. The parts are taken
+as agreed for this: a loan begins and ends with its booking, and everything else begins with the payment or with what it waits for. Access
+that starts with the handover therefore needs a loan longer than the stated time. Access that does not wait for the loan
+begins with the payment and can be used until its end, also when the loan is short, so it is refused only once that end has passed.
+The model itself may be published with any such time. If the access waits for the return that it is to end before, no booking works and the refusal says so.
+
 **A choice** shows in the shop, at the point of sale and in Studio before the price; lists show the smallest price as *from …*. The
 order needs one part of each choice. The agreement of such an order holds the parts the buyer took and names the offer it was sold as.
 
@@ -489,9 +497,8 @@ earlier server also answers the whole list of offers of that shop with an error.
 
 Limits: a yearly simulation cannot play an offer with a choice or a later part and says so. A page of the
 storefront that asks for a quote of such an offer points to its own page, where the buyer can choose.
-A model with relations cannot leave as a [shared capability](shared-capabilities.md) or in a [business package](business-package.md) yet:
-the review names the field `relations`, and nobody can release it. Access that ends a stated time before the return never opens
-when the agreed loan is shorter than that time, so state one that fits the shortest loan you accept.
+A model with relations can leave as a [shared capability](shared-capabilities.md) or in a [business package](business-package.md#what-may-leave).
+It never says who is paid: whoever takes it over names a partner of its own for each share.
 
 ### Models inside models
 
@@ -576,7 +583,7 @@ A product number that belongs to another product of the live shop is named in th
 
 *The model `compactor-hire` is sold in version 1.0.0 again, and one open agreement stays on version 2.0.0. The description of the safety helmet was changed again since the release, so it waits. One open cart has to add the offer again.*
 
-You approve exactly what is shown. If the shop changes before that, the answer is `409`, and you look again. **Leave this as it is** keeps a single part. Taking back is a release of its own, so it can be taken back too. The sandbox keeps its changes; correct them there and release them again.
+You approve exactly what is shown. If the shop changes before that, the answer is `409`, and you look again. **Leave this as it is** keeps a single part. If something stands against the way back, the review offers the same button for the part it comes from, also when the sentence speaks of a model or of an interface between apps: the app a model on sale needs, or the offer that no longer fits the settings. `blocked.unit` names that part, and is empty where leaving a part out does not help. Taking back is a release of its own, so it can be taken back too. The sandbox keeps its changes; correct them there and release them again.
 
 ![Release history with a release that was taken back and, above it, the release that takes it back](assets/screens/release-taken-back.jpg)
 

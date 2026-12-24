@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id,manifest,active FROM app_packages WHERE tenant=$1 ORDER BY id FOR NO KEY UPDATE",
+  "query": "SELECT id,manifest,active,CASE WHEN contract->>'version'=version THEN contract END AS contract FROM app_packages WHERE tenant=$1 ORDER BY id FOR NO KEY UPDATE",
   "describe": {
     "columns": [
       {
@@ -35,6 +35,12 @@
             "name": "active"
           }
         }
+      },
+      {
+        "ordinal": 3,
+        "name": "contract",
+        "type_info": "Jsonb",
+        "origin": "Expression"
       }
     ],
     "parameters": {
@@ -45,8 +51,9 @@
     "nullable": [
       false,
       false,
-      false
+      false,
+      null
     ]
   },
-  "hash": "96920eaaceffb3ecc229ea8c8fd6399d300c8e075813a0b9ae81b5a930b6b71e"
+  "hash": "a472399b321d5c5c743780b71d15d84fe89acf51cc4051f7f13622178682528a"
 }

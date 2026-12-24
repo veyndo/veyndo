@@ -99,6 +99,12 @@ const reasons: Record<string, readonly string[]> = {
     "Vérifiez la valeur de cette boutique pour {name}.",
     "Comprueba el valor de esta tienda para {name}.",
   ],
+  partner: [
+    "Name a partner of your own for {name}: somebody else for each share of a bill, without spaces, no email address and not your shop.",
+    "Nenn für {name} einen eigenen Partner: für jeden Anteil einer Rechnung einen anderen, ohne Leerzeichen, keine E-Mail-Adresse und nicht deinen Shop.",
+    "Indiquez pour {name} un partenaire à vous : un autre pour chaque part d’une facture, sans espace, sans adresse e-mail et pas votre boutique.",
+    "Indica para {name} un socio tuyo: uno distinto para cada parte de una factura, sin espacios, sin dirección de correo y no tu tienda.",
+  ],
   // What the receiving shop is and has.
   version: [
     "The sandbox has {name} in this version already, with other content. Ask the publisher for a higher version.",

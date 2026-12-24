@@ -3,7 +3,7 @@
 use super::leaving::{self, Decided};
 use super::origin::{self, Base};
 use super::selection::{self, Business, Wish};
-use super::{Tx, units};
+use super::{Tx, understood, units};
 use crate::auth::permit;
 use crate::commerce;
 use crate::foundation::App;
@@ -237,7 +237,10 @@ fn shown(
             let exact = format!("{field}_decimal");
             unit.value.pointer(&exact).is_some()
         };
+        let contract = business.contracted.contains(&key);
+        let contract = contract.then(|| "/contract".to_owned());
         let stays = release.stays.into_iter().filter(|field| !repeated(field));
+        let stays = stays.chain(contract);
         let title = first(&release.document, &["name", "title", "brandName", "slug"]);
         Shown {
             change: signed.map(|signed| match signed.get(&key) {
@@ -299,7 +302,14 @@ async fn pack(a: &App, h: &RequestContext, asked: &Packing) -> Result<Packed> {
             format!("{unknown} is no unit of this business"),
         ));
     }
-    let found = leaving::all(&business, signed, &decided, &mut own)?;
+    let mut found = leaving::all(&business, signed, &decided, &mut own)?;
+    let digests = leaving::state_digests(&mut found)?;
+    for sold in &mut business.sells {
+        let unit = format!("model:{}@{}", sold.id, sold.version);
+        if let Some(digest) = digests.get(&unit) {
+            sold.digest = Some(digest.clone());
+        }
+    }
     let stated = asked
         .card
         .as_ref()
@@ -465,14 +475,12 @@ fn files(packed: &Packed) -> Files {
 }
 
 pub(super) async fn preview_of(a: &App, h: &RequestContext, asked: Value) -> Result<Value> {
-    let asked: Packing =
-        serde_json::from_value(asked).map_err(|e| bad(format!("Invalid business: {e}")))?;
+    let asked: Packing = understood(asked)?;
     Ok(preview(&pack(a, h, &asked).await?))
 }
 
 pub(super) async fn export_of(a: &App, h: &RequestContext, asked: Value) -> Result<Value> {
-    let asked: Exporting =
-        serde_json::from_value(asked).map_err(|e| bad(format!("Invalid business: {e}")))?;
+    let asked: Exporting = understood(asked)?;
     if !asked.approve {
         return Err(Error::conflict_at(
             &refusal("preview", ""),

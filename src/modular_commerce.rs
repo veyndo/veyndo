@@ -83,6 +83,7 @@ use veyndo_pricing::store::metering as meter_store;
 use veyndo_shop::service::read_cache::config as shop_settings;
 use veyndo_shop::types::settings::BusinessModelRef;
 
+mod access_window;
 mod authority;
 mod buyer_records;
 mod checkout;
@@ -3307,7 +3308,7 @@ async fn setup_offers(
             .await
             .map_err(map_kernel_err)?;
         if lock.is_composition() {
-            let (open, _) = relations::sold_with(&lock.definition.parameters, &[])?;
+            let (open, ..) = relations::sold_with(&lock.definition.parameters, &[])?;
             sale::admit_overall_price(&open, &offer.parameters)?;
         }
         if offer.records_only(&lock) {

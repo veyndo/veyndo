@@ -88,10 +88,13 @@ What arrives:
 | --- | --- | --- |
 | App | the same definition with the same digest as a new version in App Studio, without any review; a program is built again from its text for your shop | your five reviews, sandbox, release |
 | Flow | a flow that is switched off, with your values as named inputs of the environment | your test, then release the flow and its inputs |
-| Model | the model with your products and resources, published there under its name | your test, then [release it with its offer](modular-business-models.md#release-a-model-from-a-sandbox) |
+| Model | the model with your products, resources and partners, published there under its name | your test, then [release it with its offer](modular-business-models.md#release-a-model-from-a-sandbox) |
 
 A record keeps the chosen name of the publisher, version, digest and licence. A value of a known kind, such as a
 product or a customer group, has to exist in the environment. Other values are listed for you to check.
+
+Who a model pays is never part of an offer. The offer shows the role and the size of each share, and you name a partner of
+your own for it. A mail address and the shop itself are refused.
 
 Taken over again, a version you already have is not copied a second time and keeps its values; the answer says `replayed`.
 That also holds for several requests at once and after an attempt that ended early. An app or a model is refused with
