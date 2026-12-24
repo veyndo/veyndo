@@ -4,6 +4,7 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
   Field,
   Notice,
   Select,
@@ -16,6 +17,7 @@ import {
   type HeadlessRequest,
 } from "../../kit/api";
 import { SURFACE_WORDS, useGlassText, type Surface } from "../i18n/glass-i18n";
+import { refusedOverLock } from "../i18n/glass-errors-i18n";
 import { useLocale } from "../i18n/i18n";
 import "./glass.css";
 
@@ -150,6 +152,8 @@ export function TrustedHostShell({
   > | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  /** Set once the server refused a page over locked areas of the live one; then a person may let them give way. */
+  const [replaceLocked, setReplaceLocked] = useState<boolean | null>(null);
 
   // Design proposals exist only where a merchant can hand them on; a shop page never opens the dock.
   const acceptsProposals = mode === "merchant" && Boolean(onStudioProposal);
@@ -374,11 +378,13 @@ export function TrustedHostShell({
     setActiveState(null);
     setCandidate(null);
     setPendingProposal(null);
+    setReplaceLocked(null);
   };
 
   const buildExperience = async () => {
     setBusy(true);
     setError("");
+    setReplaceLocked(null);
     try {
       const res = (await request(
         "/api/merchant/commerce/glass/runs",
@@ -398,49 +404,44 @@ export function TrustedHostShell({
     }
   };
 
-  const promoteCas = async () => {
-    if (!candidate) return;
+  /** Puts another page on this surface. Locked areas of the live one give way only by the word of a person. */
+  const turn = async (
+    path: Parameters<HeadlessRequest>[0],
+    page: Record<string, unknown> = {},
+  ) => {
     setBusy(true);
     setError("");
     try {
-      const expected =
-        activeState?.deployment?.activeDigest ??
-        activeState?.activeDigest ??
-        null;
       await request(
-        "/api/merchant/commerce/glass/promote",
+        path,
         {
           role: "operator",
           surface,
-          expectedActiveDigest: expected,
-          candidateDigest: candidate.digest,
+          ...page,
+          ...(replaceLocked ? { allowLockedOverride: true } : {}),
         },
         "POST",
       );
+      setReplaceLocked(null);
       await loadActive();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+      if (refusedOverLock(err)) setReplaceLocked(false);
     } finally {
       setBusy(false);
     }
   };
-
-  const rollbackUi = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      await request(
-        "/api/merchant/commerce/glass/rollback",
-        { role: "operator", surface },
-        "POST",
-      );
-      await loadActive();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(false);
-    }
+  const promoteCas = async () => {
+    if (!candidate) return;
+    await turn("/api/merchant/commerce/glass/promote", {
+      expectedActiveDigest:
+        activeState?.deployment?.activeDigest ??
+        activeState?.activeDigest ??
+        null,
+      candidateDigest: candidate.digest,
+    });
   };
+  const rollbackUi = () => turn("/api/merchant/commerce/glass/rollback");
 
   /** What a waiting or running check means for the merchant; a missing or stopped verifier comes first. */
   const checkText = () => {
@@ -599,6 +600,15 @@ export function TrustedHostShell({
                 {t("rollbackButton")}
               </Button>
             </div>
+
+            {replaceLocked !== null && (
+              <Checkbox
+                label={t("replaceLockedLabel")}
+                checked={replaceLocked}
+                disabled={busy}
+                onChange={(e) => setReplaceLocked(e.target.checked)}
+              />
+            )}
 
             {candidate && (
               <Notice

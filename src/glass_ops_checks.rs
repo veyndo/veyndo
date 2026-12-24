@@ -134,6 +134,9 @@ pub(crate) struct RunChecks {
     pub protected_regions: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub region_override: Option<RegionOverride>,
+    /// Who put the page online in place of one with locked regions this page lacks.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub online_override: Option<RegionOverride>,
     pub build: Step<BuildRecord>,
     pub browser_audit: Step<AuditRecord>,
     /// Digest of the sources from which the build made a custom frontend.

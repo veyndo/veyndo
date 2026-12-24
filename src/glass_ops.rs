@@ -1,6 +1,8 @@
 //! Live side of Glass experiences (artifacts, atomic CAS promote and rollback, the served frame), the signed PSP
 //! webhook, traces of kernel calls kept in memory without personal data, and read-replica lag routing. Builds are in `glass_ops_build`.
 use crate::foundation::{App, merchant};
+use crate::glass_ops_build::gives_way;
+use crate::glass_ops_checks::RegionOverride;
 use crate::glass_ops_quality as quality;
 use axum::Json;
 use axum::Router;
@@ -9,7 +11,7 @@ use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::routing::{get, post};
 use hmac::{Hmac, Mac};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::Sha256;
 use std::collections::VecDeque;
@@ -20,8 +22,9 @@ use veyndo_host::glass::GlassExecutionRole;
 use veyndo_host::glass_regions::DOCUMENT;
 use veyndo_identity::route_policy::SecureRoutes;
 use veyndo_studio::store::glass::{
-    get_active_deployment, get_artifact, get_build_run, list_active_deployments, list_artifacts,
-    promote_deployment_cas, rollback_deployment,
+    GlassDeploymentRow, get_active_deployment, get_artifact, get_build_run,
+    list_active_deployments, list_artifacts, note_on_run, promote_deployment_cas,
+    rollback_deployment,
 };
 use veyndo_studio::store::glass_quality::{Promotion, latest_audit, latest_outcomes, promotion_of};
 
@@ -290,6 +293,8 @@ pub(crate) struct PromoteGlassReq {
     surface: Option<String>,
     expected_active_digest: Option<String>,
     candidate_digest: String,
+    /// The locked regions of the live page the candidate lacks may give way; needs the right a build needs for it.
+    allow_locked_override: bool,
 }
 
 #[derive(Deserialize, Default)]
@@ -298,6 +303,8 @@ pub(crate) struct RollbackGlassReq {
     role: Option<String>,
     surface: Option<String>,
     target_digest: Option<String>,
+    /// The same word as for a promotion.
+    allow_locked_override: bool,
 }
 
 #[derive(Deserialize, Default)]
@@ -421,11 +428,43 @@ async fn glass_get_artifact_http(
     ))
 }
 
+/// The page that is live on a surface after a promotion or a rollback.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Turned {
+    deployment: GlassDeploymentRow,
+    /// Who let locked regions of the page before give way.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    region_override: Option<RegionOverride>,
+    /// Said after a rollback: agreements and payments stay as they are.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    economic_commitments_untouched: Option<bool>,
+}
+
+/// Notes with the run of the new page, too, who let locked regions of the page before give way.
+async fn turned(
+    conn: &mut sqlx::PgConnection,
+    (deployment, region_override): (GlassDeploymentRow, Option<RegionOverride>),
+) -> Result<Turned> {
+    if let Some(given) = &region_override {
+        let (shop, digest) = (&deployment.tenant, &deployment.active_digest);
+        if let Some(page) = get_artifact(&mut *conn, shop, digest).await? {
+            let note = json!({ "onlineOverride": given });
+            note_on_run(conn, shop, &page.build_run_id, &note).await?;
+        }
+    }
+    Ok(Turned {
+        deployment,
+        region_override,
+        economic_commitments_untouched: None,
+    })
+}
+
 async fn glass_promote_http(
     State(a): State<App>,
     h: RequestContext,
     Json(req): Json<PromoteGlassReq>,
-) -> Result<Json<Value>> {
+) -> Result<Json<Turned>> {
     let t = merchant(&a, &h)?;
     let actor = enforce_operator_role(&h, req.role.as_deref())?;
     let surface = req.surface.unwrap_or_else(|| "storefront".to_string());
@@ -435,35 +474,45 @@ async fn glass_promote_http(
     // The state of the verifier is read over a connection of its own; nobody may wait for a second one while holding a first.
     quality::refuse_unmeasured(&a, promotion.as_ref()).await?;
     let mut tx = a.core.db.begin().await?;
-    let deployment = promote_deployment_cas(
+    let turn = promote_deployment_cas(
         &mut tx,
         &t,
         &surface,
         &req.candidate_digest,
         req.expected_active_digest.as_deref(),
         &actor,
+        |live, next| gives_way(&h, live, next, req.allow_locked_override),
     )
     .await?;
+    let answer = turned(&mut tx, turn).await?;
     tx.commit().await?;
-    Ok(Json(json!({ "deployment": deployment })))
+    Ok(Json(answer))
 }
 
 async fn glass_rollback_http(
     State(a): State<App>,
     h: RequestContext,
     Json(req): Json<RollbackGlassReq>,
-) -> Result<Json<Value>> {
+) -> Result<Json<Turned>> {
     let t = merchant(&a, &h)?;
     let actor = enforce_operator_role(&h, req.role.as_deref())?;
     let surface = req.surface.unwrap_or_else(|| "storefront".to_string());
     let mut tx = a.core.db.begin().await?;
-    let deployment =
-        rollback_deployment(&mut tx, &t, &surface, req.target_digest.as_deref(), &actor).await?;
+    let turn = rollback_deployment(
+        &mut tx,
+        &t,
+        &surface,
+        req.target_digest.as_deref(),
+        &actor,
+        |live, next| gives_way(&h, live, next, req.allow_locked_override),
+    )
+    .await?;
+    let answer = turned(&mut tx, turn).await?;
     tx.commit().await?;
-    Ok(Json(json!({
-        "deployment": deployment,
-        "economicCommitmentsUntouched": true,
-    })))
+    Ok(Json(Turned {
+        economic_commitments_untouched: Some(true),
+        ..answer
+    }))
 }
 
 /// Surfaces a visitor may load without a login.

@@ -216,6 +216,41 @@ pub fn carried_regions(
         .collect()
 }
 
+/// Names of the locked regions of the live page that `next` lacks, writes differently or no longer locks.
+///
+/// A region keeps its lock in another file, too, written the way `carry_regions` writes it there.
+pub fn lost_locks(
+    live: &BTreeMap<String, LockedRegionEntry>,
+    next: &BTreeMap<String, LockedRegionEntry>,
+) -> Vec<String> {
+    /// Sources end every region with a line break, a request may leave it out.
+    fn text(content: &str) -> &str {
+        content.strip_suffix('\n').unwrap_or(content)
+    }
+    let place = |key: &str| {
+        let (file, id) = key.rsplit_once("::").unwrap_or((PAGE, key));
+        (file.to_string(), id.to_string())
+    };
+    let kept = |(from, id): &(String, String), old: &LockedRegionEntry| {
+        next.iter().any(|(key, new)| {
+            let (to, name) = place(key);
+            name == *id
+                && new.kind == RegionKind::Locked
+                && !to.starts_with("dist/")
+                && text(&new.content) == text(&convert(&old.content, from, &to))
+        })
+    };
+    carried_regions(live)
+        .iter()
+        .filter(|(_, old)| old.kind == RegionKind::Locked)
+        .map(|(key, old)| (place(key), old))
+        .filter(|(at, old)| !kept(at, old))
+        .map(|((_, id), _)| id)
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect()
+}
+
 /// Puts protected regions of an earlier artifact into freshly generated sources. A region without a place is an error.
 ///
 /// Only markup may move to another file: program code of a custom frontend would become text on a generated page.
@@ -271,8 +306,8 @@ pub fn locked_entries(overrides: &BTreeMap<String, String>) -> BTreeMap<String, 
 #[cfg(test)]
 mod tests {
     use super::{
-        RegionKind, carried_regions, carry_regions, locked_entries, protected_regions, regions_of,
-        replace_region,
+        RegionKind, carried_regions, carry_regions, locked_entries, lost_locks, protected_regions,
+        regions_of, replace_region,
     };
     use std::collections::BTreeMap;
 
@@ -350,6 +385,50 @@ mod tests {
         let mut without = BTreeMap::from([("src/index.html".to_string(), "<main></main>".into())]);
         let refused = carry_regions(&mut without, &kept).unwrap_err();
         assert!(refused.contains("has no place"), "{refused}");
+    }
+
+    #[test]
+    fn a_lock_is_kept_only_by_the_same_locked_content() {
+        let of = |file: &str, body: String| {
+            protected_regions(&BTreeMap::from([(file.to_string(), body)])).unwrap()
+        };
+        let hero = "<b class=\"mine\">Since 1904</b>";
+        let live = of("src/index.html", page("locked", hero));
+        let lost = ["brandHero".to_string()];
+        assert_eq!(lost_locks(&live, &live), [""; 0]);
+        for next in [
+            BTreeMap::new(),
+            of("src/index.html", page("editable", hero)),
+            // The content alone is no lock: the next build could change it.
+            of("src/index.html", page("manual", hero)),
+            of("src/index.html", page("locked", "<b>Other</b>")),
+            // Only the source of a page is protected, so a document alone keeps nothing.
+            of("dist/index.html", page("locked", hero)),
+        ] {
+            assert_eq!(lost_locks(&live, &next), lost, "{next:?}");
+        }
+        // What nobody locked may change, and a page may lock more than the one before it.
+        let manual = of("src/index.html", page("manual", hero));
+        assert_eq!(lost_locks(&manual, &BTreeMap::new()), [""; 0]);
+        assert_eq!(lost_locks(&BTreeMap::new(), &live), [""; 0]);
+    }
+
+    #[test]
+    fn a_lock_moves_to_another_file_the_way_a_build_carries_it() {
+        let source = "{/* @veyndo:locked:start:brandHero */}\n<b className=\"mine\">Since 1904</b>\n{/* @veyndo:locked:end:brandHero */}\n";
+        let written = BTreeMap::from([("src/App.tsx".to_string(), source.to_string())]);
+        let written = protected_regions(&written).unwrap();
+        let mut generated = BTreeMap::from([("src/index.html".to_string(), page("editable", "x"))]);
+        carry_regions(&mut generated, &written).unwrap();
+        let generated = protected_regions(&generated).unwrap();
+        assert_eq!(lost_locks(&written, &generated), [""; 0]);
+        assert_eq!(lost_locks(&generated, &written), [""; 0]);
+        // A request names the content without the line break the source ends it with.
+        let named = locked_entries(&BTreeMap::from([(
+            "brandHero".to_string(),
+            "<b class=\"mine\">Since 1904</b>".to_string(),
+        )]));
+        assert_eq!(lost_locks(&generated, &named), [""; 0]);
     }
 
     #[test]

@@ -9,6 +9,7 @@ import { appSwapErrors, appUpgradeErrors } from "./app-upgrade-errors-i18n";
 import { appStudioErrors } from "./app-studio-errors-i18n";
 import { appCapabilityWords } from "./app-capability-i18n";
 import { appCapabilityErrors } from "./app-capability-errors-i18n";
+import { glassError } from "./glass-errors-i18n";
 import { lifecycleValidationErrors } from "./native-lifecycle-i18n";
 import {
   agentAdmissionErrors,
@@ -411,6 +412,7 @@ export function responseError(
           : ((ofWriter(problem?.pointer) ? messages[detail]?.[i] : undefined) ??
             releaseError(problem?.pointer, i) ??
             packageError(problem?.pointer, i) ??
+            glassError(problem?.pointer, i) ??
             offerError(problem?.pointer, i, getLocale()) ??
             ((messages[detail] ??
               appStudioErrors[`${problem?.kind} ${problem?.pointer}`] ??

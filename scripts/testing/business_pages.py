@@ -270,6 +270,8 @@ def built_here(target, receiver, package):
     sandbox = {**shop.owner, 'x-tenant': receiver.environment('Another try')}
     assert page_of(target.call(PAGES, headers=sandbox), 'storefront')['digest'] == page['digest']
     assert reason(target.call(PAGES, wanted(page), sandbox, 409)) == 'live'
+    wish = {'role': 'builder', 'modelLockId': f'{HIRE}@1.0.0', 'surface': 'storefront'}
+    assert reason(target.call(f'{GLASS}runs', wish, sandbox, 409)) == 'live'
     reader = shop.key('channels.read')
     assert target.call(PAGES, headers=reader)['pages'] and target.call(PAGES, wanted(page), reader, 403)
     queued = target.call(PAGES, wanted(page, brandName='Werkzeug am Samstag'), shop.owner)
@@ -310,11 +312,29 @@ def locks_stay(target, receiver):
     target.call(f'{GLASS}promote', {'role': 'operator', 'surface': 'storefront', 'expectedActiveDigest': active, 'candidateDigest': own}, shop.owner)
     page = page_of(target.call(PAGES, headers=shop.owner), 'storefront')
     assert page['live'] is False and page['activeDigest'] == own, page
+    # The page that arrived was built and measured before the area was locked; that does not let it take the lock away.
+    editor = shop.key('channels.read', 'channels.manage')
+    arrived = page['run']['candidateDigest']
+    assert arrived == active and page['promotion']['allowed'] is True, page
+
+    def turn(who, way, expected=200, **said):
+        asked = {'candidateDigest': arrived, 'expectedActiveDigest': own} if way == 'promote' else {}
+        return target.call(f'{GLASS}{way}', {'role': 'operator', 'surface': 'storefront', **asked, **said}, who, expected)
+
+    for way in ('promote', 'rollback'):
+        for who, status, why, said in ((editor, 409, 'locked', {}), (shop.owner, 409, 'locked', {}), (editor, 403, 'lockRight', {'allowLockedOverride': True})):
+            refused = turn(who, way, status, **said)
+            assert reason(refused) == why and 'brandHero' in refused['errors'][0]['detail'], (way, refused)
+    assert live(target, shop)['storefront']['activeDigest'] == own
+    given = turn(shop.owner, 'rollback', allowLockedOverride=True)
+    assert given['deployment']['activeDigest'] == arrived and given['regionOverride']['regions'] == ['brandHero'], given
+    assert target.call(f"{GLASS}runs/{page['run']['id']}", headers=shop.owner)['run']['checks']['onlineOverride'] == given['regionOverride']
+    assert turn(editor, 'rollback')['deployment']['activeDigest'] == own
+    passed('An area locked on the live page stays when an earlier page shall go online or come back, until somebody with the right to change a lock says so')
     kept = target.call(PAGES, wanted(page), shop.owner, 400)
     assert 'brandHero' in json.dumps(kept), kept
     built = target.call(PAGES, wanted(page, replace=True), shop.owner)
     assert built['run']['checks']['regionOverride']['regions'] == ['brandHero'], built['run']['checks']
-    editor = shop.key('channels.read', 'channels.manage')
     target.call(PAGES, wanted(page, replace=True), editor, 403)
     assert live(target, shop)['storefront']['activeDigest'] == own
     passed('An area the shop locked on its page stays until somebody with the right to change it lets it give way, and the run says who did')

@@ -104,8 +104,87 @@ def empty_app_spec() -> dict:
     return {"appId": "own", "version": "1.0.0", "specDigest": "", **{k: surface for k in ("storefront", "admin", "account", "agent")}}
 
 
-def check_edit_routes(base: str, dtc: dict, fleet: dict, psql_bin: str, db_url: str) -> None:
-    """Studio edits, SDK upgrades and custom frontends follow the same rules as a new build and need their own measurement."""
+def check_locks_hold_online(base: str, shop: dict, keeps: str, loses: str) -> None:
+    """What somebody locked on the live page gives way to no other page, new or earlier, unless a person with the right to change a lock says so.
+
+    `keeps` is a measured page with the locked area of the live one, `loses` a measured page without it.
+    """
+    glass = "/api/merchant/commerce/glass"
+    owner = {"Authorization": f"Bearer {shop['token']}", "x-tenant": shop["id"]}
+    wanted = {"name": "publisher", "permissions": ["channels.read", "channels.manage"], "expiresInDays": 1}
+    made = http_req(base, "/api/workspace/integrations", wanted, headers=owner, expected=200)[1]
+    publisher = {"Authorization": f"Bearer {made['key']}", "x-tenant": shop["id"]}
+
+    def live() -> dict:
+        return http_req(base, f"{glass}/active?surface=storefront", headers=owner, expected=200)[1]["deployment"]
+
+    def turn(who: dict, way: str, digest: str | None, expected: int = 200, **said) -> dict:
+        body = {"role": "operator", "surface": "storefront", **said}
+        if way == "promote":
+            body |= {"expectedActiveDigest": live()["activeDigest"], "candidateDigest": digest}
+        elif digest:
+            body["targetDigest"] = digest
+        return http_req(base, f"{glass}/{way}", body, headers=who, expected=expected)[1]
+
+    def refusal(answer: dict) -> str:
+        assert "brandHero" in answer["errors"][0]["detail"], answer
+        return answer["errors"][0]["pointer"]
+
+    before = live()
+    for way in ("promote", "rollback"):
+        assert refusal(turn(publisher, way, loses, 409)) == "/glass/locked/brandHero", way
+        assert refusal(turn(owner, way, loses, 409)) == "/glass/locked/brandHero", way
+        assert refusal(turn(publisher, way, loses, 403, allowLockedOverride=True)) == "/glass/lockRight/brandHero", way
+    assert live() == before, "a refused page changes nothing"
+
+    # Somebody with the right says so; the answer and the run of the page name the area and the person.
+    answer = turn(owner, "promote", loses, allowLockedOverride=True)
+    assert answer["deployment"]["activeDigest"] == loses and answer["regionOverride"]["regions"] == ["brandHero"], answer
+    run = http_req(base, f"{glass}/artifacts/{loses}", headers=owner, expected=200)[1]["artifact"]["buildRunId"]
+    checks = http_req(base, f"{glass}/runs/{run}", headers=owner, expected=200)[1]["run"]["checks"]
+    assert checks["onlineOverride"] == answer["regionOverride"], checks
+    assert checks["build"]["status"] == "passed" and checks["browserAudit"]["passed"] is True, checks
+
+    # Whoever may publish goes back to the page with the lock. The step after that would lose it again.
+    answer = turn(publisher, "rollback", None)
+    assert answer["deployment"]["activeDigest"] == before["activeDigest"] and "regionOverride" not in answer, answer
+    assert refusal(turn(publisher, "rollback", None, 409)) == "/glass/locked/brandHero"
+    # A page that keeps every lock needs no word.
+    answer = turn(publisher, "promote", keeps)
+    assert answer["deployment"]["activeDigest"] == keeps and "regionOverride" not in answer, answer
+    print("PASS a locked area of the live page stays until somebody with the right lets it give way, for a new page and for an earlier one")
+
+
+def check_sandbox_builds_nothing(base: str, shop: dict, digest: str) -> None:
+    """The page verifier has no session and reaches no private sandbox, so no page is queued there that nobody could ever measure."""
+    owner = {"Authorization": f"Bearer {shop['token']}", "x-tenant": shop["id"]}
+    sandbox = {**owner, "x-tenant": http_req(base, "/api/environments", {"name": "Page trial"}, headers=owner, expected=200)[1]["id"]}
+    brief = {"brandName": "Trial", "audience": "buyers", "positioning": "trial", "informationArchitecture": ["offers"], "interactionConcept": "one page"}
+    edit = {"targetFile": "src/index.html", "selectedRegion": "headline", "instruction": "Warmer", "replacement": "Trial"}
+    page = {"modelLockId": shop["modelId"], "surface": "storefront"}
+    for path, body in (
+        ("runs", page),
+        ("runs/any/resume", {}),
+        ("custom", {**page, "appSpec": empty_app_spec(), "brief": brief, "customFiles": {"src/App.tsx": ""}}),
+        (f"artifacts/{digest}/studio-edit", edit),
+        (f"artifacts/{digest}/upgrade-sdk", {"newSdkVersion": "1.0.0"}),
+        (f"artifacts/{digest}/audit", {}),
+    ):
+        refused = http_req(base, f"/api/merchant/commerce/glass/{path}", body, headers=sandbox, expected=409)[1]
+        assert refused["errors"][0]["pointer"].startswith("/glass/live"), (path, refused)
+    # A handover brings its models along; its pages are named with the reason.
+    handover = "/api/merchant/commerce/glass/handover"
+    bundle = http_req(base, f"{handover}/export", {}, headers=owner, expected=200)[1]
+    taken = http_req(base, f"{handover}/import", bundle, headers=sandbox, expected=200)[1]
+    assert taken["experienceDigests"] == {} and all(page["candidateDigest"] is None for page in taken["pendingDeployments"]), taken
+    assert taken["refusedExperiences"] and all("live shop only" in page["reason"] for page in taken["refusedExperiences"]), taken
+    print("PASS every way to build or measure a page in a private sandbox is refused with the reason, and nothing waits there")
+
+
+def check_edit_routes(base: str, dtc: dict, fleet: dict, psql_bin: str, db_url: str) -> tuple[str, str]:
+    """Studio edits, SDK upgrades and custom frontends follow the same rules as a new build and need their own measurement.
+
+    Returns two measured pages of the shop: one that keeps the locked hero of the live page and one without it."""
 
     def call(shop: dict, path: str, body: dict | None = None, expected: int = 200) -> dict:
         hdrs = {"Authorization": f"Bearer {shop['token']}", "x-tenant": shop["id"]}
@@ -158,9 +237,12 @@ def check_edit_routes(base: str, dtc: dict, fleet: dict, psql_bin: str, db_url: 
 
     # Both derived versions may go live after their own measurement, like every other one.
     run_cmd([sys.executable, str(ROOT / "scripts/glass_qa_runner.py"), "--base", base, "--tenant", dtc["id"]])
+    measured = []
     for run in (edited["run"]["id"], built["run"]["id"]):
         now = call(dtc, f"runs/{run}")
         assert now["run"]["state"] == "verified" and now["promotion"]["allowed"] is True, now["run"]
+        measured.append(now["run"]["candidateDigest"])
+    return measured[0], measured[1]
 
 
 def create_browser_tenant(base: str, prefix: str, extra_models, evaluators=None) -> dict:
@@ -414,7 +496,9 @@ def main() -> int:
             "OR checks->'build'->>'logSha256' IS NULL OR sandbox_driver <> 'local-docker')"
         )
         assert fixed_flags == 0, f"{fixed_flags} verified runs carry no measured build"
-        check_edit_routes(base, dtc_tenant, fleet_tenant, psql_bin, scratch_url)
+        keeps, loses = check_edit_routes(base, dtc_tenant, fleet_tenant, psql_bin, scratch_url)
+        check_locks_hold_online(base, dtc_tenant, keeps, loses)
+        check_sandbox_builds_nothing(base, dtc_tenant, keeps)
         check_rollback_needs_an_audit(base, dtc_tenant, psql_bin, scratch_url)
 
         fleet_products = int(

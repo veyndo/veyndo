@@ -13,7 +13,7 @@ use crate::glass_ops_build::{
     BuildScope, RegionWishes, build_context, bundle_from_row, kept_regions, queue_derived,
 };
 use crate::glass_ops_checks::{ImportNote, QueuedRun, RunChecks};
-use crate::glass_ops_quality::Verifier;
+use crate::glass_ops_quality::{Verifier, within_reach};
 use axum::Json;
 use axum::extract::State;
 use serde::{Deserialize, Serialize};
@@ -280,14 +280,8 @@ pub(super) async fn build_http(
     let mut tx = a.core.db.begin().await?;
     let base = origin::of(&mut tx, &t, &asked.publisher, &asked.name).await?;
     let page = chosen(base.as_ref(), &asked)?;
-    // The page verifier has no session, and nobody without one reaches a private sandbox.
-    if h.access.as_ref().is_some_and(|shop| shop.parent.is_some()) {
-        return Err(conflicts(
-            "live",
-            &format!("{SURFACE}{}", page.surface),
-            "The page verifier measures pages of the live shop only; release the sandbox and build the page there".into(),
-        ));
-    }
+    within_reach(&h, &page.surface)
+        .map_err(|refused| refused.at(&refusal("live", &format!("{SURFACE}{}", page.surface))))?;
     if !Verifier::configured() {
         return Err(conflicts(
             "buildHost",

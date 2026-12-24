@@ -6,6 +6,7 @@ use crate::glass_ops_build::{
     BuildScope, SOURCES_LIMIT, build_context, bundle_from_row, queue_derived,
 };
 use crate::glass_ops_checks::{ImportNote, RunChecks};
+use crate::glass_ops_quality::within_reach;
 use axum::extract::{DefaultBodyLimit, State};
 use axum::routing::post;
 use axum::{Json, Router};
@@ -286,6 +287,10 @@ pub(crate) async fn import_experiences(
                 json!({ "sourceDigest": row.digest, "surface": row.surface, "reason": reason }),
             );
         };
+        if let Err(refused) = within_reach(h, &row.surface) {
+            refuse(refused.1);
+            continue;
+        }
         let Some(model_lock_id) = from.models.get(row.model_lock_digest.as_str()) else {
             refuse("the business model of this experience is not here".into());
             continue;
