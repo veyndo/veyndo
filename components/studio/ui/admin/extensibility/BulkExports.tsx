@@ -14,6 +14,7 @@ import {
   useRead,
   useSetRead,
 } from "../../../../../frontend/src/admin/shell/useRead";
+import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import {
   useExtensibilityText,
   type ExtensibilityWord,
@@ -41,6 +42,7 @@ const FORMATS = ["ndjson", "csv"] as const;
 
 export default function BulkExports() {
   const t = useExtensibilityText();
+  const { locale } = useLocale();
   const studio = useContext(StudioContext);
   const request = studio?.request;
   const list = useRead(request, request ? PATH : null, { refetchMs: 5000 });
@@ -118,7 +120,7 @@ export default function BulkExports() {
             <strong>{t(job.resource)}</strong> <Badge>{t(job.state)}</Badge>
             <p>
               {job.format.toUpperCase()} · {job.rowsWritten} {t("rows")} ·{" "}
-              {new Date(job.createdAt).toLocaleString()}
+              {new Date(job.createdAt).toLocaleString(locale)}
             </p>
             {job.error && <small>{job.error}</small>}
           </div>
