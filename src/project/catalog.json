@@ -5066,7 +5066,7 @@
       "GET /store-api/privacy/consent",
       "PUT /store-api/privacy/consent"
     ],
-    "sourceHash": "b0fbb91d56af2dee3319ee07b6dd68166ac449f9a86d9b7493496fd2ed93973b",
+    "sourceHash": "836cd69e83e5dba414922029db1e29682d12a16a62bfaf5baab703b4eec4311b",
     "studio": [
       "components/shop/ui/admin/settings/studio-extension.ts"
     ],

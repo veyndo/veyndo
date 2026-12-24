@@ -930,9 +930,14 @@ describe("words", () => {
       ...[
         "src/modular_commerce",
         "crates/kernel/src",
-        ...["orders", "inventory", "pricing", "payments", "shop"].map(
-          (name) => `components/${name}/src`,
-        ),
+        ...[
+          "checkout",
+          "orders",
+          "inventory",
+          "pricing",
+          "payments",
+          "shop",
+        ].map((name) => `components/${name}/src`),
       ].flatMap((folder) =>
         readdirSync(resolve(root, folder), { recursive: true })
           .filter((file) => String(file).endsWith(".rs"))

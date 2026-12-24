@@ -14,7 +14,7 @@ pub async fn scoped_locked(
     channel: &str,
     conditions: &(dyn Fn(&Value) -> Result<()> + Sync),
 ) -> Result<(Settings, i64)> {
-    let_change_pass(&mut **tx, t).await?;
+    let_change_pass(tx, t).await?;
     let row = sqlx::query!(
         "SELECT data,revision FROM commerce_settings WHERE tenant=$1 FOR SHARE",
         t
