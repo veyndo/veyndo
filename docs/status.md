@@ -50,15 +50,15 @@ The three suites without a result on this state:
 
 ### In the software
 
-- **Relations between the parts of an offer.** All [eight kinds](modular-business-models.md#relations-between-the-parts) are carried out. An offer
-  that uses one of the six newer kinds cannot renew by a subscription plan and cannot be part of another offer. A yearly
-  simulation cannot play an offer with a choice or a later part.
+- **Offers that renew.** All [eight relations](modular-business-models.md#relations-between-the-parts) between parts are carried out. An offer that
+  adds a part by a condition, shares one booking, ends parts together or states a start time cannot
+  [renew by a subscription plan](modular-business-models.md#an-offer-that-renews). The shop names the reason.
 - **Metered bills.** The shop records that a bill for use was paid; it does not collect it.
 - **Releases from before this version** hold no recorded contents and cannot be taken back in one step.
-- **Pages made with Glass** are not part of a business package. An app in a package or a shared capability arrives without its contract; its
-  ports answer once a version with one is installed.
-- **Money a partner owes back.** A share that was refunded after its payout is shown with the amount. No step records yet that the partner
-  paid it back.
+- **Pages made with Glass** travel in a business package as sources. The shop that takes them over builds and measures them itself and needs
+  a page verifier for that. A page cannot be offered to other shops on its own.
+- **Money a partner owes back** is recorded or deducted from a later payout. The transfer itself happens at the bank or provider. A split that
+  an earlier release refunded in full names no amount, so nothing can be recorded for it.
 - **Stock.** The product row decides whether goods are available. The kernel keeps its own books beside it and compares.
 - **Local models.** In the [last documented run](agent-evaluation.md#latest-local-real-model-run) `qwen3.6:35b` gave the expected verdict for
   four of six needs. The server checks every verdict against what exists; that does not make a weak model choose well.
@@ -68,7 +68,7 @@ The three suites without a result on this state:
 - **The complete CI run on GitHub.** The required checks for pull requests pass. The complete run has not been started for this state.
 - **Public images.** On 23 December 2026 the images of the one-command start could not be loaded without signing in. Until they
   are public, [build the three images first](first-tour.md#options-and-limits).
-- **Migrations of a very large database.** The migration job applies 50 new files while the previous release sells. With 82,000 orders
+- **Migrations of a very large database.** The migration job applies 51 new files while the previous release sells. With 82,000 orders
   it took 44 seconds and no request waited longer than 1.3 seconds. This was one shop on one machine; millions of orders were not
   measured. [Read this first](current-release.md#what-operators-must-know).
 - **Load over a real network.** [Measurements](capacity.md) come from one machine. The run that sells one product very fast misses its
@@ -96,7 +96,7 @@ The three suites without a result on this state:
 | Flows and rules | [Rules and flows](automation.md) | Rules know what an order still owes; billing periods with an agreed interval close by themselves | 108 of 114 catalogued conditions are evaluated; the editor says why the other six are off |
 | Knowledge and agents | [AI workspace](agentic-workspace.md), [how the intelligence layer works](cognitive-commerce.md) | One entrance for every need, saved runs with pause, stop and taking back | Quality depends on the model you connect |
 | Goals and experiments | [Knowledge workspace](knowledge-workspace.md#goals-and-experiments) | Limits, a budget and one of three results: improved, taken back or not provable | Needs real visitors who consent |
-| Simulation | [Customer scenarios](customer-scenarios.md) | Customers, businesses with several roles, one offer through a year | A year plays an offer that lends one thing; assumptions about demand are inputs, not forecasts |
+| Simulation | [Customer scenarios](customer-scenarios.md) | Customers, businesses with several roles, one offer through a year | A year plays an offer that lends one thing, also with a choice or a later part; assumptions about demand are inputs, not forecasts |
 | Installation and moving | [Deployment](deployment.md), [managed hosting](managed-hosting.md), [business packages](business-package.md) | One command starts every part; a running shop moves with its data; a business leaves and arrives as signed files | The images are not public yet; provider accounts, secrets and people are connected again after a move; no automatic backup, restore or failover |
 | APIs | [API v1](reference/api-v1.md), [SDKs](sdks.md), [GraphQL](graphql.md), [onX](onx.md) | REST, GraphQL, MCP, UCP, ACP and generated clients | GraphQL has no subscriptions or persisted queries |
 | Security | [Security](security.md), [tenant isolation](tenant-isolation.md) | Forced row security, separate logins, signed scope | Database administrators keep system authority; nobody outside the project has reviewed it |

@@ -195,7 +195,7 @@ state does, observed through a signed notification or reconciliation.
 - **Transaction details** show the Stripe fee and the platform fee and net amount for automatic
   captures in the invoice currency.
 - **Disputes and payouts**: use the Stripe Dashboard. The bundled package does not declare these
-  capabilities, so they do not appear under **Payments** ([details](#sibling-contracts-agent-payments-and-merchant-operations)).
+  capabilities, so they do not appear under **Payments** ([details](#agent-payments-and-merchant-operations)).
 
 ## Ledger mapping
 

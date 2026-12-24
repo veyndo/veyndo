@@ -1,5 +1,35 @@
 # Changelog
 
+## Money partners owe back, apps and pages in a business package, choices through a year · 24 December 2026
+
+- **Record repayment** settles what a partner owes after a refund, whole or in parts. **Pay out and set off** deducts it from the next payout
+  of the same partner in the same currency, after a preview of the share, the deduction and what is left to pay. No money is moved: the
+  transfer happens at your bank or provider. See
+  [money a partner owes back](docs/modular-business-models.md#money-a-partner-owes-back).
+- The contract of an app travels with a [business package](docs/business-package.md) and with an offer to other shops. The receiving shop
+  sees and approves every field, and the ports of the app answer after the release.
+- Pages made with Glass travel in a business package as the sources they are built from. The shop that takes them over
+  [builds, measures and publishes them itself](docs/business-package.md#build-a-page-that-arrived).
+- A simulated year plays an offer with [a choice or a later part](docs/customer-scenarios.md#choices-and-later-parts). Its assumptions ask how
+  many of 100 buyers take each part, and its result shows customers, orders and refusals for each part.
+- An offer with relations between its parts can be a part of another offer. Both are judged, sold, ended and shared together.
+- An offer with a choice or with shares for partners [renews by a subscription plan](docs/modular-business-models.md#an-offer-that-renews).
+  Every period charges what was chosen at the first purchase and divides its own money. The preview of **End this part** says when the next
+  period charges the part again.
+- A partner whose share is zero is told so when somebody asks for a payout. It used to say that the share stays with the shop.
+- A request that contains a zero character is refused with `400`. It used to end as an internal error.
+- `preview` of an order step has to be `true` or `false`. Any other value is refused; it used to be read as `false` and carried the step out.
+
+For API clients: new route `POST /api/merchant/commerce/splits/recover` with the tool `commerce.splits.recover`. `splits/release` takes
+`setOffMinor` and `preview` and answers `shareMinor`, `setOffMinor`, `releasedMinor` and `setOff`. New event `payout.recovered`;
+`payout.released` has the optional field `setOffMinor`, and its `releasedMinor` is what the partner really gets. The filter `to_recover` of the
+splits finds every split a partner owes money of. `flowCatalogVersion` is 4. Taking over an offered app needs `contractDigest` with
+the approval. New route `/api/business-packages/pages`. A business package with an app contract has format 2; an installation of an earlier
+state refuses it, and a package with Glass pages, without writing anything. `agreements/end-part` answers `renews`. Relations are refused
+with the new codes `choice_inside`, `renews`, `renews_kind` and `renews_alone`. Migration
+`components/payments/migrations/0050-partner-repayments.sql`. The suite `simulated_year_choices` is new; `modular_commerce_p03`,
+`business_package`, `business_package_screens`, `capability_reuse`, `composed_relations` and `kernel_order_lifecycle` have new stories.
+
 ## Goods that come back, and models that travel whole · 24 December 2026
 
 - **Goods came back** records at the order which pieces came back without a withdrawal, how many of them the stock gets, and what happens to

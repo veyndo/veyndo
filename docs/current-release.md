@@ -16,7 +16,8 @@ A shop publishes a business model, sells it, runs it, tries a change to it and t
   Each order becomes one agreement that keeps its own model, price, tax and due dates.
   [What a shop sells](modular-business-models.md#what-a-shop-sells)
 - **Parts that belong together.** An offer of several models states how its parts belong together: one waits for another, the buyer chooses
-  one, a part comes later by itself, two share a booking, partners get a share of what was paid, one ends with the other. One part of an
+  one, a part comes later by itself, two share a booking, partners get a share of what was paid, one ends with the other. Such an offer can
+  be a part of another one. With a choice or with shares it also renews by a subscription plan. One part of an
   order can be ended after a preview of what goes, what stays and whose money changes. A booking that is too short for its access is refused
   before payment.
   [Relations between the parts](modular-business-models.md#relations-between-the-parts)
@@ -25,6 +26,8 @@ A shop publishes a business model, sells it, runs it, tries a change to it and t
   [Merchant operations](merchant-operations.md)
 - **Portals.** Customer account, company portal, partner portal, counter and staff view show the same offers and records.
   Employees of a partner with the right **Partner payouts** see its share. [Companies as partners](b2b-commerce.md#companies-as-partners)
+- **Money a partner owes back.** After a refund the shop records what the partner paid back, or deducts it from the next payout.
+  [Money a partner owes back](modular-business-models.md#money-a-partner-owes-back)
 - **Money that is unclear.** A payment operation without an answer is not sent again. The worker asks the provider, or a person decides under
   **Payments → Unclear**. [Payments](payments.md)
 - **Returns by piece.** Withdrawals and returns cover single pieces of goods. A refund settles its amount in the same books, wherever
@@ -55,6 +58,7 @@ A shop publishes a business model, sells it, runs it, tries a change to it and t
 - **Goals with a budget.** An experiment has limits and ends as improved, taken back or not provable.
   [Goals and experiments](knowledge-workspace.md#goals-and-experiments)
 - **Try a year.** An offer that lends one thing runs through up to 366 days on the clock of a sandbox, on the normal orders and bills.
+  If buyers choose between parts, you state how many take which.
   [An offer through a year](customer-scenarios.md#run-an-offer-through-a-year)
 
 ### Build what is missing
@@ -70,8 +74,8 @@ A shop publishes a business model, sells it, runs it, tries a change to it and t
 
 - **One command.** The complete installation starts with one command and without a model provider. Until its images are public,
   build them first. [First tour](first-tour.md)
-- **Take a business along as files.** A shop packs its models, offers, apps, flows, rules and pages as signed, readable files without
-  any customer. Another installation reviews every permission, price and address, takes it over into a sandbox and releases it there.
+- **Take a business along as files.** A shop packs its models, offers, apps with their contracts, flows, rules and pages as signed, readable
+  files without any customer. Pages made with Glass leave as sources and are built again where they arrive. Another installation reviews every permission, price and address, takes it over into a sandbox and releases it there.
   A later version of the publisher arrives the same way: your changes stay, and changed prices, taxes and terms wait for you.
   [Business packages](business-package.md)
 - **Move a running shop.** It leaves with orders, open payments, deposits and usage. The target compares every row before it opens.
@@ -106,7 +110,7 @@ This release contains breaking changes. The changelog names them under each head
   on selling, but its workers for events and tasks can stand still for up to 30 minutes once the job has added columns to their tables.
   Nothing is lost, the new release handles what waited. The previous release also does not understand named inputs in a rule or flow that
   this release saved.
-- **50 new migrations.** No applied file changed. 26 run in separate steps, each other file is one transaction. At the end the job
+- **51 new migrations.** No applied file changed. 27 run in separate steps, each other file is one transaction. At the end the job
   adds a trigger to each table that moves with a shop. The job gives way to the release that serves: it waits at most two seconds for a
   lock, then lets the requests pass and tries again. `BOOTSTRAP_LOCK_SECONDS` (default 900) is the time it may lose to that. When it is
   used up, the job ends with code 1 and one sentence that names the migration, the table and the session in front; what is finished stays

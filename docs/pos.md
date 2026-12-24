@@ -288,7 +288,7 @@ snapshot retains their original Unicode text.
 A register can take card payments on a physical reader when its provider account
 offers a method with the `terminal` capability. No provider package of this repository
 declares one: the Stripe service implements Stripe Terminal, but the bundled `stripe` package
-does not offer it ([Stripe](stripe.md#sibling-contracts-agent-payments-and-merchant-operations)).
+does not offer it ([Stripe](stripe.md#agent-payments-and-merchant-operations)).
 The terminal method is offered only on POS channels, never in a storefront checkout.
 
 1. Connect the provider account for the POS channel (**Apps → provider → account**, or
