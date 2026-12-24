@@ -505,7 +505,8 @@ again, so a changed style needs only a new frontend build.
 `studio_layout` (provider suite group) opens Studio at desk and phone width and measures
 its screens: what belongs to one row shares a line, what stands below something else
 keeps a distance, nothing is cut off, and the closed menu of a phone is out of reach of
-the Tab key. Its shop holds variants, orders, a rented machine, an import with a refused
+the Tab key. The step for goods that came back and the report buttons of the overview are measured in English,
+German, French and Spanish. Its shop holds variants, orders, a rented machine, an import with a refused
 row, a branching flow, an app draft with a long name and a customer with addresses.
 Pictures go to `artifacts/studio-layout/`; `python3 scripts/studio_layout.py owed menu`
 runs chosen checks only.
@@ -596,7 +597,8 @@ they carried.
 provider and a local PayPal fixture. It places orders with a manual payment, the simulated
 card, both providers, a subscription renewal, a cash register, an onX partner and a
 historical import, and takes them through parcels, completion, cancellation, a rental,
-whole and partial withdrawals before and after the parcel left, refunds in parts, from the provider's
+whole and partial withdrawals before and after the parcel left, goods that come back without a withdrawal,
+also while two people record the same pieces, refunds in parts, from the provider's
 dashboard and by hand, a dispute, and payment operations whose answer never arrived. After each path, and for all orders at the end, it checks that
 
 - every order has a kernel agreement,
