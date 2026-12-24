@@ -5,7 +5,7 @@ Buyers take several products in one cart while editors save the same products, a
 are applied, small catalogues are imported and a test environment releases texts into the shop. Afterwards the database has broken off no transaction for a deadlock, no request got a
 server error, and orders and stock agree with what each client was told. Then single meetings are arranged: an order that a payment provider settles
 beside a price run and beside a cancellation, an order of an access right whose product changes, and a release beside
-the products a company may buy. Everything runs over HTTP at an installation of
+the products a company may buy. At last a shop that sells without a pause changes its settings. Everything runs over HTTP at an installation of
 its own; synthetic data only.
 """
 import argparse
@@ -31,6 +31,8 @@ BUSY = ['basket', 'candle', 'drawer']
 STOCK = {**{label: 100_000 for label in BUSY}, 'vase': 1_000, 'sign': 10}
 # A provider settles this payment method: such an order reserves its products for the payment before it takes their stock.
 WALLET = 'example-payments-wallet'
+# A purchase lets a waiting change go first for two seconds; the rest is what a busy machine needs for its own work.
+WAIT = 8
 
 
 def passed(text):
@@ -59,7 +61,7 @@ class Model(BaseHTTPRequestHandler):
 
 
 def think():
-    """What a person takes before the next step. Whoever changes the settings of a shop waits for a moment in which nobody buys or saves."""
+    """What a person takes before the next step."""
     time.sleep(random.uniform(.1, .5))
 
 
@@ -291,6 +293,34 @@ def company_catalogue(host, shop):
     passed('A release and the products a company may buy are saved beside each other, whichever comes first')
 
 
+def change_beside_sales(host, shop):
+    """A shop sells without a pause, so there is always a purchase that holds the settings. A change of the settings and a
+    comparison of the test environment take their turn all the same."""
+    shop.done.clear()
+    begun, orders = time.monotonic(), len(shop.orders)
+    shop.open(buyers=0, others=[shop.buy] * 12)
+    until('sales', lambda: len(shop.orders) >= orders + 12)
+    waits = []
+    for turn in range(6):
+        since = time.monotonic()
+        if turn % 2:
+            shop.insist('comparison', f'/api/environments/{shop.trial}/diff')
+        else:
+            kept = shop.insist('settings', '/api/merchant/commerce')
+            shop.insist('settings saved', '/api/merchant/commerce', {'data': kept['data'], 'revision': kept['revision']}, method='PUT')
+        waits.append(round(time.monotonic() - since, 1))
+        time.sleep(.5)
+    shop.done.set()
+    for thread in shop.threads:
+        thread.join(timeout=180)
+        assert not thread.is_alive(), 'a buyer still waits for an answer'
+    samples = shop.between(begun, time.monotonic())
+    print('MEASURED', waits, told(samples), flush=True)
+    assert not troubles(samples) and not shop.lost, (troubles(samples).most_common(8), shop.lost[:3])
+    assert max(waits) < WAIT, (waits, 'a change waited for a pause of the sales')
+    passed(f'While {len(shop.orders) - orders} orders come in without a pause, three saves of the settings and three comparisons took {max(waits)} s at most')
+
+
 def three_price_runs(host, shop):
     """Of eight requests for a price run at once three are taken in while no worker runs, and the others are told that three wait.
 
@@ -344,6 +374,7 @@ def main():
         beside_a_payment(host, shop, {'a price run': lambda _: lambda: shop.prices_set(shop.price_run()), 'a cancellation': cancellation(host, shop)})
         changed_access(host, shop)
         company_catalogue(host, shop)
+        change_beside_sales(host, shop)
         three_price_runs(host, shop)
         passed('Of eight price runs asked for at once three wait for the worker')
     finally:
