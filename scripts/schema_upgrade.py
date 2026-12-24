@@ -363,6 +363,9 @@ def main():
             [refund] = [action for action in actions if action['id'] == 'record_refund']
             assert refund['amountMinor'] == after['order']['money']['minor'], refund
             actions.remove(refund)
+        if 'atRegister' not in before['order']['workflow']:
+            # It says whether an order was sold at the register, which this one was not.
+            assert after['order']['workflow'].pop('atRegister') is False
         if not any('actorName' in step for step in before['order']['activity']):
             # And it calls the person behind each step by name.
             assert {step.pop('actorName') for step in after['order']['activity'] if step.get('actorName')} == {'Upgrade owner'}, after['order']['activity']
