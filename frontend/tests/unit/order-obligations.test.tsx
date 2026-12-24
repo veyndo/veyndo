@@ -372,38 +372,47 @@ describe("what an order still owes", () => {
     );
   });
 
-  it("says that the subscription of the order charges the part again", async () => {
-    show((_path, body: any) =>
-      body
-        ? {
-            parts: [
-              {
-                part: "machine",
-                effect: "withdrawn",
-                because: null,
-                amountMinor: 2_500,
-              },
-            ],
-            stays: ["access"],
-            partners: [],
-            refundMinor: 2_500,
-            creditMinor: 0,
-            currency: "EUR",
-            whole: false,
-            renews: true,
-            coming: [],
-          }
-        : composed(),
-    );
-    fireEvent.click(
-      await screen.findByRole("button", { name: "End this part: Digger" }),
-    );
-    expect(
-      await screen.findByText(
-        /charges every part again with its next period. Cancel the subscription/,
-      ),
-    ).toBeInTheDocument();
-  });
+  it.each([
+    ["en-GB", "charges every part again with its next period."],
+    ["de-DE", "berechnet mit dem nächsten Zeitraum wieder jeden Teil."],
+    ["fr-FR", "facture de nouveau chaque partie à la prochaine période."],
+    ["es-ES", "vuelve a cobrar cada parte en el próximo periodo."],
+  ])(
+    "says in %s that the subscription of the order charges the part again",
+    async (locale, says) => {
+      localStorage.setItem("rac-locale", locale);
+      try {
+        show((_path, body: any) =>
+          body
+            ? {
+                parts: [
+                  {
+                    part: "machine",
+                    effect: "withdrawn",
+                    because: null,
+                    amountMinor: 2_500,
+                  },
+                ],
+                stays: ["access"],
+                partners: [],
+                refundMinor: 2_500,
+                creditMinor: 0,
+                currency: "EUR",
+                whole: false,
+                renews: true,
+                coming: [],
+              }
+            : composed(),
+        );
+        fireEvent.click(await screen.findByRole("button", { name: /Digger/ }));
+        expect(
+          await screen.findByText((text) => text.includes(says)),
+        ).toBeInTheDocument();
+      } finally {
+        localStorage.setItem("rac-locale", "en-GB");
+      }
+    },
+  );
 
   it("says why a part cannot be ended and leaves nothing to confirm", async () => {
     show((_path, body) =>
