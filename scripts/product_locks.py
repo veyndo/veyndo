@@ -4,7 +4,8 @@
 Buyers take several products in one cart while editors save the same products, a colleague counts them, prices are set in a second currency, translations
 are applied, small catalogues are imported and a test environment releases texts into the shop. Afterwards the database has broken off no transaction for a deadlock, no request got a
 server error, and orders and stock agree with what each client was told. Then single meetings are arranged: an order that a payment provider settles
-beside a price run and beside a cancellation, and an order of an access right whose product changes. Everything runs over HTTP at an installation of
+beside a price run and beside a cancellation, an order of an access right whose product changes, and a release beside
+the products a company may buy. Everything runs over HTTP at an installation of
 its own; synthetic data only.
 """
 import argparse
@@ -259,6 +260,37 @@ def changed_access(host, shop):
     passed('An access right whose product changes while it is ordered is looked at again, though the order takes no stock')
 
 
+def company_catalogue(host, shop):
+    """Which products a company may buy is saved while a release goes on. Both take the unit of the company first and its products after it, so whoever
+    comes second waits at the unit and holds nothing the first one needs. The second product is held here, so each of them comes to a stand between two."""
+    unit, products = 'purchasing', sorted(shop.products[label] for label in BUSY)[:2]
+    name = {'name': {'en-GB': 'Acme'}, 'active': True}
+    host.call('/api/b2b/company.save', {'id': 'acme', 'revision': 0, 'data': {**name, 'vatId': ''}}, shop.owner)
+    saved = host.call('/api/b2b/unit.save', {'id': unit, 'companyId': 'acme', 'revision': 0, 'data': {
+        **name, 'currency': 'EUR', 'restrictedCatalog': True, 'budgetPeriod': 'month'}}, shop.owner)
+    revision = itertools.count(saved['revision'])
+
+    def catalogue():
+        status, value = shop.ask('company catalogue', '/api/b2b/catalog.save', {'unitId': unit, 'revision': next(revision), 'productIds': products})
+        assert status == 200, (status, value)
+    for order in ((shop.release, catalogue), (catalogue, shop.release)):
+        before = deadlocks(host)
+        held = Held(f"SELECT 1 FROM products WHERE tenant='{shop.id}' AND id='{products[1]}' FOR UPDATE")
+        with concurrent.futures.ThreadPoolExecutor(2) as pool:
+            try:
+                answers = []
+                for sessions, act in enumerate(order, 1):
+                    answers.append(pool.submit(act))
+                    waiting(host, sessions)
+            finally:
+                held.release()
+            for answer in answers:
+                answer.result(60)
+        time.sleep(1)
+        assert deadlocks(host) == before, (order, deadlocks(host) - before)
+    passed('A release and the products a company may buy are saved beside each other, whichever comes first')
+
+
 def three_price_runs(host, shop):
     """Of eight requests for a price run at once three are taken in while no worker runs, and the others are told that three wait.
 
@@ -311,6 +343,7 @@ def main():
         passed(f'Every order is there once and the stock is what was sold and counted: {sum(shop.sold.values())} pieces out, {sum(shop.counted.values())} in')
         beside_a_payment(host, shop, {'a price run': lambda _: lambda: shop.prices_set(shop.price_run()), 'a cancellation': cancellation(host, shop)})
         changed_access(host, shop)
+        company_catalogue(host, shop)
         three_price_runs(host, shop)
         passed('Of eight price runs asked for at once three wait for the worker')
     finally:
