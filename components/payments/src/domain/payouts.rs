@@ -298,7 +298,12 @@ impl BeneficiaryShare {
     /// is, whatever it is called in the split, and nobody is paid nothing. Every payout, figure and list asks this rule; the
     /// queries ask its twin in the database, `settlement_paid_parties`.
     pub fn is_paid_out(&self) -> bool {
-        self.share_minor > 0 && self.role != "platform"
+        self.share_minor > 0 && !self.is_of_the_shop()
+    }
+
+    /// The marketplace's own part of the split.
+    fn is_of_the_shop(&self) -> bool {
+        self.role == "platform"
     }
 }
 
@@ -444,30 +449,31 @@ impl SettlementSplit {
         provider_verified: bool,
     ) -> Result<i64> {
         let refunded = self.refunded_parts(refunded_minor)?;
-        let mut theirs = self
-            .shares
-            .iter()
-            .zip(refunded)
+        let shares = self.shares.iter().zip(refunded);
+        let theirs: Vec<(&BeneficiaryShare, i64)> = shares
             .filter(|(share, _)| share.party_id == party_id)
-            .peekable();
-        if theirs.peek().is_none() {
+            .collect();
+        if theirs.is_empty() {
             return Err(bad("Unknown beneficiary party"));
         }
-        let mut paid = theirs
-            .filter(|(share, _)| share.is_paid_out())
-            .map(|(share, back)| share.share_minor - back)
-            .peekable();
-        if paid.peek().is_none() {
-            return Err(conflict(
-                "This share stays with the shop; there is nothing to pay out",
-            ));
+        if !theirs.iter().any(|(share, _)| share.is_paid_out()) {
+            let of_the_shop = theirs.iter().any(|(share, _)| share.is_of_the_shop());
+            return Err(conflict(if of_the_shop {
+                "This share stays with the shop; there is nothing to pay out"
+            } else {
+                "The share of this partner is zero; there is nothing to pay out"
+            }));
         }
         if !provider_verified {
             return Err(conflict(
                 "Payout refused: no verified payout provider is connected",
             ));
         }
-        Ok(paid.sum())
+        Ok(theirs
+            .iter()
+            .filter(|(share, _)| share.is_paid_out())
+            .map(|(share, back)| share.share_minor - back)
+            .sum())
     }
 
     /// What a payout pays the party now: what refunds left of its shares, or what a partner who was paid already gets again.
@@ -556,13 +562,13 @@ impl SettlementSplit {
         if amount_minor <= 0 {
             return Err(bad("The amount must be more than zero"));
         }
-        let mut theirs = (self.shares.iter())
+        let theirs: Vec<&BeneficiaryShare> = (self.shares.iter())
             .filter(|share| share.party_id == party_id)
-            .peekable();
-        if theirs.peek().is_none() {
+            .collect();
+        if theirs.is_empty() {
             return Err(bad("Unknown beneficiary party"));
         }
-        if !theirs.any(BeneficiaryShare::is_paid_out) {
+        if theirs.iter().all(|share| share.is_of_the_shop()) {
             return Err(conflict(
                 "This share stays with the shop; nobody owes it back",
             ));
@@ -767,14 +773,12 @@ mod tests {
             (error.0.as_u16(), error.1)
         };
         for connected in [false, true] {
-            for party in ["merchant", "idle"] {
-                assert_eq!(
-                    refused(party, connected),
-                    (
-                        409,
-                        "This share stays with the shop; there is nothing to pay out".into()
-                    )
-                );
+            for (party, whose) in [
+                ("merchant", "This share stays with the shop"),
+                ("idle", "The share of this partner is zero"),
+            ] {
+                let sentence = format!("{whose}; there is nothing to pay out");
+                assert_eq!(refused(party, connected), (409, sentence));
             }
         }
         assert_eq!(refused("stranger", true).0, 400);

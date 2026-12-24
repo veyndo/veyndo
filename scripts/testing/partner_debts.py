@@ -130,6 +130,7 @@ def paid_back(books, other, divide, check):
     assert [offer for share in books.split(order, headers=reader)['shares'] for offer in share['actions']] == []
     foreign = {'id': 'foreign', 'orderId': order, 'partyId': party, 'amountMinor': 1, 'revision': books.split(order)['revision']}
     assert 'Nothing covers this record' in said(other.post('/splits/recover', foreign, expected=409))
+    assert 'zero character' in said(shop.post('/splits/recover', {**foreign, 'orderId': order + '\x00'}, expected=400))
     assert (now := books.rows()) == held, (held, now)
     check('What nobody owes, more than is owed, the share of the shop, another shop, an old page and a member without the right are refused with a sentence, and nothing is written')
 

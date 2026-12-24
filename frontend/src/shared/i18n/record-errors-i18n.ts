@@ -60,6 +60,12 @@ export const recordErrors: Record<string, readonly string[]> = {
     "Cette part reste à la boutique. Il n’y a rien à verser.",
     "Esta parte se queda en la tienda. No hay nada que pagar.",
   ],
+  "The share of this partner is zero; there is nothing to pay out": [
+    "The share of this partner is zero. There is nothing to pay out.",
+    "Der Anteil dieses Partners ist null. Es gibt nichts auszuzahlen.",
+    "La part de ce partenaire est nulle. Il n’y a rien à verser.",
+    "La parte de este socio es cero. No hay nada que pagar.",
+  ],
   "Beneficiary payout already released": [
     "This partner's payout is already released.",
     "Die Auszahlung an diesen Partner ist bereits freigegeben.",
