@@ -2193,7 +2193,7 @@ export interface CommercePartsEndInput {
   "orderId": string;
   /** The name of the part in the composition the order was sold as. */
   "part": string;
-  /** true changes nothing and returns the same answer: the parts that end and the money that goes back. */
+  /** true changes nothing and returns the same answer: the parts that end, the parts that stay, the money that goes back and what each partner has less once it is refunded. */
   "preview"?: boolean;
   /** The revision of the order the merchant saw. */
   "revision": number;

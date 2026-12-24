@@ -1,5 +1,33 @@
 # Changelog
 
+## Goods that come back, and models that travel whole · 24 December 2026
+
+- **Goods came back** records at the order which pieces came back without a withdrawal, how many of them the stock gets, and what happens to
+  their price: nothing, owed or paid back. It also works for a finished sale at the register. A preview names the amount. If nobody said
+  what the stock gets, the order asks once later. See
+  [goods that come back](docs/merchant-operations.md#goods-that-come-back-without-a-withdrawal).
+- A sale that was paid at the register offers and accepts no step about parcels or shipping. One that was never handed over offers the
+  hand-over as one step.
+- The share a model leaves to the shop is paid out to nobody; asking for it answers `409`. A refund after a payout gives the share the state
+  `to_recover` and names in `owedBackMinor` what the partner owes back.
+- **End this part** also shows which parts stay, and what each partner has less or owes back once the refund is made (`stays`, `partners`).
+- A model whose parts belong together can leave the shop, in a business package or as a shared capability. No partner is named in it:
+  whoever takes it over names a partner of their own for each share.
+- An app that arrives by release, in a new sandbox or by taking a release back brings its contract, so its ports answer at once. Apps that
+  need each other can arrive and change together.
+- When a release cannot be taken back because of a model, an offer or a port, Studio offers to leave the app or the offer in its way as it is.
+- A booking that is too short for its access is refused before payment, in the shop, at the register and to agents, and the answer says how
+  long it has to be.
+- A request about a business package that cannot be read is answered with the place that is wrong and what is wrong there.
+- Two people who save the same product at once no longer wait for each other at the marks of the listing or the product feeds.
+- A change that waits too long for another one of the same offer, agreement or account is answered with `503` and may be sent again. It
+  used to end as an internal error.
+
+For API clients: `merchant.order.transition` has the return fields `positions`, `restock`, `refund` and `preview`, the return state `restocked`
+and the delivery action `hand_over`; the order workflow names `atRegister`, and `order.return_changed` has the optional field `restocked`.
+Migrations `components/catalog/migrations/0049-marks-per-change.sql` and `components/payments/migrations/0049-refunds-to-recover.sql`. Suites
+`composed_package` and `released_apps`; `pos`, `product_locks`, `composed_relations` and `release_take_back` have new stories.
+
 ## All eight relations between the parts of an offer · 23 December 2026
 
 - A model states how its parts belong together, and the shop carries it out: waiting, side by side, a choice of the buyer, a

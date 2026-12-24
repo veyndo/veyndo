@@ -3,7 +3,7 @@
 These notes describe the V5 development branch. What was tested and what is still open is on the **[status page](status.md)**.
 The [changelog](../CHANGELOG.md) names the changes with their routes and migrations.
 
-## One shop describes, sells and runs its business · V5, 23 December 2026
+## One shop describes, sells and runs its business · V5, 24 December 2026
 
 A shop publishes a business model, sells it, runs it, tries a change to it and takes it along. [How the parts fit together](architecture.md).
 
@@ -17,7 +17,8 @@ A shop publishes a business model, sells it, runs it, tries a change to it and t
   [What a shop sells](modular-business-models.md#what-a-shop-sells)
 - **Parts that belong together.** An offer of several models states how its parts belong together: one waits for another, the buyer chooses
   one, a part comes later by itself, two share a booking, partners get a share of what was paid, one ends with the other. One part of an
-  order can be ended after a preview of the money.
+  order can be ended after a preview of what goes, what stays and whose money changes. A booking that is too short for its access is refused
+  before payment.
   [Relations between the parts](modular-business-models.md#relations-between-the-parts)
 - **Several kinds of promise.** Delivery, rental with deposit, access, time slots, metered usage and services are steps of the
   order. Paying, delivering or returning settles the steps they belong to; a person confirms a service.
@@ -27,7 +28,9 @@ A shop publishes a business model, sells it, runs it, tries a change to it and t
 - **Money that is unclear.** A payment operation without an answer is not sent again. The worker asks the provider, or a person decides under
   **Payments → Unclear**. [Payments](payments.md)
 - **Returns by piece.** Withdrawals and returns cover single pieces of goods. A refund settles its amount in the same books, wherever
-  it came from.
+  it came from. Goods that come back without a withdrawal are recorded at the order: which pieces, how many the stock gets, and whether their
+  price goes back. This also works for a finished sale at the register.
+  [Goods that come back](merchant-operations.md#goods-that-come-back-without-a-withdrawal)
 
 ### Run it in Studio
 
@@ -103,7 +106,7 @@ This release contains breaking changes. The changelog names them under each head
   on selling, but its workers for events and tasks can stand still for up to 30 minutes once the job has added columns to their tables.
   Nothing is lost, the new release handles what waited. The previous release also does not understand named inputs in a rule or flow that
   this release saved.
-- **48 new migrations.** No applied file changed. Seven run in separate steps, each other file is one transaction. At the end the job
+- **50 new migrations.** No applied file changed. Nine run in separate steps, each other file is one transaction. At the end the job
   adds a trigger to each table that moves with a shop. The job gives way to the release that serves: it waits at most two seconds for a
   lock, then lets the requests pass and tries again. `BOOTSTRAP_LOCK_SECONDS` (default 900) is the time it may lose to that. When it is
   used up, the job ends with code 1 and one sentence that names the migration, the table and the session in front; what is finished stays

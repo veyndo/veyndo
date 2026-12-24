@@ -4822,7 +4822,7 @@ pub struct CommercePartsEndInput {
     /// The name of the part in the composition the order was sold as.
     #[serde(rename = "part")]
     pub part: String,
-    /// true changes nothing and returns the same answer: the parts that end and the money that goes back.
+    /// true changes nothing and returns the same answer: the parts that end, the parts that stay, the money that goes back and what each partner has less once it is refunded.
     #[serde(rename = "preview", default, skip_serializing_if = "Option::is_none")]
     pub preview: Option<bool>,
     /// The revision of the order the merchant saw.

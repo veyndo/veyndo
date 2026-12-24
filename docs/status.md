@@ -55,10 +55,12 @@ The three suites without a result on this state:
   simulation cannot play an offer with a choice or a later part.
 - **Metered bills.** The shop records that a bill for use was paid; it does not collect it.
 - **Releases from before this version** hold no recorded contents and cannot be taken back in one step.
-- **Pages made with Glass** are not part of a business package.
+- **Pages made with Glass** are not part of a business package. An app in a package or a shared capability arrives without its contract; its
+  ports answer once a version with one is installed.
+- **Money a partner owes back.** A share that was refunded after its payout is shown with the amount. No step records yet that the partner
+  paid it back.
 - **Stock.** The product row decides whether goods are available. The kernel keeps its own books beside it and compares.
 - **Known faults:**
-  - A completed register sale can be paid back, but goods that come back have to be added to the stock at the product.
   - While a shop sells without a pause, a save of its settings or a comparison of its sandbox can wait for tens of seconds.
 - **Local models.** In the [last documented run](agent-evaluation.md#latest-local-real-model-run) `qwen3.6:35b` gave the expected verdict for
   four of six needs. The server checks every verdict against what exists; that does not make a weak model choose well.
@@ -68,7 +70,7 @@ The three suites without a result on this state:
 - **The complete CI run on GitHub.** The required checks for pull requests pass. The complete run has not been started for this state.
 - **Public images.** On 23 December 2026 the images of the one-command start could not be loaded without signing in. Until they
   are public, [build the three images first](first-tour.md#options-and-limits).
-- **Migrations of a large database.** The migration job applies 48 new files and gives way to the release that serves. This was tested
+- **Migrations of a large database.** The migration job applies 50 new files and gives way to the release that serves. This was tested
   with a small shop; how long the files work on a large one was not measured. [Read this first](current-release.md#what-operators-must-know).
 - **Load over a real network.** [Measurements](capacity.md) come from one machine. The run that sells one product very fast misses its
   error limit at the default concurrency of a shop.
