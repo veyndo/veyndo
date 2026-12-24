@@ -6,8 +6,8 @@
   their price: nothing, owed or paid back. It also works for a finished sale at the register. A preview names the amount. If nobody said
   what the stock gets, the order asks once later. See
   [goods that come back](docs/merchant-operations.md#goods-that-come-back-without-a-withdrawal).
-- A sale that was paid at the register offers and accepts no step about parcels or shipping. One that was never handed over offers the
-  hand-over as one step.
+- A sale that was paid at the register offers and accepts no step about parcels or shipping, and its obligations no longer list the
+  shipment. One that was never handed over offers the hand-over as one step.
 - The share a model leaves to the shop is paid out to nobody; asking for it answers `409`. A refund after a payout gives the share the state
   `to_recover` and names in `owedBackMinor` what the partner owes back.
 - **End this part** also shows which parts stay, and what each partner has less or owes back once the refund is made (`stays`, `partners`).
