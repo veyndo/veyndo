@@ -12,7 +12,8 @@ import { useRead } from "../../../../../../frontend/src/admin/shell/useRead";
 import type { RequestFn } from "../../../../../../frontend/src/admin/shell/studio-types";
 import { useYearFormat, type Money } from "./year-format";
 import { useYearName, useYearText } from "./year-i18n";
-import type { Booking, Evidence } from "./year-types";
+import { meter } from "./year-offer";
+import type { Booking, Evidence, YearOffer } from "./year-types";
 
 const tones: Record<string, Tone> = {
   ordered: "positive",
@@ -24,14 +25,16 @@ export default function YearEvidence({
   request,
   year,
   figure,
-  unit,
+  part,
+  offer,
   onClose,
 }: {
   request: RequestFn;
   year: string;
   figure: string;
-  /** What the meter of the offer counts. */
-  unit: string;
+  /** The part of the offer the figure was counted for. */
+  part?: string;
+  offer: YearOffer;
   onClose: () => void;
 }) {
   const t = useYearText();
@@ -40,7 +43,7 @@ export default function YearEvidence({
   const [pages, setPages] = useState<Record<number, Booking[]>>({});
   const read = useRead<Evidence>(
     request,
-    `/api/agent/scenario-years/${encodeURIComponent(year)}/evidence?figure=${encodeURIComponent(figure)}&after=${after}`,
+    `/api/agent/scenario-years/${encodeURIComponent(year)}/evidence?figure=${encodeURIComponent(figure)}&after=${after}${part ? `&part=${encodeURIComponent(part)}` : ""}`,
   );
   const page = read.data;
   // Every page that was opened stays on screen.
@@ -50,7 +53,9 @@ export default function YearEvidence({
   const bookings = Object.values(pages).flat();
   return (
     <Card
-      title={t("behind", { figure: word(figure, "figure_") })}
+      title={t("behind", {
+        figure: [part, word(figure, "figure_")].filter(Boolean).join(", "),
+      })}
       level={4}
       actions={<Button onClick={onClose}>{t("close")}</Button>}
     >
@@ -64,7 +69,7 @@ export default function YearEvidence({
             key={booking.arrival.number}
             booking={booking}
             money={page ?? { currency: "EUR", scale: 2 }}
-            unit={unit}
+            unit={meter(offer, booking.arrival.taken)?.unit ?? t("meterUnit")}
           />
         ))}
       </ol>
@@ -87,7 +92,7 @@ function Line({
 }) {
   const t = useYearText();
   const { amount, day, units } = useYearFormat();
-  const { arrival, outcome, order, refusal } = booking;
+  const { arrival, outcome, order, refusal, came = [] } = booking;
   const facts = [
     order &&
       t("order", {
@@ -102,6 +107,7 @@ function Line({
         due: day(booking.dueAt ?? arrival.endsAt),
         date: day(booking.returnedAt),
       }),
+    booking.returnedAt !== null && arrival.damaged && t("damaged"),
   ].filter(Boolean);
   const late = booking.obligations.filter((duty) => duty.overdueAt !== null);
   return (
@@ -120,6 +126,8 @@ function Line({
       <p>
         {day(arrival.at)} ·{" "}
         {t("window", { from: day(arrival.startsAt), to: day(arrival.endsAt) })}
+        {!!arrival.taken?.length &&
+          ` · ${t("took", { parts: arrival.taken.join(", ") })}`}
       </p>
       {refusal && (
         <p>
@@ -128,6 +136,11 @@ function Line({
       )}
       {!!facts.length && <p>{facts.join(" · ")}</p>}
       {booking.missing && <p>{t("missingThen")}</p>}
+      {came.map((later) => (
+        <p key={later.part}>
+          {t("cameOn", { part: later.part, date: day(later.at) })}
+        </p>
+      ))}
       {late.map((duty) => (
         <p key={duty.node}>
           {t("overdue", { date: day(duty.overdueAt!) })} (

@@ -1,6 +1,7 @@
 /** Amounts, days and moments of a simulated year in the language of the screen. A sandbox counts its days in UTC. */
 import { useLocale } from "../../../../../../frontend/src/shared/i18n/i18n";
 import { useYearName, useYearText } from "./year-i18n";
+import { meter } from "./year-offer";
 import type { Figure, YearOffer } from "./year-types";
 
 export type Money = { currency: string; scale: number };
@@ -52,10 +53,12 @@ export function useYearFormat() {
   /** What an assumption counts. */
   const measure = (unit: string, offer?: YearOffer) => {
     if (unit === "days") return t("daysUnit");
-    if (unit === "unitsPerDay")
+    if (unit === "unitsPerDay") {
+      const counted = offer && meter(offer);
       return t("unitsPerDay", {
-        unit: offer?.usage ? unitName(offer.usage.unit) : t("meterUnit"),
+        unit: counted ? unitName(counted.unit) : t("meterUnit"),
       });
+    }
     return word(unit);
   };
   return { day, moment, number, amount, value, units, measure };

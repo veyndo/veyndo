@@ -15,6 +15,8 @@ import type {
   Assumption,
   Booking,
   Comparison,
+  Share,
+  YearOffer,
   YearPlan,
   YearReport,
 } from "../../../components/intelligence/ui/admin/scenarios/year/year-types";
@@ -67,7 +69,7 @@ const offer = {
 };
 const plan: YearPlan = {
   clock: null,
-  offers: [{ offer, earliest: "2031-01-20" }],
+  offers: [{ offer, earliest: "2031-01-20", assumptions: [], shares: [] }],
   others: [{ model: "marketplace@1.0.0", reason: "noSingleLoan" }],
   assumptions,
   bounds: [
@@ -261,8 +263,128 @@ const compared: Comparison = {
   ],
   changedBookings: [3, 8, 9],
 };
+/** An offer whose buyers take one of two machines, with or without a kit, and that adds a check later. */
+const share = (part: string, value: number): Share => ({
+  part,
+  value,
+  low: 0,
+  high: 100,
+  source: { kind: "example", note: "" },
+});
+const openOffer: YearOffer = {
+  offer: "offer:machine-hire@1.0.0",
+  version: 1,
+  model: "machine-hire@1.0.0",
+  loan: null,
+  usage: offer.usage,
+  choices: [
+    [
+      {
+        part: "digger",
+        loan: { capacity: 2, priceMinor: 9000, resource: "diggers" },
+        usage: null,
+        extras: [],
+      },
+      {
+        part: "truck",
+        loan: { capacity: 1, priceMinor: 14000, resource: "trucks" },
+        usage: null,
+        extras: [],
+      },
+    ],
+    [
+      {
+        part: "kit",
+        loan: null,
+        usage: null,
+        extras: [
+          {
+            id: "kit:goods",
+            promise: "deliver",
+            product: "kit",
+            priceMinor: 1500,
+            stock: 50,
+          },
+        ],
+      },
+      {
+        part: "briefing",
+        loan: null,
+        usage: null,
+        extras: [
+          {
+            id: "briefing:talk",
+            promise: "provide_service",
+            product: "briefing",
+            priceMinor: 2500,
+          },
+        ],
+      },
+    ],
+  ],
+  later: [{ part: "check", when: [{ from: "digger", condition: "damaged" }] }],
+};
+const shares = [
+  share("digger", 50),
+  share("truck", 50),
+  share("kit", 50),
+  share("briefing", 50),
+];
+const damage = line("damagedReturns", 5, "percent", 2, 10);
+const openPlan: YearPlan = {
+  ...plan,
+  offers: [
+    ...plan.offers,
+    {
+      offer: openOffer,
+      earliest: "2031-01-20",
+      assumptions: [damage],
+      shares,
+    },
+  ],
+  bounds: [...plan.bounds, { name: "damagedReturns", min: 0, max: 100 }],
+};
+const records = (name: string, value: number, bookings = value) => ({
+  name,
+  value,
+  unit: "records" as const,
+  at: null,
+  bookings,
+});
+const chosen = (part: string, ordered: number, refused: number) => ({
+  part,
+  way: "chosen" as const,
+  figures: [records("ordered", ordered), records("refused", refused)],
+});
+const parted: YearReport = {
+  id: "y1",
+  runs: [
+    {
+      ...finished.runs[0]!,
+      preview: {
+        scenario: {
+          ...finished.runs[0]!.preview!.scenario,
+          offer: openOffer,
+          shares,
+          parts: [
+            chosen("digger", 10, 9),
+            chosen("truck", 4, 17),
+            chosen("kit", 9, 18),
+            chosen("briefing", 5, 8),
+            {
+              part: "check",
+              way: "later",
+              figures: [records("came", 4), records("stayedAway", 0)],
+            },
+          ],
+        },
+      },
+    },
+  ],
+};
 let report = finished;
 let planned = plan;
+let beside = compared;
 const request = vi.fn(async (path: string, body?: unknown, method?: string) => {
   if (path === YEARS && method === "POST") {
     report = { ...running, id: (body as { requestId: string }).requestId };
@@ -273,10 +395,21 @@ const request = vi.fn(async (path: string, body?: unknown, method?: string) => {
     planned = { ...plan, clock: (body as { at: number }).at };
     return { clock: planned.clock, steps: 0 };
   }
-  if (path.includes("/comparison?")) return compared;
+  if (path.includes("/comparison?")) return beside;
   if (path.includes("/evidence")) {
     const query = new URLSearchParams(path.split("?")[1]);
-    const chosen = query.get("figure") === "refused" ? turnedAway : booked;
+    const found = query.get("part")
+      ? {
+          ...booked,
+          arrival: {
+            ...booked.arrival,
+            taken: ["digger", "kit"],
+            damaged: true,
+          },
+          came: [{ part: "check", at: at("2031-02-03", 8) }],
+        }
+      : booked;
+    const chosen = query.get("figure") === "refused" ? turnedAway : found;
     return {
       figures: finished.runs[0].preview!.scenario.figures.slice(0, 1),
       figure: query.get("figure"),
@@ -315,6 +448,7 @@ const request = vi.fn(async (path: string, body?: unknown, method?: string) => {
 beforeEach(() => {
   report = finished;
   planned = plan;
+  beside = compared;
   localStorage.setItem("rac-locale", "en-GB");
   history.replaceState({}, "", "/?shop=unit-shop&studio=knowledge#merchant");
 });
@@ -490,7 +624,7 @@ it("keeps calculated figures and assumptions apart, and every figure opens its r
   ).toBeDisabled();
   await user.click(
     within(calculated).getByRole("button", {
-      name: "Refused because nothing was free: Show 1",
+      name: "Refused because nothing was available: Show 1",
     }),
   );
   expect(
@@ -524,7 +658,7 @@ it("lays the years of two sandboxes beside each other", async () => {
     "stage-b/y9",
   );
   const refused = await screen.findByRole("row", {
-    name: "Refused because nothing was free 2 9 +7",
+    name: "Refused because nothing was available 2 9 +7",
   });
   expect(refused).toBeVisible();
   expect(
@@ -540,7 +674,7 @@ it("lays the years of two sandboxes beside each other", async () => {
   expect(screen.getByRole("row", { name: /^Pieces 6 3/ })).toBeVisible();
   expect(
     screen.getByText(
-      "The sandboxes are set up differently. The same customers came to both. Bookings that went differently: 3.",
+      "The sandboxes are set up or stocked differently. The same customers came to both. Bookings that went differently: 3.",
     ),
   ).toBeVisible();
   expect(
@@ -548,6 +682,193 @@ it("lays the years of two sandboxes beside each other", async () => {
       ([path]) => path === `${YEARS}/y1/comparison?shop=stage-b&year=y9`,
     ),
   ).toBe(true);
+});
+
+it("asks how buyers choose, and how often a thing comes back damaged, only where the offer depends on it", async () => {
+  planned = openPlan;
+  const user = await show();
+  await screen.findByLabelText("Customers: Value");
+  expect(screen.queryByLabelText("digger: Value")).toBeNull();
+  expect(screen.queryByLabelText("Return it damaged: Value")).toBeNull();
+  await user.clear(screen.getByLabelText("Customers: Value"));
+  await user.type(screen.getByLabelText("Customers: Value"), "90");
+  await user.selectOptions(screen.getByLabelText("Offer"), openOffer.offer);
+  const facts = screen.getByRole("list", {
+    name: "Choices and later parts of the offer",
+  });
+  expect(facts).toHaveTextContent(
+    "Buyers take one of these: digger (2 pieces at €90.00 each); truck (1 piece at €140.00)",
+  );
+  expect(facts).toHaveTextContent(
+    "kit (goods at €15.00, 50 in stock); briefing (service at €25.00)",
+  );
+  expect(facts).toHaveTextContent("check is added when digger is damaged");
+  // What a person said about customers stays theirs when they choose another offer.
+  expect(screen.getByLabelText("Customers: Value")).toHaveValue(90);
+  expect(screen.getByLabelText("Return it damaged: Value")).toHaveValue(5);
+  const start = screen.getByRole("button", { name: "Start the year" });
+  expect(start).toBeEnabled();
+  await user.clear(screen.getByLabelText("digger: Value"));
+  await user.type(screen.getByLabelText("digger: Value"), "70");
+  expect(
+    screen.getByText(
+      "Every buyer takes one of digger, truck. Together they have to make 100, not 120.",
+    ),
+  ).toBeVisible();
+  expect(start).toBeDisabled();
+  await user.clear(screen.getByLabelText("truck: Value"));
+  await user.type(screen.getByLabelText("truck: Value"), "30");
+  await user.click(start);
+  const [body] = sent(YEARS);
+  expect(body.offer).toBe(openOffer.offer);
+  expect(body.assumptions.at(-1)).toEqual(damage);
+  expect(body.shares).toEqual([
+    { ...share("digger", 70), source: { kind: "stated", note: "" } },
+    { ...share("truck", 30), source: { kind: "stated", note: "" } },
+    share("kit", 50),
+    share("briefing", 50),
+  ]);
+});
+
+it("counts orders and refusals for every part, and each number opens its records", async () => {
+  report = parted;
+  const user = await open();
+  const card = screen
+    .getByRole("heading", { name: "Calculated for each part of the offer" })
+    .closest("section")!;
+  const [machines, extras, later] = within(card).getAllByRole("table");
+  expect(
+    within(machines!)
+      .getAllByRole("columnheader")
+      .map((cell) => cell.textContent),
+  ).toEqual(["Figure", "digger", "truck"]);
+  expect(within(machines!).getAllByRole("row")[1]).toHaveTextContent(
+    "Orders104",
+  );
+  expect(within(extras!).getAllByRole("row")[2]).toHaveTextContent(
+    "Refused because nothing was available188",
+  );
+  expect(
+    within(later!).getByRole("button", {
+      name: "check, Orders it never came to: 0, Show 0",
+    }),
+  ).toBeDisabled();
+  await user.click(
+    within(later!).getByRole("button", {
+      name: "check, Orders it came to: 4, Show 4",
+    }),
+  );
+  expect(
+    await screen.findByText("Records behind “check, Orders it came to”"),
+  ).toBeVisible();
+  expect(
+    request.mock.calls.some(([path]) =>
+      path.endsWith("/evidence?figure=came&after=0&part=check"),
+    ),
+  ).toBe(true);
+  const booking = (await screen.findByText("Booking 4, customer 2")).closest(
+    "li",
+  )!;
+  expect(booking).toHaveTextContent("Chose digger, kit");
+  expect(booking).toHaveTextContent("Came back damaged");
+  expect(booking).toHaveTextContent("check was added on 3 Feb 2031");
+  // The report shows what was assumed about the choice, and nobody can change it there.
+  const assumed = screen
+    .getByRole("heading", { name: "Assumed for this run" })
+    .closest("section")!;
+  expect(assumed).toHaveTextContent("Of 100 buyers");
+  expect(assumed.querySelector("input")).toBeNull();
+});
+
+it("compares the parts and shares of two years, and says where one has none", async () => {
+  report = parted;
+  const [machines] = openOffer.choices!;
+  beside = {
+    ...compared,
+    left: { ...compared.left, offer: openOffer },
+    right: {
+      ...compared.right,
+      offer: { ...openOffer, choices: [machines!] },
+    },
+    shares: [
+      { part: "digger", left: 50, right: 70 },
+      { part: "kit", left: 50, right: null },
+    ],
+    parts: [
+      {
+        part: "digger",
+        way: "chosen",
+        figures: [
+          {
+            name: "ordered",
+            unit: "records",
+            left: 10,
+            right: 12,
+            difference: 2,
+          },
+        ],
+      },
+      {
+        part: "kit",
+        way: "chosen",
+        figures: [
+          {
+            name: "ordered",
+            unit: "records",
+            left: 9,
+            right: null,
+            difference: null,
+          },
+        ],
+      },
+    ],
+  };
+  const user = await open();
+  await user.selectOptions(
+    screen.getAllByLabelText("Earlier years").at(-1)!,
+    "stage-b/y9",
+  );
+  expect(
+    await screen.findByRole("row", { name: "digger, Orders 10 12 +2" }),
+  ).toBeVisible();
+  expect(screen.getByRole("row", { name: "kit, Orders 9 none" })).toBeVisible();
+  expect(screen.getByRole("row", { name: "truck, Pieces 1 1" })).toBeVisible();
+  expect(
+    screen.getByRole("row", { name: "kit in stock at the start 50 none" }),
+  ).toBeVisible();
+  expect(
+    screen.getByText(/Buyers who take digger: 50 → 70 percent/),
+  ).toBeVisible();
+  expect(
+    screen.getByText("Buyers who take kit: 50 percent → none"),
+  ).toBeVisible();
+});
+
+it.each([
+  [
+    "de-DE",
+    "Ein Jahr",
+    "Was Käufer wählen",
+    "check kommt hinzu, wenn digger beschädigt ist",
+  ],
+  [
+    "fr-FR",
+    "Une année",
+    "Ce que choisissent les acheteurs",
+    "check s’ajoute quand digger est endommagé",
+  ],
+  [
+    "es-ES",
+    "Un año",
+    "Qué eligen los compradores",
+    "check se añade cuando digger está dañado",
+  ],
+])("asks about a choice in %s", async (locale, tab, heading, later) => {
+  localStorage.setItem("rac-locale", locale);
+  planned = { ...openPlan, offers: openPlan.offers.slice(1) };
+  await show(tab);
+  expect(await screen.findByRole("heading", { name: heading })).toBeVisible();
+  expect(screen.getByText(later)).toBeVisible();
 });
 
 it("sets the clock of the sandbox only after a question, because there is no way back", async () => {
@@ -595,7 +916,10 @@ it("has a word for every figure, assumption, source, outcome and reason the serv
       name,
       "outcome_",
     ]),
-    ...names("ports.rs", "pub enum Unplayable {").map((name) => [name, ""]),
+    ...names("domain/year/offer.rs", "pub enum Unplayable {").map((name) => [
+      name,
+      "",
+    ]),
   ];
   expect(known.length).toBeGreaterThan(30);
   const seen: string[] = [];
@@ -620,7 +944,7 @@ it("calls no result a forecast, in any language", () => {
 });
 
 it.each([
-  ["de-DE", "Ein Jahr", "Abgelehnt, weil nichts frei war"],
+  ["de-DE", "Ein Jahr", "Abgelehnt, weil nichts verfügbar war"],
   ["es-ES", "Un año", "Rechazados por falta de disponibilidad"],
   ["fr-FR", "Une année", "Refusés faute de disponibilité"],
 ])("tells the figures in %s", async (locale, tab, refused) => {

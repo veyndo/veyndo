@@ -71,11 +71,14 @@ export default function AssumptionSheet({
   lines,
   bounds = [],
   offer,
+  named,
   onChange,
 }: {
   lines: Assumption[];
   bounds?: Bounds[];
   offer?: YearOffer;
+  /** How a line reads; without it by the word for its name. */
+  named?: (name: string) => string;
   /** Without it the sheet can only be read. */
   onChange?: (lines: Assumption[]) => void;
 }) {
@@ -109,7 +112,7 @@ export default function AssumptionSheet({
         <tbody>
           {lines.map((line) => {
             const limit = bounds.find((entry) => entry.name === line.name);
-            const name = word(line.name);
+            const name = named ? named(line.name) : word(line.name);
             const own = (column: "value" | "low" | "high") =>
               onChange ? (
                 <Cell

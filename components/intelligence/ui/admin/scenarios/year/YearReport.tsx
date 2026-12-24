@@ -10,10 +10,13 @@ import {
 import { useRead } from "../../../../../../frontend/src/admin/shell/useRead";
 import type { RequestFn } from "../../../../../../frontend/src/admin/shell/studio-types";
 import AssumptionSheet from "./AssumptionSheet";
+import ChoiceShares from "./ChoiceShares";
+import PartFigures from "./PartFigures";
 import YearComparison from "./YearComparison";
 import YearEvidence from "./YearEvidence";
 import { useYearFormat } from "./year-format";
 import { useYearName, useYearText } from "./year-i18n";
+import { capacity } from "./year-offer";
 import type {
   Evidence,
   Figure,
@@ -57,6 +60,7 @@ export default function YearReport({
   ).data;
   if (!settings) return null;
   const figures = result?.figures ?? partial?.figures;
+  const parts = result?.parts ?? partial?.parts;
   const progress = settings.progress;
   return (
     <Stack as="article" gap="4" className="scenario-result">
@@ -106,8 +110,19 @@ export default function YearReport({
           figures={figures}
         />
       )}
+      {!!parts?.length && (
+        <PartFigures
+          request={request}
+          id={id}
+          settings={settings}
+          parts={parts}
+        />
+      )}
       <Card title={t("assumed")} level={4}>
         <AssumptionSheet lines={settings.assumptions} offer={settings.offer} />
+        {!!settings.shares?.length && (
+          <ChoiceShares offer={settings.offer} shares={settings.shares} />
+        )}
       </Card>
       {result && (
         <>
@@ -163,7 +178,7 @@ function Figures({
                 <td>
                   {value(settings, figure.unit, figure.value)}
                   {figure.name === "mostOut" &&
-                    ` ${t("of", { capacity: number(settings.offer.loan.capacity) })}`}
+                    ` ${t("of", { capacity: number(capacity(settings.offer)) })}`}
                   {figure.at !== null &&
                     ` ${t("reachedAt", { date: day(figure.at) })}`}
                 </td>
@@ -191,7 +206,7 @@ function Figures({
           request={request}
           year={id}
           figure={opened}
-          unit={settings.offer.usage?.unit ?? t("meterUnit")}
+          offer={settings.offer}
           onClose={() => setOpened("")}
         />
       )}
