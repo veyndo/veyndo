@@ -1467,16 +1467,20 @@ def nothing_leaves(provider, gear):
     passed('a withdrawn order hands over nothing, takes no new promise and ends the access it gave')
 
 
-def due(subscription, h=None):
-    """The first period of a subscription is over: the order of the second one."""
+def due(subscription, h=None, period=2):
+    """The period before this one is over: the order of this period."""
     sql("UPDATE payment_subscriptions SET current_period_start=now()-interval '2 seconds',current_period_end=now()-interval '1 second' WHERE tenant=:'shop' AND id=:'id';", id=subscription)
     return Order(until(lambda: sql("""SELECT p.order_id FROM payment_subscription_cycles c JOIN payment_attempts p ON p.tenant=c.tenant AND p.id=c.attempt_id
-        WHERE c.tenant=:'shop' AND c.subscription_id=:'id' AND c.sequence=2 AND c.status='paid';""", id=subscription), 'renewal paid'), h)
+        WHERE c.tenant=:'shop' AND c.subscription_id=:'id' AND c.sequence=:'period'::int AND c.status='paid';""", id=subscription, period=period), 'renewal paid'), h)
+
+
+def renews(sku):
+    call(f'/api/payments/subscription-plans/{sku}', {'revision': 0, 'plan': {'intervalUnit': 'month', 'intervalCount': 1, 'retryDays': [1]}}, AH, 'PUT')
 
 
 def renewals(provider):
     """A subscription renewal is an order of its own with its own agreement."""
-    call('/api/payments/subscription-plans/notebook', {'revision': 0, 'plan': {'intervalUnit': 'month', 'intervalCount': 1, 'retryDays': [1]}}, AH, 'PUT')
+    renews('notebook')
     email = f'subscriber-{SUFFIX}@example.test'
     call('/store-api/account/register', {'name': 'Sub Scriber', 'firstName': 'Sub', 'lastName': 'Scriber', 'email': email, 'password': PASSWORD,
                                          'billingAddress': ADDRESS, 'shippingAddress': ADDRESS}, PUBLIC)
@@ -1509,6 +1513,80 @@ def renewals(provider):
     first.balanced()
     renewal.balanced()
     passed('a renewal sends what was withdrawn from an earlier order again, and withdrawing the whole first order ends the subscription')
+    renewed_offer(provider, email)
+
+
+def parties(order):
+    """What each party has of the money of an order, by the ledger."""
+    return json.loads(sql("""SELECT coalesce(jsonb_object_agg(party, minor), '{}') FROM (
+        SELECT split_part(e.account_id, ':', 3) AS party, sum(e.credit_minor-e.debit_minor) AS minor FROM kernel_ledger_entries e
+        JOIN kernel_ledger_transactions t ON t.tenant=e.tenant AND t.id=e.transaction_id JOIN kernel_agreements a ON a.tenant=t.tenant AND a.id=t.agreement_id
+        WHERE e.tenant=:'shop' AND a.idempotency_key='checkout:order:' || :'order' AND e.account_id LIKE 'acct:party:%' GROUP BY 1) shares;""", order=order.id))
+
+
+def renewed_offer(provider, email):
+    """An offer with a choice and a partner with a share renews: every period charges what the buyer chose once and divides its own money."""
+    kit, lesson = 'monthly-kit', 'monthly-lesson'
+    for name, profile in ((kit, GOODS), (lesson, SERVICE)):
+        published_sale.one_line_model(call, AH, profile, name)
+    priced = {name: product('Lifecycle monthly ' + name) for name in (GOODS, ACCESS, kit, lesson)}
+    parts = [part(GOODS, priced[GOODS]), part(ACCESS, priced[ACCESS]), published_sale.named_part(kit, GOODS, priced[kit]), published_sale.named_part(lesson, SERVICE, priced[lesson])]
+    together = lambda then, **more: {'kind': 'shared_settlement', 'from': GOODS, 'to': then, 'settlementGroup': 'month', **more}
+    shared = lambda bps: [together(ACCESS, shares=[{'partyId': 'monthly-partner', 'role': 'service', 'shareBps': bps}]), together(kit), together(lesson)]
+    chosen = {'kind': 'alternative', 'from': kit, 'to': lesson}
+    says = [chosen, after(GOODS, ACCESS)]
+    offered = lambda relations, expected=400: call(COMMERCE + '/models/compile', {
+        'rootId': 'monthly-box', 'versionReq': '=1.0.0', 'definitions': [], 'composeProfiles': parts, 'relations': relations, 'previewOnly': True}, AH, expected=expected)
+    codes = lambda relations: {reason['code'] for reason in offered(relations)['errors'][0]['reasons']}
+
+    offered([*says, {'kind': 'compensates_with', 'from': GOODS, 'to': ACCESS, 'compensationPolicy': 'cascade'}], 200)
+    renews(priced[GOODS])
+    assert codes(says) == {'renews_alone'}, 'an order renews as a whole'
+    for sku in (priced[ACCESS], priced[kit], priced[lesson]):
+        renews(sku)
+    refused = offered([*says, {'kind': 'compensates_with', 'from': GOODS, 'to': ACCESS, 'compensationPolicy': 'cascade'}])['errors'][0]['reasons']
+    assert [(one['code'], one['index']) for one in refused] == [('renews', 2)] and "'digital-access' cannot end with 'physical-goods' for good" in refused[0]['reason'], refused
+    offer = published_sale.publish(call, AH, 'monthly-box', parts, relations=[*says, *shared(2000)])
+    passed('an offer whose parts all renew is published with a choice, shares and the order of its parts, and refused with an end that a period could not keep')
+
+    lines = published_sale.cart_lines(call, PUBLIC, SHOP, offer, taken=(lesson,))
+    first = paid(provider, lines, {'save': True, 'offSession': True}, email)
+    subscription = until(lambda: sql("SELECT id FROM payment_subscriptions WHERE tenant=:'shop' AND initial_order_id=:'order';", order=first.id), 'subscription')
+    box, course, talk = f'{GOODS}:goods-delivery', f'{ACCESS}:digital-unlock', f'{lesson}:service-milestone'
+    total = first.read()['money']['minor']
+    divided = {'monthly-partner': total // 5, 'merchant': total - total // 5}
+    named = {node['lineId'] for node in first.read()['obligations']}
+    assert named == {box, course, talk} and total % 5 == 0 and parties(first) == divided, (named, total, parties(first))
+
+    # The offer that is on sale tomorrow is not the one this buyer agreed on.
+    published_sale.publish(call, AH, 'monthly-box', parts, version='1.1.0', relations=[*says, *shared(5000)])
+    second = due(subscription, first.h)
+    read = second.read()
+    assert read['money']['minor'] == total and {node['lineId'] for node in read['obligations']} == named, read['obligations']
+    assert parties(second) == divided and parties(first) == divided, parties(second)
+    promised = lambda order: {name: order.states()[name] for name in (box, course, talk)}
+    assert promised(second) == {box: 'ready', course: 'pending', talk: 'ready'} == promised(first), second.states()
+    [(state, *_)] = [access(second)]
+    assert state == 'pending', state
+    second.move('delivery', 'shipped')
+    second.move('delivery', 'delivered')
+    assert access(second)[0] == 'active' and access(first)[0] == 'pending', access(second)
+    passed('the next period charges the part that was chosen at the purchase, in the order of the parts and with the share of the version that was sold')
+
+    ending = lambda order, name, **more: call(COMMERCE + '/agreements/end-part', {'orderId': order.id, 'part': name, 'revision': order.read()['revision'], **more}, AH)
+    asked = ending(second, lesson, preview=True)
+    assert asked['renews'] is True and asked['stays'] == [ACCESS, GOODS], asked
+    ended = ending(second, lesson)
+    refund(second, ended['refundMinor'], 'partially_refunded')
+    left = total - ended['refundMinor']
+    assert ended['refundMinor'] == 2500 and parties(second) == {'monthly-partner': left // 5, 'merchant': left - left // 5}, (ended, parties(second))
+    third = due(subscription, first.h, 3)
+    assert third.read()['money']['minor'] == total and parties(third) == divided and promised(third)[talk] == 'ready', third.states()
+    call(f'/api/payments/subscriptions/{subscription}/cancel', {'approve': True, 'atPeriodEnd': True}, AH)
+    assert ending(third, lesson, preview=True)['renews'] is False
+    for order in (first, second, third):
+        order.balanced()
+    passed('a part that ends in one period takes its money and its share along there, the preview says that the next period charges it again, and the next period does')
 
 
 def other_sources():

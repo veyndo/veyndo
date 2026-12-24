@@ -244,7 +244,7 @@ def renewing(shop, hire, window):
     refused = request('/store-api/checkout/cart/line-item', {'items': lines}, buyer, 409)
     assert 'renews by subscription' in json.dumps(refused), refused
     said = compose(shop, 'hire-again', hire['parts'], [couple(LOAN, ACCESS)], 400, previewOnly=True)
-    assert [one['code'] for one in said['errors'][0]['reasons']] == ['renews'], said
+    assert [(one['code'], one.get('index')) for one in said['errors'][0]['reasons']] == [('renews', 0), ('renews_kind', None)], said
     request(plan, {'revision': made['revision'], 'plan': {**stated, 'active': False}}, shop.auth, method='PUT')
     request('/store-api/checkout/cart/line-item', {'items': lines}, buyer)
     check('An offer whose parts end with one another takes no product with a subscription plan, neither when it is published nor in the cart')
