@@ -443,6 +443,18 @@ export const workbenchWords = {
     "Importer un paquet",
     "Importar paquete",
   ],
+  appContract: [
+    "Tools and ports of this app",
+    "Werkzeuge und Anschlüsse dieser App",
+    "Outils et ports de cette app",
+    "Herramientas y puertos de esta app",
+  ],
+  appContractHint: [
+    "The shop that built this version offered it with this contract. It says which tools an agent runs without asking and which apps call each other. Installing the version approves it.",
+    "Der Shop, der diese Version gebaut hat, bietet sie mit diesem Vertrag an. Er sagt, welche Werkzeuge ein Agent ohne Rückfrage ausführt und welche Apps einander aufrufen. Wer die Version installiert, gibt ihn frei.",
+    "La boutique qui a créé cette version la propose avec ce contrat. Il indique quels outils un agent exécute sans demander et quelles apps s’appellent entre elles. Installer la version l’approuve.",
+    "La tienda que creó esta versión la ofrece con este contrato. Dice qué herramientas ejecuta un agente sin preguntar y qué apps se llaman entre sí. Instalar la versión lo aprueba.",
+  ],
   contract: [
     "Package contract",
     "Paketvertrag",

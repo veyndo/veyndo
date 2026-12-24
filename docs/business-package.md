@@ -36,7 +36,11 @@ A product goes along only when an offer, a rule or a promotion refers to it, not
 
 An app that runs a service of its own, that a publisher signed or that ships with Veyndo does not travel. The package names it under `requires` with version and digest, and the other installation must run exactly that one. The same holds for the capabilities a model needs.
 
-An app the shop made itself travels as its definition. Its [contract](app-platform.md#signed-packages-versions-and-rollback) stays: the preview lists `/contract` under what stays, and in the other shop the app offers no ports until somebody installs a version with one. A shop that has the same version keeps its own contract.
+An app the shop made itself travels as its definition with its [contract](app-platform.md#signed-packages-versions-and-rollback) beside it. The contract says which tools an agent runs without asking, which ports the app offers and calls, which documents its views show and how a version is taken back. The preview lists every field of it, and a preset text in a view waits for a decision like every other text. An app that calls the port of another app of the shop brings that app along.
+
+In the other shop a person approves each tool, port, rollback and view of the contract as an ask of its own (`contract`). The contract passes the same check as at an installation: it names this app and this version, every tool and port exists in the definition, and it is written the way a shop stores it. The release then installs definition and contract together, so the ports answer without another installation. A contract grants no right; the permissions are asks of the definition.
+
+A published version keeps its contract. If the shop has the version without a contract, the one that arrives is a difference that `waits` for a person. If it has the version with another contract, only its own can stay (`sameNumber`).
 
 ### What may leave
 
@@ -61,7 +65,16 @@ bench-day/
 
 Each file is JSON with sorted names, two spaces of indentation and a line break at the end. A text of several lines, such as a program, is written as `{"$lines": ["…", "…"]}`, so Git compares it line by line. A file is named after its unit. A name that is longer than 100 characters or has other characters than small letters, digits, `-`, `_`, `.` and `@` is shortened and ends with 12 characters of the digest of the key.
 
-A package has exactly one form. Whoever reads it writes it again and refuses any difference. The `digest` of a unit and of `business.json` follows [the one rule for digests](model-digests.md#the-rule). The signature is Ed25519 over the canonical JSON of `{"statement": "veyndo-business-package/1", "publisher", "keyId", "digest"}`, where `digest` is that of `business.json`. It therefore covers every byte of every unit.
+A package has exactly one form. Whoever reads it writes it again and refuses any difference. The `digest` of a unit and of `business.json` follows [the one rule for digests](model-digests.md#the-rule). The signature is Ed25519 over the canonical JSON of `{"statement": "veyndo-business-package/<format>", "publisher", "keyId", "digest"}`, where `digest` is that of `business.json`. It therefore covers every byte of every unit.
+
+`format` in `business.json` is the oldest format that holds the package, so an installation that is not up to date still takes every package it understands:
+
+| Format | Holds | Read by |
+| --- | --- | --- |
+| `1` | apps as their definition alone | every installation |
+| `2` | at least one app with its contract | installations from the release that introduced it. An earlier one answers `format`, before anything is written. |
+
+A package with contracts states `2`, one without states `1`, and any other pairing is refused with `layout`.
 
 `README`, `.git` and other files beside the folders of the package are ignored by Studio, by the command line and by the signing. In a request over HTTP or MCP, a file that `business.json` does not name is refused.
 
@@ -81,6 +94,7 @@ One package holds up to 2,000 units and 32 MiB. A request over MCP is limited to
 The files go into a [private sandbox](modular-business-models.md#release-a-model-from-a-sandbox). Taking over needs `environments.manage`, and for every part the right to manage it. The review writes nothing. It answers with who signed the package, with everything that is `against` an import, and with `asks`. Each of these has an `id` over its unit, place and value:
 
 - `permission`: every permission of an app and of a flow.
+- `contract`: every tool, port, rollback and view the contract of an app states.
 - `price`: every price, price rule and value a model uses when the offer does not state it, and every program of an app that changes an amount. A compiled program is shown by its digest.
 - `address`: every address of others the package would call or write to. An address is known by its scheme, by `//` at its start, by a path behind a host name, or by a common ending such as `.com`. A bare host name with another ending is not recognised, so read what the steps of a flow pass on.
 
@@ -129,7 +143,7 @@ Every unit is compared with the signed version the shop took over before. The re
 - **A price, a tax and a term always wait**, also when only the publisher changed them. No two sides are ever put together there.
 - **The choice.** `decisions` names a side for each place, as in `{"promotion:first_day": {"revision": 0, "decisions": {"/amount": "mine"}}}`: `mine` is the shop, `ai` the version that arrives. `keep` lists units that stay as they are. Ask for the review with the same choices again. Its `upgrade.digest` stands for the shop, the package and the choices, and the import repeats all three. If somebody changed one of these parts in the sandbox since, the answer is `409` with `/package/looked`.
 - **A model is one choice.** The version on sale, its price rules, its offer and the settings that name it belong together. If the publisher sells another version, `sells:<model>` waits as a whole. An offer the shop has goes on under its next number.
-- **A published version never changes.** If both sides published other content under one number, only the one of the shop can stay (`sameNumber`). Ask the publisher for a higher number.
+- **A published version never changes.** If both sides published other content under one number, only the one of the shop can stay (`sameNumber`). The same holds for the contract of an app. Ask the publisher for a higher number.
 - **Inputs keep their value.** The shop is asked only for new ones. What was approved with the version before is not asked again.
 - **Where nothing is known.** A shop that has parts of a business and never took a version over has no common state to compare with. So every difference waits.
 
@@ -152,14 +166,14 @@ Every refusal names its reason and what it concerns as `/package/<reason>/<name>
 | `missing`, `unknown`, `layout`, `digest`, `format`, `size` | The files are not the package `business.json` describes |
 | `unsigned`, `publisher`, `key`, `revoked`, `signature` | No valid signature of a publisher this installation knows |
 | `unknownField` and the other reasons of the table in [What may leave](shared-capabilities.md#what-may-leave) | A unit holds something a package may not have |
-| `review`, `permission`, `price`, `address`, `input` | Something was not looked at, approved or stated |
+| `review`, `permission`, `contract`, `price`, `address`, `input` | Something was not looked at, approved or stated |
 | `partner` | An input names nobody who can be paid a share, or somebody who has another share of the same model |
 | `older`, `version`, `behind` | The version does not follow the one that is there. The sandbox has a higher one, the same number with other content, or an earlier one than the live shop. In the last case use a new sandbox. |
 | `number`, `slug` | Another product of the shop has the product number, or another page the address |
-| `sameNumber` | The shop published this version of a model or a price rule with other content |
+| `sameNumber` | The shop published this version of a model, a price rule or the contract of an app with other content |
 | `waits`, `looked` | A choice waits that the caller may not see, or the sandbox is another one than the review showed. A place that waits for a choice is no reason here: the `409` carries it in `documents` with both values. |
 | `language`, `currency`, `app`, `capability`, `model` | The sandbox or the installation does not fit |
-| `invalid` | The shop could not save this product, rule or promotion as it is |
+| `invalid` | The shop could not save this product, rule or promotion as it is, or an installation would refuse this contract |
 | `surface` | A storefront generated with [Glass](glass-experiences.md) cannot be built from a package. Pages and the interfaces of apps can. An export never contains one. |
 | `title` | The business has no title in its main language or no licence |
 | `preview`, `identity`, `card`, `empty`, `needed` | The export has to be looked at again or named differently |
@@ -168,7 +182,7 @@ A request that cannot be read is no matter of the package. It answers `400`, nam
 
 ## Checks
 
-The suite `business_package` runs two installations with separate databases, logins and platform keys, and refuses to start with equal keys. No process reaches another machine, and the source is switched off after the export. For each refused import it compares the rows of the target before and after, except in nine tables that background work writes by itself (`OWN_TIME` in the suite): the files (`missing`, `unknown`, `layout`, `digest`), the signature (`unsigned`, `publisher`, `key`, `revoked`, `signature`), a field on no list, everything that was not approved or stated, a head that states something else than its files, and `version`, `number`, `invalid`, `language`, `currency` and `app`. The refusals `capability`, `model` and `surface` of an import are not part of a suite. It runs eight reviews and eight imports at the same time, and takes the business into a shop with one of its languages and back. It lets a buyer pay in Chromium at the price from the files and compares the second export with Git. The suite `business_package_screens` goes the same way in Studio only.
+The suite `business_package` runs two installations with separate databases, logins and platform keys, and refuses to start with equal keys. No process reaches another machine, and the source is switched off after the export. For each refused import it compares the rows of the target before and after, except in nine tables that background work writes by itself (`OWN_TIME` in the suite): the files (`missing`, `unknown`, `layout`, `digest`), the signature (`unsigned`, `publisher`, `key`, `revoked`, `signature`), a field on no list, a contract with another right, another version, an unknown tool or another port than its app, everything that was not approved or stated, a head that states something else than its files, and `version`, `number`, `invalid`, `language`, `currency` and `app`. The refusals `capability`, `model` and `surface` of an import are not part of a suite. It runs eight reviews and eight imports at the same time, and takes the business into a shop with one of its languages and back. It lets a buyer pay in Chromium at the price from the files and compares the second export with Git. The suite `business_package_screens` goes the same way in Studio only.
 
 The suite `composed_package` packs the hire of a machine with all eight relations and a model that pays two partners. It looks for their names, and for the digests of the published models, in every file. At the second installation nothing arrives before each share has a partner and the missing pool has a name. Then both are sold there: the same story as at the publisher ends with the same prices, bills, duties and shares, now for the partners of that shop.
 

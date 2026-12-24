@@ -915,6 +915,13 @@
         }
       ],
       "protected": "fixed"
+    },
+    "migration": {
+      "op": "fixed",
+      "entity": "fixed",
+      "field": "fixed",
+      "to": "fixed",
+      "value": "data"
     }
   },
   "card": {
@@ -1244,13 +1251,7 @@
       {
         "fromVersion": "fixed",
         "steps": [
-          {
-            "op": "fixed",
-            "entity": "fixed",
-            "field": "fixed",
-            "to": "fixed",
-            "value": "data"
-          }
+          "@migration"
         ]
       }
     ],
@@ -1259,7 +1260,57 @@
         "id": "fixed",
         "action": "fixed"
       }
-    ]
+    ],
+    "contract": {
+      "app": "fixed",
+      "version": "fixed",
+      "tools": {
+        "*": {
+          "reversibility": {
+            "kind": "fixed",
+            "by": "fixed"
+          },
+          "risk": "fixed",
+          "data": {
+            "entities": "fixed",
+            "pii": "fixed",
+            "money": "fixed",
+            "stock": "fixed"
+          },
+          "effects": "fixed",
+          "requires": "fixed",
+          "conditions": "fixed"
+        }
+      },
+      "provides": [
+        {
+          "name": "fixed",
+          "version": "fixed",
+          "action": "fixed",
+          "inputSchema": "@schema",
+          "outputSchema": "@schema"
+        }
+      ],
+      "consumes": [
+        {
+          "name": "fixed",
+          "version": "fixed"
+        }
+      ],
+      "rollbacks": [
+        {
+          "toVersion": "fixed",
+          "steps": [
+            "@migration"
+          ]
+        }
+      ],
+      "views": {
+        "*": {
+          "*": "data"
+        }
+      }
+    }
   },
   "flow": {
     "name": "label",

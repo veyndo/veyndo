@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use veyndo::tenant_scope::{Scope, scoped};
 use veyndo_core::document::view;
 use veyndo_core::document_release::{
-    Choice, Decision, Finding, Kind, Own, Reason, Release, release, serves,
+    Choice, Decision, Finding, Kind, Leaving, Own, Reason, Release, release, serves,
 };
 use veyndo_core::localized::valid_locale_key;
 use veyndo_core::{Error, RequestContext, Result, bad};
@@ -73,11 +73,16 @@ struct Shown {
     needed_by: BTreeSet<String>,
     /// Places that never leave.
     stays: Vec<String>,
+    /// Every field of the contract an app leaves with.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    contract: Vec<Leaving>,
     findings: Vec<Finding>,
     /// What another shop can read as its name.
     title: Value,
 }
 
+/// Where the fields of the contract of an app stand.
+const CONTRACT: &str = "/contract/";
 /// The name decisions about the words of the card are stated under.
 pub(super) const CARD: &str = "card";
 
@@ -237,10 +242,10 @@ fn shown(
             let exact = format!("{field}_decimal");
             unit.value.pointer(&exact).is_some()
         };
-        let contract = business.contracted.contains(&key);
-        let contract = contract.then(|| "/contract".to_owned());
         let stays = release.stays.into_iter().filter(|field| !repeated(field));
-        let stays = stays.chain(contract);
+        let contract = release.leaving.into_iter();
+        let contract =
+            contract.filter(|field| unit.kind == Kind::App && field.pointer.starts_with(CONTRACT));
         let title = first(&release.document, &["name", "title", "brandName", "slug"]);
         Shown {
             change: signed.map(|signed| match signed.get(&key) {
@@ -253,6 +258,7 @@ fn shown(
             needed_by: unit.needed_by.clone(),
             digest: digest.to_owned(),
             stays: stays.collect(),
+            contract: contract.collect(),
             findings: release.findings,
             key,
         }

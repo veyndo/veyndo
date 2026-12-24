@@ -38,6 +38,7 @@ export default function AppUpgradeCheck({
           try {
             const v = await request("/api/apps/review", {
               manifest: build.manifest,
+              contract: build.contract,
               environment: build.environment,
             });
             setResult({ request, key, report: v.upgrade });

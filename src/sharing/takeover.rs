@@ -18,6 +18,8 @@ use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 use veyndo::tenant_scope::{Scope, scoped};
 use veyndo_app_model::manifest::{Manifest, value_digest};
+use veyndo_app_platform::domain::package_contract::{apart, beside};
+use veyndo_app_platform::domain::sharing::app_digest;
 use veyndo_app_platform::service::app_builds::{self, Origin};
 use veyndo_app_platform::service::build_lineage::{self, Author, Lineage};
 use veyndo_app_platform::service::hook_builds;
@@ -28,7 +30,7 @@ use veyndo_app_storage::build_versions::digest as package_digest;
 use veyndo_core::document::view;
 use veyndo_core::document_release::{Decision, Kind, Own, fill, release, serves};
 use veyndo_core::shop_scope::header;
-use veyndo_core::{Error, RequestContext, Result, conflict, uid};
+use veyndo_core::{Error, RequestContext, Result, conflict, process_config, uid};
 use veyndo_marketing::service::configuration_writes;
 use veyndo_marketing::store::configuration_writes as flows;
 
@@ -55,9 +57,14 @@ async fn document(a: &App, found: &Owned) -> Result<Value> {
     )
     .await
     .map_err(|_| catalogue::unavailable())?;
-    let released = release(kind, &source.document, &decisions, &Own::default()).document;
+    let mut document = source.document;
+    if kind == Kind::App && offer.digest == source.digest {
+        // The owner looked at the definition alone: the version got its contract later.
+        document = apart(document).0;
+    }
+    let released = release(kind, &document, &decisions, &Own::default()).document;
     let digest = match kind {
-        Kind::App if released == source.document => source.digest,
+        Kind::App if released == document => app_digest(&source.digest, apart(document).1.as_ref()),
         Kind::App => return Err(catalogue::unavailable()),
         _ => value_digest(&released),
     };
@@ -230,6 +237,10 @@ async fn free_id(a: &App, live: &str, asked: &Take, found: &Owned, known: &[Take
         offer.name
     )))
 }
+/// Whether a stored version is the offered one, with the same contract.
+fn offered(build: &rows::StudioVersion, offer: &Offer) -> bool {
+    app_digest(&build.digest, build.contract.as_ref()) == offer.digest
+}
 async fn own_app(a: &App, live: &str, offer: &Offer) -> Result<bool> {
     let mut tx = a.core.db.begin().await?;
     let used = developer_reviews::has_builds(&mut tx, live, &offer.name).await?;
@@ -237,7 +248,7 @@ async fn own_app(a: &App, live: &str, offer: &Offer) -> Result<bool> {
     // which arrives in between is seen as what it is.
     let written = rows::studio_version(&mut tx, live, &offer.name, &offer.version).await?;
     tx.commit().await?;
-    let arrived = written.is_some_and(|build| build.digest == offer.digest);
+    let arrived = written.is_some_and(|build| offered(&build, offer));
     let installed = project::packages(a, live).await?;
     Ok(used && !arrived || installed.iter().any(|p| p.manifest.id == offer.name))
 }
@@ -319,8 +330,8 @@ pub(super) async fn take(
     Ok(Json(json!({"taken": used, "replayed": arrived.before})))
 }
 
-/// Stores the unchanged definition as a build of this shop. It has the digest the offering shop reviewed; the reviews
-/// of this shop start from nothing.
+/// Stores the unchanged definition as a build of this shop, with its contract beside it. It has the digest the offering
+/// shop reviewed; the reviews of this shop start from nothing, and whoever installs the version approves the contract.
 async fn app(
     a: &App,
     h: &RequestContext,
@@ -330,12 +341,16 @@ async fn app(
     document: Value,
 ) -> Result<Arrived> {
     let payment = payment_actions();
+    let (document, contract) = apart(document);
     let manifest: Manifest = serde_json::from_value(build_lineage::prepared(&document, &payment)?)
         .map_err(|_| catalogue::unavailable())?;
-    if package_digest(&json!(manifest)) != offer.digest {
+    if app_digest(&package_digest(&json!(manifest)), contract.as_ref()) != offer.digest {
         return Err(conflict(
             "This installation stores the definition differently than the shop that offers it; it cannot be taken over",
         ));
+    }
+    if let Some(contract) = &contract {
+        beside(&manifest, contract, &process_config::get().publishers)?;
     }
     let program = manifest
         .commerce_hooks
@@ -386,6 +401,7 @@ async fn app(
         },
         &Lineage {
             base: Some(document.clone()),
+            contract,
             ..Lineage::default()
         },
     )
@@ -404,20 +420,28 @@ async fn app(
         before: false,
     })
 }
-/// The version of an app this shop has already, if it is exactly the offered one.
+/// The version of an app this shop has already, if it is exactly the offered one. What it has under this number stays as it
+/// is, so another content of it is refused.
 async fn stored(a: &App, live: &str, offer: &Offer, open: &[String]) -> Result<Option<Arrived>> {
     let mut tx = a.core.db.begin().await?;
     let there = rows::studio_version(&mut tx, live, &offer.name, &offer.version).await?;
     tx.commit().await?;
-    Ok(there
-        .filter(|build| build.digest == offer.digest)
-        .map(|there| Arrived {
-            target: there.id,
-            digest: there.digest,
-            environment: there.environment,
-            open: open.to_vec(),
-            before: true,
-        }))
+    let Some(there) = there else {
+        return Ok(None);
+    };
+    if !offered(&there, offer) {
+        return Err(conflict(&format!(
+            "This shop has {} {} with another definition or contract and keeps its own; ask for a higher version",
+            offer.name, offer.version
+        )));
+    }
+    Ok(Some(Arrived {
+        target: there.id,
+        digest: there.digest,
+        environment: there.environment,
+        open: open.to_vec(),
+        before: true,
+    }))
 }
 
 /// A localized text in the main language, or any other one it has.

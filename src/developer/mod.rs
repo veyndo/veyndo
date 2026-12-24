@@ -48,6 +48,7 @@ pub(crate) async fn invoke(a: &App, h: &RequestContext, name: &str, v: &Value) -
 struct BuildDecision {
     approve: Value,
     digest: Value,
+    contract_digest: Value,
     #[serde(deserialize_with = "lenient")]
     build_id: Option<String>,
 }
@@ -66,7 +67,7 @@ async fn invoke_admitted(a: &App, h: &RequestContext, name: &str, v: &Value) -> 
                 &apps::service_limits::platform(a),
                 h,
                 id,
-                &json!({"approve":input.approve,"digest":input.digest}),
+                &json!({"approve":input.approve,"digest":input.digest,"contractDigest":input.contract_digest}),
             )
             .await?
         }

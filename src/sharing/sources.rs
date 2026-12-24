@@ -6,9 +6,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeSet;
 use veyndo_app_model::manifest::value_digest;
+use veyndo_app_platform::domain::package_contract::together;
 use veyndo_app_platform::domain::sharing::Source;
 use veyndo_app_platform::service::shared_capabilities::{self as catalogue, Taken};
-use veyndo_app_platform::store::{developer_builds, shared_capabilities};
+use veyndo_app_platform::store::{developer_builds, package_contracts, shared_capabilities};
 use veyndo_core::document::view;
 use veyndo_core::document_release::Kind;
 use veyndo_core::{Error, Result, StatusCode, bad};
@@ -137,11 +138,14 @@ pub(super) async fn read(a: &App, t: &str, kind: Kind, id: &str, version: &str) 
         Kind::App => {
             let mut tx = a.core.db.begin().await?;
             let build = developer_builds::one(&mut tx, t, id).await?;
-            tx.commit().await?;
             let build = build
                 .filter(|build| build.version == version)
                 .ok_or_else(unavailable)?;
-            Ok(source(Some(build.app), build.digest, build.manifest))
+            // App Studio stores a definition. Its contract is the one this shop published the version with.
+            let contract = package_contracts::published_with(&mut tx, t, &build.manifest).await?;
+            tx.commit().await?;
+            let document = together(build.manifest, contract);
+            Ok(source(Some(build.app), build.digest, document))
         }
         Kind::Flow => {
             let revision: i64 = version

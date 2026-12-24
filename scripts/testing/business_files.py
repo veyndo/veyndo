@@ -59,7 +59,7 @@ class Publisher:
     def sign(self, files):
         """The files with a valid signature of this publisher for exactly them."""
         stated = {'publisher': self.name, 'keyId': self.key_id, 'digest': digest(value(files[HEAD]))}
-        message = written({'statement': 'veyndo-business-package/1', **stated}).encode()
+        message = written({'statement': f"veyndo-business-package/{value(files[HEAD])['format']}", **stated}).encode()
         return {**files, SIGNATURE: file({**stated, 'signature': base64.b64encode(self.key.sign(message)).decode()})}
 
 

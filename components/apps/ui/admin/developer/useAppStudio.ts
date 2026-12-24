@@ -30,6 +30,9 @@ export type Build = {
   version: string;
   digest: string;
   manifest: Manifest;
+  /** The contract another shop offered this version with; installing it approves exactly this one. */
+  contract?: Record<string, unknown> | null;
+  contractDigest?: string | null;
   summary: Record<string, string>;
   designEvidence?: {
     version: number;
@@ -194,6 +197,7 @@ export function useAppStudio(
     await request(`/api/developer/builds/${b.id}/stage`, {
       approve: true,
       digest: b.digest,
+      ...(b.contractDigest && { contractDigest: b.contractDigest }),
     });
     adopt({ ...b, state: "staged" });
     dispatchEvent(new Event("commerce.apps.changed"));

@@ -1,9 +1,10 @@
 //! The units of a shop in the form a package has them, and the other way round. A package holds a model with all its
-//! parts and an app as its definition; every other unit is the document the release chain knows.
+//! parts and an app as its definition with its contract; every other unit is the document the release chain knows.
 use crate::sharing::languages;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
+use veyndo_app_platform::domain::package_contract::{apart, together};
 use veyndo_core::document::view;
 use veyndo_core::document_release::{Kind, child, input};
 use veyndo_core::{Result, bad};
@@ -95,7 +96,10 @@ fn translations(product: &Value) -> Vec<Text> {
 /// main language a second time as a translation; a document has them once.
 pub(super) fn document(kind: Kind, value: &Value, locales: &Locales) -> Value {
     match kind {
-        Kind::App => value.get("manifest").cloned().unwrap_or_default(),
+        Kind::App => {
+            let of = |name: &str| value.get(name).cloned();
+            together(of("manifest").unwrap_or_default(), of("contract"))
+        }
         Kind::Product => {
             let mut value = value.clone();
             let mut texts = BTreeMap::new();
@@ -330,10 +334,16 @@ pub(super) fn received(
     };
     match kind {
         Kind::App => {
-            return Ok(vec![(
-                key.to_owned(),
-                json!({"manifest": value, "active": true}),
-            )]);
+            let (manifest, contract) = apart(value.clone());
+            let stated = [
+                ("manifest", Some(manifest)),
+                ("active", Some(json!(true))),
+                ("contract", contract),
+            ];
+            let unit = stated
+                .into_iter()
+                .filter_map(|(name, value)| Some((name.to_owned(), value?)));
+            return Ok(vec![(key.to_owned(), Value::Object(unit.collect()))]);
         }
         // It runs only after a person in this shop switched it on.
         Kind::Flow => set("active", json!(false)),

@@ -104,6 +104,13 @@ export default function AppVersions({
               <summary>{w("contract")}</summary>
               <pre>{JSON.stringify(b.manifest, null, 2)}</pre>
             </details>
+            {b.contract && (
+              <details open={b.state === "draft"}>
+                <summary>{w("appContract")}</summary>
+                <p>{w("appContractHint")}</p>
+                <pre tabIndex={0}>{JSON.stringify(b.contract, null, 2)}</pre>
+              </details>
+            )}
             {b.service && (
               <section>
                 <AppServiceStatus service={b.service} />

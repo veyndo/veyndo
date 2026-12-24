@@ -2,19 +2,20 @@
 use crate::domain::consent::actor_permissions;
 use crate::domain::generation_merge::Proposal;
 use crate::domain::native_lifecycle::validate_locale;
+use crate::domain::package_contract::Contract;
 use crate::domain::{build_admission, design_context, service_endpoint};
 use crate::ports::{CommerceInstall, Platform, RecordRules};
 use crate::service::build_lineage::{self, Author, Lineage};
 use crate::service::hook_builds;
 use crate::service::package_verification::verify_package;
-use crate::store::locks;
 use crate::store::package_install::install_tx;
+use crate::store::{developer_builds, locks};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use sqlx::Row;
 use sqlx::postgres::PgRow;
-use std::collections::BTreeSet;
-use veyndo_app_model::manifest::Manifest;
+use sqlx::{PgConnection, Row};
+use std::collections::{BTreeMap, BTreeSet};
+use veyndo_app_model::manifest::{Manifest, value_digest};
 use veyndo_app_storage::Scope;
 use veyndo_app_storage::build_versions as shared;
 use veyndo_core::document::{lenient, merge, view};
@@ -61,6 +62,8 @@ struct Admission<'a> {
     actor: &'a RequestContext,
     rules: &'a dyn RecordRules,
     commerce: &'a dyn CommerceInstall,
+    /// The contract the version came with, once the person approved it.
+    contract: Option<Contract>,
 }
 impl<'db> shared::StageAdmission<'db> for Admission<'_> {
     type Error = Error;
@@ -79,7 +82,8 @@ impl<'db> shared::StageAdmission<'db> for Admission<'_> {
                 serde_json::from_value(manifest.clone()).map_err(|_| bad("Invalid app"))?;
             build_admission::validate(&m, &process_config::get().publishers)?;
             actor_permissions(self.actor, &m)?;
-            install_tx(self.rules, self.commerce, tx, environment, m, None).await
+            let contract = self.contract.as_ref();
+            install_tx(self.rules, self.commerce, tx, environment, m, contract).await
         })
     }
 }
@@ -106,7 +110,7 @@ pub struct Origin<'a> {
 
 /// The input of an App Studio build operation: save, archive or stage.
 #[derive(Deserialize, Default)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 struct BuildInput {
     #[serde(deserialize_with = "lenient")]
     environment: Option<String>,
@@ -121,6 +125,8 @@ struct BuildInput {
     #[serde(deserialize_with = "lenient")]
     approve: Option<bool>,
     digest: Value,
+    /// The contract the person read, for a version that came with one.
+    contract_digest: Value,
 }
 
 /// Validates a manifest for a private environment of the shop and stores it as an immutable development version.
@@ -322,12 +328,14 @@ struct Numbered<'a> {
 }
 
 /// A stored version as the Studio lists it; `service` says what the operator prepared for a service package.
-fn build(r: &PgRow) -> Value {
+fn build(r: &PgRow, contracts: &BTreeMap<String, Value>) -> Value {
     let manifest = r.get::<Value, _>("manifest");
     let service = serde_json::from_value::<Manifest>(manifest.clone())
         .ok()
         .and_then(|m| service_endpoint::report(&m, &process_config::get().services));
-    json!({"service":service,"id":r.get::<String,_>("id"),"environment":r.get::<String,_>("environment"),"app":r.get::<String,_>("app"),"version":r.get::<String,_>("version"),"digest":r.get::<String,_>("digest"),"manifest":manifest,"summary":r.get::<Value,_>("summary"),"state":r.get::<String,_>("state"),"provider":r.get::<String,_>("provider"),"model":r.get::<Option<String>,_>("model"),"origin":r.get::<Option<String>,_>("origin"),"parent":r.get::<Option<String>,_>("parent_digest"),"designEvidence":design_context::restored(&r.get::<String,_>("prompt"))})
+    let contract = contracts.get(&r.get::<String, _>("id"));
+    let contract_digest = contract.map(value_digest);
+    json!({"service":service,"contract":contract,"contractDigest":contract_digest,"id":r.get::<String,_>("id"),"environment":r.get::<String,_>("environment"),"app":r.get::<String,_>("app"),"version":r.get::<String,_>("version"),"digest":r.get::<String,_>("digest"),"manifest":manifest,"summary":r.get::<Value,_>("summary"),"state":r.get::<String,_>("state"),"provider":r.get::<String,_>("provider"),"model":r.get::<Option<String>,_>("model"),"origin":r.get::<Option<String>,_>("origin"),"parent":r.get::<Option<String>,_>("parent_digest"),"designEvidence":design_context::restored(&r.get::<String,_>("prompt"))})
 }
 
 /// The current and the archived builds of a shop, newest first.
@@ -335,7 +343,9 @@ pub async fn list(a: &State, t: &str) -> Result<(Vec<Value>, Vec<Value>)> {
     let mut tx = a.db.begin().await?;
     let rows = shared::list(&mut tx, t, false).await?;
     let trash = shared::list(&mut tx, t, true).await?;
+    let contracts = developer_builds::contracts(&mut tx, t).await?;
     tx.commit().await?;
+    let build = |r| build(r, &contracts);
     Ok((
         rows.iter().map(build).collect(),
         trash.iter().map(build).collect(),
@@ -368,6 +378,29 @@ pub async fn archive(a: &State, h: &RequestContext, v: &Value) -> Result<Value> 
     Ok(json!({"app":app,"archived":archived,"versions":n}))
 }
 
+/// The contract a version came with, if the person approved exactly this one. It decides which tools an agent runs without
+/// asking and which apps call each other, so the digest of the definition alone does not cover it.
+async fn approved_contract(
+    conn: &mut PgConnection,
+    t: &str,
+    id: &str,
+    read: &Value,
+) -> Result<Option<Contract>> {
+    let Some(stored) = developer_builds::contract(conn, t, id).await? else {
+        return Ok(None);
+    };
+    if *read != json!(value_digest(&stored)) {
+        return Err(Error::conflict_at(
+            "/contractDigest",
+            "This version came with a contract; read it and approve it with its digest".into(),
+        ));
+    }
+    let contract = serde_json::from_value(stored);
+    Ok(Some(
+        contract.map_err(|_| bad("The stored contract is unreadable"))?,
+    ))
+}
+
 /// Installs a reviewed build into its environment after the merchant approved exactly this digest.
 pub async fn stage(a: &Platform, h: &RequestContext, id: &str, v: &Value) -> Result<Value> {
     permit(h, "developer.manage")?;
@@ -377,6 +410,7 @@ pub async fn stage(a: &Platform, h: &RequestContext, id: &str, v: &Value) -> Res
         return Err(bad("Approve the reviewed build first"));
     }
     let mut tx = a.db.begin_privileged().await?;
+    let contract = approved_contract(&mut tx, &t, id, &input.contract_digest).await?;
     let result = shared::stage(
         &mut tx,
         &t,
@@ -387,6 +421,7 @@ pub async fn stage(a: &Platform, h: &RequestContext, id: &str, v: &Value) -> Res
             actor: h,
             rules: a.rules,
             commerce: a.commerce,
+            contract,
         },
     )
     .await

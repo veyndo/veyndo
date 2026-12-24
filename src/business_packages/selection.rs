@@ -12,6 +12,8 @@ use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_platform::domain::approval::bundled_ids;
+use veyndo_app_platform::domain::package_contract::{Contract, apart};
+use veyndo_app_platform::domain::port_wiring::{Installed, resolve};
 use veyndo_app_storage::build_versions::digest as package_digest;
 use veyndo_core::document::view;
 use veyndo_core::document_release::{Kind, Own, release};
@@ -43,8 +45,6 @@ pub(super) struct Business {
     pub left: Vec<Left>,
     /// Units of the package this business came from that the shop no longer has.
     pub gone: Vec<String>,
-    /// Apps the shop holds a contract of. A package has the definition of an app and not its ports.
-    pub contracted: BTreeSet<String>,
 }
 
 /// What the owner said about the selection.
@@ -91,9 +91,25 @@ struct Reader<'a> {
     models: BTreeMap<String, Value>,
     sold: &'a [Sold],
     apps: BTreeMap<String, Manifest>,
+    /// What the apps that run state about their ports.
+    contracts: Vec<(String, Contract)>,
 }
 
 impl Reader<'_> {
+    /// The apps that answer the ports an app calls.
+    fn answer(&self, app: &str) -> Vec<String> {
+        let running: Vec<Installed<'_>> = self
+            .contracts
+            .iter()
+            .map(|(app, contract)| Installed { app, contract })
+            .collect();
+        let own = running.iter().filter(|installed| installed.app == app);
+        let called = own.flat_map(|installed| &installed.contract.consumes);
+        called
+            .filter_map(|port| Some(resolve(app, port, &running)?.0.to_owned()))
+            .collect()
+    }
+
     /// The document of a unit with the products its inputs stand for in place.
     fn read(&self, key: &str) -> Option<(Kind, Value)> {
         let kind = kind(key)?;
@@ -128,6 +144,10 @@ impl Reader<'_> {
             model.unit.as_deref() == Some(key) || kind == Kind::Offer && model.needs.contains(key)
         });
         let mut run = apps(kind, value);
+        run.extend(
+            key.strip_prefix("app:")
+                .map_or_else(Vec::new, |app| self.answer(app)),
+        );
         for model in sold {
             needs.extend(model.unit.clone());
             needs.extend(model.needs.iter().cloned());
@@ -168,6 +188,7 @@ pub(super) async fn collect(
         models: BTreeMap::new(),
         sold: &sold,
         apps: BTreeMap::new(),
+        contracts: Vec::new(),
     };
     for (key, value) in shop {
         if let Some((_, name)) = key
@@ -182,17 +203,20 @@ pub(super) async fn collect(
                 reader.models.insert(key.clone(), document);
             }
         } else if key.starts_with("app:") {
-            let manifest = document(Kind::App, value, &reader.locales);
+            let (manifest, contract) = apart(document(Kind::App, value, &reader.locales));
             let manifest: Manifest =
                 serde_json::from_value(manifest).map_err(|_| bad("Invalid app"))?;
+            if let Some(contract) = contract
+                && view::<Switched>(value).active
+            {
+                let contract = serde_json::from_value(contract)
+                    .map_err(|_| bad("Invalid contract of an app"))?;
+                reader.contracts.push((manifest.id.clone(), contract));
+            }
             reader.apps.insert(manifest.id.clone(), manifest);
         }
     }
     let mut business = Business::default();
-    let contracted = shop.iter().filter(|(key, unit)| {
-        matches!(kind(key), Some(Kind::App)) && unit.get("contract").is_some()
-    });
-    business.contracted = contracted.map(|(key, _)| key.clone()).collect();
     let mut roots: BTreeSet<String> = wish.with.iter().cloned().collect();
     if let Some(missing) = roots.iter().find(|key| reader.read(key).is_none()) {
         return Err(Error::validation(

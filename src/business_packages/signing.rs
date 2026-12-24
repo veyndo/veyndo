@@ -63,7 +63,7 @@ pub(crate) fn sign() {
     seed.fill(0);
     let digest = package.digest();
     let publisher = package.head.publisher.clone();
-    let statement = message(&publisher, &key_id, &digest);
+    let statement = message(package.head.format, &publisher, &key_id, &digest);
     let signature = Signature {
         signature: STANDARD.encode(pair.sign(&statement).as_ref()),
         publisher,

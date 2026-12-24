@@ -6,8 +6,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// The shape of a package; a change of its shape raises it.
-pub const FORMAT: u32 = 1;
+/// The newest shape of a package; a change of its shape raises it. A package states the oldest shape that holds it, so an
+/// installation that knows only that one still reads it.
+pub const FORMAT: u32 = 2;
+/// The shape in which an app is its definition alone. The next one holds the contract of an app beside it.
+const PLAIN: u32 = 1;
+/// The member of an app that is its contract.
+pub const CONTRACT: &str = "contract";
 /// The file that names all others.
 pub const HEAD: &str = "business.json";
 /// The file that says who published the head. It is no part of the digest.
@@ -166,6 +171,18 @@ pub fn named(publisher: &str, name: &str, version: &str) -> bool {
     word(publisher) && word(name) && version.len() <= 64 && semver::Version::parse(version).is_ok()
 }
 
+/// The oldest shape that holds these units.
+fn shape(units: &BTreeMap<String, Value>) -> u32 {
+    let contracted = |(key, value): (&String, &Value)| {
+        matches!(unit(key), Some(("app", _))) && value.get(CONTRACT).is_some()
+    };
+    if units.iter().any(contracted) {
+        FORMAT
+    } else {
+        PLAIN
+    }
+}
+
 /// The kind of a unit and what its key names; `None` for a unit that is no part of a package.
 pub fn unit(key: &str) -> Option<(&'static str, &str)> {
     KINDS.iter().find_map(|(kind, start, _)| {
@@ -266,7 +283,7 @@ fn read<T: Serialize + for<'de> Deserialize<'de>>(name: &str, text: &str) -> Res
 impl Package {
     /// Packs units under a head that does not name them yet. `None` when a unit is no part of a package.
     pub fn new(mut head: Head, units: BTreeMap<String, Value>) -> Option<Self> {
-        head.format = FORMAT;
+        head.format = shape(&units);
         head.units = units
             .iter()
             .map(|(key, value)| {
@@ -305,9 +322,11 @@ impl Package {
             return Err(problem(Fault::Size, ""));
         }
         let text = |name: &str| files.get(name).ok_or_else(|| problem(Fault::Missing, name));
-        let shape: Value =
+        let stated: Value =
             serde_json::from_str(text(HEAD)?).map_err(|_| problem(Fault::Layout, HEAD))?;
-        if shape.get("format").and_then(Value::as_u64) != Some(FORMAT.into()) {
+        let known = u64::from(PLAIN)..=u64::from(FORMAT);
+        let stated = stated.get("format").and_then(Value::as_u64);
+        if !stated.is_some_and(|stated| known.contains(&stated)) {
             return Err(problem(Fault::Format, HEAD));
         }
         let head: Head = read(HEAD, text(HEAD)?)?;
@@ -334,6 +353,9 @@ impl Package {
             }
             units.insert(listed.key.clone(), value);
         }
+        if head.format != shape(&units) {
+            return Err(problem(Fault::Layout, HEAD));
+        }
         if let Some(name) = files.keys().find(|name| !known.contains(name.as_str())) {
             return Err(problem(Fault::Unknown, name));
         }
@@ -358,10 +380,10 @@ impl Package {
     }
 }
 
-/// The exact bytes a publisher signs for a package.
-pub fn message(publisher: &str, key_id: &str, digest: &str) -> Vec<u8> {
+/// The exact bytes a publisher signs for a package of this shape.
+pub fn message(format: u32, publisher: &str, key_id: &str, digest: &str) -> Vec<u8> {
     let statement = json!({
-        "statement": format!("veyndo-business-package/{FORMAT}"),
+        "statement": format!("veyndo-business-package/{format}"),
         "publisher": publisher,
         "keyId": key_id,
         "digest": digest,
@@ -473,10 +495,37 @@ mod tests {
         let mut more = files.clone();
         more.insert("rules/other.json".into(), "{}\n".into());
         assert_eq!(refused(&more), (Fault::Unknown, "rules/other.json".into()));
-        let mut newer = files;
-        let head = newer[HEAD].replace("\"format\": 1", "\"format\": 2");
-        newer.insert(HEAD.into(), head);
-        assert_eq!(refused(&newer), (Fault::Format, HEAD.into()));
+        for (stated, fault) in [
+            ("2", Fault::Layout),
+            ("3", Fault::Format),
+            ("0", Fault::Format),
+        ] {
+            let mut other = files.clone();
+            let head = other[HEAD].replace("\"format\": 1", &format!("\"format\": {stated}"));
+            other.insert(HEAD.into(), head);
+            assert_eq!(refused(&other), (fault, HEAD.into()));
+        }
+    }
+
+    /// A business says how new the software has to be that reads it, and nothing newer than what is in it.
+    #[test]
+    fn an_app_with_its_contract_needs_the_newer_shape_and_no_other_package_states_it() {
+        let packed = |app: Value| {
+            let units = [("app:notes".to_owned(), app)].into();
+            Package::new(package().head, units).unwrap()
+        };
+        let alone = packed(json!({"id": "notes"}));
+        let both = packed(json!({"id": "notes", "contract": {"app": "notes"}}));
+        assert_eq!((alone.head.format, both.head.format), (1, 2));
+        for package in [&alone, &both] {
+            assert_eq!(&Package::read(&package.files()).unwrap().0, package);
+        }
+        let mut files = both.files();
+        let head = files[HEAD].replace("\"format\": 2", "\"format\": 1");
+        files.insert(HEAD.into(), head);
+        assert_eq!(refused(&files), (Fault::Layout, HEAD.into()));
+        let signed = |format| message(format, "studio", "first", "digest");
+        assert_ne!(signed(1), signed(2));
     }
 
     #[test]

@@ -23,12 +23,14 @@ from testing import offline
 from testing.app_approval import consent
 from testing.business_records import Shop
 from testing.installation import BINARY, Installation, until
-from testing.packaged_business import FIXED, MODEL, OFFER, UNITS, Gateway, Workshop, bell, goods, notes, words
+from testing.packaged_business import DESK, FIXED, MODEL, OFFER, PORT, UNITS, Gateway, Workshop, bell, desk, goods, noted, notes, words
 from testing.runtime import ROOT, artifact_path, browser_driver
 
 CLIENT = ROOT / 'sdks/cli/target/debug/veyndo'
 MARK = uuid.uuid4().hex[:8]
 PACKAGES = '/api/business-packages'
+NOTES = 'app:workshop_notes'
+PARTS = UNITS | {f'app:{DESK}'}
 CARD = {'title': words('A day at the bench', 'Ein Tag an der Werkbank', 'Un día en el banco', 'Une journée à l’établi'),
         'description': words('Place, helmet and access', 'Platz, Helm und Zugang', 'Sitio, casco y acceso', 'Place, casque et accès'), 'license': 'CC-BY-4.0'}
 OWN = {'mail': f'office-{MARK}@example.test', 'webhook': f'https://own-{MARK}.example.test/bell'}
@@ -120,7 +122,11 @@ def everything_is_decided_before_it_leaves(source, shop, publisher, folder):
     asked = {'publisher': publisher.name, 'name': 'bench-day', 'version': '1.0.0', 'card': CARD}
     preview = source.call(f'{PACKAGES}/preview', asked, shop.owner)
     products = {f'product:{product}' for product in shop.products}
-    assert {unit['key'] for unit in preview['units']} == UNITS | products, preview['units']
+    assert {unit['key'] for unit in preview['units']} == PARTS | products, preview['units']
+    # Every field of a contract is on the screen of the person who packs, and an app goes along when another one calls its port.
+    app = next(unit for unit in preview['units'] if unit['key'] == NOTES)
+    assert {(field['pointer'], json.dumps(field['value'])) for field in app['contract']} == set(leaves(noted(notes()), '/contract')), app['contract']
+    assert app['stays'] == [] and f'app:{DESK}' in app['neededBy'], app
     # The goods nobody sells with the offer stay, like the rules and flows every shop starts with.
     assert {left['reason'] for left in preview['left']} == {'standard'}, preview['left']
     waiting = {finding['reason'] for unit in preview['units'] for finding in unit['findings'] if 'choice' not in finding}
@@ -144,6 +150,15 @@ def everything_is_decided_before_it_leaves(source, shop, publisher, folder):
     assert told['digest'] == packed['digest'] == files.digest(files.value(packed['files'][files.HEAD]))
     passed('A business is written only after every price and text in it is decided, byte for byte the same over HTTP, MCP and the command-line client')
     return decided
+
+
+def leaves(node, at=''):
+    """Every value of a document with its place, as JSON text. A list of plain values is one value."""
+    if isinstance(node, dict):
+        return [leaf for name, item in node.items() for leaf in leaves(item, f"{at}/{name.replace('~', '~0').replace('/', '~1')}")]
+    if isinstance(node, list) and any(isinstance(item, (dict, list)) for item in node):
+        return [leaf for place, item in enumerate(node) for leaf in leaves(item, f'{at}/{place}')]
+    return [(at, json.dumps(node))]
 
 
 def an_unlisted_field_stops_the_export(source, shop, decided):
@@ -231,6 +246,8 @@ def nothing_arrives(target, receiver, package, publishers):
     head = files.value(package[files.HEAD])
     unlisted = files.changed(package, 'rule:big_order', lambda rule: rule['condition'].update(marginPercent=42))
     renamed = {**plain, files.HEAD: files.file({**head, 'publisher': other.name})}
+    notes_file = next(unit['file'] for unit in head['units'] if unit['key'] == NOTES)
+    assert head['format'] == 2 and files.unit(package, NOTES)['contract'] == noted(notes()), head['format']
     before = at_rest(target)
 
     def refused(case, why, call):
@@ -238,8 +255,12 @@ def nothing_arrives(target, receiver, package, publishers):
         assert reason(found) == why, (case, found)
         untouched(target, before, case)
 
+    def contracted(**other):
+        return good.sign(files.changed(package, NOTES, lambda app: app['contract'].update(other)))
+
     for case, why, wrong in (
             ('a changed price', 'digest', {**package, product: other_price}),
+            ('a changed byte in a contract', 'digest', {**package, notes_file: package[notes_file].replace('"low"', '"loW"', 1)}),
             ('a changed byte in the head', 'digest', {**package, files.HEAD: package[files.HEAD].replace('"1.0.0"', '"1.0.1"', 1)}),
             ('another way to write the same', 'layout', {**package, product: json.dumps(json.loads(package[product])) + '\n'}),
             ('a file nobody signed', 'unknown', {**package, 'flows/extra.json': '{}\n'}),
@@ -249,20 +270,31 @@ def nothing_arrives(target, receiver, package, publishers):
             ('a revoked key', 'revoked', retired.sign(plain)),
             ('the signature of another publisher', 'publisher', other.sign(plain)),
             ('the name of a known publisher under the signature of somebody else', 'signature', forged(renamed, other, good)),
-            ('a field no list releases, validly signed', 'unknownField', good.sign(unlisted))):
+            ('a field no list releases, validly signed', 'unknownField', good.sign(unlisted)),
+            ('a contract that states a right of its own', 'unknownField', contracted(permissions=['orders.write'])),
+            ('a contract of another version', 'invalid', contracted(version='1.0.1')),
+            ('a contract about a tool the app does not have', 'invalid', contracted(tools={'wipe': {'risk': 'low'}})),
+            ('a port with another answer than its action', 'invalid', contracted(provides=[{**noted(notes())['provides'][0], 'outputSchema': {'type': 'string'}}])),
+            ('a contract with a value no shop would keep', 'invalid', contracted(consumes=[])),
+            ('a contract under the older format', 'layout', good.sign({**plain, files.HEAD: files.file({**head, 'format': 1})})),
+            ('a format of a later release', 'format', good.sign({**plain, files.HEAD: files.file({**head, 'format': 3})}))):
         status = {'key': 403, 'revoked': 403, 'unsigned': 403, 'signature': 403}.get(why, 400)
         refused(case, why, lambda wrong=wrong, status=status: receiver.review(wrong, expected=status))
         refused(case, why, lambda wrong=wrong, status=status: receiver.take(wrong, review, expected=status))
     inputs = {one['name']: OWN[one['kind']] for one in review['inputs']}
     for name in inputs:
         refused(f'no value for {name}', 'input', lambda name=name: receiver.take(package, review, expected=409, inputs={k: v for k, v in inputs.items() if k != name}))
-    for kind in ('permission', 'price'):
+    stated = {(ask['pointer'], json.dumps(ask['value'], sort_keys=True)) for ask in review['asks'] if ask['kind'] == 'contract' and ask['unit'] == NOTES}
+    contract = noted(notes())
+    assert stated == {('/contract/tools/save', json.dumps(contract['tools']['save'], sort_keys=True)),
+                      ('/contract/provides/0', json.dumps(contract['provides'][0], sort_keys=True))}, stated
+    for kind in ('permission', 'contract', 'price'):
         left_out = next(ask['id'] for ask in review['asks'] if ask['kind'] == kind)
         refused(f'a {kind} nobody approved', kind, lambda left_out=left_out: receiver.take(
             package, review, expected=409, approved=[ask['id'] for ask in review['asks'] if ask['id'] != left_out]))
     refused('another package than the one that was looked at', 'review', lambda: receiver.take(package, {**review, 'digest': 'a' * 64}, expected=409))
     refused('an import nobody approved', 'review', lambda: receiver.take(package, review, expected=409, approve=False))
-    passed('A changed byte, an unknown or revoked key, a field no list releases, a missing value and a missing approval each leave every row of the target as it was')
+    passed('A changed byte, an unknown or revoked key, a field no list releases, a contract its app does not match, a missing value and a missing approval each leave every row of the target as it was')
 
 
 def forged(package, named, signer):
@@ -462,34 +494,98 @@ def in_the_languages_of_the_shop(target, package):
     passed('A shop with one of the languages of the business keeps the texts in it and exports the files with all languages that were signed')
 
 
+def named(package, name, publisher, edit=None):
+    """The same parts as another business of the publisher, with the app of the notes as `edit` leaves it."""
+    changed = files.changed(package, NOTES, edit or (lambda app: None), name=name)
+    if not any('contract' in files.value(text) for path, text in changed.items() if path.startswith('apps/')):
+        changed[files.HEAD] = files.file({**files.value(changed[files.HEAD]), 'format': 1})
+    return publisher.sign(changed)
+
+
 def what_is_there_stays(target, package, publisher):
     """Another business of the publisher with the same parts: each part is there already, under whatever value the shop gave its inputs, and stays as it is."""
     shop = Receiver(target, f'twice-{MARK}')
-    first = shop.review(package)
-    shop.take(package, first)
-    # An app has its ports from its contract, which a package never holds. The shop installs the same version with one.
-    owner = {**shop.shop.owner, 'x-tenant': shop.sandbox}
-    app = notes()
-    contract = {'app': app['id'], 'version': app['version'], 'tools': {'save': {'reversibility': {'kind': 'reversible'}, 'risk': 'low'}}}
-    target.call('/api/apps', consent({'manifest': app, 'contract': contract}), owner)
-    held = f"SELECT contract FROM app_packages WHERE tenant='{shop.sandbox}' AND id='{app['id']}'"
-    stated = target.sql(held)
-    assert json.loads(stated)['tools'], stated
-    plain = {name: text for name, text in package.items() if name != files.SIGNATURE}
-    second = publisher.sign({**plain, files.HEAD: files.file({**files.value(package[files.HEAD]), 'name': 'bench-week'})})
+    shop.take(package, shop.review(package))
+    second = named(package, 'bench-week', publisher)
     review = shop.review(second)
     assert review['against'] == [] and {unit['state'] for unit in review['units']} == {'same'}, review
     taken = shop.take(second, review, inputs={'mail': f'other-{MARK}@example.test', 'webhook': OWN['webhook']})
     assert (taken['replayed'], taken['written'], taken['off']) == (False, [], []), taken
     assert target.sql(f"SELECT data->>'value' FROM automation_inputs WHERE tenant='{shop.sandbox}' AND id='mail'") == OWN['mail']
     assert target.sql(f"SELECT string_agg(name,' ' ORDER BY name) FROM business_origins WHERE tenant='{shop.sandbox}'") == 'bench-day bench-week'
-    assert target.sql(held) == stated
+    passed('A part the shop has already stays with the values of the shop, and the review says so before the import')
+
+
+def a_version_keeps_its_contract(target, package, publisher):
+    """A package made without contracts arrives, a version without one gets it by a decision, and another contract under the same number never replaces the one of the shop."""
+    alone = {name: text for name, text in package.items() if name != files.SIGNATURE and not name.endswith(f'{DESK}.json')}
+    head = files.value(alone[files.HEAD])
+    alone[files.HEAD] = files.file({**head, 'units': [unit for unit in head['units'] if unit['key'] != f'app:{DESK}']})
+    shop = Receiver(target, f'contracts-{MARK}')
+    owner = {**shop.shop.owner, 'x-tenant': shop.sandbox}
+
+    def held(place):
+        return json.loads(target.sql(f"SELECT coalesce(contract,'null') FROM app_packages WHERE tenant='{place}' AND id='workshop_notes'"))
+
+    plain = named(alone, 'bench-plain', publisher, lambda app: app.pop('contract'))
+    assert files.value(plain[files.HEAD])['format'] == 1
+    review = shop.review(plain)
+    assert review['against'] == [] and not any(ask['kind'] == 'contract' for ask in review['asks']), review['asks']
+    shop.take(plain, review)
+    assert held(shop.sandbox) is None
+
+    def look(sent, side, expected=200):
+        body = {'files': sent, 'decisions': {NOTES: {'revision': 0, 'decisions': {'': side}}}}
+        return body, target.call(f'/api/environments/{shop.sandbox}/package/review', body, shop.shop.owner, expected)
+
+    # The version is there without a contract: as with an installation it may get one, once a person decided and approved it.
+    full = named(alone, 'bench-full', publisher)
+    waiting = [unit for unit in shop.review(full)['units'] if unit['state'] == 'waits']
+    assert [unit['key'] for unit in waiting] == [NOTES] and 'reason' not in waiting[0], waiting
+    body, review = look(full, 'ai')
+    unread = [ask['id'] for ask in review['asks'] if ask['kind'] != 'contract']
+    before = at_rest(target)
+    assert reason(shop.take(full, review, expected=409, approved=unread, decisions=body['decisions'])) == 'contract'
+    untouched(target, before, 'a contract nobody approved')
+    shop.take(full, review, decisions=body['decisions'])
+    assert held(shop.sandbox) == noted(notes()), held(shop.sandbox)
+
+    # Another contract under this number, and none at all.
+    other = named(alone, 'bench-other', publisher, lambda app: app['contract']['tools']['save'].update(risk='medium'))
+    [unit] = [unit for unit in shop.review(other)['units'] if unit['state'] != 'same']
+    assert (unit['key'], unit['state'], unit['reason']) == (NOTES, 'waits', 'sameNumber'), unit
+    before = at_rest(target)
+    body, review = look(other, 'ai')
+    assert [(one['reason'], one['name']) for one in review['against']] == [('sameNumber', NOTES)], review['against']
+    assert reason(shop.take(other, review, expected=409, decisions=body['decisions'])) == 'sameNumber'
+    untouched(target, before, 'another contract under one number')
+    body, review = look(other, 'mine')
+    assert NOTES not in shop.take(other, review, decisions=body['decisions'])['written'] and held(shop.sandbox) == noted(notes())
+    before = held(shop.sandbox)
+    again = named(alone, 'bench-again', publisher, lambda app: app.pop('contract'))
+    review = shop.review(again)
+    assert {unit['state'] for unit in review['units']} == {'same'}, review['units']
+    shop.take(again, review)
+    assert held(shop.sandbox) == before
     shop.release(shop.sandbox)
-    assert target.sql(held.replace(shop.sandbox, shop.shop.id)) == stated
-    preview = target.call(f'{PACKAGES}/preview', {'publisher': 'werkstatt', 'name': 'bench-day'}, shop.shop.owner)
-    [packed] = [unit['stays'] for unit in preview['units'] if unit['key'] == f"app:{app['id']}"]
-    assert packed == ['/contract'], packed
-    passed('A part the shop has already stays with the values of the shop, and the review says so before the import; an app keeps its contract, which leaves with no package')
+    assert held(shop.shop.id) == before
+    assert target.call('/api/apps', headers=owner)['packages']
+    passed('A package without contracts arrives under the older format; a version without one gets it after a decision and an approval, and keeps it against any other contract under its number')
+
+
+def its_apps_answer(target, receiver):
+    """The release alone connects the apps: one calls the port of the other, and an agent saves a note without asking, as the contract says."""
+    owner, shop = receiver.shop.owner, receiver.shop.id
+    versions = f"SELECT string_agg(app||'@'||version,' ' ORDER BY app) FROM app_versions WHERE tenant='{shop}' AND app LIKE 'workshop\\_%'"
+    before = target.sql(versions)
+    answer = target.call(f'/api/apps/{DESK}/ports/{PORT}', {'id': 'by-port', 'fields': {'title': 'Written through the port', 'done': False}}, owner)
+    assert (answer['provider'], answer['version']) == ('workshop_notes', '1.0.0'), answer
+    stored = target.sql(f"SELECT fields->>'title' FROM app_records WHERE tenant='{shop}' AND app='workshop_notes' AND entity='notes' AND id='by-port'")
+    assert stored == 'Written through the port' and target.sql(versions) == before, (stored, before)
+    listed = target.call('/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'}, owner)['result']['tools']
+    tool = next(one for one in listed if one['name'] == 'app.workshop_notes.save')
+    assert (tool['declared'], tool['requiresApproval'], tool['facts']['risk']) == (True, False, 'low'), tool
+    passed('After the release one app answers the port another one calls, and its tool needs no question, without another installation')
 
 
 def many_at_once(target, package):
@@ -538,7 +634,8 @@ def imported_once(target, receiver, folder):
     package = files.read(folder)
     checked = cli(target, receiver.shop, 'package', 'check', folder, '--sandbox', receiver.sandbox)
     assert checked == receiver.review(package) == mcp(target, receiver.shop, 'merchant.package.review', {'id': receiver.sandbox, 'files': package})
-    asked = {kind: {(ask['unit'], str(ask['value'])[:20]) for ask in checked['asks'] if ask['kind'] == kind} for kind in ('permission', 'price', 'address')}
+    asked = {kind: {(ask['unit'], str(ask['value'])[:20]) for ask in checked['asks'] if ask['kind'] == kind} for kind in ('permission', 'contract', 'price', 'address')}
+    assert {unit for unit, _ in asked['contract']} == {NOTES, f'app:{DESK}'}, asked['contract']
     assert ('app:workshop_notes', 'data.write') in asked['permission'] and ('flow:tag_workshop', 'orders.write') in asked['permission'], asked
     prices = {files.unit(package, key)['price_decimal'] for key in (one['key'] for one in checked['units']) if key.startswith('product:')}
     assert {str(price) for price in prices} <= {value for _, value in asked['price']} and ('promotion:first_day', '5') in asked['price'], asked
@@ -549,7 +646,7 @@ def imported_once(target, receiver, folder):
     live = ROWS.replace("public.%I t'", "public.%I t WHERE to_jsonb(t)->>''tenant''=''" + receiver.shop.id + "'''")
     before = json.loads(target.sql(live))
     done = cli(target, receiver.shop, 'package', 'import', folder, '--sandbox', receiver.sandbox, *stated, '--yes')
-    assert UNITS < {*done['written']} and done['off'] == ['flow:ring_bell', 'flow:tag_workshop'] and done['replayed'] is False, done
+    assert PARTS < {*done['written']} and done['off'] == ['flow:ring_bell', 'flow:tag_workshop'] and done['replayed'] is False, done
     after = json.loads(target.sql(live))
     assert {name for name in before if before[name] != after[name]} <= {'outbox'}, {name for name in before if before[name] != after[name]}
     before = at_rest(target)
@@ -664,6 +761,7 @@ def main():
             (repository / 'README.md').write_text('# A business\n')
             business = repository / 'bench-day'
             shop = Workshop(source.call, f'workshop-{MARK}')
+            source.call('/api/apps', consent(desk()), shop.owner)
             hidden = shop.private()
             decided = everything_is_decided_before_it_leaves(source, shop, good, business)
             an_unlisted_field_stops_the_export(source, shop, decided)
@@ -686,10 +784,12 @@ def main():
             only_readers_see_values(target, receiver, package)
             in_the_languages_of_the_shop(target, package)
             what_is_there_stays(target, package, good)
+            a_version_keeps_its_contract(target, package, good)
             many_at_once(target, package)
             imported_once(target, receiver, business)
             an_origin_comes_with_its_parts(target, receiver)
             sold_at_its_price(target, receiver, package)
+            its_apps_answer(target, receiver)
             its_origin_is_kept(target, receiver, package)
             leaves_as_it_came(target, receiver, business, repository)
     finally:

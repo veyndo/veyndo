@@ -1,6 +1,6 @@
 //! The business of a shop as a signed package for another installation: what leaves and what holds it back, the files a
 //! Git repository can keep, and what a private sandbox of the receiving shop takes over after a person approved every
-//! permission, price and address. The format belongs to `veyndo_host::business_package`, the lists of what may leave to
+//! permission, price, address and statement of an app contract. The format belongs to `veyndo_host::business_package`, the lists of what may leave to
 //! `veyndo_core::document_release` and the writing to the release chain of the studio component.
 use crate::auth::SecureRoutes;
 use crate::foundation::App;

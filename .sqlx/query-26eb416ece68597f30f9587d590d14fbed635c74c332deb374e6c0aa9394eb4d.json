@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT id, kind, source_id, source_version, source_digest, name, version, digest, publisher, license,\n            title, description, inputs, decisions, sentences, languages, state, offered_by, offered_at::text AS \"offered_at!\",\n            withdrawn_at::text AS withdrawn_at\n        FROM public.shared_capabilities WHERE tenant=$1 AND kind=$2 AND digest=$3 AND state='shared'\n        ",
+  "query": "\n        SELECT id, kind, source_id, source_version, source_digest, name, version, digest, publisher, license,\n            title, description, inputs, decisions, sentences, languages, state, offered_by, offered_at::text AS \"offered_at!\",\n            withdrawn_at::text AS withdrawn_at\n        FROM public.shared_capabilities WHERE tenant=$1 AND kind=$2 AND (digest=$3 OR (kind='app' AND source_digest=$4)) AND state='shared' LIMIT 1\n        ",
   "describe": {
     "columns": [
       {
@@ -218,6 +218,7 @@
       "Left": [
         "Text",
         "Text",
+        "Text",
         "Text"
       ]
     },
@@ -244,5 +245,5 @@
       null
     ]
   },
-  "hash": "0415d4611842b642c996b493bda7c0994341113e7375e9b7e00a17ec3ee9dbe3"
+  "hash": "26eb416ece68597f30f9587d590d14fbed635c74c332deb374e6c0aa9394eb4d"
 }
