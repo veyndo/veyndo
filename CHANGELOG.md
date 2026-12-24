@@ -19,6 +19,7 @@
 - A booking that is too short for its access is refused before payment, in the shop, at the register and to agents, and the answer says how
   long it has to be.
 - A request about a business package that cannot be read is answered with the place that is wrong and what is wrong there.
+- An offer embedded in another website says in the language of that page why the shop refuses it.
 - Two people who save the same product at once no longer wait for each other at the marks of the listing or the product feeds.
 - A change of the settings, a comparison of a sandbox and a release get their turn in a shop that sells without a pause: purchases that
   come later let them go first for up to two seconds.
