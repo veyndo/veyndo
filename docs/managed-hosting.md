@@ -202,10 +202,10 @@ BOOKS_SOURCE=postgres://… BOOKS_TARGET=postgres://… python3 scripts/compare_
 ### What was begun goes on once
 
 Payment requests move with their request keys and the references of the provider. A payment whose outcome nobody knows is
-**asked for** at the target and never sent again. A payout whose answer was lost is announced again under the same key, so
-the receiver recognises it. If its buyer agreed to a subscription, the captured payment starts it from
-[the plan of the order](subscriptions.md#the-plan-the-buyer-agreed-to-holds). A due payout, an open usage period and a rental that is still out go on at the target. The
-source refuses all of it from the moment it is frozen.
+**asked for** at the target and never sent again. If its buyer agreed to a subscription, the captured payment starts it from
+[the plan of the order](subscriptions.md#the-plan-the-buyer-agreed-to-holds). A payout whose answer was lost is announced again
+under the same key, so the receiver recognises it. A due payout, an open usage period and a rental that is still out go on at the
+target. The source refuses all of it from the moment it is frozen.
 
 ### Switch the address and the webhooks
 
