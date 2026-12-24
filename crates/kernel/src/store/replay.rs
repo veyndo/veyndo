@@ -1,5 +1,6 @@
 //! Reads kernel rows next to what their history, attestations and ledger entries rebuild, page by page.
 use super::PgKernelStore;
+use super::failed::failed;
 use crate::replay::{EntityKind, Pair, ReplayReport};
 use crate::traits::KernelError;
 use sqlx::PgConnection;
@@ -382,9 +383,7 @@ impl PgKernelStore {
             loop {
                 let rows = page(&mut *conn, kind, tenant, agreement_id, &after)
                     .await
-                    .map_err(|e| {
-                        KernelError::internal(format!("replay {} failed: {e}", kind.as_str()))
-                    })?;
+                    .map_err(|e| failed(&format!("replay {}", kind.as_str()), e))?;
                 let full = rows.len() as i64 == PAGE;
                 if let Some(last) = rows.last() {
                     after.clone_from(&last.id);
@@ -405,9 +404,7 @@ impl PgKernelStore {
     pub async fn replay_tenant(&self, tenant: &str) -> Result<ReplayReport, KernelError> {
         let mut tx = self.begin_tenant_tx(tenant).await?;
         let report = Self::replay_in_conn(&mut tx, tenant, None).await?;
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit replay failed: {e}")))?;
+        tx.commit().await.map_err(|e| failed("commit replay", e))?;
         Ok(report)
     }
 }

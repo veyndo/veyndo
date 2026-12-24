@@ -12,6 +12,7 @@ use crate::traits::{
 };
 use crate::validity::HoldLimit;
 use crate::valuation::ValuationInput;
+pub use failed::failed;
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool, Postgres, Row, Transaction};
 use std::collections::{BTreeMap, BTreeSet};
@@ -26,6 +27,7 @@ mod amendments;
 mod attestations;
 mod authority;
 mod deadlines;
+mod failed;
 mod history;
 mod ledger_posting;
 mod limits;
@@ -221,34 +223,31 @@ impl PgKernelStore {
 
     /// Apply the standalone kernel migrations in order, each once, under an advisory transaction lock.
     pub async fn apply_kernel_migrations(&self) -> Result<(), KernelError> {
-        let mut tx =
-            self.pool().begin().await.map_err(|e| {
-                KernelError::internal(format!("begin kernel migration tx failed: {e}"))
-            })?;
+        let mut tx = self
+            .pool()
+            .begin()
+            .await
+            .map_err(|e| failed("begin kernel migration tx", e))?;
         // Forced row security also binds the table owner, so the setup transaction runs in system scope.
         sqlx::raw_sql(
             "SELECT pg_advisory_xact_lock(7000001); SELECT set_config('rac.system', 'on', true)",
         )
         .execute(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("kernel migration lock failed: {e}")))?;
+        .map_err(|e| failed("kernel migration lock", e))?;
 
         let has_migrations: bool =
             sqlx::raw_sql("SELECT to_regclass('public.kernel_migrations') IS NOT NULL")
                 .fetch_one(&mut *tx)
                 .await
                 .and_then(|row| row.try_get::<bool, _>(0))
-                .map_err(|e| {
-                    KernelError::internal(format!("check kernel_migrations table failed: {e}"))
-                })?;
+                .map_err(|e| failed("check kernel_migrations table", e))?;
         let applied: BTreeSet<String> = if has_migrations {
             sqlx::raw_sql("SELECT id FROM public.kernel_migrations")
                 .fetch_all(&mut *tx)
                 .await
                 .and_then(|rows| rows.iter().map(|row| row.try_get(0)).collect())
-                .map_err(|e| {
-                    KernelError::internal(format!("read applied kernel migrations failed: {e}"))
-                })?
+                .map_err(|e| failed("read applied kernel migrations", e))?
         } else {
             BTreeSet::new()
         };
@@ -261,14 +260,12 @@ impl PgKernelStore {
                 sqlx::raw_sql(statement)
                     .execute(&mut *tx)
                     .await
-                    .map_err(|e| {
-                        KernelError::internal(format!("kernel migration {id} failed: {e}"))
-                    })?;
+                    .map_err(|e| failed(&format!("kernel migration {id}"), e))?;
             }
         }
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit kernel migration failed: {e}")))?;
+            .map_err(|e| failed("commit kernel migration", e))?;
         Ok(())
     }
 
@@ -279,7 +276,7 @@ impl PgKernelStore {
         )
         .fetch_all(self.pool())
         .await
-        .map_err(|e| KernelError::internal(format!("table inventory failed: {e}")))?;
+        .map_err(|e| failed("table inventory", e))?;
         Ok(rows)
     }
 
@@ -297,14 +294,14 @@ impl PgKernelStore {
             .pool()
             .begin()
             .await
-            .map_err(|e| KernelError::internal(format!("begin tx failed: {e}")))?;
+            .map_err(|e| failed("begin tx", e))?;
         sqlx::query!(
             r#"SELECT set_config('rac.system', 'off', true) AS "system_mode!", set_config('rac.tenant', $1, true) AS "tenant_mode!""#,
             tenant
         )
         .fetch_one(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("set RLS tenant failed: {e}")))?;
+        .map_err(|e| failed("set RLS tenant", e))?;
         Ok(tx)
     }
 
@@ -345,7 +342,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("read principal failed: {e}")))?;
+        .map_err(|e| failed("read principal", e))?;
         if let Some(revision) = unchanged {
             return Ok(Principal {
                 revision,
@@ -360,7 +357,7 @@ impl PgKernelStore {
         )
         .execute(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("lock principal failed: {e}")))?;
+        .map_err(|e| failed("lock principal", e))?;
         let rev = sqlx::query_scalar!(
             r#"
             INSERT INTO public.kernel_principals (tenant, id, party_ref, display_kind, active, revision)
@@ -383,7 +380,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("upsert principal failed: {e}")))?;
+        .map_err(|e| failed("upsert principal", e))?;
         let rev = match rev {
             Some(rev) => {
                 record(
@@ -404,7 +401,7 @@ impl PgKernelStore {
             )
             .fetch_one(conn)
             .await
-            .map_err(|e| KernelError::internal(format!("read principal revision failed: {e}")))?,
+            .map_err(|e| failed("read principal revision", e))?,
         };
         let mut out = principal.clone();
         out.revision = rev;
@@ -417,7 +414,7 @@ impl PgKernelStore {
         let out = Self::upsert_principal_in_conn(&mut tx, principal).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit principal failed: {e}")))?;
+            .map_err(|e| failed("commit principal", e))?;
         Ok(out)
     }
 
@@ -457,7 +454,7 @@ impl PgKernelStore {
         )
         .execute(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("upsert resource pool failed: {e}")))?;
+        .map_err(|e| failed("upsert resource pool", e))?;
         if saved.rows_affected() == 0 {
             return Ok(());
         }
@@ -494,7 +491,7 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("create resource pool failed: {e}")))?;
+        .map_err(|e| failed("create resource pool", e))?;
         record(
             &mut *conn,
             &pool.tenant,
@@ -510,7 +507,7 @@ impl PgKernelStore {
         )
         .fetch_one(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("lock pool failed: {e}")))?;
+        .map_err(|e| failed("lock pool", e))?;
         Ok(())
     }
 
@@ -534,7 +531,7 @@ impl PgKernelStore {
         )
         .fetch_all(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("find unknown allocations failed: {e}")))
+        .map_err(|e| failed("find unknown allocations", e))
     }
 
     /// Atom 2: What takes places of the given pools at this moment, latest first and at most `limit` of each pool:
@@ -567,7 +564,7 @@ impl PgKernelStore {
         )
         .fetch_all(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("list live allocations failed: {e}")))
+        .map_err(|e| failed("list live allocations", e))
     }
 
     /// Atom 2: Create or update capacity on a tenant-scoped ResourcePool.
@@ -576,7 +573,7 @@ impl PgKernelStore {
         Self::upsert_resource_pool_in_conn(&mut tx, pool).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit resource pool failed: {e}")))?;
+            .map_err(|e| failed("commit resource pool", e))?;
         Ok(())
     }
 
@@ -619,7 +616,7 @@ impl PgKernelStore {
         )
         .fetch_one(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("utilization query failed: {e}")))
+        .map_err(|e| failed("utilization query", e))
     }
 
     /// Atom 2: Reserve scarce capacity atomically inside an active tenant transaction using a caller-specified `alloc_id`.
@@ -654,7 +651,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("lock pool failed: {e}")))?
+        .map_err(|e| failed("lock pool", e))?
         .ok_or_else(|| KernelError::validation(format!("resource pool '{pool_id}' not found")))?;
         stock::not_stock(&pool.owner, &pool.kind)?;
         let capacity = pool.capacity;
@@ -675,7 +672,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("lookup allocation idempotency failed: {e}")))?
+        .map_err(|e| failed("lookup allocation idempotency", e))?
         {
             let window = match (existing.slot_start_secs, existing.slot_end_secs) {
                 (Some(s), Some(e)) => Some(TimeWindow::new(s, e)?),
@@ -744,7 +741,7 @@ impl PgKernelStore {
         )
         .fetch_one(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("insert allocation failed: {e}")))?;
+        .map_err(|e| failed("insert allocation", e))?;
         record(
             conn,
             tenant,
@@ -831,7 +828,7 @@ impl PgKernelStore {
         .await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit reserve allocation failed: {e}")))?;
+            .map_err(|e| failed("commit reserve allocation", e))?;
         Ok(alloc)
     }
 
@@ -849,7 +846,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("query pool capacity failed: {e}")))?
+        .map_err(|e| failed("query pool capacity", e))?
         .ok_or_else(|| KernelError::validation(format!("resource pool '{pool_id}' not found")))?;
         let used = sqlx::query_scalar!(
             r#"
@@ -864,10 +861,10 @@ impl PgKernelStore {
         )
         .fetch_one(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("query pool usage failed: {e}")))?;
+        .map_err(|e| failed("query pool usage", e))?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit utilization tx failed: {e}")))?;
+            .map_err(|e| failed("commit utilization tx", e))?;
         Ok((capacity, used))
     }
 
@@ -902,7 +899,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("release allocation failed: {e}")))?
+        .map_err(|e| failed("release allocation", e))?
         else {
             // Released before: report the stored booking without another revision. Goods stay with their order.
             let stored = Self::get_allocation_in_conn(conn, tenant, allocation_id).await?;
@@ -961,7 +958,7 @@ impl PgKernelStore {
         )
         .fetch_optional(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("read allocation failed: {e}")))?
+        .map_err(|e| failed("read allocation", e))?
         else {
             return Ok(None);
         };
@@ -998,7 +995,7 @@ impl PgKernelStore {
             })?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit release allocation failed: {e}")))?;
+            .map_err(|e| failed("commit release allocation", e))?;
         Ok(alloc)
     }
 
@@ -1025,7 +1022,7 @@ impl PgKernelStore {
         Self::register_evaluator_in_conn(&mut tx, tenant, port, unit_schema, metadata).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit evaluator tx failed: {e}")))
+            .map_err(|e| failed("commit evaluator tx", e))
     }
 
     /// Atom 3: Register an evaluator inside the caller's transaction; known content stays as it is.
@@ -1061,7 +1058,7 @@ impl PgKernelStore {
         )
         .execute(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("insert evaluator failed: {e}")))?;
+        .map_err(|e| failed("insert evaluator", e))?;
         if registered.rows_affected() == 1 {
             record(
                 conn,
@@ -1084,7 +1081,7 @@ impl PgKernelStore {
             )
             .fetch_one(conn)
             .await
-            .map_err(|e| KernelError::internal(format!("check evaluator failed: {e}")))?;
+            .map_err(|e| failed("check evaluator", e))?;
             if digest != port.digest {
                 return Err(KernelError::conflict(format!(
                     "cannot mutate immutable evaluator '{eval_id}' digest"
@@ -1105,7 +1102,7 @@ impl PgKernelStore {
         Self::retire_evaluator_in_conn(&mut tx, tenant, port_id, version).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit retire evaluator tx failed: {e}")))
+            .map_err(|e| failed("commit retire evaluator tx", e))
     }
 
     /// Atom 3: Retire an evaluator inside the caller's transaction.
@@ -1128,7 +1125,7 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("retire evaluator failed: {e}")))?;
+        .map_err(|e| failed("retire evaluator", e))?;
         record(conn, tenant, Kind::Evaluator, &retired, "evaluator.retired").await
     }
 
@@ -1153,7 +1150,7 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("reactivate evaluator failed: {e}")))?;
+        .map_err(|e| failed("reactivate evaluator", e))?;
         record(
             conn,
             tenant,
@@ -1183,7 +1180,7 @@ impl PgKernelStore {
         )
         .fetch_optional(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("read evaluator digest failed: {e}")))
+        .map_err(|e| failed("read evaluator digest", e))
     }
 
     /// Atom 4: Publish an immutable ModelLock inside an active tenant connection.
@@ -1212,7 +1209,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("check existing model lock failed: {e}")))?;
+        .map_err(|e| failed("check existing model lock", e))?;
 
         if let Some(digest) = existing_digest {
             if digest != lock.digest {
@@ -1245,7 +1242,7 @@ impl PgKernelStore {
         )
         .execute(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("insert model lock failed: {e}")))?;
+        .map_err(|e| failed("insert model lock", e))?;
         if published.rows_affected() == 1 {
             record(
                 conn,
@@ -1269,7 +1266,7 @@ impl PgKernelStore {
         )
         .fetch_optional(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("verify published model lock failed: {e}")))?
+        .map_err(|e| failed("verify published model lock", e))?
         .ok_or_else(|| {
             KernelError::conflict(format!(
                 "model lock id '{}' already belongs to another model or version",
@@ -1295,7 +1292,7 @@ impl PgKernelStore {
         Self::publish_model_lock_in_conn(&mut tx, tenant, lock).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit model lock failed: {e}")))?;
+            .map_err(|e| failed("commit model lock", e))?;
         Ok(())
     }
 
@@ -1318,7 +1315,7 @@ impl PgKernelStore {
         )
         .execute(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("copy model locks failed: {e}")))?;
+        .map_err(|e| failed("copy model locks", e))?;
         // A price rule belongs to its shop, so the private shop gets its own copy of the code its models pin.
         sqlx::query!(
             r#"
@@ -1333,7 +1330,7 @@ impl PgKernelStore {
         )
         .execute(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("copy price rules failed: {e}")))?;
+        .map_err(|e| failed("copy price rules", e))?;
         sqlx::query!(
             r#"
             INSERT INTO public.kernel_offers (
@@ -1347,7 +1344,7 @@ impl PgKernelStore {
         )
         .execute(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("copy offers failed: {e}")))?;
+        .map_err(|e| failed("copy offers", e))?;
         Ok(())
     }
 
@@ -1370,14 +1367,14 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("lookup offer model failed: {e}")))?;
+        .map_err(|e| failed("lookup offer model", e))?;
         let lock = match lock_id {
             Some(id) => Some(Self::get_model_lock_in_conn(&mut tx, tenant, &id).await?),
             None => None,
         };
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit offer model tx failed: {e}")))?;
+            .map_err(|e| failed("commit offer model tx", e))?;
         Ok(lock)
     }
 
@@ -1385,9 +1382,7 @@ impl PgKernelStore {
     pub async fn publish_offer(&self, offer: &OfferVersion) -> Result<(), KernelError> {
         let mut tx = self.begin_tenant_tx(&offer.tenant).await?;
         Self::publish_offer_in_conn(&mut tx, offer).await?;
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit offer failed: {e}")))?;
+        tx.commit().await.map_err(|e| failed("commit offer", e))?;
         Ok(())
     }
 
@@ -1421,7 +1416,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("lookup offer failed: {e}")))?
+        .map_err(|e| failed("lookup offer", e))?
         .ok_or_else(|| {
             KernelError::validation(format!("offer '{offer_id}@{offer_version}' not found"))
         })?;
@@ -1451,7 +1446,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("lookup evaluator status failed: {e}")))?;
+        .map_err(|e| failed("lookup evaluator status", e))?;
 
         if eval_status.as_deref() == Some("retired") {
             return Err(KernelError::conflict(format!(
@@ -1466,7 +1461,7 @@ impl PgKernelStore {
         )
         .fetch_one(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("read server time failed: {e}")))?;
+        .map_err(|e| failed("read server time", e))?;
         let priced_at = input.time_epoch_secs;
         let tax_basis = port.tax_basis(&input);
         let valuation = port
@@ -1511,7 +1506,7 @@ impl PgKernelStore {
         )
         .fetch_one(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("insert quote failed: {e}")))?;
+        .map_err(|e| failed("insert quote", e))?;
         record(
             conn,
             tenant,
@@ -1563,9 +1558,7 @@ impl PgKernelStore {
             ttl_seconds,
         )
         .await?;
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit quote failed: {e}")))?;
+        tx.commit().await.map_err(|e| failed("commit quote", e))?;
         Ok(quote)
     }
 
@@ -1580,7 +1573,7 @@ impl PgKernelStore {
             Self::find_agreement_by_idempotency_in_conn(&mut tx, tenant, idempotency_key).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit find agreement failed: {e}")))?;
+            .map_err(|e| failed("commit find agreement", e))?;
         Ok(found)
     }
 
@@ -1597,7 +1590,7 @@ impl PgKernelStore {
         )
         .execute(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("lock agreement key failed: {e}")))?;
+        .map_err(|e| failed("lock agreement key", e))?;
         Ok(())
     }
 
@@ -1623,7 +1616,7 @@ impl PgKernelStore {
         )
         .fetch_optional(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("check agreement idempotency failed: {e}")))?;
+        .map_err(|e| failed("check agreement idempotency", e))?;
 
         Ok(row.map(|existing| Agreement {
             tenant: tenant.to_string(),
@@ -1687,7 +1680,7 @@ impl PgKernelStore {
             )
             .execute(&mut *conn)
             .await
-            .map_err(|e| KernelError::internal(format!("insert obligation node failed: {e}")))?;
+            .map_err(|e| failed("insert obligation node", e))?;
             key_to_id.insert(node.node_key.clone(), ob_id);
         }
         let opened: Vec<String> = key_to_id.values().cloned().collect();
@@ -1719,7 +1712,7 @@ impl PgKernelStore {
             )
             .execute(&mut *conn)
             .await
-            .map_err(|e| KernelError::internal(format!("insert obligation edge failed: {e}")))?;
+            .map_err(|e| failed("insert obligation edge", e))?;
         }
         Ok(())
     }
@@ -1750,7 +1743,7 @@ impl PgKernelStore {
             .fetch_optional(&mut *conn)
             .await
             .map_err(|e| {
-                KernelError::internal(format!("lock allocation '{alloc_id}' failed: {e}"))
+                failed(&format!("lock allocation '{alloc_id}'"), e)
             })?
             .ok_or_else(|| KernelError::validation(format!("allocation '{alloc_id}' not found")))?;
             if row.state == "committed" && row.agreement_id.as_deref() == Some(agreement_id) {
@@ -1773,7 +1766,7 @@ impl PgKernelStore {
             )
             .execute(&mut *conn)
             .await
-            .map_err(|e| KernelError::internal(format!("commit allocation '{alloc_id}' failed: {e}")))?;
+            .map_err(|e| failed(&format!("commit allocation '{alloc_id}'"), e))?;
             committed.push(alloc_id.clone());
         }
         record(
@@ -1827,7 +1820,7 @@ impl PgKernelStore {
             )
             .fetch_all(&mut *conn)
             .await
-            .map_err(|e| KernelError::internal(format!("enqueue effect failed: {e}")))?;
+            .map_err(|e| failed("enqueue effect", e))?;
             record(
                 &mut *conn,
                 tenant,
@@ -1852,7 +1845,7 @@ impl PgKernelStore {
         )
         .execute(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("consume quote failed: {e}")))?;
+        .map_err(|e| failed("consume quote", e))?;
         record(
             &mut *conn,
             tenant,
@@ -1931,7 +1924,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("lock quote failed: {e}")))?
+        .map_err(|e| failed("lock quote", e))?
         .ok_or_else(|| KernelError::validation(format!("quote '{quote_id}' not found")))?;
 
         if q_row.consumed {
@@ -1955,7 +1948,7 @@ impl PgKernelStore {
         )
         .fetch_one(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("load offer for quote failed: {e}")))?;
+        .map_err(|e| failed("load offer for quote", e))?;
 
         let lock_row = sqlx::query!(
             r#"
@@ -1968,7 +1961,7 @@ impl PgKernelStore {
         )
         .fetch_one(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("load model lock failed: {e}")))?;
+        .map_err(|e| failed("load model lock", e))?;
 
         let model_lock: ModelLock = serde_json::from_value(lock_row.canonical_json)
             .map_err(|e| KernelError::internal(format!("decode model lock failed: {e}")))?;
@@ -2024,7 +2017,7 @@ impl PgKernelStore {
         )
         .execute(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("insert agreement failed: {e}")))?;
+        .map_err(|e| failed("insert agreement", e))?;
         record(
             &mut *conn,
             tenant,
@@ -2093,7 +2086,7 @@ impl PgKernelStore {
         .await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit agreement tx failed: {e}")))?;
+            .map_err(|e| failed("commit agreement tx", e))?;
         Ok(agreement)
     }
 
@@ -2119,7 +2112,7 @@ impl PgKernelStore {
         )
         .fetch_optional(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("get agreement failed: {e}")))?
+        .map_err(|e| failed("get agreement", e))?
         .ok_or_else(|| KernelError::validation(format!("agreement '{agreement_id}' not found")))?;
         Ok(Agreement {
             tenant: tenant.to_string(),
@@ -2151,7 +2144,7 @@ impl PgKernelStore {
         let agr = Self::get_agreement_in_conn(&mut tx, tenant, agreement_id).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit get agreement tx failed: {e}")))?;
+            .map_err(|e| failed("commit get agreement tx", e))?;
         Ok(agr)
     }
 
@@ -2175,7 +2168,7 @@ impl PgKernelStore {
         )
         .fetch_all(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("list obligations failed: {e}")))?;
+        .map_err(|e| failed("list obligations", e))?;
         rows.into_iter()
             .map(|r| {
                 let st = parse_obligation_state(&r.state)?;
@@ -2203,9 +2196,9 @@ impl PgKernelStore {
     ) -> Result<Vec<(String, ObligationNode)>, KernelError> {
         let mut tx = self.begin_tenant_tx(tenant).await?;
         let out = Self::list_obligations_in_conn(&mut tx, tenant, agreement_id).await?;
-        tx.commit().await.map_err(|e| {
-            KernelError::internal(format!("commit list obligations tx failed: {e}"))
-        })?;
+        tx.commit()
+            .await
+            .map_err(|e| failed("commit list obligations tx", e))?;
         Ok(out)
     }
 
@@ -2240,7 +2233,7 @@ impl PgKernelStore {
         )
         .fetch_all(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("read ledger accounts failed: {e}")))?;
+        .map_err(|e| failed("read ledger accounts", e))?;
         Ok(rows
             .into_iter()
             .map(|r| LedgerAccount {
@@ -2266,7 +2259,7 @@ impl PgKernelStore {
         let out = Self::read_ledger_accounts_in_conn(&mut tx, tenant, agreement_id).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit read ledger tx failed: {e}")))?;
+            .map_err(|e| failed("commit read ledger tx", e))?;
         Ok(out)
     }
 
@@ -2293,7 +2286,7 @@ impl PgKernelStore {
         )
         .fetch_one(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("compare outbox effect failed: {e}")))?;
+        .map_err(|e| failed("compare outbox effect", e))?;
         if !same {
             return Err(KernelError::conflict(
                 "this idempotency key already requested another effect",
@@ -2311,7 +2304,7 @@ impl PgKernelStore {
         let queued = Self::enqueue_outbox_effect_in_conn(&mut tx, effect).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit enqueue outbox tx failed: {e}")))?;
+            .map_err(|e| failed("commit enqueue outbox tx", e))?;
         Ok(queued)
     }
 
@@ -2335,11 +2328,11 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("get outbox effect failed: {e}")))?
+        .map_err(|e| failed("get outbox effect", e))?
         .ok_or_else(|| KernelError::validation(format!("outbox effect '{effect_id}' not found")))?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit get outbox tx failed: {e}")))?;
+            .map_err(|e| failed("commit get outbox tx", e))?;
         Ok(OutboxEffect {
             tenant: tenant.to_string(),
             id: row.id,
@@ -2374,7 +2367,7 @@ impl PgKernelStore {
         )
         .fetch_one(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("fetch outbox effect failed: {e}")))?;
+        .map_err(|e| failed("fetch outbox effect", e))?;
         Ok(OutboxEffect {
             tenant: tenant.to_string(),
             id: row.id,
@@ -2415,7 +2408,7 @@ impl PgKernelStore {
             )
             .fetch_optional(&mut *tx)
             .await
-            .map_err(|e| KernelError::internal(format!("claim outbox effect failed: {e}")))?
+            .map_err(|e| failed("claim outbox effect", e))?
             .ok_or_else(|| KernelError::validation(format!("outbox effect '{effect_id}' not found")))?;
 
             let mut effect = OutboxEffect {
@@ -2445,7 +2438,7 @@ impl PgKernelStore {
             )
             .execute(&mut *tx)
             .await
-            .map_err(|e| KernelError::internal(format!("mark dispatched failed: {e}")))?;
+            .map_err(|e| failed("mark dispatched", e))?;
             record(
                 &mut tx,
                 tenant,
@@ -2454,9 +2447,9 @@ impl PgKernelStore {
                 "effect.dispatched",
             )
             .await?;
-            tx.commit().await.map_err(|e| {
-                KernelError::internal(format!("commit dispatch claim tx failed: {e}"))
-            })?;
+            tx.commit()
+                .await
+                .map_err(|e| failed("commit dispatch claim tx", e))?;
             effect.state = EffectState::Dispatched;
             effect.attempts += 1;
             effect
@@ -2490,7 +2483,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("mark effect unknown failed: {e}")))?
+        .map_err(|e| failed("mark effect unknown", e))?
         .ok_or_else(|| KernelError::conflict(format!("effect '{effect_id}' not in reconcilable state")))?;
         record(
             &mut tx,
@@ -2502,7 +2495,7 @@ impl PgKernelStore {
         .await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit mark unknown failed: {e}")))?;
+            .map_err(|e| failed("commit mark unknown", e))?;
         Ok(OutboxEffect {
             tenant: tenant.to_string(),
             id: row.id,
@@ -2553,7 +2546,7 @@ impl PgKernelStore {
         )
         .fetch_one(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("lock effect outcome failed: {e}")))?;
+        .map_err(|e| failed("lock effect outcome", e))?;
 
         let (next_state, ext_ref, err_msg) = match outcome {
             EffectOutcome::Confirmed { external_ref } => ("confirmed", Some(external_ref), None),
@@ -2585,7 +2578,7 @@ impl PgKernelStore {
             )
             .execute(&mut *tx)
             .await
-            .map_err(|e| KernelError::internal(format!("update effect outcome failed: {e}")))?;
+            .map_err(|e| failed("update effect outcome", e))?;
             record(
                 &mut tx,
                 tenant,
@@ -2595,9 +2588,9 @@ impl PgKernelStore {
             )
             .await?;
         }
-        tx.commit().await.map_err(|e| {
-            KernelError::internal(format!("commit apply effect outcome failed: {e}"))
-        })?;
+        tx.commit()
+            .await
+            .map_err(|e| failed("commit apply effect outcome", e))?;
         self.get_outbox_effect(tenant, effect_id).await
     }
 
@@ -2619,10 +2612,10 @@ impl PgKernelStore {
         )
         .fetch_one(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("count attestations failed: {e}")))?;
-        tx.commit().await.map_err(|e| {
-            KernelError::internal(format!("commit count attestations tx failed: {e}"))
-        })?;
+        .map_err(|e| failed("count attestations", e))?;
+        tx.commit()
+            .await
+            .map_err(|e| failed("commit count attestations tx", e))?;
         Ok(count)
     }
 
@@ -2636,7 +2629,7 @@ impl PgKernelStore {
         let lock = Self::get_model_lock_in_conn(&mut tx, tenant, model_lock_id).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit get model lock tx failed: {e}")))?;
+            .map_err(|e| failed("commit get model lock tx", e))?;
         Ok(lock)
     }
 
@@ -2657,7 +2650,7 @@ impl PgKernelStore {
         )
         .fetch_optional(tx)
         .await
-        .map_err(|e| KernelError::internal(format!("get model lock failed: {e}")))?
+        .map_err(|e| failed("get model lock", e))?
         .ok_or_else(|| {
             KernelError::validation(format!("model lock '{model_lock_id}' not found"))
         })?;
@@ -2689,10 +2682,10 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("list offers failed: {e}")))?;
+        .map_err(|e| failed("list offers", e))?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit list offers tx failed: {e}")))?;
+            .map_err(|e| failed("commit list offers tx", e))?;
         Ok(rows
             .into_iter()
             .map(|r| OfferVersion {
@@ -2727,7 +2720,7 @@ impl PgKernelStore {
         )
         .fetch_all(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("list obligation edges failed: {e}")))?;
+        .map_err(|e| failed("list obligation edges", e))?;
         Ok(rows
             .into_iter()
             .map(|r| ObligationEdge {
@@ -2748,7 +2741,7 @@ impl PgKernelStore {
         let out = Self::list_obligation_edges_in_conn(&mut tx, tenant, agreement_id).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit list edges tx failed: {e}")))?;
+            .map_err(|e| failed("commit list edges tx", e))?;
         Ok(out)
     }
 
@@ -2772,7 +2765,7 @@ impl PgKernelStore {
         )
         .fetch_all(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("list outbox effects failed: {e}")))?;
+        .map_err(|e| failed("list outbox effects", e))?;
         rows.into_iter()
             .map(|r| {
                 Ok(OutboxEffect {
@@ -2803,7 +2796,7 @@ impl PgKernelStore {
         let out = Self::list_outbox_effects_in_conn(&mut tx, tenant, agreement_id).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit list effects tx failed: {e}")))?;
+            .map_err(|e| failed("commit list effects tx", e))?;
         Ok(out)
     }
 
@@ -2829,9 +2822,9 @@ impl PgKernelStore {
             Self::list_outbox_effects_in_conn(&mut tx, tenant, &agreement.id).await?;
         let attestations = Self::list_attestations_in_conn(&mut tx, tenant, &agreement.id).await?;
         let agreed = Self::agreed_terms_in_conn(&mut tx, tenant, &agreement.id).await?;
-        tx.commit().await.map_err(|e| {
-            KernelError::internal(format!("commit agreement projection failed: {e}"))
-        })?;
+        tx.commit()
+            .await
+            .map_err(|e| failed("commit agreement projection", e))?;
         Ok(AgreementProjection {
             agreement,
             obligations,
@@ -2849,7 +2842,7 @@ impl PgKernelStore {
         let rows = Self::list_evaluators_in_conn(&mut tx, tenant).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit list evaluators failed: {e}")))?;
+            .map_err(|e| failed("commit list evaluators", e))?;
         Ok(rows)
     }
 
@@ -2872,7 +2865,7 @@ impl PgKernelStore {
         )
         .fetch_all(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("list evaluators failed: {e}")))?;
+        .map_err(|e| failed("list evaluators", e))?;
         Ok(rows
             .into_iter()
             .map(|r| StoredEvaluator {
@@ -2904,10 +2897,10 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("list model locks failed: {e}")))?;
+        .map_err(|e| failed("list model locks", e))?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit list model locks failed: {e}")))?;
+            .map_err(|e| failed("commit list model locks", e))?;
         rows.into_iter()
             .map(|raw| {
                 serde_json::from_value(raw)
@@ -2941,10 +2934,10 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("list mandates failed: {e}")))?;
+        .map_err(|e| failed("list mandates", e))?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit list mandates failed: {e}")))?;
+            .map_err(|e| failed("commit list mandates", e))?;
         rows.into_iter()
             .map(|r| {
                 let scope_doc: MandateScopeDoc = serde_json::from_value(r.scope).map_err(|e| {
@@ -2993,7 +2986,7 @@ impl PgKernelStore {
         )
         .fetch_optional(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("get quote failed: {e}")))?
+        .map_err(|e| failed("get quote", e))?
         .ok_or_else(|| KernelError::validation(format!("quote '{quote_id}' not found")))?;
         Ok(Quote {
             tenant: tenant.to_string(),
@@ -3016,7 +3009,7 @@ impl PgKernelStore {
         let quote = Self::get_quote_in_conn(&mut tx, tenant, quote_id).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit get quote failed: {e}")))?;
+            .map_err(|e| failed("commit get quote", e))?;
         Ok(quote)
     }
 
@@ -3047,10 +3040,10 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("list agreements failed: {e}")))?;
+        .map_err(|e| failed("list agreements", e))?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit list agreements failed: {e}")))?;
+            .map_err(|e| failed("commit list agreements", e))?;
         rows.into_iter()
             .map(|r| {
                 let pinned_provider_digests: BTreeMap<String, String> =
@@ -3114,10 +3107,10 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("list resource pools failed: {e}")))?;
-        tx.commit().await.map_err(|e| {
-            KernelError::internal(format!("commit list resource pools failed: {e}"))
-        })?;
+        .map_err(|e| failed("list resource pools", e))?;
+        tx.commit()
+            .await
+            .map_err(|e| failed("commit list resource pools", e))?;
         Ok(rows
             .into_iter()
             .map(|r| ResourcePool {
@@ -3160,10 +3153,10 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("list allocations failed: {e}")))?;
+        .map_err(|e| failed("list allocations", e))?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit list allocations failed: {e}")))?;
+            .map_err(|e| failed("commit list allocations", e))?;
         rows.into_iter()
             .map(|r| {
                 let state = parse_allocation_state(&r.state)?;
@@ -3210,10 +3203,10 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("list meter readings failed: {e}")))?;
-        tx.commit().await.map_err(|e| {
-            KernelError::internal(format!("commit list meter readings failed: {e}"))
-        })?;
+        .map_err(|e| failed("list meter readings", e))?;
+        tx.commit()
+            .await
+            .map_err(|e| failed("commit list meter readings", e))?;
         Ok(rows
             .into_iter()
             .map(|r| MeterReading {

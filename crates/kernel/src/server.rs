@@ -189,6 +189,7 @@ pub fn kernel_error_response(err: KernelError) -> Response {
         "not_found" => StatusCode::NOT_FOUND,
         "conflict" | "reconciliation_required" => StatusCode::CONFLICT,
         "validation_error" => StatusCode::BAD_REQUEST,
+        "busy" => StatusCode::SERVICE_UNAVAILABLE,
         _ => StatusCode::INTERNAL_SERVER_ERROR,
     };
     (

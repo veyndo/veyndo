@@ -1,4 +1,5 @@
 //! Authority inside the transaction of an action: mandates locked up to their origin, the amounts they bind, and approvals another person grants for one action.
+use super::failed::failed;
 use super::history::record;
 use super::{MandateScopeDoc, PgKernelStore};
 use crate::principal::{
@@ -54,7 +55,7 @@ impl Authority {
         mandates: &[String],
         lock: bool,
     ) -> Result<Self, KernelError> {
-        let failed = |e| KernelError::internal(format!("read mandates failed: {e}"));
+        let failed = |e| failed("read mandates", e);
         let ids = sqlx::query_scalar!(
             r#"
             WITH RECURSIVE chain(id, delegated_from) AS (
@@ -325,7 +326,7 @@ async fn stored_approval(
     )
     .fetch_optional(conn)
     .await
-    .map_err(|e| KernelError::internal(format!("read approval failed: {e}")))
+    .map_err(|e| failed("read approval", e))
 }
 
 /// What an action binds, before a mandate is chosen for it.
@@ -427,7 +428,7 @@ impl BoundAction {
         let Some(request) = refusal.approval else {
             return Err(refusal);
         };
-        let undone = |e| KernelError::internal(format!("roll back refused action failed: {e}"));
+        let undone = |e| failed("roll back refused action", e);
         self.tx.rollback().await.map_err(undone)?;
         let request = self.store.request_approval(&self.tenant, *request).await?;
         Err(KernelError::approval_required(refusal.message, request))
@@ -453,7 +454,7 @@ impl BoundAction {
         )
         .fetch_optional(&mut *self.tx)
         .await
-        .map_err(|e| KernelError::internal(format!("read reservation failed: {e}")))?;
+        .map_err(|e| failed("read reservation", e))?;
         match earlier {
             None => Ok(false),
             Some(row)
@@ -583,7 +584,7 @@ impl BoundAction {
             if e.as_database_error().is_some_and(|db| db.is_unique_violation()) {
                 KernelError::conflict("this idempotency key already bound an amount")
             } else {
-                KernelError::internal(format!("reserve amount failed: {e}"))
+                failed("reserve amount", e)
             }
         })?;
         sqlx::query!(
@@ -598,7 +599,7 @@ impl BoundAction {
         )
         .execute(&mut *self.tx)
         .await
-        .map_err(|e| KernelError::internal(format!("add to mandate sum failed: {e}")))?;
+        .map_err(|e| failed("add to mandate sum", e))?;
         record(
             &mut self.tx,
             &self.tenant,
@@ -619,7 +620,7 @@ impl BoundAction {
             )
             .execute(&mut *self.tx)
             .await
-            .map_err(|e| KernelError::internal(format!("use approval failed: {e}")))?;
+            .map_err(|e| failed("use approval", e))?;
             record(
                 &mut self.tx,
                 &self.tenant,
@@ -637,7 +638,7 @@ impl BoundAction {
         self.tx
             .commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit {} failed: {e}", self.verb)))
+            .map_err(|e| failed(&format!("commit {}", self.verb), e))
     }
 }
 
@@ -701,9 +702,7 @@ impl PgKernelStore {
         let mut tx = self.begin_tenant_tx(tenant).await?;
         let authority = Authority::read(&mut tx, tenant, Some(principal_id), None, false).await?;
         let mandate = authority.permitting(principal_id, verb)?.clone();
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit auth tx failed: {e}")))?;
+        tx.commit().await.map_err(|e| failed("commit auth tx", e))?;
         Ok(mandate)
     }
 
@@ -722,7 +721,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("lock mandate failed: {e}")))?;
+        .map_err(|e| failed("lock mandate", e))?;
         let open = stored_approval(
             &mut tx,
             tenant,
@@ -766,7 +765,7 @@ impl PgKernelStore {
             )
             .fetch_one(&mut *tx)
             .await
-            .map_err(|e| KernelError::internal(format!("store approval request failed: {e}")))?;
+            .map_err(|e| failed("store approval request", e))?;
             record(
                 &mut tx,
                 tenant,
@@ -778,7 +777,7 @@ impl PgKernelStore {
         }
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit approval request failed: {e}")))?;
+            .map_err(|e| failed("commit approval request", e))?;
         Ok(request)
     }
 
@@ -793,7 +792,7 @@ impl PgKernelStore {
         let authority = Authority::read(&mut tx, tenant, Some(principal_id), None, false).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit mandates tx failed: {e}")))?;
+            .map_err(|e| failed("commit mandates tx", e))?;
         Ok(authority
             .held_by(principal_id)
             .map(|id| authority.effective(id))
@@ -867,7 +866,7 @@ impl PgKernelStore {
             )
             .fetch_one(&mut *tx)
             .await
-            .map_err(|e| KernelError::internal(format!("grant approval failed: {e}")))?;
+            .map_err(|e| failed("grant approval", e))?;
             request.state = "approved".into();
             request.approver_principal_id = Some(approver.to_string());
             record(
@@ -881,7 +880,7 @@ impl PgKernelStore {
         }
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit approval failed: {e}")))?;
+            .map_err(|e| failed("commit approval", e))?;
         Ok(request)
     }
 
@@ -903,7 +902,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("read approving command failed: {e}")))?;
+        .map_err(|e| failed("read approving command", e))?;
         match earlier {
             Some(id) => Self::open_request(conn, tenant, &id).await.map(Some),
             None => Ok(None),
@@ -931,7 +930,7 @@ impl PgKernelStore {
         )
         .fetch_one(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("read approval request failed: {e}")))
+        .map_err(|e| failed("read approval request", e))
     }
 
     /// The open requests a principal waits for or may approve: the newest of every mandate, then the
@@ -970,7 +969,7 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("list approval requests failed: {e}")))?;
+        .map_err(|e| failed("list approval requests", e))?;
         let mut open = Vec::with_capacity(rows.len());
         let mut acting: BTreeMap<String, Authority> = BTreeMap::new();
         // Many requests share a mandate and its people, so each question is asked once.
@@ -1007,7 +1006,7 @@ impl PgKernelStore {
         }
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit approval list failed: {e}")))?;
+            .map_err(|e| failed("commit approval list", e))?;
         Ok(open)
     }
 }

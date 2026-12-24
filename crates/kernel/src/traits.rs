@@ -129,6 +129,12 @@ impl KernelError {
         Self::new("reconciliation_required", msg.into(), true)
     }
 
+    /// Somebody else is still at the same records, or no connection became free. Nothing was changed; the same call can be
+    /// sent again.
+    pub fn busy(msg: impl Into<String>) -> Self {
+        Self::new("busy", msg.into(), true)
+    }
+
     pub fn internal(msg: impl Into<String>) -> Self {
         Self::new("internal_error", msg.into(), false)
     }

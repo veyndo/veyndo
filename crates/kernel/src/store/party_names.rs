@@ -16,7 +16,7 @@ pub struct NamedParty {
 
 fn failed(what: &str) -> impl Fn(sqlx::Error) -> KernelError {
     let what = what.to_owned();
-    move |e| KernelError::internal(format!("{what} failed: {e}"))
+    move |e| super::failed::failed(&what, e)
 }
 
 impl PgKernelStore {

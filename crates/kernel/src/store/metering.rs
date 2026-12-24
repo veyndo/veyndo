@@ -1,5 +1,6 @@
 //! Metered usage: deduplicated readings and the one-way close of a period with the terms its agreement carries.
 use super::PgKernelStore;
+use super::failed::failed;
 use super::history::{meter_period_id, record_meter_close};
 use crate::effects::MeterReading;
 use crate::ledger::{LedgerAccount, LedgerEntry, LedgerTransaction};
@@ -57,7 +58,7 @@ pub(super) async fn lock_meter(
     )
     .execute(conn)
     .await
-    .map_err(|e| KernelError::internal(format!("lock meter failed: {e}")))?;
+    .map_err(|e| failed("lock meter", e))?;
     Ok(())
 }
 
@@ -90,7 +91,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("check meter reading failed: {e}")))?;
+        .map_err(|e| failed("check meter reading", e))?;
         if let Some(known) = known {
             if known.meter_key != reading.meter_key
                 || known.quantity != reading.quantity
@@ -115,7 +116,7 @@ impl PgKernelStore {
         )
         .fetch_one(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("check closed meter period failed: {e}")))?;
+        .map_err(|e| failed("check closed meter period", e))?;
         if already_closed {
             return Err(KernelError::conflict(format!(
                 "billing period '{}' is closed",
@@ -158,7 +159,7 @@ impl PgKernelStore {
         )
         .execute(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("insert meter reading failed: {e}")))?;
+        .map_err(|e| failed("insert meter reading", e))?;
         Ok(true)
     }
 
@@ -168,7 +169,7 @@ impl PgKernelStore {
         let created = Self::record_meter_reading_in_conn(&mut tx, reading).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit meter reading failed: {e}")))?;
+            .map_err(|e| failed("commit meter reading", e))?;
         Ok(created)
     }
 
@@ -193,7 +194,7 @@ impl PgKernelStore {
         )
         .fetch_one(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("read meter period failed: {e}")))?;
+        .map_err(|e| failed("read meter period", e))?;
         Ok((row.units, row.closed))
     }
 
@@ -216,7 +217,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("read meter close failed: {e}")))?
+        .map_err(|e| failed("read meter close", e))?
         .unwrap_or_default();
         // A period that cost nothing posted nothing; its key may have posted something else since.
         let transaction = if recorded.get("total_minor").and_then(|m| m.as_i64()) == Some(0) {
@@ -281,7 +282,7 @@ impl PgKernelStore {
         )
         .fetch_all(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("read period usage failed: {e}")))
+        .map_err(|e| failed("read period usage", e))
     }
 
     /// Refuse the readings of a period as long as they can still be corrected: once recorded, a reading no agreed tariff
@@ -343,7 +344,7 @@ impl PgKernelStore {
         )
         .fetch_one(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("read server time failed: {e}")))?;
+        .map_err(|e| failed("read server time", e))?;
         let rule = rules(&terms.price_rule)?;
         let rated = terms.rate(close.period_key, &usage, rule.as_ref(), now)?;
         let bill = PeriodBill {
@@ -384,7 +385,7 @@ impl PgKernelStore {
         )
         .execute(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("mark billing period closed failed: {e}")))?;
+        .map_err(|e| failed("mark billing period closed", e))?;
         if marked.rows_affected() > 0 {
             return Ok(());
         }
@@ -403,7 +404,7 @@ impl PgKernelStore {
         )
         .execute(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("insert close marker failed: {e}")))?;
+        .map_err(|e| failed("insert close marker", e))?;
         Ok(())
     }
 
@@ -486,7 +487,7 @@ impl PgKernelStore {
         };
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit period close failed: {e}")))?;
+            .map_err(|e| failed("commit period close", e))?;
         Ok((receipt, posted))
     }
 }

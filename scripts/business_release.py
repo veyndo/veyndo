@@ -655,6 +655,17 @@ def verify_name_beside_a_version():
     now = shop.offer()
     assert (shop.sold(), now['name']) == (('2.0.0', 3, 2), 'Day ticket'), now
     check('A name given while the next version of the model is published stays: the version takes it over')
+    # Whoever waits longer than a connection may wait is told to come back, not that the server has a fault.
+    with ThreadPoolExecutor(1) as pool:
+        held = pool.submit(sql, f"BEGIN; SELECT pg_advisory_xact_lock(hashtextextended('{offer}',7737)); SELECT pg_sleep(14); COMMIT;")
+        time.sleep(1)
+        dearer = {'offerId': 'offer:pass', 'expectedVersion': now['version'], 'unitMinor': 990}
+        refused = req(f'{COMMERCE}/offers/revise', dearer, shop.owner, 503)['errors'][0]
+        assert refused['kind'] == 'temporarily_unavailable' and refused['retryable'] and 'still being written' in refused['detail'], refused
+        assert not held.done(), 'the answer came while the offer was still held'
+        held.result()
+    assert shop.offer() == now
+    check('A change that waits too long for another one of the same offer is answered with 503, may be sent again and has changed nothing')
 
 
 def verify_versions():

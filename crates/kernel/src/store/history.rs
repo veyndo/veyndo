@@ -1,5 +1,6 @@
 //! Append-only history of the mutable kernel rows: each `_in_conn` write records the entities it changed in the same transaction.
 use super::PeriodClose;
+use super::failed::failed;
 use crate::replay::EntityKind;
 use crate::terms::PeriodBill;
 use crate::traits::KernelError;
@@ -302,9 +303,7 @@ pub(super) async fn record_by(
             ));
         }
     };
-    written.map_err(|e| {
-        KernelError::internal(format!("record {} history failed: {e}", kind.as_str()))
-    })?;
+    written.map_err(|e| failed(&format!("record {} history", kind.as_str()), e))?;
     Ok(())
 }
 
@@ -344,6 +343,6 @@ pub(super) async fn record_meter_close(
     )
     .execute(conn)
     .await
-    .map_err(|e| KernelError::internal(format!("record meter close failed: {e}")))?;
+    .map_err(|e| failed("record meter close", e))?;
     Ok(())
 }

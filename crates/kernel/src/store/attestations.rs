@@ -1,4 +1,5 @@
 //! Attestations: immutable evidence that settles an obligation, or documents an event on it, inside the caller's transaction.
+use super::failed::failed;
 use super::history::record;
 use super::{PgKernelStore, parse_obligation_state};
 use crate::effects::{Attestation, AttestationMode, RecordedAttestation};
@@ -40,7 +41,7 @@ impl PgKernelStore {
         )
         .fetch_optional(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("check attestation idempotency failed: {e}")))?;
+        .map_err(|e| failed("check attestation idempotency", e))?;
         Ok(row.map(|r| RecordedAttestation {
             attestation: Attestation {
                 tenant: tenant.to_string(),
@@ -81,7 +82,7 @@ impl PgKernelStore {
         )
         .fetch_all(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("list attestations failed: {e}")))?;
+        .map_err(|e| failed("list attestations", e))?;
         Ok(rows
             .into_iter()
             .map(|r| RecordedAttestation {
@@ -116,7 +117,7 @@ impl PgKernelStore {
         )
         .fetch_optional(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("lock agreement failed: {e}")))?
+        .map_err(|e| failed("lock agreement", e))?
         .ok_or_else(|| KernelError::validation(format!("agreement '{agreement_id}' not found")))?;
         Ok(())
     }
@@ -193,7 +194,7 @@ impl PgKernelStore {
         )
         .execute(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("insert attestation failed: {e}")))?;
+        .map_err(|e| failed("insert attestation", e))?;
         let state = if mode == AttestationMode::Evidence {
             state
         } else {
@@ -232,7 +233,7 @@ impl PgKernelStore {
         )
         .fetch_optional(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("lock obligation failed: {e}")))?
+        .map_err(|e| failed("lock obligation", e))?
         .ok_or_else(|| KernelError::validation("obligation not found on agreement"))?;
         parse_obligation_state(&raw)
     }
@@ -262,7 +263,7 @@ impl PgKernelStore {
             )
             .fetch_all(&mut *conn)
             .await
-            .map_err(|e| KernelError::internal(format!("satisfy obligation failed: {e}")))?;
+            .map_err(|e| failed("satisfy obligation", e))?;
             record(
                 &mut *conn,
                 tenant,
@@ -295,9 +296,7 @@ impl PgKernelStore {
             )
             .fetch_all(&mut *conn)
             .await
-            .map_err(|e| {
-                KernelError::internal(format!("unlock downstream obligations failed: {e}"))
-            })?;
+            .map_err(|e| failed("unlock downstream obligations", e))?;
             record(
                 &mut *conn,
                 tenant,
@@ -330,7 +329,7 @@ impl PgKernelStore {
         let res = Self::submit_attestation_in_conn(&mut tx, attestation).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit attestation tx failed: {e}")))?;
+            .map_err(|e| failed("commit attestation tx", e))?;
         Ok(res)
     }
 }

@@ -3,6 +3,7 @@
 //! The product row stays the projection buyers and merchants read and is written first. A pool keeps how much is available
 //! as of its last movement, so a count the merchant made in between becomes part of its capacity. At any time capacity
 //! minus what orders hold equals the stock of the product; [`PgKernelStore::stock_pools_in_conn`] recounts it.
+use super::failed::failed;
 use super::{Kind, PgKernelStore, record};
 use crate::references::reference;
 use crate::traits::{KernelError, canonical_sha256};
@@ -70,10 +71,6 @@ fn pool_of(product: &str) -> Result<String, KernelError> {
 /// The allocation an order holds for a product.
 pub fn stock_allocation(order: &str, product: &str) -> Result<String, KernelError> {
     named(format!("{PREFIX}{order}:{product}"))
-}
-
-fn failed(what: &str, error: sqlx::Error) -> KernelError {
-    KernelError::internal(format!("{what} failed: {error}"))
 }
 
 /// The columns of a batch of lines, in the order of their pools, so that two orders lock the same pools the same way.

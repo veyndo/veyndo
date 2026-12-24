@@ -1,5 +1,6 @@
 //! Where the promises behind some records stand: what each still waits for, and when and with what it ended. One statement answers for the records of many agreements.
 use super::PgKernelStore;
+use super::failed::failed;
 use crate::traits::KernelError;
 use sqlx::PgConnection;
 
@@ -49,6 +50,6 @@ impl PgKernelStore {
         )
         .fetch_all(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("read the standing of claims failed: {e}")))
+        .map_err(|e| failed("read the standing of claims", e))
     }
 }

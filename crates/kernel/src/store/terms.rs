@@ -1,5 +1,6 @@
 //! Agreed terms in PostgreSQL: the terms and due dates written with an agreement, the terms an accepted amendment put in force, and which of them a period uses.
 use super::PgKernelStore;
+use super::failed::failed;
 use super::history::record;
 use super::metering::lock_meter;
 use crate::binding::ModelLock;
@@ -41,7 +42,7 @@ impl PgKernelStore {
         )
         .fetch_one(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("load quoted price failed: {e}")))?;
+        .map_err(|e| failed("load quoted price", e))?;
         let offer: BTreeMap<String, Value> =
             serde_json::from_value(quoted.parameters).unwrap_or_default();
         let terms = AgreementTerms::at_commit(lock, &offer, &quoted.valuation_output, stated)?;
@@ -80,7 +81,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("read agreed terms failed: {e}")))?
+        .map_err(|e| failed("read agreed terms", e))?
         .ok_or_else(|| KernelError::validation(format!("agreement '{agreement_id}' not found")))?;
         let mut versions = Vec::new();
         if agreed.as_object().is_some_and(|fields| !fields.is_empty()) {
@@ -105,7 +106,7 @@ impl PgKernelStore {
         )
         .fetch_all(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("read amended terms failed: {e}")))?;
+        .map_err(|e| failed("read amended terms", e))?;
         for row in amended {
             let mut terms = decode(row.terms)?;
             // An agreed interval stays as long as there is a tariff. A release that did not know it left it out.
@@ -140,7 +141,7 @@ impl PgKernelStore {
         )
         .fetch_all(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("read due dates failed: {e}")))?
+        .map_err(|e| failed("read due dates", e))?
         .into_iter()
         .map(|row| (row.node_key, row.due_at))
         .collect();
@@ -157,7 +158,7 @@ impl PgKernelStore {
         let agreed = Self::agreed_terms_in_conn(&mut tx, tenant, agreement_id).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit read terms failed: {e}")))?;
+            .map_err(|e| failed("commit read terms", e))?;
         Ok(agreed)
     }
 
@@ -188,7 +189,7 @@ impl PgKernelStore {
             )
             .fetch_one(conn)
             .await
-            .map_err(|e| KernelError::internal(format!("read period begin failed: {e}")))?,
+            .map_err(|e| failed("read period begin", e))?,
         };
         let mut chosen: Option<TermsInForce> = None;
         for version in versions {
@@ -246,7 +247,7 @@ impl PgKernelStore {
         )
         .fetch_all(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("lookup price rule failed: {e}")))?
+        .map_err(|e| failed("lookup price rule", e))?
         .into_iter()
         .map(|row| VersionedPortId {
             port_id: row.port_id,
@@ -334,7 +335,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("lock amendment failed: {e}")))?
+        .map_err(|e| failed("lock amendment", e))?
         .ok_or_else(|| KernelError::validation(format!("amendment '{amendment_id}' not found")))?;
         if amendment.agreement_id != agreement_id {
             return Err(KernelError::validation(format!(
@@ -357,7 +358,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("read amended terms failed: {e}")))?;
+        .map_err(|e| failed("read amended terms", e))?;
         if let Some(stored) = stored {
             // Applying the same change to the terms it produced gives them again.
             let before = decode(stored.terms)?;
@@ -398,7 +399,7 @@ impl PgKernelStore {
         )
         .fetch_one(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("store amended terms failed: {e}")))?;
+        .map_err(|e| failed("store amended terms", e))?;
         record(
             &mut *conn,
             tenant,

@@ -76,7 +76,7 @@ fn claim(lines: &[MeteredLine], begin: i64, end: i64) -> PeriodClaim {
 }
 
 fn failed(what: &'static str) -> impl Fn(sqlx::Error) -> KernelError {
-    move |e| KernelError::internal(format!("{what} failed: {e}"))
+    move |e| super::failed::failed(what, e)
 }
 
 /// Plan the period an agreement is billed for next, unless it has a plan already.

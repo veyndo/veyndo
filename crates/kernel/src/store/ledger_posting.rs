@@ -1,5 +1,6 @@
 //! Ledger postings: accounts, balanced transactions and their idempotent replay inside the caller's transaction.
 use super::PgKernelStore;
+use super::failed::failed;
 use super::history::record;
 use crate::ledger::{EntrySide, LedgerAccount, LedgerEntry, LedgerTransaction};
 use crate::references::{impersonal, reference};
@@ -62,7 +63,7 @@ impl PgKernelStore {
         )
         .execute(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("ensure ledger account failed: {e}")))?;
+        .map_err(|e| failed("ensure ledger account", e))?;
         if opened.rows_affected() == 0 {
             return Ok(());
         }
@@ -82,7 +83,7 @@ impl PgKernelStore {
         Self::ensure_ledger_account_in_conn(&mut tx, acct).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit ledger account failed: {e}")))?;
+            .map_err(|e| failed("commit ledger account", e))?;
         Ok(())
     }
 
@@ -112,7 +113,7 @@ impl PgKernelStore {
         )
         .fetch_all(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("read posted ledger entries failed: {e}")))?;
+        .map_err(|e| failed("read posted ledger entries", e))?;
         let mut stored: Vec<Leg> = rows
             .into_iter()
             .map(|r| (r.account_id, r.unit, r.debit_minor, r.credit_minor))
@@ -147,7 +148,7 @@ impl PgKernelStore {
         )
         .fetch_optional(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("check ledger idempotency failed: {e}")))
+        .map_err(|e| failed("check ledger idempotency", e))
     }
 
     /// Atom 6: Lock one account's row for the rest of the transaction and return its exact balance.
@@ -168,7 +169,7 @@ impl PgKernelStore {
         )
         .fetch_optional(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("lock ledger balance failed: {e}")))
+        .map_err(|e| failed("lock ledger balance", e))
     }
 
     /// Atom 6: Post a strictly conserved double-entry LedgerTransaction inside an active tenant connection.
@@ -216,9 +217,7 @@ impl PgKernelStore {
             )
             .fetch_optional(&mut *conn)
             .await
-            .map_err(|e| {
-                KernelError::internal(format!("lock ledger account '{acct_id}' failed: {e}"))
-            })?
+            .map_err(|e| failed(&format!("lock ledger account '{acct_id}'"), e))?
             .ok_or_else(|| {
                 KernelError::validation(format!("ledger account '{acct_id}' not found"))
             })?;
@@ -245,7 +244,7 @@ impl PgKernelStore {
             )
             .execute(&mut *conn)
             .await
-            .map_err(|e| KernelError::internal(format!("update account balance failed: {e}")))?;
+            .map_err(|e| failed("update account balance", e))?;
         }
         Self::insert_ledger_rows(&mut *conn, ledger_tx).await?;
         // Accounts opened by a release without history get their opening event with the next posting.
@@ -285,7 +284,7 @@ impl PgKernelStore {
         )
         .execute(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("insert ledger transaction failed: {e}")))?;
+        .map_err(|e| failed("insert ledger transaction", e))?;
         for entry in &ledger_tx.entries {
             let (debit_minor, credit_minor) = match entry.side {
                 EntrySide::Debit => (entry.amount_minor, 0_i64),
@@ -308,7 +307,7 @@ impl PgKernelStore {
             )
             .execute(&mut *conn)
             .await
-            .map_err(|e| KernelError::internal(format!("insert ledger entry failed: {e}")))?;
+            .map_err(|e| failed("insert ledger entry", e))?;
         }
         Ok(())
     }
@@ -322,7 +321,7 @@ impl PgKernelStore {
         let receipt = Self::post_ledger_in_conn(&mut tx, ledger_tx).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit ledger transaction failed: {e}")))?;
+            .map_err(|e| failed("commit ledger transaction", e))?;
         Ok(receipt)
     }
 
@@ -347,7 +346,7 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("list ledger txs failed: {e}")))?;
+        .map_err(|e| failed("list ledger txs", e))?;
         let ids: Vec<String> = tx_rows.iter().map(|r| r.id.clone()).collect();
         let entry_rows = sqlx::query!(
             r#"
@@ -363,7 +362,7 @@ impl PgKernelStore {
         )
         .fetch_all(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("list ledger entries failed: {e}")))?;
+        .map_err(|e| failed("list ledger entries", e))?;
         let mut by_tx: BTreeMap<String, Vec<LedgerEntry>> = BTreeMap::new();
         for e in entry_rows {
             let (side, amount_minor) = if e.debit_minor > 0 {
@@ -421,7 +420,7 @@ impl PgKernelStore {
             Self::list_ledger_transactions_in_conn(&mut tx, tenant, agreement_id, None).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit list ledger txs failed: {e}")))?;
+            .map_err(|e| failed("commit list ledger txs", e))?;
         Ok(out)
     }
 }

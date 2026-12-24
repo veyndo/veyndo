@@ -1,4 +1,5 @@
 //! Versions of an offer: a changed price is a new version, one version is on sale at a time, and a withdrawn offer has none.
+use super::failed::failed;
 use super::{Kind, PgKernelStore, record};
 use crate::binding::OfferVersion;
 use crate::references::{impersonal, impersonal_document};
@@ -21,10 +22,6 @@ pub(super) fn history_id(offer_id: &str, version: i32) -> String {
     } else {
         format!("{offer_id}|v{version}")
     }
-}
-
-fn failed(what: &str, error: sqlx::Error) -> KernelError {
-    KernelError::internal(format!("{what} failed: {error}"))
 }
 
 impl PgKernelStore {

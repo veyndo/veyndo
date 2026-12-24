@@ -1,5 +1,6 @@
 //! Who acted for a party that stands for several people: one entry per action, with the person by reference.
 use super::PgKernelStore;
+use super::failed::failed;
 use crate::eis::caller::Act;
 use crate::references::reference;
 use crate::traits::KernelError;
@@ -36,7 +37,7 @@ impl PgKernelStore {
         .execute(conn)
         .await
         .map(drop)
-        .map_err(|e| KernelError::internal(format!("record who acted failed: {e}")))
+        .map_err(|e| failed("record who acted", e))
     }
 
     /// Who acted for the parties of an agreement, oldest first.
@@ -55,6 +56,6 @@ impl PgKernelStore {
         )
         .fetch_all(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("list who acted failed: {e}")))
+        .map_err(|e| failed("list who acted", e))
     }
 }

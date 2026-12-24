@@ -10,6 +10,7 @@ fn refused(e: KernelError) -> Error {
     match e.code.as_str() {
         "conflict" => conflict(&e.message),
         "unauthorized" => Error(StatusCode::FORBIDDEN, e.message),
+        "busy" => Error(StatusCode::SERVICE_UNAVAILABLE, e.message),
         "internal_error" => {
             eprintln!("purchase limit: {}", e.message);
             Error(

@@ -1,5 +1,6 @@
 //! Which party a kernel principal stands for and what it holds: the reads that decide ownership.
 use super::PgKernelStore;
+use super::failed::failed;
 use super::history::{SHOP_WORKER, record};
 use super::limits;
 use crate::principal::Principal;
@@ -26,10 +27,10 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("query principal of party failed: {e}")))?;
+        .map_err(|e| failed("query principal of party", e))?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit principal read failed: {e}")))?;
+            .map_err(|e| failed("commit principal read", e))?;
         match row {
             Some(row) if row.party_ref != party => Err(KernelError::unauthorized(
                 "this account's principal is assigned to another party",
@@ -83,7 +84,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("query trading principal failed: {e}")))?
+        .map_err(|e| failed("query trading principal", e))?
         else {
             return Ok(None);
         };
@@ -122,7 +123,7 @@ impl PgKernelStore {
         )
         .execute(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("add principal failed: {e}")))?
+        .map_err(|e| failed("add principal", e))?
         .rows_affected()
             == 1;
         if added {
@@ -182,10 +183,10 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("query principal failed: {e}")))?;
+        .map_err(|e| failed("query principal", e))?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit principal read failed: {e}")))?;
+            .map_err(|e| failed("commit principal read", e))?;
         Ok(principal)
     }
 
@@ -203,7 +204,7 @@ impl PgKernelStore {
         )
         .execute(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("lock hold count failed: {e}")))?;
+        .map_err(|e| failed("lock hold count", e))?;
         let held = sqlx::query!(
             r#"SELECT count(*) AS "windows!", COALESCE(sum(quantity), 0)::bigint AS "units!"
                FROM public.kernel_allocations
@@ -215,7 +216,7 @@ impl PgKernelStore {
         )
         .fetch_one(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("count open holds failed: {e}")))?;
+        .map_err(|e| failed("count open holds", e))?;
         Ok((held.windows, held.units))
     }
 
@@ -240,10 +241,10 @@ impl PgKernelStore {
         )
         .fetch_one(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("query allocation holder failed: {e}")))?;
+        .map_err(|e| failed("query allocation holder", e))?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit allocation read failed: {e}")))?;
+            .map_err(|e| failed("commit allocation read", e))?;
         Ok(usize::try_from(held).is_ok_and(|held| held == wanted.len()))
     }
 }

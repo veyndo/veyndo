@@ -1,4 +1,5 @@
 //! Agreement amendments: one side proposes a change of obligations, edges, postings and terms, the other accepts exactly the stored one.
+use super::failed::failed;
 use super::history::record;
 use super::{PgKernelStore, parse_obligation_state};
 use crate::binding::{Agreement, Amendment, SELLER_PARTY};
@@ -184,7 +185,7 @@ impl PgKernelStore {
         )
         .fetch_one(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("normalize amendment failed: {e}")))?;
+        .map_err(|e| failed("normalize amendment", e))?;
         let mut proposal = Amendment {
             delta_dag: stored.dag,
             delta_ledger: stored.ledger,
@@ -229,7 +230,7 @@ impl PgKernelStore {
         )
         .fetch_one(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("query amendment seq failed: {e}")))?;
+        .map_err(|e| failed("query amendment seq", e))?;
         proposal.amendment_seq = amendment.amendment_seq.max(max_seq + 1);
         proposal.digest = proposal.proposal_digest()?;
 
@@ -258,7 +259,7 @@ impl PgKernelStore {
             if e.as_database_error().is_some_and(|db| db.is_unique_violation()) {
                 KernelError::conflict(format!("amendment '{}' already exists", proposal.id))
             } else {
-                KernelError::internal(format!("insert amendment failed: {e}"))
+                failed("insert amendment", e)
             }
         })?;
         record(
@@ -282,7 +283,7 @@ impl PgKernelStore {
         let out = Self::propose_amendment_in_conn(&mut tx, amendment).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit propose amendment failed: {e}")))?;
+            .map_err(|e| failed("commit propose amendment", e))?;
         Ok(out.amendment)
     }
 
@@ -306,7 +307,7 @@ impl PgKernelStore {
         )
         .fetch_optional(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("check amendment idempotency failed: {e}")))
+        .map_err(|e| failed("check amendment idempotency", e))
     }
 
     async fn load_and_validate_amended_dag(
@@ -328,9 +329,7 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *conn)
         .await
-        .map_err(|e| {
-            KernelError::internal(format!("load obligations for amendment failed: {e}"))
-        })?;
+        .map_err(|e| failed("load obligations for amendment", e))?;
 
         let existing_edges = sqlx::query!(
             r#"
@@ -345,7 +344,7 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("load edges for amendment failed: {e}")))?;
+        .map_err(|e| failed("load edges for amendment", e))?;
 
         let mut key_to_id: BTreeMap<String, String> = BTreeMap::new();
         let mut node_states: BTreeMap<String, ObligationState> = BTreeMap::new();
@@ -434,7 +433,7 @@ impl PgKernelStore {
             )
             .execute(&mut *conn)
             .await
-            .map_err(|e| KernelError::internal(format!("insert amended obligation failed: {e}")))?;
+            .map_err(|e| failed("insert amended obligation", e))?;
             opened.push(ob_id.clone());
             key_to_id.insert(node.node_key.clone(), ob_id);
         }
@@ -467,7 +466,7 @@ impl PgKernelStore {
             )
             .execute(&mut *conn)
             .await
-            .map_err(|e| KernelError::internal(format!("insert amended edge failed: {e}")))?;
+            .map_err(|e| failed("insert amended edge", e))?;
         }
         let cancelled = sqlx::query_scalar!(
             r#"
@@ -482,7 +481,7 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("cancel obligation failed: {e}")))?;
+        .map_err(|e| failed("cancel obligation", e))?;
         record(
             conn,
             tenant,
@@ -523,7 +522,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("lock amendment failed: {e}")))?
+        .map_err(|e| failed("lock amendment", e))?
         .ok_or_else(|| KernelError::validation(format!("amendment '{amendment_id}' not found")))?;
 
         let proposer = amendment.proposer_party.as_deref().ok_or_else(|| {
@@ -636,7 +635,7 @@ impl PgKernelStore {
         )
         .execute(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("mark amendment accepted failed: {e}")))?;
+        .map_err(|e| failed("mark amendment accepted", e))?;
         record(
             &mut *conn,
             tenant,
@@ -661,7 +660,7 @@ impl PgKernelStore {
         )
         .execute(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("bump agreement revision failed: {e}")))?;
+        .map_err(|e| failed("bump agreement revision", e))?;
         record(
             &mut *conn,
             tenant,
@@ -728,7 +727,7 @@ impl PgKernelStore {
                 .await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit accept amendment failed: {e}")))?;
+            .map_err(|e| failed("commit accept amendment", e))?;
         Ok(receipt.agreement)
     }
 
@@ -754,11 +753,11 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("get amendment failed: {e}")))?
+        .map_err(|e| failed("get amendment", e))?
         .ok_or_else(|| KernelError::validation(format!("amendment '{amendment_id}' not found")))?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit get amendment failed: {e}")))?;
+            .map_err(|e| failed("commit get amendment", e))?;
         Ok(amendment)
     }
 
@@ -785,10 +784,10 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("list amendments failed: {e}")))?;
+        .map_err(|e| failed("list amendments", e))?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit list amendments failed: {e}")))?;
+            .map_err(|e| failed("commit list amendments", e))?;
         Ok(amendments)
     }
 }

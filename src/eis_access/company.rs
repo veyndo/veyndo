@@ -124,6 +124,7 @@ mod installed {
                 })
                 .map_err(|failed: Error| match failed.0 {
                     StatusCode::FORBIDDEN => KernelError::unauthorized(failed.1),
+                    StatusCode::SERVICE_UNAVAILABLE => KernelError::busy(failed.1),
                     _ => KernelError::internal(failed.1),
                 })
         }

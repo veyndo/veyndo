@@ -2767,6 +2767,7 @@ pub(crate) fn map_kernel_err(err: veyndo_kernel::traits::KernelError) -> Error {
     }
     match err.code.as_str() {
         "internal_error" => internal(err.message),
+        "busy" => Error(StatusCode::SERVICE_UNAVAILABLE, err.message),
         "conflict" | "reconciliation_required" => conflict(&err.message),
         "unauthorized" | "forbidden" => Error(StatusCode::FORBIDDEN, err.message),
         "unauthenticated" => Error(StatusCode::UNAUTHORIZED, err.message),
@@ -2820,12 +2821,11 @@ impl veyndo_kernel::store::TenantTxProvider for ScopedPoolTxProvider {
         >,
     > {
         Box::pin(async move {
-            use veyndo_kernel::traits::KernelError;
             Self::verify_active_scope(tenant)?;
             self.0
                 .begin()
                 .await
-                .map_err(|e| KernelError::internal(format!("begin scoped tx failed: {e}")))
+                .map_err(|e| veyndo_kernel::store::failed("begin scoped tx", e))
         })
     }
 
@@ -2844,12 +2844,11 @@ impl veyndo_kernel::store::TenantTxProvider for ScopedPoolTxProvider {
         >,
     > {
         Box::pin(async move {
-            use veyndo_kernel::traits::KernelError;
             Self::verify_active_scope(tenant)?;
             self.0
                 .begin_replica_read()
                 .await
-                .map_err(|e| KernelError::internal(format!("begin replica read tx failed: {e}")))
+                .map_err(|e| veyndo_kernel::store::failed("begin replica read tx", e))
         })
     }
 }

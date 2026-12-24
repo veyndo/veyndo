@@ -1,5 +1,6 @@
 //! What a release of a business reads from the kernel: the locks and offers a shop sells by, and how many agreements are open on each version of a model.
 use super::PgKernelStore;
+use super::failed::failed;
 use crate::binding::OfferVersion;
 use crate::traits::KernelError;
 use serde_json::Value;
@@ -39,7 +40,7 @@ impl PgKernelStore {
         )
         .fetch_all(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("list sold model locks failed: {e}")))
+        .map_err(|e| failed("list sold model locks", e))
     }
 
     /// The newest version of every offer the shop makes, without the ones an order recorded for itself.
@@ -63,7 +64,7 @@ impl PgKernelStore {
         )
         .fetch_all(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("list latest offers failed: {e}")))?;
+        .map_err(|e| failed("list latest offers", e))?;
         rows.into_iter()
             .map(|r| {
                 Ok(OfferVersion {
@@ -105,6 +106,6 @@ impl PgKernelStore {
         )
         .fetch_all(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("count open agreements failed: {e}")))
+        .map_err(|e| failed("count open agreements", e))
     }
 }

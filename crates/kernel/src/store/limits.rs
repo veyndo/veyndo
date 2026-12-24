@@ -4,6 +4,7 @@
 //!
 //! The terms are written by `kernel_keep_limit` in the database, because more than one release writes the owners' tables.
 use super::authority::Authority;
+use super::failed::failed;
 use super::{Kind, PgKernelStore, record};
 use crate::principal::Mandate;
 use crate::traits::KernelError;
@@ -79,7 +80,7 @@ impl PgKernelStore {
             )
             .fetch_optional(&mut *conn)
             .await
-            .map_err(|e| KernelError::internal(format!("lock limit failed: {e}")))?;
+            .map_err(|e| failed("lock limit", e))?;
         }
         let mut found =
             Authority::read_all(conn, tenant, None, &[limit.to_string()], false).await?;
@@ -135,7 +136,7 @@ impl PgKernelStore {
         )
         .execute(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("count purchase failed: {e}")))?;
+        .map_err(|e| failed("count purchase", e))?;
         record(conn, tenant, Kind::MandateSpend, &[id], "mandate.reserved").await
     }
 
@@ -157,7 +158,7 @@ impl PgKernelStore {
         )
         .fetch_optional(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("read counted purchase failed: {e}")))?;
+        .map_err(|e| failed("read counted purchase", e))?;
         match earlier {
             None => Ok(false),
             Some(row)
@@ -205,7 +206,7 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("give back purchase failed: {e}")))?;
+        .map_err(|e| failed("give back purchase", e))?;
         record(
             conn,
             tenant,
@@ -236,6 +237,6 @@ impl PgKernelStore {
         )
         .fetch_one(conn)
         .await
-        .map_err(|e| KernelError::internal(format!("read limit use failed: {e}")))
+        .map_err(|e| failed("read limit use", e))
     }
 }

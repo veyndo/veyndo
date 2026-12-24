@@ -1,5 +1,6 @@
 //! The administration of mandates: saving their terms without widening what the person who saves them may do, how each one stands now, and what it has bound.
 use super::authority::{APPROVE, Authority, undecided};
+use super::failed::failed;
 use super::history::record;
 use super::{MandateScopeDoc, PgKernelStore, limits};
 use crate::principal::{BUDGET_PERIODS, Mandate, Principal};
@@ -351,7 +352,7 @@ impl PgKernelStore {
                     mandate.principal_id
                 ))
             } else {
-                KernelError::internal(format!("upsert mandate failed: {e}"))
+                failed("upsert mandate", e)
             }
         })?
         .ok_or_else(|| {
@@ -368,9 +369,7 @@ impl PgKernelStore {
             "mandate.saved",
         )
         .await?;
-        tx.commit()
-            .await
-            .map_err(|e| KernelError::internal(format!("commit mandate failed: {e}")))?;
+        tx.commit().await.map_err(|e| failed("commit mandate", e))?;
         Ok(saved)
     }
 
@@ -390,7 +389,7 @@ impl PgKernelStore {
         )
         .fetch_optional(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("revoke mandate failed: {e}")))?;
+        .map_err(|e| failed("revoke mandate", e))?;
         if updated.is_none() {
             return Err(KernelError::unauthorized(format!(
                 "mandate '{mandate_id}' not found"
@@ -406,7 +405,7 @@ impl PgKernelStore {
         .await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit revoke mandate failed: {e}")))?;
+            .map_err(|e| failed("commit revoke mandate", e))?;
         Ok(())
     }
 
@@ -430,11 +429,11 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("list mandates failed: {e}")))?;
+        .map_err(|e| failed("list mandates", e))?;
         let listed = Self::standings(&mut tx, tenant, reader, &page).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit mandate list failed: {e}")))?;
+            .map_err(|e| failed("commit mandate list", e))?;
         Ok(listed)
     }
 
@@ -452,7 +451,7 @@ impl PgKernelStore {
         let found = Self::standings(&mut tx, tenant, reader, &[mandate_id.to_string()]).await?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit mandate read failed: {e}")))?;
+            .map_err(|e| failed("commit mandate read", e))?;
         Ok(found.into_iter().next())
     }
 
@@ -477,7 +476,7 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *conn)
         .await
-        .map_err(|e| KernelError::internal(format!("list approving mandates failed: {e}")))?;
+        .map_err(|e| failed("list approving mandates", e))?;
         let approving = Authority::read_all(conn, tenant, None, &approving, false).await?;
         let authority = Authority::read_all(conn, tenant, Some(reader), ids, false).await?;
         Ok(ids
@@ -506,7 +505,7 @@ impl PgKernelStore {
             )
             .fetch_one(&mut *tx)
             .await
-            .map_err(|e| KernelError::internal(format!("find mandate use failed: {e}")))?;
+            .map_err(|e| failed("find mandate use", e))?;
             if !known {
                 return Err(KernelError::validation(
                     "Unknown page: the cursor belongs to no use of this mandate",
@@ -536,10 +535,10 @@ impl PgKernelStore {
         )
         .fetch_all(&mut *tx)
         .await
-        .map_err(|e| KernelError::internal(format!("list mandate uses failed: {e}")))?;
+        .map_err(|e| failed("list mandate uses", e))?;
         tx.commit()
             .await
-            .map_err(|e| KernelError::internal(format!("commit mandate uses failed: {e}")))?;
+            .map_err(|e| failed("commit mandate uses", e))?;
         Ok(uses)
     }
 }
