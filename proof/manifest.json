@@ -10608,8 +10608,8 @@
     },
     "src/business_packages/import.rs": {
       "status": "unproved",
-      "sha256": "1ccf63d71a6a1af0b42c0556ff1f98392777125891ca4f40e63c1e33d793979f",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "0455bc897074c6990cda21ec8497dcc28c3c004185263785f7dd5b053827caec",
+      "review": "Agent review: of an earlier version of a business only what the shop took and still has counts as agreed, so every permission, price, address and contract statement of a part that arrives later is asked for; a page stays in the shop when its model does not leave with it, and it is built in the live shop only. No proved model covers these reviews, so no proof changed."
     },
     "src/business_packages/inputs.rs": {
       "status": "unproved",
@@ -10623,8 +10623,8 @@
     },
     "src/business_packages/mod.rs": {
       "status": "unproved",
-      "sha256": "06682c9cb15fcba479c17a32334950118dec1e285c1d08b238cfe1aaebd67ef0",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "19c3eb741778b033d131c74c09a21a954879460d2a74ec505367d4072a2481d5",
+      "review": "Agent review: of an earlier version of a business only what the shop took and still has counts as agreed, so every permission, price, address and contract statement of a part that arrives later is asked for; a page stays in the shop when its model does not leave with it, and it is built in the live shop only. No proved model covers these reviews, so no proof changed."
     },
     "src/business_packages/origin.rs": {
       "status": "unproved",
@@ -10633,8 +10633,8 @@
     },
     "src/business_packages/pages.rs": {
       "status": "unproved",
-      "sha256": "408f35caf59c5d118b8476b03a342f8238d228c078950d98d3b26b969fb1f330",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "0c6c5001e601de622cce100b4fbb03571ad24041581962665637a2d74be94721",
+      "review": "Agent review: of an earlier version of a business only what the shop took and still has counts as agreed, so every permission, price, address and contract statement of a part that arrives later is asked for; a page stays in the shop when its model does not leave with it, and it is built in the live shop only. No proved model covers these reviews, so no proof changed."
     },
     "src/business_packages/review.rs": {
       "status": "unproved",
@@ -10643,8 +10643,8 @@
     },
     "src/business_packages/selection.rs": {
       "status": "unproved",
-      "sha256": "9d1f9f73d4324084963837c6efb91ac36128c3aa8251137985138103c945c9a1",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "c025e45e597031711be4e87e893dcbbffc9041c6c0965421bc8975e73484c76a",
+      "review": "Agent review: of an earlier version of a business only what the shop took and still has counts as agreed, so every permission, price, address and contract statement of a part that arrives later is asked for; a page stays in the shop when its model does not leave with it, and it is built in the live shop only. No proved model covers these reviews, so no proof changed."
     },
     "src/business_packages/signing.rs": {
       "status": "unproved",
@@ -10653,8 +10653,8 @@
     },
     "src/business_packages/tools.rs": {
       "status": "unproved",
-      "sha256": "950d69ca4cffd237504bcbefbfd70cc361999e593812f93aa3302d8e40731b6c",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "d5324e40cf14d1eb455e5b9e37cdabfe10864982f62f15a41dd0bbd605ae03a6",
+      "review": "Agent review: of an earlier version of a business only what the shop took and still has counts as agreed, so every permission, price, address and contract statement of a part that arrives later is asked for; a page stays in the shop when its model does not leave with it, and it is built in the live shop only. No proved model covers these reviews, so no proof changed."
     },
     "src/business_packages/units.rs": {
       "status": "unproved",
@@ -10663,8 +10663,8 @@
     },
     "src/business_packages/upgrade.rs": {
       "status": "unproved",
-      "sha256": "bef119484c27c1f3f6d33427938901f12e6aa0679cafa277f6496bcd58fd1b80",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "b5ddbd7add8ea08780c1fc94d292bc669a58f08e63634d1151dc749fdfbac500",
+      "review": "Agent review: of an earlier version of a business only what the shop took and still has counts as agreed, so every permission, price, address and contract statement of a part that arrives later is asked for; a page stays in the shop when its model does not leave with it, and it is built in the live shop only. No proved model covers these reviews, so no proof changed."
     },
     "src/capabilities/admission.rs": {
       "status": "unproved",
