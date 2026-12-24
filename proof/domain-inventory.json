@@ -1191,6 +1191,16 @@
       "reason": "decision-outside-subset",
       "note": "String comparison of the role of a share and a positive amount."
     },
+    "components/payments/src/domain/payouts.rs::Course::is_released": {
+      "status": "unproved",
+      "reason": "decision-outside-subset",
+      "note": "Whether a party is in the list of those who were paid."
+    },
+    "components/payments/src/domain/payouts.rs::Course::owed_to": {
+      "status": "unproved",
+      "reason": "signed-arithmetic",
+      "note": "A debt below zero read the other way round."
+    },
     "components/payments/src/domain/payouts.rs::Payout::validate": {
       "status": "unproved",
       "reason": "validation-of-strings"
@@ -1198,6 +1208,11 @@
     "components/payments/src/domain/payouts.rs::SettlementSplit::after_refund": {
       "status": "unproved",
       "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/payouts.rs::SettlementSplit::after_repayment": {
+      "status": "unproved",
+      "reason": "decision-outside-subset",
+      "note": "A repayment above zero and at most what the partner owes; unit tested, and the suite modular_commerce_p03 sends two at once."
     },
     "components/payments/src/domain/payouts.rs::SettlementSplit::by_bps": {
       "status": "unproved",
@@ -1209,6 +1224,10 @@
       "reason": "decision-outside-subset"
     },
     "components/payments/src/domain/payouts.rs::SettlementSplit::owed_back_after": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/payouts.rs::SettlementSplit::payout": {
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
