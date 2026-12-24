@@ -3219,15 +3219,18 @@ await journey("business-records", "de-DE", async (watcher) => {
       "hofladen-nord": true,
       marktplatz: false,
     });
-    await payouts
-      .getByRole("button", { name: "Auszahlung freigeben: marktplatz" })
-      .waitFor();
-    // Nobody waits for the shop's own share.
+    // Nobody waits for the shop's own share, and it is paid out to nobody.
     await payouts
       .getByRole("listitem")
       .filter({ hasText: "marktplatz" })
       .getByText("Bleibt beim Shop")
       .waitFor();
+    assert.equal(
+      await payouts
+        .getByRole("button", { name: /^Auszahlung freigeben/ })
+        .count(),
+      0,
+    );
     await capture(page, "business-payouts");
     await openArea(page, shop, "overview");
     await list(page, "Fällige Auszahlungen an Partner")
