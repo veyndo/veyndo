@@ -12,7 +12,7 @@ Updated 24 December 2026.
 - **You can run it.** One shop describes its business, sells it, runs it in Studio and
   portals, tries changes in a sandbox, moves to another installation or hands its business over as signed files. The table
   [by area](#status-by-area) names the limit of each part.
-- **It was tested on one machine.** 201 of 204 registered suites passed. The complete CI run on
+- **It was tested on one machine.** 203 of 205 registered suites passed. The complete CI run on
   GitHub, a load test over several hosts and tests against real providers have not happened for this state.
 - **Nothing is formally accepted.** The [plan](plans/agent-commerce/CHECKLIST.md) has seven
   phases with 28 work packages. Each needs eight fields of proof, and some need people
@@ -25,26 +25,25 @@ Run on macOS with PostgreSQL 17 and Qdrant in containers, on 23 and 24 December 
 
 | Check | Result |
 | --- | --- |
-| Registered suites | 201 of 204 passed. The first half ran just before 18 migrations were divided into steps, the other half and every suite about the schema after it. Three suites stopped at a fault of the check itself: one counted the message of another worker, one ran the wrong step of a divided migration, one selected from a list that was still loading. These checks were repaired and passed |
-| Rust tests | 2,298 passed, 13 ignored; Clippy without warnings |
-| Frontend tests | 2,114 passed in 297 files; type check, build, localization and architecture checks passed |
+| Registered suites | 203 of 205 passed. The complete run found one fault of the server: a zero character in a repayment ended as an internal error. It is repaired. Four suites stopped at a time limit or at a fault of the check itself; repeated, they passed. Two changes came after the complete run: the plan a buyer agreed to, and the locks of a page that goes online. 28 suites about payments, offers, releases, packages, pages and the kernel passed again after them |
+| Rust tests | 2,336 passed, 13 ignored; Clippy without warnings |
+| Frontend tests | 2,136 passed in 297 files; type check, build, localization and architecture checks passed |
 | Two server replicas with separate database logins for shops and system | The HTTP suites passed |
 | Upgrade of a database from the previous release | Rows kept, same schema as a fresh installation. The previous release sold a small shop during the whole upgrade: no request was lost, and the longest waited two seconds. When people buy and count the same product at that moment, the previous release sends some requests back, and one waited six seconds |
 | A business as signed files | Packed on one installation, taken over, released and sold on a second one. A changed file, a missing decision or an unknown key stops it |
 | Move of a running shop between two installations | Every row, balance and obligation compared; a changed byte or missing row stops it |
-| A simulated year | Two runs with the same start value gave the same result |
+| A simulated year | 500 customers ask 1,500 times in 365 days, on a release build. Two runs with the same start value gave the same result. With 60 instead of 120 machines the shop refused 676 requests instead of 35, as computed beforehand |
 | Combinations of business models | All 8,191 combinations of 13 profiles compile; 66 pairs and 220 triples of 12 profiles were bound, retired and settled inside the host, without a provider |
 | Agent evaluation | 23 recorded scenarios and 9 negative controls, replayed without a model |
 | Lean proofs against the Rust rules | 76 rules, 237,681 compared cases, no difference |
 
 A combination that compiles is not a business that was played through.
 
-The three suites without a result on this state:
+The two suites without a result on this state:
 
 - `component_gallery` compares pictures of the building blocks. The repository holds reference pictures for
   Linux and none for macOS.
 - `unknown_models` builds ten businesses nobody in the project knows. The descriptions have to come from outside.
-- `simulated_year_full` runs a whole year twice on a release build and starts only by name. It passed on an earlier commit.
 
 ## What is open
 

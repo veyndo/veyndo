@@ -13,7 +13,8 @@ A shop publishes a business model, sells it, runs it, tries a change to it and t
   An offer has a [name](modular-business-models.md#the-name-of-an-offer) in each
   language of the shop, and orders and contracts keep the name the buyer read. One that combines several models is ordered on its own;
   beside other goods the shop starts a second order for it.
-  Each order becomes one agreement that keeps its own model, price, tax and due dates.
+  Each order becomes one agreement that keeps its own model, price, tax and due dates. A subscription starts from the
+  [plan its buyer agreed to](subscriptions.md#the-plan-the-buyer-agreed-to-holds).
   [What a shop sells](modular-business-models.md#what-a-shop-sells)
 - **Parts that belong together.** An offer of several models states how its parts belong together: one waits for another, the buyer chooses
   one, a part comes later by itself, two share a booking, partners get a share of what was paid, one ends with the other. Such an offer can
@@ -54,6 +55,7 @@ A shop publishes a business model, sells it, runs it, tries a change to it and t
 - **One step back.** A preview shows what taking a release back would do. Then the shop is what it was before, without what you changed since
   being lost. Orders, payments, stock and agreements stay. [Take a release back](modular-business-models.md#take-a-release-back)
 - **People and AI edit the same page.** A proposal is merged with what you changed meanwhile. Where both changed the same place, you decide.
+  What you locked on the live page stays, also when another page goes online or an earlier one comes back.
   [Glass experiences](glass-experiences.md)
 - **Goals with a budget.** An experiment has limits and ends as improved, taken back or not provable.
   [Goals and experiments](knowledge-workspace.md#goals-and-experiments)
@@ -110,6 +112,8 @@ This release contains breaking changes. The changelog names them under each head
   on selling, but its workers for events and tasks can stand still for up to 30 minutes once the job has added columns to their tables.
   Nothing is lost, the new release handles what waited. The previous release also does not understand named inputs in a rule or flow that
   this release saved.
+- **While the previous release still serves,** a payment it captures starts a subscription from the plan of that moment, not from the
+  one the buyer agreed to, and a generated page it puts online asks nobody about locked areas.
 - **51 new migrations.** No applied file changed. 27 run in separate steps, each other file is one transaction. At the end the job
   adds a trigger to each table that moves with a shop. The job gives way to the release that serves: it waits at most two seconds for a
   lock, then lets the requests pass and tries again. `BOOTSTRAP_LOCK_SECONDS` (default 900) is the time it may lose to that. When it is
