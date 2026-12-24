@@ -74,6 +74,10 @@ def verify(call, command, owner, cashier, foreign):
     order = complete(cart)
     assert order['channel'] == 'pos' and order['payment']['state'] == 'paid', order['payment']
 
+    # Its lift is handed over at the counter and its access is granted, so no step of the order is about a parcel.
+    flow = call(f"/api/merchant/orders/{order['id']}", None, owner)['workflow']
+    assert flow['atRegister'] and [step for step in flow['actions'] if step['kind'] == 'delivery'] == [], flow['actions']
+
     def records(kind):
         return call(f"{COMMERCE}records/{kind}?order={order['id']}", None, owner)['elements']
     agreements = records('agreements')

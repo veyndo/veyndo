@@ -20,7 +20,7 @@ export type RecordedGoods = {
   restock: Pieces[];
   refund?: Refund;
 };
-/** What the price of the pieces means for the buyer, in minor units. */
+/** What the price of the pieces means for the buyer, in minor units: what is still to be paid back, and what is not owed any more. */
 export type Quote = { refundMinor: number; creditMinor: number };
 
 const whole = (typed: string, most: number) => {
@@ -39,6 +39,7 @@ export default function GoodsBack({
   busy,
   confirm,
   money,
+  revision,
   quote,
   onRecord,
 }: {
@@ -51,6 +52,8 @@ export default function GoodsBack({
   busy: boolean;
   confirm: string;
   money: (minor: number) => string;
+  /** The state of the order the amounts belong to; after a change they are asked for again. */
+  revision?: number;
   /** Asks the server what a refund of these pieces comes to. */
   quote?: (pieces: Pieces[]) => Promise<Quote>;
   onRecord: (goods: RecordedGoods) => Promise<boolean>;
@@ -76,7 +79,7 @@ export default function GoodsBack({
   const pieces = named(
     rows.map((row) => ({ id: row.part.id, quantity: row.quantity ?? 0 })),
   );
-  const about = JSON.stringify(pieces);
+  const about = JSON.stringify({ revision, pieces });
   const asked = valid && pieces.length > 0 && refund !== "none";
   const ask = useRef(quote);
   ask.current = quote;
@@ -85,7 +88,7 @@ export default function GoodsBack({
     let current = true;
     setUnquoted("");
     ask
-      .current?.(JSON.parse(about))
+      .current?.(JSON.parse(about).pieces)
       .then((quote) => current && setQuoted({ about, quote }))
       .catch((error: Error) => current && setUnquoted(error.message));
     return () => {
