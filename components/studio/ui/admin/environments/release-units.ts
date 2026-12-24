@@ -89,11 +89,16 @@ export function unitName(
   const unit = fields(value);
   const app = fields(unit.manifest);
   const data = fields(unit.data);
+  // A category has a name in every language, each beside its other texts.
+  const translated = Object.entries(fields(data.translations)).map(
+    ([locale, text]) => [locale, fields(text).name],
+  );
   for (const name of [
     unit.name,
     unit.title,
     app.name,
     data.name,
+    Object.fromEntries(translated),
     unit.filename,
   ]) {
     if (typeof name === "string" && name) return name;

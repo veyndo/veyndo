@@ -40,8 +40,15 @@ const change = (key: string, merge?: object) => ({
   conflict: true,
   merge,
 });
+const priced = met("product:helmet", [name, "/price_decimal"]);
 const changes = [
-  change("product:helmet", met("product:helmet", [name, "/price_decimal"])),
+  change("product:helmet", {
+    ...priced,
+    document: { id: "helmet", price_decimal: 1249.5, tax_rate: 19 },
+    conflicts: priced.conflicts.map((place) =>
+      place.terms ? { ...place, human: 1249.5, ai: 1190 } : place,
+    ),
+  }),
   change("product:lock", met("product:lock", [])),
   // What a person may not see on both sides, they cannot decide.
   change("promotion:secret"),
@@ -50,7 +57,9 @@ const releases = [
   {
     id: "abc~1",
     environment: "draft",
-    selections: ["product:bag"],
+    // The server says what the shop calls them today; it no longer has the rule.
+    selections: ["product:safety_helmet", "rule:gone"],
+    names: { "product:safety_helmet": "Schutzhelm Pro" },
     createdAt: "2026-12-21T10:00:00Z",
     recorded: true,
     takesBack: "abc",
@@ -175,6 +184,11 @@ describe("a change both shops made", () => {
         /never merged/,
       ),
     ).toBeVisible();
+    // A price is written with its currency, a text as its author wrote it.
+    const price = within(places.getByRole("group", { name: "Price" }));
+    expect(price.getByText("€1,249.50")).toBeVisible();
+    expect(price.getByText("€1,190.00")).toBeVisible();
+    expect(within(text).getByText("Schutzhelm")).toBeVisible();
     const [live, sandbox] = within(text).getAllByRole("radio");
     expect(live).toBeChecked();
     fireEvent.click(sandbox!);
@@ -215,6 +229,16 @@ describe("a change that waits for another one", () => {
       expect(text(waits)).not.toBe(text("Anything else"));
     },
   );
+});
+
+describe("the list of past releases", () => {
+  it("names what a release changed as the shop calls it today", async () => {
+    open(() => undefined);
+    expect(
+      await screen.findByText(/Product: Schutzhelm Pro; Rule: gone/),
+    ).toBeVisible();
+    expect(screen.queryByText(/safety_helmet/)).toBeNull();
+  });
 });
 
 describe("taking a release back", () => {

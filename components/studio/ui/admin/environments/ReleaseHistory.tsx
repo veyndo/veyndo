@@ -20,6 +20,8 @@ export type PastRelease = {
   id: string;
   environment: string;
   selections: string[];
+  /** What the shop calls the first of them today; one it no longer has is missing. */
+  names?: Record<string, string>;
   createdAt: string;
   /** Whether the contents of the shop were stored with it. */
   recorded?: boolean;
@@ -181,7 +183,11 @@ export default function ReleaseHistory({
               >
                 <p>
                   <strong>{date(release.createdAt)}</strong> ·{" "}
-                  {first.map((key) => names.full(key, null)).join("; ")}
+                  {first
+                    .map((key) =>
+                      names.full(key, { name: release.names?.[key] }),
+                    )
+                    .join("; ")}
                   {release.selections.length > first.length &&
                     ` … ${r("size", { count: number(release.selections.length) })}`}
                 </p>

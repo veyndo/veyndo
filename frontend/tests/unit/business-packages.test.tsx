@@ -255,6 +255,7 @@ const amount = (accepted: boolean) => ({
 const promotion = (state: string, accepted = false) =>
   ({
     ...{ key: "promotion:first", title: { "en-GB": "First day" }, state },
+    before: { name: "First day", kind: "fixed", amount: 7, currency: "CHF" },
     merge: amount(accepted),
   }) as Part;
 /** The next version meets a shop that changed a page and an amount itself. */
@@ -450,6 +451,9 @@ describe("the screen", () => {
     expect(
       waiting.getByText(/^Prices, taxes and terms are never/),
     ).toBeVisible();
+    // Both amounts are in the currency the shop's own promotion states.
+    expect(waiting.getByText(/^CHF\s7\.00$/)).toBeVisible();
+    expect(waiting.getByText(/^CHF\s6\.00$/)).toBeVisible();
     fireEvent.click(waiting.getByRole("radio", { name: /Origin/ }));
     fireEvent.click(
       screen.getByRole("button", { name: "Check with these choices" }),

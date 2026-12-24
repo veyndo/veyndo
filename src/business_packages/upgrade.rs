@@ -713,7 +713,10 @@ impl<'a> Meeting<'a> {
         let result = met.result.filter(|_| changes);
         let hidden = own.is_some() && !can_read_unit(self.h, key, self.all)?;
         let shown = !hidden && state != State::New;
-        let before = own.filter(|_| shown && changes).cloned();
+        // While a part waits, what the shop has says for example in which currency its price is.
+        let before = own
+            .filter(|_| shown && (changes || state == State::Waits))
+            .cloned();
         let after = result.clone().filter(|_| shown);
         let step = self.step(key, state);
         step.hidden = hidden;

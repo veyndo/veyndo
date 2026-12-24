@@ -65,6 +65,7 @@ export default function MergeConflicts({
   onChoose,
   sides = "proposal",
   name,
+  value,
 }: {
   kind: DocumentKind;
   conflicts: Conflict[];
@@ -74,12 +75,16 @@ export default function MergeConflicts({
   onChoose: (pointers: string[], ai: boolean) => void;
   sides?: Sides;
   name?: (element: string) => string | undefined;
+  /** The reader's words for the value at a place, for example a price in its currency. */
+  value?: (pointer: string, one: unknown) => string | undefined;
 }) {
   const { m } = useMergeText(),
     group = useId(),
     words = wording[sides];
   if (!conflicts.length) return null;
   const all = conflicts.map((c) => c.pointer);
+  const worded = (pointer: string, one: unknown) =>
+    value?.(pointer, one) ?? one;
   return (
     <Card
       level={4}
@@ -121,7 +126,12 @@ export default function MergeConflicts({
                 onChange={() => onChoose([conflict.pointer], ai)}
               />
               <strong>{m(ai ? words.ai : words.mine)}</strong>
-              <DocumentValue value={ai ? conflict.ai : conflict.human} />
+              <DocumentValue
+                value={worded(
+                  conflict.pointer,
+                  ai ? conflict.ai : conflict.human,
+                )}
+              />
             </Stack>
           ))}
         </fieldset>

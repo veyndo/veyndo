@@ -4938,8 +4938,8 @@
     },
     "components/marketing/src/store/references.rs": {
       "status": "unproved",
-      "sha256": "83386831ac15d525eed624c88a01265613a35f44dcc69f305a4ee4ff9afd70e1",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "38e7cac98d393eb71f489b15cbb471e8ad9e2dccee47380fcc13332289b51f55",
+      "review": "The list of past releases names its units; a waiting part of a package states the shop's own content"
     },
     "components/marketing/src/store/report_channels.rs": {
       "status": "unproved",
@@ -6988,8 +6988,8 @@
     },
     "components/studio/src/service/staging.rs": {
       "status": "unproved",
-      "sha256": "e2b473f7d501c92d2a86bbf321daeba0e0a907b0729b64b3ddb110995666943c",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "0cad39d2a3cb8463b340a6cd718beec38c8b4251cc23690aaea2ed3a9b073bd4",
+      "review": "The list of past releases names its units; a waiting part of a package states the shop's own content"
     },
     "components/studio/src/service/translation_worker.rs": {
       "status": "unproved",
@@ -7146,6 +7146,11 @@
       "sha256": "4c2587ade98c1863245815ae1d00f3c00c66b7d03373f67989516b48c5c00f8f",
       "review": "Release merge of batches K and L: operation facts and planner (incl. app tool facts), simulate-then-apply and explanations, agent evaluation, app tool facts, ports and signed packages; no adapter claimed as proved"
     },
+    "components/studio/src/store/unit_names.rs": {
+      "status": "unproved",
+      "sha256": "38f41cf8c86fd3d4d3c33db7f0d5eaf12af9222c27730515e1756ae3b05053b0",
+      "review": "The list of past releases names its units; a waiting part of a package states the shop's own content"
+    },
     "components/studio/src/store/work_items.rs": {
       "status": "unproved",
       "sha256": "0a046cd4133657c9a02d441eb8af834bc6a3747db1525ad3e3ba6bc35a77a361",
@@ -7163,8 +7168,8 @@
     },
     "components/studio/src/store.rs": {
       "status": "unproved",
-      "sha256": "19c3af2ef09f2095f7f8e6a4b9de1f0f04f49c42bb947518ef3f60cf0d574cdd",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "9c0c975507689cba27dcc5f15c6d37f1111feb3775b7fdb779c2df38d3c5c5d0",
+      "review": "The list of past releases names its units; a waiting part of a package states the shop's own content"
     },
     "components/studio/src/types/events.rs": {
       "status": "unproved",
@@ -10623,8 +10628,8 @@
     },
     "src/business_packages/upgrade.rs": {
       "status": "unproved",
-      "sha256": "d5d9e7af21cd0f5ce20d2de46d44b3433069502221fec02a03dd0673d9466354",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "c3e775b52b1b8f682a759658806c16f0f6926b7da580259ea9e92770f7b338b7",
+      "review": "The list of past releases names its units; a waiting part of a package states the shop's own content"
     },
     "src/capabilities/admission.rs": {
       "status": "unproved",
@@ -12518,8 +12523,8 @@
     },
     "src/staging/tools.rs": {
       "status": "unproved",
-      "sha256": "7865e5a3577562bbb8505c920f0485897e8f94949329b9352195a84fdec5cf4a",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "e0c428d9ab38fd9b0482ae7c31878de11012a44fa507e6624c5ae2383dd6f5b8",
+      "review": "The list of past releases names its units; a waiting part of a package states the shop's own content"
     },
     "src/store/kernel_events.rs": {
       "status": "unproved",
@@ -13599,8 +13604,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "3890488b1192fbe19bbd2bfe69302590d0ec27a63a7263cd0132d5bf007828c6",
-      "review": "Regenerated catalogue: only the source hash of the studio component changed, for a display repair in release-values.ts; no route, table, migration or Rust source"
+      "sha256": "93a264e3683f3e5365ebc6513c8318b96501dcaa2f36d1624b1b9d587aa78b01",
+      "review": "The list of past releases names its units; a waiting part of a package states the shop's own content"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

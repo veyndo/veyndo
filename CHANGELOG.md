@@ -46,6 +46,8 @@
   The catalogue of a business unit shows name and number of every chosen product.
 - Histories and order activities name the person behind each step, also in a sandbox. A divided payment counts as open only while a partner
   waits for a share; the share of the shop itself is shown as staying with it.
+- The list of past releases calls each product, category, rule, flow, promotion and channel what the shop calls it today. A price that
+  waits for a choice is written with its currency.
 - The handover of a model states what its format leaves out. Values in texts and parameters are not examined.
 
 ## A business as signed files · 23 December 2026

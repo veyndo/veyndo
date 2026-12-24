@@ -95,6 +95,36 @@ class Kinds(Everything):
     publish_pass, offer, change = Pass.publish_pass, Pass.offer, Pass.change
 
 
+def verify_names(shop, stage):
+    """The history calls units what the shop calls them today, and only those the reader may see."""
+    tables = {'product': ('products', 'name'), 'category': ('categories', "coalesce(data#>'{translations,en-GB,name}',data#>'{translations,en,name}')"),
+              'rule': ('commerce_rules', 'name'), 'flow': ('commerce_flows', "data->'name'"), 'promotion': ('commerce_promotions', "data->'name'"),
+              'channel': ('sales_channels', "data->'name'")}
+    today = {}
+    for kind, (table, name) in tables.items():
+        [[key, called]] = json.loads(sql(f"SELECT json_agg(one) FROM (SELECT json_build_array('{kind}:'||id,{name}) one FROM {table} WHERE tenant='{shop.id}' ORDER BY id DESC LIMIT 1) found"))
+        # A name can be one text, or one per language; the owner reads the main language of the shop.
+        called = called['en-GB'] if isinstance(called, dict) else called
+        assert called and called not in key, (key, called)
+        today[key] = called
+    keys = list(today)
+
+    def recorded(selections):
+        one = uuid.uuid4().hex
+        sql(f"INSERT INTO shop_releases(id,live_tenant,environment,selections,actor) VALUES('{one}','{shop.id}','{stage.id}','{json.dumps(selections)}','suite')")
+        return one
+    first, rest = recorded(['rule:gone', *keys[:4], keys[4]]), recorded(keys[4:])
+    listed = history(shop)
+    # Five are named, the list counts the others; a unit the shop no longer has keeps its number on the screen.
+    assert listed[first]['names'] == {key: today[key] for key in keys[:4]}, (listed[first], today)
+    assert listed[rest]['names'] == {key: today[key] for key in keys[4:]}, listed[rest]
+    reader = shop.key('environments.read', 'settings.read')
+    told = {one['id']: one for one in req('/api/environments', headers=reader)['releases']}[first]
+    assert told['selections'] == listed[first]['selections'] and not {keys[0], keys[1]} & told['names'].keys(), told
+    sql(f"DELETE FROM shop_releases WHERE id IN ('{first}','{rest}')")
+    check('The history names products, categories, rules, flows, promotions and channels as the shop calls them today, and none the reader may not see')
+
+
 def verify_every_kind():
     """One unit of every kind changes and one of each is new. All of it goes back, forth and back again."""
     shop = Kinds(req, BASE, sql, f'every-{SUFFIX}')
@@ -138,6 +168,7 @@ def verify_every_kind():
     assert listed[release]['takenBack']['id'] == taken['id'] and listed[taken['id']]['takesBack'] == release and listed[taken['id']]['recorded'], listed
     assert look(shop, release)['state'] == 'taken' and look(shop, release)['takenBack'] == listed[release]['takenBack']
     assert listed[release]['takenBack']['by'] == 'Record Owner', listed[release]
+    verify_names(shop, stage)
     refused = take(shop, release, 409, seen='0' * 64)
     assert pointer(refused) == f"/release/taken/{taken['id']}", refused
     contents = req(f"/api/releases/{taken['id']}", headers=shop.owner)

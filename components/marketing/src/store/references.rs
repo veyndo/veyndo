@@ -1,6 +1,6 @@
 //! Where rules, flows and promotions mention an ID, also through a named input, or which documents they hold, for the guards of components below marketing, and which words name one of them before a text leaves the shop.
 use crate::store::inputs;
-use sqlx::PgConnection;
+use sqlx::{PgConnection, PgExecutor};
 use veyndo_core::Result;
 
 /// Rule conditions and flow definitions that contain the ID anywhere, or name an input that holds it in this shop.
@@ -45,4 +45,28 @@ pub async fn known(tx: &mut PgConnection, tenant: &str, ids: &[String]) -> Resul
     )
     .fetch_all(tx)
     .await?)
+}
+
+/// What the merchant calls the rules, flows, promotions and sales channels among `ids`, by kind and ID (`rule:<id>`): a text,
+/// or one text per language.
+pub async fn names(
+    db: impl PgExecutor<'_>,
+    tenant: &str,
+    ids: &[String],
+) -> Result<Vec<(String, serde_json::Value)>> {
+    Ok(sqlx::query!(
+        r#"
+        SELECT 'rule:'||id AS "key!", name AS "name!" FROM commerce_rules WHERE tenant=$1 AND id=ANY($2)
+        UNION ALL SELECT 'flow:'||id, coalesce(data->'name','""') FROM commerce_flows WHERE tenant=$1 AND id=ANY($2)
+        UNION ALL SELECT 'promotion:'||id, coalesce(data->'name','""') FROM commerce_promotions WHERE tenant=$1 AND id=ANY($2)
+        UNION ALL SELECT 'channel:'||id, coalesce(data->'name','""') FROM sales_channels WHERE tenant=$1 AND id=ANY($2)
+        "#,
+        tenant,
+        ids
+    )
+    .fetch_all(db)
+    .await?
+    .into_iter()
+    .map(|row| (row.key, row.name))
+    .collect())
 }

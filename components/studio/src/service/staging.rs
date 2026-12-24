@@ -1,6 +1,6 @@
 //! Private cloned shops: clone, snapshot, reviewed diff and selective atomic release of changes. The server lends app installation, record saves, flow checks and settings guards through the release port.
 use crate::domain::staging_access as access;
-use crate::store::staging_release as db;
+use crate::store::{staging_release as db, unit_names};
 use axum::Json;
 use axum::extract::{Path, State as Shared};
 use serde::{Deserialize, Serialize};
@@ -95,12 +95,30 @@ pub async fn list(Shared(a): Shared<State>, h: RequestContext) -> Result<Json<Va
     Ok(Json(json!({
         "live": t,
         "environments": rows.iter().map(|r|json!({"id":r.tenant,"name":r.name,"createdAt":r.created_at})).collect::<Vec<_>>(),
-        "releases": history(&a, &t).await?,
+        "releases": history(&a, &h, &t).await?,
     })))
 }
+/// How many units a release in the history names; it counts the others.
+const NAMED: usize = 5;
+/// The first units of a release the reader may see.
+fn named<'r>(h: &RequestContext, release: &'r db::ReleaseRecord) -> Vec<&'r str> {
+    let keys = release.selections.as_ref().and_then(Value::as_array);
+    keys.into_iter()
+        .flatten()
+        .take(NAMED)
+        .filter_map(Value::as_str)
+        .filter(|key| access::can_read(h, key))
+        .collect()
+}
 /// The recent releases of the live shop. One that was taken back says by whom, and the one that did it says of which.
-pub async fn history(a: &State, t: &str) -> Result<Vec<Value>> {
+/// `names` holds what the first units are called today.
+pub async fn history(a: &State, h: &RequestContext, t: &str) -> Result<Vec<Value>> {
     let releases = db::releases(a, t).await?;
+    let units: Vec<&str> = releases
+        .iter()
+        .flat_map(|release| named(h, release))
+        .collect();
+    let units = unit_names::read(a, h, t, &units).await?;
     let actors: Vec<String> = releases
         .iter()
         .map(|release| release.actor.clone())
@@ -124,6 +142,7 @@ pub async fn history(a: &State, t: &str) -> Result<Vec<Value>> {
                 "createdAt": r.created_at,
                 "actor": r.actor,
                 "recorded": r.recorded,
+                "names": named(h, r).into_iter().filter_map(|key| Some((key, units.get(key)?))).collect::<BTreeMap<_, _>>(),
                 "takesBack": take_back::taken_link(&r.id),
                 "takenBack": taken(&r.id),
             })

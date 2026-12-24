@@ -64,7 +64,7 @@ pub(crate) async fn call(a: &App, h: &RequestContext, name: &str, v: &Value) -> 
     if name == LIST {
         let live = staging::live(a, h).await?;
         // A release names the person who made it, and people belong to no shop.
-        let releases = scoped(Scope::System, staging::history(a, &live)).await?;
+        let releases = scoped(Scope::System, staging::history(a, h, &live)).await?;
         return Ok(json!({ "releases": releases }));
     }
     #[derive(Deserialize)]

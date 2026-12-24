@@ -76,6 +76,7 @@ function Places({
       {!part.reason && (
         <UnitPlaces
           met={met}
+          unit={part.before}
           accept={accept}
           sides="origin"
           shop={shop}
