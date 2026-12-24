@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n                INSERT INTO public.glass_deployments (\n                    tenant, surface, active_digest, previous_digest, promoted_by, promoted_at, revision\n                )\n                VALUES ($1, $2, $3, NULL, $4, now(), 1)\n                RETURNING\n                    tenant, surface, active_digest, previous_digest, promoted_by,\n                    promoted_at::text AS \"promoted_at!\", revision\n                ",
+  "query": "\n                INSERT INTO public.glass_deployments (\n                    tenant, surface, active_digest, previous_digest, promoted_by, promoted_at, revision\n                )\n                VALUES ($1, $2, $3, NULL, $4, now(), 1)\n                ON CONFLICT (tenant, surface) DO NOTHING\n                RETURNING\n                    tenant, surface, active_digest, previous_digest, promoted_by,\n                    promoted_at::text AS \"promoted_at!\", revision\n                ",
   "describe": {
     "columns": [
       {
@@ -94,5 +94,5 @@
       false
     ]
   },
-  "hash": "f25f946e064662da9f0a38ccd32ec784dbaa708bfafa548879405863c685edef"
+  "hash": "c50131950b15e2a3fd02e73b080250c1e13d789680ff02627765bec9ca8252c9"
 }

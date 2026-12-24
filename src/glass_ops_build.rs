@@ -5,6 +5,7 @@ use crate::glass_ops::glass_signing_secret;
 use crate::glass_ops_checks::{
     AuditRecord, AuditedBuild, QueuedRun, RegionOverride, RunChecks, Step, UpgradeNote, Verdict,
 };
+use crate::glass_ops_quality::{refusal, within_reach};
 use axum::extract::{DefaultBodyLimit, Path, State};
 use axum::http::StatusCode;
 use axum::routing::post;
@@ -20,7 +21,9 @@ use veyndo_host::glass::{
     synthesize_experience_bundle,
 };
 use veyndo_host::glass_operations::required_operations;
-use veyndo_host::glass_regions::{RegionKind, carried_regions, locked_entries, region_id};
+use veyndo_host::glass_regions::{
+    RegionKind, carried_regions, locked_entries, lost_locks, region_id,
+};
 use veyndo_host::profile::owning_capability;
 use veyndo_identity::permit;
 use veyndo_identity::route_policy::SecureRoutes;
@@ -52,23 +55,28 @@ pub(crate) struct RegionWishes {
 }
 
 impl RegionWishes {
-    /// What a page that brings protected regions of its own asks of the one that is live: its contents stand in the regions
-    /// of the same name, and with `replace` every other region of the live page gives way as well.
+    /// What a page that brings protected regions of its own asks of the one that is live: what it locks stands in the regions
+    /// of the same name, what a person only edited takes their place without a lock, and with `replace` every other region of
+    /// the live page gives way as well.
     pub(crate) async fn bringing(
         conn: &mut PgConnection,
         (tenant, surface): (&str, &str),
         regions: &BTreeMap<String, LockedRegionEntry>,
         replace: bool,
     ) -> Result<Self> {
-        let contents = regions.iter();
+        let (locked, edited): (Vec<_>, Vec<_>) = regions
+            .iter()
+            .partition(|(_, region)| region.kind == RegionKind::Locked);
+        let contents = locked.into_iter();
         let contents = contents.map(|(place, region)| (place.clone(), region.content.clone()));
         let live = match replace {
             true => live_regions(conn, tenant, surface).await?,
             false => BTreeMap::new(),
         };
+        let edited = edited.into_iter().map(|(place, _)| place.clone());
         Ok(Self {
             locked_overrides: contents.collect(),
-            release_regions: live.into_keys().collect(),
+            release_regions: live.into_keys().chain(edited).collect(),
             allow_locked_override: replace,
         })
     }
@@ -160,6 +168,7 @@ pub(crate) async fn build_context(
     h: &RequestContext,
     scope: BuildScope<'_>,
 ) -> Result<BuildContext> {
+    within_reach(h, scope.surface)?;
     let store = crate::modular_commerce::kernel_store_for_app(a);
     let registry = crate::modular_commerce::host_kernel_registry();
     let project_lock = crate::modular_commerce::host_project_lock(registry);
@@ -427,17 +436,62 @@ async fn refuse_sources(
 /// The right somebody needs to change or release what a merchant locked.
 pub(crate) const LOCK_RIGHT: &str = "settings.write";
 
+/// The protected regions a stored page holds.
+fn regions_of_page(page: &GlassArtifactRow) -> Result<BTreeMap<String, LockedRegionEntry>> {
+    let regions = BTreeMap::deserialize(&page.locked_regions).map_err(|e| bad(e.to_string()))?;
+    Ok(carried_regions(&regions))
+}
+
 /// The protected regions of the page that is live on a surface.
 async fn live_regions(
     conn: &mut PgConnection,
     tenant: &str,
     surface: &str,
 ) -> Result<BTreeMap<String, LockedRegionEntry>> {
-    let Some((_, artifact)) = get_active_deployment(conn, tenant, surface).await? else {
-        return Ok(BTreeMap::new());
-    };
-    let regions = serde_json::from_value(artifact.locked_regions);
-    Ok(carried_regions(&regions.map_err(|e| bad(e.to_string()))?))
+    match get_active_deployment(conn, tenant, surface).await? {
+        Some((_, page)) => regions_of_page(&page),
+        None => Ok(BTreeMap::new()),
+    }
+}
+
+/// Whether these locked regions of the live page may give way: only when the request says so and comes with the right.
+fn given_up(
+    h: &RequestContext,
+    regions: Vec<String>,
+    allowed: bool,
+) -> Result<Option<RegionOverride>> {
+    if regions.is_empty() {
+        return Ok(None);
+    }
+    let names = regions.join(", ");
+    if !allowed {
+        let detail = format!(
+            "'{names}' is protected by @veyndo:locked in the live experience; set allowLockedOverride to change or remove it"
+        );
+        return Err(Error::conflict_at(&refusal("locked", &names), detail));
+    }
+    permit(h, LOCK_RIGHT).map_err(|mut refused| {
+        refused.1 = format!(
+            "'{names}' is protected by @veyndo:locked in the live experience; changing or removing it needs {LOCK_RIGHT}"
+        );
+        refused.at(&refusal("lockRight", &names))
+    })?;
+    Ok(Some(RegionOverride {
+        by: actor(h, "operator"),
+        regions,
+    }))
+}
+
+/// Whether the live page may give way to `next`, by the rule every build follows. A page can be older than a lock, so
+/// what its own build decided says nothing about the page that is live now.
+pub(crate) fn gives_way(
+    h: &RequestContext,
+    live: &GlassArtifactRow,
+    next: &GlassArtifactRow,
+    allowed: bool,
+) -> Result<Option<RegionOverride>> {
+    let lost = lost_locks(&regions_of_page(live)?, &regions_of_page(next)?);
+    given_up(h, lost, allowed)
 }
 
 /// Regions the new build has to keep: those of the live experience, changed only as the request and its rights allow.
@@ -448,32 +502,14 @@ pub(crate) async fn kept_regions(
     surface: &str,
     request: &RegionWishes,
 ) -> Result<(BTreeMap<String, LockedRegionEntry>, Option<RegionOverride>)> {
-    let mut kept = live_regions(conn, tenant, surface).await?;
+    let live = live_regions(conn, tenant, surface).await?;
     let wanted = locked_entries(&request.locked_overrides);
-    let mut overridden = Vec::new();
+    let mut kept = live.clone();
     for key in request.release_regions.iter().chain(wanted.keys()) {
-        let id = region_id(key);
-        let same =
-            |old: &LockedRegionEntry| wanted.get(key).is_some_and(|n| n.sha256 == old.sha256);
-        let touches_lock = kept.iter().any(|(old_key, old)| {
-            region_id(old_key) == id && old.kind == RegionKind::Locked && !same(old)
-        });
-        if touches_lock {
-            if !request.allow_locked_override {
-                return Err(conflict(&format!(
-                    "region '{id}' is protected by @veyndo:locked in the live experience; set allowLockedOverride to change it"
-                )));
-            }
-            permit(h, LOCK_RIGHT)?;
-            overridden.push(id.to_string());
-        }
-        kept.retain(|old_key, _| region_id(old_key) != id);
+        kept.retain(|old, _| region_id(old) != region_id(key));
     }
     kept.extend(wanted);
-    let note = (!overridden.is_empty()).then(|| RegionOverride {
-        by: actor(h, "operator"),
-        regions: overridden,
-    });
+    let note = given_up(h, lost_locks(&live, &kept), request.allow_locked_override)?;
     Ok((kept, note))
 }
 
@@ -619,6 +655,7 @@ async fn glass_resume_run_http(
     Json(req): Json<ResumeGlassRunReq>,
 ) -> Result<Json<QueuedRun>> {
     let t = merchant(&a, &h)?;
+    within_reach(&h, "")?;
     let owner = req
         .lease_owner
         .unwrap_or_else(|| format!("resumed-{}", uuid::Uuid::new_v4().simple()));
@@ -676,6 +713,7 @@ pub(crate) async fn rebuild_input(
     BuildContext,
     ExperienceGenerationInput,
 )> {
+    within_reach(h, "")?;
     let mut tx = a.core.db.begin().await?;
     let row = get_artifact(&mut tx, tenant, digest)
         .await?

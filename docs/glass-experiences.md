@@ -7,9 +7,11 @@ A Glass experience is a complete page that Veyndo builds from a business model f
 1. **Build request.** `POST /api/merchant/commerce/glass/runs` writes the sources and the served page and puts the run in the queue. The answer has the state `queued` and the step `awaiting_build`. Nothing is marked as passed at this point.
 2. **Measured build.** The quality runner fetches the work and compiles the TypeScript sources in a local container without network. The exit code of the type check, its log, the image, the duration and the result of the network probe are stored with the run. For a custom frontend the runner also bundles the page that is served later.
 3. **Browser check.** The runner opens the page with exactly the digest of this version in Chromium at 1280, 768 and 375 pixels. It checks the layout, runs axe and completes every mandatory action with the keyboard alone. The signed result and three screenshots are stored under this digest.
-4. **Release.** `POST /api/merchant/commerce/glass/promote` accepts a version only with a passed browser audit for its digest. Rollback follows the same rule. Everything else is answered with `409`.
+4. **Release.** `POST /api/merchant/commerce/glass/promote` accepts a version only with a passed browser audit for its digest, and only if it keeps what is [locked](#regions-that-survive-a-new-build) on the live version. Rollback follows the same rules. Everything else is answered with `409`.
 
 A merchant can read a result with `GET /api/merchant/commerce/glass/artifacts/{digest}/audit` and queue a new check with an empty `POST` to the same address. A result in the request body is refused with `403`, because only the runner may submit measurements.
+
+Pages are built and measured in the live shop. The runner has no login and cannot reach a private sandbox, so every request there that would queue a build or a check is refused with `409`. Release the sandbox first, then build the page.
 
 ## The page verifier of a complete installation
 
@@ -41,11 +43,19 @@ python3 scripts/glass_qa_runner.py --base http://127.0.0.1:8080 --watch 10
 
 Two marker lines enclose a protected part of a source file: `@veyndo:<kind>:start:<id>` and `@veyndo:<kind>:end:<id>`.
 
-- **`locked`** parts are carried over byte for byte. A request with other content is refused with `409` until it sets `allowLockedOverride`. That requires the right `settings.write`, and the run records who changed which region.
+- **`locked`** parts are carried over byte for byte. A request with other content is refused with `409` until it sets `allowLockedOverride`. That requires the right `settings.write`, and the run records who changed which region under `regionOverride`.
 - **`manual`** parts hold edits by the merchant and are carried over as well. A newer edit replaces them.
 - **`releaseRegions`** names the regions that a new build may write again.
 
 New builds, SDK upgrades, Studio edits and custom frontends take over the protected regions of the live version. The checksum covers the served page as well as the sources.
+
+A version can be older than a lock. Release and rollback therefore compare the live version with the one that shall replace it, while the live version cannot change:
+
+- If a locked region is missing, differs or is no longer locked, the answer is `409`. It names the regions, and the live version stays.
+- `"allowLockedOverride": true` lets them give way. It needs `settings.write`; without that right the answer is `403` and names the regions, too. The answer and the run of the new live version record who decided it, the run under `onlineOverride`.
+- This also holds in an emergency. Going back to a version that keeps the locked regions needs nothing more. Going back further needs this one confirmation.
+
+Studio shows the regions and then offers **Replace what is locked on the page that is online**.
 
 ## Mandatory actions
 
@@ -73,11 +83,11 @@ A live page can go to another installation inside [a business as files](business
 
 ## Versions from earlier releases
 
-Live versions stay live after the upgrade. A stored version without a browser audit cannot be released or restored. Build it again or queue a check, then release it. An imported handover follows the same rule: the target shop rebuilds every experience, lists it under `pendingDeployments` and releases nothing by itself. The handover file `veyndo-handover/v1` is one of [two older transfer formats](shared-capabilities.md#two-older-formats-for-moving-a-business) and gets no new features.
+Live versions stay live after the upgrade. A stored version without a browser audit cannot be released or restored. Build it again or queue a check, then release it. An imported handover follows the same rule: the target shop rebuilds every experience, lists it under `pendingDeployments` and releases nothing by itself. In a private sandbox nothing is rebuilt, and `refusedExperiences` names every page with the reason. The handover file `veyndo-handover/v1` is one of [two older transfer formats](shared-capabilities.md#two-older-formats-for-moving-a-business) and gets no new features.
 
 ## Proof
 
-- `scripts/testing/glass_browser_suite.py` runs the complete path in Chromium against PostgreSQL. It includes frontends with a type error, a page that is too wide, a hidden action and an invisible focus.
+- `scripts/testing/glass_browser_suite.py` runs the complete path in Chromium against PostgreSQL. It includes frontends with a type error, a page that is too wide, a hidden action, an invisible focus, a locked region that an earlier and a later version lack, and a private sandbox in which nothing is queued.
 - `scripts/testing/vendor_free_install.py` stops the runner of a running installation, checks the refusal and its reason, and publishes the page after the restart. `scripts/testing/packaged_install.py` repeats this with the finished images and also stops the page builder.
 - `scripts/testing/glass_proposal_suite.py` goes from the dock to the published page in Chromium, with a heading a person changes while the proposal waits and one real conflict.
 - `scripts/testing/recovery_and_release.py` covers crash recovery, SDK upgrades, competing releases, rollback and the handover to a second instance.

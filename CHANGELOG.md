@@ -9,8 +9,11 @@
 - The contract of an app travels with a [business package](docs/business-package.md) and with an offer to other shops. The receiving shop
   sees and approves every field, and the ports of the app answer after the release.
 - Pages made with Glass travel in a business package as the sources they are built from. The shop that takes them over
-  [builds, measures and publishes them itself](docs/business-package.md#build-a-page-that-arrived), in the live shop and not in a
-  private sandbox.
+  [builds, measures and publishes them itself](docs/business-package.md#build-a-page-that-arrived).
+- What is locked on the live page stays when another page goes online or an earlier one comes back. Studio names the areas, and somebody
+  who may change the settings of the shop can [let them give way](docs/glass-experiences.md#regions-that-survive-a-new-build).
+- A page is built and measured in the live shop only. In a private sandbox the request is refused with the reason; before, such a run
+  failed after a long wait.
 - A later version of a business asks for every permission, price and contract statement of a part the shop did not take before.
 - A simulated year plays an offer with [a choice or a later part](docs/customer-scenarios.md#choices-and-later-parts). Its assumptions ask how
   many of 100 buyers take each part, and its result shows customers, orders and refusals for each part.
@@ -37,6 +40,11 @@ state refuses it, and a package with Glass pages, without writing anything. `agr
 with the new codes `choice_inside`, `renews`, `renews_kind` and `renews_alone`. Migration
 `components/payments/migrations/0050-partner-repayments.sql`. The suite `simulated_year_choices` is new; `modular_commerce_p03`,
 `business_package`, `business_package_screens`, `capability_reuse`, `composed_relations` and `kernel_order_lifecycle` have new stories.
+`glass/promote` and `glass/rollback` take `allowLockedOverride` and answer `regionOverride` when locked areas gave way; the run records it as
+`onlineOverride`. They refuse with `409` at `/glass/locked/<areas>` and with `403` at `/glass/lockRight/<areas>`. In a private sandbox
+`glass/runs`, `glass/runs/{id}/resume`, `glass/custom`, `studio-edit`, `upgrade-sdk` and `audit` answer `409` at `/glass/live/`, and
+`glass/handover/import` lists its pages under `refusedExperiences`. A release or an import that is refused because of the plans of the shop
+points at `/release/renews/<offer>@<version>`.
 
 ## Goods that come back, and models that travel whole · 24 December 2026
 

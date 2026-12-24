@@ -3413,6 +3413,7 @@ This lists every checked-in source module in these roots, including files with n
 | [frontend/src/shared/i18n/errors-i18n.ts](../frontend/src/shared/i18n/errors-i18n.ts) | Localized request guidance across all transports; original diagnostics remain available to developer tools. |
 | [frontend/src/shared/i18n/experience-ui-i18n.ts](../frontend/src/shared/i18n/experience-ui-i18n.ts) | Shared four-language interaction vocabulary for contextual Studio help and storefront discovery. |
 | [frontend/src/shared/i18n/experiment-i18n.ts](../frontend/src/shared/i18n/experiment-i18n.ts) | Controlled-experiment vocabulary distinguishes observed cash from causal and margin claims. |
+| [frontend/src/shared/i18n/glass-errors-i18n.ts](../frontend/src/shared/i18n/glass-errors-i18n.ts) | Why a generated page was not built, measured or put online. The server states the reason and what it concerns as `/glass/<reason>/<name>`; nothing changed in any of these cases. |
 | [frontend/src/shared/i18n/glass-i18n.ts](../frontend/src/shared/i18n/glass-i18n.ts) | The words of the action workspace and of the generated pages, in the language of a merchant (EN/DE/ES/FR). |
 | [frontend/src/shared/i18n/graph-navigation-i18n.ts](../frontend/src/shared/i18n/graph-navigation-i18n.ts) | Saved fact navigation vocabulary; content terms use the editor's shared language inheritance. |
 | [frontend/src/shared/i18n/guardrail-i18n.ts](../frontend/src/shared/i18n/guardrail-i18n.ts) | Typed four-language merchant AI policy vocabulary. |

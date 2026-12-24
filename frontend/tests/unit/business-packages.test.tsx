@@ -737,6 +737,8 @@ describe("the screen", () => {
             ...{ role: "operator", surface: "storefront" },
             expectedActiveDigest: brought.activeDigest,
             candidateDigest: verified.candidateDigest,
+            // The word given with the build stands for the promotion, too; the server asks for the right again.
+            allowLockedOverride: true,
           },
         ],
       ]),

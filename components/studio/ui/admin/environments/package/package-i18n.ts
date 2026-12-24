@@ -357,12 +357,6 @@ const words = {
     "Nom sur la page",
     "Nombre en la página",
   ],
-  pageReplace: [
-    "Replace what is locked on the page that is online",
-    "Ersetzen, was auf der Seite gesperrt ist, die online ist",
-    "Remplacer ce qui est verrouillé sur la page en ligne",
-    "Sustituir lo que está bloqueado en la página en línea",
-  ],
   pageLive: ["Online", "Online", "En ligne", "En línea"],
   contractLeaves: [
     "Its contract, which leaves with it ({count} fields)",

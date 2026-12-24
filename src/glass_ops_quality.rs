@@ -57,6 +57,24 @@ fn not_found() -> Error {
     denied(StatusCode::NOT_FOUND, "glass artifact not found")
 }
 
+/// Where a refusal states its reason and what it concerns, so that Studio explains it in the language of the reader.
+pub(crate) fn refusal(reason: &str, name: &str) -> String {
+    let name = name.replace('~', "~0").replace('/', "~1");
+    format!("/glass/{reason}/{name}")
+}
+
+/// Refuses a build or a measurement in a private sandbox. The page verifier has no session, and nobody without one gets
+/// in there, so no result could ever come back. `surface` may stay empty when the request names none.
+pub(crate) fn within_reach(h: &RequestContext, surface: &str) -> Result<()> {
+    if h.access.as_ref().is_none_or(|shop| shop.parent.is_none()) {
+        return Ok(());
+    }
+    Err(Error::conflict_at(
+        &refusal("live", surface),
+        "The page verifier measures pages of the live shop only; release the sandbox and build the page there".into(),
+    ))
+}
+
 /// Checks the runner's signature over time, shop, path and body, and returns it for the record.
 pub(crate) fn runner_signature(
     h: &RequestContext,
@@ -636,6 +654,7 @@ async fn request_audit_http(
             "measurements are accepted only from the signed quality runner; send an empty body to queue one",
         ));
     }
+    within_reach(&h, "")?;
     // Without the key nobody could ever take the queued work.
     require_secret_env(RUNNER_KEY)?;
     let mut tx = a.core.db.begin().await?;

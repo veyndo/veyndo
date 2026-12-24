@@ -3,7 +3,7 @@ use super::glass_quality::require_verified_audit;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
-use veyndo_core::{Result, bad, conflict};
+use veyndo_core::{Error, Result, bad, conflict};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -428,14 +428,19 @@ pub async fn list_artifacts(
     .await?)
 }
 
-pub async fn promote_deployment_cas(
+/// Puts a measured page on a surface when `expected_active_digest` is what stands there.
+///
+/// `gives_way` decides whether the live page may give way to the next one. It is asked while the deployment is locked,
+/// and what it answers is returned; the first page of a surface replaces nothing.
+pub async fn promote_deployment_cas<T>(
     conn: &mut PgConnection,
     tenant: &str,
     surface: &str,
     candidate_digest: &str,
     expected_active_digest: Option<&str>,
     promoted_by: &str,
-) -> Result<GlassDeploymentRow> {
+    gives_way: impl FnOnce(&GlassArtifactRow, &GlassArtifactRow) -> Result<Option<T>>,
+) -> Result<(GlassDeploymentRow, Option<T>)> {
     let artifact = get_artifact(conn, tenant, candidate_digest)
         .await?
         .ok_or_else(|| bad("candidate experience artifact not found for tenant"))?;
@@ -467,13 +472,14 @@ pub async fn promote_deployment_cas(
                     "expectedActiveDigest provided but no active deployment exists",
                 ));
             }
-            Ok(sqlx::query_as!(
+            let first = sqlx::query_as!(
                 GlassDeploymentRow,
                 r#"
                 INSERT INTO public.glass_deployments (
                     tenant, surface, active_digest, previous_digest, promoted_by, promoted_at, revision
                 )
                 VALUES ($1, $2, $3, NULL, $4, now(), 1)
+                ON CONFLICT (tenant, surface) DO NOTHING
                 RETURNING
                     tenant, surface, active_digest, previous_digest, promoted_by,
                     promoted_at::text AS "promoted_at!", revision
@@ -483,8 +489,11 @@ pub async fn promote_deployment_cas(
                 candidate_digest,
                 promoted_by
             )
-            .fetch_one(conn)
-            .await?)
+            .fetch_optional(conn)
+            .await?;
+            // Somebody else put the first page here in the meantime; there was no row to wait for.
+            let first = first.ok_or_else(changed_meanwhile)?;
+            Ok((first, None))
         }
         Some(cur) => {
             let expected = expected_active_digest
@@ -495,11 +504,11 @@ pub async fn promote_deployment_cas(
                     )
                 })?;
             if cur.active_digest != expected {
-                return Err(conflict(
-                    "promotion CAS conflict: active digest changed concurrently",
-                ));
+                return Err(changed_meanwhile());
             }
-            Ok(sqlx::query_as!(
+            let live = live_artifact(&mut *conn, tenant, &cur.active_digest).await?;
+            let said = gives_way(&live, &artifact)?;
+            let next = sqlx::query_as!(
                 GlassDeploymentRow,
                 r#"
                 UPDATE public.glass_deployments
@@ -520,18 +529,21 @@ pub async fn promote_deployment_cas(
                 cur.revision
             )
             .fetch_one(conn)
-            .await?)
+            .await?;
+            Ok((next, said))
         }
     }
 }
 
-pub async fn rollback_deployment(
+/// Goes back to the page before the live one, or to the one named. `gives_way` decides as it does for a promotion.
+pub async fn rollback_deployment<T>(
     conn: &mut PgConnection,
     tenant: &str,
     surface: &str,
     target_digest: Option<&str>,
     promoted_by: &str,
-) -> Result<GlassDeploymentRow> {
+    gives_way: impl FnOnce(&GlassArtifactRow, &GlassArtifactRow) -> Result<Option<T>>,
+) -> Result<(GlassDeploymentRow, Option<T>)> {
     let cur = sqlx::query!(
         r#"
         SELECT active_digest, previous_digest, revision
@@ -557,8 +569,10 @@ pub async fn rollback_deployment(
         return Err(bad("rollback target surface mismatch"));
     }
     require_verified_audit(conn, &artifact).await?;
+    let live = live_artifact(&mut *conn, tenant, &cur.active_digest).await?;
+    let said = gives_way(&live, &artifact)?;
 
-    Ok(sqlx::query_as!(
+    let back = sqlx::query_as!(
         GlassDeploymentRow,
         r#"
         UPDATE public.glass_deployments
@@ -579,7 +593,40 @@ pub async fn rollback_deployment(
         cur.revision
     )
     .fetch_one(conn)
-    .await?)
+    .await?;
+    Ok((back, said))
+}
+
+/// Adds to what a run knows about its page. State, steps and lease of the run stay as they are.
+pub async fn note_on_run(
+    conn: &mut PgConnection,
+    tenant: &str,
+    id: &str,
+    note: &Value,
+) -> Result<()> {
+    sqlx::query!(
+        "UPDATE public.glass_build_runs SET checks = checks || $3 WHERE tenant = $1 AND id = $2",
+        tenant,
+        id,
+        note
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+fn changed_meanwhile() -> Error {
+    conflict("promotion CAS conflict: active digest changed concurrently")
+}
+
+async fn live_artifact(
+    conn: &mut PgConnection,
+    tenant: &str,
+    digest: &str,
+) -> Result<GlassArtifactRow> {
+    get_artifact(conn, tenant, digest)
+        .await?
+        .ok_or_else(|| bad("active deployment references missing artifact"))
 }
 
 pub async fn get_active_deployment(
@@ -604,9 +651,7 @@ pub async fn get_active_deployment(
     let Some(dep) = dep else {
         return Ok(None);
     };
-    let artifact = get_artifact(conn, tenant, &dep.active_digest)
-        .await?
-        .ok_or_else(|| bad("active deployment references missing artifact"))?;
+    let artifact = live_artifact(conn, tenant, &dep.active_digest).await?;
     Ok(Some((dep, artifact)))
 }
 

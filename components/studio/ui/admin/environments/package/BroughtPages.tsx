@@ -72,13 +72,15 @@ function Page({
   busy: boolean;
   manage: boolean;
   onBuild: (brandName: string, replace: boolean) => void;
-  onPromote: () => void;
+  onPromote: (replace: boolean) => void;
 }) {
   const { p, locale } = usePackageText();
   const g = useGlassText();
   const { definition, run } = page;
   const [brand, setBrand] = useState(definition.brandName);
   const [replace, setReplace] = useState(false);
+  // The word was given for the build that is online now, not for a later one.
+  if (page.live && replace) setReplace(false);
   const surface = names.name(`surface:${definition.surface}`, null);
   const [id = "", version = ""] = definition.model.split("@");
   /** How the last build stands, and what keeps it from going online. */
@@ -151,7 +153,7 @@ function Page({
             </Field>
             {page.activeDigest && (
               <Checkbox
-                label={p("pageReplace")}
+                label={g("replaceLockedLabel")}
                 checked={replace}
                 disabled={busy}
                 onChange={(event) => setReplace(event.target.checked)}
@@ -172,7 +174,7 @@ function Page({
                   tone="primary"
                   disabled={busy}
                   aria-label={`${g("promoteButton")}: ${surface}`}
-                  onClick={onPromote}
+                  onClick={() => onPromote(replace)}
                 >
                   {g("promoteButton")}
                 </Button>
@@ -245,12 +247,13 @@ export default function BroughtPages({
                 replace,
               })
             }
-            onPromote={() =>
+            onPromote={(replace) =>
               void run(`${GLASS}/promote`, {
                 role: "operator",
                 surface: page.definition.surface,
                 expectedActiveDigest: page.activeDigest,
                 candidateDigest: page.run?.candidateDigest,
+                allowLockedOverride: replace,
               })
             }
           />

@@ -16,6 +16,7 @@ import { createHeadlessEisBridge, formatMinorUnits } from "../../src/kit/api";
 import { formatMinorUnits as sdkFormatMinorUnits } from "../../../sdks/headless/src/money";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import { responseError } from "../../src/shared/i18n/errors-i18n";
+import { glassError } from "../../src/shared/i18n/glass-errors-i18n";
 
 describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
   it("formats minor units cleanly without client price math", () => {
@@ -148,6 +149,76 @@ describe("headless Glass SDK & Controlled/Trusted Ring-3 components", () => {
     expect(status.textContent).not.toMatch(/[{}]/);
     const promote = screen.getByTestId("trusted-promote-btn");
     expect((promote as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("names the locked areas a page would lose and lets them give way only by the word of a person", async () => {
+    let digest = "a".repeat(64);
+    const request = vi.fn(async (path: string, body?: unknown) => {
+      if (path.endsWith("/glass/rollback")) {
+        if (!(body as { allowLockedOverride?: boolean }).allowLockedOverride)
+          throw responseError("raw", 409, {
+            kind: "conflict",
+            pointer: "/glass/locked/brandHero, imprint",
+          });
+        digest = "b".repeat(64);
+        return {};
+      }
+      return {
+        active: true,
+        deployment: { activeDigest: digest, revision: 2 },
+        rollback: { allowed: true },
+      };
+    });
+    render(
+      <LocaleProvider>
+        <TrustedHostShell request={request} tenant="demo" mode="merchant" />
+      </LocaleProvider>,
+    );
+    await screen.findByText("a".repeat(64));
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    const back = screen.getByTestId("trusted-rollback-btn");
+    fireEvent.click(back);
+    expect(
+      await screen.findByText(
+        /^Locked on the page that is online: brandHero, imprint\./,
+      ),
+    ).toBeTruthy();
+    // Without the word the next try is the same request.
+    fireEvent.click(back);
+    await waitFor(() =>
+      expect((back as HTMLButtonElement).disabled).toBe(false),
+    );
+    expect(screen.getByText("a".repeat(64))).toBeTruthy();
+
+    fireEvent.click(screen.getByLabelText(/^Replace what is locked/));
+    fireEvent.click(back);
+    await screen.findByText("b".repeat(64));
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    const sent = request.mock.calls
+      .filter(([path]) => path.endsWith("/glass/rollback"))
+      .map(([, body]) => body);
+    const asked = { role: "operator", surface: "storefront" };
+    expect(sent).toEqual([
+      asked,
+      asked,
+      { ...asked, allowLockedOverride: true },
+    ]);
+  });
+
+  it("explains a refused page in every language of Studio", () => {
+    for (const reason of ["locked", "lockRight", "live"]) {
+      const said = [0, 1, 2, 3].map((language) =>
+        glassError(`/glass/${reason}/a~1b`, language),
+      );
+      expect(new Set(said).size).toBe(4);
+      for (const text of said) {
+        expect(text).toBeTruthy();
+        expect(text).not.toMatch(/[{}]/);
+        expect(text!.includes("a/b")).toBe(reason !== "live");
+      }
+    }
+    expect(glassError("/glass/somethingElse/x", 0)).toBeUndefined();
+    expect(glassError("/package/live/x", 0)).toBeUndefined();
   });
 
   it("shows only what belongs to the chosen surface when earlier answers arrive late", async () => {
