@@ -193,7 +193,7 @@ Next to a record you find the steps you can take on it now, for example **Hand o
 
 A share is released only while the server finds a connected payment provider that can pay partners. Without one, **Traders & payouts** [says that payouts are blocked](assets/screens/order-shares.jpg). The value `providerVerified` in a request has no effect. Releasing or refunding a share records it in the ledger; it does not start a transfer at the provider. A partner gets what refunds left of all shares it has in the order, with one payout. An order is divided once: the same division sent again changes nothing, another one is refused with `409`. If the model states the shares, the shop divides the order itself once it is paid in full, and refuses a division by hand. The obligation to pay out ends with the payouts; `agreements/settle` and an attestation refuse it while a share waits.
 
-A share with the role `platform` is what the shop keeps. It is paid out to nobody: the list says **Stays with the shop** and offers no step, a release of it answers `409`, and a split is settled once everybody else is paid. A refund that comes after a payout does not undo it. The split then stands under **Paid out, refund to recover** (`to_recover`) and names at each share what the partner has to pay back (`owedBackMinor`), the amount the ledger holds against that partner. A split that an earlier release refunded says so without the amount. The shop gets that money back outside Veyndo; there is no step that records it.
+A share with the role `platform` is what the shop keeps. It is paid out to nobody: the list says **Stays with the shop** and offers no step, a release of it answers `409`, and a split is settled once everybody else is paid. A refund that comes after a payout does not undo it. The split then stands under **Paid out, refund to recover** (`to_recover`) and names at each share what the partner has to pay back (`owedBackMinor`), the amount the ledger holds against that partner. A split that an earlier release refunded says so without the amount. The money itself moves outside Veyndo; [two steps record it](#money-a-partner-owes-back).
 
 The order page shows **What is still owed**: each agreed step with its state, who owes it, when it is due and what you can do next. If the steps cannot be loaded, Studio says so instead of showing an empty list.
 
@@ -203,7 +203,7 @@ The order page shows **What is still owed**: each agreed step with its state, wh
 
 A rental you add with a start and an end takes a place of its resource for that time, if the resource has a capacity. An access right is used only within its agreed time.
 
-**Shop today** and your personal areas start with the figures of the active models: returns due within a day, usage not billed yet, active access rights and payouts due to partners. Each figure opens the list it was counted from. A figure your role may not see is named and has no number. Records of models that are no longer active are named separately.
+**Shop today** and your personal areas start with the figures of the active models: returns due within a day, usage not billed yet, active access rights, payouts due to partners and money partners owe back. Each figure opens the list it was counted from. A figure your role may not see is named and has no number. Records of models that are no longer active are named separately.
 
 | Route | Answer |
 | --- | --- |
@@ -212,6 +212,23 @@ A rental you add with a start and an end takes a place of its resource for that 
 | `GET /api/merchant/reports/business` | The figures of the active models. |
 
 A record whose order names no business model belongs to the only active model that promises its kind. Orders of plain goods name `dtc-retail`; they count as such orders until you have `dtc-retail` active yourself. With several such models it is listed as `unassigned`, and the figures still count it.
+
+### Money a partner owes back
+
+A refund after a payout leaves the partner with money of the shop. Two steps settle it. Both need the right of a payout (`payments.manage`), and the server offers them only where somebody owes something.
+
+**Record repayment.** At the split under **Traders & payouts**, or on the order page under **Partners after the payout**, enter what the partner paid back and, if you like, a reference such as the line of the bank statement. The amount is at most what is still owed. A part leaves the rest owed; once nothing is owed any more, the split counts as paid out. Each repayment stays listed at the share with its date, its reference and the person who recorded it.
+
+**Pay out and set off.** When a share of the same partner in the same currency waits, you can deduct what the partner owes from it. The dialog first names the share, every order the deduction belongs to and what is left to pay. The oldest debt is settled first, and at most 50 at once. The books keep the full share as paid out and the set-off as money that came back; the share never becomes smaller. **Release payout** without a set-off stays possible and leaves the debt as it is.
+
+If another refund lowers the share after the partner paid back, the partner owes that amount as well. If the shop gets the money of the buyer again after the partner had paid its part back, for example with a dispute that is won in the end, the share waits once more and one payout pays the difference.
+
+| Route | What it does |
+| --- | --- |
+| `POST /api/merchant/commerce/splits/recover` | Records a repayment: `orderId`, `partyId`, `revision`, `amountMinor`, an `id` of your choice and an optional `reference`. The same `id` again changes nothing; the same `id` with another content is refused. Also `commerce.splits.recover` for agents. |
+| `POST /api/merchant/commerce/splits/release` | With `setOffMinor` it deducts that amount, at most what the partner owes and what the payout pays; anything above is refused and nothing is written. With `preview` it only answers what it would do. |
+
+Refused with a sentence: more than is owed, a partner who owes nothing, the shop's own share, and a private sandbox, which moves no money. A split that an earlier release refunded without naming the amount offers no repayment, because Veyndo does not know how much is owed. **Shop today** counts the debts under **Money partners owe back**. The event `payout.recovered` reports each amount that came back, and `payout.released` names a deduction in `setOffMinor`.
 
 ## Agreements and their terms
 
@@ -299,6 +316,7 @@ Checkout commits one kernel agreement per order, with named obligations for ever
 | Reserve, hand over, take back, close a rental | Attestations on the five steps of the rental line. The deposit is posted in its own unit `DEPOSIT_<currency>`. |
 | Record and rate usage | Meter reading, and a period close with the total the agreement's own tariff gave. A repeated rating returns the first close. |
 | Record split, release payout, refund split | Balanced ledger transaction between the escrow of the agreement and the accounts of the partners |
+| Record what a partner paid back, or set it off | Balanced ledger transaction from the account of the partner to the escrow of the agreement the debt belongs to, and an attestation `settlement.recovered` |
 | Capture, void, refund a payment | Ledger transaction under the receipt of the provider, and an attestation on `veyndo:effect:psp.capture`. The step settles once the buyer owes nothing. A payment the merchant or the cash register confirms is booked the same way. A refund settles what is owed back up to its amount, the oldest withdrawal first; the step stays open with the rest until everything is paid back. |
 | Open, win, lose a dispute | Ledger transaction for the money the bank took, gave back or keeps, documented on the payment step. Money a lost dispute gave the buyer covers a refund that was still owed. |
 | Ship, deliver a parcel | Attestation per parcel. The step settles with the last parcel that has goods. Access, loans and booked times are listed in a parcel but never travel, so an order without goods needs no parcel. |
@@ -656,7 +674,7 @@ The primitives keep these promises under concurrency:
 | Capacity | A row lock on the pool; more places than the pool has are never booked |
 | Usage | One external event ID counts once per subscription; a closed period keeps its result |
 | Access rights and rentals | Every step names the revision it saw; the return of a rental frees its time |
-| Splits and payouts | A share is released once and only while a connected provider can pay out; the shop's own share never is; a partial refund is divided to the cent, and one after a payout names what the partner owes back |
+| Splits and payouts | A share is released once and only while a connected provider can pay out; the shop's own share never is; a partial refund is divided to the cent, and one after a payout names what the partner owes back; what came back is recorded once and never exceeds the debt |
 | Mixed cart | Goods, access, reservation, rental and agreement are stored in one transaction or not at all |
 | Reconciliation | `POST /api/merchant/commerce/reconcile` (`commerce.reconcile`) compares rentals, access rights and open settlements with the ledger |
 

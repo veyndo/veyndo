@@ -211,6 +211,55 @@ async function pageMargin(page, name) {
   );
 }
 
+/** Each of the steps opens a dialog that stays inside the window; its words are whole in every language. */
+async function stepDialogs(page, area, steps) {
+  for (const locale of ["en-GB", "de-DE", "fr-FR", "es-ES"]) {
+    await inLanguage(page, locale);
+    for (const step of steps) {
+      await area.getByRole("button", { name: step[locale] }).first().click();
+      const dialog = page.getByRole("dialog");
+      const confirm = dialog
+        .locator("button[data-tone=primary], .vy-button")
+        .last();
+      await confirm.waitFor();
+      await dialog.locator("li, input").first().waitFor();
+      const window = page.viewportSize();
+      for (const part of await places(dialog.locator("p, li, input, button")))
+        assert.ok(
+          part.left >= 0 && part.right <= window.width,
+          `${part.text} leaves the dialog (${locale})`,
+        );
+      assert.deepEqual(await brokenWords(dialog.locator("p, li, button")), []);
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "detached" });
+    }
+  }
+}
+const recordRepayment = {
+  "en-GB": /^Record repayment/,
+  "de-DE": /^Rückzahlung erfassen/,
+  "fr-FR": /^Enregistrer l’argent rendu/,
+  "es-ES": /^Registrar dinero devuelto/,
+};
+const setOff = {
+  "en-GB": /^Pay out and set off/,
+  "de-DE": /^Auszahlen und verrechnen/,
+  "fr-FR": /^Verser et compenser/,
+  "es-ES": /^Pagar y compensar/,
+};
+/** What a partner paid back is opened, and nothing of the account leaves the area around it. */
+async function partnerAccount(area) {
+  const notes = area.locator("details", { has: area.page().locator("ul") });
+  await notes.first().locator("summary").click();
+  await notes.first().locator("li").first().waitFor();
+  const frame = await place(area);
+  for (const part of await places(area.locator("small, summary, li, button")))
+    assert.ok(
+      part.left >= frame.left - 1 && part.right <= frame.right + 1,
+      `${part.text} leaves the account of the partner`,
+    );
+}
+
 /** What is measured: the area of Studio, more of its address, the steps on it and the measurement itself. */
 const checks = {
   overview: {
@@ -338,6 +387,31 @@ const checks = {
         `What is still owed is wider than its card: ${JSON.stringify(beyond)}`,
       );
       assert.deepEqual(await brokenWords(table.locator("button, td")), []);
+    },
+  },
+  partners: {
+    area: "modularCommerce",
+    more: "&view=settlements",
+    run: async (page) => {
+      const shares = main(page).locator("table [role=list]");
+      await shares.nth(1).waitFor();
+      await partnerAccount(
+        shares.filter({ has: page.locator("details") }).first(),
+      );
+      await stepDialogs(page, main(page), [recordRepayment, setOff]);
+    },
+  },
+  owedback: {
+    area: "orders",
+    more: `&entity=${fixture.indebted}`,
+    run: async (page) => {
+      const card = page.getByRole("region", {
+        name: "Partners after the payout",
+      });
+      await card.waitFor();
+      await card.scrollIntoViewIfNeeded();
+      await partnerAccount(card);
+      await stepDialogs(page, main(page), [recordRepayment]);
     },
   },
   goodsback: {

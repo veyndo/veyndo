@@ -2,8 +2,8 @@
 """Studio at desk and phone width in the browser: what belongs to one row shares a line, what stands below something else keeps a distance, and nothing is cut off.
 
 One installation of its own (`testing/installation.py`) holds a shop with variants, two orders, an import with a refused row, a branching
-flow, a campaign, supplier links, two channels, a register, the Email app, an app draft with a long name, a rented machine, a customer
-with addresses and two people. `testing/studio_layout.mjs` opens the screens in Chromium and
+flow, a campaign, supplier links, two channels, a register, the Email app, an app draft with a long name, a rented machine, a partner
+who owes money back, a customer with addresses and two people. `testing/studio_layout.mjs` opens the screens in Chromium and
 measures them. Pictures stay in `artifacts/studio-layout/`.
 """
 import base64
@@ -18,7 +18,7 @@ import time
 import uuid
 
 from testing.app_approval import consent
-from testing.business_records import Shop
+from testing.business_records import Shop, connect_payout_provider, divide
 from testing.https_front import HttpsFront
 from testing.installation import Installation, until
 from testing.runtime import ROOT, artifact_path, browser_driver, free_port, stop
@@ -141,6 +141,22 @@ def rented(shop, lift):
     return shop.rent(shop.publish(f'machine-hire-{MARK}', lift, 'Scherenbühne 4'), (now + day, now + 3 * day))
 
 
+def indebted(host, shop):
+    """An order whose partner was paid before a refund, paid a part back and owes the rest; the share of a second order still waits. The first one."""
+    connect_payout_provider(lambda tenant, text: host.sql(text, shop=tenant), shop.id)
+    partner, orders = 'Wäscherei-und-Mietservice-Nordrhein', [shop.shared() for _ in range(2)]
+    for order in orders:
+        divide(shop, order, [(partner, 8000), ('hall', 2000)], own=('hall',))
+
+    def step(path, **more):
+        split = shop.records('splits', order=orders[0])['elements'][0]
+        shop.post(f'/splits/{path}', {'orderId': orders[0], 'revision': split['revision'], **more})
+    step('release', partyId=partner)
+    step('refund', refundMinor=5000)
+    step('recover', partyId=partner, id='first-part', amountMinor=1250, reference='Kontoauszug 2026-12, Zeile 4711')
+    return orders[0]
+
+
 def delivered(shop, goods):
     """An order the buyer paid and has, so that its goods can come back."""
     order = shop.order([{'referencedId': goods['camel'], 'quantity': 1}, {'referencedId': goods['scarf'], 'quantity': 12}], 'delivered-order')
@@ -177,7 +193,7 @@ def measure(host, front, folder):
     supplier_link(shop, goods['scarf'])
     mails(host, shop)
     colleague(shop, password)
-    made = {'delivered': delivered(shop, goods), 'app': app_draft(shop), 'rental': rented(shop, goods['lift']), 'buyer': buyer(shop)}
+    made = {'delivered': delivered(shop, goods), 'app': app_draft(shop), 'rental': rented(shop, goods['lift']), 'indebted': indebted(host, shop), 'buyer': buyer(shop)}
     node, module = browser_driver()
     fixture = f'{folder}/fixture.json'
     with open(os.open(fixture, os.O_CREAT | os.O_WRONLY, 0o600), 'w') as handle:
