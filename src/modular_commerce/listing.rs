@@ -2,6 +2,7 @@
 use super::due_days::{self, DueDay};
 use super::offer_texts::Reader;
 use super::offers::{self, Offer};
+use super::partner_debts::Partners;
 use super::sold_names::SoldNames;
 use super::{internal, permission, published_model};
 use crate::foundation::{App, merchant};
@@ -21,12 +22,12 @@ use veyndo_core::shop_scope::header;
 use veyndo_core::store::planning::plan_for_values;
 use veyndo_core::{Result, State, bad, economic_time, uid};
 use veyndo_identity::permit;
+use veyndo_identity::store::shop_reads::actor_names;
 use veyndo_inventory::store::record_lists as windows;
 use veyndo_orders::store::commerce_models::list_model_definitions;
 use veyndo_orders::store::payment_ledger::order_numbers;
 use veyndo_orders::store::record_lists as orders;
 use veyndo_payments::domain::payouts::order_of_split;
-use veyndo_payments::service::payout_provider;
 use veyndo_payments::store::split_list;
 use veyndo_pricing::store::usage_periods;
 use veyndo_shop::types::settings::BusinessModelRef;
@@ -416,7 +417,7 @@ pub(super) struct SplitRow {
     pub(super) order_id: String,
     /// The period of metered use whose payment it divides; none for the price of the order.
     #[serde(skip_serializing_if = "Option::is_none")]
-    period_key: Option<String>,
+    pub(super) period_key: Option<String>,
     pub(super) currency: String,
     currency_scale: i16,
     gross_minor: i64,
@@ -555,7 +556,7 @@ pub(super) fn split_row(
     member: offers::Member<'_>,
     active: &ActiveModels,
     row: split_list::SplitRecord,
-    provider: bool,
+    partners: &Partners,
 ) -> Result<Row<SplitRow>> {
     let (order, period) = order_of_split(&row.order_id);
     let (order_id, period_key) = (order.to_owned(), period.map(str::to_owned));
@@ -563,7 +564,7 @@ pub(super) fn split_row(
         model: active.model_name(row.model_lock.as_deref()),
         actions: offers::split(member, &row),
         record: SplitRow {
-            shares: offers::shares(member, &row, provider)?,
+            shares: offers::shares(member, &row, partners)?,
             reference: row.order_id,
             order_id,
             period_key,
@@ -576,6 +577,27 @@ pub(super) fn split_row(
             created_at: row.created_at,
         },
     })
+}
+
+/// Names who recorded the repayments of these shares.
+pub(super) async fn name_people<'a>(
+    a: &State,
+    tenant: &str,
+    shares: impl Iterator<Item = &'a mut offers::Share>,
+) -> Result<()> {
+    let mut repayments: Vec<_> = shares.flat_map(|share| &mut share.repayments).collect();
+    if repayments.is_empty() {
+        return Ok(());
+    }
+    let people: Vec<String> = repayments
+        .iter()
+        .map(|one| one.recorded_by.clone())
+        .collect();
+    let names = actor_names(a, tenant, &people).await?;
+    for one in &mut repayments {
+        one.recorded_by_name = names.get(&one.recorded_by).cloned();
+    }
+    Ok(())
 }
 
 /// The amounts of a metered period are for members who may read payments.
@@ -649,12 +671,12 @@ async fn read(
             (Elements::Usage(list), total, next)
         }
         Kind::Splits => {
-            let provider = payout_provider::connected(&mut *conn, tenant).await?;
-            payout_provider = Some(provider);
             let page = split_list::splits(&mut *conn, tenant, filter).await?;
+            let partners = Partners::read(&mut *conn, tenant, &page.elements).await?;
+            payout_provider = Some(partners.provider);
             let list = page.elements.into_iter();
             let list = list
-                .map(|row| split_row(may, active, row, provider))
+                .map(|row| split_row(may, active, row, &partners))
                 .collect::<Result<_>>()?;
             (Elements::Splits(list), page.total, page.next_cursor)
         }
@@ -715,6 +737,10 @@ pub(super) async fn list_records(
     };
     let mut listing = read(&mut tx, tenant, kind, &filter, &active, (h, reader)).await?;
     tx.commit().await?;
+    if let Elements::Splits(rows) = &mut listing.elements {
+        let shares = rows.iter_mut().flat_map(|row| &mut row.record.shares);
+        name_people(a, tenant, shares).await?;
+    }
     listing.model.clone_from(&query.model);
     listing.includes_unassigned = filter
         .models

@@ -75,7 +75,7 @@ use veyndo_orders::service::order_stage::{OrderStage, stage};
 use veyndo_orders::store::commerce_models as order_store;
 use veyndo_orders::store::order_mutation::lock_data;
 use veyndo_orders::store::payment_ledger::find_order_document;
-use veyndo_payments::domain::payouts::{SettlementSplit, order_of_split, use_reference};
+use veyndo_payments::domain::payouts::{SettlementSplit, order_of_split};
 use veyndo_payments::service::payout_provider;
 use veyndo_payments::store::settlement_splits as split_store;
 use veyndo_pricing::domain::offer::SubjectRef;
@@ -101,6 +101,7 @@ pub(crate) mod offer_texts;
 mod offer_versions;
 mod offers;
 mod partner_accounts;
+mod partner_debts;
 mod plans;
 pub(crate) mod playable;
 mod published;
@@ -320,6 +321,12 @@ struct ReleasePayoutReq {
     order_id: String,
     party_id: String,
     revision: i64,
+    /// What the partner owes from other orders and gets deducted from this payout.
+    #[serde(default)]
+    set_off_minor: i64,
+    /// Answer what would happen and change nothing.
+    #[serde(default)]
+    preview: bool,
 }
 
 #[derive(Deserialize)]
@@ -1965,29 +1972,27 @@ async fn record_split(
     Ok(Json(exec_record_split(&a, &t, req).await?))
 }
 
-async fn exec_release_payout(a: &App, t: &str, req: ReleasePayoutReq) -> Result<Value> {
+/// Pay a partner in one transaction. The books show the whole share and, next to it, what the partner owed and got deducted.
+/// A preview takes the same way and is rolled back.
+async fn exec_release_payout(a: &App, t: &str, by: &str, req: ReleasePayoutReq) -> Result<Value> {
     let mut tx = a.core.db.begin().await?;
-    let agreement = agreement_for(&mut tx, t, &req.order_id).await?;
-    let order = agreement
-        .as_ref()
-        .map_or(req.order_id.as_str(), order_of)
-        .to_string();
-    let (_, period) = order_of_split(&req.order_id);
-    let split = period.map_or_else(|| order.clone(), |period| use_reference(&order, period));
+    let asked = (req.order_id.as_str(), req.party_id.as_str());
+    let debts = partner_debts::hold_debts(&mut tx, t, asked, req.set_off_minor).await?;
+    let (agreement, split) = partner_debts::hold(&mut tx, t, &req.order_id).await?;
+    let (_, period) = order_of_split(&split);
     if let Some(agreement) = agreement.as_ref().filter(|_| period.is_none()) {
         shares::refuse_early_payout(&mut tx, t, agreement).await?;
     }
     let provider = payout_provider::hold(&mut tx, t).await?;
-    let split_store::PaidShare {
-        currency,
-        released_minor,
-        last,
-    } = split_store::release_party_payout(
+    let paid = split_store::release_party_payout(
         &mut tx,
         t,
-        &split,
-        &req.party_id,
-        req.revision,
+        split_store::Release {
+            order_id: &split,
+            party_id: &req.party_id,
+            revision: req.revision,
+            set_off_minor: req.set_off_minor,
+        },
         provider,
     )
     .await?;
@@ -1997,43 +2002,59 @@ async fn exec_release_payout(a: &App, t: &str, req: ReleasePayoutReq) -> Result<
             t,
             &agreement.id,
             &split,
-            &currency,
+            &paid.currency,
             &req.party_id,
-            released_minor,
+            paid.share_minor,
             req.revision,
         )?;
         posted = post_accounts_and_tx_in_conn(&mut tx, bundle).await?;
+        let evidence = json!({"partyId": req.party_id, "shareMinor": paid.share_minor, "setOffMinor": req.set_off_minor,
+            "releasedMinor": paid.released_minor, "currency": paid.currency, "recordedBy": by, "ledgerTransactionId": posted});
+        let name = match period {
+            Some(period) => format!("{period}:{}", req.party_id),
+            None => req.party_id.clone(),
+        };
         attest_settlement(
             &mut tx,
             t,
             agreement,
-            // The payout is owed until the last share of the order is paid.
+            // The payout is owed until the last share of the order is paid. Money a partner gets again is no new step.
             (
                 PAY_OUT_SHARES,
-                if last && period.is_none() {
+                if paid.last && period.is_none() && !paid.again {
                     AttestationMode::SettleWhenReady
                 } else {
                     AttestationMode::Evidence
                 },
             ),
-            (
-                "settlement.paid_out",
-                json!({"partyId": req.party_id, "releasedMinor": released_minor, "currency": currency, "ledgerTransactionId": posted}),
-            ),
-            &match period {
-                Some(period) => format!("settlement:payout:{period}:{}", req.party_id),
-                None => format!("settlement:payout:{}", req.party_id),
+            ("settlement.paid_out", evidence),
+            &if paid.again {
+                format!("settlement:payout:{name}:{}", req.revision)
+            } else {
+                format!("settlement:payout:{name}")
             },
         )
         .await?;
     }
-    tx.commit().await?;
+    let deducted = partner_debts::set_off(&mut tx, t, (&split, &req.party_id), by, &debts).await?;
+    if req.preview {
+        tx.rollback().await?;
+    } else {
+        tx.commit().await?;
+    }
     let mut out = json!({
         "orderId": split,
         "partyId": req.party_id,
-        "releasedMinor": released_minor,
+        "currency": paid.currency,
+        "shareMinor": paid.share_minor,
+        "setOffMinor": req.set_off_minor,
+        "releasedMinor": paid.released_minor,
+        "setOff": deducted,
+        "preview": req.preview,
     });
-    describe_posting(&mut out, agreement.as_ref(), posted);
+    if !req.preview {
+        describe_posting(&mut out, agreement.as_ref(), posted);
+    }
     Ok(out)
 }
 
@@ -2043,7 +2064,9 @@ async fn release_payout(
     Json(req): Json<ReleasePayoutReq>,
 ) -> Result<Json<Value>> {
     let t = merchant(&a, &h)?;
-    Ok(Json(exec_release_payout(&a, &t, req).await?))
+    Ok(Json(
+        exec_release_payout(&a, &t, eis_access::own(&h), req).await?,
+    ))
 }
 
 async fn exec_refund_split(a: &App, t: &str, req: RefundSplitReq) -> Result<Value> {
@@ -3739,7 +3762,11 @@ pub(crate) const CAPABILITIES: &[(&str, &str)] = &[
     ),
     (
         "commerce.splits.release",
-        "Release a party payout; the server allows it only while a verified payout provider is connected",
+        "Release a party payout; the server allows it only while a verified payout provider is connected. setOffMinor deducts what the partner owes from other orders; preview names the share, the deduction and what leaves the shop without writing anything",
+    ),
+    (
+        "commerce.splits.recover",
+        "Record that a partner paid back money it owes because a refund came after its payout: all of it or a part, never more than is still owed. It collects nothing",
     ),
     (
         "commerce.splits.refund",
@@ -3845,6 +3872,7 @@ pub(crate) fn permission(name: &str) -> Option<&'static str> {
         | "commerce.metering.rate" => "orders.write",
         "commerce.splits.record"
         | "commerce.splits.release"
+        | "commerce.splits.recover"
         | "commerce.splits.refund"
         | "commerce.usage.payment.record" => "payments.manage",
         "commerce.reconcile" | "commerce.records.list" => "orders.read",
@@ -4035,10 +4063,13 @@ pub(crate) fn schema(name: &str) -> Option<Value> {
             "properties": {
                 "orderId": {"type": "string", "minLength": 1},
                 "partyId": {"type": "string", "minLength": 1},
-                "revision": {"type": "integer", "minimum": 1}
+                "revision": {"type": "integer", "minimum": 1},
+                "setOffMinor": {"type": "integer", "minimum": 0, "description": "What the partner owes from other orders and gets deducted from this payout, in minor units."},
+                "preview": {"type": "boolean", "description": "true changes nothing and answers what would be paid and deducted."}
             },
             "required": ["orderId", "partyId", "revision"]
         }),
+        "commerce.splits.recover" => partner_debts::schema(),
         "commerce.usage.payment.record" => usage_payments::schema(),
         "commerce.splits.refund" => json!({
             "type": "object",
@@ -4124,7 +4155,12 @@ pub(crate) async fn invoke_capability(
             exec_rate_metering(a, &t, eis_access::own(h), arguments(v)?).await
         }
         "commerce.splits.record" => exec_record_split(a, &t, arguments(v)?).await,
-        "commerce.splits.release" => exec_release_payout(a, &t, arguments(v)?).await,
+        "commerce.splits.release" => {
+            exec_release_payout(a, &t, eis_access::own(h), arguments(v)?).await
+        }
+        "commerce.splits.recover" => {
+            partner_debts::exec_recover(a, &t, eis_access::own(h), arguments(v)?).await
+        }
         "commerce.usage.payment.record" => {
             usage_payments::exec_record_payment(a, &t, arguments(v)?).await
         }
@@ -4279,6 +4315,16 @@ fn core_router() -> Router<App> {
             post(rate_metering),
         )
         .secure_route(
+            "/api/merchant/commerce/reconcile",
+            &[("POST", "orders.read")],
+            post(reconcile_order),
+        )
+}
+
+/// How a payment is divided, what partners get and give back, and what was paid for metered use.
+fn payouts_router() -> Router<App> {
+    Router::new()
+        .secure_route(
             "/api/merchant/commerce/splits",
             &[("POST", "payments.manage")],
             post(record_split),
@@ -4289,6 +4335,11 @@ fn core_router() -> Router<App> {
             post(release_payout),
         )
         .secure_route(
+            "/api/merchant/commerce/splits/recover",
+            &[("POST", "payments.manage")],
+            post(partner_debts::recover_http),
+        )
+        .secure_route(
             "/api/merchant/commerce/splits/refund",
             &[("POST", "payments.manage")],
             post(refund_split),
@@ -4297,11 +4348,6 @@ fn core_router() -> Router<App> {
             "/api/merchant/commerce/usage/payments",
             &[("POST", "payments.manage")],
             post(usage_payments::record_payment_http),
-        )
-        .secure_route(
-            "/api/merchant/commerce/reconcile",
-            &[("POST", "orders.read")],
-            post(reconcile_order),
         )
 }
 
@@ -4446,6 +4492,7 @@ fn surface_and_eis_router() -> Router<App> {
 /// Mount all modular commerce routes with explicit RBAC guards.
 pub(crate) fn router() -> Router<App> {
     core_router()
+        .merge(payouts_router())
         .merge(records_router())
         .merge(surface_and_eis_router())
         .merge(mandates::router())

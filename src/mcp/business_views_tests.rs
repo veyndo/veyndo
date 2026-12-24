@@ -310,7 +310,7 @@ fn a_list_of_records_takes_the_part_of_its_kind() {
         share
     };
     let split = json!([{"orderId":"o","currency":"EUR","currencyScale":2,"state":"to_recover","createdAt":10,"shares":[
-        share("mill", "to_recover", json!({"released":true,"refundedMinor":1000,"owedBackMinor":400})),
+        share("mill", "to_recover", json!({"released":true,"refundedMinor":1000,"owedBackMinor":400,"repaidMinor":600,"setOffMinor":200})),
         share("shop", "own", json!({})), share("yard", "open", json!({}))]}]);
     let shown = list("splits", split, json!([])).unwrap();
     let rows = shown["props"]["records"].as_array().unwrap();
@@ -327,7 +327,8 @@ fn a_list_of_records_takes_the_part_of_its_kind() {
     assert_eq!(
         rows[0]["amounts"],
         json!([{"kind":"share","amount":10.0,"currency":"EUR"},{"kind":"refunded","amount":10.0,"currency":"EUR"},
-            {"kind":"owed_back","amount":4.0,"currency":"EUR"}])
+            {"kind":"owed_back","amount":4.0,"currency":"EUR"},{"kind":"paid_back","amount":6.0,"currency":"EUR"},
+            {"kind":"set_off","amount":2.0,"currency":"EUR"}])
     );
     let usage = json!([{"subscriptionId":"Z","periodKey":"2026-12","totalUnits":150,"meterUnit":"kWh",
         "includedUnits":100,"totalMinor":750,"currency":"EUR","state":"rated"},

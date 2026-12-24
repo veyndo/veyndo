@@ -831,6 +831,7 @@
         "agent_payment_approvals",
         "agent_payment_policies",
         "agent_payments",
+        "order_settlement_repayments",
         "order_settlement_splits",
         "payment_attempts",
         "payment_consents",

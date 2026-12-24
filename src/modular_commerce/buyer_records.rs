@@ -4,6 +4,7 @@
 //! their seat reaches, and of a split only the shares of that company: no other partner, buyer or total is named.
 use super::listing::{ActiveModels, ModelName};
 use super::offers;
+use super::partner_debts::Partners;
 use super::sold_names::{Granted, SoldNames, granted};
 use crate::eis_access::Seats;
 use crate::foundation::App;
@@ -112,6 +113,12 @@ struct PartnerShare {
     state: ShareState,
     #[serde(skip_serializing_if = "Option::is_none")]
     owed_back_minor: Option<i64>,
+    /// What the partner paid back or was deducted from another payout.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    repaid_minor: Option<i64>,
+    /// What this payout was less because the partner owed it from other orders.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    set_off_minor: Option<i64>,
     currency: String,
     currency_scale: i16,
     model: Option<ModelName>,
@@ -250,6 +257,7 @@ async fn shares(
         ..RecordFilter::default()
     };
     let page = split_list::splits(&mut *conn, tenant, &filter).await?;
+    let partners = Partners::known(&mut *conn, tenant, &page.elements).await?;
     let of = |row: &split_list::SplitRecord| order_of_split(&row.order_id).0.to_owned();
     let orders: Vec<String> = page.elements.iter().map(of).collect();
     let heads: HashMap<String, OrderHead> = order_heads(&mut *conn, tenant, &orders)
@@ -264,7 +272,7 @@ async fn shares(
         let (order, period) = order_of_split(&row.order_id);
         let model = names.titled(order, model);
         let head = heads.get(order);
-        let theirs = offers::shares(&|_| false, row, false)?.into_iter();
+        let theirs = offers::shares(&|_| false, row, &partners)?.into_iter();
         let theirs = theirs.filter(|share| share.party_id == partner);
         elements.extend(theirs.map(|share| PartnerShare {
             order_number: head.and_then(|h| h.number.clone()).unwrap_or_default(),
@@ -277,6 +285,8 @@ async fn shares(
             released: share.released,
             state: share.state,
             owed_back_minor: share.owed_back_minor,
+            repaid_minor: share.repaid_minor,
+            set_off_minor: share.set_off_minor,
             currency: row.currency.clone(),
             currency_scale: row.currency_scale,
             model: model.clone(),

@@ -1,5 +1,5 @@
-//! Pages of settlement splits with the exact number of matches, and the shares that wait to be paid out.
-use crate::domain::payouts::{Course, SettlementSplit, Standing};
+//! Pages of settlement splits with the exact number of matches, the shares that wait to be paid out and what partners owe back.
+use crate::domain::payouts::{Course, SettlementSplit, ShareState, Standing};
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use sqlx::PgConnection;
@@ -25,20 +25,30 @@ pub struct SplitRecord {
     pub place: i64,
 }
 
-impl SplitRecord {
-    /// The split and where each of its shares stands.
-    pub fn settled(&self) -> Result<(SettlementSplit, Vec<Standing>)> {
+/// The columns that say what became of a split.
+struct Stored<'a> {
+    currency: &'a str,
+    currency_scale: i16,
+    gross_minor: i64,
+    shares: &'a Value,
+    released_parties: &'a Value,
+    refunded_minor: i64,
+    owed_back: &'a Value,
+}
+
+impl Stored<'_> {
+    fn settled(self) -> Result<(SettlementSplit, Vec<Standing>)> {
         fn stored<T: DeserializeOwned>(value: &Value) -> Result<T> {
             T::deserialize(value).map_err(|error| bad(error.to_string()))
         }
         let split = SettlementSplit {
-            currency: self.currency.clone(),
+            currency: self.currency.to_owned(),
             currency_scale: self.currency_scale,
             gross_minor: self.gross_minor,
-            shares: stored(&self.shares)?,
+            shares: stored(self.shares)?,
         };
-        let released: Vec<String> = stored(&self.released_parties)?;
-        let owed_back: BTreeMap<String, i64> = stored(&self.owed_back)?;
+        let released: Vec<String> = stored(self.released_parties)?;
+        let owed_back: BTreeMap<String, i64> = stored(self.owed_back)?;
         let standings = split.standings(Course {
             refunded_minor: self.refunded_minor,
             released: &released,
@@ -48,7 +58,23 @@ impl SplitRecord {
     }
 }
 
-/// What waits to be paid out to others in one currency.
+impl SplitRecord {
+    /// The split and where each of its shares stands.
+    pub fn settled(&self) -> Result<(SettlementSplit, Vec<Standing>)> {
+        Stored {
+            currency: &self.currency,
+            currency_scale: self.currency_scale,
+            gross_minor: self.gross_minor,
+            shares: &self.shares,
+            released_parties: &self.released_parties,
+            refunded_minor: self.refunded_minor,
+            owed_back: &self.owed_back,
+        }
+        .settled()
+    }
+}
+
+/// What waits to be paid out to others in one currency, or what they owe back.
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DuePayouts {
@@ -143,15 +169,16 @@ pub async fn due(
         .fetch_all(conn)
         .await?;
     for row in partly {
-        let parse = |error: serde_json::Error| bad(error.to_string());
-        let split = SettlementSplit {
-            currency: row.currency,
+        let (split, standings) = Stored {
+            currency: &row.currency,
             currency_scale: row.currency_scale,
             gross_minor: row.gross_minor,
-            shares: serde_json::from_value(row.shares).map_err(parse)?,
-        };
-        let paid: Vec<String> = serde_json::from_value(row.released_parties).map_err(parse)?;
-        let refunded = split.refunded_parts(row.refunded_minor)?;
+            shares: &row.shares,
+            released_parties: &row.released_parties,
+            refunded_minor: row.refunded_minor,
+            owed_back: &row.owed_back,
+        }
+        .settled()?;
         let sum = due
             .entry(split.currency.clone())
             .or_insert_with(|| DuePayouts {
@@ -160,14 +187,25 @@ pub async fn due(
                 shares: 0,
                 amount_minor: 0,
             });
-        for (share, back) in split.shares.iter().zip(refunded) {
-            if share.is_paid_out() && !paid.contains(&share.party_id) {
-                sum.shares += 1;
-                sum.amount_minor += share.share_minor - back;
-            }
+        for stands in (standings.iter()).filter(|stands| stands.state == ShareState::Open) {
+            sum.shares += 1;
+            sum.amount_minor += stands.waits_minor.unwrap_or(0);
         }
     }
     Ok(due.into_values().collect())
+}
+
+/// What partners owe back per currency.
+pub async fn owed(
+    conn: &mut PgConnection,
+    tenant: &str,
+    models: Option<&[String]>,
+) -> Result<Vec<DuePayouts>> {
+    Ok(
+        sqlx::query_file_as!(DuePayouts, "src/store/split_list/owed.sql", tenant, models)
+            .fetch_all(conn)
+            .await?,
+    )
 }
 
 /// Orders with a share that waits to be paid out and no agreement.

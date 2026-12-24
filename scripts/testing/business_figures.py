@@ -123,6 +123,17 @@ def verify(call, sql):
     refused = shop.post('/splits/release', {'orderId': 'split-own', 'partyId': 'market', 'revision': row['revision']}, expected=409)
     assert refused['errors'][0]['detail'] == 'This share stays with the shop; there is nothing to pay out', refused
     assert unknown_to_the_kernel() == without - 1, (without, unknown_to_the_kernel())
+    # A refund after the payouts is owed back by the partners; the figure falls with every amount they pay and ends with the list behind it.
+    nothing = {'shares': 0, 'amounts': [], 'elsewhere': 0}
+    assert seen['owedBack'] == figures()['owedBack'] == nothing, figures()['owedBack']
+    shop.post('/splits/refund', {'orderId': 'split-own', 'refundMinor': 100, 'revision': row['revision']})
+    for party, minor, (shares, left) in (('farm', 70, (2, 90)), ('carrier', 20, (1, 20))):
+        assert figures()['owedBack'] == {'shares': shares, 'elsewhere': 0, 'amounts': [{'currency': 'CHF', 'currencyScale': 2, 'shares': shares, 'amountMinor': left}]}, figures()['owedBack']
+        assert other.req(FIGURES, headers=other.owner)['owedBack'] == nothing
+        row = shop.records('splits', model='active', state='to_recover')['elements'][0]
+        assert sum(share.get('owedBackMinor', 0) for share in row['shares']) == left, row
+        shop.post('/splits/recover', {'id': f'back-{party}', 'orderId': 'split-own', 'partyId': party, 'amountMinor': minor, 'revision': row['revision']})
+    assert figures()['owedBack'] == nothing and shop.records('splits', model='active', state='to_recover')['total'] == 0, figures()['owedBack']
     # Each figure is the total of the list a click on it opens.
     assert shop.records('rentals', model='active', state='handed_over', endsBefore=due['dueBefore'])['total'] == due['due']
     assert shop.records('usage', model='active', state='open')['total'] == seen['openUsage']['periods']
@@ -133,11 +144,11 @@ def verify(call, sql):
     assert (empty['returnsDue']['out'], empty['openUsage']['units'], empty['activeAccess']['count'], empty['duePayouts']['amounts'], empty['duePayouts']['payoutProvider']) == (0, [], 0, [], False), empty
 
     # The right to a figure is the right to its records; without it the figure is named and not shown.
-    everything = ['returnsDue', 'openUsage', 'activeAccess', 'duePayouts']
+    everything = ['returnsDue', 'openUsage', 'activeAccess', 'duePayouts', 'owedBack']
     assert figures(shop.key('overview.read')) == {'withheld': everything}
     known = settled(seen)
     clerk = settled(figures(shop.key('overview.read', 'orders.read')))
-    assert clerk == {**{name: known[name] for name in everything[:3]}, 'withheld': ['duePayouts']}, clerk
+    assert clerk == {**{name: known[name] for name in everything[:3]}, 'withheld': ['duePayouts', 'owedBack']}, clerk
     assert settled(figures(shop.key('overview.read', 'orders.read', 'payments.read'))) == known
     # A right to payments alone does not open the records of orders.
     assert figures(shop.key('overview.read', 'payments.read')) == {'withheld': everything}

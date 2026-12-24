@@ -126,6 +126,7 @@
   "order_inventory_reservations": {},
   "order_receipts": {"after": ["app_storage_usage"], "why": "The usage of an app has to exist before its documents."},
   "order_rentals": {},
+  "order_settlement_repayments": {},
   "order_settlement_splits": {},
   "order_state_machines": {},
   "order_transition_requests": {},

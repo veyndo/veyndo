@@ -5,7 +5,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from testing import published_sale
+from testing import partner_debts, published_sale
 from testing.usage_agreement import bind, publish_tariff, usage_agreement
 
 COMMERCE = '/api/merchant/commerce'
@@ -15,7 +15,7 @@ STEPS = {
     'commerce.capacity.reserve': '/capacity/reserve', 'commerce.capacity.pool.save': '/capacity/pools',
     'commerce.metering.record': '/metering/record', 'commerce.metering.rate': '/metering/rate',
     'commerce.splits.record': '/splits', 'commerce.splits.release': '/splits/release',
-    'commerce.splits.refund': '/splits/refund', 'commerce.agreements.settle': '/agreements/settle',
+    'commerce.splits.refund': '/splits/refund', 'commerce.splits.recover': '/splits/recover', 'commerce.agreements.settle': '/agreements/settle',
     'commerce.rentals.create': '/rentals',
 }
 ADDRESS = {'name': 'Record Buyer', 'firstName': 'Record', 'lastName': 'Buyer', 'street': 'Hauptstr 1',
@@ -294,6 +294,7 @@ def verify(req, sql, check):
     verify_refunded_payouts(money, check)
     verify_division(money, check)
     verify_own_share(money, check)
+    partner_debts.verify(money, other, sql, divide, check)
     verify_metered(money, check)
 
 
