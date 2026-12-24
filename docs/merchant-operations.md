@@ -283,8 +283,8 @@ can be withdrawn twice. What happens to the goods depends on where they are:
   and no transition sends it. A parcel with other goods leaves without the withdrawn pieces. A parcel that lists
   no goods, as in the orders of a marketplace, holds the ordered lines no other parcel lists.
 - Goods that left have to come back. The order shows them as a return with the action
-  **Goods are back** (`kind: "return"`, `state: "received"`, `returnId`). They are not put on
-  sale by themselves, because someone has to look at them first.
+  **Goods are back** (`kind: "return"`, `state: "received"`, `returnId`). Someone has to look at them
+  first, so they are not put on sale by themselves: say with `restock` which pieces the stock gets.
 - A digital article is in no parcel. Its download is locked as soon as its withdrawal is accepted.
 - Access, bookings and loans are withdrawn with the whole order only; naming one of them is refused with 409.
   With the whole order, its access rights are revoked, booked windows are free again, and nothing is handed over
@@ -303,6 +303,45 @@ yourself, or the marketplace that collected the money did, record the amount on 
 nothing is left of it, its goods are back and its money was returned; an order that keeps
 other goods goes on and can be completed. Each accepted withdrawal and each
 return emits `order.return_changed`.
+
+### Goods that come back without a withdrawal
+
+A buyer brings back what does not fit, or a parcel returns to its sender. Record it at the order with
+**Goods came back**, whether the order was shipped, handed over at the register or completed long ago:
+
+1. Enter for each article how many pieces are back. The order offers the pieces that left the shop and
+   were not returned yet, so no piece comes back twice.
+2. Enter how many of them go back into the stock. Leave out damaged ones.
+3. Choose the refund: none, for an exchange; to be paid out later, which shows the amount as owed; or just
+   paid out, which also records the money. The page shows the amount before you record it.
+
+With a refund the step is an accepted withdrawal of exactly these pieces, with the same price and the same
+effect on the agreement. Without one the contract stands, and a withdrawal can still follow. A completed
+order stays completed. What an app or a payment provider collected is paid back there, so **just paid out** is
+offered only for money the shop took itself. Goods that are still on their way to the buyer come back together
+with their price.
+
+Over the API and MCP (`merchant.order.transition`) this is the action `goods_back` of the order:
+
+```json
+{
+  "id": "<order>",
+  "revision": 7,
+  "kind": "return",
+  "state": "received",
+  "positions": [{ "id": "<product>", "quantity": 2 }],
+  "restock": [{ "id": "<product>", "quantity": 1 }],
+  "refund": "paid",
+  "requestKey": "<stable key>"
+}
+```
+
+`refund` is `none`, `owed` or `paid`. `preview: true` answers with the order as it would be and changes nothing.
+Without `restock` the order asks later which of the pieces the stock gets (`state: "restocked"`, `returnId`,
+`restock`), once per return. The stock takes back at most what the order took from it. An order without goods of
+the stock does not offer the step, and a rented thing [comes back through its rental](modular-business-models.md).
+The step needs `orders.write` and `customers.pii`, and the history of the order names the person, the pieces and
+how many the stock has again.
 
 `GET/PUT /api/merchant/order-state-machine` exposes the shop-owned translated
 state graph. Merchant/app definitions can add states and transitions; validation

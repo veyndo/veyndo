@@ -107,11 +107,19 @@ No recorded run printed on a physical receipt printer.
 
 *A completed cash sale. Its receipt has been created and can be opened as a PDF or printed.*
 
-Recent register sales link to the existing order-management screen, including its normal
-state transitions, cancellation documents and delivery/customer information. The register
-does not move the order on: it starts as **Received** with an open collection and is
-processed in Studio like any other order. **Still open** names the steps of the collection
-as it does for a parcel: **Ship the parcels** and **Confirm the delivery**.
+Recent register sales link to the existing order-management screen with their documents,
+payment and customer. The buyer of a paid sale took the goods along. Its order lists no parcel,
+no shipping step and no delivery address, and is completed unless it still owes something else.
+
+A sale on account stays **Received**. Once its money is recorded, the order offers
+**The buyer took the goods along** beside the steps of a parcel, because only you know whether
+the goods left the shop. A sale that was paid at the register but not handed over yet, for example
+one an earlier release recorded, offers the same step and nothing about shipping. Over the API and MCP it is
+`merchant.order.transition` with `kind: "delivery"`, `state: "delivered"` and `action: "hand_over"`.
+
+When goods come back, open the order of the sale and choose **Goods came back**: enter the pieces, how many
+of them go into the stock and whether you paid the money back from the drawer. See
+[goods that come back](merchant-operations.md#goods-that-come-back-without-a-withdrawal).
 
 ![The order of a register sale in Studio with status, item, paid cash payment and collection](assets/screens/register-order.jpg)
 
@@ -157,8 +165,8 @@ A POS sale uses immediate **collection**, rather than inventing a parcel shipmen
 cash or by a confirmed capture, its goods count as handed over in the same transaction, and the order is
 completed unless it still owes something else, such as a rental, or an app has a rule on the step that would
 complete it. A sale that is not paid yet, or whose payment waits for a risk review, stays open like any order.
-A completed sale is final: its money can be paid back from the order, but it is not cancelled any more, so goods
-that come back enter the stock with an edit of the product.
+A completed sale is final: it is not cancelled any more. Goods that come back and money that is paid back are
+recorded at its order.
 Location country is fixed by the register. Live channel state/location is rechecked
 under the same settings/channel lock order before committing. Staging cannot settle
 cash purchases. The register requires an online server for each completed sale.
