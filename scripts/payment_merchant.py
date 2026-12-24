@@ -378,6 +378,18 @@ def agreed_plan(fixture):
         'a plan came, ordered with the release before': [monthly], 'the plan changed, ordered with the release before': [weekly]}, found
     print('PASS a subscription starts from the plan that was agreed at the order, and a payment of the release before from the plan of the moment')
 
+    plain, tried = product('Coffee box'), product('Filter box')
+    for sku, plan in ((plain, month), (tried, {**month, 'trialDays': 10})):
+        call('/api/payments/subscription-plans/' + sku, {'revision': 0, 'plan': plan}, AH, 'PUT')
+
+    def begun(products):
+        o, h, _ = paid(fixture, products, {'save': True, 'offSession': True}, email)
+        return [(s['productId'], s['status']) for s in subscription_of({'x-tenant': 'workshop', 'x-customer-token': h['x-customer-token']}) if s['initialOrderId'] == o['id']]
+
+    found = begun([plain, tried]), begun([tried, plain])
+    assert found == ([(plain, 'active')], [(tried, 'trialing')]), (found, plain, tried)
+    print('PASS an order of several products with one interval follows the plan of its first product')
+
 
 def product(label):
     sku = str(uuid.uuid4())

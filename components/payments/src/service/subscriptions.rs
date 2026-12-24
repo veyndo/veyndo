@@ -92,9 +92,12 @@ async fn publish(
     veyndo_core::events::emit_as(tx, tenant, kind, &event).await
 }
 
-/// The plan of an order whose products have these plans. They share one interval, and the first product names the subscription.
-fn plan_of_order(plans: &[store::PlanRow]) -> Option<AgreedPlan> {
-    plans.first().map(|row| AgreedPlan {
+/// The plan an order of these products follows: that of its first product with a plan, which also names the subscription.
+fn plan_of_order(products: &[String], plans: &[store::PlanRow]) -> Option<AgreedPlan> {
+    let row = products
+        .iter()
+        .find_map(|id| plans.iter().find(|row| row.product_id == *id))?;
+    Some(AgreedPlan {
         product_id: row.product_id.clone(),
         plan: row.plan(),
     })
@@ -144,7 +147,7 @@ pub async fn on_saved(
                 .into_iter()
                 .map(|(id, _)| id)
                 .collect();
-            plan_of_order(&store::plans_of(tx, &p.tenant, &products).await?)
+            plan_of_order(&products, &store::plans_of(tx, &p.tenant, &products).await?)
         }
     };
     let Some(AgreedPlan { product_id, plan }) = agreed else {
@@ -995,7 +998,7 @@ pub async fn admit_checkout(
             "Subscriptions need a saved payment method with consent to future charges",
         ));
     }
-    Ok(plan_of_order(&plans))
+    Ok(plan_of_order(products, &plans))
 }
 
 /// A stable idempotency digest of a renewal placement.

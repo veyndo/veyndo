@@ -56,8 +56,9 @@ first cycle, and emits `subscription.created`. The signup order is cycle 1.
 ### The plan the buyer agreed to holds
 
 The checkout judges the plans of the ordered products and records the one the buyer agrees to with the payment, in the
-transaction of the order. A capture can come much later. Until then a merchant can give the product a plan, change it, or
-take it away. That counts for the next order, not for this one:
+transaction of the order. Several plan products in one order are one subscription. It follows the plan of the first product of
+the order, with its trial days and retries. A capture can come much later. Until then a merchant can give the
+product a plan, change it, or take it away. That counts for the next order, not for this one:
 
 | Between the order and the capture | What the captured payment starts |
 | --- | --- |
@@ -68,7 +69,8 @@ take it away. That counts for the next order, not for this one:
 The record is `funding.agreedPlan` in the context of the payment: `{productId, plan}`, or `null` when no ordered product had a
 plan. It moves with an open payment when the shop
 [moves to another installation](managed-hosting.md#what-was-begun-goes-on-once), and it is not sent to the provider. A payment that
-an earlier release took has no such field; its subscription starts from the plan the product has at the capture.
+an earlier release took has no such field, and an earlier release that still serves during an upgrade does not read it. Then the
+subscription starts from the plan the product has at the capture.
 
 ## Renewals
 
@@ -160,8 +162,8 @@ Builder triggers.
 The `payment_merchant` suite covers: plan validation and revisions; refused mixed or
 unconsented carts; signup with consent, saved method (`usage: off_session`) and
 subscription; a plan that comes, changes or goes between the order and the capture, also for a payment
-without a recorded plan; a renewal that charges off-session with the MIT reason, initial attempt
-and sequence; the SCA path with the action link and completion after authentication;
+without a recorded plan; the plan of the first product in an order of several; a renewal that charges
+off-session with the MIT reason, initial attempt and sequence; the SCA path with the action link and completion after authentication;
 two declines on a two-step schedule ending in cancellation; access that each paid period
 gives, that a declined one takes back and that a lost dispute ends; customer pause, resume and
 cancel at period end without a further charge; and the merchant list. Unit and property
