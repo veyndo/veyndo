@@ -10,9 +10,9 @@
    "recordedAt": "2026-11-27T13:28:01+00:00",
    "head": "90e161f93c021c9fddd8d56eec128f815e7dd4cd"
   },
-  "recordedAt": "2026-12-23T20:27:35+00:00",
-  "head": "bf5c5f0d4b87fe4ddb768146ec716c5245d5871c",
-  "reason": "Tools of the business models: relations between parts, the end of a part, payments for use and access after a full refund"
+  "recordedAt": "2026-12-24T01:26:44+00:00",
+  "head": "b2bddefb37285f656e1780b99c0c26e369221b01",
+  "reason": "The order transition names goods that come back, what the stock gets of them and their refund"
  },
  "steps": [
   {

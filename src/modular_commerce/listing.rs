@@ -89,7 +89,7 @@ impl Kind {
             Self::Reservations => &["tentative", "committed", "consumed", "released"],
             Self::Pools => &[],
             Self::Usage => &["open", "rated"],
-            Self::Splits => &["open", "released", "refunded"],
+            Self::Splits => &["open", "released", "to_recover", "refunded"],
             Self::Agreements => &["open", "settled", "cancelled"],
         }
     }
@@ -556,14 +556,14 @@ pub(super) fn split_row(
     active: &ActiveModels,
     row: split_list::SplitRecord,
     provider: bool,
-) -> Row<SplitRow> {
+) -> Result<Row<SplitRow>> {
     let (order, period) = order_of_split(&row.order_id);
     let (order_id, period_key) = (order.to_owned(), period.map(str::to_owned));
-    Row {
+    Ok(Row {
         model: active.model_name(row.model_lock.as_deref()),
         actions: offers::split(member, &row),
         record: SplitRow {
-            shares: offers::shares(member, &row, provider),
+            shares: offers::shares(member, &row, provider)?,
             reference: row.order_id,
             order_id,
             period_key,
@@ -575,7 +575,7 @@ pub(super) fn split_row(
             state: row.state,
             created_at: row.created_at,
         },
-    }
+    })
 }
 
 /// The amounts of a metered period are for members who may read payments.
@@ -655,7 +655,7 @@ async fn read(
             let list = page.elements.into_iter();
             let list = list
                 .map(|row| split_row(may, active, row, provider))
-                .collect();
+                .collect::<Result<_>>()?;
             (Elements::Splits(list), page.total, page.next_cursor)
         }
         Kind::Agreements => {

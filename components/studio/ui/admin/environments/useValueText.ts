@@ -4,6 +4,7 @@ import {
   minorUnitDigits,
 } from "../../../../../frontend/src/kit/api";
 import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
+import { useMeasures } from "../../../../../frontend/src/shared/i18n/measures";
 import {
   isLineTerm,
   usePromiseText,
@@ -64,6 +65,7 @@ export function useValueText(
   const { modelName } = useModularText();
   const { promise, lineName, term } = usePromiseText();
   const { member } = useMergeText();
+  const { rate } = useMeasures();
   const at = { "en-GB": 0, "de-DE": 1, "fr-FR": 2, "es-ES": 3 }[locale];
   const word = (
     list: Record<string, readonly [string, string, string, string]>,
@@ -148,9 +150,8 @@ export function useValueText(
             currency,
             locale,
           );
-        if (share) return `${number(one)} %`;
-        if (/Bps$/.test(name)) return `${number(one / 100)} %`;
-        if (parent === "rates" || PERCENT.has(name)) return `${number(one)} %`;
+        if (/Bps$/.test(name)) return rate(one / 100);
+        if (share || parent === "rates" || PERCENT.has(name)) return rate(one);
         return number(one);
       }
       if (typeof one !== "string") return JSON.stringify(one);

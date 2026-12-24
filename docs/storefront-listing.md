@@ -43,8 +43,11 @@ flowchart LR
   statement. A product update that changes only stock within "in stock", clocks or unlisted columns
   queues nothing, so ordinary checkouts do not touch the queue. The trigger notifies the worker on
   commit; polling (5 s) repairs a lost notification.
-- The worker (`PROCESS_ROLE=memory-worker` or `all`) takes up to 500 queued roots of one shop with
-  `FOR UPDATE SKIP LOCKED`, reads them and their active variants, computes prices per currency,
+- Every transaction leaves its own mark per root product (catalog/0049). Two writers of one product
+  therefore never wait for each other in the queue, in whatever order they save, and the worker removes
+  only the marks it has seen: a change that commits while its product is being projected keeps its mark.
+- The worker (`PROCESS_ROLE=memory-worker` or `all`) takes the marks of up to 500 queued roots of one shop with
+  `FOR UPDATE SKIP LOCKED`, reads the roots and their active variants, computes prices per currency,
   availability and facets in Rust and writes one row per language chain with the effective texts
   computed in SQL. Queue removal and the new rows commit together.
 - Orders append their line quantities to `order_product_sales` (orders/0007). The worker folds and
@@ -110,7 +113,9 @@ search requests in five request languages with the live answers before the proje
 counts, every sort by complete keyset traversal, price and availability filters, relevance and
 fuzzy search, incremental updates (price, stock, translation, description, category, deletion,
 variant option, channel visibility, order sales), a rebuild that reproduces the incrementally
-maintained rows, and two shops with equal product IDs under forced row security.
+maintained rows, and two shops with equal product IDs under forced row security. It also changes two
+products in two open transactions in opposite order, and commits a change after the worker took an earlier mark
+of the same product: nobody waits in the queue, and no change is lost.
 
 ## Measured on L, 30 November 2026 {: #measured-on-l }
 

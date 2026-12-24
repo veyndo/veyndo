@@ -7,6 +7,7 @@ use crate::domain::kernel_steps::{
     SHIP_PARCEL, delivery_lines, line_of, settled_by_word,
 };
 use crate::domain::open_obligations::{Confirmation, OpenObligation};
+use crate::domain::order_transitions::paid_at_register;
 use crate::domain::returns::{settled_parcel, without_goods};
 use crate::domain::shown_facts::shown;
 use crate::ports::{OrderFact, OrderPosted, OrderPosting, OrderRecord, kernel};
@@ -614,6 +615,10 @@ pub async fn still_open(
     let shown = shown(order);
     let mut open = open_of(&agreement);
     open.retain(|step| step.recorded || !shown.settles(&step.obligation));
+    if paid_at_register(order) {
+        // Its goods are handed over at the register. No parcel of it waits for a carrier.
+        open.retain(|step| step.obligation != SHIP_PARCEL);
+    }
     if open.is_empty() {
         return Ok(open);
     }

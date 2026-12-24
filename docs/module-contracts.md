@@ -20,14 +20,14 @@ Required, optional, projection and host describe the target installation contrac
 | [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 8 | 235 | 58 | 68 | 17 |
 | [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 3 | 2 | 0 | 3 | 6 | 1 |
 | [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 3 | 4 | 173 | 9 | 14 | 0 |
-| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 12 | 7 | 190 | 29 | 47 | 17 |
+| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 12 | 7 | 192 | 29 | 47 | 17 |
 | [payments](#payments) | `payments.settlement@1.0.0` | 6 | 8 | 8 | 49 | 12 | 44 | 24 |
 | [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 58 | 20 | 2 | 5 |
 | [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 6 | 4 | 0 | 9 | 9 | 0 |
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 3 | 24 | 0 |
 | [shipping](#shipping) | `shipping.delivery@1.0.0` | 4 | 0 | 1 | 0 | 1 | 1 | 0 |
 | [shop](#shop) | `shop.configuration@1.0.0` | 5 | 1 | 3 | 179 | 9 | 52 | 4 |
-| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 5 | 4 | 331 | 28 | 58 | 9 |
+| [studio](#studio) | `studio.workspace@1.2.0` | 12 | 5 | 4 | 333 | 28 | 58 | 9 |
 
 ## apps
 

@@ -482,5 +482,12 @@ describe("release units", () => {
     expect(wording("es-ES", before, after)[0]).toBe(
       "Países | Alemania | Alemania, Francia",
     );
+    // English writes a percentage without a space, a basis point is a hundredth of one.
+    expect(
+      wording("en-GB", before, after).filter((line) => line.includes("%")),
+    ).toEqual([
+      "Taxes · low · Tax rate · France | 5.5% | 7%",
+      "AI boundaries · Autopilot · Largest price change | 5% | 7.5%",
+    ]);
   });
 });

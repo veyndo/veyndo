@@ -1954,6 +1954,22 @@ class MerchantOrderOutput:
 
 
 @dataclass
+class MerchantOrderTransitionInputPositionsItem:
+    """Part of the `MerchantOrderTransitionInputPositionsItem` tool contract."""
+    id: str = field(metadata={"json": "id"})
+    quantity: int = field(metadata={"json": "quantity"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class MerchantOrderTransitionInputRestockItem:
+    """Part of the `MerchantOrderTransitionInputRestockItem` tool contract."""
+    id: str = field(metadata={"json": "id"})
+    quantity: int = field(metadata={"json": "quantity"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
 class MerchantOrderTransitionInput:
     """Input of the `merchant.order.transition` tool contract."""
     TOOL: ClassVar[str] = "merchant.order.transition"
@@ -1964,7 +1980,11 @@ class MerchantOrderTransitionInput:
     action: Optional[str] = field(default=None, metadata={"json": "action"})
     amount_minor: Optional[int] = field(default=None, metadata={"json": "amountMinor"})
     delivery_index: Optional[int] = field(default=None, metadata={"json": "deliveryIndex"})
+    positions: Optional[list[MerchantOrderTransitionInputPositionsItem]] = field(default=None, metadata={"json": "positions"})
+    preview: Optional[bool] = field(default=None, metadata={"json": "preview"})
+    refund: Optional[Literal["none", "owed", "paid"]] = field(default=None, metadata={"json": "refund"})
     request_key: Optional[str] = field(default=None, metadata={"json": "requestKey"})
+    restock: Optional[list[MerchantOrderTransitionInputRestockItem]] = field(default=None, metadata={"json": "restock"})
     return_id: Optional[str] = field(default=None, metadata={"json": "returnId"})
     tracking_code: Optional[str] = field(default=None, metadata={"json": "trackingCode"})
     tracking_url: Optional[str] = field(default=None, metadata={"json": "trackingUrl"})
@@ -8252,7 +8272,7 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.workflow": {"component": "orders", "read_only": False, "input": MerchantWorkflowInput, "description": "Read multilingual state machine and transitions"},
     "merchant.workflow.save": {"component": "orders", "read_only": False, "input": MerchantWorkflowSaveInput, "description": "Revision-bound declarative workflow extension"},
     "merchant.order": {"component": "orders", "read_only": True, "input": MerchantOrderInput, "description": "Read order detail and activity"},
-    "merchant.order.transition": {"component": "orders", "read_only": False, "input": MerchantOrderTransitionInput, "description": "Revision-checked order payment or delivery transition"},
+    "merchant.order.transition": {"component": "orders", "read_only": False, "input": MerchantOrderTransitionInput, "description": "Revision-checked order, payment, delivery or return transition"},
     "merchant.order.note": {"component": "orders", "read_only": False, "input": MerchantOrderNoteInput, "description": "Append an operational note"},
     "merchant.receipts": {"component": "orders", "read_only": False, "input": MerchantReceiptsInput, "description": "Read immutable order receipts"},
     "merchant.receipt.create": {"component": "orders", "read_only": False, "input": MerchantReceiptCreateInput, "description": "Generate a numbered immutable receipt and PDF"},

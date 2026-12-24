@@ -111,7 +111,9 @@ OpenAI requires the seller name) and report the surface's diagnostics later.
 ### Change tracking, full and delta exports
 
 Statement-level triggers on products, translations, category assignments and channel visibility
-queue changed root products in `product_feed_dirty`, but only for shops that have a feed. The feed
+queue changed root products in `product_feed_dirty`, but only for shops that have a feed. As in the
+[listing queue](storefront-listing.md#keeping-it-current), every transaction leaves its own mark, so two
+writers of one product do not wait for each other here. The feed
 worker (memory-worker role, next to the storefront listing projection) rebuilds those families for
 every feed of the shop, compares each item's content hash and writes only changed items, each with
 a new number from one sequence; vanished items become tombstones. A configuration change (or a

@@ -1697,6 +1697,20 @@ export interface MerchantOrderOutput {
 }
 
 /** Input of `merchant.order.transition`. */
+export interface MerchantOrderTransitionInputPositionsItem {
+  "id": string;
+  "quantity": number;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.order.transition`. */
+export interface MerchantOrderTransitionInputRestockItem {
+  "id": string;
+  "quantity": number;
+  [key: string]: unknown;
+}
+
+/** Input of `merchant.order.transition`. */
 export interface MerchantOrderTransitionInput {
   "action"?: string;
   /** With kind payment and state refunded: what the shop paid back itself, without a payment provider. */
@@ -1704,8 +1718,16 @@ export interface MerchantOrderTransitionInput {
   "deliveryIndex"?: number;
   "id": string;
   "kind": "order" | "payment" | "delivery" | "return";
+  /** With kind return, state received and no returnId: the pieces the buyer brought or sent back without a withdrawal. The step goods_back of the order says which are possible. */
+  "positions"?: Array<MerchantOrderTransitionInputPositionsItem>;
+  /** true changes nothing and returns the order as it would be. */
+  "preview"?: boolean;
+  /** With positions: owed gives the buyer the price of these pieces back and leaves the payout open, paid also records that the shop has just paid it back itself. none leaves the contract as it is. */
+  "refund"?: "none" | "owed" | "paid";
   "requestKey"?: string;
-  /** With kind return and state received: the withdrawal whose goods are back. */
+  /** With kind return: those of the pieces that are back which go into the stock again. Leave out damaged ones; without this field somebody decides it later with state restocked. */
+  "restock"?: Array<MerchantOrderTransitionInputRestockItem>;
+  /** With kind return: the recorded return whose goods are back (state received) or go into the stock (state restocked). */
   "returnId"?: string;
   "revision": number;
   "state": string;
@@ -7897,7 +7919,7 @@ export const toolCatalog = {
   "merchant.workflow": { component: "orders", readOnly: false, description: "Read multilingual state machine and transitions" },
   "merchant.workflow.save": { component: "orders", readOnly: false, description: "Revision-bound declarative workflow extension" },
   "merchant.order": { component: "orders", readOnly: true, description: "Read order detail and activity" },
-  "merchant.order.transition": { component: "orders", readOnly: false, description: "Revision-checked order payment or delivery transition" },
+  "merchant.order.transition": { component: "orders", readOnly: false, description: "Revision-checked order, payment, delivery or return transition" },
   "merchant.order.note": { component: "orders", readOnly: false, description: "Append an operational note" },
   "merchant.receipts": { component: "orders", readOnly: false, description: "Read immutable order receipts" },
   "merchant.receipt.create": { component: "orders", readOnly: false, description: "Generate a numbered immutable receipt and PDF" },

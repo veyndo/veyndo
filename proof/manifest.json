@@ -2268,8 +2268,8 @@
     },
     "components/catalog/src/store/feeds.rs": {
       "status": "unproved",
-      "sha256": "bc1953214547fd32bf9f6b78312570cbaeb5795b308797e440769fec506f8769",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "4fc365fe901fb1afbd4964a705b88820234f2fa51deb1a0a3780efc165a37ece",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/catalog/src/store/imported_lines.rs": {
       "status": "unproved",
@@ -2288,8 +2288,8 @@
     },
     "components/catalog/src/store/listing.rs": {
       "status": "unproved",
-      "sha256": "68cd043b60bb005b55abe3f8bd76efe1947dcf3efe5742009a9048dae0c76537",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "c51b0e59b9b8a04ad79fb55cac4b26c0cd9379b05b006526d590d0b3441cdc6d",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/catalog/src/store/media_jobs.rs": {
       "status": "unproved",
@@ -4563,8 +4563,8 @@
     },
     "components/inventory/src/store/reservations.rs": {
       "status": "unproved",
-      "sha256": "e14e8149aee75a7d000324b8f8f682f8b61991b932d49a45781cc0fab023f44a",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "c389d646188e3606d8a29b7878a127f2f490b68830061496b0f2bd791bb737f2",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/inventory/src/store/test_stock.rs": {
       "status": "unproved",
@@ -5021,6 +5021,11 @@
       "sha256": "56115bd16ee6086a86cf494b45bc4ed5927726ce70651a9d80b6493bdb4eb1c2",
       "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
+    "components/orders/src/domain/goods_back.rs": {
+      "status": "unproved",
+      "sha256": "b716da47ae97ab82340704c4f3e4137b46ccdb011af6b5e19a6467699b6b5984",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
+    },
     "components/orders/src/domain/import_product.rs": {
       "status": "unproved",
       "sha256": "49140b240c07b94c28639a9d909c3e90b90b7bf3687f2979a13712241113e7b9",
@@ -5073,13 +5078,13 @@
     },
     "components/orders/src/domain/order_transitions.rs": {
       "status": "reviewed-binding",
-      "sha256": "ef4f7b64acdec252dc091107deaa3abd69dd9b742ce461c1ab91c3485e3ff1fd",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "0b7f79e0d403ed584ed0663295f36aaad2e2d0b3b4d0592fa6fc89d9951b73ca",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/orders/src/domain/order_workflow.rs": {
       "status": "reviewed-binding",
-      "sha256": "1248c7b6a8d0fc7891807634c90a16fa5012d8d3189d3edb77445cd97dda37c3",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "2283bf817a349764eddad523c2aa0272158a75a569531c1f6e2b054aafe4f301",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/orders/src/domain/receipt_instructions.rs": {
       "status": "unproved",
@@ -5123,13 +5128,13 @@
     },
     "components/orders/src/domain/returns.rs": {
       "status": "unproved",
-      "sha256": "1521478c832d7da0f548053c0a4f6baf9a268dd65df7f9a53702568549fd35eb",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "0f65b14a342337aadce242fb4a9c36b4b8088df3b4eb42545b47bf0f69c8dcec",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/orders/src/domain/returns_tests.rs": {
       "status": "unproved",
-      "sha256": "a0988f45cf265bc924f2d9b1768d5121bc68367635fcc1c80c3a97613638c8d7",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "1a7184d9c4f356df0ab9dad230003aa2ca1a31aab8614c7a804c935710b2d73c",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/orders/src/domain/shown_facts.rs": {
       "status": "unproved",
@@ -5138,8 +5143,8 @@
     },
     "components/orders/src/domain.rs": {
       "status": "unproved",
-      "sha256": "1a2f2c6cc3c986105415b52e1769777085d26fb81086e8446d11910ffc0faf6b",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "ce8a68d2416463d24932f42e240859c787b1fbfefefe6153d6a7c400eca92aec",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/orders/src/http/account_orders.rs": {
       "status": "unproved",
@@ -5158,8 +5163,8 @@
     },
     "components/orders/src/http/delivery_split.rs": {
       "status": "reviewed-binding",
-      "sha256": "09c40a2b8ce9ac643b956a32d11e77893c2c5f09f084326cdd48ac01280a618a",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "b58c3a6f95234f23cfe92fb8f5571ca4cbba291dd349c44466fed784690af0f2",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/orders/src/http/downloads.rs": {
       "status": "unproved",
@@ -5168,8 +5173,8 @@
     },
     "components/orders/src/http/transitions.rs": {
       "status": "unproved",
-      "sha256": "9b544a3a90801f279ec18dfbf2c18859eb33693555742b6d92be480eb46f7bd9",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "3fbc94fb0e4ed277fe20a564b03a34732363f5d15045c5dbe526f521246e9a21",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/orders/src/http.rs": {
       "status": "unproved",
@@ -5188,18 +5193,28 @@
     },
     "components/orders/src/ports.rs": {
       "status": "unproved",
-      "sha256": "540c8614200b57d513759f09833018119283126776101f02b6dfa05175e886d5",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "b30972e863830645404b489a08dc934df40b91714bb400eec3cfc3d9a2b76975",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/orders/src/service/access.rs": {
       "status": "unproved",
       "sha256": "5f3c012ae571c25a912acc6380deac126057bc9cd7ea121e28a1739b75e13947",
       "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
     },
+    "components/orders/src/service/goods_back.rs": {
+      "status": "unproved",
+      "sha256": "b9a593a468023196298080699f632754df3c917f00e64fe107d02a07de3f2824",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
+    },
     "components/orders/src/service/kernel_lifecycle.rs": {
       "status": "unproved",
-      "sha256": "b414a1d074100cf836f3a5b4b6dd712843e6279bc667771ba1198f1f1158465d",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "0e94a65c3edad4034607a23bb310e51cb4db2bd00cda538eb7f8d51040ef5a1c",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
+    },
+    "components/orders/src/service/next_steps.rs": {
+      "status": "unproved",
+      "sha256": "b4264bdebf7538d7f6129d09eddea32759487d34dd5ffe749160ca541f9f965c",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/orders/src/service/order_stage.rs": {
       "status": "unproved",
@@ -5213,23 +5228,23 @@
     },
     "components/orders/src/service/return_steps.rs": {
       "status": "unproved",
-      "sha256": "cc42362a66a141937da0e38cd879629e3de296d7670e99abd56b9ef9b0877cce",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "b8d7cdfc36c1cc36753968b0232e89779afffc6e190156f0b8c6f47fb1817fdc",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/orders/src/service/transitions.rs": {
       "status": "reviewed-binding",
-      "sha256": "629c2fb956fc37ad1a7ea6a8752ce6c6ec5c9e38667c55753b2be677132cb9e5",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "861f16025384fc49e01561a4f6f4010ecb26d4eaf9b7513054beec5025c7c142",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/orders/src/service/withdrawals.rs": {
       "status": "unproved",
-      "sha256": "9382ab4342d551f2b4eacae87947e668e56b0c794683cf3dbbc5d753d91de655",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "263af20a951f32e914a7125238d627601f90eaa16033e84a0e85bd0275500cc4",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/orders/src/service.rs": {
       "status": "unproved",
-      "sha256": "74c5479a4e8dbc6d9bd2d1022fcdf463bb83b1cea14747ae01532632c0394c05",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+      "sha256": "64463dcca9c8efb7893458f91b593f06bff4aee6198b614148f40377aae89a9b",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/orders/src/store/account_orders.rs": {
       "status": "unproved",
@@ -5413,8 +5428,8 @@
     },
     "components/orders/src/types/events.rs": {
       "status": "unproved",
-      "sha256": "4b0fabda8661f49444e9357d807698ad9b447252f5d18e159bc7d13d37a1d2af",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "41f167b6e1d1aa43dfc74d4c0d4f9ac0a02d41aba2192dfdb6362ab66cb34545",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/orders/src/types/list_criteria.rs": {
       "status": "unproved",
@@ -5523,8 +5538,8 @@
     },
     "components/payments/src/domain/payouts.rs": {
       "status": "unproved",
-      "sha256": "99fea4d443fa03767eb1f48f6ed5687ad6226472fb55ee01f6f678d9f47c12c7",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "c373810fe40737a60ed912762c2fb637f856f29f1d06a915cae3e47561d057b4",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/payments/src/domain/receipt_guard.rs": {
       "status": "reviewed-binding",
@@ -5833,8 +5848,8 @@
     },
     "components/payments/src/store/settlement_splits.rs": {
       "status": "unproved",
-      "sha256": "153cb52337937208bdc54386e47b5be976cabf1e9104655f5c18bf0801022f0b",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "b37440c77ab9f6b00c8e3f637212cab792d3cddbeb271863b485efab78fcf3c5",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/payments/src/store/settlements.rs": {
       "status": "unproved",
@@ -5843,8 +5858,8 @@
     },
     "components/payments/src/store/split_list.rs": {
       "status": "unproved",
-      "sha256": "9363bb1abcf75b7dde3565f4986b1843ae8759200f2b0a373f577fec94141789",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "0b75acfd0778d65f26e402a56af99eccfac23745db1bb831c7cdcea421487534",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/payments/src/store/subscriptions.rs": {
       "status": "unproved",
@@ -6733,8 +6748,8 @@
     },
     "components/studio/src/http/orders.rs": {
       "status": "unproved",
-      "sha256": "5e70264ef3da4f2549ee236034e74d4ce8cf758a723888d7afd5a5142a11ae20",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "ce7daa8ac8078efaddcbf378c160798a9f5ae07bf7ded5aceb463e30727b68dd",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/studio/src/http/outbox.rs": {
       "status": "unproved",
@@ -10638,8 +10653,8 @@
     },
     "src/capabilities/catalog/core_catalog.rs": {
       "status": "unproved",
-      "sha256": "25765da517b581e915079d7e4421b154fef3d6f5f39d8df73d73cf89ba870e80",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "fe2210eab4d5d1437bf294540bdebc9625cf515eb8e04565a988a5a073b27641",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "src/capabilities/catalog.rs": {
       "status": "unproved",
@@ -10673,8 +10688,8 @@
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "453cce33dea2446d3e55a91191bbceffdd0eabf89cefae9429d9a3af88bb2567",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "918ce9538421541cfe8f3f88befb317d9a3be2b3c0e000391a7cf85edad9ee45",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
@@ -11268,8 +11283,8 @@
     },
     "src/graphql/merchant.rs": {
       "status": "unproved",
-      "sha256": "102e96ec6cebbebbc14262e92c5935636140f5974e90b156c8b73d62c697ea75",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "fbd0aa7147e36a6a17a29ab61171c0ae475dc24c72c479def7c2ce23de0ee2fa",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "src/graphql/mod.rs": {
       "status": "unproved",
@@ -11473,8 +11488,8 @@
     },
     "src/mcp/business_views_tests.rs": {
       "status": "unproved",
-      "sha256": "fc0ec4ee86b8328f0af5fd6d66c55ca62d29d10f8c66cd31b811c1c3c4a150db",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "79c7d1ba3448f6b7c421484818e841597b00fd6bbd3e6b338f0f6627e446ae58",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "src/mcp/catalog_documents.rs": {
       "status": "unproved",
@@ -11493,8 +11508,8 @@
     },
     "src/mcp/record_views.rs": {
       "status": "unproved",
-      "sha256": "9ff40239bc0c840f01ae9534d0c41c5facad580471851b4616ab6e1f580b9053",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "8ca24b95d2f1aeebddd8006089e5f2d617a9373772f6d4f84bc4c363c8298c41",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "src/mcp/storefront_views.rs": {
       "status": "unproved",
@@ -11518,8 +11533,8 @@
     },
     "src/migrations/schema.rs": {
       "status": "unproved",
-      "sha256": "1c01f0fa996e25f124a3e1ffb50a0d7ed3a1d3ce267571e89949272d51a14717",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "5c845e349c1dcfd3f1d1bfcc34e96133c3a5b6c23335b515eeba2848c27dc3a9",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "src/migrations/selection.rs": {
       "status": "unproved",
@@ -11538,8 +11553,8 @@
     },
     "src/modular_commerce/buyer_records.rs": {
       "status": "unproved",
-      "sha256": "5dfb8d94d01faf557a3024b2f693515f694a4c90fe25ac698233682e53fe3fcd",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "b44f28d648958cac8af55ff94321aeb645e8493f33b38fc6925f9c3434a00a51",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "src/modular_commerce/checkout.rs": {
       "status": "unproved",
@@ -11558,8 +11573,8 @@
     },
     "src/modular_commerce/duties.rs": {
       "status": "unproved",
-      "sha256": "b3f189a2eaf697a12f199dc19fb30d8da779ffc7990b4a464f6c136d44e9df55",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "98b947f02b63315291736a3e2e5369638b1c1ee9965c8e5c8d331d4e274802a8",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "src/modular_commerce/endings.rs": {
       "status": "unproved",
@@ -11578,8 +11593,8 @@
     },
     "src/modular_commerce/listing.rs": {
       "status": "unproved",
-      "sha256": "dc3422f483b69b68cd6f492463884efd5f5d549f222f9b24b776a25b0fe5e02d",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "3f484861d92d7f245b4c62e80de9752aa353495ea7f49463c86d43027a83e3a2",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "src/modular_commerce/mandates.rs": {
       "status": "unproved",
@@ -11608,8 +11623,8 @@
     },
     "src/modular_commerce/offers.rs": {
       "status": "unproved",
-      "sha256": "d0167ea707fa06ccaca1a6049df87c420a48653f8f93ba98afeafe15cdc4a2f5",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "bf9223d11ec329ffdac8cc7967c243c5573f1f7cb137d4efb2ad3bc169cb0d27",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "src/modular_commerce/partner_accounts.rs": {
       "status": "unproved",
@@ -11643,8 +11658,8 @@
     },
     "src/modular_commerce/publishing.rs": {
       "status": "unproved",
-      "sha256": "a2b118194c90786d6f5913b82294a64c7768719c1b4a596cb62bcd0a1b62df96",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "2d1cfdd28e74a535a71f4c11d320df498ccb25bb42d408470943985cadb13229",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
@@ -12183,8 +12198,8 @@
     },
     "src/ports/inventory.rs": {
       "status": "unproved",
-      "sha256": "42ef4c0218926d0f6c49c339b85d0bcca9b662ae6c54aee3fa7f8238457f9d5c",
-      "review": "Agent review: corrections of the cross-checks of the fourth round; downloads close with an accepted withdrawal of their article"
+      "sha256": "9edbcd5624f9999a093984d89e63d27a015201d04f42b89de3751fd3e2b47dd5",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "src/ports/marketing.rs": {
       "status": "unproved",
@@ -12803,6 +12818,10 @@
       "sha256": "d5a69ef8e8d3b3613cb5312ebc0e9c3f468432228e6634377a472c76bf2e3f0d",
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
+    "components/catalog/migrations/0049-marks-per-change.sql": {
+      "sha256": "b13d7b2a82448020638ea46fd5714a6824bee0de2f56272549f81147a8a285ca",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
+    },
     "components/checkout/migrations/0001-baseline.sql": {
       "sha256": "2e379d1de9434ddcf03ec89a43a0b45ce8e0f5e59fc7a14fa1ffb32a4591ff16",
       "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
@@ -13086,6 +13105,10 @@
     "components/payments/migrations/0040-partner-shares.sql": {
       "sha256": "074a1f51bb0f5bec115f1ca83fe395097ecee278512a8fc666d7692d458f4b1b",
       "review": "Agent review: the change touches surfaces, reads and tests; the modelled protocols are unchanged."
+    },
+    "components/payments/migrations/0049-refunds-to-recover.sql": {
+      "sha256": "1c38ed48c9f7d2fcdacdd317cae21fe7d951caf72cc0d6d02fb32f41e16a942c",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "components/pricing/migrations/0001-baseline.sql": {
       "sha256": "a8f0efd0d6ce7d769c3859fcaca39b8aaac8897cf37095950599441321a928db",
@@ -13520,8 +13543,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "9041c40f639f15db80219d2e58e8fe6d4036f89c4a97c8f392ed8da9dc60a325",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "81f12286ca8afed44e6d504201da960629b9dd8f316ba7e3b2a6a0fcfaee64cd",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -13604,8 +13627,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "93a264e3683f3e5365ebc6513c8318b96501dcaa2f36d1624b1b9d587aa78b01",
-      "review": "The list of past releases names its units; a waiting part of a package states the shop's own content"
+      "sha256": "aab58171665fd53e7aa99b53925d56488f20ae012493853bc6d2a997b9594fb0",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

@@ -7,22 +7,25 @@ COMMERCE = '/api/merchant/commerce/'
 WINDOW = (1813312800, 1813341600)
 
 
+def product(call, owner, label):
+    """A product of its own at 25.00 with five pieces in stock."""
+    sku = str(uuid.uuid4())
+    call('/api/merchant/products', {
+        'id': sku, 'revision': 0,
+        'catalog': {'active': True, 'parentId': None, 'productNumber': f'C-{sku[:8]}', 'options': {}, 'categoryIds': []},
+        'commerce': {'price': 25.0, 'taxRate': 19, 'stock': 5, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None, 'deliveryDays': 2,
+                     'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
+        'extra': {}, 'translations': {'en': {'name': label, 'description': label}}}, owner)
+    return sku
+
+
 def verify(call, command, owner, cashier, foreign):
     """`call(path, body, headers, status=)` and `command(operation, body, headers, status=)` belong to the suite; `cashier` may sell but not configure."""
     tenant, tag = owner['x-tenant'], uuid.uuid4().hex[:8]
     lift = f'lift-{tag}'
 
-    def product(label):
-        sku = str(uuid.uuid4())
-        call('/api/merchant/products', {
-            'id': sku, 'revision': 0,
-            'catalog': {'active': True, 'parentId': None, 'productNumber': f'C-{sku[:8]}', 'options': {}, 'categoryIds': []},
-            'commerce': {'price': 25.0, 'taxRate': 19, 'stock': 5, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None, 'deliveryDays': 2,
-                         'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
-            'extra': {}, 'translations': {'en': {'name': label, 'description': label}}}, owner)
-        return sku
     call(COMMERCE + 'capacity/pools', {'resourceKey': lift, 'totalCapacity': 1, 'unit': 'device'}, owner)
-    rented, access = product('Lift for a day'), product('Workshop access')
+    rented, access = product(call, owner, 'Lift for a day'), product(call, owner, 'Workshop access')
     sold = published_sale.publish(call, owner, f'day-{tag}', [
         published_sale.part(published_sale.LOAN, rented, lift), published_sale.part(published_sale.ACCESS, access)])
 

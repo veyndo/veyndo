@@ -13,8 +13,14 @@ export type OrderEvent = {
     kind?: string;
     number?: string;
     state?: string;
+    /** The pieces that come or came back, and those the stock has again once somebody decided that. */
+    coming?: Pieces[];
+    restocked?: Pieces[] | null;
   };
 };
+type Pieces = { quantity: number };
+const count = (pieces: Pieces[]) =>
+  pieces.reduce((sum, part) => sum + part.quantity, 0);
 /** The states of the order as the merchant named them. */
 export type OrderStates = {
   states?: { id: string; label?: LocalizedText }[];
@@ -38,6 +44,13 @@ export function useOrderEventText() {
         return `${o(data.kind ?? kind)} ${data.number ?? ""}`.trim();
     }
     if (!data.state) return o(kind);
+    if (kind === "return" && data.state === "received" && data.coming?.length)
+      return [
+        `${o("piecesBack")}: ${count(data.coming)}`,
+        ...(data.restocked
+          ? [`${o("piecesInStock")}: ${count(data.restocked)}`]
+          : []),
+      ].join(" · ");
     const named = workflow.states?.find((state) => state.id === data.state);
     const state =
       contentText(named?.label ?? {}, locale, workflow.mainLocale ?? "en-GB") ||

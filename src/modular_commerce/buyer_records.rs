@@ -19,6 +19,7 @@ use veyndo_core::{Error, Result, StatusCode};
 use veyndo_inventory::store::record_lists as windows;
 use veyndo_orders::store::payment_ledger::{OrderHead, order_heads, order_numbers};
 use veyndo_orders::store::{commerce_models as order_store, machine, record_lists, unit_orders};
+use veyndo_payments::domain::payouts::ShareState;
 use veyndo_payments::domain::payouts::order_of_split;
 use veyndo_payments::store::split_list;
 use veyndo_pricing::store::metering;
@@ -107,6 +108,10 @@ struct PartnerShare {
     /// What refunds took back from this share; a payout is what is left.
     refunded_minor: i64,
     released: bool,
+    /// Whether it waits, was paid out, was refunded before or has to be paid back after the payout.
+    state: ShareState,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    owed_back_minor: Option<i64>,
     currency: String,
     currency_scale: i16,
     model: Option<ModelName>,
@@ -253,32 +258,30 @@ async fn shares(
         .map(|head| (head.id.clone(), head))
         .collect();
     let names = SoldNames::of_orders(&mut *conn, tenant, &orders).await?;
-    let elements = page
-        .elements
-        .iter()
-        .flat_map(|row| {
-            let model = active.model_name(row.model_lock.as_deref());
-            let (order, period) = order_of_split(&row.order_id);
-            let model = names.titled(order, model);
-            let head = heads.get(order);
-            offers::shares(&|_| false, row, false)
-                .into_iter()
-                .filter(|share| share.party_id == partner)
-                .map(move |share| PartnerShare {
-                    order_number: head.and_then(|h| h.number.clone()).unwrap_or_default(),
-                    ordered_at: head.map_or(row.created_at, |h| h.created_at),
-                    period_key: period.map(str::to_owned),
-                    order_state: head.and_then(|h| h.state.clone()),
-                    role: share.role,
-                    share_minor: share.share_minor,
-                    refunded_minor: share.refunded_minor,
-                    released: share.released,
-                    currency: row.currency.clone(),
-                    currency_scale: row.currency_scale,
-                    model: model.clone(),
-                })
-        })
-        .collect();
+    let mut elements = Vec::new();
+    for row in &page.elements {
+        let model = active.model_name(row.model_lock.as_deref());
+        let (order, period) = order_of_split(&row.order_id);
+        let model = names.titled(order, model);
+        let head = heads.get(order);
+        let theirs = offers::shares(&|_| false, row, false)?.into_iter();
+        let theirs = theirs.filter(|share| share.party_id == partner);
+        elements.extend(theirs.map(|share| PartnerShare {
+            order_number: head.and_then(|h| h.number.clone()).unwrap_or_default(),
+            ordered_at: head.map_or(row.created_at, |h| h.created_at),
+            period_key: period.map(str::to_owned),
+            order_state: head.and_then(|h| h.state.clone()),
+            role: share.role,
+            share_minor: share.share_minor,
+            refunded_minor: share.refunded_minor,
+            released: share.released,
+            state: share.state,
+            owed_back_minor: share.owed_back_minor,
+            currency: row.currency.clone(),
+            currency_scale: row.currency_scale,
+            model: model.clone(),
+        }));
+    }
     Ok(RecordPage {
         elements,
         total: page.total,

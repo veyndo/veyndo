@@ -373,23 +373,15 @@ function screens() {
 }
 
 it("writes no time without the language of the interface and no unit behind a bare number", () => {
-  // These screens of the environments and the bulk exports still have to follow.
-  const open = ["ReleaseScenarios.tsx", "BulkExports.tsx", "useValueText.ts"];
   const list = screens();
   expect(list.length).toBeGreaterThan(500);
   const found = (rule: RegExp) =>
     list.filter(({ text }) => rule.test(text)).map(({ file }) => file);
-  expect(
-    found(/\.toLocale(Date|Time)?String\(\)/).filter(
-      (file) => !open.some((name) => file.endsWith(name)),
-    ),
-  ).toEqual([]);
+  expect(found(/\.toLocale(Date|Time)?String\(\)/)).toEqual([]);
   // A share or a time comes from the shared measures; a style has no space before its unit.
   expect(
     found(/\}( |&nbsp;)(ms|%)[`"<),\s]|\}%\s*</).filter(
-      (file) =>
-        !/i18n\.ts$|\/measures\.ts$/.test(file) &&
-        !open.some((name) => file.endsWith(name)),
+      (file) => !/i18n\.ts$|\/measures\.ts$/.test(file),
     ),
   ).toEqual([]);
 });

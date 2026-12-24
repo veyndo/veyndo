@@ -118,6 +118,10 @@ export type PartnerShare = {
   shareMinor: number;
   refundedMinor: number;
   released: boolean;
+  /** `own` stays with the shop; `to_recover` was paid out before a refund took from it. */
+  state: "own" | "open" | "released" | "refunded" | "to_recover";
+  /** What the partner owes back after a refund that came later than the payout. */
+  owedBackMinor?: number;
   currency: string;
   currencyScale: number;
   model: RecordModel;

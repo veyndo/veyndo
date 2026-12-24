@@ -201,7 +201,8 @@ assert 'openObligations' in json.dumps(seal('order','sealed',409))
 seal('delivery','shipped');seal('delivery','delivered')
 if req('/api/merchant/orders/'+sealed['id'],h=h)['payment']['state']!='authorized':seal('payment','paid')
 sealed=seal('order','sealed')
-assert [action['id'] for action in sealed['workflow']['actions']]==['record_refund'],sealed['workflow']['actions']
+# What a finished order still offers is about money and goods that go back.
+assert [action['id'] for action in sealed['workflow']['actions']]==['record_refund','goods_back'],sealed['workflow']['actions']
 for kind,state in [('payment','paid'),('delivery','shipped')]:
     denied=req('/api/merchant/orders/'+sealed['id']+'/transition',{'revision':sealed['revision'],'kind':kind,'state':state},h,expected=409)
     assert 'terminalOrder' in json.dumps(denied)

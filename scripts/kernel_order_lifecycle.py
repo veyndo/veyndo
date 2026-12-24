@@ -7,6 +7,7 @@ cancellation, rental, withdrawal, dispute and access that waits for its turn. Ev
 order ends with a kernel ledger that equals its payment ledger and rows that its history rebuilds. The provider answers
 are local fixtures; the Stripe service runs the same ledger check in `stripe_payments.py`.
 """
+import concurrent.futures
 import copy
 import hashlib
 import hmac
@@ -208,11 +209,11 @@ class Order:
         return kernel_ledger.check(SHOP, [self.id])[0]
 
 
-def product(label, stock=50, number=None):
+def product(label, stock=50, number=None, parent=None):
     sku = str(uuid.uuid4())
     call('/api/merchant/products', {
         'id': sku, 'revision': 0,
-        'catalog': {'active': True, 'parentId': None, 'productNumber': number or 'LIFE-' + sku[:8], 'options': {}, 'categoryIds': []},
+        'catalog': {'active': True, 'parentId': parent, 'productNumber': number or 'LIFE-' + sku[:8], 'options': {'size': 'M'} if parent else {}, 'categoryIds': []},
         'commerce': {'price': 25.0, 'taxRate': 19, 'stock': stock, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None,
                      'deliveryDays': 2, 'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
         'extra': {}, 'translations': {'en': {'name': label, 'description': label}}}, AH)
@@ -1193,7 +1194,7 @@ def single_pieces(provider, goods):
     # The oldest withdrawal is paid first, the next one gets the rest.
     refund(order, piece, 'partially_refunded')
     assert owed(order) == {'return_2_refund': piece - 100} and order.states()['return_1_refund'] == 'satisfied'
-    received = [action for action in order.read()['workflow']['actions'] if action['kind'] == 'return']
+    received = [action for action in order.read()['workflow']['actions'] if action.get('returnId')]
     assert [action['returnId'] for action in received] == [second['id']], received
     back(order, second)
     assert parcels(order) == ['delivered', 'withdrawn'] and stock(goods) == on_hand + 1
@@ -1241,6 +1242,149 @@ def single_pieces(provider, goods):
     assert piecewise.read()['state'] == 'cancelled' and piecewise.balances() == {} and set(parcels(piecewise)) == {'withdrawn'}
     piecewise.balanced()
     passed('unpaid pieces are waived, money without a provider goes back by the word of the shop, and the last piece ends the order')
+
+
+def offered(order, id):
+    """A step the order offers, by its id."""
+    return next((action for action in order.read()['workflow']['actions'] if action['id'] == id), None)
+
+
+def brought(order, *pieces, expected=200, **more):
+    """The merchant records goods that are back and that nobody withdrew."""
+    return order.move('return', 'received', expected=expected, positions=[{'id': id, 'quantity': quantity} for id, quantity in pieces], **more)
+
+
+def goods_back(provider, goods):
+    """The merchant records at the order which goods came back, which of them the stock gets again and what becomes of their price."""
+    three, family = {'referencedId': goods, 'quantity': 3}, product('Brought back family', 9)
+    own = product('Brought back alone', 5, parent=family)
+    order = paid(provider, [three, own])
+    assert offered(order, 'goods_back') is None, 'nothing left the shop yet'
+    order.move('delivery', 'shipped')
+    order.move('delivery', 'delivered')
+    order.move('order', 'in_progress')
+    order.move('order', 'completed')
+    total = order.read()['money']['minor']
+    piece = round(next(line for line in order.read()['lineItems'] if line['referencedId'] == goods)['price']['totalPrice'] * 100) // 3
+    offer = offered(order, 'goods_back')
+    assert sorted((p['id'], p['quantity'], p['restock']) for p in offer['positions']) == sorted([(goods, 3, 3), (own, 1, 1)]), offer
+    assert offer['refunds'] == ['owed'], offer
+
+    # Never more pieces than the buyer has, each article once, and only what is back goes into the stock. The provider pays its money back itself.
+    before, on_hand = order.everything(), (stock(goods), stock(own))
+    one = [{'id': goods, 'quantity': 1}]
+    for body, status in (({'positions': [{'id': goods, 'quantity': 4}]}, 409), ({'positions': [{'id': goods, 'quantity': 0}]}, 400), ({'positions': []}, 400),
+                         ({'positions': [*one, *one]}, 400), ({'positions': [{'id': 'unknown', 'quantity': 1}]}, 409), ({'positions': 'all'}, 400),
+                         ({'positions': one, 'restock': [{'id': goods, 'quantity': 2}]}, 409), ({'positions': one, 'restock': [{'id': own, 'quantity': 1}]}, 409),
+                         ({'positions': one, 'refund': 'some'}, 400), ({'positions': one, 'refund': 'paid'}, 409), ({'positions': one, 'returnId': 'w'}, 400), ({}, 400)):
+        order.move('return', 'received', expected=status, **body)
+        assert (order.everything(), stock(goods), stock(own)) == (before, *on_hand), body
+    # A preview says what the refund comes to and changes nothing.
+    would = order.move('return', 'received', positions=[{'id': goods, 'quantity': 2}], restock=one, refund='owed', preview=True, requestKey=key())
+    assert (would['returns'][-1]['refundMinor'], order.everything(), stock(goods)) == (2 * piece, before, on_hand[0]), would['returns']
+
+    # Two pieces come back, one of them damaged: the stock gets one, the buyer the price of both, and the finished order stays finished.
+    brought(order, (goods, 2), restock=one, refund='owed')
+    entry = order.read()['returns'][-1]
+    assert (entry['state'], entry['refundMinor'], entry['restocked'], entry['whole']) == ('received', 2 * piece, one, False), entry
+    assert (stock(goods), stock(own)) == (on_hand[0] + 1, on_hand[1]) and order.read()['state'] == 'completed'
+    assert returned(order) == {'return_1_receive': 'satisfied', 'return_1_refund': 'ready'} and owed(order) == {'return_1_refund': 2 * piece}
+    heard = [event for event in order.read()['activity'] if event['kind'] == 'return'][0]
+    assert heard['actorName'] == 'Owner' and heard['data']['restocked'] == one and heard['data']['coming'][0]['quantity'] == 2, heard
+    refund(order, 2 * piece, 'partially_refunded')
+    assert owed(order) == {} and order.balances() == {'cash': total - 2 * piece, 'refunds': 2 * piece, 'revenue': -total}
+    order.balanced()
+
+    # The last piece comes back once, however often and however close together somebody records it.
+    seen, body = order.read()['revision'], {'positions': one, 'restock': one, 'refund': 'none'}
+    def again(_):
+        try:
+            order.move('return', 'received', revision=seen, **body)
+            return True
+        except AssertionError:
+            return False
+    with concurrent.futures.ThreadPoolExecutor(6) as pool:
+        assert sorted(pool.map(again, range(6))) == [False] * 5 + [True]
+    assert stock(goods) == on_hand[0] + 2 and offered(order, 'goods_back')['positions'] == [{'id': own, 'quantity': 1, 'restock': 1}]
+    brought(order, (goods, 1), expected=409, restock=one)
+    repeated = {'positions': [{'id': own, 'quantity': 1}], 'revision': order.read()['revision'], 'requestKey': key()}
+    answers = [order.move('return', 'received', **repeated) for _ in range(2)]
+    assert answers[0] == answers[1] and len(order.read()['returns']) == 3 and offered(order, 'goods_back') is None
+    # Nobody said what the stock gets of that piece: the order asks, and takes one answer.
+    entry = order.read()['returns'][-1]
+    assert entry['undecided'] and stock(own) == on_hand[1]
+    ask = offered(order, f"return_{entry['id']}_restocked")
+    assert ask['positions'] == [{'id': own, 'quantity': 1, 'restock': 1}], ask
+    order.move('return', 'restocked', expected=400, returnId=entry['id'])
+    order.move('return', 'restocked', expected=409, returnId=entry['id'], restock=[{'id': own, 'quantity': 2}])
+    order.move('return', 'restocked', returnId=entry['id'], restock=[{'id': own, 'quantity': 1}])
+    order.move('return', 'restocked', expected=409, returnId=entry['id'], restock=[{'id': own, 'quantity': 1}])
+    # The stock of the variant that was sold, not of its main product.
+    assert (stock(own), stock(family)) == (on_hand[1] + 1, 9) and offered(order, ask['id']) is None and len(order.facts('return.restocked')) == 1
+    # Those two were not refunded. The buyer can still withdraw from what is back: nothing has to travel, and the money goes back.
+    assert parcels(order) == ['returned'] and order.balances()['refunds'] == 2 * piece
+    late = withdraw(order, positions=[{'id': own, 'quantity': 1}])
+    assert (late['state'], late['coming'], late['refundMinor']) == ('received', [], total - 3 * piece - order.read()['cart']['shippingCosts']['totalPrice'] * 100), late
+    assert stock(own) == on_hand[1] + 1
+    refund(order, late['refundMinor'], 'partially_refunded')
+    order.balanced()
+    passed('goods that are back are recorded at their order: the stock gets each sellable piece once, the buyer its price, and the finished order stays finished')
+
+    # A parcel that never reached the buyer comes back with its price; the rest of the order still leaves.
+    returned_to_sender = paid(provider, [three])
+    returned_to_sender.move('delivery', 'shipped')
+    on_hand = stock(goods)
+    said = brought(returned_to_sender, (goods, 3), expected=409, restock=one)['errors'][0]['detail']
+    assert said == 'Goods that are still on their way to the buyer come back together with their price', said
+    accepted = tool('merchant.order.transition', {'id': returned_to_sender.id, 'revision': returned_to_sender.read()['revision'], 'kind': 'return', 'state': 'received',
+                                                  'positions': [{'id': goods, 'quantity': 3}], 'restock': [{'id': goods, 'quantity': 3}], 'refund': 'owed'})
+    assert not accepted.get('isError'), accepted
+    total = returned_to_sender.read()['money']['minor']
+    assert returned_to_sender.read()['returns'][-1]['refundMinor'] == total and stock(goods) == on_hand + 3
+    refund(returned_to_sender, total, 'refunded')
+    assert returned_to_sender.read()['state'] == 'cancelled' and stock(goods) == on_hand + 3
+    returned_to_sender.balanced()
+
+    # Goods the shop still has are not among those that are back, and an order that is cancelled later frees each piece once.
+    partly = place([three], MANUAL)
+    on_hand = stock(goods)
+    call(f'/api/merchant/orders/{partly.id}/deliveries/split', {'revision': partly.read()['revision'], 'deliveryIndex': 0, 'positions': one, 'requestKey': key()}, AH)
+    partly.move('payment', 'paid')
+    partly.move('delivery', 'shipped', deliveryIndex=1)
+    partly.move('delivery', 'delivered', deliveryIndex=1)
+    assert offered(partly, 'goods_back')['positions'] == [{'id': goods, 'quantity': 1, 'restock': 1}]
+    brought(partly, (goods, 2), expected=409)
+    # The shop took this money itself and says that it has just paid it back.
+    assert offered(partly, 'goods_back')['refunds'] == ['paid', 'owed']
+    brought(partly, (goods, 1), restock=one, refund='paid')
+    read = partly.read()
+    assert (read['payment']['state'], read['payment']['refundedMinor'], read['returns'][-1]['refundMinor']) == ('partially_refunded', piece, piece), read['payment']
+    assert parcels(partly) == ['open', 'returned'] and stock(goods) == on_hand + 1 and owed(partly) == {}
+    partly.move('payment', 'refunded', amountMinor=read['money']['minor'] - piece)
+    partly.move('order', 'cancelled')
+    assert stock(goods) == on_hand + 3
+    partly.balanced()
+
+    # Goods of an accepted withdrawal go into the stock when they arrive. One recorded without a word about the stock is asked for later.
+    for says in (True, False):
+        waits = paid(provider, [three])
+        waits.move('delivery', 'shipped')
+        on_hand, entry = stock(goods), withdraw(waits, positions=[{'id': goods, 'quantity': 2}])
+        assert offered(waits, f"return_{entry['id']}_received")['positions'] == [{'id': goods, 'quantity': 2, 'restock': 2}]
+        waits.move('return', 'received', expected=409, returnId=entry['id'], restock=[{'id': goods, 'quantity': 3}])
+        waits.move('return', 'restocked', expected=409, returnId=entry['id'], restock=one)
+        back(waits, entry, **({'restock': one} if says else {}))
+        assert stock(goods) == on_hand + says and (offered(waits, f"return_{entry['id']}_restocked") is None) is says
+        waits.balanced()
+
+    # What is lent has its own way back and is not among the goods, and an order without goods of the stock offers no such step.
+    for items, pieces in (([bought(LOAN, 40000, 41000), goods], [{'id': goods, 'quantity': 1, 'restock': 1}]), ([bought(LOAN, 42000, 43000)], None)):
+        hired = place(items, MANUAL)
+        for state in ('shipped', 'delivered') if pieces else ():
+            hired.move('delivery', state)
+        step = offered(hired, 'goods_back')
+        assert (step and step['positions']) == pieces, hired.read()['workflow']
+    passed('a parcel that never arrived comes back with its price, what the shop still has is no return, and a withdrawal fills the stock when its goods arrive')
 
 
 def same_books(provider, goods):
@@ -1907,6 +2051,7 @@ def verify(provider, paypal_url):
     disputes(provider, goods)
     withdrawals(provider, goods)
     single_pieces(provider, goods)
+    goods_back(provider, goods)
     same_books(provider, goods)
     nothing_leaves(provider, gear)
     renewals(provider)

@@ -25,7 +25,7 @@ export const recordStates: Record<RecordKind, string[]> = {
   reservations: ["tentative", "committed", "consumed", "released"],
   pools: [],
   usage: ["open", "rated"],
-  splits: ["open", "released", "refunded"],
+  splits: ["open", "released", "to_recover", "refunded"],
   agreements: ["open", "settled", "cancelled"],
 };
 
@@ -139,6 +139,10 @@ export type SplitShare = {
   /** What refunds took back from this share; a payout is what is left. */
   refundedMinor: number;
   released: boolean;
+  /** `own` stays with the shop; `to_recover` was paid out before a refund took from it. */
+  state: "own" | "open" | "released" | "refunded" | "to_recover";
+  /** What the partner owes back; missing where the shop has not written it down. */
+  owedBackMinor?: number;
   actions: Offer[];
 };
 export type SplitRow = Listed & {

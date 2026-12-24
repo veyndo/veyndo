@@ -1168,7 +1168,7 @@
         "audit",
         "apps"
       ],
-      "description": "The shop accepted a withdrawal, or its goods are back. `coming` lists the pieces that have to come back, `refundMinor` is what the buyer gets back for them.",
+      "description": "The shop accepted a withdrawal, or goods are back. `coming` lists the pieces that come or came back, `refundMinor` is what the buyer gets back for them. `restocked` lists the returned pieces that went into the stock again, once somebody decided that.",
       "file": "order.return_changed.v1.json",
       "kind": "order.return_changed",
       "producers": [

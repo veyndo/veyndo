@@ -293,6 +293,7 @@ def verify(req, sql, check):
     money.activate('marketplace')
     verify_refunded_payouts(money, check)
     verify_division(money, check)
+    verify_own_share(money, check)
     verify_metered(money, check)
 
 
@@ -411,9 +412,10 @@ def verify_times(shop, order, now, check):
     check('A rental added for a time takes its place in the pool and gives it back; damage is recorded with or without a deposit')
 
 
-def divide(shop, order, parts, expected=200):
-    """`parts` are (partner, amount); one partner can have several."""
-    shares = [{'partyId': party, 'role': 'executor', 'obligationId': f'{party}-{at}', 'shareMinor': minor} for at, (party, minor) in enumerate(parts)]
+def divide(shop, order, parts, expected=200, own=()):
+    """`parts` are (partner, amount); one partner can have several. `own` names what the shop keeps."""
+    shares = [{'partyId': party, 'role': 'platform' if party in own else 'executor', 'obligationId': f'{party}-{at}', 'shareMinor': minor}
+              for at, (party, minor) in enumerate(parts)]
     return shop.post('/splits', {'orderId': order, 'split': {
         'currency': 'EUR', 'currencyScale': 2, 'grossMinor': sum(minor for _, minor in parts), 'shares': shares}}, expected=expected)
 
@@ -449,7 +451,10 @@ def verify_refunded_payouts(shop, check):
     listed = {share['partyId']: share['shareMinor'] - share['refundedMinor'] for share in split(order)['shares'] if not share['released']}
     assert listed == left, (listed, left)
     assert {party: release(order, party) for party in left} == left
-    assert waiting() == (0, 0) and split(order)['state'] == 'released'
+    # The first partner was paid before the second refund and owes its part of it.
+    owed = {share['partyId']: share.get('owedBackMinor') for share in split(order)['shares']}
+    assert owed == {'north': account(order, 'north'), 'platform': None, 'south': None} and owed['north'] > 0, (owed, shop.balances(order))
+    assert waiting() == (0, 0) and split(order)['state'] == 'to_recover', split(order)
     assert account(order, 'platform') == account(order, 'south') == 0
 
     # An account collects a partner's shares of all orders, so every order here has its own partners.
@@ -525,6 +530,60 @@ def verify_division(shop, check):
         settle(shop.owner, 200, step)
     assert shop.owed(order)[1]['settlement_1_pay_out']['state'] == 'satisfied'
     check('Nobody states a payout while a recorded share waits; without a split the obligation is kept by hand')
+
+
+def verify_own_share(shop, check):
+    """What the shop keeps of a split is paid out to nobody, and a refund after a payout names what the partner owes back."""
+    def split(order):
+        return shop.records('splits', order=order)['elements'][0]
+
+    def states(order):
+        row = split(order)
+        return row['state'], [(share['state'], share['released'], share.get('owedBackMinor')) for share in row['shares']]
+
+    def found(state):
+        return {row['orderId'] for row in shop.records('splits', state=state, limit=100)['elements']}
+
+    def pay_out(order, party, expected=200):
+        return shop.post('/splits/release', {'orderId': order, 'partyId': party, 'revision': split(order)['revision']}, expected=expected)
+
+    def refund(order, minor):
+        shop.post('/splits/refund', {'orderId': order, 'refundMinor': minor, 'revision': split(order)['revision']})
+
+    def owes(order, partner):
+        return shop.balances(order).get(f'acct:party:{partner}:EUR', 0)
+    order, partner = shop.shared(), f'mill-{uuid.uuid4().hex[:6]}'
+    divide(shop, order, [(partner, 8000), ('hall', 2000)], own=('hall',))
+    row = split(order)
+    assert row['state'] == 'open' and [offered(share) for share in row['shares']] == [['release'], []], row
+    assert [one['subject'] for one in shop.owed(order)[1]['settlement_1_pay_out']['actions']] == [partner], shop.owed(order)
+    refused = pay_out(order, 'hall', expected=409)
+    assert refused['errors'][0]['detail'] == 'This share stays with the shop; there is nothing to pay out', refused
+    assert states(order) == ('open', [('open', False, None), ('own', False, None)]), states(order)
+    assert pay_out(order, partner)['releasedMinor'] == 8000
+    # The partner is paid, so the promise to pay partners is kept; the shop has no step left to take for itself.
+    assert states(order) == ('released', [('released', True, None), ('own', False, None)]), states(order)
+    assert shop.owed(order)[1]['settlement_1_pay_out']['state'] == 'satisfied', shop.owed(order)
+    check('The share the shop keeps is neither offered nor paid out, and the split is settled once its partners are paid')
+
+    # A refund takes from the share that was paid out: the partner owes it back, and the ledger names the same amount.
+    refund(order, 2500)
+    assert states(order) == ('to_recover', [('to_recover', True, 2000), ('own', False, None)]), states(order)
+    refund(order, 7500)
+    assert states(order) == ('to_recover', [('to_recover', True, 8000), ('own', False, None)]) and owes(order, partner) == 8000, (states(order), shop.balances(order))
+    assert order in found('to_recover') and order not in found('released') | found('refunded') | found('open')
+    # Refunded before the payout, the same split owes nobody anything; paid between two refunds, only the second one comes back.
+    order, partner = shop.shared(), f'mill-{uuid.uuid4().hex[:6]}'
+    divide(shop, order, [(partner, 8000), ('hall', 2000)], own=('hall',))
+    refund(order, 10000)
+    assert states(order) == ('refunded', [('refunded', False, None), ('own', False, None)]) and order in found('refunded'), states(order)
+    order, partner = shop.shared(), f'mill-{uuid.uuid4().hex[:6]}'
+    divide(shop, order, [(partner, 8000), ('hall', 2000)], own=('hall',))
+    refund(order, 5000)
+    assert pay_out(order, partner)['releasedMinor'] == 4000
+    refund(order, 5000)
+    assert states(order) == ('to_recover', [('to_recover', True, 4000), ('own', False, None)]) and owes(order, partner) == 4000, (states(order), shop.balances(order))
+    check('A split refunded after its payout says that it was paid out and what has to come back, the amount the ledger names')
 
 
 def verify_metered(shop, check):

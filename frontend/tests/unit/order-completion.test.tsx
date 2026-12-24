@@ -326,7 +326,9 @@ const withdrawnOrder = {
   state: "in_progress",
   createdAt: "2026-12-20T10:00:00Z",
   cart: { price: { currency: "EUR", totalPrice: 75 }, lineItems: [] },
-  lineItems: [{ id: "mug", referencedId: "mug", label: "Blue mug" }],
+  lineItems: [
+    { id: "mug", referencedId: "mug", label: "Blue mug", quantity: 3 },
+  ],
   payment: { state: "paid" },
   activity: [],
   deliveries: [
@@ -503,3 +505,285 @@ it("accepts a withdrawal of single pieces that are still part of the order", asy
     goodsReceived: true,
   });
 });
+
+const sale = {
+  ...withdrawnOrder,
+  revision: 7,
+  state: "completed",
+  payment: { state: "paid", provider: "cash" },
+  lineItems: [
+    { id: "mug", referencedId: "mug", label: "Blue mug", quantity: 3 },
+    { id: "card", referencedId: "card", label: "Gift card", quantity: 1 },
+  ],
+  deliveries: [
+    {
+      state: "delivered",
+      shippingMethod: { name: "Pickup" },
+      positions: [{ id: "mug", quantity: 3 }],
+    },
+  ],
+  returns: [] as any[],
+  activity: [
+    {
+      id: "a1",
+      kind: "return",
+      actorName: "Grace",
+      createdAt: "2026-12-20T10:00:00Z",
+      data: {
+        kind: "return",
+        state: "received",
+        positions: [],
+        coming: [{ id: "mug", quantity: 2 }],
+        restocked: [{ id: "mug", quantity: 1 }],
+      },
+    },
+  ],
+  workflow: {
+    states: order.workflow.states,
+    atRegister: true,
+    openObligations: [],
+    actions: [
+      {
+        id: "goods_back",
+        kind: "return",
+        state: "received",
+        from: "delivered",
+        positions: [
+          { id: "mug", quantity: 3, restock: 3 },
+          { id: "card", quantity: 1, restock: 0 },
+        ],
+        refunds: ["paid", "owed"],
+        enabled: true,
+      },
+    ],
+  },
+};
+
+/** The order page over a server that answers a preview with the price of the named pieces. */
+async function page(
+  stored: any,
+  locale: "en-GB" | "de-DE" | "fr-FR" | "es-ES",
+) {
+  const posted: any[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const body = init?.method === "POST" && JSON.parse(String(init.body));
+      if (body) posted.push(body);
+      if (body?.preview)
+        return Response.json({
+          ...stored,
+          returns: [
+            { refundMinor: 1000 * body.positions[0].quantity, creditMinor: 0 },
+          ],
+        });
+      return Response.json(
+        url.includes("/orders/order-1") ? stored : { elements: [] },
+      );
+    }),
+  );
+  const { container } = render(
+    <LocaleScope locale={locale}>
+      <OrderDetail
+        id="order-1"
+        request={createStudioRequest("token", "shop-a", locale)}
+        rights={["orders.read", "orders.write"]}
+        onBack={() => {}}
+        download={async () => {}}
+      />
+    </LocaleScope>,
+  );
+  await screen.findByRole("heading", { name: "10023" });
+  return { posted, container };
+}
+
+it.each([
+  ["en-GB", "Goods came back", "Record the return", "Refund", "€20.00"],
+  [
+    "de-DE",
+    "Ware kam zurück",
+    "Rückgabe eintragen",
+    "Erstattung",
+    "20,00\u00a0€",
+  ],
+  [
+    "fr-FR",
+    "Marchandise rapportée",
+    "Enregistrer le retour",
+    "Remboursement",
+    "20,00\u00a0€",
+  ],
+  [
+    "es-ES",
+    "La mercancía volvió",
+    "Registrar la devolución",
+    "Reembolso",
+    "20,00\u00a0€",
+  ],
+] as const)(
+  "records what the buyer brought back, what the stock gets and the refund in %s",
+  async (locale, opens, records, refunds, amount) => {
+    const { posted, container } = await page(sale, locale);
+    fireEvent.click(screen.getByRole("button", { name: opens }));
+    const record = screen.getByRole("button", { name: records });
+    expect(record).toBeDisabled();
+    // Three numbers: mugs back, mugs into the stock, and gift cards back; the stock never held the cards.
+    const [back, stock, cards] = screen.getAllByRole("spinbutton");
+    expect(screen.getAllByRole("spinbutton")).toHaveLength(3);
+    expect(cards).toHaveValue(0);
+    for (const wrong of ["4", "-1", "1.5"]) {
+      fireEvent.change(back, { target: { value: wrong } });
+      expect(record).toBeDisabled();
+    }
+    fireEvent.change(back, { target: { value: "2" } });
+    // What is back goes into the stock unless somebody leaves it out.
+    expect(stock).toHaveValue(2);
+    expect(record).toBeEnabled();
+    fireEvent.change(stock, { target: { value: "3" } });
+    expect(record).toBeDisabled();
+    fireEvent.change(stock, { target: { value: "1" } });
+    fireEvent.change(screen.getByLabelText(refunds), {
+      target: { value: "paid" },
+    });
+    await waitFor(() =>
+      expect(container.textContent?.replace(/\u202f/g, "\u00a0")).toContain(
+        amount,
+      ),
+    );
+    expect(posted).toEqual([
+      expect.objectContaining({
+        preview: true,
+        revision: 7,
+        positions: [{ id: "mug", quantity: 2 }],
+      }),
+    ]);
+    fireEvent.click(record);
+    await waitFor(() => expect(posted).toHaveLength(2));
+    expect(posted[1]).toMatchObject({
+      kind: "return",
+      state: "received",
+      revision: 7,
+      positions: [{ id: "mug", quantity: 2 }],
+      restock: [{ id: "mug", quantity: 1 }],
+      refund: "paid",
+    });
+    expect(posted[1]).not.toHaveProperty("preview");
+    expect(posted[1].requestKey).toBeTruthy();
+    // The history names the pieces, those the stock has again, and the person.
+    expect(container.textContent).toMatch(/: 2 · .*: 1/);
+    expect(container.textContent).toContain("Grace");
+  },
+);
+
+it("asks once which goods of a return go into the stock and shows the answer", async () => {
+  const entry = {
+    id: "b-1",
+    state: "received",
+    whole: false,
+    positions: [],
+    coming: [{ deliveryIndex: 0, id: "mug", quantity: 2 }],
+    creditMinor: 0,
+    refundMinor: 0,
+  };
+  const step = {
+    id: "return_b-1_restocked",
+    kind: "return",
+    state: "restocked",
+    from: "received",
+    returnId: "b-1",
+    positions: [{ id: "mug", quantity: 2, restock: 2 }],
+    enabled: true,
+  };
+  const { posted } = await page(
+    {
+      ...sale,
+      returns: [entry],
+      workflow: { ...sale.workflow, actions: [step] },
+    },
+    "en-GB",
+  );
+  // Goods that came back beside their contract show their pieces.
+  expect(screen.getAllByText("× 2").length).toBeGreaterThan(0);
+  fireEvent.change(screen.getByLabelText("Of these into the stock (≤ 2)"), {
+    target: { value: "0" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save the decision" }));
+  await waitFor(() => expect(posted).toHaveLength(1));
+  expect(posted[0]).toMatchObject({
+    state: "restocked",
+    returnId: "b-1",
+    restock: [],
+  });
+  expect(posted[0]).not.toHaveProperty("positions");
+});
+
+it.each([
+  [
+    "en-GB",
+    "The buyer took the goods along",
+    "Hand over the goods",
+    /ship|parcel|package|track/i,
+  ],
+  [
+    "de-DE",
+    "Der Käufer hat die Ware mitgenommen",
+    "Ware übergeben",
+    /versend|paket|sendung|lieferadresse/i,
+  ],
+  [
+    "fr-FR",
+    "L’acheteur a emporté la marchandise",
+    "Remettre la marchandise",
+    /expédi|colis|suivi|adresse de livraison/i,
+  ],
+  [
+    "es-ES",
+    "El comprador se llevó la mercancía",
+    "Entregar la mercancía",
+    /envi|paquete|seguimiento|dirección de entrega/i,
+  ],
+] as const)(
+  "hands over a sale that was paid at the register and asks for no shipping in %s",
+  async (locale, handsOver, open, shipping) => {
+    const { posted, container } = await page(
+      {
+        ...sale,
+        state: "in_progress",
+        activity: [],
+        deliveries: [{ ...sale.deliveries[0], state: "open" }],
+        workflow: {
+          ...sale.workflow,
+          actions: [
+            {
+              id: "hand_over",
+              kind: "delivery",
+              state: "delivered",
+              from: "open",
+              enabled: true,
+            },
+          ],
+          shipmentSplits: [{ deliveryIndex: 0, enabled: false }],
+          openObligations: [
+            {
+              nodeKey: "attest_delivery",
+              obligation: "veyndo:attest:delivery",
+              state: "pending",
+              recorded: false,
+            },
+          ],
+        },
+      },
+      locale,
+    );
+    expect(container.textContent).toContain(open);
+    expect(container.textContent).not.toMatch(shipping);
+    fireEvent.click(screen.getByRole("button", { name: handsOver }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({
+      kind: "delivery",
+      state: "delivered",
+      action: "hand_over",
+      revision: 7,
+    });
+  },
+);

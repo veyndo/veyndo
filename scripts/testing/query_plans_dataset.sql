@@ -96,7 +96,7 @@ SELECT :'t','m-r'||i,'m-rec-'||i,'m-drill-'||(i%40),'m-w'||i,(ARRAY['reserved','
   now()-make_interval(mins=>i),1700000000+i*600,1700000000+i*600+86400
 FROM generate_series(1,50000) i;
 INSERT INTO order_settlement_splits(tenant,order_id,currency,currency_scale,gross_minor,shares,released_parties,refunded_minor,revision,created_at)
-SELECT :'t','m-rec-'||i,'EUR',2,1000,'[{"partyId":"a","shareMinor":700},{"partyId":"b","shareMinor":300}]','[]',0,1,now()-make_interval(mins=>i) FROM generate_series(1,50000) i;
+SELECT :'t','m-rec-'||i,'EUR',2,1000,'[{"partyId":"a","role":"seller","obligationId":"a","shareMinor":700},{"partyId":"b","role":"platform","obligationId":"b","shareMinor":300}]','[]',0,1,now()-make_interval(mins=>i) FROM generate_series(1,50000) i;
 INSERT INTO order_entitlements(tenant,id,order_id,subject_id,holder_id,state,created_at)
 SELECT :'t','m-e'||i,'m-rec-'||(50000+i),'song','h'||i,'active',now()-make_interval(mins=>i) FROM generate_series(1,50000) i;
 INSERT INTO usage_measurements(tenant,subscription_id,external_event_id,source,meter_unit,quantity,period_key)

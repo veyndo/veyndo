@@ -932,6 +932,18 @@ const fields = {
     "Conservation (jours)",
   ],
   returns: ["Returns", "Rücksendungen", "Devoluciones", "Retours"],
+  restocked: [
+    "Back in the stock",
+    "Wieder im Bestand",
+    "De vuelta en el stock",
+    "De retour en stock",
+  ],
+  undecided: [
+    "Stock not decided yet",
+    "Bestand noch nicht entschieden",
+    "Stock aún sin decidir",
+    "Stock pas encore décidé",
+  ],
   richDescription: [
     "Product description",
     "Produktbeschreibung",

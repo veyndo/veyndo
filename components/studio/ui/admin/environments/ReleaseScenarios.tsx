@@ -107,9 +107,9 @@ function Review({
         : checked.data
           ? {
               report: checked.data,
-              at: new Date(
-                checked.updatedAt ?? Date.now(),
-              ).toLocaleTimeString(),
+              at: new Date(checked.updatedAt ?? Date.now()).toLocaleTimeString(
+                locale,
+              ),
             }
           : undefined;
   const report = currentResult?.report;

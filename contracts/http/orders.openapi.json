@@ -2756,11 +2756,66 @@
             ],
             "type": "string"
           },
+          "positions": {
+            "description": "With kind return, state received and no returnId: the pieces the buyer brought or sent back without a withdrawal. The step goods_back of the order says which are possible.",
+            "items": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "preview": {
+            "description": "true changes nothing and returns the order as it would be.",
+            "type": "boolean"
+          },
+          "refund": {
+            "description": "With positions: owed gives the buyer the price of these pieces back and leaves the payout open, paid also records that the shop has just paid it back itself. none leaves the contract as it is.",
+            "enum": [
+              "none",
+              "owed",
+              "paid"
+            ],
+            "type": "string"
+          },
           "requestKey": {
             "type": "string"
           },
+          "restock": {
+            "description": "With kind return: those of the pieces that are back which go into the stock again. Leave out damaged ones; without this field somebody decides it later with state restocked.",
+            "items": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
           "returnId": {
-            "description": "With kind return and state received: the withdrawal whose goods are back.",
+            "description": "With kind return: the recorded return whose goods are back (state received) or go into the stock (state restocked).",
             "type": "string"
           },
           "revision": {
@@ -4696,7 +4751,7 @@
     },
     {
       "name": "merchant.order.transition",
-      "description": "Revision-checked order payment or delivery transition",
+      "description": "Revision-checked order, payment, delivery or return transition",
       "readOnly": false,
       "input": {
         "$ref": "#/components/schemas/MerchantOrderTransitionInput"

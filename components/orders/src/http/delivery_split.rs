@@ -1,9 +1,8 @@
 //! Provider-neutral partial-package allocation; quantities and fiscal order snapshots remain conserved.
-use crate::domain::open_obligations::describe;
 use crate::domain::order_fields::order_fields;
 use crate::domain::order_patches::{Revised, Workflowed, strip_cart_token};
-use crate::domain::order_workflow::{guard, may_change, settles_payment, workflow};
-use crate::service::kernel_lifecycle::still_open;
+use crate::domain::order_workflow::guard;
+use crate::service::next_steps::next_steps;
 use crate::service::transitions::accepted_machine;
 use crate::store::machine::machine;
 use crate::store::order_mutation;
@@ -128,14 +127,7 @@ pub async fn split_delivery(
     .await?;
     let mut response = o;
     strip_cart_token(&mut response)?;
-    let mut workflow = workflow(&response, &m, mr, &h);
-    let open = still_open(&mut tx, &t, &id, &response).await?;
-    describe(
-        &mut workflow,
-        &open,
-        settles_payment(&response),
-        may_change(&h),
-    );
+    let workflow = next_steps(&mut tx, &h, (&t, &id), &response, (&m, mr)).await?;
     merge(&mut response, Workflowed { workflow })?;
     order_mutation::remember(&mut tx, &t, &id, key, &fingerprint, &response).await?;
     tx.commit().await?;

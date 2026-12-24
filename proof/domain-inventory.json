@@ -272,6 +272,23 @@
       "status": "unproved",
       "reason": "text-and-locale"
     },
+    "components/orders/src/domain/goods_back.rs::named": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/orders/src/domain/goods_back.rs::offer": {
+      "status": "unproved",
+      "reason": "document-shape",
+      "note": "The steps shown at an order. Each step is checked again by the function that runs it."
+    },
+    "components/orders/src/domain/goods_back.rs::refunds": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/goods_back.rs::sellable": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
     "components/orders/src/domain/import_product.rs::projection": {
       "status": "unproved",
       "reason": "document-shape"
@@ -474,6 +491,18 @@
       "status": "unproved",
       "reason": "document-shape"
     },
+    "components/orders/src/domain/order_transitions.rs::CounterSale::paid": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/order_transitions.rs::CounterSale::was_paid": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/order_transitions.rs::can_be_handed_over": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
     "components/orders/src/domain/order_transitions.rs::cancellation_blocker": {
       "status": "unproved",
       "reason": "decision-outside-subset"
@@ -486,6 +515,11 @@
     "components/orders/src/domain/order_transitions.rs::fulfillment_blocker": {
       "status": "unproved",
       "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/order_transitions.rs::paid_at_register": {
+      "status": "unproved",
+      "reason": "decision-outside-subset",
+      "note": "Payment state and provider strings of a register sale."
     },
     "components/orders/src/domain/order_transitions.rs::payment": {
       "status": "binds-proved-rule",
@@ -501,6 +535,10 @@
       "status": "unproved",
       "reason": "decision-outside-subset",
       "note": "Payment and delivery state strings of a register sale; the parcels that wait become delivered."
+    },
+    "components/orders/src/domain/order_transitions.rs::waiting": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
     },
     "components/orders/src/domain/order_workflow.rs::WorkflowDelivery::settled": {
       "status": "unproved",
@@ -678,7 +716,19 @@
       "status": "unproved",
       "reason": "constructor-or-accessor"
     },
+    "components/orders/src/domain/returns.rs::Return::beside_the_contract": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/orders/src/domain/returns.rs::Return::pieces": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
     "components/orders/src/domain/returns.rs::Return::received": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/orders/src/domain/returns.rs::Return::sellable": {
       "status": "unproved",
       "reason": "constructor-or-accessor"
     },
@@ -695,6 +745,19 @@
       "reason": "document-shape"
     },
     "components/orders/src/domain/returns.rs::at_home": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/returns.rs::bring_back": {
+      "status": "unproved",
+      "reason": "decision-outside-subset",
+      "note": "Counts pieces per article and parcel with saturating or checked subtraction; unit tested."
+    },
+    "components/orders/src/domain/returns.rs::by_line": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/orders/src/domain/returns.rs::coming_of": {
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
@@ -726,6 +789,10 @@
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
+    "components/orders/src/domain/returns.rs::kept_contract": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
     "components/orders/src/domain/returns.rs::listed": {
       "status": "unproved",
       "reason": "constructor-or-accessor"
@@ -734,11 +801,19 @@
       "status": "unproved",
       "reason": "validation-of-strings"
     },
+    "components/orders/src/domain/returns.rs::named_once": {
+      "status": "unproved",
+      "reason": "validation-of-strings"
+    },
     "components/orders/src/domain/returns.rs::never_travels": {
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
     "components/orders/src/domain/returns.rs::of_a_part": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/returns.rs::out_by_parcel": {
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
@@ -769,6 +844,11 @@
     "components/orders/src/domain/returns.rs::receive": {
       "status": "unproved",
       "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/returns.rs::restock": {
+      "status": "unproved",
+      "reason": "decision-outside-subset",
+      "note": "One decision per return: the entry must still be undecided, and no more pieces than came back."
     },
     "components/orders/src/domain/returns.rs::returned_minor": {
       "status": "unproved",
@@ -806,11 +886,23 @@
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
+    "components/orders/src/domain/returns.rs::total": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/returns.rs::under_contract": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
     "components/orders/src/domain/returns.rs::unshipped": {
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
     "components/orders/src/domain/returns.rs::wholly_withdrawn": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/returns.rs::with_buyer": {
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
@@ -1094,10 +1186,10 @@
       "status": "unproved",
       "reason": "validation-of-strings"
     },
-    "components/payments/src/domain/payouts.rs::BeneficiaryShare::is_shops_own": {
+    "components/payments/src/domain/payouts.rs::BeneficiaryShare::is_paid_out": {
       "status": "unproved",
       "reason": "decision-outside-subset",
-      "note": "String comparison of the role of a share."
+      "note": "String comparison of the role of a share and a positive amount."
     },
     "components/payments/src/domain/payouts.rs::Payout::validate": {
       "status": "unproved",
@@ -1108,6 +1200,14 @@
       "reason": "signed-arithmetic",
       "note": "Shares in 1/10000 of an amount, each rounded down in i128; the shop keeps the rest. The sum is checked by SettlementSplit::validate, which is unit tested."
     },
+    "components/payments/src/domain/payouts.rs::SettlementSplit::is_paid": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/payouts.rs::SettlementSplit::owed_back_after": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
     "components/payments/src/domain/payouts.rs::SettlementSplit::refunded_parts": {
       "status": "unproved",
       "reason": "decision-outside-subset"
@@ -1117,6 +1217,10 @@
       "reason": "decision-outside-subset"
     },
     "components/payments/src/domain/payouts.rs::SettlementSplit::split_refund": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/payments/src/domain/payouts.rs::SettlementSplit::standings": {
       "status": "unproved",
       "reason": "decision-outside-subset"
     },

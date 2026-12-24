@@ -362,16 +362,22 @@ export function useRecordColumns(tools: RecordTools): {
                       </small>
                     )}
                   </span>
-                  <span className="agent-grid-tag">
-                    {share.released
-                      ? m("payoutReleased")
-                      : row.state === "refunded" ||
-                          (share.shareMinor > 0 &&
-                            share.refundedMinor >= share.shareMinor)
-                        ? stateName("refunded")
-                        : share.role === "platform"
-                          ? r("ownShare")
-                          : m("payoutOpen")}
+                  <span>
+                    <span className="agent-grid-tag">
+                      {share.state !== "own"
+                        ? stateName(share.state)
+                        : share.refundedMinor > 0 &&
+                            share.refundedMinor >= share.shareMinor
+                          ? stateName("refunded")
+                          : r("ownShare")}
+                    </span>
+                    {!!share.owedBackMinor && (
+                      <small className="grid-secondary">
+                        {r("owedBack", {
+                          amount: money(share.owedBackMinor, row.currency),
+                        })}
+                      </small>
+                    )}
                   </span>
                   {tools.steps(share.actions, tools.party(share.partyId))}
                 </Stack>

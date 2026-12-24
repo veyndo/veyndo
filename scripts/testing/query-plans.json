@@ -77,13 +77,13 @@
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.splits:ee65eabbb95fda31": {
+  "studio.records.splits:9c8728fe7ad48bf6": {
    "tables": [
     "order_settlement_splits"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.splits:27797411a8a19c88": {
+  "studio.records.splits:f740cbd5873d83cb": {
    "tables": [
     "order_settlement_splits"
    ],
@@ -178,9 +178,9 @@
     "Index Only Scan:capacity_allocations:capacity_allocations_open"
    ]
   },
-  "studio.records.splits:27797411a8a19c88": {
-   "query": "WITH matching AS MATERIALIZED ( (SELECT s.order_id, (-?*extract(epoch FROM s.created_at))::bigint AS place FROM order_settlement_splits s WHERE $?::boolean AND s.tenant=$? AND ($?::text[] IS NULL OR (CASE WHEN NOT EXISTS(SELECT ? FROM jsonb",
-   "cost": 8085,
+  "studio.records.splits:5b2b748620a20827": {
+   "query": "WITH matching AS MATERIALIZED ( (SELECT s.order_id, (-?*extract(epoch FROM s.created_at))::bigint AS place FROM order_settlement_splits s WHERE $?::boolean AND s.tenant=$? AND ($?::text[] IS NULL OR settlement_split_state(s.gross_minor,s.re",
+   "cost": 8205,
    "shape": [
     "Nested Loop:Left",
     "Append:CTE matching",
@@ -189,7 +189,7 @@
     "Sort",
     "Result",
     "Hash Join:Inner",
-    "Seq Scan:order_settlement_splits",
+    "Index Only Scan:order_settlement_splits:order_settlement_splits_page",
     "Hash",
     "Index Only Scan:kernel_agreement_names:kernel_agreement_names_order",
     "Nested Loop:Inner",
@@ -199,8 +199,7 @@
     "Index Scan:order_settlement_splits:order_settlement_splits_pkey",
     "Nested Loop:Inner",
     "Index Scan:kernel_agreement_names:kernel_agreement_names_order",
-    "Index Scan:kernel_agreements:kernel_agreements_pkey",
-    "Function Scan:SubPlan 2"
+    "Index Scan:kernel_agreements:kernel_agreements_pkey"
    ]
   },
   "studio.records.entitlements:a8209210a603640d": {
@@ -252,15 +251,15 @@
     "Index Scan:kernel_agreements:kernel_agreements_pkey"
    ]
   },
-  "studio.records.splits:ee65eabbb95fda31": {
+  "studio.records.splits:bab2a06769701c50": {
    "query": "SELECT count(*) AS \"total!\" FROM order_settlement_splits s LEFT JOIN kernel_agreement_names m ON m.tenant=$? AND m.name=split_part(s.order_id,?,?) AND m.rank<=? WHERE s.tenant=$? AND ($?::text[] IS NULL OR m.model_id=ANY($?) OR (m.model_id ",
-   "cost": 6723,
+   "cost": 6785,
    "shape": [
     "Aggregate:Plain",
     "Gather",
     "Aggregate:Plain",
     "Hash Join:Inner",
-    "Seq Scan:order_settlement_splits",
+    "Index Only Scan:order_settlement_splits:order_settlement_splits_page",
     "Hash",
     "Index Only Scan:kernel_agreement_names:kernel_agreement_names_order"
    ]

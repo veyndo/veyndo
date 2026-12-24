@@ -32,6 +32,7 @@ export type OpenObligation = {
 export type StepConfirmation =
   | { kind: "word" }
   | { kind: "rental"; id: string; action: string; revision: number };
+const deliveries = ["veyndo:attest:delivery", "veyndo:commitment:deliver"];
 export default function OrderWorkflow({
   order,
   busy,
@@ -52,8 +53,10 @@ export default function OrderWorkflow({
     (a: OrderAction) => a.kind === "order",
   ) as OrderAction[];
   const open: OpenObligation[] = workflow?.openObligations ?? [];
-  /** A step without a word of its own, from an extension's offer, shows the name it has in the agreement. */
+  /** A step without a word of its own, from an extension's offer, shows the name it has in the agreement. What is still to be delivered of a sale at the register is handed over there. */
   const step = ({ obligation, nodeKey }: OpenObligation) => {
+    if (workflow?.atRegister && deliveries.includes(obligation))
+      return o("handOver");
     const word = o(obligation);
     return word === obligation ? nodeKey : word;
   };

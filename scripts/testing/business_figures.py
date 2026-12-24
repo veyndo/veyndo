@@ -104,6 +104,10 @@ def verify(call, sql):
         pages = [shop.records('splits', state=state, limit=100, **order) for order in ({}, {'direction': 'asc'})]
         assert all(page['total'] == len(page['elements']) and all(row['state'] == state for row in page['elements']) for page in pages), pages
         return {any(row['orderId'] == 'split-own' for row in page['elements']) for page in pages}
+
+    def unknown_to_the_kernel():
+        return next((one['count'] for one in shop.req('/api/merchant/commerce/authority', headers=shop.owner)['missing'] if one['kind'] == 'payouts'), 0)
+    without = unknown_to_the_kernel()
     francs = lambda: next(((row['shares'], row['amountMinor']) for row in figures()['duePayouts']['amounts'] if row['currency'] == 'CHF'), None)
     assert francs() == (2, 900), figures()['duePayouts']
     own = shop.post('/splits/refund', {'orderId': 'split-own', 'refundMinor': 500, 'revision': own['revision']})
@@ -113,7 +117,12 @@ def verify(call, sql):
         assert francs() == left, figures()['duePayouts']
         # A split is open while somebody else waits for a share, not while the shop's own share is left.
         assert (listed('open'), listed('released')) == ({bool(left)}, {not left}), (party, left)
-    shop.post('/splits/release', {'orderId': 'split-own', 'partyId': 'market', 'revision': shop.records('splits', order='split-own')['elements'][0]['revision']})
+    # The shop's own share is paid out to nobody, and a split that waits for nothing else needs no agreement any more.
+    row = shop.records('splits', order='split-own')['elements'][0]
+    assert [share['state'] for share in row['shares']] == ['released', 'released', 'own'] and all(share['actions'] == [] for share in row['shares']), row
+    refused = shop.post('/splits/release', {'orderId': 'split-own', 'partyId': 'market', 'revision': row['revision']}, expected=409)
+    assert refused['errors'][0]['detail'] == 'This share stays with the shop; there is nothing to pay out', refused
+    assert unknown_to_the_kernel() == without - 1, (without, unknown_to_the_kernel())
     # Each figure is the total of the list a click on it opens.
     assert shop.records('rentals', model='active', state='handed_over', endsBefore=due['dueBefore'])['total'] == due['due']
     assert shop.records('usage', model='active', state='open')['total'] == seen['openUsage']['periods']

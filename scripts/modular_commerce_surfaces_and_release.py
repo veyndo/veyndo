@@ -426,13 +426,14 @@ def main():
     assert exported["containsSecrets"] is False and exported["syntheticDataStripped"] is True and exported["temporaryTokensRevoked"] is True
     assert len(exported["definitions"]) >= 2, exported["definitions"]
 
-    # Reject bundle claiming unstripped secrets
-    req(
+    # A bundle that itself says it contains secrets is refused; the import does not search the values.
+    refused = req(
         "/api/merchant/commerce/handover/import",
         {"profile": exported["profile"], "definitions": [], "containsSecrets": True},
         headers=auth_b,
         expected=400,
     )
+    assert "nobody looks at its values" in refused["errors"][0]["detail"], refused
     # Import the EXACT exported bundle unchanged into clean Tenant B
     imported = req(
         "/api/merchant/commerce/handover/import",

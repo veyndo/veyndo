@@ -517,13 +517,6 @@ const text = {
     fr: "Vendeurs et versements",
     es: "Vendedores y pagos",
   },
-  payoutReleased: {
-    en: "Released",
-    de: "Freigegeben",
-    fr: "Libéré",
-    es: "Liberado",
-  },
-  payoutOpen: { en: "Open", de: "Offen", fr: "En attente", es: "Pendiente" },
   staffHandOver: {
     en: "To hand over",
     de: "Zu übergeben",
@@ -693,6 +686,12 @@ const text = {
       de: "Erstattet",
       fr: "Remboursé",
       es: "Reembolsado",
+    },
+    to_recover: {
+      en: "Paid out, refund to recover",
+      de: "Ausgezahlt, Erstattung zurückzuholen",
+      fr: "Versé, remboursement à récupérer",
+      es: "Pagado, reembolso por recuperar",
     },
     rated: { en: "Billed", de: "Abgerechnet", fr: "Facturé", es: "Facturado" },
     cancelled: {

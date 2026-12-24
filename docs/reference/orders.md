@@ -3251,7 +3251,7 @@ let result = client.mcp().call_raw("merchant.order.review", json!({"channelId": 
 
 ### `merchant.order.transition` {: #tool-merchant-order-transition }
 
-Revision-checked order payment or delivery transition.
+Revision-checked order, payment, delivery or return transition.
 
 | Fact | Value |
 | --- | --- |
@@ -3274,7 +3274,11 @@ Revision-checked order payment or delivery transition.
 | `deliveryIndex` | integer (≥ 0) | no |
 | `id` | string | yes |
 | `kind` | `"order"` \| `"payment"` \| `"delivery"` \| `"return"` | yes |
+| `positions` | array of object | no |
+| `preview` | boolean | no |
+| `refund` | `"none"` \| `"owed"` \| `"paid"` | no |
 | `requestKey` | string | no |
+| `restock` | array of object | no |
 | `returnId` | string | no |
 | `revision` | integer | yes |
 | `state` | string | yes |

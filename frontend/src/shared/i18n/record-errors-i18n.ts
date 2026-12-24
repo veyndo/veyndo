@@ -54,6 +54,12 @@ export const recordErrors: Record<string, readonly string[]> = {
     "Le versement reste ouvert : aucun prestataire de paiement connecté ne peut payer les partenaires. Connectez-en d’abord un sous Paiements.",
     "El pago sigue pendiente: ningún proveedor de pago conectado puede pagar a los socios. Conecta primero uno en Pagos.",
   ],
+  "This share stays with the shop; there is nothing to pay out": [
+    "This share stays with the shop. There is nothing to pay out.",
+    "Dieser Anteil bleibt beim Shop. Es gibt nichts auszuzahlen.",
+    "Cette part reste à la boutique. Il n’y a rien à verser.",
+    "Esta parte se queda en la tienda. No hay nada que pagar.",
+  ],
   "Beneficiary payout already released": [
     "This partner's payout is already released.",
     "Die Auszahlung an diesen Partner ist bereits freigegeben.",

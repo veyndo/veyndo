@@ -52,7 +52,14 @@ const record = z.object({
   amounts: z
     .array(
       z.object({
-        kind: z.enum(["deposit", "kept", "share", "refunded", "total"]),
+        kind: z.enum([
+          "deposit",
+          "kept",
+          "share",
+          "refunded",
+          "owed_back",
+          "total",
+        ]),
         amount,
         currency,
       }),

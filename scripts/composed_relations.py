@@ -304,7 +304,15 @@ def one_bill(shop):
     pay_partner(shop, order, 409)
     refund(shop, order, 6667)
     assert left(shop, order) == {PARTNER: -1000, 'merchant': 8500}, left(shop, order)
-    check('Nobody types a split of such an order; the partner is paid what refunds left, and a refund after that shows what it owes back')
+
+    def listed():
+        row = splits_of(shop, order)[0]
+        return row['state'], {share['partyId']: (share['state'], share.get('owedBackMinor')) for share in row['shares']}
+    assert listed() == ('to_recover', {PARTNER: ('to_recover', 1000), 'merchant': ('own', None)}), listed()
+    refund(shop, order, 10000)
+    assert left(shop, order) == {PARTNER: -2500, 'merchant': 0}, left(shop, order)
+    assert listed() == ('to_recover', {PARTNER: ('to_recover', 2500), 'merchant': ('own', None)}), listed()
+    check('Nobody types a split of such an order; the partner is paid what refunds left, and a refund after that shows what it owes back in the ledger and in the list')
 
     order = order_of(shop, sold, 'given-back', window)
     withdraw(shop, order)

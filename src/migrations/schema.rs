@@ -456,4 +456,12 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "customers/0046-agent-link-limits",
         include_str!("../../components/customers/migrations/0046-agent-link-limits.sql"),
     ),
+    (
+        "catalog/0049-marks-per-change",
+        include_str!("../../components/catalog/migrations/0049-marks-per-change.sql"),
+    ),
+    (
+        "payments/0049-refunds-to-recover",
+        include_str!("../../components/payments/migrations/0049-refunds-to-recover.sql"),
+    ),
 ];

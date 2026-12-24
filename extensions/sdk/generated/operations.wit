@@ -265,13 +265,25 @@ interface inputs {
   record merchant-order-input {
     %id: string,
   }
+  record merchant-order-transition-input-positions-item {
+    %id: string,
+    %quantity: s64,
+  }
+  record merchant-order-transition-input-restock-item {
+    %id: string,
+    %quantity: s64,
+  }
   record merchant-order-transition-input {
     %action: option<string>,
     %amount-minor: option<s64>,
     %delivery-index: option<s64>,
     %id: string,
     %kind: string,
+    %positions: option<list<merchant-order-transition-input-positions-item>>,
+    %preview: option<bool>,
+    %refund: option<string>,
     %request-key: option<string>,
+    %restock: option<list<merchant-order-transition-input-restock-item>>,
     %return-id: option<string>,
     %revision: s64,
     %state: string,

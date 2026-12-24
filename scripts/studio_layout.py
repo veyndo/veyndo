@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Studio at desk and phone width in the browser: what belongs to one row shares a line, what stands below something else keeps a distance, and nothing is cut off.
 
-One installation of its own (`testing/installation.py`) holds a shop with variants, an order, an import with a refused row, a branching
+One installation of its own (`testing/installation.py`) holds a shop with variants, two orders, an import with a refused row, a branching
 flow, a campaign, supplier links, two channels, a register, the Email app, an app draft with a long name, a rented machine, a customer
 with addresses and two people. `testing/studio_layout.mjs` opens the screens in Chromium and
 measures them. Pictures stay in `artifacts/studio-layout/`.
@@ -141,6 +141,15 @@ def rented(shop, lift):
     return shop.rent(shop.publish(f'machine-hire-{MARK}', lift, 'Scherenbühne 4'), (now + day, now + 3 * day))
 
 
+def delivered(shop, goods):
+    """An order the buyer paid and has, so that its goods can come back."""
+    order = shop.order([{'referencedId': goods['camel'], 'quantity': 1}, {'referencedId': goods['scarf'], 'quantity': 12}], 'delivered-order')
+    for kind, state in (('payment', 'paid'), ('delivery', 'shipped'), ('delivery', 'delivered')):
+        revision = shop.req(f'/api/merchant/orders/{order}', headers=shop.owner)['revision']
+        shop.req(f'/api/merchant/orders/{order}/transition', {'revision': revision, 'kind': kind, 'state': state}, headers=shop.owner)
+    return order
+
+
 def buyer(shop):
     """A customer whose address book holds a main address and a second one. The customer's email."""
     email = f'buyer-{MARK}@example.test'
@@ -168,7 +177,7 @@ def measure(host, front, folder):
     supplier_link(shop, goods['scarf'])
     mails(host, shop)
     colleague(shop, password)
-    made = {'app': app_draft(shop), 'rental': rented(shop, goods['lift']), 'buyer': buyer(shop)}
+    made = {'delivered': delivered(shop, goods), 'app': app_draft(shop), 'rental': rented(shop, goods['lift']), 'buyer': buyer(shop)}
     node, module = browser_driver()
     fixture = f'{folder}/fixture.json'
     with open(os.open(fixture, os.O_CREAT | os.O_WRONLY, 0o600), 'w') as handle:

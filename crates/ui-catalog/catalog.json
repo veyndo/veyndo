@@ -2480,7 +2480,8 @@
                     "open",
                     "settled",
                     "cancelled",
-                    "refunded"
+                    "refunded",
+                    "to_recover"
                   ]
                 },
                 "late": { "type": "boolean" },
@@ -2532,6 +2533,7 @@
                           "kept",
                           "share",
                           "refunded",
+                          "owed_back",
                           "total"
                         ]
                       },

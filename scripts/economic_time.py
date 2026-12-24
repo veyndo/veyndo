@@ -37,7 +37,7 @@ REAL = {
     'components/orders/src/store/customer_orders.rs': (1, 'when personal data was erased'),
     'components/orders/src/store/references.rs': (5, 'the operator counts the orders of live shops'),
     'components/orders/src/store/write_authority.rs': (1, CHANGED),
-    'components/payments/src/store/settlement_splits.rs': (3, CHANGED),
+    'components/payments/src/store/settlement_splits.rs': (2, CHANGED),
     'components/payments/src/store/subscriptions.rs': (5, CHANGED),
     'components/pricing/src/service/price_job_worker.rs': (1, 'when a job of the shared worker took its prices'),
     'components/pricing/src/service/rates.rs': (1, 'exchange rates come from the real world and go stale there'),

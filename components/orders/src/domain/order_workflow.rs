@@ -1,6 +1,9 @@
 //! One server-derived action catalogue drives UI, HTTP and MCP; built-in business guards cannot be bypassed.
 use crate::domain::open_obligations::COMPLETED;
 use crate::domain::order_machine::{MachineEdge, OrderMachine};
+use crate::domain::order_transitions::{
+    HAND_OVER, can_be_handed_over, fulfillment_blocker, paid_at_register,
+};
 use crate::domain::returns::{returns, settled_parcel, without_goods};
 use crate::domain::shown_facts::shown;
 use serde::Deserialize;
@@ -125,11 +128,8 @@ pub fn guard(o: &Value, m: &OrderMachine, kind: &str, target: &str) -> Option<&'
             })
         }
         ("payment", _) if external => Some("providerConfirmation"),
-        ("delivery", "shipped")
-            if crate::domain::order_transitions::fulfillment_blocker(o).is_some() =>
-        {
-            Some("riskReview")
-        }
+        ("delivery", "shipped") if fulfillment_blocker(o).is_some() => Some("riskReview"),
+        ("delivery", "shipped") if paid_at_register(o) => Some("takenAlong"),
         _ => None,
     }
 }
@@ -214,10 +214,18 @@ pub fn workflow(o: &Value, m: &OrderMachine, revision: i64, h: &RequestContext) 
         let reason = guard(o, m, "payment", "paid");
         actions.push(json!({"id":"mark_paid","kind":"payment","from":order.payment.state,"state":"paid","enabled":reason.is_none(),"reason":reason}));
     }
+    let handed_over = can_be_handed_over(o);
+    if handed_over {
+        let reason = fulfillment_blocker(o).map(|_| "riskReview");
+        actions.push(json!({"id":HAND_OVER,"kind":"delivery","from":"open","state":"delivered","enabled":reason.is_none(),"reason":reason}));
+    }
+    // The buyer of a sale that was paid at the register took the goods along: no parcel of it leaves by a carrier.
+    let along = handed_over && paid_at_register(o);
     let deliveries = order.deliveries();
     if let Some(ds) = &deliveries {
         for (index, d) in ds.iter().enumerate() {
             let next = match d.state.as_str() {
+                Some("open") if along && d.booking.is_null() => None,
                 Some("open") => Some("shipped"),
                 Some("shipped") => Some("delivered"),
                 _ => None,
@@ -378,6 +386,54 @@ mod tests {
         );
         o["payment"]["risk"]["hold"] = json!(false);
         assert_eq!(guard(&o, &m, "delivery", "shipped"), None);
+    }
+
+    #[test]
+    fn a_register_sale_is_handed_over_and_shipped_only_when_it_was_sold_on_account() {
+        let (m, owner) = (default_machine(), member("orders.write customers.pii"));
+        let steps = |sale: &Value| {
+            let flow = workflow(sale, &m, 1, &owner);
+            let open = |id: &str| action(&flow, id).map(|step| step["enabled"] == json!(true));
+            let split = flow["shipmentSplits"][0]["enabled"] == json!(true);
+            (open("hand_over"), open("delivery_0_shipped"), split)
+        };
+        let sale = |provider: &str, payment: &str, parcel: &str| {
+            let mut o = order("placed", provider, payment, parcel);
+            o["deliveries"][0]["positions"] = json!([{"id":"mug","quantity":3}]);
+            o["pos"] = json!({"cashierId":"c"});
+            o
+        };
+        assert_eq!(
+            steps(&sale("cash", "paid", "open")),
+            (Some(true), None, false)
+        );
+        assert_eq!(
+            steps(&sale("cards", "captured", "open")),
+            (Some(true), None, false)
+        );
+        assert_eq!(
+            steps(&sale("cash", "paid", "delivered")),
+            (None, None, false)
+        );
+        // Nobody knows whether the goods of a sale on account left with the buyer.
+        assert_eq!(
+            steps(&sale("manual", "pending", "open")),
+            (None, Some(true), true)
+        );
+        assert_eq!(
+            steps(&sale("manual", "paid", "open")),
+            (Some(true), Some(true), true)
+        );
+        let mut web = sale("manual", "paid", "open");
+        web["pos"] = Value::Null;
+        assert_eq!(steps(&web), (None, Some(true), true));
+        let mut held = sale("cards", "captured", "open");
+        held["payment"]["risk"] = json!({"hold":true});
+        assert_eq!(steps(&held), (Some(false), None, false));
+        assert_eq!(
+            guard(&sale("cash", "paid", "open"), &m, "delivery", "shipped"),
+            Some("takenAlong")
+        );
     }
 
     #[test]

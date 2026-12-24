@@ -37,7 +37,15 @@ export interface Inputs4 {
     deliveryIndex?: number;
     id: string;
     kind: "order" | "payment" | "delivery" | "return";
+    positions?: Array<
+      { id: string; quantity: number } & Record<string, JsonValue>
+    >;
+    preview?: boolean;
+    refund?: "none" | "owed" | "paid";
     requestKey?: string;
+    restock?: Array<
+      { id: string; quantity: number } & Record<string, JsonValue>
+    >;
     returnId?: string;
     revision: number;
     state: string;

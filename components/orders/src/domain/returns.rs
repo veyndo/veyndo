@@ -1,5 +1,6 @@
 //! What a withdrawal takes out of an order: goods that never leave the shop, goods that have to come back, and the part
-//! of the price the buyer does not owe any more or gets back. The order document keeps every accepted withdrawal.
+//! of the price the buyer does not owe any more or gets back; and goods that came back without one. The order document
+//! keeps every accepted withdrawal, everything that came back, and which of it went into the stock again.
 use crate::types::order_document::DeliveryControl;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -39,11 +40,12 @@ pub struct Coming {
     pub quantity: u64,
 }
 
-/// One accepted withdrawal of an order.
+/// One accepted withdrawal of an order, or goods that came back while the contract about them stands. The second names
+/// no positions and no money, only what came back.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Return {
-    /// The consumer request that filed it.
+    /// The consumer request that filed it, or a name the order gave to goods the merchant took back.
     pub id: String,
     /// `expected` while goods are out, `received` once nothing has to come back any more.
     pub state: String,
@@ -58,11 +60,32 @@ pub struct Return {
     pub credit_minor: i64,
     /// The part of its price that goes back to the buyer.
     pub refund_minor: i64,
+    /// The pieces that went back into the stock, once somebody decided that.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub restocked: Option<Vec<Quantity>>,
+    /// Its goods are back, and nobody said yet which of them go into the stock.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub undecided: bool,
 }
 
 impl Return {
     pub fn received(&self) -> bool {
         self.state == RECEIVED
+    }
+
+    /// The returned pieces that the stock has again.
+    pub fn sellable(&self) -> &[Quantity] {
+        self.restocked.as_deref().unwrap_or_default()
+    }
+
+    /// The pieces of every article that come or came back with it.
+    pub fn pieces(&self) -> Vec<Quantity> {
+        listed(coming_of(std::iter::once(self)))
+    }
+
+    /// Whether its goods came back while the contract about them stands.
+    fn beside_the_contract(&self) -> bool {
+        !self.whole && self.positions.is_empty()
     }
 
     fn value_minor(&self) -> i64 {
@@ -239,6 +262,10 @@ pub struct Wanted<'a> {
     pub parts: &'a [String],
     /// Whether the goods that had left are back already.
     pub goods_received: bool,
+    /// Whether it is about goods that are back: only pieces that had left are taken, and nothing that is still here.
+    pub from_buyer: bool,
+    /// The pieces of the received goods that go into the stock again; without it that is decided later.
+    pub restock: Option<&'a [Quantity]>,
 }
 
 /// A withdrawal that was taken out of an order document.
@@ -260,6 +287,11 @@ fn sums<'a>(goods: impl Iterator<Item = &'a Quantity>) -> BTreeMap<String, u64> 
     sums
 }
 
+/// The pieces of every article once.
+pub fn total<'a>(goods: impl Iterator<Item = &'a Quantity>) -> Vec<Quantity> {
+    listed(sums(goods))
+}
+
 fn listed(sums: BTreeMap<String, u64>) -> Vec<Quantity> {
     sums.into_iter()
         .filter(|(_, quantity)| *quantity > 0)
@@ -267,7 +299,15 @@ fn listed(sums: BTreeMap<String, u64>) -> Vec<Quantity> {
         .collect()
 }
 
-/// The pieces of a parcel that were not withdrawn after it left.
+fn coming_of<'a>(entries: impl Iterator<Item = &'a Return>) -> BTreeMap<String, u64> {
+    let mut sums = BTreeMap::new();
+    for part in entries.flat_map(|entry| &entry.coming) {
+        *sums.entry(part.id.clone()).or_default() += part.quantity;
+    }
+    sums
+}
+
+/// The pieces of a parcel that did not come back and were not withdrawn after it left.
 fn still_out(parcel: &Parcel, index: usize, earlier: &[Return]) -> BTreeMap<String, u64> {
     let mut out = sums(parcel.positions.iter());
     for back in earlier.iter().flat_map(|entry| &entry.coming) {
@@ -296,7 +336,7 @@ fn paid_for(line: &Line, net: bool, scale: u8) -> Result<i64> {
 }
 
 /// The price of the withdrawn pieces. The pieces of one line always add up to what the line cost, in whatever order
-/// they are withdrawn.
+/// they are withdrawn. Of an article that several lines sell, the pieces of the first line go first.
 fn price_of(ordered: &Ordered, withdrawn: &[Quantity], earlier: &[Return]) -> Result<i64> {
     let before = sums(earlier.iter().flat_map(|entry| &entry.positions));
     let (net, scale) = (
@@ -305,15 +345,22 @@ fn price_of(ordered: &Ordered, withdrawn: &[Quantity], earlier: &[Return]) -> Re
     );
     let mut value = 0_i128;
     for part in withdrawn {
-        let line = ordered
-            .cart
-            .line_items
-            .iter()
-            .find(|line| line.article() == part.id && line.quantity > 0)
-            .ok_or_else(|| bad("The order has no price for a withdrawn article"))?;
-        let total = i128::from(paid_for(line, net, scale)?);
-        let up_to =
-            |pieces: u64| total * i128::from(pieces.min(line.quantity)) / i128::from(line.quantity);
+        let lines = (ordered.cart.line_items.iter())
+            .filter(|line| line.article() == part.id && line.quantity > 0)
+            .map(|line| Ok((i128::from(paid_for(line, net, scale)?), line.quantity)))
+            .collect::<Result<Vec<_>>>()?;
+        if lines.is_empty() {
+            return Err(bad("The order has no price for a withdrawn article"));
+        }
+        let up_to = |mut pieces: u64| {
+            let mut sum = 0;
+            for (total, quantity) in &lines {
+                let taken = pieces.min(*quantity);
+                pieces -= taken;
+                sum += total * i128::from(taken) / i128::from(*quantity);
+            }
+            sum
+        };
         let known = before.get(&part.id).copied().unwrap_or(0);
         value += up_to(known.saturating_add(part.quantity)) - up_to(known);
     }
@@ -527,6 +574,24 @@ struct Positions {
     positions: Vec<Value>,
 }
 
+/// What every parcel holds that is still promised, whether it left the shop or not.
+fn under_contract(ordered: &Ordered, earlier: &[Return]) -> Vec<BTreeMap<String, u64>> {
+    // What never travels leaves no trace in a parcel when it is withdrawn.
+    let mut gone = sums(earlier.iter().flat_map(|entry| &entry.positions));
+    gone.retain(|id, _| never_travels(ordered, id));
+    (ordered.deliveries.iter().enumerate())
+        .map(|(index, parcel)| {
+            let mut held = still_out(parcel, index, earlier);
+            // What never travelled with a parcel that is over is still promised.
+            held.retain(|id, _| !settled_parcel(&parcel.state) || never_travels(ordered, id));
+            for (id, taken) in take_from(&mut gone, &held) {
+                held.entry(id).and_modify(|quantity| *quantity -= taken);
+            }
+            held
+        })
+        .collect()
+}
+
 /// Takes a withdrawal out of the order document: parcels that did not leave stay, what left has to come back.
 /// `None` when an earlier withdrawal took everything already.
 pub fn take(order: &mut Value, wanted: Wanted<'_>) -> Result<Option<Taken>> {
@@ -542,33 +607,32 @@ pub fn take(order: &mut Value, wanted: Wanted<'_>) -> Result<Option<Taken>> {
             merge(stored, json!({ "positions": parcel.positions }))?;
         }
     }
-    // What never travels leaves no trace in a parcel when it is withdrawn.
-    let mut gone = sums(earlier.iter().flat_map(|entry| &entry.positions));
-    gone.retain(|id, _| never_travels(&ordered, id));
-    let goods: Vec<BTreeMap<String, u64>> = ordered
-        .deliveries
-        .iter()
-        .enumerate()
-        .map(|(index, parcel)| {
-            let mut held = still_out(parcel, index, &earlier);
-            // What never travelled with a parcel that is over is still promised.
-            held.retain(|id, _| !settled_parcel(&parcel.state) || never_travels(&ordered, id));
-            for (id, taken) in take_from(&mut gone, &held) {
-                held.entry(id).and_modify(|quantity| *quantity -= taken);
-            }
-            held
-        })
-        .collect();
+    let goods = under_contract(&ordered, &earlier);
     // What is in no parcel, such as a digital article, is withdrawn without anything to keep back.
     let mut left = unshipped(&ordered, &earlier);
     let mut loose = left.clone();
     loose.retain(|id, quantity| {
         *quantity > 0 && (!elsewhere(&ordered, id) || wanted.parts.contains(id))
     });
-    let mut available = loose.clone();
-    for (id, quantity) in goods.iter().flatten() {
-        *available.entry(id.clone()).or_default() += quantity;
-        *left.entry(id.clone()).or_default() += quantity;
+    let mut available = if wanted.from_buyer {
+        BTreeMap::new()
+    } else {
+        loose.clone()
+    };
+    for (stored, parcel) in ordered.deliveries.iter().zip(&goods) {
+        for (id, quantity) in parcel {
+            if !wanted.from_buyer || stored.state != "open" {
+                *available.entry(id.clone()).or_default() += quantity;
+            }
+            *left.entry(id.clone()).or_default() += quantity;
+        }
+    }
+    // What came back earlier is still paid for: the buyer can withdraw from it, and nothing has to travel for that.
+    for (id, quantity) in kept_contract(&ordered, &earlier, &left) {
+        if !wanted.from_buyer {
+            *available.entry(id.clone()).or_default() += quantity;
+        }
+        *left.entry(id).or_default() += quantity;
     }
     let everything = wanted.positions.is_empty() && wanted.parts.is_empty();
     let chosen = if everything {
@@ -593,7 +657,7 @@ pub fn take(order: &mut Value, wanted: Wanted<'_>) -> Result<Option<Taken>> {
     for at_home in [true, false] {
         for (index, parcel) in goods.iter().enumerate() {
             let stored = &ordered.deliveries[index];
-            if (stored.state == "open") != at_home {
+            if (stored.state == "open") != at_home || at_home && wanted.from_buyer {
                 continue;
             }
             let taken = take_from(&mut open, parcel);
@@ -622,8 +686,10 @@ pub fn take(order: &mut Value, wanted: Wanted<'_>) -> Result<Option<Taken>> {
             }
         }
     }
-    for (id, quantity) in take_from(&mut open, &loose) {
-        *free.entry(id).or_default() += quantity;
+    if !wanted.from_buyer {
+        for (id, quantity) in take_from(&mut open, &loose) {
+            *free.entry(id).or_default() += quantity;
+        }
     }
     let positions = listed(chosen);
     let left = earlier
@@ -658,11 +724,13 @@ pub fn take(order: &mut Value, wanted: Wanted<'_>) -> Result<Option<Taken>> {
         merge(order, json!({ "deliveries": parcels }))?;
     }
     store(order, &earlier, &entry)?;
-    let entry = if wanted.goods_received && !entry.received() {
-        receive(order, wanted.id)?
-    } else {
-        entry
-    };
+    let mut entry = entry;
+    if wanted.goods_received && !entry.received() {
+        entry = receive(order, wanted.id)?;
+        if let Some(pieces) = wanted.restock {
+            entry = restock(order, wanted.id, pieces)?;
+        }
+    }
     Ok(Some(Taken {
         entry,
         value_minor,
@@ -676,6 +744,27 @@ fn drained(available: &BTreeMap<String, u64>) -> BTreeMap<String, u64> {
         .filter(|(_, quantity)| **quantity > 0)
         .map(|(id, quantity)| (id.clone(), *quantity))
         .collect()
+}
+
+/// The pieces that came back while their contract stands and that nobody withdrew since. `left` is what the order still
+/// has of every article beside them.
+fn kept_contract(
+    ordered: &Ordered,
+    earlier: &[Return],
+    left: &BTreeMap<String, u64>,
+) -> BTreeMap<String, u64> {
+    let mut kept = coming_of(earlier.iter().filter(|entry| entry.beside_the_contract()));
+    let withdrawn = sums(earlier.iter().flat_map(|entry| &entry.positions));
+    for (id, quantity) in &mut kept {
+        let sold: u64 = (ordered.cart.line_items.iter())
+            .filter(|line| line.article() == id)
+            .map(|line| line.quantity)
+            .sum();
+        let elsewhere = [&withdrawn, left].map(|known| known.get(id).copied().unwrap_or(0));
+        *quantity = (*quantity).min(sold.saturating_sub(elsewhere.iter().sum()));
+    }
+    kept.retain(|_, quantity| *quantity > 0);
+    kept
 }
 
 /// Lines that travel in no parcel: nothing of them ever left the shop.
@@ -746,6 +835,7 @@ pub fn receive(order: &mut Value, id: &str) -> Result<Return> {
         .filter(|entry| !entry.received())
         .ok_or_else(|| conflict("The order does not expect these goods back"))?;
     entry.state = RECEIVED.into();
+    entry.undecided = !entry.coming.is_empty();
     let entry = entry.clone();
     let back: Vec<Return> = entries.iter().filter(|e| e.received()).cloned().collect();
     let ordered = read(order);
@@ -762,6 +852,116 @@ pub fn receive(order: &mut Value, id: &str) -> Result<Return> {
             }
         }
     }
+    merge(order, json!({ "returns": entries }))?;
+    Ok(entry)
+}
+
+/// The pieces of every article that left the shop and are not back. `arrived` counts only what reached the buyer. What the
+/// order lends, books or grants has steps of its own and is no part of it.
+pub fn with_buyer(order: &Value, arrived: bool) -> Vec<Quantity> {
+    let mut out = BTreeMap::new();
+    for (_, parcel) in out_by_parcel(&read(order), &returns(order), arrived) {
+        for (id, quantity) in parcel {
+            *out.entry(id).or_default() += quantity;
+        }
+    }
+    listed(out)
+}
+
+/// The pieces in the order the lines name their articles.
+pub fn by_line(order: &Value, mut pieces: Vec<Quantity>) -> Vec<Quantity> {
+    let lines = read(order).cart.line_items;
+    pieces.sort_by_key(|part| lines.iter().position(|line| line.article() == part.id));
+    pieces
+}
+
+/// The same pieces by the parcel they left with.
+fn out_by_parcel(
+    ordered: &Ordered,
+    earlier: &[Return],
+    arrived: bool,
+) -> Vec<(usize, BTreeMap<String, u64>)> {
+    // An article the order sells and lends as well: only the sold pieces are the buyer's to bring back.
+    let mut lent = BTreeMap::new();
+    for (line, promise) in ordered.cart.line_items.iter().zip(&ordered.obligations) {
+        if !is_shipped(promise) {
+            *lent.entry(line.article().to_owned()).or_default() += line.quantity;
+        }
+    }
+    let left = |parcel: &Parcel| match parcel.state.as_str() {
+        "delivered" => true,
+        "open" => false,
+        state => !arrived && !settled_parcel(state),
+    };
+    (ordered.deliveries.iter().enumerate())
+        .filter(|(_, parcel)| left(parcel))
+        .map(|(index, parcel)| {
+            let mut out = still_out(parcel, index, earlier);
+            out.retain(|id, _| !never_travels(ordered, id));
+            for (id, apart) in take_from(&mut lent, &out) {
+                out.entry(id).and_modify(|quantity| *quantity -= apart);
+            }
+            (index, out)
+        })
+        .collect()
+}
+
+/// Records goods that are back while the contract about them stands: the buyer exchanges them, or their money went back
+/// before. Only what reached the buyer comes back this way; a parcel that is still under way has not kept its promise.
+pub fn bring_back(order: &mut Value, id: &str, pieces: &[Quantity]) -> Result<Return> {
+    let earlier = returns(order);
+    let mut open = sums(pieces.iter());
+    let mut coming = Vec::new();
+    for (delivery_index, parcel) in out_by_parcel(&read(order), &earlier, true) {
+        let taken = take_from(&mut open, &parcel).into_iter();
+        coming.extend(taken.map(|(id, quantity)| Coming {
+            delivery_index,
+            id,
+            quantity,
+        }));
+    }
+    if open.values().any(|quantity| *quantity > 0) {
+        return Err(conflict(
+            "Goods that are still on their way to the buyer come back together with their price",
+        ));
+    }
+    let entry = Return {
+        id: id.into(),
+        state: EXPECTED.into(),
+        coming,
+        ..Return::default()
+    };
+    store(order, &earlier, &entry)?;
+    receive(order, id)
+}
+
+/// Whether every article is named once and with at least one piece.
+pub fn named_once(pieces: &[Quantity]) -> Result<()> {
+    let mut known = BTreeSet::new();
+    let once = |part: &Quantity| part.quantity > 0 && known.insert(part.id.clone());
+    if pieces.iter().all(once) {
+        return Ok(());
+    }
+    Err(bad("Name every article once and with its pieces"))
+}
+
+/// Decides which pieces of a return go back into the stock; the others cannot be sold any more. That is decided once.
+pub fn restock(order: &mut Value, id: &str, pieces: &[Quantity]) -> Result<Return> {
+    let mut entries = returns(order);
+    let entry = entries
+        .iter_mut()
+        .find(|entry| entry.id == id && entry.undecided)
+        .ok_or_else(|| conflict("It was already decided which of these goods go into the stock"))?;
+    named_once(pieces)?;
+    let back = sums(entry.pieces().iter());
+    if (pieces.iter()).any(|part| back.get(&part.id).is_none_or(|back| *back < part.quantity)) {
+        return Err(conflict(
+            "Only pieces that came back with this return go into the stock",
+        ));
+    }
+    entry.restocked = Some(pieces.to_vec());
+    entry.undecided = false;
+    let entry = entry.clone();
     merge(order, json!({ "returns": entries }))?;
     Ok(entry)
 }

@@ -300,6 +300,35 @@ fn a_list_of_records_takes_the_part_of_its_kind() {
         (&rows[0]["title"], &rows[1]["title"]),
         (&json!("Machine day 1.0.0"), &json!("hire 1.0.0"))
     );
+    // A share stands where the list says it stands, and what the shop keeps is no payout.
+    let share = |party: &str, state: &str, more: Value| {
+        let mut share = json!({"partyId":party,"role":"service","shareMinor":1000,"refundedMinor":0,"released":false,"state":state});
+        share
+            .as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        share
+    };
+    let split = json!([{"orderId":"o","currency":"EUR","currencyScale":2,"state":"to_recover","createdAt":10,"shares":[
+        share("mill", "to_recover", json!({"released":true,"refundedMinor":1000,"owedBackMinor":400})),
+        share("shop", "own", json!({})), share("yard", "open", json!({}))]}]);
+    let shown = list("splits", split, json!([])).unwrap();
+    let rows = shown["props"]["records"].as_array().unwrap();
+    let states: Vec<_> = (rows.iter())
+        .map(|row| (row["title"].as_str(), row["state"].as_str()))
+        .collect();
+    assert_eq!(
+        states,
+        [
+            (Some("mill"), Some("to_recover")),
+            (Some("yard"), Some("open"))
+        ]
+    );
+    assert_eq!(
+        rows[0]["amounts"],
+        json!([{"kind":"share","amount":10.0,"currency":"EUR"},{"kind":"refunded","amount":10.0,"currency":"EUR"},
+            {"kind":"owed_back","amount":4.0,"currency":"EUR"}])
+    );
     let usage = json!([{"subscriptionId":"Z","periodKey":"2026-12","totalUnits":150,"meterUnit":"kWh",
         "includedUnits":100,"totalMinor":750,"currency":"EUR","state":"rated"},
         {"subscriptionId":"Z","periodKey":"2027-01","totalUnits":9,"meterUnit":"kWh","state":"open"}]);

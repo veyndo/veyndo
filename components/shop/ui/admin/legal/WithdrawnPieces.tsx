@@ -21,9 +21,8 @@ export const positionsOf = (pieces: Pieces) =>
     .filter(({ quantity }) => Number.isInteger(quantity) && quantity > 0);
 
 const articleOf = (line: Line) => line.referencedId ?? line.id;
-const settled = ["withdrawn", "returned"];
 
-/** The pieces that are still part of the order, by article. What is lent, booked or granted goes back with the whole order. */
+/** The pieces that were not withdrawn yet, by article; goods that came back while their contract stands are among them. What is lent, booked or granted goes back with the whole order. */
 function left(order: any): Piece[] {
   if (order?.returns?.some((entry: any) => entry.whole)) return [];
   // The promises of an order follow its lines.
@@ -32,40 +31,24 @@ function left(order: any): Piece[] {
       (order.obligations?.[index]?.fulfilment?.kind ?? "shipment") ===
       "shipment",
   );
-  const parcels: any[] = order?.deliveries ?? [];
-  const returns: any[] = order?.returns ?? [];
-  const pieces = (parts: any[], id: string): number =>
+  const withdrawn: { id: string; quantity: number }[] = (
+    order?.returns ?? []
+  ).flatMap((entry: any) => entry.positions ?? []);
+  const pieces = (parts: { id: string; quantity: number }[], id: string) =>
     parts
       .filter((part) => part.id === id)
       .reduce((sum, part) => sum + part.quantity, 0);
-  return [...new Map(sold.map((line) => [articleOf(line), line]))]
-    .map(([id, line]) => {
-      const packed = parcels.some((parcel) =>
-        parcel.positions?.some((part: any) => part.id === id),
-      );
-      // A digital article is in no parcel: what was withdrawn of it is only in the returns.
-      const quantity = packed
-        ? pieces(
-            parcels
-              .filter((parcel) => !settled.includes(parcel.state))
-              .flatMap((parcel) => parcel.positions ?? []),
-            id,
-          ) -
-          pieces(
-            returns
-              .flatMap((entry) => entry.coming ?? [])
-              .filter(
-                (part) => !settled.includes(parcels[part.deliveryIndex]?.state),
-              ),
-            id,
-          )
-        : line.quantity -
-          pieces(
-            returns.flatMap((entry) => entry.positions ?? []),
-            id,
-          );
-      return { id, quantity, label: line.label ?? id };
-    })
+  const lines = sold.map((line) => ({
+    id: articleOf(line),
+    label: line.label ?? articleOf(line),
+    quantity: line.quantity,
+  }));
+  return [...new Map(lines.map((line) => [line.id, line])).values()]
+    .map(({ id, label }) => ({
+      id,
+      label,
+      quantity: pieces(lines, id) - pieces(withdrawn, id),
+    }))
     .filter(({ quantity }) => quantity > 0);
 }
 

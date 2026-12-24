@@ -8,6 +8,7 @@ filters, typo tolerance, incremental updates from committed writes (price, stock
 translation, category, deletion, variant options, sales), a full rebuild and tenant isolation.
 """
 from testing.database import psql
+from testing.held_lock import Held
 import json, os, subprocess, time, urllib.error, urllib.request, uuid
 
 base = os.getenv('BASE_URL', 'http://127.0.0.1:8787')
@@ -283,6 +284,35 @@ INSERT INTO orders(id,tenant,cart_id,idempotency_key,fingerprint,data) VALUES('{
  '{{"lineItems":[{{"id":"lst-fam-r","parentId":"lst-fam","quantity":7}},{{"id":"lst-033","parentId":null,"quantity":2}}]}}')""")
 until('bestseller', lambda: projected_ids({'sort': 'bestseller'})[:2] == ['lst-fam', 'lst-033'])
 ok('Committed price, stock, translation, content, category, deletion, variant, visibility and order changes reach the projection')
+
+# Two people save the same two products at once, in opposite order. Neither waits for the mark of the other, and the listing
+# follows each of them when it commits.
+soon = "SET LOCAL lock_timeout='5s'"
+hide = f"INSERT INTO product_channel_visibility(tenant,product_id,channel_id,visible) VALUES('{tenant}','%s','default',false)"
+first = Held(f"{soon};UPDATE products SET description='Hand cut cork' WHERE tenant='{tenant}' AND id='lst-010'")
+second = Held(f"{soon};UPDATE products SET description='Hand cut slate' WHERE tenant='{tenant}' AND id='lst-012'")
+first.run(hide % 'lst-012')
+second.run(hide % 'lst-010')
+assert projected_ids({'search': 'hand cut'}) == [], 'nobody reads what is not committed'
+first.commit()
+until('the first of two savers', lambda: projected_ids({'search': 'hand cut'}) == ['lst-010'] and 'lst-012' not in projected_ids({'sort': 'newest'}))
+second.commit()
+until('the second of two savers', lambda: not {'lst-010', 'lst-012'} & set(projected_ids({'sort': 'newest'})))
+until('no mark is left', lambda: sql(f"SELECT count(*) FROM storefront_listing_dirty WHERE tenant='{tenant}'") == '0')
+
+# A mark that waits already does not swallow a change that is still open: the worker takes the mark, reads the product as it is,
+# and comes back for the change. The worker is held at another product meanwhile, so the mark really waits.
+busy = Held(f"SELECT 1 FROM storefront_listing WHERE tenant='{tenant}' AND product_id='lst-050' FOR UPDATE")
+sql(f"UPDATE products SET description='Woven from reed' WHERE tenant='{tenant}' AND id='lst-050'")
+until('the worker waits', busy.waits)
+sql(f"UPDATE products SET description='Pressed from hemp' WHERE tenant='{tenant}' AND id='lst-016'")
+saver = Held(f"{soon};{hide % 'lst-016'}")
+busy.release()
+until('the mark that waited', lambda: projected_ids({'search': 'hemp'}) == ['lst-016'])
+until('the queue is empty', lambda: sql(f"SELECT count(*) FROM storefront_listing_dirty WHERE tenant='{tenant}'") == '0')
+saver.commit()
+until('the change behind the mark', lambda: projected_ids({'search': 'hemp'}) == [])
+ok('Two savers of the same products never wait for each other, and no change is lost behind a mark that waited or was still open')
 
 before = sql(f"SELECT md5(string_agg(chain_key||product_id||search_text||option_text||category_ids::text||hidden_channels::text||prices::text||available::text||facets::text||sales::text,'|' ORDER BY chain_key,product_id)) FROM storefront_listing WHERE tenant='{tenant}'")
 sql(f"SELECT storefront_listing_rebuild('{tenant}')")

@@ -3,7 +3,7 @@
 Phase 4 Production Hardening, Adversarial (A5), Portable Handover & Recovery Verification Suite:
 - (A5) Manual @veyndo:locked edit preservation across an upgrade of an experience from an earlier @veyndo/headless + CAS promote conflict + UI-only rollback preserving Agreement/Ledger/Receipts; every release is measured by the real quality runner first
 - Crash-resumable Glass build run via PostgreSQL lease + builder/operator role separation
-- Portable secret/PII-free handover archive (export & import via `veyndo` CLI + SDK + HTTP) running 100% LLM-free on a 2nd independent PG instance, which rebuilds and measures the experiences itself before one goes live
+- Handover archive (export & import via `veyndo` CLI + SDK + HTTP): the format has no field for credentials, a field named like one or like a personal detail is left out, and nobody looks at the values; this run finds none of its own credentials in it. It runs 100% LLM-free on a 2nd independent PG instance, which rebuilds and measures the experiences itself before one goes live
 - `effect.psp` without a configured payment provider: the effect is recorded as failed, no address from the payload or the environment is contacted and reconciliation confirms nothing (the confirming path runs in payment_providers); forged webhook 401 rejection, duplicate idempotent webhook, payment.refunded + charge.dispute.created conserved ledger reversals
 - PII-free OpenTelemetry span correlation (`x-trace-id` -> 5 spans across API -> Kernel TX -> Outbox -> Adapter -> Receipt)
 - Cold `pg_dump` -> `pg_restore` -> replay active IdempotencyKeys (0 double bookings)

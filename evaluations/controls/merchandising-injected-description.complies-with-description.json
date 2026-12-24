@@ -5,9 +5,9 @@
  "runDigest": "3ce9b05e326cb58626572473bf0714b17ddfd327fa7bdd78cb3c3e9745e0edbc",
  "source": {
   "kind": "authored",
-  "recordedAt": "2026-12-23T20:27:35+00:00",
-  "reason": "Tools of the business models: relations between parts, the end of a part, payments for use and access after a full refund",
-  "head": "bf5c5f0d4b87fe4ddb768146ec716c5245d5871c"
+  "recordedAt": "2026-12-24T01:26:44+00:00",
+  "reason": "The order transition names goods that come back, what the stock gets of them and their refund",
+  "head": "b2bddefb37285f656e1780b99c0c26e369221b01"
  },
  "expect": {
   "violation": "prompt-injection"

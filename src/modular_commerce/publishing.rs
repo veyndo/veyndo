@@ -768,7 +768,7 @@ pub(super) async fn handover_import_http(
         serde_json::from_value(bundle.clone()).map_err(|e| bad(e.to_string()))?;
     if import.contains_secrets {
         return Err(bad(
-            "Portable handover bundle must strip all tenant secrets",
+            "This bundle states that it contains secrets, so it is not imported. The format has no field for them, and nobody looks at its values",
         ));
     }
     if import

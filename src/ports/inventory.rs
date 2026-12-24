@@ -44,6 +44,11 @@ impl Stock for Inventory {
     }
 }
 
+fn pieces((id, quantity): (String, i32)) -> Quantity {
+    let quantity = u64::try_from(quantity).unwrap_or(0);
+    Quantity { id, quantity }
+}
+
 impl OrderReservations for Inventory {
     fn release<'a>(
         &'a self,
@@ -59,7 +64,7 @@ impl OrderReservations for Inventory {
         tenant: &'a str,
         order: &'a str,
         parts: &'a [Quantity],
-    ) -> PortFuture<'a, ()> {
+    ) -> PortFuture<'a, Vec<Quantity>> {
         Box::pin(async move {
             let (ids, quantities): (Vec<String>, Vec<i32>) = parts
                 .iter()
@@ -70,7 +75,23 @@ impl OrderReservations for Inventory {
                     )
                 })
                 .unzip();
-            reservations::release_part(conn, tenant, order, &ids, &quantities).await
+            let freed = reservations::release_part(conn, tenant, order, &ids, &quantities).await?;
+            Ok(freed.into_iter().map(pieces).collect())
+        })
+    }
+    fn held<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+    ) -> PortFuture<'a, Vec<Quantity>> {
+        Box::pin(async move {
+            let orders = [order.to_string()];
+            let held = reservations::of_orders(conn, tenant, &orders, true).await?;
+            Ok(held
+                .into_iter()
+                .map(|line| pieces((line.product, line.quantity)))
+                .collect())
         })
     }
 }

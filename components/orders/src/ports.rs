@@ -116,14 +116,21 @@ pub trait OrderReservations: Send + Sync {
         tenant: &'a str,
         order: &'a str,
     ) -> PortFuture<'a, ()>;
-    /// Frees some pieces of what an order holds, never more than it still holds of an article.
+    /// Frees some pieces of what an order holds, never more than it still holds of an article, and says how many it was.
     fn release_part<'a>(
         &'a self,
         conn: &'a mut sqlx::PgConnection,
         tenant: &'a str,
         order: &'a str,
         parts: &'a [crate::domain::returns::Quantity],
-    ) -> PortFuture<'a, ()>;
+    ) -> PortFuture<'a, Vec<crate::domain::returns::Quantity>>;
+    /// The pieces an order took from the stock and has not given back.
+    fn held<'a>(
+        &'a self,
+        conn: &'a mut sqlx::PgConnection,
+        tenant: &'a str,
+        order: &'a str,
+    ) -> PortFuture<'a, Vec<crate::domain::returns::Quantity>>;
 }
 
 static RESERVATIONS: std::sync::OnceLock<Box<dyn OrderReservations>> = std::sync::OnceLock::new();

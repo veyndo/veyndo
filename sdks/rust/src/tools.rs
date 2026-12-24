@@ -3710,7 +3710,31 @@ impl Tool for MerchantOrderInput {
     type Output = MerchantOrderOutput;
 }
 
-/// Input of `merchant.order.transition`: Revision-checked order payment or delivery transition
+/// Part of the `merchant.order.transition` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOrderTransitionInputPositionsItem {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "quantity")]
+    pub quantity: i64,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Part of the `merchant.order.transition` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantOrderTransitionInputRestockItem {
+    #[serde(rename = "id")]
+    pub id: String,
+    #[serde(rename = "quantity")]
+    pub quantity: i64,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+/// Input of `merchant.order.transition`: Revision-checked order, payment, delivery or return transition
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantOrderTransitionInput {
     #[serde(rename = "action", default, skip_serializing_if = "Option::is_none")]
@@ -3732,13 +3756,25 @@ pub struct MerchantOrderTransitionInput {
     pub id: String,
     #[serde(rename = "kind")]
     pub kind: String,
+    /// With kind return, state received and no returnId: the pieces the buyer brought or sent back without a withdrawal. The step goods_back of the order says which are possible.
+    #[serde(rename = "positions", default, skip_serializing_if = "Option::is_none")]
+    pub positions: Option<Vec<MerchantOrderTransitionInputPositionsItem>>,
+    /// true changes nothing and returns the order as it would be.
+    #[serde(rename = "preview", default, skip_serializing_if = "Option::is_none")]
+    pub preview: Option<bool>,
+    /// With positions: owed gives the buyer the price of these pieces back and leaves the payout open, paid also records that the shop has just paid it back itself. none leaves the contract as it is.
+    #[serde(rename = "refund", default, skip_serializing_if = "Option::is_none")]
+    pub refund: Option<String>,
     #[serde(
         rename = "requestKey",
         default,
         skip_serializing_if = "Option::is_none"
     )]
     pub request_key: Option<String>,
-    /// With kind return and state received: the withdrawal whose goods are back.
+    /// With kind return: those of the pieces that are back which go into the stock again. Leave out damaged ones; without this field somebody decides it later with state restocked.
+    #[serde(rename = "restock", default, skip_serializing_if = "Option::is_none")]
+    pub restock: Option<Vec<MerchantOrderTransitionInputRestockItem>>,
+    /// With kind return: the recorded return whose goods are back (state received) or go into the stock (state restocked).
     #[serde(rename = "returnId", default, skip_serializing_if = "Option::is_none")]
     pub return_id: Option<String>,
     #[serde(rename = "revision")]
