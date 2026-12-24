@@ -1076,8 +1076,8 @@ pub(crate) async fn agreed_access(
 }
 
 /// What an order follows that a subscription places for another period: a lock of the parts its lines name, and the version of
-/// the offer they name. Only for an offer that says more about its parts than their order; the lines of any other order say
-/// all that its agreement needs.
+/// the offer they name, also when that version is no longer on sale. An offer that lends, books time or bills use and says no
+/// more about its parts than their order renews by its lines: a period cannot keep the order of such parts.
 pub(crate) async fn agreed_again(
     conn: &mut PgConnection,
     tenant: &str,
@@ -1094,10 +1094,13 @@ pub(crate) async fn agreed_again(
     let Some(offer) = version_named(conn, tenant, first).await? else {
         return Ok(None);
     };
-    let more = offer.says.relations.iter().any(|one| one.kind.is_more());
-    let Some(published) = offer.composition.as_ref().filter(|_| more) else {
+    let Some(published) = &offer.composition else {
         return Ok(None);
     };
+    let more = offer.says.relations.iter().any(|one| one.kind.is_more());
+    if !more && !relations::repeated(&published.definition.parameters)? {
+        return Ok(None);
+    }
     let lines = named.iter().map(|line| line.line_id.as_str()).collect();
     let agreed = relations::taken(published, &lines)?;
     Ok(Some((agreed, (offer.id.clone(), offer.version))))

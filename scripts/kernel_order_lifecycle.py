@@ -1514,6 +1514,7 @@ def renewals(provider):
     renewal.balanced()
     passed('a renewal sends what was withdrawn from an earlier order again, and withdrawing the whole first order ends the subscription')
     renewed_offer(provider, email)
+    renewed_in_turn(provider, email)
 
 
 def parties(order):
@@ -1587,6 +1588,47 @@ def renewed_offer(provider, email):
     for order in (first, second, third):
         order.balanced()
     passed('a part that ends in one period takes its money and its share along there, the preview says that the next period charges it again, and the next period does')
+
+
+def renewed_in_turn(provider, email):
+    """An offer that states nothing but the order of its parts keeps it in every period, also after a part of the first order ended."""
+    sku = {name: product('Lifecycle in turn ' + name) for name in (GOODS, ACCESS, SERVICE, 'usage-billing')}
+    for one in sku.values():
+        renews(one)
+
+    def begun(model, *parts):
+        offer = published_sale.publish(call, AH, model, parts, relations=[after(GOODS, parts[1]['id'])])
+        first = paid(provider, published_sale.cart_lines(call, PUBLIC, SHOP, offer), {'save': True, 'offSession': True}, email)
+        return first, until(lambda: sql("SELECT id FROM payment_subscriptions WHERE tenant=:'shop' AND initial_order_id=:'order';", order=first.id), 'subscription')
+
+    ending = lambda order, name, expected=200, **more: call(COMMERCE + '/agreements/end-part', {'orderId': order.id, 'part': name, 'revision': order.read()['revision'], **more}, AH, expected=expected)
+    first, subscription = begun('monthly-turn', part(GOODS, sku[GOODS]), part(ACCESS, sku[ACCESS]), part(SERVICE, sku[SERVICE]))
+    promised = {f'{GOODS}:goods-delivery': 'ready', f'{ACCESS}:digital-unlock': 'pending', f'{SERVICE}:service-milestone': 'ready'}
+    assert first.states() == promised and access(first) == WAITS, first.states()
+    ended = ending(first, GOODS)
+    assert ended['renews'] and ended['stays'] == [ACCESS, SERVICE] and access(first)[0] == 'active', (ended, access(first))
+    refund(first, ended['refundMinor'], 'partially_refunded')
+    second = due(subscription, first.h)
+    assert second.states() == promised and access(second) == WAITS and second.read()['money'] == first.read()['money'], (second.states(), access(second))
+    second.move('delivery', 'shipped')
+    second.move('delivery', 'delivered')
+    assert access(second) == STARTED and ending(second, SERVICE, preview=True)['stays'] == [ACCESS, GOODS], access(second)
+    # Nothing is charged after the last part of the first order ended, so nothing is announced either.
+    for name in (ACCESS, SERVICE):
+        ended = ending(first, name)
+        assert (ended['whole'], ended['renews']) == (name == SERVICE, name != SERVICE), ended
+        refund(first, ended['refundMinor'], 'partially_refunded' if name == ACCESS else 'refunded')
+    assert sql("SELECT status FROM payment_subscriptions WHERE tenant=:'shop' AND id=:'id';", id=subscription) == 'cancelled'
+
+    # A period can neither hand something over nor bill use, so it knows such an offer by its lines alone.
+    metered, subscription = begun('monthly-meter', part(GOODS, sku[GOODS]), part('usage-billing', sku['usage-billing'], tariff={'unit': 'kwh', 'baseMinor': 0, 'includedUnits': 0, 'minorPerUnit': 10}))
+    third = due(subscription, metered.h)
+    assert set(shown(third)) == {'ship_parcel', 'attest_delivery', 'usage_1_meter', 'usage_1_bill'}, third.states()
+    refused = ending(third, GOODS, 409, preview=True)
+    assert refused['errors'][0]['detail'] == 'The order was not sold as an offer with parts', refused
+    for order in (first, second, metered, third):
+        order.balanced()
+    passed('the order of the parts holds in every period, a part that ended in the first order is promised and charged again, and the subscription ends with the last part')
 
 
 def other_sources():

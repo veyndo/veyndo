@@ -510,7 +510,7 @@ promises the parts of the first order again. What a relation means there decides
 
 | Relation | In a period of the plan |
 | --- | --- |
-| `depends_on`, `parallel` | Holds between the parts of that period. |
+| `depends_on`, `parallel` | Holds between the parts of that period, if all of them promise goods, access or a service. |
 | `alternative` | The choice of the first order holds. Every period charges and promises the part that was chosen, never the other one. |
 | `shared_settlement` | The partners get their shares of what was paid for that period, as the version that was sold states them. A refund of a period lowers the shares of that period only. |
 | `conditional` | Refused. Nothing says whether a part that a fact added comes again with every period. |
@@ -520,8 +520,13 @@ promises the parts of the first order again. What a relation means there decides
 
 An order renews as a whole. In an offer with one of the last six kinds every part with a price therefore needs a plan
 (`renews_alone`), and every part promises goods, access or a service (`renews_kind`). Whoever buys needs the same interval for all of
-them, as in every [subscription](subscriptions.md). The rule is judged when the model is published. A plan can be put on a product later, so the
-sale asks again: an offer that cannot renew with it is refused with `409` until the plan is gone.
+them, as in every [subscription](subscriptions.md). The rule is judged when the model is published, imported or released, with the plans
+its products have in the shop that receives it. A plan can be put on a product later, so the sale asks again: an offer that cannot renew
+with it is refused with `409` until the plan is gone.
+
+An offer that states only `depends_on` and `parallel`, or nothing, renews with any kind of part. If one of its parts lends,
+books time or bills use, a period follows the lines of the order instead of the parts. The order of the parts then does not
+hold there, and **End this part** is refused for that period (`409`).
 
 A part that ends in one period ends there only: its money goes back from that period, and the next period charges it
 again. The preview of **End this part** says so (`renews: true`) as long as the subscription goes on. Cancel the subscription

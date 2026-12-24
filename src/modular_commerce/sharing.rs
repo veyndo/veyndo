@@ -168,7 +168,7 @@ pub(crate) fn release_units(
     // While a partner is still to be named, the review shows the model as it was signed.
     if shares(&document)?.iter().all(|share| share.input.is_none()) {
         for def in &shared.definitions {
-            relations::admit_definition(def)?;
+            relations::admit_definition(def, &BTreeSet::new())?;
         }
     }
     let registry = registry_of(&shared.definitions)?;

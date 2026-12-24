@@ -1,7 +1,7 @@
 //! The judgement over the relations of a composition: every refusal with its code, what passes, and the edges a published model gets.
 use super::{
     Implied, Judgement, KernelModel, PARTS, Parts, RELATIONS, admit_definition, admits_renewal,
-    bound_products, composition, edges, judge, moments, sold_as, sold_with, steps, taken,
+    bound_products, composition, edges, judge, moments, repeated, sold_as, sold_with, steps, taken,
 };
 use proptest::prelude::{Strategy, prop, prop_assert, prop_assert_eq, proptest};
 use serde_json::{Value, json};
@@ -111,7 +111,7 @@ fn the_order_of_a_composition_holds_where_it_is_a_part_of_another_one() {
     inner.values.insert(RELATIONS.into(), both);
     let before = order(&outer);
     outer.values.insert(PARTS.into(), part(&inner));
-    let refused = admit_definition(&outer).unwrap_err().1;
+    let refused = admit_definition(&outer, &BTreeSet::new()).unwrap_err().1;
     assert!(refused.contains("(goods, lesson)"), "{refused}");
     assert_eq!(order(&outer), before);
 }
@@ -161,10 +161,13 @@ fn statements_that_exclude_each_other_are_refused_wherever_a_definition_states_t
         assert!(refused.1.contains(expected), "{}", refused.1);
         // An imported definition states its relations itself and is checked the same way.
         model.values.insert(RELATIONS.into(), stated);
-        assert_eq!(admit_definition(&model).unwrap_err().1, refused.1);
+        assert_eq!(
+            admit_definition(&model, &BTreeSet::new()).unwrap_err().1,
+            refused.1
+        );
         // A value can come from the default of its parameter as well.
         let stated = model.values.remove(RELATIONS);
-        assert!(admit_definition(&model).is_ok());
+        assert!(admit_definition(&model, &BTreeSet::new()).is_ok());
         let default = ParameterSpec {
             value_type: "array".into(),
             required: false,
@@ -172,7 +175,10 @@ fn statements_that_exclude_each_other_are_refused_wherever_a_definition_states_t
             default: stated,
         };
         model.parameters.insert(RELATIONS.into(), default);
-        assert_eq!(admit_definition(&model).unwrap_err().1, refused.1);
+        assert_eq!(
+            admit_definition(&model, &BTreeSet::new()).unwrap_err().1,
+            refused.1
+        );
     }
 }
 
@@ -696,6 +702,34 @@ fn a_composition_among_the_parts_is_judged_with_the_one_around_it() {
         assert_eq!(found.index.is_some(), own, "{code}");
         assert_eq!(judged.relations.len(), stated(around).len());
         assert_eq!(judged.publishable, Some(false));
+    }
+}
+
+#[test]
+fn a_refused_inner_choice_names_the_composition_that_leaves_it_first() {
+    let parts = "box:kit:goods=k box:start:service=s crane:loan@y=c";
+    for around in [
+        "alternative box crane",
+        "alternative crane box",
+        "when crane box damaged",
+    ] {
+        let judged = judged_with(parts, "alternative kit start", &stated(around));
+        let mut found = judged.refusals.iter();
+        let found = found.find(|one| one.code == "choice_inside").unwrap();
+        let named = (found.from.as_str(), found.to.as_str(), found.index);
+        assert_eq!(named, ("box", "crane", Some(0)), "{around}");
+    }
+}
+
+#[test]
+fn a_period_can_repeat_goods_access_and_services_but_no_booking_and_no_use() {
+    for (parts, whole) in [
+        ("box:goods=a key:access=b talk:service=c", true),
+        ("box:goods=a crane:loan@y=c", false),
+        ("box:goods=a hour:time@y=c", false),
+        ("box:goods=a use:use", false),
+    ] {
+        assert_eq!(repeated(&values(parts, "")).unwrap(), whole, "{parts}");
     }
 }
 

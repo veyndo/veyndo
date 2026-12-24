@@ -293,6 +293,21 @@ struct Line {
     paid: bool,
 }
 
+/// What a period of a subscription plan can promise again. It is an order of its own that books no time and hands nothing
+/// over.
+const REPEATED: [LineKind; 4] = [
+    LineKind::Access,
+    LineKind::Delivery,
+    LineKind::Extension,
+    LineKind::Service,
+];
+
+/// Whether a period of a subscription plan can keep every part of a composition, and so the order of them too.
+pub(super) fn repeated(parameters: &BTreeMap<String, Value>) -> Result<bool> {
+    let parts = Parts::of(parameters)?;
+    Ok((parts.known.values().flatten()).all(|part| part.only(&REPEATED)))
+}
+
 /// The products of a composed model that states more about its parts than their order. Whether they may renew by a
 /// subscription plan is for `admits_renewal` to say.
 pub(super) fn bound_products(parameters: &BTreeMap<String, Value>) -> Result<Vec<String>> {
@@ -772,20 +787,23 @@ impl<'a> Search<'a> {
     /// A choice is made with the purchase of the offer around it, by whoever buys all of it.
     fn inner_choices(&mut self) {
         for (index, one) in self.graph.relations.iter().enumerate() {
-            let named = match one.kind {
-                RelationKind::Alternative => vec![&one.from, &one.to],
-                RelationKind::Conditional => vec![&one.to],
+            // The part that is refused, and the one beside it.
+            let sides = match one.kind {
+                RelationKind::Alternative => vec![(&one.from, &one.to), (&one.to, &one.from)],
+                RelationKind::Conditional => vec![(&one.to, &one.from)],
                 _ => continue,
             };
-            let leaves = |part: &&&String| {
+            let leaves = |(part, _): &&(&String, &String)| {
                 (self.choices.iter().flatten()).any(|member| is_in(member, part.as_str()))
             };
-            if let Some(part) = named.iter().find(leaves) {
-                self.refuse(
-                    index,
-                    "choice_inside",
-                    format!("'{part}' leaves its buyer a choice, so it is neither one side of another choice nor comes later; compose its parts instead"),
-                );
+            if let Some((part, other)) = sides.iter().find(leaves) {
+                self.found.push(Refusal {
+                    index: self.parts.place(index),
+                    code: "choice_inside",
+                    from: (*part).clone(),
+                    to: (*other).clone(),
+                    reason: format!("'{part}' leaves its buyer a choice, so it is neither one side of another choice nor comes later; compose its parts instead"),
+                });
             }
         }
     }
@@ -1192,12 +1210,6 @@ impl<'a> Search<'a> {
     /// choice, shares and the order of the parts mean the same in every period; what reacts to a booking, an end, a moment
     /// or a fact does not, and neither does a part that promises more than goods, access or a service.
     fn renewals(&mut self, renewing: &BTreeSet<String>) {
-        const REPEATED: [LineKind; 4] = [
-            LineKind::Access,
-            LineKind::Delivery,
-            LineKind::Extension,
-            LineKind::Service,
-        ];
         let renews = |part: &Part| {
             let mut products = part.lines.iter().filter_map(|line| line.product.as_ref());
             products.any(|product| renewing.contains(product))
@@ -1420,14 +1432,27 @@ pub(super) fn shares(definition: &ModelDefinition) -> Result<Vec<GroupShare>> {
     Ok(relations.into_iter().flat_map(|one| one.shares).collect())
 }
 
-/// Refuse a definition whose relations, or those of a part of it, cannot be published. A model without relations passes.
-pub(super) fn admit_definition(definition: &ModelDefinition) -> Result<()> {
+/// The products of a definition that must be asked for a subscription plan before it is published in a shop.
+pub(super) fn products_of(definition: &ModelDefinition) -> Result<Vec<String>> {
+    let values = values_of(definition);
+    if !values.contains_key(PARTS) {
+        return Ok(Vec::new());
+    }
+    bound_products(&values)
+}
+
+/// Refuse a definition whose relations, or those of a part of it, cannot be published while the products in `renewing` have a
+/// subscription plan. A model without relations passes.
+pub(super) fn admit_definition(
+    definition: &ModelDefinition,
+    renewing: &BTreeSet<String>,
+) -> Result<()> {
     let values = values_of(definition);
     if !values.contains_key(PARTS) {
         return Ok(());
     }
     let relations = stated(values.get(RELATIONS))?;
-    judge(&Parts::of(&values)?, &relations, &BTreeSet::new()).admit()?;
+    judge(&Parts::of(&values)?, &relations, renewing).admit()?;
     admit_overall_price(&composition(&values)?.open(), &values)?;
     admit_parts(values.get(PARTS))
 }

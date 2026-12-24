@@ -98,7 +98,8 @@ export default function AssumptionSheet({
         : {}),
     });
   return (
-    <div style={{ overflowX: "auto" }}>
+    // Hidden labels are placed absolutely: they scroll with the table only inside a positioned box, else they widen the page.
+    <div style={{ overflowX: "auto", position: "relative" }}>
       <table className="vy-pat-table">
         <thead>
           <tr>

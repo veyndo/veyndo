@@ -2,7 +2,7 @@
 use super::order_store::StoredModelDefinition;
 use super::{Result, bad, conflict, internal, relations};
 use semver::{Version, VersionReq};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use veyndo_host::composition::{ModelDefinition, ModelEntry, ModelRegistry};
 
 /// The exact version a stored entry means. A row of an earlier release can hold a range: it names the
@@ -68,7 +68,7 @@ fn stays_here(def: &ModelDefinition) -> Option<String> {
     if is_built_in(&def.id, &def.version) {
         return Some("uses the version of a built-in model for other content".into());
     }
-    let refused = relations::admit_definition(def).err()?;
+    let refused = relations::admit_definition(def, &BTreeSet::new()).err()?;
     Some(format!("cannot be published again: {}", refused.1))
 }
 

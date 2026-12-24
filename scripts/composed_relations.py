@@ -10,10 +10,11 @@ import time
 import agreed_terms as base
 from agreed_terms import check, request, sql
 from due_work import WORKER, closes, day, kernel_id, owe, waiting, work_off
-from owed_flows import move, owed, right_of, withdraw
+from owed_flows import EXPORT, IMPORT, move, owed, right_of, withdraw
 from testing import composed_cart
 from testing.business_records import connect_payout_provider
 from testing.kernel_replay import differences, rebuild
+from testing.model_plans import bundle_digest, model_digest
 from testing.published_sale import ACCESS, COMMERCE, GOODS, LOAN, SERVICE, SLOT, USAGE, bind, cart_lines, named_part, one_line_model, part, publish
 
 MODELS = ['b2b-contract', SLOT, 'combined-messdienst', ACCESS, 'marketplace', 'membership-access', 'negotiated-deal', GOODS, LOAN, SERVICE, 'subscription', USAGE]
@@ -219,7 +220,7 @@ def with_the_machine(shop):
     assert set(owed(shop, order).values()) == {'cancelled'} and right_of(shop, order)['state'] == 'revoked', owed(shop, order)
     assert 'access.granted' not in facts(shop, order) and lend(shop, order, 'handover', 409)
     check('Cancelled before the handover, access never starts and nothing can be handed over')
-    renewing(shop, hire, window)
+    renewing(shop, hire, together, window)
     proven(shop)
 
 
@@ -232,7 +233,17 @@ def tried(path, body, headers):
         return problem.args[0][1]
 
 
-def renewing(shop, hire, window):
+def handed_over(shop, model, name):
+    """What the shop hands over of a model, as another shop would that calls it `name`."""
+    bundle = request(EXPORT, {'profileId': model, 'operatorApproved': True}, shop.auth)
+    was = bundle['modelDigests'][f'{model}@1.0.0']
+    definitions = [{**one, 'id': name} if one['id'] == model else one for one in bundle['definitions']]
+    now = model_digest(definitions, name, '1.0.0')
+    renamed = json.loads(json.dumps(bundle).replace(f'"{model}"', f'"{name}"').replace(f'"{model}@1.0.0"', f'"{name}@1.0.0"').replace(was, now))
+    return {**renamed, 'digest': bundle_digest(renamed)}
+
+
+def renewing(shop, hire, relations, window):
     """A plan that a merchant puts on one of the products later stops the sale of the offer."""
     product = hire['parts'][1]['products']['digital-unlock']
     plan = f'/api/payments/subscription-plans/{product}'
@@ -246,9 +257,16 @@ def renewing(shop, hire, window):
     said = compose(shop, 'hire-again', hire['parts'], [couple(LOAN, ACCESS)], 400, previewOnly=True)
     reasons = [(one['code'], one.get('index'), one['from']) for one in said['errors'][0]['reasons']]
     assert reasons == [('renews', 0, LOAN), ('renews_kind', None, LOAN), ('renews_kind', None, USAGE)], reasons
+    # An import asks the same question in the shop that receives the offer. What this shop published before stays as it is.
+    imported = request(IMPORT, handed_over(shop, 'hire', 'hire-imported'), shop.auth, 400)['errors'][0]
+    published = compose(shop, 'hire-imported', hire['parts'], relations, 400, previewOnly=True)['errors'][0]
+    assert imported['reasons'] == published['reasons'] and {one['code'] for one in imported['reasons']} == {'renews', 'renews_kind'}, imported
+    assert sql(f"SELECT count(*) FROM business_model_definitions WHERE tenant='{shop.tenant}' AND model_id='hire-imported'") == '0'
+    request(IMPORT, handed_over(shop, 'hire', 'hire'), shop.auth)
     request(plan, {'revision': made['revision'], 'plan': {**stated, 'active': False}}, shop.auth, method='PUT')
     request('/store-api/checkout/cart/line-item', {'items': lines}, buyer)
-    check('An offer with a stated start, a loan and metered use takes no product with a subscription plan, neither when it is published nor in the cart')
+    request(IMPORT, handed_over(shop, 'hire', 'hire-imported'), shop.auth)
+    check('An offer with a stated start, a loan and metered use takes no product with a subscription plan, neither when it is published or imported nor in the cart')
 
 
 PARTNER = 'service-partner'
@@ -950,7 +968,10 @@ def one_inside(shop):
     assert said_so['publishable'] and [(row['from'], row['to']) for row in said_so['relations']] == [(one['from'], one['to']) for one in around], said_so
     assert (said_so['choices'], said_so['later']) == ([[INNER_START, INNER_KIT]], [INNER_CHECK, PASS]), said_so
     codes = lambda relations, own=parts: [one['code'] for one in judged(shop, relations, own)['reasons']]
-    assert codes([plain('depends_on', MACHINE, COURSE)]) == ['unknown_part'] and codes([plain('alternative', HIRE, COURSE)]) == ['choice_inside']
+    assert codes([plain('depends_on', MACHINE, COURSE)]) == ['unknown_part']
+    for chosen in (plain('alternative', HIRE, COURSE), plain('alternative', COURSE, HIRE)):
+        [inside] = judged(shop, [chosen], parts)['reasons']
+        assert (inside['code'], inside['from'], inside['to'], inside['index']) == ('choice_inside', HIRE, COURSE, 0), inside
     elsewhere = {**hire, 'products': {**hire['products'], f'{ACCESS}:digital-unlock': priced[LOAN]}}
     [same] = judged(shop, around, [elsewhere, *parts[1:]])['reasons']
     assert (same['code'], 'index' in same, f"'{MACHINE}'" in same['reason']) == ('same_product', False, True), same
