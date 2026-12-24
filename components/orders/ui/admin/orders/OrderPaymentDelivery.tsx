@@ -45,6 +45,11 @@ export default function OrderPaymentDelivery({
   const [links, setLinks] = useState<Record<number, string>>({});
   const [tracking, setTracking] = useState<Record<number, string>>({});
   const actions = order.workflow?.actions ?? [];
+  /** Nothing of a sale that was paid at the register is shipped; its buyer took the goods along. */
+  const atRegister = !!order.workflow?.atRegister;
+  const handOver: OrderAction | undefined = actions.find(
+    (a: OrderAction) => a.id === "hand_over",
+  );
   const label = (a: OrderAction) =>
     o(
       a.kind === "payment"
@@ -86,14 +91,27 @@ export default function OrderPaymentDelivery({
         }}
       />
       <div className="orders-divider" />
-      <h2>{o("delivery")}</h2>
+      <h2>{o(atRegister ? "atRegister" : "delivery")}</h2>
+      {rights.includes("orders.write") && handOver && (
+        <div className="orders-delivery-step">
+          <Button
+            tone="primary"
+            disabled={busy || !handOver.enabled}
+            onClick={() => onAction(handOver)}
+          >
+            {o("tookAlong")}
+          </Button>
+          {handOver.reason && <small>{o(handOver.reason)}</small>}
+        </div>
+      )}
       {order.deliveries.length ? (
         order.deliveries.map((d: any, index: number) => (
           <div className="orders-package" key={index}>
             <div className="section-heading">
               <strong>
-                {shipmentText("package")} {index + 1} ·{" "}
-                {o(d.shippingMethod.name)}
+                {atRegister
+                  ? o("items")
+                  : `${shipmentText("package")} ${index + 1} · ${o(d.shippingMethod.name)}`}
               </strong>
               <Badge>{o(d.state)}</Badge>
             </div>

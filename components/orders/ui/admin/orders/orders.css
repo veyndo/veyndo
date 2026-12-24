@@ -86,7 +86,7 @@
   padding-top: var(--vy-space-2);
   color: var(--vy-color-muted);
 }
-.orders-package .orders-delivery-step {
+.orders-delivery-step {
   display: grid;
   justify-items: start;
   gap: var(--vy-space-3);

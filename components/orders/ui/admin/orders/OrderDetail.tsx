@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useOperationsText } from "../../../../../frontend/src/shared/i18n/operations-i18n";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import OrderPaymentDelivery from "./OrderPaymentDelivery";
+import type { Pieces, Quote, RecordedGoods } from "./GoodsBack";
 import OrderReturns from "./OrderReturns";
 import OrderWorkflow, {
   type OpenObligation,
@@ -108,15 +109,15 @@ export default function OrderDetail({
     a: OrderAction,
     tracking = "",
     trackingUrl = "",
-    amountMinor?: number,
+    named: { amountMinor?: number } & Partial<RecordedGoods> = {},
   ) =>
-    void run(async () => {
+    run(async () => {
       const signature = JSON.stringify({
         id,
         action: a.id,
         tracking,
         trackingUrl,
-        amountMinor,
+        named,
       });
       if (retry.current?.signature !== signature)
         retry.current = {
@@ -126,12 +127,13 @@ export default function OrderDetail({
             revision: order.revision,
             kind: a.kind,
             state: a.state,
-            action: a.kind === "order" ? a.id : undefined,
+            action:
+              a.kind === "order" || a.id === "hand_over" ? a.id : undefined,
             deliveryIndex: a.deliveryIndex,
             trackingCode: tracking,
             trackingUrl: a.kind === "delivery" ? trackingUrl : undefined,
-            amountMinor,
             returnId: a.returnId,
+            ...named,
           },
         };
       const current = retry.current;
@@ -142,6 +144,18 @@ export default function OrderDetail({
       setOrder({ ...order, ...result });
       retry.current = undefined;
     });
+  /** Asks what a refund of these pieces comes to; the server answers with the order as it would be and changes nothing. */
+  const quote = async (a: OrderAction, positions: Pieces[]) => {
+    const would = await request(`/api/merchant/orders/${id}/transition`, {
+      revision: order.revision,
+      kind: a.kind,
+      state: a.state,
+      positions,
+      refund: "owed",
+      preview: true,
+    });
+    return would.returns.at(-1) as Quote;
+  };
   /** The merchant confirms a step nothing else records; the rental behind a step moves on instead. */
   const confirmStep = ({ nodeKey, confirm }: OpenObligation) =>
     void run(async () => {
@@ -230,7 +244,7 @@ export default function OrderDetail({
         order={order}
         busy={busy}
         canEdit={rights.includes("orders.write")}
-        onAction={transition}
+        onAction={(action) => void transition(action)}
         onConfirm={confirmStep}
       />
       <div className="orders-detail-grid">
@@ -277,12 +291,17 @@ export default function OrderDetail({
                 }
               />
             </div>
-            <div>
-              <small className="orders-eyebrow">{c("shippingAddress")}</small>
-              <AddressCard
-                address={order.shippingAddress ?? order.cart.checkout?.address}
-              />
-            </div>
+            {/* The buyer of a sale that was paid at the register took the goods along. */}
+            {!order.workflow?.atRegister && (
+              <div>
+                <small className="orders-eyebrow">{c("shippingAddress")}</small>
+                <AddressCard
+                  address={
+                    order.shippingAddress ?? order.cart.checkout?.address
+                  }
+                />
+              </div>
+            )}
           </div>
           <small>{c("snapshotHint")}</small>
         </Card>
@@ -290,7 +309,9 @@ export default function OrderDetail({
           order={order}
           busy={busy}
           rights={rights}
-          onAction={transition}
+          onAction={(action, tracking, trackingUrl) =>
+            void transition(action, tracking, trackingUrl)
+          }
           onSplit={(index: number, positions: ShipmentPosition[]) =>
             run(async () => {
               const signature = JSON.stringify({
@@ -324,9 +345,10 @@ export default function OrderDetail({
         order={order}
         busy={busy}
         canEdit={rights.includes("orders.write")}
-        onReceived={transition}
+        onRecord={(action, goods) => transition(action, "", "", goods)}
+        onQuote={quote}
         onRefunded={(action, amountMinor) =>
-          transition(action, "", "", amountMinor)
+          void transition(action, "", "", { amountMinor })
         }
       />
       {rights.includes("documents.read") && (

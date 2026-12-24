@@ -137,10 +137,10 @@ export const operationWords = {
     "Primero verifica o reembolsa el pago.",
   ],
   returnFirst: [
-    "A shipped order needs a return workflow.",
-    "Versendete Bestellungen benötigen einen Retourenprozess.",
-    "Une commande expédiée nécessite un retour.",
-    "Un pedido enviado necesita un proceso de devolución.",
+    "Something of this order is with the buyer. Record first that it came back.",
+    "Ein Teil dieser Bestellung ist beim Käufer. Trage zuerst ein, dass er zurück ist.",
+    "Une partie de cette commande est chez l’acheteur. Enregistrez d’abord son retour.",
+    "Parte de este pedido está en manos del comprador. Registra antes que ha vuelto.",
   ],
   paymentFirst: [
     "Confirm payment before completing this order.",

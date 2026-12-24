@@ -340,6 +340,54 @@ const checks = {
       assert.deepEqual(await brokenWords(table.locator("button, td")), []);
     },
   },
+  goodsback: {
+    area: "orders",
+    more: `&entity=${fixture.delivered}`,
+    run: async (page) => {
+      const opens = {
+        "en-GB": "Goods came back",
+        "de-DE": "Ware kam zurück",
+        "fr-FR": "Marchandise rapportée",
+        "es-ES": "La mercancía volvió",
+      };
+      await button(page, opens["en-GB"]).click();
+      const form = main(page).locator("form:has(fieldset)");
+      for (const locale of Object.keys(opens)) {
+        await inLanguage(page, locale);
+        await button(page, opens[locale]).waitFor();
+        // A change of the language reads the order again and closes the form.
+        if (!(await form.isVisible()))
+          await button(page, opens[locale]).click();
+        const numbers = form.getByRole("spinbutton");
+        await numbers.nth(3).waitFor();
+        await numbers.nth(2).fill("3");
+        await numbers.nth(3).fill("2");
+        await form.getByRole("combobox").selectOption("paid");
+        await form.getByRole("status").getByRole("strong").waitFor();
+        const frame = await place(form);
+        for (const field of await places(form.locator("input, select, button")))
+          assert.ok(
+            field.left >= frame.left - 1 && field.right <= frame.right + 1,
+            `${field.text} leaves the form (${locale})`,
+          );
+        assert.deepEqual(
+          await brokenWords(form.locator("label, legend, button")),
+          [],
+        );
+        assert.deepEqual(await brokenLines(form.locator("button")), []);
+        const labels = await places(form.locator("fieldset label"));
+        const fields = await places(numbers);
+        for (const [index, field] of fields.entries())
+          assert.ok(
+            labels[index].right <= field.left &&
+              labels[index].middle > field.top &&
+              labels[index].middle < field.bottom,
+            `${labels[index].text} does not stand beside its number (${locale})`,
+          );
+        apart("The numbers of an article", fields[0], fields[1]);
+      }
+    },
+  },
   addresses: {
     area: "customers",
     more: `&entity=${encodeURIComponent(fixture.buyer)}`,
