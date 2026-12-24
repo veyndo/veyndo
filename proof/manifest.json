@@ -5728,8 +5728,8 @@
     },
     "components/payments/src/service/subscriptions.rs": {
       "status": "unproved",
-      "sha256": "7778c417ea6626ee3b603af14bd565192dd7e19917221f60bfd60d68aa323a5d",
-      "review": "Agent review of the diff, not a human one: a subscription starts from the plan recorded with its payment at the checkout instead of the plan of the moment, and a refused definition names its offer in the text, the pointer and the unit; which definitions, payment transitions and ledger entries are admitted is unchanged. No extracted policy and no binding call changed."
+      "sha256": "115d7d7d29f50b6b987e4b172cadb77df84397d866c32712bea2224e2da245d2",
+      "review": "Agent review of the diff, not a human one: the plan an order of several plan products follows is that of its first product instead of the first row the database returns; which checkouts, payment transitions and ledger entries are admitted is unchanged. No extracted policy and no binding call changed."
     },
     "components/payments/src/service/terminal.rs": {
       "status": "unproved",
@@ -13686,8 +13686,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "57e32c0fa8ea25cec8867d86435cca5706d4b44a6a535fdfb431cbd2c26cb808",
-      "review": "Agent review of the diff, not a human one: only the two source digests of payments and business models differ in the project catalogue. No extracted policy and no binding call changed."
+      "sha256": "3a2157b0ba3da35db3836f2eae00d76c46d994ccf52f9addc33fffd666336b13",
+      "review": "Agent review of the diff, not a human one: the plan an order of several plan products follows is that of its first product instead of the first row the database returns; which checkouts, payment transitions and ledger entries are admitted is unchanged. No extracted policy and no binding call changed."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

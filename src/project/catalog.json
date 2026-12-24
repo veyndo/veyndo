@@ -4228,7 +4228,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "eb301550e10cfdadafc6247e24c8dc492c3b5b333c362f6de86128759f61ea76",
+    "sourceHash": "b68cac88df8a2549227de500d5600dc52065dd278b3d0c98e1936983ac2c6eef",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
