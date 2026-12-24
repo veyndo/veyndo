@@ -53,6 +53,23 @@ core records the consent (`payment_consents`, scope `off_session`, text version
 `save-payment-off-session@1`), the saved method and the subscription with its paid
 first cycle, and emits `subscription.created`. The signup order is cycle 1.
 
+### The plan the buyer agreed to holds
+
+The checkout judges the plans of the ordered products and records the one the buyer agrees to with the payment, in the
+transaction of the order. A capture can come much later. Until then a merchant can give the product a plan, change it, or
+take it away. That counts for the next order, not for this one:
+
+| Between the order and the capture | What the captured payment starts |
+| --- | --- |
+| A monthly plan becomes weekly, or gets trial days | A monthly subscription without a trial |
+| The plan is switched off | A monthly subscription |
+| A product without a plan gets one | No subscription. The payment method is saved with the consent. |
+
+The record is `funding.agreedPlan` in the context of the payment: `{productId, plan}`, or `null` when no ordered product had a
+plan. It moves with an open payment when the shop
+[moves to another installation](managed-hosting.md#what-was-begun-goes-on-once), and it is not sent to the provider. A payment that
+an earlier release took has no such field; its subscription starts from the plan the product has at the capture.
+
 ## Renewals
 
 When a period ends, the worker opens the next cycle exactly once
@@ -94,7 +111,8 @@ is captured the cycle is paid and the subscription active again.
 
 **Periods.** Months and years keep the signup day and clamp to the month's end
 (31 January → 28 February → 31 March). The plan is frozen into the subscription at
-signup (`plan` with `anchorDay`); later plan edits apply to new subscriptions only.
+signup (`plan` with `anchorDay`). It is the plan the buyer
+[agreed to in the checkout](#the-plan-the-buyer-agreed-to-holds); later plan edits apply to new orders only.
 
 **Trials.** With trial days the subscription starts `trialing` and the first renewal is
 charged when the trial ends. The signup checkout itself is still charged as usual, so a
@@ -141,7 +159,8 @@ Builder triggers.
 
 The `payment_merchant` suite covers: plan validation and revisions; refused mixed or
 unconsented carts; signup with consent, saved method (`usage: off_session`) and
-subscription; a renewal that charges off-session with the MIT reason, initial attempt
+subscription; a plan that comes, changes or goes between the order and the capture, also for a payment
+without a recorded plan; a renewal that charges off-session with the MIT reason, initial attempt
 and sequence; the SCA path with the action link and completion after authentication;
 two declines on a two-step schedule ending in cancellation; access that each paid period
 gives, that a declined one takes back and that a lost dispute ends; customer pause, resume and

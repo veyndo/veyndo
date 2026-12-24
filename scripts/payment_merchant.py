@@ -126,13 +126,23 @@ def state(attempt):
 
 
 def paid(fixture, items=('notebook',), funding=None, customer=None):
+    o, h, attempt = placed(items, funding, customer)
+    captured(fixture, h, attempt)
+    return o, h, attempt
+
+
+def placed(items, funding, customer):
+    """An order whose buyer has not approved the payment yet."""
     o, h = purchase(list(items), funding, customer)
     attempt = o['payment']['attemptId']
     until(lambda: state(attempt) == 'ready', 'attempt ready')
+    return o, h, attempt
+
+
+def captured(fixture, h, attempt):
     fixture.reference[attempt] = 'approved'
     call('/store-api/payments/' + attempt + '/reconcile', {}, {**h, 'Idempotency-Key': key()})
     until(lambda: state(attempt) == 'captured', 'attempt captured')
-    return o, h, attempt
 
 
 def disputes(fixture):
@@ -335,6 +345,40 @@ def subscriptions(fixture):
     print('PASS customers pause, resume and cancel at period end; cancellation charges nothing further')
 
 
+def agreed_plan(fixture):
+    """A subscription follows the plan its buyer agreed to in the checkout. What the merchant changes before the money arrives is for the next buyer."""
+    email = 'agreed-' + key()[:10] + '@example.test'
+    register(email)
+
+    def bought(before, after, earlier_release=False):
+        """What the buyer has once the payment is captured, if the plan of the product changed from `before` to `after` in between."""
+        sku = product('Coffee box')
+        path = '/api/payments/subscription-plans/' + sku
+        revision = call(path, {'revision': 0, 'plan': before}, AH, 'PUT')['revision'] if before else 0
+        _, h, attempt = placed([sku], {'save': True, 'offSession': True}, email)
+        if earlier_release:
+            sql(f"UPDATE payment_attempts SET provider_context=provider_context #- '{{funding,agreedPlan}}' WHERE tenant='workshop' AND id='{attempt}';")
+        call(path, {'revision': revision, 'plan': after}, AH, 'PUT')
+        captured(fixture, h, attempt)
+        assert call('/store-api/payments/' + attempt, h=h)['savedPaymentMethodStatus'] == 'saved'
+        assert not any('agreedPlan' in json.dumps(asked) for asked in fixture.calls if asked.get('attemptId') == attempt), 'the provider charges and does not know the plan'
+        ch = {'x-tenant': 'workshop', 'x-customer-token': h['x-customer-token']}
+        return [(s['status'], s['intervalUnit'], s['intervalCount'], s['plan']['trialDays'], s['plan']['retryDays']) for s in subscription_of(ch) if s['productId'] == sku]
+
+    month = {'intervalUnit': 'month', 'intervalCount': 1, 'retryDays': [1, 2]}
+    week = {'intervalUnit': 'week', 'intervalCount': 2, 'trialDays': 10, 'retryDays': [3]}
+    monthly, weekly = ('active', 'month', 1, 0, [1, 2]), ('trialing', 'week', 2, 10, [3])
+    found = {
+        'a plan came': bought(None, month), 'the plan changed': bought(month, week), 'a trial was dropped': bought(week, month),
+        'the plan went': bought(month, {**month, 'active': False}),
+        'a plan came, ordered with the release before': bought(None, month, earlier_release=True),
+        'the plan changed, ordered with the release before': bought(month, week, earlier_release=True)}
+    assert found == {
+        'a plan came': [], 'the plan changed': [monthly], 'a trial was dropped': [weekly], 'the plan went': [monthly],
+        'a plan came, ordered with the release before': [monthly], 'the plan changed, ordered with the release before': [weekly]}, found
+    print('PASS a subscription starts from the plan that was agreed at the order, and a payment of the release before from the plan of the moment')
+
+
 def product(label):
     sku = str(uuid.uuid4())
     call('/api/merchant/products', {
@@ -479,6 +523,7 @@ try:
     attempt, order = disputes(fixture)
     payouts(fixture, attempt, order)
     subscriptions(fixture)
+    agreed_plan(fixture)
     renewed_access(fixture)
     terminal(fixture)
     # Later suites buy `notebook` as a one-off product: deactivate the plan this suite created.

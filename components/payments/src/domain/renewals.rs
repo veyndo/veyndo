@@ -241,7 +241,7 @@ mod tests {
 
     #[test]
     fn a_renewal_attempt_is_merchant_initiated_and_drops_signup_receipts() {
-        let signup = json!({"apiVersion":"1","accountRef":"acct","method":"card","capabilities":["capture","vault","recurring"],"intent":"capture","channel":"default","captureReceipts":{"c":{}},"authorizationId":"auth","funding":{"save":true}});
+        let signup = json!({"apiVersion":"1","accountRef":"acct","method":"card","capabilities":["capture","vault","recurring"],"intent":"capture","channel":"default","captureReceipts":{"c":{}},"authorizationId":"auth","funding":{"save":true,"agreedPlan":{"productId":"box","plan":{"intervalUnit":"month"}}}});
         let i = Instrument {
             id: "i1",
             reference: "vault-1",
@@ -251,6 +251,8 @@ mod tests {
         let c = attempt_context(&signup, &i, ("sub", 3, "a1")).unwrap();
         assert!(c.get("captureReceipts").is_none() && c.get("authorizationId").is_none());
         assert_eq!(c["funding"]["offSession"], true);
+        // The subscription has its own copy of the plan; a renewal agrees to nothing new.
+        assert!(c["funding"].get("agreedPlan").is_none());
         assert_eq!(
             c["funding"]["mit"],
             json!({"reason":"recurring","initialAttemptId":"a1","subscriptionId":"sub","sequence":3})

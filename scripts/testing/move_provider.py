@@ -17,11 +17,11 @@ DESK = {'id': 'payout_desk', 'version': '1.0.0', 'coreApi': '1', 'runtime': 'ser
 
 
 def payment_app():
-    """The bundled example provider as an app that authorizes first and takes several captures."""
+    """The bundled example provider as an app that authorizes first, takes several captures and charges a saved method again."""
     app = json.loads((ROOT / 'extensions/apps/payment-provider/manifest.json').read_text())
     method = app['paymentProvider']['methods'][0]
     method['intent'] = 'authorize'
-    method['capabilities'].append('multi_capture')
+    method['capabilities'] += ['multi_capture', 'vault', 'recurring']
     return app
 
 
@@ -80,7 +80,7 @@ class Provider:
         if path == 'v1/onboarding':
             return {**{k: body[k] for k in ('apiVersion', 'provider', 'adapterVersion', 'tenant', 'channel', 'environment')},
                     'accountRef': 'merchant-' + body['tenant'], 'ready': operation != 'disconnect', 'status': {'payoutsEnabled': True},
-                    'methods': ['wallet'], 'capabilities': ['capture', 'authorize', 'void', 'refund']}
+                    'methods': ['wallet'], 'capabilities': ['capture', 'authorize', 'void', 'refund', 'vault', 'recurring']}
         attempt = body['attemptId']
         answer = {**{k: body[k] for k in ('apiVersion', 'provider', 'adapterVersion', 'tenant', 'attemptId', 'orderId', 'environment', 'accountRef',
                                           'amountMinor', 'currency')},
@@ -107,6 +107,9 @@ class Provider:
             answer.update(status='captured' if closed else 'partially_captured', settledAmountMinor=taken, captureClosed=closed,
                           captures=[{k: one[k] for k in ('id', 'amountMinor', 'currency', 'requestKey')} for one in made.values()],
                           authorizationId='AUTH-' + attempt, authorizedAmountMinor=body['amountMinor'])
+            funding = body.get('funding') or {}
+            if closed and funding.get('save'):
+                answer['vault'] = {'reference': 'vault-' + attempt, 'customerId': funding['customerId'], 'consentId': funding['consentId'], 'brand': 'Visa', 'last4': '4242'}
             if operation == 'capture':
                 answer['captureId'] = made[body['requestKey']]['id']
         return answer

@@ -1,5 +1,6 @@
-//! Account-authorized funding choice, immutable consent and saved-instrument admission; cart possession is insufficient.
+//! Account-authorized funding choice, immutable consent with the plan it was given for, and saved-instrument admission; cart possession is insufficient.
 use crate::domain::attempt::Attempt;
+use crate::domain::subscriptions::AGREED_PLAN;
 use crate::ports::Buyers;
 use crate::store::attempts;
 use crate::store::funding;
@@ -52,7 +53,7 @@ pub async fn prepare(
             "Consent to future charges requires saving the payment method",
         ));
     }
-    {
+    let agreed = {
         let order: FundedOrder = view(o);
         let recurring = match order.payment.attempt_id.as_str() {
             Some(id) => {
@@ -68,8 +69,8 @@ pub async fn prepare(
             off_session,
             recurring,
         )
-        .await?;
-    }
+        .await?
+    };
     let Some(choice) = choice else {
         return Ok(());
     };
@@ -106,7 +107,7 @@ pub async fn prepare(
         ));
     }
     let mut funding = if off_session {
-        json!({"customerId":customer,"save":true,"consentId":uid(),"consentVersion":"save-payment-off-session@1","consentScope":"off_session","setupFutureUsage":"off_session"})
+        json!({"customerId":customer,"save":true,"consentId":uid(),"consentVersion":"save-payment-off-session@1","consentScope":"off_session","setupFutureUsage":"off_session",AGREED_PLAN:agreed})
     } else {
         json!({"customerId":customer,"save":choice.save,"consentId":uid(),"consentVersion":"save-payment@1"})
     };

@@ -508,6 +508,11 @@ def payments_end(target, business):
     attempt = business.attempts['unknown payment']
     assert business.payment('unknown payment')['state'] == 'captured' and len(provider.captures[attempt]) == 1
     assert ('target', 'capture', attempt) not in provider.calls and ('target', 'reconcile', attempt) in provider.calls
+    # The captured payment starts the subscription its buyer agreed to before the move, not the one its product has by now.
+    [begun] = target.call('/api/payments/subscriptions', headers=business.owner)['subscriptions']
+    plans = target.call('/api/payments/subscription-plans', headers=business.owner)['plans']
+    assert (begun['productId'], begun['intervalUnit'], begun['status']) == (business.monthly, 'month', 'active'), begun
+    assert [one['plan']['intervalUnit'] for one in plans if one['productId'] == business.monthly] == ['week'], plans
     path, body, headers = business.notice('unknown payment')
     assert target.call(path, body, headers)['duplicate'] is False
     rest = business.payment('partly paid')['amountMinor'] - 1500
@@ -515,7 +520,7 @@ def payments_end(target, business):
     until('the rest', lambda: business.payment('partly paid')['state'] == 'captured')
     taken = provider.captures[business.attempts['partly paid']].values()
     assert [(one['host'], one['amountMinor']) for one in taken] == [('source', 1500), ('target', rest)], taken
-    passed('The payment nobody knew the outcome of is asked for, not repeated: one charge across both hosts; the partly paid order takes its rest at the target')
+    passed('The payment nobody knew the outcome of is asked for, not repeated: one charge across both hosts, and the subscription it pays follows the plan of the order; the partly paid order takes its rest at the target')
 
 
 def partners_are_paid(business):
