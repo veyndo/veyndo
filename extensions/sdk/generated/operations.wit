@@ -725,12 +725,24 @@ interface inputs {
     %unit: string,
     %value: s64,
   }
+  record merchant-scenario-year-input-shares-item-source {
+    %kind: string,
+    %note: option<string>,
+  }
+  record merchant-scenario-year-input-shares-item {
+    %high: s64,
+    %low: s64,
+    %part: string,
+    %source: merchant-scenario-year-input-shares-item-source,
+    %value: s64,
+  }
   record merchant-scenario-year-input {
     %assumptions: list<merchant-scenario-year-input-assumptions-item>,
     %days: s64,
     %offer: string,
     %request-id: string,
     %seed: s64,
+    %shares: option<list<merchant-scenario-year-input-shares-item>>,
     %start-date: string,
     %title: string,
   }
@@ -738,6 +750,7 @@ interface inputs {
     %after: option<s64>,
     %figure: option<string>,
     %id: string,
+    %part: option<string>,
   }
   record merchant-scenario-year-compare-input {
     %id: string,

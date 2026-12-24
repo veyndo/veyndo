@@ -502,9 +502,48 @@ all reasons at once:
 | `second_group`, `invalid_shares`, `outside_group`, `split_twice` | An order is paid as one amount: one group, shares of at most 10000 together, every paid part in it, and no second division |
 | `needs_cascade`, `cannot_keep`, `chain_open`, `ends_before_start`, `same_product` | An end that cannot be carried out: goods without their money, a part that stays although it never starts, an open chain, a part that waits for the return that ends it, two parts sold as one product |
 | `no_start`, `no_agreed_end`, `offset_negative`, `offset_too_long`, `offset_access_only`, `second_moment` | A time that nothing records, a negative one, one of more than 36500 days, one for something other than access, or two for the same moment |
-| `renews`, `nested` | A part renews by a subscription plan, which would charge every part again; a part is a composition with such relations of its own |
+| `renews`, `renews_kind`, `renews_alone` | A part [renews by a subscription plan](#an-offer-that-renews), and a period cannot repeat this relation, this kind of part, or a paid part without a plan |
+| `choice_inside` | An offer that leaves its buyer a choice is one side of another choice or comes later |
 
-A composition with only `depends_on` and `parallel` can be a part of another one and keeps its own order there.
+**An offer inside another one** keeps what it says about its own parts. They carry the name of the offer in front of their own there: the
+`rental` of `digger-hire` is `digger-hire:rental`, in the agreement, in the preview and in what the buyer chooses. Both offers are judged
+together, with every product, pool and price of the whole, so a refusal can name a part of the inner offer. The outer offer states its
+relations with the inner one as a whole:
+
+- What waits for the inner offer waits for everything that was bought with it. A part that a fact adds to it later holds nothing up.
+- An inner offer ends part by part. Its last part takes along what the outer offer ties to the whole. To withdraw it at once, end it by its
+  own name, `digger-hire`.
+- What a fact adds to the inner offer comes as long as something of that offer is left.
+- An inner offer can come later as a whole. It is then free with all its parts, and its own order holds between them.
+- The buyer makes the choice of an inner offer with the order. Such an offer is therefore neither one side of another choice nor comes later;
+  compose its parts instead.
+- An order is paid as one amount, so the shares of an inner offer need every paid part in their group. A part with a price beside it is refused
+  (`outside_group`) until the outer offer states that both are paid together, in the group of the inner one: `settlementGroup` is then
+  `digger-hire:<its group>`. Its partners then have their share of that part too.
+
+#### An offer that renews
+
+A product of an offer can have a [subscription plan](subscriptions.md). Each period is then an order of its own that charges and
+promises the parts of the first order again. What a relation means there decides whether the offer can renew:
+
+| Relation | In a period of the plan |
+| --- | --- |
+| `depends_on`, `parallel` | Holds between the parts of that period. |
+| `alternative` | The choice of the first order holds. Every period charges and promises the part that was chosen, never the other one. |
+| `shared_settlement` | The partners get their shares of what was paid for that period, as the version that was sold states them. A refund of a period lowers the shares of that period only. |
+| `conditional` | Refused. Nothing says whether a part that a fact added comes again with every period. |
+| `shared_resource` | Refused. A period books no time. |
+| `compensates_with` | Refused. A part that ended would be charged again with the next period. |
+| `temporal_coupling` | Refused. Nothing says whether the time counts again from the start of every period. |
+
+An order renews as a whole. In an offer with one of the last six kinds every part with a price therefore needs a plan
+(`renews_alone`), and every part promises goods, access or a service (`renews_kind`). Whoever buys needs the same interval for all of
+them, as in every [subscription](subscriptions.md). The rule is judged when the model is published. A plan can be put on a product later, so the
+sale asks again: an offer that cannot renew with it is refused with `409` until the plan is gone.
+
+A part that ends in one period ends there only: its money goes back from that period, and the next period charges it
+again. The preview of **End this part** says so (`renews: true`) as long as the subscription goes on. Cancel the subscription
+if nothing more is to be charged.
 
 A model that was published before a rule existed stays readable, its offer stays on sale and its agreements keep their terms.
 A new version is judged by the rules of today, and so is handing the model over to another shop: a bundle leaves such a model
@@ -515,8 +554,10 @@ release. A server of an earlier release refuses to sell an offer with a choice, 
 of this release makes up for both with the next payment or step of that order. If a relation counts the start of a loan, the
 earlier server also answers the whole list of offers of that shop with an error.
 
-Limits: a yearly simulation cannot play an offer with a choice or a later part and says so. A page of the
-storefront that asks for a quote of such an offer points to its own page, where the buyer can choose.
+A [yearly simulation](customer-scenarios.md) plays such an offer too: its assumptions name how many of a hundred buyers
+take each part of a choice, and a later part comes with the fact it waits for.
+
+A page of the storefront that asks for a quote of an offer with a choice points to its own page, where the buyer can choose.
 A model with relations can leave as a [shared capability](shared-capabilities.md) or in a [business package](business-package.md#what-may-leave).
 It never says who is paid: whoever takes it over names a partner of its own for each share.
 

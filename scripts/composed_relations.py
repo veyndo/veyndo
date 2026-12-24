@@ -2,6 +2,7 @@
 """The relations between the parts of one offer over HTTP, from the model to the last bill: what the shop says about them, what an order of the offer promises, and what starts, ends and is paid with them; synthetic data only."""
 from concurrent.futures import ThreadPoolExecutor
 from itertools import permutations
+import copy
 import json
 import sys
 import time
@@ -243,10 +244,11 @@ def renewing(shop, hire, window):
     refused = request('/store-api/checkout/cart/line-item', {'items': lines}, buyer, 409)
     assert 'renews by subscription' in json.dumps(refused), refused
     said = compose(shop, 'hire-again', hire['parts'], [couple(LOAN, ACCESS)], 400, previewOnly=True)
-    assert [one['code'] for one in said['errors'][0]['reasons']] == ['renews'], said
+    reasons = [(one['code'], one.get('index'), one['from']) for one in said['errors'][0]['reasons']]
+    assert reasons == [('renews', 0, LOAN), ('renews_kind', None, LOAN), ('renews_kind', None, USAGE)], reasons
     request(plan, {'revision': made['revision'], 'plan': {**stated, 'active': False}}, shop.auth, method='PUT')
     request('/store-api/checkout/cart/line-item', {'items': lines}, buyer)
-    check('An offer whose parts end with one another takes no product with a subscription plan, neither when it is published nor in the cart')
+    check('An offer with a stated start, a loan and metered use takes no product with a subscription plan, neither when it is published nor in the cart')
 
 
 PARTNER = 'service-partner'
@@ -502,10 +504,10 @@ def release(buyer, items):
         request('/store-api/commerce/capacity/release', {'id': held.removeprefix('alloc:')}, buyer)
 
 
-def taken(shop, window):
+def taken(shop, window, resource='excavator'):
     """Whether somebody else is refused this time."""
     other = visitor(shop)
-    asked = {'resourceKey': 'excavator', 'startsAt': window[0], 'endsAt': window[1], 'quantity': 1}
+    asked = {'resourceKey': resource, 'startsAt': window[0], 'endsAt': window[1], 'quantity': 1}
     try:
         held = request('/store-api/commerce/capacity/reserve', asked, other)
     except AssertionError as problem:
@@ -546,8 +548,8 @@ def stock(shop, sku):
 
 def added(shop, order):
     """How often each part came to the agreement of an order after it was placed."""
-    keys = json.loads(sql(f"SELECT coalesce(jsonb_agg(idempotency_key), '[]') FROM kernel_amendments WHERE tenant='{shop.tenant}' AND agreement_id='{kernel_id(shop, order)}' AND idempotency_key LIKE '%:added'"))
-    parts = [key.split(':')[-2] for key in keys]
+    keys = json.loads(sql(f"SELECT coalesce(jsonb_agg(idempotency_key), '[]') FROM kernel_amendments WHERE tenant='{shop.tenant}' AND agreement_id='{kernel_id(shop, order)}' AND idempotency_key LIKE '%:part:%:added'"))
+    parts = [key.removesuffix(':added').split(':part:')[1] for key in keys]
     return {one: parts.count(one) for one in parts}
 
 
@@ -946,10 +948,176 @@ def paid_back_and_paid_again(shop, order, name):
     check('What a partner paid back is paid to it again when the buyer pays again, once and no more than that')
 
 
+HIRE, COURSE, PASS, REVIEW = 'digger-hire', 'safety-course', 'yearly-pass', 'garden-review'
+# What the lines and parts of the hire are called where it is a part itself.
+MACHINE, MANUAL, INNER_KIT, INNER_START, INNER_CHECK = (f'{HIRE}:{name}' for name in (LOAN, ACCESS, KIT, START, SERVICE))
+
+
+def standing(shop, order):
+    listed = request(f'{COMMERCE}orders/{order}/obligations', headers=shop.auth)['parts']
+    return {one['part']: (one['state'], one.get('title')) for one in listed}
+
+
+def one_inside(shop):
+    """An offer with a choice, a later part and ends of its own is one part of another offer, and both keep their rules."""
+    pool(shop, 'digger', 20)
+    for name, profile in ((KIT, GOODS), (START, SERVICE), (COURSE, SERVICE), (REVIEW, SERVICE), (PASS, ACCESS)):
+        one_line_model(request, shop.auth, profile, name)
+    priced = {LOAN: shop.product(150.0, 'Digger'), ACCESS: shop.product(10.0, 'Manual'), KIT: shop.product(15.0, 'Kit'), START: shop.product(15.0, 'Guided start')}
+    own = [part(LOAN, priced[LOAN], 'digger'), part(ACCESS, priced[ACCESS]), named_part(KIT, GOODS, priced[KIT]), named_part(START, SERVICE, priced[START]),
+           {'id': SERVICE, 'version': '1.0.0'}]
+    alone = publish(request, shop.auth, HIRE, own, relations=[
+        couple(LOAN, ACCESS), ends(LOAN, ACCESS), plain('alternative', KIT, START), when(LOAN, 'damaged', SERVICE)])
+    hire = {'id': HIRE, 'version': '1.0.0', 'products': {f"{one['id']}:{line}": product for one in own for line, product in one.get('products', {}).items()},
+            'resources': [{'lineId': LENT, 'resourceKey': 'digger'}]}
+    parts = [hire, named_part(COURSE, SERVICE, shop.product(30.0, 'Course')), named_part(REVIEW, SERVICE, shop.product(20.0, 'Review')), named_part(PASS, ACCESS)]
+    around = [ends(HIRE, COURSE, 'cascade'), plain('depends_on', HIRE, REVIEW), when(HIRE, 'returned', PASS)]
+
+    said_so = judged(shop, around, parts)
+    assert said_so['publishable'] and [(row['from'], row['to']) for row in said_so['relations']] == [(one['from'], one['to']) for one in around], said_so
+    assert (said_so['choices'], said_so['later']) == ([[INNER_START, INNER_KIT]], [INNER_CHECK, PASS]), said_so
+    codes = lambda relations, own=parts: [one['code'] for one in judged(shop, relations, own)['reasons']]
+    assert codes([plain('depends_on', MACHINE, COURSE)]) == ['unknown_part'] and codes([plain('alternative', HIRE, COURSE)]) == ['choice_inside']
+    elsewhere = {**hire, 'products': {**hire['products'], f'{ACCESS}:digital-unlock': priced[LOAN]}}
+    [same] = judged(shop, around, [elsewhere, *parts[1:]])['reasons']
+    assert (same['code'], 'index' in same, f"'{MACHINE}'" in same['reason']) == ('same_product', False, True), same
+    sold = publish(request, shop.auth, 'garden-day', parts, relations=around)
+    assert (sold['offerPlan']['choices'], sold['offerPlan']['later']) == ([[INNER_START, INNER_KIT]], [INNER_CHECK, PASS]), sold['offerPlan']
+    check('An offer with a choice, a later part and ends of its own is published as one part of another offer; a relation that reaches into it or chooses it is refused')
+
+    guest, window = shop, slot(2)
+    login = request('/store-api/account/register', {'email': f'buyer-{base.SUFFIX}@example.test', 'name': 'Terms Buyer', 'password': 'Synthetic-buyer-2026!'}, shop.public)
+    shop = copy.copy(shop)
+    shop.public = {**shop.public, 'x-customer-token': login['customerToken']}
+    neither = refusal(lambda: order_of(shop, sold, 'inside-no-choice', window))
+    assert 'Choose one of the parts before ordering' in neither, neither
+    order = order_of(shop, sold, 'inside', window, taken=(INNER_START,))
+    lent, opened, talk, review = f'{HIRE}:{LENT}', f'{HIRE}:{OPENED}', f'{HIRE}:{TALK}', f'{REVIEW}:service-milestone'
+    states = {lent: 'ready', f'{lent}:hand_over': 'ready', opened: 'pending', talk: 'ready', f'{COURSE}:service-milestone': 'ready', review: 'pending'}
+    assert owed(shop, order) == states, owed(shop, order)
+    named = {MACHINE: 'Digger', MANUAL: 'Manual', INNER_START: 'Guided start', COURSE: 'Course', REVIEW: 'Review'}
+    assert standing(shop, order) == {name: ('waiting', title) for name, title in named.items()}, standing(shop, order)
+    [right] = [one for one in request('/store-api/account/commerce', headers=shop.public)['entitlements'] if one['orderId'] == order]
+    assert (right['title'], right['waitsFor']) == ('Manual', [{'title': 'Digger', 'handover': True}]), right
+    lend(shop, order, 'handover')
+    assert right_of(shop, order)['state'] == 'active' and owed(shop, order)[review] == 'pending', owed(shop, order)
+    lend(shop, order, 'claim_damage', claimMinor=0)
+    assert added(shop, order) == {INNER_CHECK: 1, PASS: 1} and right_of(shop, order, ACCESS)['state'] == 'revoked', (added(shop, order), owed(shop, order))
+    assert right_of(shop, order, PASS)['state'] == 'active' and owed(shop, order)[f'{HIRE}:{INSPECT}'] == 'ready', owed(shop, order)
+    lend(shop, order, 'close')
+    assert owed(shop, order)[review] == 'pending', owed(shop, order)
+    settle(shop, order, talk)
+    assert owed(shop, order)[review] == 'ready' and owed(shop, order)[f'{HIRE}:{INSPECT}'] == 'ready', owed(shop, order)
+    check('The buyer reads what the manual waits for; the damaged machine ends it, brings the inspection of the inner offer and the pass of the outer one, and the review waits for all that was bought of the inner offer and for nothing that came later')
+
+    parted(shop, sold, window)
+    shared_inside(shop, window)
+    one_time_inside(shop)
+    in_two_steps(shop, sold, window)
+    assert alone['digest'] and order_of(guest, alone, 'alone', window, taken=(KIT,))
+    proven(shop)
+
+
+def parted(shop, sold, window):
+    """One part of the inner offer ends, then what is left of it, and at another order all of it at once."""
+    order = order_of(shop, sold, 'inside-parted', window, taken=(INNER_START,))
+    before = owed(shop, order)
+    asked = end_part(shop, order, INNER_START, preview=True)
+    assert effects(asked) == {INNER_START: ('withdrawn', False, 1500)} and asked['stays'] == [MANUAL, MACHINE, REVIEW, COURSE] and owed(shop, order) == before, asked
+    assert end_part(shop, order, INNER_START)['refundMinor'] == 1500
+    refund(shop, order, 1500)
+    states = owed(shop, order)
+    assert (states[f'{HIRE}:{TALK}'], states[f'{HIRE}:{LENT}'], states[f'{REVIEW}:service-milestone']) == ('satisfied', 'ready', 'pending'), states
+    ended = end_part(shop, order, MACHINE)
+    assert effects(ended) == {MACHINE: ('withdrawn', False, 15000), MANUAL: ('withdrawn', False, 1000), COURSE: ('withdrawn', False, 3000)}, ended
+    assert not ended['whole'] and ended['refundMinor'] == 19000 and owed(shop, order)[f'{REVIEW}:service-milestone'] == 'ready', ended
+    assert end_part(shop, order, REVIEW)['whole']
+    refund(shop, order, 21000)
+    assert document(shop, order)['state'] == 'cancelled' and right_of(shop, order)['state'] == 'revoked', owed(shop, order)
+    check('One part of the inner offer ends with its 15.00 and leaves the rest; the machine takes its manual along, and with the last part of the inner offer goes the course that belongs to the whole of it, while the review that waited for it goes on')
+
+    order = order_of(shop, sold, 'inside-whole', window, taken=(INNER_KIT,))
+    ended = end_part(shop, order, HIRE)
+    gone = {MACHINE: ('withdrawn', False, 15000), MANUAL: ('withdrawn', False, 1000), INNER_KIT: ('withdrawn', False, 1500), COURSE: ('withdrawn', False, 3000)}
+    assert effects(ended) == gone and ended['refundMinor'] == 20500, ended
+    assert added(shop, order) == {}, added(shop, order)
+    check('Named as a whole, the inner offer ends with every part of it, and nothing is added to it any more')
+
+
+def shared_inside(shop, window):
+    """A partner of the inner offer has its share of the money, and nothing that is paid stands beside it."""
+    shared = [part(LOAN, shop.product(150.0), 'digger'), part(ACCESS, shop.product(50.0))]
+    publish(request, shop.auth, 'partner-hire', shared, relations=[bill(LOAN, ACCESS, [SHARE])])
+    inner = {'id': 'partner-hire', 'version': '1.0.0', 'products': {f"{one['id']}:{line}": product for one in shared for line, product in one['products'].items()},
+             'resources': [{'lineId': LENT, 'resourceKey': 'digger'}]}
+    beside = [inner, named_part(COURSE, SERVICE, shop.product(30.0))]
+    [refused] = judged(shop, [plain('depends_on', 'partner-hire', COURSE)], beside)['reasons']
+    assert refused['code'] == 'outside_group', refused
+    [other] = judged(shop, [bill('partner-hire', COURSE)], beside)['reasons']
+    assert other['code'] == 'second_group' and "'partner-hire:bill'" in other['reason'], other
+    joined = publish(request, shop.auth, 'partner-course', beside, relations=[bill('partner-hire', COURSE, group='partner-hire:bill')])
+    order = order_of(shop, joined, 'inside-joined', window)
+    assert left(shop, order) == {PARTNER: 3450, 'merchant': 19550}, left(shop, order)
+    sold = publish(request, shop.auth, 'partner-day', [inner, named_part(PASS, ACCESS)], relations=[when('partner-hire', 'returned', PASS)])
+    order = order_of(shop, sold, 'inside-shared', window)
+    assert left(shop, order) == {PARTNER: 3000, 'merchant': 17000}, left(shop, order)
+    assert end_part(shop, order, f'partner-hire:{ACCESS}')['partners'] == [{'partyId': PARTNER, 'lessMinor': 750, 'owesMinor': 0}]
+    refund(shop, order, 5000)
+    assert left(shop, order) == {PARTNER: 2250, 'merchant': 12750}, left(shop, order)
+    check('The partner of the inner offer has 30.00 of 200.00 and 22.50 once a part was refunded; another part with a price beside it is refused until the outer offer puts it into the group of the inner one')
+
+
+def one_time_inside(shop):
+    """What is lent inside of an offer and booked beside it is one booking of one machine, and it is free once both are over."""
+    pool(shop, 'roller', 1)
+    lent = [part(LOAN, shop.product(150.0), 'roller'), part(ACCESS, shop.product(10.0))]
+    publish(request, shop.auth, 'roller-hire', lent, relations=[couple(LOAN, ACCESS), ends(LOAN, ACCESS)])
+    inner = {'id': 'roller-hire', 'version': '1.0.0', 'products': {f"{one['id']}:{line}": product for one in lent for line, product in one['products'].items()},
+             'resources': [{'lineId': LENT, 'resourceKey': 'roller'}]}
+    briefed = [inner, part(SLOT, shop.product(20.0), 'roller')]
+    sold = publish(request, shop.auth, 'roller-day', briefed, relations=[together('roller-hire', SLOT, 'roller')])
+    [booked] = sold['offerPlan']['sameBooking']
+    assert sorted(booked) == sorted([f'roller-hire:{LENT}', SEAT]), booked
+    window = slot(4)
+    order = order_of(shop, sold, 'one-time-inside', window)
+    assert taken(shop, window, 'roller') and owed(shop, order)[f'roller-hire:{LENT}'] == 'ready', owed(shop, order)
+    assert effects(end_part(shop, order, SLOT)) == {SLOT: ('withdrawn', False, 2000)} and taken(shop, window, 'roller')
+    assert end_part(shop, order, 'roller-hire')['refundMinor'] == 16000 and not taken(shop, window, 'roller')
+    check('The machine lent inside of an offer and booked beside it is held once, stays held while one of the two is left and is free once both are over')
+
+
+def in_two_steps(shop, sold, window):
+    """An offer inside of an offer inside of an offer, and one that comes later as a whole."""
+    priced = {f"{one['id']}:{line}": product for one in sold['parts'] for line, product in one.get('products', {}).items()}
+    day_ = {'id': 'garden-day', 'version': '1.0.0', 'products': priced, 'resources': [{'lineId': f'{HIRE}:{LENT}', 'resourceKey': 'digger'}]}
+    one_line_model(request, shop.auth, GOODS, 'map')
+    season = publish(request, shop.auth, 'season', [day_, named_part('map', GOODS, shop.product(5.0))])
+    assert season['offerPlan']['choices'] == [[f'garden-day:{INNER_START}', f'garden-day:{INNER_KIT}']], season['offerPlan']
+    order = order_of(shop, season, 'season', window, taken=(f'garden-day:{INNER_KIT}',))
+    assert end_part(shop, order, f'garden-day:{MACHINE}')['refundMinor'] == 16000
+    ended = end_part(shop, order, f'garden-day:{INNER_KIT}')
+    assert effects(ended) == {f'garden-day:{INNER_KIT}': ('withdrawn', False, 1500), f'garden-day:{COURSE}': ('withdrawn', False, 3000)}, ended
+
+    free = [named_part(COURSE, SERVICE), named_part(PASS, ACCESS), {'id': SERVICE, 'version': '1.0.0'}]
+    publish(request, shop.auth, 'after-care', free, relations=[plain('depends_on', COURSE, PASS), when(PASS, 'started', SERVICE)])
+    care = {'id': 'after-care', 'version': '1.0.0'}
+    later = publish(request, shop.auth, 'cared-hire', [part(LOAN, shop.product(150.0), 'digger'), care], relations=[when(LOAN, 'returned', 'after-care')])
+    order = order_of(shop, later, 'cared', window)
+    for action in ('handover', 'return_clean', 'close'):
+        lend(shop, order, action)
+    lesson, unlock, look = f'after-care:{COURSE}:service-milestone', f'after-care:{PASS}:digital-unlock', f'after-care:{INSPECT}'
+    assert added(shop, order) == {'after-care': 1} and right_of(shop, order)['state'] == 'pending', added(shop, order)
+    states = owed(shop, order)
+    assert (states[lesson], states[unlock], look in states) == ('ready', 'pending', False), states
+    settle(shop, order, lesson)
+    assert right_of(shop, order)['state'] == 'active' and owed(shop, order)[look] == 'ready', owed(shop, order)
+    check('An offer three levels deep ends part by part; one that comes later as a whole comes in its own order, and what a fact adds to it comes after that')
+
+
 def main():
     server = base.Server()
     try:
-        for number, one in enumerate((one_judgement, with_the_machine, one_bill, a_choice, one_booking, a_part_ends, at_its_time, long_enough, paid_use)):
+        for number, one in enumerate((one_judgement, with_the_machine, one_bill, a_choice, one_booking, a_part_ends, at_its_time, long_enough, paid_use, one_inside)):
             if one.__name__ in (sys.argv[1:] or [one.__name__]):
                 one(base.Shop(f'related-{number}'))
     finally:

@@ -661,10 +661,9 @@ pub(crate) async fn judged_parts(
                 Some(profile) => Some(profile),
                 None => load_builtin_profile(name).ok(),
             };
-            let part = sold.map(|profile| relations::Part::of_profile(&profile));
-            known.push((name.clone(), part.transpose()?));
+            known.push((name.clone(), sold));
         }
-        relations::Parts::named(known)
+        relations::Parts::of_profiles(known)?
     } else {
         // The name and the version are never published.
         let (def, _) = composed(a, t, references, ("relations-to-check", "0.0.0")).await?;

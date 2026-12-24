@@ -96,7 +96,7 @@ export default function OrderObligationsPanel({
 }) {
   const { request } = useStudio();
   const { r, dutyName, dutyState, partState, partyName } = useRecordText();
-  const { m, stateName, modelName } = useModularText();
+  const { m, stateName, modelName, partName: named } = useModularText();
   const { date } = useLocale();
   const [done, setDone] = useState("");
   const read = useRead<OrderObligations>(
@@ -115,7 +115,7 @@ export default function OrderObligationsPanel({
   const partner = usePartyName(request, afterPayout.length > 0);
   const partName = (id: string) => {
     const part = parts.find((one) => one.part === id);
-    return part?.title ?? modelName(id);
+    return part?.title ?? named(id);
   };
   const steps = (offers: Offer[], name: string) => (
     <RecordActions

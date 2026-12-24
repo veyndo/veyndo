@@ -7,7 +7,7 @@ use super::facts::{
     stand_for,
 };
 use super::{buyer, capacity, ensure_merchant, kernel_error};
-use crate::modular_commerce::relations::{self, PARTS, RELATIONS};
+use crate::modular_commerce::relations::{self, is_in};
 use crate::modular_commerce::sale::SoldOnce;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -15,11 +15,13 @@ use sqlx::PgConnection;
 use std::collections::{BTreeMap, BTreeSet};
 use veyndo_core::document::{lenient, view};
 use veyndo_core::{Result, bad, conflict, economic_time};
-use veyndo_host::model_relations::{ModelRelation, OpenParts, RelationGraph, RelationKind};
+use veyndo_host::model_relations::{
+    Composition, ModelRelation, OpenParts, RelationGraph, RelationKind,
+};
 use veyndo_inventory::store::allocations::holder;
 use veyndo_kernel::binding::{Agreement, ModelLock};
 use veyndo_kernel::effects::RecordedAttestation;
-use veyndo_kernel::obligation_dag::{ObligationNode, ObligationState};
+use veyndo_kernel::obligation_dag::{ObligationEdge, ObligationNode, ObligationState};
 use veyndo_kernel::store::{AmendmentDelta, PgKernelStore};
 use veyndo_orders::domain::access_unlock::unlocks;
 use veyndo_orders::domain::entitlements::right_of_line;
@@ -52,19 +54,23 @@ struct AboutRental {
 pub(super) struct Agreed {
     /// The version the order was sold as.
     model: ModelLock,
-    pub relations: Vec<ModelRelation>,
+    pub says: Composition,
     /// The parts of the agreement: the ones the buyer took, and those that come later.
     parts: BTreeSet<String>,
 }
 
 impl Agreed {
-    /// The statements about parts of this order. One about a part the buyer did not take says nothing here.
+    /// The statements about parts of this order, those of an inner composition among them. One about a part the buyer did
+    /// not take says nothing here.
     fn graph(&self) -> RelationGraph {
+        let holds = |around: &&String| self.parts.iter().any(|part| is_in(part, around));
+        let around = self.says.opened.iter().filter(holds);
+        let instances: BTreeSet<String> = self.parts.iter().chain(around).cloned().collect();
         let here =
-            |one: &&ModelRelation| self.parts.contains(&one.from) && self.parts.contains(&one.to);
+            |one: &&ModelRelation| instances.contains(&one.from) && instances.contains(&one.to);
         RelationGraph {
-            instances: self.parts.clone(),
-            relations: self.relations.iter().filter(here).cloned().collect(),
+            relations: self.says.relations.iter().filter(here).cloned().collect(),
+            instances,
         }
     }
 }
@@ -76,7 +82,7 @@ pub(super) async fn agreed(
     agreement: &Agreement,
 ) -> Result<Option<Agreed>> {
     let agreed = composed(conn, tenant, agreement).await?;
-    let more = |one: &Agreed| one.relations.iter().any(|one| relations::is_more(one.kind));
+    let more = |one: &Agreed| one.says.relations.iter().any(|one| one.kind.is_more());
     Ok(agreed.filter(more))
 }
 
@@ -100,32 +106,27 @@ async fn composed(
         None => None,
     };
     let (model, taken) = taken.map_or((pinned, None), |(model, parts)| (model, Some(parts)));
-    let parameters = &model.definition.parameters;
-    let relations: Vec<ModelRelation> = relations::stated(parameters.get(RELATIONS))?;
+    let says = relations::composition(&model.definition.parameters)?;
     let parts: BTreeSet<String> = match taken {
-        Some(taken) => taken
-            .into_iter()
-            .chain(OpenParts::of(&relations).later)
-            .collect(),
-        None => (parameters.get(PARTS).and_then(|parts| parts.as_object()))
-            .into_iter()
-            .flat_map(|parts| parts.keys().cloned())
-            .collect(),
+        Some(taken) => {
+            let later = says.open().later;
+            let comes = later.iter().flat_map(|part| says.behind(part));
+            comes.map(str::to_owned).chain(taken).collect()
+        }
+        None => says.parts.clone(),
     };
     if parts.is_empty() {
         return Ok(None);
     }
-    Ok(Some(Agreed {
-        model,
-        relations,
-        parts,
-    }))
+    Ok(Some(Agreed { model, says, parts }))
 }
 
 /// What the agreement of an order holds right now.
 struct State {
     nodes: Vec<Obligation>,
     facts: Vec<RecordedAttestation>,
+    /// What the offer left open, where somebody asks for its parts.
+    open: OpenParts,
 }
 
 impl State {
@@ -134,24 +135,55 @@ impl State {
         let facts = PgKernelStore::list_attestations_in_conn(conn, tenant, &agreement.id)
             .await
             .map_err(kernel_error)?;
-        Ok(Self { nodes, facts })
+        Ok(Self {
+            nodes,
+            facts,
+            open: OpenParts::default(),
+        })
+    }
+
+    /// The same for the parts of this composition.
+    async fn of(
+        conn: &mut PgConnection,
+        tenant: &str,
+        (agreement, agreed): (&Agreement, &Agreed),
+    ) -> Result<Self> {
+        Ok(Self {
+            open: agreed.says.open(),
+            ..Self::read(conn, tenant, agreement).await?
+        })
     }
 
     /// The promises of a part, without the steps the model put beside them.
     fn lines(&self, part: &str) -> impl Iterator<Item = (LineKind, &Obligation)> {
-        let first = format!("{part}:");
+        let part = part.to_owned();
         self.nodes.iter().filter_map(move |line| {
             let kind = LineKind::of_obligation(&line.1.type_uri)?;
             let own =
-                line.1.node_key.starts_with(&first) && line.1.type_uri == kind.composed_type();
+                self.open.holds(&part, &line.1.node_key) && line.1.type_uri == kind.composed_type();
             own.then_some((kind, line))
         })
+    }
+
+    /// The promises a condition counts. What was withdrawn is no part of an inner composition any more, as long as
+    /// something else is left of it.
+    fn counted(&self, part: &str) -> Vec<(LineKind, &Obligation)> {
+        let (gone, left): (Vec<_>, Vec<_>) =
+            (self.lines(part)).partition(|(_, (id, _))| self.saw(id, PART_WITHDRAWN));
+        if left.is_empty() { gone } else { left }
+    }
+
+    /// Whether everything that was bought of an inner composition has ended or was withdrawn.
+    fn is_over(&self, part: &str) -> bool {
+        let mut lines = self.lines(part).peekable();
+        lines.peek().is_some()
+            && lines.all(|(_, (id, _))| self.saw(id, PART_ENDED) || self.saw(id, PART_WITHDRAWN))
     }
 
     /// The things a part lends, each with whether it has seen this event.
     fn loans<'a>(&'a self, part: &str, event: &'a str) -> impl Iterator<Item = bool> + 'a {
         let records = claimed_records(&self.facts);
-        let lent: Vec<&Obligation> = (self.lines(part))
+        let lent: Vec<&Obligation> = (self.counted(part).into_iter())
             .filter(|(kind, _)| *kind == LineKind::Rental)
             .map(|(_, line)| line)
             .collect();
@@ -176,8 +208,8 @@ impl State {
 
     /// Whether a part has reached the moment a condition names.
     fn meets(&self, part: &str, condition: &str) -> bool {
-        let mut lines = self.lines(part).peekable();
-        if lines.peek().is_none() {
+        let mut lines = self.counted(part).into_iter();
+        if lines.len() == 0 {
             return false;
         }
         match condition {
@@ -230,8 +262,12 @@ fn next_end<'a>(state: &'a State, graph: &RelationGraph, order: &str) -> Option<
             continue;
         };
         let ended: BTreeSet<&String> = plan.cascade_reverse.union(&plan.terminate).collect();
-        for part in ended.into_iter().filter(|part| *part != back) {
-            for (kind, line) in state.lines(part) {
+        for named in ended.into_iter().filter(|part| *part != back) {
+            for (kind, line) in state.lines(named) {
+                // An inner composition ends part by part.
+                let own = graph.behind(named).into_iter();
+                let mut own = own.filter(|part| is_in(&line.1.node_key, part));
+                let Some(part) = own.next() else { continue };
                 let key = format!("order:{order}:part:{part}:ended:{}", line.1.node_key);
                 if matches!(kind, LineKind::Access | LineKind::Usage)
                     && !state.knows(&key)
@@ -399,28 +435,33 @@ pub(super) async fn free_unused(
 }
 
 /// The next part whose conditions hold and that the agreement does not have yet. One about a part the buyer did not take
-/// never holds.
+/// never holds, and an inner composition that is over gets nothing more.
 fn next_part<'a>(state: &State, agreed: &'a Agreed) -> Option<&'a str> {
     let conditions = |part: &str| {
-        (agreed.relations.iter())
+        (agreed.says.relations.iter())
             .filter(move |one| one.kind == RelationKind::Conditional && one.to == part)
             .collect::<Vec<_>>()
     };
+    let around = |part: &str| {
+        let part = part.to_owned();
+        (agreed.says.opened.iter()).filter(move |around| is_in(&part, around))
+    };
     let due = |part: &&str| {
         state.lines(part).next().is_none()
+            && !around(part).any(|around| state.is_over(around))
             && conditions(part).iter().all(|one| {
                 let condition = one.condition.as_deref().unwrap_or_default();
                 state.meets(&one.from, condition)
             })
     };
-    let mut later = (agreed.relations.iter())
+    let mut later = (agreed.says.relations.iter())
         .filter(|one| one.kind == RelationKind::Conditional)
         .map(|one| one.to.as_str());
     later.find(due)
 }
 
-/// Give the agreement a part that comes with a fact. Its access belongs to the buyer and starts as soon as the order gives
-/// any; it lasts as the offer said when the order was placed.
+/// Give the agreement a part that comes with a fact, in its own order if it is a composition. Its access belongs to the
+/// buyer and starts as soon as the order gives any; it lasts as the offer said when the order was placed.
 async fn add(
     conn: &mut PgConnection,
     tenant: &str,
@@ -429,12 +470,20 @@ async fn add(
     document: &Value,
 ) -> Result<()> {
     let order = order_of(agreement);
-    let nodes: Vec<ObligationNode> = (agreed.model.definition.obligations.iter())
-        .filter(|node| relations::is_in(&node.node_key, part))
+    let open = agreed.says.open();
+    let model = &agreed.model.definition;
+    let comes = |node: &str| open.holds(part, node);
+    let nodes: Vec<ObligationNode> = (model.obligations.iter())
+        .filter(|node| comes(&node.node_key))
+        .cloned()
+        .collect();
+    let edges: Vec<ObligationEdge> = (model.edges.iter())
+        .filter(|edge| comes(&edge.from_node) && comes(&edge.to_node))
         .cloned()
         .collect();
     let delta = AmendmentDelta {
         added_obligations: nodes,
+        added_edges: edges,
         ..AmendmentDelta::default()
     };
     amend(
@@ -445,7 +494,7 @@ async fn add(
         format!("order:{order}:part:{part}:added"),
     )
     .await?;
-    let state = State::read(&mut *conn, tenant, agreement).await?;
+    let state = State::of(&mut *conn, tenant, (agreement, agreed)).await?;
     let access: Vec<&Obligation> = (state.lines(part))
         .filter(|(kind, _)| *kind == LineKind::Access)
         .map(|(_, line)| line)
@@ -498,7 +547,7 @@ pub(crate) async fn follow(
     let order = order_of(agreement);
     let mut document = None;
     loop {
-        let state = State::read(&mut *conn, tenant, agreement).await?;
+        let state = State::of(&mut *conn, tenant, (agreement, &agreed)).await?;
         let (ends, comes) = (next_end(&state, &graph, order), next_part(&state, &agreed));
         if ends.is_none() && comes.is_none() {
             return Ok(document.is_some());
@@ -556,9 +605,7 @@ impl State {
     /// The loans of a part that never left the shop.
     fn kept(&self, part: &str) -> Vec<String> {
         let records = claimed_records(&self.facts);
-        let lent = self
-            .lines(part)
-            .filter(|(kind, _)| *kind == LineKind::Rental);
+        let lent = (self.counted(part).into_iter()).filter(|(kind, _)| *kind == LineKind::Rental);
         (lent.zip(self.loans(part, RENTAL_HANDED_OVER)))
             .filter(|(_, left)| !left)
             .filter_map(|((_, (id, _)), _)| records.get(id.as_str()).cloned())
@@ -579,14 +626,15 @@ pub(super) async fn ending(
             Leaving::Part(_) => Err(conflict("The order was not sold as an offer with parts")),
         };
     };
+    let graph = agreed.graph();
     let sold = sold_lines(order);
     let of = |part: &str| {
         let part = part.to_owned();
-        (sold.iter()).filter(move |line| relations::is_in(&line.line, &part) && line.left > 0)
+        (sold.iter()).filter(move |line| is_in(&line.line, &part) && line.left > 0)
     };
     let named: Vec<&str> = match leaving {
         Leaving::Part(part) => {
-            if !agreed.parts.contains(part) {
+            if !graph.instances.contains(part) {
                 return Err(bad("The order has no such part"));
             }
             if of(part).next().is_none() {
@@ -608,13 +656,16 @@ pub(super) async fn ending(
     if named.is_empty() {
         return Ok(Vec::new());
     }
-    let state = State::read(&mut *conn, tenant, agreement).await?;
+    let state = State::of(&mut *conn, tenant, (agreement, &agreed)).await?;
     let measured = PgKernelStore::metered_subjects_in_conn(&mut *conn, tenant, &agreement.id)
         .await
         .map_err(kernel_error)?;
     let begun = |part: &&String| state.has_begun(part, !measured.is_empty());
     let begun: BTreeSet<String> = agreed.parts.iter().filter(begun).cloned().collect();
-    let found = agreed.graph().withdrawal(&named, &begun);
+    // Withdrawn before, or added by a fact and never bought.
+    let empty = |part: &&String| of(part).next().is_none();
+    let empty: BTreeSet<String> = agreed.parts.iter().filter(empty).cloned().collect();
+    let found = graph.withdrawal(&named, &begun, &empty);
     let refunded = (found.withdrawn.into_iter()).map(|(part, because)| (part, because, true));
     let ended = (found.ended.into_iter()).map(|(part, because)| (part, Some(because), false));
     let over = |part: &str| (state.lines(part)).all(|(_, line)| state.saw(&line.0, PART_ENDED));
@@ -679,7 +730,7 @@ pub(super) async fn end_all(
         } else {
             PART_ENDED
         };
-        let own = (state.nodes.iter()).filter(|line| relations::is_in(&line.1.node_key, &one.part));
+        let own = (state.nodes.iter()).filter(|line| is_in(&line.1.node_key, &one.part));
         for line in own {
             let name = &line.1.node_key;
             let fact = Written {
@@ -727,14 +778,14 @@ pub(crate) async fn standing(
     let Some(agreed) = composed(&mut *conn, tenant, agreement).await? else {
         return Ok(Vec::new());
     };
-    let state = State::read(&mut *conn, tenant, agreement).await?;
+    let state = State::of(&mut *conn, tenant, (agreement, &agreed)).await?;
     let measured = !PgKernelStore::metered_subjects_in_conn(conn, tenant, &agreement.id)
         .await
         .map_err(kernel_error)?
         .is_empty();
     let stands = |part: &String| {
         let own: Vec<&Obligation> = (state.nodes.iter())
-            .filter(|(_, node)| relations::is_in(&node.node_key, part))
+            .filter(|(_, node)| is_in(&node.node_key, part))
             .collect();
         // A part that comes only with a fact is not there before it.
         let first = own.first()?;
@@ -787,18 +838,22 @@ pub(crate) async fn standing_of_rights(
     tenant: &str,
     rights: &[(&str, &str)],
 ) -> Result<BTreeMap<String, RightStanding>> {
-    let claims: BTreeMap<String, &str> = (rights.iter())
-        .map(|(order, right)| (claim_of(order, right), *right))
+    let claims: BTreeMap<String, (&str, &str)> = (rights.iter())
+        .map(|(order, right)| (claim_of(order, right), (*order, *right)))
         .collect();
     let keys: Vec<String> = claims.keys().cloned().collect();
     let ends = [PART_ENDED, PART_WITHDRAWN, "access.revoke"].map(str::to_owned);
     let found = PgKernelStore::standing_of_claims_in_conn(conn, tenant, &keys, &ends)
         .await
         .map_err(kernel_error)?;
-    let before = |step: &String| Some((step.split_once(':')?.0.to_owned(), is_start_of_loan(step)));
     Ok((found.into_iter())
         .filter_map(|one| {
-            let right = *claims.get(&one.claim)?;
+            let (order, right) = *claims.get(&one.claim)?;
+            let own = right.strip_prefix(&right_of_line(order, ""));
+            let before = |step: &String| {
+                let part = part_before(step, own.unwrap_or_default())?;
+                Some((part.to_owned(), is_start_of_loan(step)))
+            };
             let mut waits_for: Vec<(String, bool)> = Vec::new();
             for step in one.waits_for.iter().filter_map(before) {
                 if !waits_for.contains(&step) {
@@ -813,6 +868,13 @@ pub(crate) async fn standing_of_rights(
             Some((right.to_owned(), standing))
         })
         .collect())
+}
+
+/// The part a step belongs to, for a line outside of it. Within one composition that is one of its parts, and for
+/// everything else the composition as a whole.
+fn part_before<'a>(step: &'a str, line: &str) -> Option<&'a str> {
+    let mut parts = step.match_indices(':').map(|(end, _)| &step[..end]);
+    parts.find(|part| !is_in(line, part))
 }
 
 /// Whether the part an obligation belongs to was withdrawn.

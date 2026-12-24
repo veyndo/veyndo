@@ -177,12 +177,12 @@ export const offerErrors: Record<string, readonly string[]> = {
     "Ce modèle laisse un choix ou une condition ouverts. Vendez-le par une commande.",
     "Este modelo deja abierta una elección o una condición. Véndelo mediante un pedido.",
   ],
-  "This offer cannot be bought because one of its parts renews by subscription and would charge every part again":
+  "This offer cannot be bought because one of its parts renews by subscription and the others cannot renew with it":
     [
-      "This offer cannot be bought at the moment. One of its parts renews by subscription and would charge every part again.",
-      "Dieses Angebot ist gerade nicht kaufbar. Einer seiner Teile verlängert sich als Abo und würde jeden Teil erneut berechnen.",
-      "Cette offre n’est pas disponible à l’achat pour le moment. Une de ses parties se renouvelle par abonnement et refacturerait chaque partie.",
-      "Esta oferta no se puede comprar en este momento. Una de sus partes se renueva por suscripción y volvería a cobrar cada parte.",
+      "This offer cannot be bought at the moment. One of its parts renews by subscription and the others cannot renew with it.",
+      "Dieses Angebot ist gerade nicht kaufbar. Einer seiner Teile verlängert sich als Abo, und die anderen können sich nicht mit ihm verlängern.",
+      "Cette offre n’est pas disponible à l’achat pour le moment. Une de ses parties se renouvelle par abonnement et les autres ne peuvent pas se renouveler avec elle.",
+      "Esta oferta no se puede comprar en este momento. Una de sus partes se renueva por suscripción y las demás no pueden renovarse con ella.",
     ],
   [ORDERED_ALONE]: [
     "This offer is ordered on its own. Order the other items separately.",

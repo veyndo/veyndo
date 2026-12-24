@@ -1808,7 +1808,7 @@ await journey("simulated-year", "de-DE", async (page) => {
     .selectOption({ label: "Eine Maschine · Ein Monat" });
   await page.getByText(/In beide kamen dieselben Kunden\./).waitFor();
   const refused = page
-    .getByRole("row", { name: /^Abgelehnt, weil nichts frei war/ })
+    .getByRole("row", { name: /^Abgelehnt, weil nichts verfügbar war/ })
     .last();
   assert.match(await refused.getByRole("cell").last().innerText(), /^\+\d+$/);
   await refused.scrollIntoViewIfNeeded();

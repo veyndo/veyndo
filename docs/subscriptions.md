@@ -64,6 +64,8 @@ When a period ends, the worker opens the next cycle exactly once
    signup sold is promised again, with the same days and uses, and starts when this period is paid
    ([when access starts and ends](modular-business-models.md#when-access-starts-and-ends)). A completed copy of the
    signup cart backs the order, as for every order. Stock is reserved like at checkout.
+   An offer with a choice or with shares renews with the part that was chosen and divides the money of
+   each period; [which offers can renew](modular-business-models.md#an-offer-that-renews) follows from what holds between their parts.
 2. It creates the renewal payment from the signup payment's terms (provider account,
    method, intent) with a funding choice that names the saved method and
    `offSession: true` plus `mit: {reason: "recurring", initialAttemptId, subscriptionId,
@@ -114,7 +116,7 @@ A paused subscription is not renewed; resuming makes it active again (its next c
 due if the period already ended). Cancellation at period end keeps it active until then
 and charges nothing further; cancelling now voids open cycles. An accepted
 [withdrawal](merchant-operations.md#withdrawals-returns-and-refunds) of the whole signup order cancels the
-subscription at once; the withdrawal of single pieces changes no renewal. A payment already
+subscription at once; the withdrawal of single pieces or of one part of an offer changes no renewal. A payment already
 submitted to the provider still reconciles in the ledger. Commands carry the
 subscription's revision; a stale revision gets a conflict.
 

@@ -4152,7 +4152,7 @@
             "type": "string"
           },
           "preview": {
-            "description": "true changes nothing and returns the same answer: the parts that end, the parts that stay, the money that goes back and what each partner has less once it is refunded.",
+            "description": "true changes nothing and returns the same answer: the parts that end, the parts that stay, the money that goes back, what each partner has less once it is refunded, and in `renews` whether the subscription of the order goes on and charges every part again with its next period.",
             "type": "boolean"
           },
           "revision": {

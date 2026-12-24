@@ -340,6 +340,12 @@ const refusals = {
     "{to} ne réserve pas {resource} avec {from}",
     "{to} no reserva {resource} junto con {from}",
   ],
+  oneBooking: [
+    "{from} and {to} are one booking: one pool, one time and at most one loan",
+    "{from} und {to} sind eine Buchung: ein Pool, eine Zeit und höchstens eine Leihe",
+    "{from} et {to} sont une seule réservation : une réserve de capacité, une période et un prêt au plus",
+    "{from} y {to} son una sola reserva: un grupo de capacidad, un periodo y como máximo un préstamo",
+  ],
   sharesGroup: [
     "Shares cover one amount: put every paid part in one group",
     "Anteile gelten für einen Betrag: nimm jeden bezahlten Teil in eine Gruppe",
@@ -383,10 +389,22 @@ const refusals = {
     "Lo que pasa con {to} al terminar {from} se indica dos veces y de forma distinta",
   ],
   renews: [
-    "{to} renews by subscription and would charge every part again; bill it by use",
-    "{to} verlängert sich als Abo und würde jeden Teil erneut berechnen; rechne es nach Nutzung ab",
-    "{to} se renouvelle par abonnement et refacturerait chaque partie ; facturez à l’usage",
-    "{to} se renueva por suscripción y volvería a cobrar cada parte; factúralo por uso",
+    "A part of this offer renews by subscription, and its periods cannot repeat what holds between {from} and {to}; remove the plan or this relation",
+    "Ein Teil dieses Angebots verlängert sich als Abo, und dessen Zeiträume können nicht wiederholen, was zwischen {from} und {to} gilt; entferne den Abo-Plan oder diese Beziehung",
+    "Une partie de cette offre se renouvelle par abonnement, et ses périodes ne peuvent pas répéter ce qui vaut entre {from} et {to} ; retirez l’abonnement ou cette relation",
+    "Una parte de esta oferta se renueva por suscripción y sus periodos no pueden repetir lo que vale entre {from} y {to}; quita la suscripción o esta relación",
+  ],
+  renews_kind: [
+    "{to} promises more than goods, access or a service, and a subscription repeats nothing else; remove the plan or this part",
+    "{to} verspricht mehr als Waren, Zugang oder eine Leistung, und etwas anderes wiederholt ein Abo nicht; entferne den Abo-Plan oder diesen Teil",
+    "{to} promet plus que des marchandises, un accès ou un service, et un abonnement ne répète rien d’autre ; retirez l’abonnement ou cette partie",
+    "{to} promete más que mercancías, acceso o un servicio, y una suscripción no repite nada más; quita la suscripción o esta parte",
+  ],
+  renews_alone: [
+    "{to} has no subscription plan while another part renews; give every part a plan with the same interval",
+    "{to} hat keinen Abo-Plan, während sich ein anderer Teil verlängert; gib jedem Teil einen Plan mit demselben Intervall",
+    "{to} n’a pas d’abonnement alors qu’une autre partie se renouvelle ; donnez à chaque partie un abonnement au même intervalle",
+    "{to} no tiene suscripción mientras otra parte se renueva; asigna a cada parte una suscripción con el mismo intervalo",
   ],
   same_product: [
     "Two parts are sold as the same product; give each its own",
@@ -394,11 +412,11 @@ const refusals = {
     "Deux parties sont vendues sous le même produit ; attribuez-en un à chacune",
     "Dos partes se venden como el mismo producto; asigna uno a cada una",
   ],
-  nested: [
-    "{from} has relations of its own, which hold only where it is sold by itself; choose its parts instead",
-    "{from} hat eigene Beziehungen, die nur gelten, wenn es einzeln verkauft wird; wähle stattdessen seine Teile",
-    "{from} a ses propres relations, valables seulement s’il est vendu seul ; choisissez plutôt ses parties",
-    "{from} tiene relaciones propias que solo valen si se vende por separado; elige mejor sus partes",
+  choice_inside: [
+    "{from} leaves the buyer a choice, so it can neither be chosen itself nor come later; choose its parts instead",
+    "{from} lässt den Käufern eine Wahl und kann deshalb weder selbst zur Wahl stehen noch später dazukommen; wähle stattdessen seine Teile",
+    "{from} laisse un choix à l’acheteur et ne peut donc ni être lui-même au choix ni arriver plus tard ; choisissez plutôt ses parties",
+    "{from} deja elegir a quien compra, así que no puede ser una opción ni llegar más tarde; elige mejor sus partes",
   ],
   incomplete: [
     "This relation is not complete yet",
@@ -438,8 +456,10 @@ const texts: Record<string, keyof typeof refusals> = {
   second_moment: "second_moment",
   second_policy: "second_policy",
   renews: "renews",
+  renews_kind: "renews_kind",
+  renews_alone: "renews_alone",
   same_product: "same_product",
-  nested: "nested",
+  choice_inside: "choice_inside",
   missing_field: "incomplete",
   unknown_part: "incomplete",
 };
@@ -509,13 +529,16 @@ export function useRelationText() {
       { code, from, to, reason }: RelationRefusal,
       label: (part: string) => string,
       resource = "",
-    ) =>
-      Object.hasOwn(texts, code)
-        ? fill(refusals[texts[code]][index], {
-            from: label(from),
-            to: label(to),
-            resource,
-          })
-        : reason,
+    ) => {
+      if (!Object.hasOwn(texts, code)) return reason;
+      // What an offer among the parts states itself has no row here that would name its pool.
+      const text =
+        texts[code] === "booking" && !resource ? "oneBooking" : texts[code];
+      return fill(refusals[text][index], {
+        from: label(from),
+        to: label(to),
+        resource,
+      });
+    },
   };
 }

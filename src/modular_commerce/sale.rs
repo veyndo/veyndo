@@ -18,7 +18,7 @@ use sqlx::PgConnection;
 use std::collections::{BTreeMap, BTreeSet};
 use veyndo_core::document::{lenient, view};
 use veyndo_core::{Error, Result, State, bad, conflict, economic_time};
-use veyndo_host::model_relations::{ModelRelation, OpenParts};
+use veyndo_host::model_relations::{Composition, OpenParts};
 use veyndo_host::profile::CommitmentSpec;
 use veyndo_inventory::store::allocations::AllocationRow;
 use veyndo_kernel::binding::{ModelLock, OfferVersion};
@@ -51,7 +51,7 @@ const ONE_OF: &str = "Choose one of the parts; the cart holds two of them";
 const CHOOSE: &str = "Choose one of the parts before ordering";
 const LATER: &str = "This part is added later by itself; take it out of the cart";
 const ALONE: &str = "This offer is ordered on its own; order the other items separately";
-const RENEWS: &str = "This offer cannot be bought because one of its parts renews by subscription and would charge every part again";
+const RENEWS: &str = "This offer cannot be bought because one of its parts renews by subscription and the others cannot renew with it";
 const CURRENCY: &str = "This offer is not sold in the currency of the cart";
 const PRICE: &str = "The price in the cart differs from the published price of this offer";
 
@@ -145,7 +145,7 @@ pub(super) struct OnSale {
     /// The lines of a composition that use one booking together.
     same_booking: Vec<Vec<String>>,
     /// What a composition says about its parts.
-    relations: Vec<ModelRelation>,
+    says: Composition,
     parameters: BTreeMap<String, Value>,
 }
 
@@ -236,7 +236,7 @@ impl OnSale {
         if lines.is_empty() {
             return Ok(None);
         }
-        let (open, same_booking, relations) = if composition.is_some() {
+        let (open, same_booking, says) = if composition.is_some() {
             relations::sold_with(&lock.definition.parameters, &lines)?
         } else {
             Default::default()
@@ -251,7 +251,7 @@ impl OnSale {
             lines,
             open,
             same_booking,
-            relations,
+            says,
             parameters,
         }))
     }
@@ -281,7 +281,7 @@ impl OnSale {
             lines: profile.commitments,
             open: OpenParts::default(),
             same_booking: Vec::new(),
-            relations: Vec::new(),
+            says: Composition::default(),
             parameters: profile.parameters,
         }))
     }
@@ -289,6 +289,11 @@ impl OnSale {
     /// What the offer states beside its lines, the texts included.
     pub(super) fn parameters(&self) -> &BTreeMap<String, Value> {
         &self.parameters
+    }
+
+    /// What a composition says about its parts.
+    pub(super) fn says(&self) -> &Composition {
+        &self.says
     }
 
     fn text(&self, name: &str) -> Option<&str> {
@@ -791,14 +796,16 @@ async fn read(
     }
     for offer in &sold.offers {
         // A plan can be put on a product after the offer was published.
-        let products = match &offer.composition {
-            Some(lock) => relations::paid_once(&lock.definition.parameters)?,
-            None => continue,
+        let Some(lock) = &offer.composition else {
+            continue;
         };
-        if !renewing(&mut *conn, tenant, &products).await?.is_empty() {
+        let model = &lock.definition.parameters;
+        let products = relations::bound_products(model)?;
+        let renewing = renewing(&mut *conn, tenant, &products).await?;
+        if !relations::admits_renewal(model, &renewing)? {
             return Err(conflict(RENEWS));
         }
-        if offer.relations.iter().any(access_window::ends_early) {
+        if (offer.says.relations.iter()).any(access_window::ends_early) {
             let now = economic_time::seconds(&mut *conn, tenant).await?;
             sold.admits_access(items, now)?;
         }
@@ -859,7 +866,7 @@ impl Sold {
                     (&part.spec, stated.and_then(|stated| stated.term))
                 })
                 .collect();
-            access_window::admit(&offer.relations, &lines, now)?;
+            access_window::admit(&offer.says.in_time(), &lines, now)?;
         }
         Ok(())
     }
@@ -1066,6 +1073,34 @@ pub(crate) async fn agreed_access(
         }
     }
     Ok(agreed)
+}
+
+/// What an order follows that a subscription places for another period: a lock of the parts its lines name, and the version of
+/// the offer they name. Only for an offer that says more about its parts than their order; the lines of any other order say
+/// all that its agreement needs.
+pub(crate) async fn agreed_again(
+    conn: &mut PgConnection,
+    tenant: &str,
+    document: &Value,
+) -> Result<Option<(ModelLock, (String, i32))>> {
+    let lines = view::<SoldOrder>(document).cart.line_items;
+    let named: Vec<&SoldRef> = lines
+        .iter()
+        .filter_map(|line| line.offer.as_ref())
+        .collect();
+    let Some(first) = named.first() else {
+        return Ok(None);
+    };
+    let Some(offer) = version_named(conn, tenant, first).await? else {
+        return Ok(None);
+    };
+    let more = offer.says.relations.iter().any(|one| one.kind.is_more());
+    let Some(published) = offer.composition.as_ref().filter(|_| more) else {
+        return Ok(None);
+    };
+    let lines = named.iter().map(|line| line.line_id.as_str()).collect();
+    let agreed = relations::taken(published, &lines)?;
+    Ok(Some((agreed, (offer.id.clone(), offer.version))))
 }
 
 impl SoldOnce {

@@ -165,7 +165,7 @@ export default function ModularCommerceManager({
   /** Opens the list of a kind of record, for one model when it is named. */
   onOpenRecords?: (kind: RecordKind, model?: string) => void;
 }) {
-  const { m, profileName, channelName, modelName: named } = useModularText();
+  const { m, profileName, channelName, partName } = useModularText();
   const { t, refusal } = useRelationText();
   const { o } = useOfferText();
   const { r } = useRecordText();
@@ -258,8 +258,9 @@ export default function ModularCommerceManager({
       .find((model) => model.id === id)
       ?.offerPlan?.lines?.filter((l) => l.resourceType === "capacity_window") ??
     [];
+  /** A model the shop sells, or a part of one of them. */
   const modelName = (id: string) =>
-    named(id, modelsList.find((item) => item.id === id)?.title);
+    partName(id, (one) => modelsList.find((item) => item.id === one)?.title);
   /** A line of a chosen model: whose it is and what it promises. */
   const lineLabel = (id: string, line: DynamicOfferLine) =>
     `${modelName(id)} · ${lineName(line, modelLines(id))}`;

@@ -97,6 +97,7 @@
     "agentic_scenarios",
     "business_simulator",
     "simulated_year",
+    "simulated_year_choices",
     "providers",
     "webhook_delivery",
     "app_surfaces",

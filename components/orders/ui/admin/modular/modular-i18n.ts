@@ -809,6 +809,10 @@ export function useModularText() {
       : locale.startsWith("es")
         ? "es"
         : "en";
+  const modelName = (id: string, title?: string) =>
+    id in text.profiles
+      ? text.profiles[id as ProfileOptionId][lang]
+      : title || id;
   return {
     m: (key: ModularWord, values: Record<string, string> = {}) =>
       Object.entries(values).reduce<string>(
@@ -828,10 +832,16 @@ export function useModularText() {
         : state,
     profileName: (id: ProfileOptionId) => text.profiles[id][lang],
     /** A bundled model by its translated name; a shop's own model by the title it was published with. */
-    modelName: (id: string, title?: string) =>
-      id in text.profiles
-        ? text.profiles[id as ProfileOptionId][lang]
-        : title || id,
+    modelName,
+    /** A part of a composition; a part of an offer inside of it is called by both names. */
+    partName: (
+      id: string,
+      titleOf: (model: string) => string | undefined = () => undefined,
+    ) =>
+      id
+        .split(":")
+        .map((model) => modelName(model, titleOf(model)))
+        .join(" · "),
     channelName: (id: ChannelOptionId) => text.channels[id][lang],
   };
 }

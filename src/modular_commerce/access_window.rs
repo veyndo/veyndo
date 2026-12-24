@@ -80,7 +80,8 @@ impl<'a> Taken<'a> {
         let begin = starts.fold(begin, i64::max);
         let span = match self.lent(part) {
             Some((_, end)) => {
-                let more = if part == loan { later } else { 0 };
+                let lent = part == loan || is_in(part, loan);
+                let more = if lent { later } else { 0 };
                 (begin, begin.max(end.saturating_add(more)))
             }
             None => (begin, begin),

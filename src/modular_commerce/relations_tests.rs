@@ -1,20 +1,18 @@
 //! The judgement over the relations of a composition: every refusal with its code, what passes, and the edges a published model gets.
 use super::{
-    Implied, Judgement, KernelModel, Line, PARTS, Part, Parts, RELATIONS, admit_definition, edges,
-    judge, moments, sold_as, steps, taken,
+    Implied, Judgement, KernelModel, PARTS, Parts, RELATIONS, admit_definition, admits_renewal,
+    bound_products, composition, edges, judge, moments, sold_as, sold_with, steps, taken,
 };
 use proptest::prelude::{Strategy, prop, prop_assert, prop_assert_eq, proptest};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use veyndo_core::Result;
 use veyndo_host::composition::{ModelDefinition, ParameterSpec};
-use veyndo_host::model_relations::{
-    ModelRelation, OpenParts, RelationGraph, RelationKind, TemporalAnchor,
-};
+use veyndo_host::model_relations::{ModelRelation, RelationGraph, RelationKind, TemporalAnchor};
 use veyndo_kernel::binding::ModelLock;
 use veyndo_kernel::obligation_dag::ObligationState;
 use veyndo_kernel::obligation_dag::{ObligationEdge, ObligationNode};
-use veyndo_orders::domain::kernel_steps::{HAND_OVER_RENTAL, LineKind};
+use veyndo_orders::domain::kernel_steps::HAND_OVER_RENTAL;
 
 fn relations(stated: Value) -> Vec<ModelRelation> {
     serde_json::from_value(stated).unwrap()
@@ -178,40 +176,58 @@ fn statements_that_exclude_each_other_are_refused_wherever_a_definition_states_t
     }
 }
 
-/// `rental:loan@pool` is a part `rental` that lends from `pool`; `=product` prices it and `+` adds a line.
-fn part(described: &str) -> (String, Option<Part>) {
-    let (name, lines) = described.split_once(':').unwrap();
-    let lines = lines.split('+').map(|line| {
-        let (line, product) = match line.split_once('=') {
-            Some((line, product)) => (line, Some(product)),
-            None => (line, None),
-        };
-        let (what, pool) = match line.split_once('@') {
-            Some((what, pool)) => (what, Some(pool)),
-            None => (line, None),
-        };
-        let kind = match what {
-            "loan" => LineKind::Rental,
-            "time" => LineKind::Capacity,
-            "access" => LineKind::Access,
-            "goods" => LineKind::Delivery,
-            "service" => LineKind::Service,
-            "use" => LineKind::Usage,
-            "split" => LineKind::Settlement,
-            other => panic!("{other}"),
-        };
-        Line {
-            kind,
-            pool: pool.map(str::to_owned),
-            product: product.map(str::to_owned),
-            paid: product.is_some() || matches!(kind, LineKind::Delivery | LineKind::Usage),
+/// The values of a composition. `rental:loan@pool` is a part `rental` that lends from `pool`; `=product` prices it and `+`
+/// adds a line. `box:rental:loan@pool` is a part `rental` of a composition `box`, and `inner` is what that one states.
+fn values(described: &str, inner: &str) -> BTreeMap<String, Value> {
+    let (mut parts, mut lines, mut products) = (json!({}), Vec::new(), json!({}));
+    for one in described.split(' ') {
+        let (part, promises) = one.rsplit_once(':').unwrap();
+        match part.split_once(':') {
+            Some((around, part)) => {
+                let own = &mut parts[around]["parameters"];
+                own[PARTS][part] = json!({});
+                own[RELATIONS] = json!(stated(inner));
+            }
+            None => parts[part] = json!({}),
         }
-    });
-    let part = Part {
-        lines: lines.collect(),
-        own_rules: name == "nested",
-    };
-    (name.to_owned(), Some(part))
+        for promise in promises.split('+') {
+            let (promise, product) = match promise.split_once('=') {
+                Some((promise, product)) => (promise, Some(product)),
+                None => (promise, None),
+            };
+            let (what, pool) = match promise.split_once('@') {
+                Some((what, pool)) => (what, Some(pool)),
+                None => (promise, None),
+            };
+            let line = format!("{part}:{what}");
+            lines.push(json!({
+                "lineId": line, "commitment": promised(what), "charge": "once", "resourceKey": pool,
+                "resourceType": if pool.is_some() { "capacity_window" } else { "commitment" },
+                "tariff": (what == "use").then(|| json!({"minorPerUnit": 1})),
+            }));
+            if let Some(product) = product {
+                products[line] = json!(product);
+            }
+        }
+    }
+    BTreeMap::from([
+        (PARTS.to_owned(), parts),
+        ("commitments".to_owned(), json!(lines)),
+        ("priceProducts".to_owned(), products),
+    ])
+}
+
+fn promised(what: &str) -> &'static str {
+    match what {
+        "loan" => "loan_and_return",
+        "time" => "reserve_window",
+        "access" => "grant_access",
+        "goods" => "deliver",
+        "service" => "provide_service",
+        "use" => "meter_usage",
+        "split" => "split_settlement",
+        other => panic!("{other}"),
+    }
 }
 
 /// `after_start rental access 60; terminate rental access`: a kind, policy or moment, its two parts and what it states.
@@ -249,8 +265,13 @@ fn stated(described: &str) -> Vec<ModelRelation> {
 }
 
 fn judged(parts: &str, stated: &[ModelRelation]) -> Judgement {
-    let parts = Parts::named(parts.split(' ').map(part));
-    let renewing = BTreeSet::from(["plan".to_owned()]);
+    judged_with(parts, "", stated)
+}
+
+/// The same where one of the parts is a composition that states relations of its own.
+fn judged_with(parts: &str, inner: &str, stated: &[ModelRelation]) -> Judgement {
+    let parts = Parts::of(&values(parts, inner)).unwrap();
+    let renewing = ["plan", "plan2", "plan3"].map(str::to_owned).into();
     judge(&parts, stated, &renewing)
 }
 
@@ -258,7 +279,7 @@ const MACHINE: &str = "rental:loan@excavator=r access:access=a meter:use briefin
 const TWO: &str = "a:goods=a b:service=b";
 
 /// Parts, what is stated about them, the code of the refusal and what its sentence names.
-const REFUSED: [(&str, &str, &str, &str); 45] = [
+const REFUSED: [(&str, &str, &str, &str); 49] = [
     (
         MACHINE,
         "depends_on kit nowhere",
@@ -468,13 +489,79 @@ const REFUSED: [(&str, &str, &str, &str); 45] = [
         "'a' and 'b'",
     ),
     (
-        "a:loan@x=1 b:access=plan",
+        "a:access=plan b:access=plan2",
         "after_start a b",
         "renews",
-        "'b'",
+        "'b' counts its time from 'a'",
     ),
-    ("a:goods nested:service=1", "", "nested", "'nested'"),
+    (
+        "a:access=plan b:access=plan2",
+        "cascade a b",
+        "renews",
+        "'b' cannot end with 'a' for good",
+    ),
+    (
+        "a:access=plan b:service",
+        "when a b started",
+        "renews",
+        "adds 'b' after 'a' again",
+    ),
+    (
+        "a:loan@x=plan b:time@x=plan2",
+        "with a b x",
+        "renews",
+        "'a' and 'b' could share",
+    ),
+    (
+        "a:goods=plan b:goods=plan2 c:loan@x=plan3",
+        "alternative a b",
+        "renews_kind",
+        "'c' promises more",
+    ),
+    (
+        "a:goods=plan b:goods=k c:access=plan3",
+        "alternative a b",
+        "renews_alone",
+        "'b' has no subscription plan",
+    ),
 ];
+
+#[test]
+fn a_choice_shares_and_the_order_of_the_parts_hold_in_every_period_of_a_plan() {
+    let parts = "box:goods=plan talk:service=plan2 key:access=plan3";
+    for described in [
+        "alternative box talk",
+        "alternative box talk; bill key box all p:1500; bill key talk all",
+        "alternative box talk; depends_on talk key; parallel box key",
+    ] {
+        let judged = judged(parts, &stated(described));
+        assert!(judged.refusals.is_empty(), "{:?}", judged.refusals);
+    }
+    let sold = |described: &str| {
+        let mut parameters = values(parts, "");
+        parameters.insert(RELATIONS.into(), json!(stated(described)));
+        parameters
+    };
+    // A plan that comes after the publication is judged where the offer is sold.
+    let renewing = |products: &[&str]| products.iter().map(|one| (*one).to_owned()).collect();
+    let all = ["plan", "plan2", "plan3"];
+    for (described, plans, admitted) in [
+        ("alternative box talk", &all[..], true),
+        ("alternative box talk", &all[..2], false),
+        ("alternative box talk", &[], true),
+        ("alternative box talk; cascade talk key", &all[..], false),
+        ("alternative box talk; cascade talk key", &[], true),
+    ] {
+        let found = admits_renewal(&sold(described), &renewing(plans)).unwrap();
+        assert_eq!(found, admitted, "{described} {plans:?}");
+        assert_eq!(bound_products(&sold(described)).unwrap(), all);
+    }
+    assert!(
+        bound_products(&sold("depends_on box key"))
+            .unwrap()
+            .is_empty()
+    );
+}
 
 #[test]
 fn every_refusal_names_its_relation_whatever_the_order_of_the_list() {
@@ -495,6 +582,183 @@ fn every_refusal_names_its_relation_whatever_the_order_of_the_list() {
             list.reverse();
         }
     }
+}
+
+/// A composition `box` among the parts, what it states, what is stated around it, the code of the refusal, what its
+/// sentence names and whether it is about the composition around it.
+const REFUSED_WITH_INNER: [(&str, &str, &str, &str, &str, bool); 12] = [
+    (
+        "box:kit:goods=k box:start:service=s other:goods=o",
+        "alternative kit start",
+        "alternative box other",
+        "choice_inside",
+        "'box' leaves its buyer a choice",
+        true,
+    ),
+    (
+        "crane:loan@y=c box:look:service box:key:access",
+        "alternative look key",
+        "when crane box damaged",
+        "choice_inside",
+        "'box'",
+        true,
+    ),
+    (
+        "box:rental:loan@x=r box:crew:service=s kit:goods=k",
+        "bill rental crew all p:1500",
+        "depends_on box kit",
+        "outside_group",
+        "'kit' is paid",
+        false,
+    ),
+    (
+        "box:rental:loan@x=r box:crew:service=s kit:goods=k",
+        "bill rental crew all p:1500",
+        "bill box kit all",
+        "second_group",
+        "'box:all'",
+        true,
+    ),
+    (
+        "box:rental:loan@other=r box:briefing:time@x=b kit:goods=k",
+        "with rental briefing x",
+        "depends_on box kit",
+        "not_booked",
+        "'box:rental' books no time of 'x'",
+        false,
+    ),
+    (
+        "box:key:access=k box:late:access=l crane:loan@y=c",
+        "after_completion key late 60",
+        "after_start crane box 60",
+        "second_moment",
+        "'box'",
+        true,
+    ),
+    (
+        "box:rental:loan@x=r box:briefing:time@x=b crane:loan@x=c",
+        "with rental briefing x",
+        "with box:briefing crane x",
+        "unknown_part",
+        "'box:briefing' belongs to 'box'",
+        true,
+    ),
+    (
+        "box:rental:loan@x=r box:briefing:time@x=b crane:loan@x=c",
+        "with rental briefing x",
+        "with box crane x",
+        "one_loan",
+        "'box:rental' and 'crane'",
+        false,
+    ),
+    (
+        "box:rental:loan@x=r box:key:access=k kit:goods=r",
+        "after_start rental key",
+        "depends_on box kit",
+        "same_product",
+        "'box:rental' and 'kit'",
+        false,
+    ),
+    (
+        "box:rental:loan@x=r box:key:access=plan kit:goods=k",
+        "after_start rental key",
+        "depends_on box kit",
+        "renews",
+        "'box:key'",
+        false,
+    ),
+    (
+        "box:key:access=k box:talk:service=t crane:loan@y=c",
+        "cascade key talk",
+        "terminate crane box",
+        "needs_cascade",
+        "'box' is delivered once",
+        true,
+    ),
+    (
+        "box:rental:loan@x=r box:key:access=k use:use",
+        "terminate rental key",
+        "depends_on box use; terminate box use",
+        "ends_before_start",
+        "'use' waits until 'box' is back",
+        true,
+    ),
+];
+
+#[test]
+fn a_composition_among_the_parts_is_judged_with_the_one_around_it() {
+    for (parts, inner, around, code, says, own) in REFUSED_WITH_INNER {
+        let judged = judged_with(parts, inner, &stated(around));
+        let found = judged.refusals.iter().find(|one| one.code == code);
+        let found = found.unwrap_or_else(|| panic!("{code}: {:?}", judged.refusals));
+        assert!(found.reason.contains(says), "{code}: {}", found.reason);
+        // A place in the list belongs to a statement of the caller, not to one of the inner composition.
+        assert_eq!(found.index.is_some(), own, "{code}");
+        assert_eq!(judged.relations.len(), stated(around).len());
+        assert_eq!(judged.publishable, Some(false));
+    }
+}
+
+/// A machine with a manual that ends with it, a choice of two extras and a check after damage, sold with a course.
+const DAY: &str = "box:rental:loan@x=r box:manual:access=m box:kit:goods=k box:start:service=s box:check:service course:access=c";
+const HIRE: &str = "after_start rental manual 60; terminate rental manual; alternative kit start; when rental check damaged";
+
+#[test]
+fn an_inner_composition_keeps_its_relations_under_names_of_its_own() {
+    let judged = judged_with(DAY, HIRE, &stated("depends_on box course"));
+    assert!(judged.refusals.is_empty(), "{:?}", judged.refusals);
+    assert_eq!(judged.choices, [["box:kit", "box:start"]]);
+    assert_eq!(judged.later, ["box:check"]);
+    let mut values = values(DAY, HIRE);
+    let before = values.clone();
+    values.insert(RELATIONS.into(), json!(stated("depends_on box course")));
+    let says = composition(&values).unwrap();
+    let names = [
+        "box:check",
+        "box:kit",
+        "box:manual",
+        "box:rental",
+        "box:start",
+        "course",
+    ];
+    assert_eq!(says.parts.iter().collect::<Vec<_>>(), names);
+    assert_eq!(says.opened.iter().collect::<Vec<_>>(), ["box"]);
+    let lock = published(values);
+    assert_eq!(lock.definition.parameters[PARTS], before[PARTS]);
+    let pairs: Vec<(&str, &str)> = (lock.definition.edges.iter())
+        .map(|edge| (edge.from_node.as_str(), edge.to_node.as_str()))
+        .collect();
+    assert!(pairs.contains(&("box:rental:loan:hand_over", "box:manual:access")));
+    let order = bought(&lock, 1);
+    let (_, parts) = sold_as(&order).unwrap();
+    let parts: Vec<&str> = parts.iter().map(String::as_str).collect();
+    assert_eq!(parts, ["box:manual", "box:rental", "box:start", "course"]);
+    // The course waits for what was bought of the inner composition, not for what a fact adds to it.
+    let first: Vec<&str> = (order.definition.edges.iter())
+        .filter(|edge| edge.to_node == "course:access")
+        .map(|edge| edge.from_node.as_str())
+        .collect();
+    assert_eq!(
+        first,
+        ["box:manual:access", "box:rental:loan", "box:start:service"]
+    );
+    let of = |key: &str| {
+        let nodes = &order.definition.obligations;
+        let node = nodes.iter().find(|node| node.node_key == key).unwrap();
+        node.payload.get("coupled").cloned()
+    };
+    let after = json!({"after": {"steps": ["box:rental:loan:hand_over"], "secs": 60}});
+    assert_eq!(of("box:manual:access"), Some(after));
+}
+
+#[test]
+fn a_composition_with_only_an_order_stays_one_part() {
+    let parts = "box:goods:goods=g box:lesson:service=l course:access=c";
+    let mut values = values(parts, "depends_on goods lesson");
+    values.insert(RELATIONS.into(), json!(stated("depends_on box course")));
+    let says = composition(&values).unwrap();
+    assert_eq!(says.parts.iter().collect::<Vec<_>>(), ["box", "course"]);
+    assert!(says.opened.is_empty() && says.relations.len() == 1);
 }
 
 /// The account of a partner is named by its reference as it stands, so a blank would stop the payment of the buyer.
@@ -573,10 +837,10 @@ fn the_reference_business_and_what_only_looks_like_a_contradiction_pass() {
 
 #[test]
 fn a_part_nobody_sells_leaves_the_answer_open() {
-    let mut parts: Vec<_> = ["goods:goods"].map(part).into();
-    parts.push(("elsewhere".into(), None));
+    let mut parts = Parts::of(&values("goods:goods", "")).unwrap();
+    parts.known.insert("elsewhere".into(), None);
     let judged = judge(
-        &Parts::named(parts),
+        &parts,
         &stated("depends_on goods elsewhere"),
         &BTreeSet::new(),
     );
@@ -723,12 +987,18 @@ fn access_carries_the_moments_of_the_part_its_time_depends_on() {
         type_uri: format!("veyndo:commitment:{promise}"),
         ..node(key)
     };
-    let model = BTreeMap::from([(
-        RELATIONS.to_owned(),
-        json!(stated(
-            "after_start rental access 60; before_end rental access 5; after_completion goods other 7; after_start rental late"
-        )),
-    )]);
+    let model = BTreeMap::from([
+        (
+            PARTS.to_owned(),
+            json!({"rental": {}, "access": {}, "goods": {}, "other": {}, "late": {}}),
+        ),
+        (
+            RELATIONS.to_owned(),
+            json!(stated(
+                "after_start rental access 60; before_end rental access 5; after_completion goods other 7; after_start rental late"
+            )),
+        ),
+    ]);
     let mut nodes = vec![
         of("rental:loan", "loan_and_return"),
         of("access:open", "grant_access"),
@@ -820,6 +1090,50 @@ fn done_with(open: &[&str], node: &str) -> bool {
     !open.contains(&node)
 }
 
+/// The lock a composition with these values is published as.
+fn published(parameters: BTreeMap<String, Value>) -> ModelLock {
+    let lines = parameters["commitments"].as_array().unwrap();
+    let mut nodes: Vec<ObligationNode> = (lines.iter())
+        .map(|line| ObligationNode {
+            type_uri: format!("veyndo:commitment:{}", line["commitment"].as_str().unwrap()),
+            ..node(line["lineId"].as_str().unwrap())
+        })
+        .collect();
+    nodes.extend(steps(&parameters, &nodes).unwrap());
+    moments(&parameters, &mut nodes).unwrap();
+    ModelLock {
+        id: "m@1".into(),
+        model_id: "m".into(),
+        version: "1".into(),
+        project_lock_digest: "p".into(),
+        digest: "d".into(),
+        definition: KernelModel {
+            model_id: "m".into(),
+            version: "1".into(),
+            required_capabilities: Vec::new(),
+            edges: edges(&parameters, &nodes).unwrap(),
+            parameters,
+            obligations: nodes,
+        },
+    }
+}
+
+/// The lock behind an order whose buyer takes the part at `pick` of every choice.
+fn bought(published: &ModelLock, pick: usize) -> ModelLock {
+    let (open, ..) = sold_with(&published.definition.parameters, &[]).unwrap();
+    let within = |part: &str, line: &str| line.starts_with(&format!("{part}:"));
+    let nodes = published.definition.obligations.iter();
+    let lines = nodes.map(|node| node.node_key.as_str()).filter(|line| {
+        !open.later.iter().any(|part| within(part, line))
+            && open.choices.iter().all(|group| {
+                let other =
+                    |(at, part): (usize, &String)| at != pick % group.len() && within(part, line);
+                !group.iter().enumerate().any(other)
+            })
+    });
+    taken(published, &lines.collect()).unwrap()
+}
+
 proptest! {
     /// Whatever passes the check gives every promise of a purchase its turn, and a withdrawal takes along what the reversal
     /// plan names and what can never start, nothing else.
@@ -833,42 +1147,21 @@ proptest! {
                 relations.pop();
             }
         }
-        let promise = |line: &str| match line {
-            "loan" => "loan_and_return", "access" => "grant_access", "use" => "meter_usage", "time" => "reserve_window", _ => "provide_service",
-        };
         let names: Vec<&str> = LINES.split(' ').map(|one| one.split_once(':').unwrap().0).collect();
-        let mut nodes: Vec<ObligationNode> = LINES.split(' ').map(|one| {
-            let (name, line) = one.split_once(':').unwrap();
-            let line = line.split(['@', '=']).next().unwrap();
-            ObligationNode { type_uri: format!("veyndo:commitment:{}", promise(line)), ..node(&format!("{name}:{line}")) }
-        }).collect();
-        let named: serde_json::Map<String, Value> = names.iter().map(|name| ((*name).to_owned(), json!({}))).collect();
-        let parameters = BTreeMap::from([(PARTS.to_owned(), Value::Object(named)), (RELATIONS.to_owned(), json!(relations))]);
-        nodes.extend(steps(&parameters, &nodes).unwrap());
-        moments(&parameters, &mut nodes).unwrap();
-        let edges = edges(&parameters, &nodes).unwrap();
-        let published = ModelLock {
-            id: "m@1".into(), model_id: "m".into(), version: "1".into(), project_lock_digest: "p".into(), digest: "d".into(),
-            definition: KernelModel { model_id: "m".into(), version: "1".into(), required_capabilities: Vec::new(), parameters, obligations: nodes, edges },
-        };
-        let open = OpenParts::of(&relations);
-        let bought = published.definition.obligations.iter().map(|node| node.node_key.as_str()).filter(|key| {
-            let part = key.split(':').next().unwrap().to_owned();
-            !open.later.contains(&part) && open.choices.iter().all(|group| !group.contains(&part) || group[pick % group.len()] == part)
-        });
-        let lock = taken(&published, &bought.collect()).unwrap();
-        prop_assert_eq!(stuck(&lock), Vec::<String>::new());
+        let mut parameters = values(LINES, "");
+        parameters.insert(RELATIONS.to_owned(), json!(relations));
+        prop_assert_eq!(stuck(&bought(&published(parameters), pick)), Vec::<String>::new());
 
         let graph = RelationGraph { instances: names.iter().map(|name| (*name).to_owned()).collect(), relations };
         let begun: BTreeSet<String> = names.iter().enumerate().filter(|(at, _)| begun >> at & 1 == 1).map(|(_, name)| (*name).to_owned()).collect();
         let everything = graph.instances.clone();
         for name in &names {
             let plan = graph.reversal_plan(name).unwrap();
-            let all = graph.withdrawal(&[name], &everything);
+            let all = graph.withdrawal(&[name], &everything, &BTreeSet::new());
             prop_assert_eq!(all.withdrawn.keys().cloned().collect::<BTreeSet<_>>(), plan.cascade_reverse);
             prop_assert_eq!(all.ended.keys().cloned().collect::<BTreeSet<_>>(), plan.terminate);
 
-            let found = graph.withdrawal(&[name], &begun);
+            let found = graph.withdrawal(&[name], &begun, &BTreeSet::new());
             let planned = found.withdrawn.keys().map(|gone| graph.reversal_plan(gone).unwrap());
             let planned: BTreeSet<String> = planned.flat_map(|plan| plan.cascade_reverse.into_iter().chain(plan.terminate)).collect();
             let ends: BTreeSet<String> = found.withdrawn.keys().chain(found.ended.keys()).cloned().collect();
@@ -882,6 +1175,56 @@ proptest! {
                 prop_assert!(reversed.cascade_reverse.contains(gone) || !begun.contains(gone) && (never || reversed.terminate.contains(gone)));
             }
             prop_assert!(found.ended.keys().all(|ended| begun.contains(ended)));
+        }
+    }
+
+    /// The same holds for a composition among the parts: whatever it and the one around it state, every promise gets its
+    /// turn, and what is withdrawn are single parts, all of them where the inner composition is named.
+    #[test]
+    fn an_inner_composition_can_be_carried_out_with_what_is_around_it(within in statements(), around in statements(), pick in 0..2_usize, begun in 0..128_u32) {
+        const INNER: &str = "rental:loan@excavator=r access:access=a briefing:time@excavator=b start:service=s check:service";
+        const OUTER: &str = "box:rental:loan@excavator=r box:access:access=a box:briefing:time@excavator=b box:start:service=s box:check:service crane:loan@tower=c meter:use look:service";
+        let (mut inner, mut outer) = (String::new(), Vec::new());
+        for one in within.iter().filter(|one| !one.contains("meter")) {
+            let more = format!("{inner};{one}");
+            if judged(INNER, &stated(&more)).refusals.is_empty() {
+                inner = more;
+            }
+        }
+        for one in around {
+            let mut words: Vec<&str> = one.split_whitespace().collect();
+            for name in &mut words[1..3] {
+                *name = match *name {
+                    "rental" => "box",
+                    "access" => "crane",
+                    "meter" => "meter",
+                    _ => "look",
+                };
+            }
+            let one = words.join(" ");
+            outer.extend(stated(&one));
+            if !judged_with(OUTER, &inner, &outer).refusals.is_empty() {
+                outer.pop();
+            }
+        }
+        let mut parameters = values(OUTER, &inner);
+        parameters.insert(RELATIONS.to_owned(), json!(outer));
+        let says = composition(&parameters).unwrap();
+        let lock = published(parameters);
+        prop_assert_eq!(stuck(&bought(&lock, pick)), Vec::<String>::new());
+
+        let graph = RelationGraph { instances: says.parts.union(&says.opened).cloned().collect(), relations: says.relations.clone() };
+        let later: BTreeSet<String> = says.open().later.iter().flat_map(|part| says.behind(part)).map(str::to_owned).collect();
+        let begun: BTreeSet<String> = says.parts.iter().enumerate().filter(|(at, _)| begun >> at & 1 == 1).map(|(_, name)| name.clone()).collect();
+        for name in &graph.instances {
+            let found = graph.withdrawal(&[name], &begun, &later);
+            let gone: BTreeSet<&String> = found.withdrawn.keys().chain(found.ended.keys()).collect();
+            prop_assert!(gone.iter().all(|part| says.parts.contains(*part)), "{:?}", found);
+            let named: Vec<&str> = says.behind(name).collect();
+            prop_assert!(named.iter().all(|part| found.withdrawn.get(*part) == Some(&None)), "{:?}", found);
+            prop_assert!(found.ended.keys().all(|ended| begun.contains(ended)));
+            // Naming the parts one by one says the same as naming the composition.
+            prop_assert_eq!(&graph.withdrawal(&named, &begun, &later), &found);
         }
     }
 }

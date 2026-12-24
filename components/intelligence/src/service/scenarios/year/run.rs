@@ -8,7 +8,7 @@ use super::hands::{Hands, Work};
 use super::plan::Plan;
 use crate::domain::actors::roles::Role;
 use crate::domain::year::evidence::{Booking, Outcome, Step};
-use crate::domain::year::figures::figures;
+use crate::domain::year::figures::{Figure, by_part, figures};
 use crate::domain::year::plan::DAY;
 use crate::ports::AgentHost;
 use crate::store::agent_runs::{Lease, complete_scenario};
@@ -178,8 +178,8 @@ async fn entries(a: &State, t: &str, id: &str, plan: &Plan) -> Result<Vec<Entry>
             .unwrap_or_default();
         recorded.insert(booking.arrival.number, Entry { booking, work });
     }
-    let arrivals = plan.calendar.arrivals(&plan.assumptions, plan.seed);
-    Ok(arrivals
+    Ok(plan
+        .arrivals()
         .into_iter()
         .map(|arrival| {
             recorded.remove(&arrival.number).unwrap_or_else(|| Entry {
@@ -217,7 +217,6 @@ async fn work<H: AgentHost>(
         lease: lease(run),
         sessions: &mut sessions,
     };
-    let metered = plan.offer.usage.is_some();
     loop {
         year.spent_ms = before + clock.elapsed().as_millis() as u64;
         year.requests += hands.desk.take_calls().len() as u64;
@@ -228,7 +227,10 @@ async fn work<H: AgentHost>(
         let next = entries
             .iter()
             .enumerate()
-            .filter_map(|(place, entry)| Some((entry.booking.next(metered)?, place)))
+            .filter_map(|(place, entry)| {
+                let metered = plan.offer.usage(&entry.booking.arrival.taken).is_some();
+                Some((entry.booking.next(metered)?, place))
+            })
             .min();
         if next.is_none() && today >= plan.calendar.end() {
             return Ok(true);
@@ -247,8 +249,7 @@ async fn work<H: AgentHost>(
         match next {
             Some(((at, step), place)) if at < today + DAY => {
                 set_clock(host, &run.tenant, at).await?;
-                let missing =
-                    step == Step::HandOver && out(entries, at) >= plan.offer.loan.capacity;
+                let missing = step == Step::HandOver && is_missing(plan, entries, place, at);
                 let entry = &mut entries[place];
                 entry.booking.missing |= missing;
                 take(&mut hands, entry, at, step).await?;
@@ -263,10 +264,18 @@ async fn work<H: AgentHost>(
     }
 }
 
-/// How many things are out at a moment.
-fn out(entries: &[Entry], at: i64) -> i64 {
-    let out = entries.iter().filter(|entry| entry.booking.is_out(at));
-    i64::try_from(out.count()).unwrap_or(i64::MAX)
+/// Whether every thing of the pool a booking lends from is still out at a moment.
+fn is_missing(plan: &Plan, entries: &[Entry], place: usize, at: i64) -> bool {
+    let loan = |entry: &Entry| {
+        let loan = plan.offer.loan(&entry.booking.arrival.taken);
+        loan.map(|loan| (loan.resource.clone(), loan.capacity))
+    };
+    let Some((pool, capacity)) = loan(&entries[place]) else {
+        return false;
+    };
+    let same = |entry: &&Entry| loan(entry).is_some_and(|(resource, _)| resource == pool);
+    let out = (entries.iter().filter(|entry| entry.booking.is_out(at))).filter(same);
+    i64::try_from(out.count()).unwrap_or(i64::MAX) >= capacity
 }
 
 /// Does one step of a booking and notes when it happened.
@@ -278,30 +287,38 @@ async fn take<H: AgentHost>(
 ) -> Result<()> {
     let Entry { booking, work } = entry;
     match step {
-        Step::Arrive => hands.arrive(booking, work).await,
+        Step::Arrive => {
+            hands.arrive(booking, work).await?;
+            if booking.outcome == Some(Outcome::Ordered) {
+                hands.provide(booking, at).await?;
+            }
+            Ok(())
+        }
         Step::Read => hands.read(booking).await,
         Step::Pay => {
             hands.pay(booking).await?;
+            hands.provide(booking, at).await?;
             booking.paid_at = Some(at);
             Ok(())
         }
         Step::HandOver => {
+            hands.provide(booking, at).await?;
             hands.hand_over(booking).await?;
             booking.handed_over_at = Some(at);
-            Ok(())
+            hands.provide(booking, at).await
         }
         Step::Return => {
             hands.take_back(booking).await?;
             booking.returned_at = Some(at);
-            Ok(())
+            hands.provide(booking, at).await
         }
         Step::Settle => {
             hands.settle(booking).await?;
             booking.settled_at = Some(at);
-            Ok(())
+            hands.provide(booking, at).await
         }
         Step::Finish => {
-            hands.finish(booking).await?;
+            hands.finish(booking, at).await?;
             booking.finished_at = Some(at);
             Ok(())
         }
@@ -342,20 +359,45 @@ fn progress(at: i64, days: i64, entries: &[Entry]) -> Progress {
 /// happened have the same one.
 fn result_digest<H: AgentHost>(host: &H, plan: &Plan, bookings: &[Booking]) -> String {
     let happened: Vec<Value> = bookings.iter().map(Booking::comparable).collect();
-    host.digest(&json!({"calendar":plan.calendar,"seed":plan.seed,"assumptions":plan.assumptions.values(),"bookings":happened}))
+    let shares = plan.shares.values();
+    host.digest(&json!(Happened {
+        year: json!({"calendar":plan.calendar,"seed":plan.seed,"assumptions":plan.assumptions.values(),"bookings":happened}),
+        shares: &shares,
+    }))
 }
 
-/// The calculated figures of a year as an answer shows them, with the number of bookings behind each.
-pub fn shown(plan: &Plan, bookings: &[Booking]) -> Vec<Value> {
-    figures(plan.calendar, plan.offer.loan.capacity, bookings)
+/// A year with the shares of the choices, where the offer leaves any.
+#[derive(Serialize)]
+struct Happened<'a> {
+    #[serde(flatten)]
+    year: Value,
+    #[serde(skip_serializing_if = "<[(&str, i64)]>::is_empty")]
+    shares: &'a [(&'a str, i64)],
+}
+
+fn answered(figures: Vec<Figure>) -> Vec<Value> {
+    figures
         .into_iter()
         .map(|figure| json!({"name":figure.name,"value":figure.value,"unit":figure.unit,"at":figure.at,"bookings":figure.bookings.len()}))
         .collect()
 }
 
+/// The calculated figures of a year as an answer shows them, with the number of bookings behind each.
+pub fn shown(plan: &Plan, bookings: &[Booking]) -> Vec<Value> {
+    answered(figures(plan.calendar, plan.offer.capacity(), bookings))
+}
+
+/// The same for every part a buyer chooses and every part that comes later.
+pub fn shown_by_part(plan: &Plan, bookings: &[Booking]) -> Vec<Value> {
+    by_part(&plan.offer, plan.calendar, bookings)
+        .into_iter()
+        .map(|one| json!({"part":one.part,"way":one.way,"figures":answered(one.figures)}))
+        .collect()
+}
+
 fn report<H: AgentHost>(host: &H, plan: &Plan, year: &Year, bookings: &[Booking]) -> Result<Value> {
     let mut scenario = json!(plan);
-    let result = json!({"variantDigest":year.variant,"resultDigest":result_digest(host, plan, bookings),"figures":shown(plan, bookings),
+    let result = json!({"variantDigest":year.variant,"resultDigest":result_digest(host, plan, bookings),"figures":shown(plan, bookings),"parts":shown_by_part(plan, bookings),
         "endedAt":year.progress.at,"requests":year.requests,"dueSteps":year.steps,"elapsedSeconds":year.spent_ms.div_ceil(1000),
         "synthetic":true,"execution":"shop-interfaces"});
     merge(&mut scenario, result)?;

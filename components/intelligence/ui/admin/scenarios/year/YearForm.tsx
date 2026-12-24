@@ -10,8 +10,11 @@ import {
 } from "../../../../../../frontend/src/kit/ui";
 import Icon from "../../../../../../frontend/src/shared/ui/Icon";
 import AssumptionSheet, { complete } from "./AssumptionSheet";
+import ChoiceShares, { shared } from "./ChoiceShares";
+import OfferFacts, { useLineFacts } from "./OfferFacts";
 import { startOf, useYearFormat, type Money } from "./year-format";
 import { useYearName, useYearText } from "./year-i18n";
+import { asked } from "./year-offer";
 import type { YearPlan, YearWish } from "./year-types";
 
 /** The largest start value the server accepts. */
@@ -24,7 +27,9 @@ export const firstWish = (plan: YearPlan): YearWish => ({
   startDate: plan.offers[0]?.earliest ?? "",
   days: Math.min(365, plan.days),
   seed: 1,
-  assumptions: plan.assumptions,
+  ...(plan.offers[0]
+    ? asked(plan, plan.offers[0])
+    : { assumptions: plan.assumptions, shares: [] }),
 });
 
 const whole = (text: string) => (/^\d+$/.test(text) ? Number(text) : NaN);
@@ -46,7 +51,8 @@ export default function YearForm({
 }) {
   const t = useYearText();
   const word = useYearName();
-  const { amount, day, number, units } = useYearFormat();
+  const { day, number } = useYearFormat();
+  const facts = useLineFacts(money);
   const change = (part: Partial<YearWish>) => onChange({ ...value, ...part });
   const chosen = plan.offers.find((entry) => entry.offer.offer === value.offer);
   const assumed = (name: string) =>
@@ -60,22 +66,8 @@ export default function YearForm({
     value.days >= 1 &&
     value.days <= plan.days &&
     value.seed <= MOST_SEED &&
-    complete(value.assumptions, plan.bounds);
-  const facts = chosen && [
-    t(chosen.offer.loan.capacity === 1 ? "offerFactsOne" : "offerFacts", {
-      capacity: number(chosen.offer.loan.capacity),
-      price: amount(money, chosen.offer.loan.priceMinor),
-    }),
-    chosen.offer.usage &&
-      t("usageFacts", {
-        base: amount(money, chosen.offer.usage.baseMinor),
-        included: units(
-          chosen.offer.usage.includedUnits,
-          chosen.offer.usage.unit,
-        ),
-        each: amount(money, chosen.offer.usage.minorPerUnit),
-      }),
-  ];
+    complete(value.assumptions, plan.bounds) &&
+    shared(chosen.offer, value.shares);
   const others = !!plan.others.length && (
     <details>
       <summary>{t("others")}</summary>
@@ -107,7 +99,7 @@ export default function YearForm({
       <div className="scenario-profiles" style={{ alignItems: "start" }}>
         <Field
           label={t("offer")}
-          hint={facts && facts.filter(Boolean).join(". ")}
+          hint={chosen && facts(chosen.offer).join(". ")}
         >
           <Select
             value={value.offer}
@@ -115,10 +107,12 @@ export default function YearForm({
               const next = plan.offers.find(
                 (entry) => entry.offer.offer === event.target.value,
               );
-              change({
-                offer: event.target.value,
-                startDate: next?.earliest ?? value.startDate,
-              });
+              if (next)
+                change({
+                  offer: event.target.value,
+                  startDate: next.earliest,
+                  ...asked(plan, next, value),
+                });
             }}
           >
             {plan.offers.map(({ offer }) => (
@@ -167,6 +161,7 @@ export default function YearForm({
           />
         </Field>
       </div>
+      {chosen && <OfferFacts offer={chosen.offer} money={money} />}
       {others}
       <Card title={t("sheet")} level={4}>
         <p>{t("sheetHint")}</p>
@@ -185,6 +180,15 @@ export default function YearForm({
           </Notice>
         )}
       </Card>
+      {!!value.shares.length && chosen && (
+        <Card title={t("shares")} level={4}>
+          <ChoiceShares
+            offer={chosen.offer}
+            shares={value.shares}
+            onChange={(shares) => change({ shares })}
+          />
+        </Card>
+      )}
       <footer className="scenario-start">
         <p>{t("boundary")}</p>
         <Button tone="primary" type="submit" disabled={busy || !ready}>

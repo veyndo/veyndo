@@ -38,7 +38,7 @@ pub(super) fn schema() -> Value {
             "orderId": {"type": "string", "minLength": 1},
             "part": {"type": "string", "minLength": 1, "description": "The name of the part in the composition the order was sold as."},
             "revision": {"type": "integer", "minimum": 1, "description": "The revision of the order the merchant saw."},
-            "preview": {"type": "boolean", "description": "true changes nothing and returns the same answer: the parts that end, the parts that stay, the money that goes back and what each partner has less once it is refunded."}
+            "preview": {"type": "boolean", "description": "true changes nothing and returns the same answer: the parts that end, the parts that stay, the money that goes back, what each partner has less once it is refunded, and in `renews` whether the subscription of the order goes on and charges every part again with its next period."}
         },
         "required": ["orderId", "part", "revision"],
         "additionalProperties": false
@@ -82,6 +82,7 @@ pub(super) async fn exec_end_part(
     };
     let done = end_part(&mut tx, h, (t, &req.order_id), ended).await?;
     subscriptions::end_with_order(&mut tx, t, &req.order_id).await?;
+    let renews = subscriptions::goes_on(&mut tx, t, &done.order).await?;
     let (_, currency) = price(&done.order)?;
     let parts = (done.parts.iter())
         .map(|one| described(&done.before, one))
@@ -103,6 +104,7 @@ pub(super) async fn exec_end_part(
         "creditMinor": done.entry.credit_minor,
         "currency": currency,
         "whole": done.entry.whole,
+        "renews": renews,
         "coming": serde_json::to_value(&done.entry.coming).map_err(internal)?,
     });
     if req.preview {

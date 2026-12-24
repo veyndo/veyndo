@@ -531,7 +531,7 @@ def rented_out(shop):
     people = {'customers': 6, 'bookingsPerCustomer': 2, 'bookedDays': 7, 'leadDays': 4}
     year = call('/api/agent/scenario-years', {
         'requestId': 'few-machines', 'title': 'Ein Monat', 'offer': plan['offers'][0]['offer']['offer'], 'startDate': '2031-01-06', 'days': 14, 'seed': 7,
-        'assumptions': stated(plan, people)}, few)['id']
+        'assumptions': stated(plan['assumptions'], people)}, few)['id']
     until = time.monotonic() + 300
     while (state := call('/api/agent/scenarios/' + year, headers=few)['runs'][0]['state']) in ('queued', 'running'):
         assert time.monotonic() < until, state

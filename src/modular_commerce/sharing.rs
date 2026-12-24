@@ -338,7 +338,7 @@ mod tests {
     fn document(values: Value) -> Value {
         json!({
             "root": {"id": "hire", "version": "1.0.0"},
-            "definitions": [{"id": "hire", "version": "1.0.0", "parameters": {"relations": {"valueType": "array", "required": false}}, "values": values, "entries": [], "exports": []}],
+            "definitions": [{"id": "hire", "version": "1.0.0", "parameters": {"relations": {"valueType": "array", "required": false}, "composedOf": {"valueType": "object", "required": false}}, "values": values, "entries": [], "exports": []}],
         })
     }
 
@@ -368,10 +368,17 @@ mod tests {
         };
         let stated = json!({"relations": [relation], "accessTerms": {"digital-access": terms}});
         let model = document(stated.clone());
+        let around =
+            document(json!({"composedOf": {"day": {"version": "1.0.0", "parameters": stated}}}));
         // An offer states the terms of a part under the name of that part.
         let offer = json!({"parameters": {"hire::relations": stated["relations"], "hire::accessTerms": stated["accessTerms"]}});
         for (kind, document, at) in [
             (Kind::Model, model, "/definitions/0/values/relations/0"),
+            (
+                Kind::Model,
+                around,
+                "/definitions/0/values/composedOf/day/parameters/relations/0",
+            ),
             (Kind::Offer, offer, "/parameters/hire::relations/0"),
         ] {
             let found = release(kind, &document, &[], &Own::default());
@@ -403,7 +410,8 @@ mod tests {
     #[test]
     fn the_shares_of_a_model_name_the_input_until_the_shop_named_its_partner() {
         let of = |party: &str| {
-            json!({"relations": [{"kind": "shared_settlement", "from": "a", "to": "b", "settlementGroup": "bill",
+            json!({"composedOf": {"a": {}, "b": {}},
+                "relations": [{"kind": "shared_settlement", "from": "a", "to": "b", "settlementGroup": "bill",
                 "shares": [{"partyId": party, "role": "service", "shareBps": 1500}]}]})
         };
         let [asked] = &shares(&document(of("input:partner:service"))).unwrap()[..] else {
@@ -417,6 +425,12 @@ mod tests {
             panic!("one share");
         };
         assert_eq!((named.input.as_ref(), named.share_bps), (None, 1500));
+        // A composition among the parts pays its partners in the model around it as well.
+        let around = json!({"composedOf": {"day": {"version": "1.0.0", "parameters": of("input:partner:service")}}});
+        let [inner] = &shares(&document(around)).unwrap()[..] else {
+            panic!("one share");
+        };
+        assert_eq!(inner.input.as_deref(), Some("service"));
     }
 
     #[test]

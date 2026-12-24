@@ -1013,8 +1013,8 @@
     },
     "components/apps/src/domain/package_contract.rs": {
       "status": "unproved",
-      "sha256": "48ac5e51aaa0e661ac19918ff1d1213f58e8789344f2543fe6045f5d47e71560",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "b16a9a666503b05c800ca0d8ff19e58ffc06b83825a534ed6e8f40a8fba1746b",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/apps/src/domain/package_swap.rs": {
       "status": "unproved",
@@ -1108,8 +1108,8 @@
     },
     "components/apps/src/domain/sharing.rs": {
       "status": "unproved",
-      "sha256": "936bf5f2c7751ac50624cf7406804f57605069fcefc20aef6820bbe88b961e94",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "a4f01cc4d209048f66b9d73336bb4a47351bdb9a4c10e4a8bb887cb68f3b93d9",
+      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
     },
     "components/apps/src/domain/surface_grant.rs": {
       "status": "unproved",
@@ -1253,8 +1253,8 @@
     },
     "components/apps/src/service/app_builds.rs": {
       "status": "unproved",
-      "sha256": "8c6159677accaba3b44d27d6f47896324f6c4538d92cc71872095518a8c39f2b",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "41441fdfa2f0cf538da9daf67b28d7ffdcc79f1334399050ebb4a8dff773e3b0",
+      "review": "Agent review: the kernel store registers, retires and lists price rules in the transaction of the caller; the compiled rule, its digest check and the reserved native names are unchanged"
     },
     "components/apps/src/service/app_ports.rs": {
       "status": "unproved",
@@ -1268,8 +1268,8 @@
     },
     "components/apps/src/service/build_lineage.rs": {
       "status": "unproved",
-      "sha256": "a3e9d987033df6b1a46b234cde43517aa5afb42d60be03a9f3851bea286456ac",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "7d829f60c89b2dbf8f93f961f2b61c42e516d3ed52342931d57926cd6f5305e5",
+      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
     },
     "components/apps/src/service/business_policy.rs": {
       "status": "unproved",
@@ -1428,8 +1428,8 @@
     },
     "components/apps/src/service/shared_capabilities.rs": {
       "status": "unproved",
-      "sha256": "393d2c749d40437aaa23f6cdf75f6b3b6c7f1f803bb0e8582fe61400cb24c93b",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "3bd26f0d11e072da86cfa64b5118c481cbf066ffceb80ee0fd45f23e86f541cf",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "components/apps/src/service/ui_bundles.rs": {
       "status": "unproved",
@@ -1528,8 +1528,8 @@
     },
     "components/apps/src/store/developer_builds.rs": {
       "status": "unproved",
-      "sha256": "a704767083be50cd182ab75c7a4c9b652aebb907d8f8a1499e228d831cf87d3f",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "953116a717c17d554b9de69c384c0cb7ec9203041c41c00dd936a0572caa1883",
+      "review": "Agent review: price rules of an app change in the same transaction as its package; the kernel rule names and digests stay as they were."
     },
     "components/apps/src/store/developer_jobs.rs": {
       "status": "unproved",
@@ -1648,8 +1648,8 @@
     },
     "components/apps/src/store/package_contracts.rs": {
       "status": "unproved",
-      "sha256": "9ead771d968cb2c4d03b11fd2480eab92dd1b57febd5039266d8f6f6cc8a2651",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "7de8f9f3f339875b0025d08f1d6f98fd04dcbdb0a2d15028d0a57ee6777d4af9",
+      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
     },
     "components/apps/src/store/package_fence.rs": {
       "status": "unproved",
@@ -1728,8 +1728,8 @@
     },
     "components/apps/src/store/shared_capabilities.rs": {
       "status": "unproved",
-      "sha256": "468b472c72fded7953845a90a2986d0a81df6b452f501467b8f0fe1ada86e296",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "c83c2dbdc39b88364a4ce8d204c7cbcd293e216f1ba8e6c4144347e23611f8b8",
+      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
     },
     "components/apps/src/store/shop_reads.rs": {
       "status": "unproved",
@@ -2873,8 +2873,8 @@
     },
     "components/core/src/document_release.rs": {
       "status": "unproved",
-      "sha256": "ed59eee4477383c960e263467b11a4624f93874eb40a769552f01b56a9191222",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "11123d0937546d0ba34419aba68c0567b214b1e40217430d786e9ef198a22b05",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components/core/src/document_slot.rs": {
       "status": "unproved",
@@ -3833,28 +3833,38 @@
     },
     "components/intelligence/src/domain/year/evidence.rs": {
       "status": "unproved",
-      "sha256": "68ddd81fffb35513c019dec495d6b12d824c44e9920c0c5e211a080450891018",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "1e56255843b69175310af354b26f7ce506f1f82b2b7bf217d019ac6d460e6006",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "components/intelligence/src/domain/year/figures.rs": {
       "status": "unproved",
-      "sha256": "d823366066b2842497e60df9ea0b252f4904e49a9f7cfdd0833ee81819663d42",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "1b302c88657b9685c62daf1d1dfa52afb1b673283eb6ae9ef7c0fd5df0eee3b3",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
+    },
+    "components/intelligence/src/domain/year/offer.rs": {
+      "status": "unproved",
+      "sha256": "7b19522ce60a10183b421c6ee56668243e4d34687c9ed1c28673a25d2b505974",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "components/intelligence/src/domain/year/plan.rs": {
       "status": "unproved",
-      "sha256": "d820d76c2c985ec862c39a58cc6f8b241cb6eda88d7733903b748cfeef5c07d3",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "2357479dc079dde0ca76a7a95e281fa8fc743f00d302bfdd0d5cf854056cd021",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
+    },
+    "components/intelligence/src/domain/year/shares.rs": {
+      "status": "unproved",
+      "sha256": "58c1a844afa0f0121b25fea5154ae2c3a521f942fe1f582e0b7e07502db2c41b",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "components/intelligence/src/domain/year/sheet.rs": {
       "status": "unproved",
-      "sha256": "6fb978f93a90ff9d573b819575282fe55c491c9783df3e40a1c988b82a8d94f6",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "9868de7d7925c6038f2f1ab7af402559f4cdb19523d108a58ae3094617a855b3",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "components/intelligence/src/domain/year.rs": {
       "status": "unproved",
-      "sha256": "795ea74e2c984f07f19f30b61fea5fb4d1449883ba6c303aa4c7c432065bc446",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "015017d19529a469d36851e9ab3425398383261fd965e221511d05d6ee058a71",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "components/intelligence/src/domain.rs": {
       "status": "unproved",
@@ -3963,8 +3973,8 @@
     },
     "components/intelligence/src/ports.rs": {
       "status": "unproved",
-      "sha256": "856c5e4c48dfad886010a7ebd8820b1253108dd12e36d774f9e6ff0d70f7b636",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "f5680624e3f51581763dca6350c72ccf375c012c4aa1a1fb9f54b6b158117b10",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "components/intelligence/src/service/advisor.rs": {
       "status": "unproved",
@@ -4248,23 +4258,23 @@
     },
     "components/intelligence/src/service/scenarios/year/hands.rs": {
       "status": "unproved",
-      "sha256": "2f5522838f6abf18d472c7aeb119f301d7531c5501f7ff118f295606f497a385",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "0b9c14f21db7bc1f3f603f4d53608f35e963ab62c10b6905bcd31c6cd6c511a9",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "components/intelligence/src/service/scenarios/year/plan.rs": {
       "status": "unproved",
-      "sha256": "5f5a0cd42632c9e3b44dfa2b9db2e1430cab959713e7e8862a10e08fc985c2dd",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "1b8ad4fc99720a1a47d43ad455c40edd831f78ae4caedbe4537ce21708cd40d3",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "components/intelligence/src/service/scenarios/year/run.rs": {
       "status": "unproved",
-      "sha256": "17d62a34c84d97c5cd1a2700f8a18e254672ed680513c247f875510d66026bf4",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "47b8e8e974b07436863f85682554403d6422f1cdaf7efdeccbe83a971946dff4",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "components/intelligence/src/service/scenarios/year.rs": {
       "status": "unproved",
-      "sha256": "9a54e2038be64c170f78e71c3b7b38a0d5e94dd79c362542061c3681913ad194",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "c468ff8947f29a245d53230a52df06c3de557396c0ce9a1f087f24fd97a7aad6",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "components/intelligence/src/service/scenarios.rs": {
       "status": "unproved",
@@ -5718,8 +5728,8 @@
     },
     "components/payments/src/service/subscriptions.rs": {
       "status": "unproved",
-      "sha256": "aea64a9d8ef772e8aeaa6f33d07dc5647dda5cf91b84e3603ac8458175f16660",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "5a4ef8cfc876560f00d83b5fe75baf7e46e2d7ae1cb2c979b01109bfa17ea743",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "components/payments/src/service/terminal.rs": {
       "status": "unproved",
@@ -5863,8 +5873,8 @@
     },
     "components/payments/src/store/subscriptions.rs": {
       "status": "unproved",
-      "sha256": "8659fc9b4e1a22ab91da49b2a3eec674f55523d20ecbba1619df51ee65e49983",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "c7c96be28b5fd75ccbf5d1d0bf799078a4cceb5fbe17596cb49330d2910a2d2d",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "components/payments/src/store/terminal_readers.rs": {
       "status": "unproved",
@@ -6698,8 +6708,8 @@
     },
     "components/studio/src/domain/staging_access.rs": {
       "status": "unproved",
-      "sha256": "9e364a21b9e41bc4ca695d24fbae91eb0d2ea49d72b36173c961c5a8de7adb70",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "ef5d5f47feeab50737ae33c1a153524d5558a0cd252eae398b95fdce6be7ae01",
+      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
     },
     "components/studio/src/domain/view_components.rs": {
       "status": "unproved",
@@ -7058,8 +7068,8 @@
     },
     "components/studio/src/store/glass.rs": {
       "status": "unproved",
-      "sha256": "fb93518d80f9412f6915dfd0f67bd42f758014ddbacf6a6824440058e56102bd",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "53c77fa07437abc89e94bb778df8350d4a7824bf47f13ed3ff1f6ca445b53361",
+      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
     },
     "components/studio/src/store/glass_quality.rs": {
       "status": "unproved",
@@ -7418,8 +7428,8 @@
     },
     "crates/host/src/business_package.rs": {
       "status": "unproved",
-      "sha256": "ac6320e616da28029aefb51bef02be0d9d5c398212956c7ed4b038c6f0323a58",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "cfafde2fc6e2d403a5ca6ce1a5a0f3d9cdbc8861b30406badcd4ac3a83d3ed6b",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "crates/host/src/capability_contract.rs": {
       "status": "unproved",
@@ -7445,11 +7455,6 @@
       "status": "unproved",
       "sha256": "8988a411c730b9c96aadbf39da255b1f5c183486557b018e9375f3275f57b4f5",
       "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
-    },
-    "crates/host/src/glass_definition.rs": {
-      "status": "unproved",
-      "sha256": "5ad87789bc3b99a428b97ded3b04cbe89e9642cd7a5fe2f7a6c906761ceaae1e",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
     },
     "crates/host/src/glass_operations.rs": {
       "status": "unproved",
@@ -7483,8 +7488,8 @@
     },
     "crates/host/src/lib.rs": {
       "status": "unproved",
-      "sha256": "4fd3f8b43b0fa25d5b0486a8cfdf732ef5a5e24ed45c29a5366df104e9778da5",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "ce1c27793e201412a28f5c571e73cf825654ba8bea591a5f3712b73b97bf0cc0",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "crates/host/src/lifecycle.rs": {
       "status": "unproved",
@@ -7508,8 +7513,8 @@
     },
     "crates/host/src/model_relations.rs": {
       "status": "unproved",
-      "sha256": "626fafe8905b955811d0daa8ff00b71eb4fbdde18b315d5544da5dde4433b5a6",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "2feb6c1d9cfd0105c1dd2b0ca22dd13ed5ff1c2546849fae65138d9655831b8d",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "crates/host/src/module.rs": {
       "status": "unproved",
@@ -7533,8 +7538,8 @@
     },
     "crates/host/src/profile.rs": {
       "status": "unproved",
-      "sha256": "87b4e136c5f37cc56d25493b99cd2ca2b73327bb88d81117754bdac0d68df192",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "1797d4d9f87309911bed5695f5736d6ac6997343bd999c4da7e88b4071e54330",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "crates/host/src/registry.rs": {
       "status": "unproved",
@@ -9953,8 +9958,8 @@
     },
     "src/agent_runs/scenarios.rs": {
       "status": "unproved",
-      "sha256": "0f41d458c64836e20caa4557669b1bd9bdbe4b42bf323795c76500a59f4b0fe0",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "e6835b953209b0d2f58f0c2058ce6d4ecd371a5a8f066d30f1ba72bd42496e10",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "src/agent_runs/view.rs": {
       "status": "unproved",
@@ -10603,13 +10608,13 @@
     },
     "src/business_packages/export.rs": {
       "status": "unproved",
-      "sha256": "2a238308bc928f68962a2d6ec2512c7b722f6315f0d0f656ebe0a9e8f1425503",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "ecbd73686330ac0bf076bfb21c2995a755748ca47fca732dccf030115dec865d",
+      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
     },
     "src/business_packages/import.rs": {
       "status": "unproved",
-      "sha256": "1ccf63d71a6a1af0b42c0556ff1f98392777125891ca4f40e63c1e33d793979f",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "1d406f5d6a8eb5a2a7dccc43314da5a962963fa8eea9f2cbf9cbf8203f2c32b8",
+      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
     },
     "src/business_packages/inputs.rs": {
       "status": "unproved",
@@ -10623,48 +10628,43 @@
     },
     "src/business_packages/mod.rs": {
       "status": "unproved",
-      "sha256": "06682c9cb15fcba479c17a32334950118dec1e285c1d08b238cfe1aaebd67ef0",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "fa5070c1d708568678ceb38ac125718a40b584e4a95d02a5f056eadc4cb76ed1",
+      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
     },
     "src/business_packages/origin.rs": {
       "status": "unproved",
-      "sha256": "e2507ee29f0d77aa8bff42c3189ba0e001a406e6427ac858318f30db794da9fd",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
-    },
-    "src/business_packages/pages.rs": {
-      "status": "unproved",
-      "sha256": "408f35caf59c5d118b8476b03a342f8238d228c078950d98d3b26b969fb1f330",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "1ea8edee9f56be0fefc4838f6fe46b44216495e01e0d55e95a1dd66b28dad6b2",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/business_packages/review.rs": {
       "status": "unproved",
-      "sha256": "2309419e26b0ddad17c8c4e8ccb11a771bf0bbce4d357783364fd64d531a9e65",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "5e52ef8a49eb85c373e52d01a54a1b77a1e43d32fc4ce8a244fe6ff86715e0d1",
+      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
     },
     "src/business_packages/selection.rs": {
       "status": "unproved",
-      "sha256": "9d1f9f73d4324084963837c6efb91ac36128c3aa8251137985138103c945c9a1",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "02d30b966649c2427aa7d722b1da4f958821914a786bbfda4855e2321e27344b",
+      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
     },
     "src/business_packages/signing.rs": {
       "status": "unproved",
-      "sha256": "e61a4d072081759e4164c8a8edabffeb0cd3e1522724203faffbc3597c202637",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "45eb6e993561ee622317de7482557ff304de88c7165e0b40ca582c19b71ce866",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/business_packages/tools.rs": {
       "status": "unproved",
-      "sha256": "950d69ca4cffd237504bcbefbfd70cc361999e593812f93aa3302d8e40731b6c",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "3720a3ad0a8f699c72d2ebf758f166a675c9b546b8833a0e62cee31bb2945cc6",
+      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
     },
     "src/business_packages/units.rs": {
       "status": "unproved",
-      "sha256": "62054166c0116ec7bdf146637166408753e4a552e4dbe203d682e84728886678",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "084146c638c102056caee6b1d0580f50ef8ba7bb995fa7c12053e5729679f699",
+      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
     },
     "src/business_packages/upgrade.rs": {
       "status": "unproved",
-      "sha256": "bef119484c27c1f3f6d33427938901f12e6aa0679cafa277f6496bcd58fd1b80",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "3329771f7ff04c3ec4024ab5bbb9202a7acf884a48258822b0a1ac6189691f35",
+      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
     },
     "src/capabilities/admission.rs": {
       "status": "unproved",
@@ -10708,8 +10708,8 @@
     },
     "src/capabilities/schema.rs": {
       "status": "unproved",
-      "sha256": "03bc626d846da8d6039b8759ccf96519f8ba96cd20b69a7e66af03bcf5b943a8",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "918ce9538421541cfe8f3f88befb317d9a3be2b3c0e000391a7cf85edad9ee45",
+      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
     },
     "src/capabilities/surfaces.rs": {
       "status": "unproved",
@@ -11118,8 +11118,8 @@
     },
     "src/developer/mod.rs": {
       "status": "unproved",
-      "sha256": "37927f24f608d5626a858aec0709a46b90864ef6fe8b460ead169a940fe59484",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "26c9b0afc8e5fd8404a483e7a1b4a41517d0931e3af706c70d958e7d7b2d16b3",
+      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
     },
     "src/developer/model_run.rs": {
       "status": "unproved",
@@ -11258,13 +11258,13 @@
     },
     "src/glass_ops.rs": {
       "status": "unproved",
-      "sha256": "e6715634872e470485436d37f4283d4cf7289824981c89464f49ceb5e665a86f",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "7ad4265ebf6cd09d19a6ea6a97ce5a0618d8b7ab9a5cafd840335bb417b6888a",
+      "review": "Header comments no longer use plan names and the request helper reads an answer that carries an empty errors list as a success; an agent read the changed lines, no checked rule changed"
     },
     "src/glass_ops_build.rs": {
       "status": "unproved",
-      "sha256": "39ec83797909e510ff622388f720f3c618fcc4405e752cf6cdd670dc16a3de76",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "2d5b20af3e0b1021118a0065b44c3b41873be057db96575ca6d18cfcc41de76d",
+      "review": "Installation package, merged proposals and the plan resolver combined: tariffs belong to compositions, stored models are read with their exact parts, and an agreement prices the model it binds"
     },
     "src/glass_ops_checks.rs": {
       "status": "unproved",
@@ -11283,8 +11283,8 @@
     },
     "src/glass_ops_quality.rs": {
       "status": "unproved",
-      "sha256": "925122a72333b4557d9d3a2a2e6ffeb32e85983193f6f62825c66f2a44b00ff3",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "6140fe24998071e48f0418ba45db9d727479d3fa4f9a2a0e6df177aa2769459c",
+      "review": "V5: App Studio authors rules from briefs, five reviews before release; planner verdicts; no change to proven kernel rules"
     },
     "src/glass_ops_studio.rs": {
       "status": "unproved",
@@ -11568,8 +11568,8 @@
     },
     "src/modular_commerce/access_window.rs": {
       "status": "unproved",
-      "sha256": "ed7d40348516dcbe0a254078b82e4932093962d468f26c8aed11a0b8c0058e8e",
-      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
+      "sha256": "5151ccee258d181188786286bba36f286607b96ed992cb2ba12413dc16bc099c",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "src/modular_commerce/access_window_tests.rs": {
       "status": "unproved",
@@ -11608,8 +11608,8 @@
     },
     "src/modular_commerce/endings.rs": {
       "status": "unproved",
-      "sha256": "680e7f8baf3c3875002753ea1c967405ea0321c7e4077eff7bcfb076173590d5",
-      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
+      "sha256": "5147c95e4e0bfc6998ce28efaedc74429bf08eedd933308f53fa9e1ae7df4033",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "src/modular_commerce/figures.rs": {
       "status": "unproved",
@@ -11673,8 +11673,8 @@
     },
     "src/modular_commerce/playable.rs": {
       "status": "unproved",
-      "sha256": "c082c790b0f8b613475cb59c78f9f2c2471efe6993bdeae9190e7c3fe226ec25",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "213dba76f2683f1ad570404a206039acf02952ff79b2de8d3f0c38aa88bf1fbf",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "src/modular_commerce/published.rs": {
       "status": "unproved",
@@ -11698,13 +11698,13 @@
     },
     "src/modular_commerce/relations.rs": {
       "status": "unproved",
-      "sha256": "95fd14e3be4370b767034e85a807ae601a681fcc63e61604f46e0f779c5567d5",
-      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
+      "sha256": "3f469f3daefe6482679a64d32fd5687eacabb1b46f8c7e65e05d7d4d86fe7c04",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "src/modular_commerce/relations_tests.rs": {
       "status": "unproved",
-      "sha256": "a5569f66c748f68d5f7786a591e60507d66c45bf4a287018a32a33af5dc5d4de",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "fef7f0c2ab49e03b8cac116b2136f6fb32ca8c4fef239071c67c57e90462b4bf",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "src/modular_commerce/release_units.rs": {
       "status": "unproved",
@@ -11713,18 +11713,18 @@
     },
     "src/modular_commerce/sale.rs": {
       "status": "unproved",
-      "sha256": "1cd22cc462952c27442f9e726daf7a69fafc898058e8e431484e0eae03d64b54",
-      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
+      "sha256": "cbe637b740f8c50579a803aee8115fb0233b3e26b3f2cf4a7e2917b5c5a47d8e",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "src/modular_commerce/sale_tests.rs": {
       "status": "unproved",
-      "sha256": "a162507bf72e02a279a3d528ddfd536b2882f35cdd9188e7f003181012506657",
-      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
+      "sha256": "3be770691755937724bc234b3b53d852b18158e3e022de9ce07f609cd5571cc9",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "src/modular_commerce/sharing.rs": {
       "status": "unproved",
-      "sha256": "3f64b711c48d69ff2949e35eaa381e44b2b18ec06b29bb56d6ae2c2157a0ee93",
-      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
+      "sha256": "4aeb5155e1235b92c85f3289ebd751b9ebb51fb23632dff9ebe73ba170038cf3",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "src/modular_commerce/sold.rs": {
       "status": "unproved",
@@ -11753,8 +11753,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "6d7649fa27516e21e7c99decb9a236c514e4f05380ee4133e6cc8f9c08730101",
-      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
+      "sha256": "60230262e7e6931e8adde84ef723718ca54251ee2771e931e92c8b3fe1c0051d",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -12248,8 +12248,8 @@
     },
     "src/ports/orders_kernel/document.rs": {
       "status": "unproved",
-      "sha256": "df1d32a809b5897f4768d74544be487613d6228f23d2a516351fbde7b27bfc88",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "af908cc485cfd7b072cec4e1120010be7d133a54c3e1e3d58c86f8f8d25ade90",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "src/ports/orders_kernel/facts.rs": {
       "status": "unproved",
@@ -12273,8 +12273,8 @@
     },
     "src/ports/orders_kernel/parts.rs": {
       "status": "unproved",
-      "sha256": "02ad45a8ade5e3f0820d64360969811ad99936d062e5929adea05b0045b5ef88",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "8f70126ab0024fd32115c01845e783bf16c50f3b31657e2c3f4acff710fc5d96",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "src/ports/orders_kernel/port_tests.rs": {
       "status": "unproved",
@@ -12293,8 +12293,8 @@
     },
     "src/ports/orders_kernel/shares.rs": {
       "status": "unproved",
-      "sha256": "97a180928fc1a48dea43cd3736cb17db9590a2b788ea5bdf828d077229d37baf",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "ae10e6974fb7464d686ba065ed3fa1765e6036000add0557473c9f82f7187ef6",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "src/ports/orders_kernel.rs": {
       "status": "unproved",
@@ -12528,13 +12528,13 @@
     },
     "src/sharing/sources.rs": {
       "status": "unproved",
-      "sha256": "a8315dc574b9512c2ecb5088e5feb3616a9188e56270fb12e1ae55b761aa32fb",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "e1e95f8ff90f563f653f2d872bd2fa696e3339ccc303c0978dbc3b48bb99d249",
+      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "src/sharing/takeover.rs": {
       "status": "unproved",
-      "sha256": "8826006ae95532b42ad3f5f7527a9b0e29080b9b4892715ba0a3f798e3d7c2b2",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "f34a2cad7a6710bacd1d9b4f7b3faa8b976722b64c741741086fba8afed095f4",
+      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
     },
     "src/shop_domains/frontend_bindings.rs": {
       "status": "unproved",
@@ -13513,8 +13513,8 @@
       "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
     },
     "fixtures/document-release.json": {
-      "sha256": "52eec7e4becb82bf653a4e242c17b015c2f822c90f75f62bc30f4411508da204",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "a46a200453d2f5aaae444cc78a93e83c0f751747360463c17a6488e50227af40",
+      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
     },
     "fixtures/fashion-artwork.json": {
       "sha256": "9e0f479d0ee6f6b55ebb22f61d5f5195e57d125becc25b2b8e255c24d7b9583e",
@@ -13657,8 +13657,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "bb65e9d4313402518741449c4ed2d3a0dce39480b7aefcbe87e2903a9ef7bb96",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "2d2c663f4d245367e46e136608de781cfe70d7e8f84cf6e17fc0080d8a5f3ca9",
+      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

@@ -2193,7 +2193,7 @@ export interface CommercePartsEndInput {
   "orderId": string;
   /** The name of the part in the composition the order was sold as. */
   "part": string;
-  /** true changes nothing and returns the same answer: the parts that end, the parts that stay, the money that goes back and what each partner has less once it is refunded. */
+  /** true changes nothing and returns the same answer: the parts that end, the parts that stay, the money that goes back, what each partner has less once it is refunded, and in `renews` whether the subscription of the order goes on and charges every part again with its next period. */
   "preview"?: boolean;
   /** The revision of the order the merchant saw. */
   "revision": number;
@@ -5299,19 +5299,39 @@ export interface MerchantScenarioYearInputAssumptionsItemSource {
 export interface MerchantScenarioYearInputAssumptionsItem {
   "high": number;
   "low": number;
-  "name": "customers" | "bookingsPerCustomer" | "leadDays" | "bookedDays" | "usagePerDay" | "leavers" | "latePayers" | "paymentDelay" | "lateReturns" | "returnDelay";
+  "name": "customers" | "bookingsPerCustomer" | "leadDays" | "bookedDays" | "usagePerDay" | "leavers" | "latePayers" | "paymentDelay" | "lateReturns" | "returnDelay" | "damagedReturns";
   "source": MerchantScenarioYearInputAssumptionsItemSource;
   "unit": "people" | "bookings" | "days" | "unitsPerDay" | "percent";
   "value": number;
 }
 
 /** Input of `merchant.scenario.year`. */
+export interface MerchantScenarioYearInputSharesItemSource {
+  "kind": "example" | "stated" | "measured";
+  "note"?: string;
+}
+
+/** Input of `merchant.scenario.year`. */
+export interface MerchantScenarioYearInputSharesItem {
+  "high": number;
+  "low": number;
+  /** One of the parts the offer lets a buyer choose between */
+  "part": string;
+  "source": MerchantScenarioYearInputSharesItemSource;
+  /** How many of a hundred buyers take it; the parts of one choice make 100 */
+  "value": number;
+}
+
+/** Input of `merchant.scenario.year`. */
 export interface MerchantScenarioYearInput {
+  /** The sheet; damagedReturns only for an offer with a part that comes with damage */
   "assumptions": Array<MerchantScenarioYearInputAssumptionsItem>;
   "days": number;
   "offer": string;
   "requestId": string;
   "seed": number;
+  /** How buyers choose, for an offer that leaves them a choice */
+  "shares"?: Array<MerchantScenarioYearInputSharesItem>;
   "startDate": string;
   "title": string;
 }
@@ -5353,6 +5373,8 @@ export interface MerchantScenarioYearEvidenceInput {
   "after"?: number;
   "figure"?: string;
   "id": string;
+  /** Count the figure for this part of the offer alone: one a buyer can choose, or one that comes later */
+  "part"?: string;
 }
 
 /** Output of `merchant.scenario.year.evidence`. */

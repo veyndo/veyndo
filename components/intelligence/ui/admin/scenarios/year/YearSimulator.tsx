@@ -20,6 +20,7 @@ import YearForm, { firstWish } from "./YearForm";
 import YearReport from "./YearReport";
 import { dateOf, type Money } from "./year-format";
 import { useYearText } from "./year-i18n";
+import { asked } from "./year-offer";
 import type {
   YearPlan,
   YearReport as Report,
@@ -152,7 +153,7 @@ export default function YearSimulator({
       await planned.refetch();
     });
   const repeat = (settings: YearSettings) => {
-    const { offer, calendar, seed, assumptions } = settings;
+    const { offer, calendar, seed, assumptions, shares = [] } = settings;
     const known = plan?.offers.find((one) => one.offer.model === offer.model);
     const wanted = dateOf(calendar.start);
     setWish({
@@ -161,7 +162,9 @@ export default function YearSimulator({
       startDate: known && known.earliest > wanted ? known.earliest : wanted,
       days: calendar.days,
       seed,
-      assumptions,
+      ...(plan && known
+        ? asked(plan, known, { assumptions, shares })
+        : { assumptions, shares }),
     });
     setNotice(t("repeated"));
   };

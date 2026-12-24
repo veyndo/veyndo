@@ -5990,9 +5990,26 @@ class MerchantScenarioYearInputAssumptionsItem:
     """Part of the `MerchantScenarioYearInputAssumptionsItem` tool contract."""
     high: int = field(metadata={"json": "high"})
     low: int = field(metadata={"json": "low"})
-    name: Literal["customers", "bookingsPerCustomer", "leadDays", "bookedDays", "usagePerDay", "leavers", "latePayers", "paymentDelay", "lateReturns", "returnDelay"] = field(metadata={"json": "name"})
+    name: Literal["customers", "bookingsPerCustomer", "leadDays", "bookedDays", "usagePerDay", "leavers", "latePayers", "paymentDelay", "lateReturns", "returnDelay", "damagedReturns"] = field(metadata={"json": "name"})
     source: MerchantScenarioYearInputAssumptionsItemSource = field(metadata={"json": "source"})
     unit: Literal["people", "bookings", "days", "unitsPerDay", "percent"] = field(metadata={"json": "unit"})
+    value: int = field(metadata={"json": "value"})
+
+
+@dataclass
+class MerchantScenarioYearInputSharesItemSource:
+    """Part of the `MerchantScenarioYearInputSharesItemSource` tool contract."""
+    kind: Literal["example", "stated", "measured"] = field(metadata={"json": "kind"})
+    note: Optional[str] = field(default=None, metadata={"json": "note"})
+
+
+@dataclass
+class MerchantScenarioYearInputSharesItem:
+    """Part of the `MerchantScenarioYearInputSharesItem` tool contract."""
+    high: int = field(metadata={"json": "high"})
+    low: int = field(metadata={"json": "low"})
+    part: str = field(metadata={"json": "part"})
+    source: MerchantScenarioYearInputSharesItemSource = field(metadata={"json": "source"})
     value: int = field(metadata={"json": "value"})
 
 
@@ -6007,6 +6024,7 @@ class MerchantScenarioYearInput:
     seed: int = field(metadata={"json": "seed"})
     start_date: str = field(metadata={"json": "startDate"})
     title: str = field(metadata={"json": "title"})
+    shares: Optional[list[MerchantScenarioYearInputSharesItem]] = field(default=None, metadata={"json": "shares"})
 
 
 @dataclass
@@ -6053,6 +6071,7 @@ class MerchantScenarioYearEvidenceInput:
     id: str = field(metadata={"json": "id"})
     after: Optional[int] = field(default=None, metadata={"json": "after"})
     figure: Optional[str] = field(default=None, metadata={"json": "figure"})
+    part: Optional[str] = field(default=None, metadata={"json": "part"})
 
 
 @dataclass

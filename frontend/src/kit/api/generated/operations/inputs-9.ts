@@ -21,7 +21,8 @@ export interface Inputs9 {
         | "latePayers"
         | "paymentDelay"
         | "lateReturns"
-        | "returnDelay";
+        | "returnDelay"
+        | "damagedReturns";
       source: { kind: "example" | "stated" | "measured"; note?: string };
       unit: "people" | "bookings" | "days" | "unitsPerDay" | "percent";
       value: number;
@@ -30,6 +31,13 @@ export interface Inputs9 {
     offer: string;
     requestId: string;
     seed: number;
+    shares?: Array<{
+      high: number;
+      low: number;
+      part: string;
+      source: { kind: "example" | "stated" | "measured"; note?: string };
+      value: number;
+    }>;
     startDate: string;
     title: string;
   };
@@ -38,6 +46,7 @@ export interface Inputs9 {
     after?: number;
     figure?: string;
     id: string;
+    part?: string;
   };
   "merchant.scenario.year.compare": {
     id: string;

@@ -398,6 +398,7 @@ describe("what an order still owes", () => {
       creditMinor: 0,
       currency: "EUR",
       whole: false,
+      renews: false,
       coming: [],
     });
     const dialog = await screen.findByRole("dialog");
@@ -418,6 +419,7 @@ describe("what an order still owes", () => {
       "c-2 has been paid already and owes you €9.00 once you have refunded the customer.",
     );
     expect(dialog).not.toHaveTextContent("Nothing is left of the order");
+    expect(dialog).not.toHaveTextContent("subscription");
     const sent = () =>
       request.mock.calls.flatMap(([path, body]: any) =>
         path === PARTS_END && !body.preview ? [body] : [],
@@ -430,6 +432,48 @@ describe("what an order still owes", () => {
       ]),
     );
   });
+
+  it.each([
+    ["en-GB", "charges every part again with its next period."],
+    ["de-DE", "berechnet mit dem nächsten Zeitraum wieder jeden Teil."],
+    ["fr-FR", "facture de nouveau chaque partie à la prochaine période."],
+    ["es-ES", "vuelve a cobrar cada parte en el próximo periodo."],
+  ])(
+    "says in %s that the subscription of the order charges the part again",
+    async (locale, says) => {
+      localStorage.setItem("rac-locale", locale);
+      try {
+        show((_path, body: any) =>
+          body
+            ? {
+                parts: [
+                  {
+                    part: "machine",
+                    effect: "withdrawn",
+                    because: null,
+                    amountMinor: 2_500,
+                  },
+                ],
+                stays: ["access"],
+                partners: [],
+                refundMinor: 2_500,
+                creditMinor: 0,
+                currency: "EUR",
+                whole: false,
+                renews: true,
+                coming: [],
+              }
+            : composed(),
+        );
+        fireEvent.click(await screen.findByRole("button", { name: /Digger/ }));
+        expect(
+          await screen.findByText((text) => text.includes(says)),
+        ).toBeInTheDocument();
+      } finally {
+        localStorage.setItem("rac-locale", "en-GB");
+      }
+    },
+  );
 
   it("says why a part cannot be ended and leaves nothing to confirm", async () => {
     show((_path, body) =>

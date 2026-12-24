@@ -5868,6 +5868,7 @@ Run the offer of a private sandbox through a year of virtual time with simulated
 | `offer` | string (min length 1, max length 200) | yes |
 | `requestId` | string (min length 1, max length 40) | yes |
 | `seed` | integer (≥ 0, ≤ 4294967295) | yes |
+| `shares` | array of object | no |
 | `startDate` | string (min length 10, max length 10) | yes |
 | `title` | string (min length 1, max length 100) | yes |
 
@@ -5986,6 +5987,7 @@ Read the figures of a simulated year and the bookings, refusals, obligations and
 | `after` | integer (≥ 0) | no |
 | `figure` | string (min length 1, max length 40) | no |
 | `id` | string (min length 1, max length 40) | yes |
+| `part` | string (min length 1, max length 200) | no |
 
 <p class="docs-try-note">Needs a merchant credential. Run it against your own <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>
 

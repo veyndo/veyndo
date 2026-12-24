@@ -20,8 +20,15 @@ seinen Anteil am bezahlten Geld.
   fragen dort. Eine Ablehnung hat einen Code, beide Namen und einen Satz.
 - `relations::edges` liest nur. Was vor einer neuen Regel veröffentlicht wurde, wird weiter verkauft wie vereinbart.
 - Widersprüche werden unabhängig von der Reihenfolge der Liste gefunden, auch über dritte Teile und über Startzeitpunkte.
-- Ein Modell mit einer der sechs neuen Arten nimmt kein Produkt mit Abo-Plan auf: Eine Verlängerung würde jeden Teil erneut
-  berechnen. Es kann auch nicht selbst Teil eines anderen Angebots sein, weil seine Regeln für den eigenen Kauf gelten.
+- Ein Zeitraum eines Abo-Plans ist eine eigene Bestellung, die jeden Teil der ersten erneut verspricht und berechnet. Eine Wahl und
+  Anteile bedeuten darin dasselbe wie beim Kauf, also verlängert sich ein Angebot mit `alternative` und `shared_settlement`. Bei
+  `conditional`, `shared_resource`, `compensates_with` und `temporal_coupling` ist offen, was ein neuer Zeitraum wiederholt.
+  Sie werden mit einem Plan abgelehnt (`renews`), ebenso ein bezahlter Teil ohne Plan (`renews_alone`) und ein Teil, der mehr
+  verspricht als Ware, Zugang oder Leistung (`renews_kind`).
+- Ein Angebot kann mit allen Arten Teil eines anderen sein. `Composition` liest beide als eine Liste: Die Teile des inneren
+  heißen dort `<Angebot>:<Teil>`, seine Beziehungen gelten nur zwischen ihnen, und das äußere nennt das innere als Ganzes.
+  Beurteilt, verkauft, beendet und geteilt wird nach dieser einen Liste. Ein inneres Angebot mit Auswahl steht nicht selbst zur
+  Wahl und kommt nicht später (`choice_inside`), weil seine Käufer beim Kauf wählen.
 - Eine Ablehnung nennt alle Gründe auf einmal (`400`, `reasons` mit `code`, `from`, `to` und Satz). Die Prüfung im Studio
   sagt zusätzlich, was folgt, ohne dass es jemand festgelegt hat (`implied`).
 
@@ -103,7 +110,8 @@ seinen Anteil am bezahlten Geld.
   wird erst veröffentlicht, wenn alle Server den neuen Release haben. Dasselbe gilt für ein Angebot mit `afterFullRefund`.
 - **Weggelassene Schritte in Verträgen von früher:** Was hinter einem solchen Schritt wartet, öffnet sich mit der nächsten
   Tatsache oder Änderung dieses Vertrags.
-- **Simulation:** Ein simuliertes Jahr kann ein Angebot mit Auswahl oder späterem Teil nicht spielen und sagt das.
+- **Simulation:** Ein simuliertes Jahr spielt auch ein Angebot mit Auswahl oder späterem Teil. Der Plan nennt, wie viele von
+  hundert Käufern welchen Teil nehmen; ein späterer Teil kommt wie im Betrieb durch die Tatsache, auf die er wartet.
 - **Schaden:** Eine Schadensmeldung hält jetzt auch fest, dass die Sache zurück ist.
 
 ## Verworfen
