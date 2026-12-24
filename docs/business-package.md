@@ -158,6 +158,8 @@ Every refusal names its reason and what it concerns as `/package/<reason>/<name>
 | `title` | The business has no title in its main language or no licence |
 | `preview`, `identity`, `card`, `empty`, `needed` | The export has to be looked at again or named differently |
 
+A request that cannot be read is no matter of the package. It answers `400`, names the place in the request and says what is wrong there, as in `/decisions/rule:big_order/revision` with `invalid type: string "0", expected i64`.
+
 ## Checks
 
 The suite `business_package` runs two installations with separate databases, logins and platform keys, and refuses to start with equal keys. No process reaches another machine, and the source is switched off after the export. For each refused import it compares the rows of the target before and after, except in nine tables that background work writes by itself (`OWN_TIME` in the suite): the files (`missing`, `unknown`, `layout`, `digest`), the signature (`unsigned`, `publisher`, `key`, `revoked`, `signature`), a field on no list, everything that was not approved or stated, a head that states something else than its files, and `version`, `number`, `invalid`, `language`, `currency` and `app`. The refusals `capability`, `model` and `surface` of an import are not part of a suite. It runs eight reviews and eight imports at the same time, and takes the business into a shop with one of its languages and back. It lets a buyer pay in Chromium at the price from the files and compares the second export with Git. The suite `business_package_screens` goes the same way in Studio only.

@@ -6,7 +6,7 @@ use super::inputs::Inputs;
 use super::leaving::carried;
 use super::origin::{self, Base};
 use super::upgrade::{self, Plan, Said, State as Became};
-use super::{Tx, units};
+use super::{Tx, understood, units};
 use crate::auth::permit;
 use crate::foundation::App;
 use crate::modular_commerce::sharing::{self, Share};
@@ -627,8 +627,7 @@ pub(super) async fn review_of(
     asked: Value,
 ) -> Result<Value> {
     let live = place(a, h, environment).await?;
-    let asked: Asked =
-        serde_json::from_value(asked).map_err(|_| bad("State the files of a package"))?;
+    let asked: Asked = understood(asked)?;
     let found = checked(&asked.files, &process_config::get().publishers)?;
     scoped(Scope::System, async {
         let mut tx = a.core.db.begin().await?;

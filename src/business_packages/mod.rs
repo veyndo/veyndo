@@ -7,6 +7,10 @@ use crate::foundation::App;
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::routing::{get, post};
+use serde::de::DeserializeOwned;
+use serde_json::Value;
+use serde_path_to_error::Segment;
+use veyndo_core::{Error, Result};
 mod export;
 mod import;
 mod inputs;
@@ -23,6 +27,25 @@ pub(crate) use tools::{OPERATIONS, call, owns, permission, schema};
 use veyndo_host::business_package::BYTES;
 
 type Tx<'a> = sqlx::Transaction<'a, sqlx::Postgres>;
+
+/// Reads a request about a business. The refusal names the place that says something else than it should, and what.
+fn understood<T: DeserializeOwned>(asked: Value) -> Result<T> {
+    serde_path_to_error::deserialize(asked).map_err(|wrong| {
+        let steps = wrong.path().iter().filter_map(|step| match step {
+            Segment::Seq { index } => Some(index.to_string()),
+            Segment::Map { key } => Some(key.replace('~', "~0").replace('/', "~1")),
+            Segment::Enum { variant } => Some(variant.clone()),
+            Segment::Unknown => None,
+        });
+        let place: String = steps.map(|step| format!("/{step}")).collect();
+        let named = if place.is_empty() {
+            "The request"
+        } else {
+            &place
+        };
+        Error::validation(&place, format!("{named} is not valid: {}", wrong.inner()))
+    })
+}
 
 /// The decisions about the units of one business.
 const DECISIONS: usize = 4 * 1024 * 1024;

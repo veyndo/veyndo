@@ -3,7 +3,7 @@
 use super::leaving::{self, Decided};
 use super::origin::{self, Base};
 use super::selection::{self, Business, Wish};
-use super::{Tx, units};
+use super::{Tx, understood, units};
 use crate::auth::permit;
 use crate::commerce;
 use crate::foundation::App;
@@ -472,14 +472,12 @@ fn files(packed: &Packed) -> Files {
 }
 
 pub(super) async fn preview_of(a: &App, h: &RequestContext, asked: Value) -> Result<Value> {
-    let asked: Packing =
-        serde_json::from_value(asked).map_err(|e| bad(format!("Invalid business: {e}")))?;
+    let asked: Packing = understood(asked)?;
     Ok(preview(&pack(a, h, &asked).await?))
 }
 
 pub(super) async fn export_of(a: &App, h: &RequestContext, asked: Value) -> Result<Value> {
-    let asked: Exporting =
-        serde_json::from_value(asked).map_err(|e| bad(format!("Invalid business: {e}")))?;
+    let asked: Exporting = understood(asked)?;
     if !asked.approve {
         return Err(Error::conflict_at(
             &refusal("preview", ""),
