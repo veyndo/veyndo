@@ -39,14 +39,13 @@ def rental(call, shop, machines, usage):
     sale.publish(call, shop, MODEL, [sale.part(sale.LOAN, 'machine_month', POOL), meter])
 
 
-def stated(plan, values):
-    """The example sheet with a person's own values; the range of a line grows to hold its value."""
-    sheet = plan['assumptions']
-    for line in sheet:
-        if line['name'] in values:
-            value = values[line['name']]
+def stated(lines, values, key='name'):
+    """Lines of an example with a person's own values; the range of a line grows to hold its value."""
+    for line in lines:
+        if line[key] in values:
+            value = values[line[key]]
             line.update(value=value, low=min(value, line['low']), high=max(value, line['high']), source={'kind': 'stated', 'note': 'Synthetic suite'})
-    return sheet
+    return lines
 
 
 class Provider(BaseHTTPRequestHandler):
@@ -153,12 +152,14 @@ class Shop:
         assert counted <= self.sent_to_live, (counted, self.sent_to_live)
         assert (Provider.asked, self.inferred()) == ([], self.inferred_before), (Provider.asked, self.inferred(), self.inferred_before)
 
-    def wish(self, shop, start, days, seed, values):
-        """What a person asks for: the offer of the sandbox and the example sheet with their own values."""
+    def wish(self, shop, start, days, seed, values, model=MODEL, shares=None):
+        """What a person asks for: the offer of the sandbox, the example sheet and, where buyers choose, how they do, with their own values."""
         plan = self.call('/api/agent/scenario-years', headers=shop)
-        assert [one['offer']['model'] for one in plan['offers']] == [MODEL + '@1.0.0'], plan
-        return {'requestId': uuid.uuid4().hex, 'title': 'Synthetic year', 'offer': plan['offers'][0]['offer']['offer'],
-                'startDate': start, 'days': days, 'seed': seed, 'assumptions': stated(plan, values)}
+        [found] = plan['offers']
+        assert found['offer']['model'] == model + '@1.0.0', plan
+        chosen = {'shares': stated(found['shares'], shares, 'part')} if shares else {}
+        return {'requestId': uuid.uuid4().hex, 'title': 'Synthetic year', 'offer': found['offer']['offer'], 'startDate': start, 'days': days,
+                'seed': seed, 'assumptions': stated([*plan['assumptions'], *found['assumptions']], values), **chosen}
 
     def begin(self, shop, wish):
         return self.call('/api/agent/scenario-years', wish, shop)['id']
@@ -180,11 +181,11 @@ class Shop:
         assert run['state'] == 'ready', (run['state'], run['error'])
         return run['preview']['scenario']
 
-    def evidence(self, shop, year, figure=None):
+    def evidence(self, shop, year, figure=None, part=None):
         """Every booking behind a figure, or all of them, page by page."""
         found, after = [], 0
         while after is not None:
-            query = f'?after={after}' + (f'&figure={figure}' if figure else '')
+            query = f'?after={after}' + (f'&figure={figure}' if figure else '') + (f'&part={part}' if part else '')
             page = self.call(f'/api/agent/scenario-years/{year}/evidence{query}', headers=shop)
             found += page['bookings']
             after = page['next']
@@ -192,16 +193,20 @@ class Shop:
         return found
 
 
-def differences(report, found):
-    """Where a year is not what the rules say for its arrivals. An empty list is the proof; the list of arrivals is the only input."""
+def differences(report, found, stock=()):
+    """Where a year is not what the rules say for its arrivals. An empty list is the proof; the list of arrivals and the `stock` the goods
+    began with are the only input."""
     offer, calendar = report['offer'], report['calendar']
-    made = rules.bookings([one['arrival'] for one in found], offer)
+    made = rules.bookings([one['arrival'] for one in found], offer, stock)
     wrong = [(one['arrival']['number'], key, rules.recorded(one).get(key), made[one['arrival']['number']].get(key))
              for one in found for key in made[one['arrival']['number']].keys() | rules.recorded(one).keys()
              if rules.recorded(one).get(key) != made[one['arrival']['number']].get(key)]
     counted = {figure['name']: (figure['value'], figure['at']) for figure in report['figures']}
     expected = rules.figures(made, offer, calendar)
     wrong += [('figure', name, counted.get(name), expected.get(name)) for name in sorted(counted.keys() | expected.keys()) if counted.get(name) != expected.get(name)]
+    of_parts = {(one['part'], one['way']): {figure['name']: (figure['value'], figure['at']) for figure in one['figures']} for one in report['parts']}
+    expected = rules.by_part(made, offer, calendar)
+    wrong += [('part', part, of_parts.get(part), expected.get(part)) for part in sorted(of_parts.keys() | expected.keys()) if of_parts.get(part) != expected.get(part)]
     return wrong
 
 

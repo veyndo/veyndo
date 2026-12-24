@@ -353,7 +353,7 @@ def begin_year(shop, name, machines):
     shop.call(COMMERCE + '/capacity/pools', {'resourceKey': 'Mini excavator', 'totalCapacity': machines, 'unit': 'pcs'}, private)
     plan = shop.call('/api/agent/scenario-years', headers=private)
     offer = next(one['offer'] for one in plan['offers'] if one['offer']['model'].startswith('excavator-hire@'))
-    sheet = stated(plan, {'customers': 7, 'bookingsPerCustomer': 2, 'bookedDays': 3, 'leadDays': 5})
+    sheet = stated(plan['assumptions'], {'customers': 7, 'bookingsPerCustomer': 2, 'bookedDays': 3, 'leadDays': 5})
     for line in sheet:
         if line['source'].get('note') == 'Synthetic suite':
             line['source']['note'] = 'Order book of last March'

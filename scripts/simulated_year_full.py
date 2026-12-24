@@ -65,8 +65,8 @@ try:
     print('PASS the same start value twice gives the same result digest, and equal variants show no difference', a['resultDigest'], flush=True)
     assert not other['sameVariant'] and other['samePeople'] and not other['sameResult'], other
     refused = next(figure for figure in other['figures'] if figure['name'] == 'refused')
-    expected = {year: sum(outcome == 'refused' for outcome in year_run.rules.outcomes([one['arrival'] for one in found[year]], machines).values())
-                for year, machines in (('year-a', MANY), ('year-b', FEW))}
+    expected = {year: sum(outcome == 'refused' for outcome in year_run.rules.outcomes([one['arrival'] for one in found[year]], reports[year]['offer'], {}).values())
+                for year in ('year-a', 'year-b')}
     assert (refused['left'], refused['right']) == (expected['year-a'], expected['year-b']) and refused['right'] > refused['left']
     print(f"PASS {FEW} instead of {MANY} machines refuse {refused['right']} instead of {refused['left']} customers, as computed", flush=True)
 
