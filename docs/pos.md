@@ -109,7 +109,8 @@ No recorded run printed on a physical receipt printer.
 
 Recent register sales link to the existing order-management screen with their documents,
 payment and customer. The buyer of a paid sale took the goods along. Its order lists no parcel,
-no shipping step and no delivery address, and is completed unless it still owes something else.
+no shipping step and no delivery address, and is completed unless it still owes something else. A sale
+without goods, for example of an access right only, stays **Received** until you complete it.
 
 A sale on account stays **Received**. Once its money is recorded, the order offers
 **The buyer took the goods along** beside the steps of a parcel, because only you know whether

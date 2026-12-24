@@ -103,7 +103,7 @@ export default function OrderReturns({
             </ul>
             {entry.refundMinor > 0 && (
               <p>
-                {o("returnRefund")}: <strong>{money(entry.refundMinor)}</strong>
+                {o("priceOfGoods")}: <strong>{money(entry.refundMinor)}</strong>
               </p>
             )}
             {entry.creditMinor > 0 && (
@@ -165,6 +165,7 @@ export default function OrderReturns({
               busy={busy || !brought.enabled}
               confirm={o("recordGoodsBack")}
               money={money}
+              revision={order.revision}
               quote={(pieces) => onQuote(brought, pieces)}
               onRecord={async (goods) => {
                 const done = await onRecord(brought, goods);

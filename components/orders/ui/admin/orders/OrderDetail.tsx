@@ -35,6 +35,12 @@ import {
   TextArea,
 } from "../../../../../frontend/src/kit/ui";
 import "./orders.css";
+/** What an order still has to pay back for the goods of its returns, in minor units. */
+const owedBack = (order: any) =>
+  ((order.workflow?.openObligations ?? []) as OpenObligation[]).reduce(
+    (sum, step) => sum + (step.owed?.amountMinor ?? 0),
+    0,
+  );
 export default function OrderDetail({
   id,
   request,
@@ -144,8 +150,8 @@ export default function OrderDetail({
       setOrder({ ...order, ...result });
       retry.current = undefined;
     });
-  /** Asks what a refund of these pieces comes to; the server answers with the order as it would be and changes nothing. */
-  const quote = async (a: OrderAction, positions: Pieces[]) => {
+  /** Asks what is still to be paid for these pieces; the server answers with the order as it would be and changes nothing. Money that went back before counts, so it is what the order would owe more than now. */
+  const quote = async (a: OrderAction, positions: Pieces[]): Promise<Quote> => {
     const would = await request(`/api/merchant/orders/${id}/transition`, {
       revision: order.revision,
       kind: a.kind,
@@ -154,7 +160,10 @@ export default function OrderDetail({
       refund: "owed",
       preview: true,
     });
-    return would.returns.at(-1) as Quote;
+    return {
+      refundMinor: Math.max(0, owedBack(would) - owedBack(order)),
+      creditMinor: would.returns.at(-1).creditMinor,
+    };
   };
   /** The merchant confirms a step nothing else records; the rental behind a step moves on instead. */
   const confirmStep = ({ nodeKey, confirm }: OpenObligation) =>

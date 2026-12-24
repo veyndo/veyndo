@@ -597,6 +597,12 @@ pub async fn open_obligations(
     Ok(agreement.as_ref().map(open_of).unwrap_or_default())
 }
 
+/// Whether an open step asks for a carrier although `order` was paid at the register: its goods are handed over there, and no
+/// parcel of it waits. No list of what an order still needs names such a step.
+pub fn stays_at_register(order: &Value, obligation: &str) -> bool {
+    obligation == SHIP_PARCEL && paid_at_register(order)
+}
+
 /// What a screen shows as open: the open obligations without steps the stored order shows as done and its agreement
 /// has not recorded yet. An order from before its changes were recorded has them; its next change brings them forward.
 /// A step that is ready and that no payment, parcel or return settles says how the merchant confirms it.
@@ -615,10 +621,7 @@ pub async fn still_open(
     let shown = shown(order);
     let mut open = open_of(&agreement);
     open.retain(|step| step.recorded || !shown.settles(&step.obligation));
-    if paid_at_register(order) {
-        // Its goods are handed over at the register. No parcel of it waits for a carrier.
-        open.retain(|step| step.obligation != SHIP_PARCEL);
-    }
+    open.retain(|step| !stays_at_register(order, &step.obligation));
     if open.is_empty() {
         return Ok(open);
     }

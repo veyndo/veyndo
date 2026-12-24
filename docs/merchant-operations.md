@@ -313,13 +313,14 @@ A buyer brings back what does not fit, or a parcel returns to its sender. Record
    were not returned yet, so no piece comes back twice.
 2. Enter how many of them go back into the stock. Leave out damaged ones.
 3. Choose the refund: none, for an exchange; to be paid out later, which shows the amount as owed; or just
-   paid out, which also records the money. The page shows the amount before you record it.
+   paid out, which also records the money. The page shows what is still to be paid before you record it:
+   money that went back for this order earlier counts towards the price of the pieces.
 
 With a refund the step is an accepted withdrawal of exactly these pieces, with the same price and the same
 effect on the agreement. Without one the contract stands, and a withdrawal can still follow. A completed
-order stays completed. What an app or a payment provider collected is paid back there, so **just paid out** is
-offered only for money the shop took itself. Goods that are still on their way to the buyer come back together
-with their price.
+order stays completed. What a payment provider collected is paid back there, and its receipt records it. **Just
+paid out** is offered for money the shop took itself and for money a sales channel collected, whose refunds send
+no receipt here. Goods that are still on their way to the buyer come back together with their price.
 
 Over the API and MCP (`merchant.order.transition`) this is the action `goods_back` of the order:
 
@@ -337,11 +338,13 @@ Over the API and MCP (`merchant.order.transition`) this is the action `goods_bac
 ```
 
 `refund` is `none`, `owed` or `paid`. `preview: true` answers with the order as it would be and changes nothing.
+In the last entry of `returns`, `refundMinor` is what the buyer gets back for the pieces in all; with `owed` the
+refund step in `workflow.openObligations` says under `owed.amountMinor` how much of it is still to be paid.
 Without `restock` the order asks later which of the pieces the stock gets (`state: "restocked"`, `returnId`,
 `restock`), once per return. The stock takes back at most what the order took from it. An order without goods of
-the stock does not offer the step, and a rented thing [comes back through its rental](modular-business-models.md).
-The step needs `orders.write` and `customers.pii`, and the history of the order names the person, the pieces and
-how many the stock has again.
+the stock does not offer the step, and a rented thing [comes back through its
+rental](modular-business-models.md). The step needs `orders.write` and `customers.pii`, and the history of the
+order names the person, the pieces and how many the stock has again.
 
 `GET/PUT /api/merchant/order-state-machine` exposes the shop-owned translated
 state graph. Merchant/app definitions can add states and transitions; validation

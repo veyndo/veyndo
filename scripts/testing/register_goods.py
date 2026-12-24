@@ -68,6 +68,17 @@ def verify(call, command, owner, member, foreign, address):
     kernel_ledger.check(shop, [sale])
     print('PASS goods that come back after a completed register sale are recorded at it: the stock gets the sellable pieces once, the buyer the money, and the history the person')
 
+    # Ten euros went back before the goods did. They are part of the price, so the drawer pays only the rest, and the preview says so.
+    sale = sell([(mug, 2)])
+    move(sale, 'payment', 'refunded', amountMinor=1000)
+    back = {'positions': [{'id': mug, 'quantity': 2}], 'restock': [{'id': mug, 'quantity': 2}]}
+    would = move(sale, 'return', 'received', preview=True, refund='owed', **back)
+    assert [step['owed']['amountMinor'] for step in would['workflow']['openObligations'] if step.get('owed')] == [4000], would['workflow']
+    done = move(sale, 'return', 'received', refund='paid', **back)
+    assert (done['returns'][-1]['refundMinor'], done['payment']['refundedMinor'], done['payment']['state']) == (5000, 5000, 'refunded'), done['payment']
+    assert owes(sale) == set()
+    kernel_ledger.check(shop, [sale])
+
     def shipping(order):
         """The steps of an order that are about a carrier: shipping itself, a parcel of its own, and what the agreement waits for."""
         flow = read(order)['workflow']
@@ -87,6 +98,10 @@ def verify(call, command, owner, member, foreign, address):
     kernel_ledger.query("""UPDATE orders SET data=jsonb_set(data,'{payment,provider}','"cash"') WHERE tenant=:'shop' AND id=:'order' RETURNING 1;""", shop=shop, order=earlier)
     assert shipping(earlier) == [] and read(earlier)['workflow']['atRegister'] and step(earlier, 'hand_over')['enabled'], read(earlier)['workflow']
     assert 'takenAlong' in str(move(earlier, 'delivery', 'shipped', 409))
+    # The list of what its agreement still waits for says the same: the hand-over, and no parcel.
+    agreed = call(f'{COMMERCE}orders/{earlier}/obligations', None, owner)
+    waits = [(step['nodeKey'], step['waitsFor']) for step in agreed['obligations'] if step['state'] in ('ready', 'pending')]
+    assert (agreed['open'], waits) == (1, [('attest_delivery', [])]), waits
     for sold in (later, earlier):
         move(sold, 'delivery', 'delivered', 403, member, action='hand_over')
         done = move(sold, 'delivery', 'delivered', action='hand_over')

@@ -283,7 +283,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "153d9f79c2f7f8cc7c83e1a5f7077e1d832ed9e06a61dd7d57cbb8a7aaca89f6",
+    "sourceHash": "4562c03edc1e6fef5296f05f62e3e5fffefd0ca5d9dd1c87069df2a2b84c409e",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -774,7 +774,7 @@
         }
       ]
     },
-    "contractHash": "64d6033fd398faa7adcb27ab4b864899582df71b5e6a2c40948716991d8ce148",
+    "contractHash": "eb5dd23090dbaf9a5e384fb631cf6452d127119f02eb2e236250aa5b93c0c82c",
     "events": [
       "category.custom_fields_changed.v1.json",
       "migration.record.imported.v1.json",
@@ -793,7 +793,8 @@
       "components/catalog/migrations/0009-media-objects.sql",
       "components/catalog/migrations/0010-product-embedding-intake.sql",
       "components/catalog/migrations/0011-product-feeds.sql",
-      "components/catalog/migrations/0013-custom-fields.sql"
+      "components/catalog/migrations/0013-custom-fields.sql",
+      "components/catalog/migrations/0049-marks-per-change.sql"
     ],
     "operations": {
       "catalog.detail": {
@@ -1118,7 +1119,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "fd74bea3833b10f764df4dfc4c8478745d7eca71ef9542eb31fece0f5df72bed",
+    "sourceHash": "66157b99ad14e435266c8f63b2d5b47996cf3f1a1a5c5c3f31805867e0b69752",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -1425,7 +1426,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "3568e1b3c3c58e3ec9852618314b03f8b5fc0d14ead9d7d1595d9ec3b3e8f494",
+    "sourceHash": "3cc3b5e37a1ccecc8d20edfc191608862ca886709225e44baee07abbdfadc7da",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2048,7 +2049,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "861e0cef3fe442d14d48ea0d13ffb148a4c9e4ce05d8e66b5815086b5dd2f832",
+    "sourceHash": "0e8d773e2210162961dcc835c4bb04c23dda315031b60beed13d375dd3b3ef68",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3274,7 +3275,7 @@
       "POST /api/merchant/supply/approve",
       "POST /api/merchant/supply/proposal"
     ],
-    "sourceHash": "b5230cd19628c64ed9fd1c3d5197c28ae32aa67e9507e040835220c6a1abd728",
+    "sourceHash": "576e79249e411b57d353e462d8d8227f2e69e8dce925ec38086f905faf2b72d0",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3531,7 +3532,7 @@
         }
       ]
     },
-    "contractHash": "2d2023c1800c9ce9dcfc2e55cc52b0e70290c2f835a042bb65b63498a65d9b48",
+    "contractHash": "6fd18e784fae518ec80293405f566ad614a1165e692d67e02e497a1aa757138b",
     "events": [
       "agreement.committed.v1.json",
       "commerce.model.compiled.v1.json",
@@ -3801,7 +3802,7 @@
           "merchant.order"
         ],
         "requiresApproval": true,
-        "schemaHash": "5b1eb5b762b8e9d48bfc1d19082f50100affdde97303b7f3d1b0e7ff8b08da9e"
+        "schemaHash": "7c8f2c9d9da667524ea1cb9a58ea6015c753fd7b7560d308c006de3a06276e86"
       },
       "merchant.orders": {
         "hasOutput": true,
@@ -3912,7 +3913,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "e90dc0458f399a343d69c1e516c337402de46942975efb8795ac134f3bf07ee3",
+    "sourceHash": "8f06167cae234e42d5c2123054cc6b9e68a71d5586211c467211fd5ba217036e",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4007,7 +4008,7 @@
         }
       ]
     },
-    "contractHash": "83ced241b4c091f9e7acdad6f74617e9044f5ac9944f35ffe0cec885debce76f",
+    "contractHash": "0c7d0cda4ed40ba7acaba9de0e61230edded921d093675b9ffc8c4ed07783a1d",
     "events": [
       "payment.captured.v1.json",
       "payment.clarification_required.v1.json",
@@ -4044,7 +4045,8 @@
       "components/payments/migrations/0026-split-pages.sql",
       "components/payments/migrations/0031-unclear-effects.sql",
       "components/payments/migrations/0039-economic-defaults.sql",
-      "components/payments/migrations/0040-partner-shares.sql"
+      "components/payments/migrations/0040-partner-shares.sql",
+      "components/payments/migrations/0049-refunds-to-recover.sql"
     ],
     "operations": {
       "checkout.payment.instructions": {
@@ -4214,7 +4216,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "8f4f774e8aba35ee9cdf22fd43aeadb209d670cbfecddd655cc304b5e2874e12",
+    "sourceHash": "9ea8b9d063c3d0e9be1f36e9885f0bba3877c937d3489eaa516c2d8d7084c0e7",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
@@ -4802,7 +4804,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "830cf49baceaf3b15d5a90115e3af9ee26ba88d2b21b04ad5e3d5ad47b4cd7c0",
+    "sourceHash": "2ea8d16e05b595d09151b8add231bb23360c21d40e269c1721a449aa47ccabca",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -5064,7 +5066,7 @@
       "GET /store-api/privacy/consent",
       "PUT /store-api/privacy/consent"
     ],
-    "sourceHash": "a2a339e07a075913856763b1b7879c15a5168e9f13a125f8b1cf3d17990644bb",
+    "sourceHash": "c22b5485b56ff6d2899e6c49802bed2e6e6117a2c6d785139f27eb6116b55cf2",
     "studio": [
       "components/shop/ui/admin/settings/studio-extension.ts"
     ],
@@ -5505,7 +5507,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "7f1c657aef2a3b0c2c80a9adcb037046ce8dab17b8b03b0941cc22590f5bacc0",
+    "sourceHash": "a69f150f20c60d69be04cce8c777383878e2c493e46f6ae72259e031fd7c4c79",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",
