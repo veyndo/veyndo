@@ -574,6 +574,24 @@ struct Positions {
     positions: Vec<Value>,
 }
 
+/// What every parcel holds that is still promised, whether it left the shop or not.
+fn under_contract(ordered: &Ordered, earlier: &[Return]) -> Vec<BTreeMap<String, u64>> {
+    // What never travels leaves no trace in a parcel when it is withdrawn.
+    let mut gone = sums(earlier.iter().flat_map(|entry| &entry.positions));
+    gone.retain(|id, _| never_travels(ordered, id));
+    (ordered.deliveries.iter().enumerate())
+        .map(|(index, parcel)| {
+            let mut held = still_out(parcel, index, earlier);
+            // What never travelled with a parcel that is over is still promised.
+            held.retain(|id, _| !settled_parcel(&parcel.state) || never_travels(ordered, id));
+            for (id, taken) in take_from(&mut gone, &held) {
+                held.entry(id).and_modify(|quantity| *quantity -= taken);
+            }
+            held
+        })
+        .collect()
+}
+
 /// Takes a withdrawal out of the order document: parcels that did not leave stay, what left has to come back.
 /// `None` when an earlier withdrawal took everything already.
 pub fn take(order: &mut Value, wanted: Wanted<'_>) -> Result<Option<Taken>> {
@@ -589,23 +607,7 @@ pub fn take(order: &mut Value, wanted: Wanted<'_>) -> Result<Option<Taken>> {
             merge(stored, json!({ "positions": parcel.positions }))?;
         }
     }
-    // What never travels leaves no trace in a parcel when it is withdrawn.
-    let mut gone = sums(earlier.iter().flat_map(|entry| &entry.positions));
-    gone.retain(|id, _| never_travels(&ordered, id));
-    let goods: Vec<BTreeMap<String, u64>> = ordered
-        .deliveries
-        .iter()
-        .enumerate()
-        .map(|(index, parcel)| {
-            let mut held = still_out(parcel, index, &earlier);
-            // What never travelled with a parcel that is over is still promised.
-            held.retain(|id, _| !settled_parcel(&parcel.state) || never_travels(&ordered, id));
-            for (id, taken) in take_from(&mut gone, &held) {
-                held.entry(id).and_modify(|quantity| *quantity -= taken);
-            }
-            held
-        })
-        .collect();
+    let goods = under_contract(&ordered, &earlier);
     // What is in no parcel, such as a digital article, is withdrawn without anything to keep back.
     let mut left = unshipped(&ordered, &earlier);
     let mut loose = left.clone();
