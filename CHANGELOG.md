@@ -20,6 +20,9 @@
   long it has to be.
 - A request about a business package that cannot be read is answered with the place that is wrong and what is wrong there.
 - Two people who save the same product at once no longer wait for each other at the marks of the listing or the product feeds.
+- A change of the settings, a comparison of a sandbox and a release get their turn in a shop that sells without a pause: purchases that
+  come later let them go first for up to two seconds.
+- An edit of a product and two purchases of it can no longer wait for each other in a circle. One of them used to end as an internal error.
 - A change that waits too long for another one of the same offer, agreement or account is answered with `503` and may be sent again. It
   used to end as an internal error.
 
