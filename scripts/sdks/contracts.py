@@ -167,14 +167,23 @@ def problem_schema():
     text = FAILURE.read_text()
     kinds_block = re.search(r'enum Kind \{(.*?)\}', text, re.S)[1]
     kinds = [re.sub(r'(?<!^)([A-Z])', r'_\1', name).lower() for name in re.findall(r'^\s*([A-Z]\w*),', kinds_block, re.M)]
-    struct = re.search(r'struct Problem \{(.*?)\n\}', text, re.S)[1]
     properties, required = {}, []
     rust_types = {'bool': {'type': 'boolean'}, 'str': {'type': 'string'}, 'i64': {'type': 'integer'}, 'Kind': {'type': 'string', 'enum': kinds},
                   'Value': {'type': 'object', 'additionalProperties': True},
                   'Waiting': v1.open_documents()}
-    for attributes, name, rust in re.findall(r'((?:\s*#\[[^\]]*\]\s*)*)\s*(\w+):\s*([^,]+),', struct):
+
+    def fields(struct):
+        """What a struct writes: the fields of a flattened one stand in its place, and a skipped one stays inside the server."""
+        body = re.search(rf'struct {struct} \{{(.*?)\n\}}', text, re.S)[1]
+        for attributes, name, rust in re.findall(r'((?:\s*#\[[^\]]*\]\s*)*)\s*(\w+):\s*([^,]+),', body):
+            inner = re.fullmatch(r'Option<(?:Box<)?(\w+)>{1,2}', rust.strip())
+            if '#[serde(flatten)]' in attributes:
+                yield from fields(inner[1])
+            elif '#[serde(skip)]' not in attributes:
+                yield attributes, name, rust, inner
+
+    for attributes, name, rust, inner in fields('Problem'):
         key = re.sub(r'_([a-z])', lambda m: m[1].upper(), name)
-        inner = re.fullmatch(r'Option<(?:Box<)?(\w+)>{1,2}', rust.strip())
         properties[key] = dict(rust_types[(inner[1] if inner else rust.strip())])
         if 'skip_serializing_if' not in attributes and not inner:
             required.append(key)
