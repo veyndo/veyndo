@@ -111,6 +111,20 @@ const brokenWords = (locator) =>
     }),
   );
 
+/** The found elements whose words take more than one line, with the height they take. */
+const brokenLines = (locator) =>
+  locator.evaluateAll((all) =>
+    all.flatMap((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const lines = [...range.getClientRects()].filter((r) => r.width > 1);
+      const apart =
+        Math.max(...lines.map((r) => r.bottom)) -
+        Math.min(...lines.map((r) => r.top));
+      return apart > 26 ? [`${node.textContent.trim()}: ${apart}px`] : [];
+    }),
+  );
+
 const main = (page) => page.locator(".studio-main");
 const button = (page, name) =>
   main(page).getByRole("button", { name, exact: true }).first();
@@ -178,12 +192,14 @@ async function listTools(page, size) {
     await inSight(last, menu.getByText(last, { exact: true }));
 }
 
-/** German has the longer words. */
-const inGerman = (page) =>
+const inLanguage = (page, locale) =>
   page
     .getByRole("banner")
-    .getByRole("combobox", { name: "Language" })
-    .selectOption("de-DE");
+    .getByRole("combobox")
+    .filter({ has: page.locator('option[value="es-ES"]') })
+    .selectOption(locale);
+/** German has the longer words. */
+const inGerman = (page) => inLanguage(page, "de-DE");
 /** The page keeps a distance from the frame of Studio, on its left and above its heading. */
 async function pageMargin(page, name) {
   const heading = main(page).getByRole("heading", { level: 1, name });
@@ -197,6 +213,28 @@ async function pageMargin(page, name) {
 
 /** What is measured: the area of Studio, more of its address, the steps on it and the measurement itself. */
 const checks = {
+  overview: {
+    area: "overview",
+    run: async (page) => {
+      const buttons = page.locator(".report-actions button");
+      await buttons.nth(3).waitFor();
+      for (const locale of ["en-GB", "de-DE", "fr-FR", "es-ES"]) {
+        await inLanguage(page, locale);
+        await page.locator(`html[lang^="${locale.slice(0, 2)}"]`).waitFor();
+        assert.deepEqual(
+          await brokenLines(buttons),
+          [],
+          `A button of the reports takes two lines (${locale})`,
+        );
+        const frame = await place(page.locator(".report-actions"));
+        for (const button of await places(buttons))
+          assert.ok(
+            button.left >= frame.left - 1 && button.right <= frame.right + 1,
+            `${button.text} leaves the reports (${locale})`,
+          );
+      }
+    },
+  },
   orders: {
     area: "orders",
     run: async (page, size) => {
@@ -368,18 +406,11 @@ const checks = {
       assert.ok((await buttons.count()) >= 3, "The buttons of App Studio");
       const preview = page.locator(".app-canvas-actions .vy-button");
       await inSight("The preview of App Studio", preview);
-      const broken = await buttons.or(preview).evaluateAll((all) =>
-        all.flatMap((node) => {
-          const range = document.createRange();
-          range.selectNodeContents(node);
-          const lines = [...range.getClientRects()].filter((r) => r.width > 1);
-          const apart =
-            Math.max(...lines.map((r) => r.bottom)) -
-            Math.min(...lines.map((r) => r.top));
-          return apart > 26 ? [`${node.textContent.trim()}: ${apart}px`] : [];
-        }),
+      assert.deepEqual(
+        await brokenLines(buttons.or(preview)),
+        [],
+        "A button of App Studio takes two lines",
       );
-      assert.deepEqual(broken, [], "A button of App Studio takes two lines");
       const frame = await place(bar);
       for (const button of await places(buttons))
         assert.ok(
