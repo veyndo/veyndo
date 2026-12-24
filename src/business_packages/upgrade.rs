@@ -5,8 +5,9 @@ use super::inputs::Inputs;
 use super::leaving::carried;
 use super::review::{Against, Ask, Checked, Standing, asks, refused, untold};
 use super::units::{self, Locales, PAGES};
-use super::{Tx, origin::Base};
+use super::{Tx, origin::Base, pages};
 use crate::foundation::App;
+use crate::glass_ops_quality::Verifier;
 use crate::modular_commerce::{release_units, sharing};
 use crate::staging::Releases;
 use serde::{Deserialize, Serialize};
@@ -111,6 +112,14 @@ pub(super) struct Plan {
 impl Plan {
     pub(super) fn waiting(&self) -> impl Iterator<Item = &Step> {
         self.steps.iter().filter(|step| step.state == State::Waits)
+    }
+
+    /// The pages made with Glass that wait in this shop for a build, with what keeps it from building them.
+    pub(super) fn pages(&self) -> impl Iterator<Item = Value> {
+        let arrives = |step: &&Step| [State::New, State::Taken].contains(&step.state);
+        let steps = self.steps.iter().filter(arrives);
+        let pages = steps.filter(|step| step.kind == Some(Kind::Surface));
+        pages.map(|step| json!({"key": step.key, "reason": step.reason}))
     }
 }
 
@@ -665,14 +674,25 @@ impl<'a> Meeting<'a> {
         self.step(key, state);
     }
 
+    /// A page made with Glass writes no row of the shop: its definition arrives with the origin of the business, and
+    /// what is live stays until a person of the shop has it built, measured and put live.
+    fn page(&mut self, key: &str) {
+        let arrives = self.found.package.units.get(key);
+        let before = self.standing.base.as_ref();
+        let before = before.and_then(|base| base.units.get(key));
+        let state = match before {
+            _ if self.said.keep.contains(key) => State::Kept,
+            None => State::New,
+            before if before == arrives => State::Same,
+            Some(_) => State::Taken,
+        };
+        self.step(key, state).reason = (!Verifier::configured()).then_some(pages::BUILD_HOST);
+    }
+
     fn unit(&mut self, key: &str, new: &Version<'a>, base: Option<&Version<'a>>) -> Result<()> {
         let kind = units::kind(key).ok_or_else(|| bad(format!("Unknown unit {key}")))?;
         if kind == Kind::Surface {
-            let detail = format!(
-                "This installation builds no surface from a package yet, so {key} cannot be imported"
-            );
-            self.refuse("surface", key, detail);
-            self.step(key, State::Refused);
+            self.page(key);
             return Ok(());
         }
         if kind == Kind::Model {

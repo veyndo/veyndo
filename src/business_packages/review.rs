@@ -6,7 +6,7 @@ use super::inputs::Inputs;
 use super::leaving::carried;
 use super::origin::{self, Base};
 use super::upgrade::{self, Plan, Said, State as Became};
-use super::{Tx, understood, units};
+use super::{Tx, pages, understood, units};
 use crate::auth::permit;
 use crate::foundation::App;
 use crate::modular_commerce::sharing::{self, Share};
@@ -41,7 +41,7 @@ use veyndo_studio::store::staging_clone::active_manifests;
 pub(super) struct Ask {
     /// The digest of the rest, so an approval holds for exactly this value.
     pub id: String,
-    /// `permission`, `contract`, `price` or `address`.
+    /// `permission`, `contract`, `code`, `price` or `address`.
     pub kind: &'static str,
     pub unit: String,
     pub pointer: String,
@@ -220,6 +220,10 @@ pub(super) fn asks(key: &str, kind: Kind, value: &Value, found: &Release) -> Res
             "code" if kind == Kind::App => {
                 asked.push(("price", field.pointer.clone(), field.value.clone()));
             }
+            // What somebody wrote for a page runs in the browser of whoever opens it.
+            "code" if kind == Kind::Surface => {
+                asked.push(("code", field.pointer.clone(), field.value.clone()));
+            }
             // Nobody reads a compiled program, so its digest stands for it.
             "component" if kind == Kind::App => {
                 asked.push(("price", field.pointer.clone(), json!(digest(&field.value))));
@@ -233,7 +237,9 @@ pub(super) fn asks(key: &str, kind: Kind, value: &Value, found: &Release) -> Res
         Reason::PhoneNumber,
         Reason::AccountNumber,
     ];
-    for finding in &found.findings {
+    // A person agrees to the sources of a page as a whole, with every address in them.
+    let findings = found.findings.iter().filter(|_| kind != Kind::Surface);
+    for finding in findings {
         if foreign.contains(&finding.reason) {
             let stated = value.pointer(&finding.pointer).cloned();
             let stated = stated.unwrap_or_else(|| json!(finding.excerpt));
@@ -313,6 +319,9 @@ pub(super) fn checked(files: &Files, keys: &Value) -> Result<Checked> {
         let found = released(key, release(kind, value, &[], &own))?;
         if kind == Kind::App {
             contracted(key, value, keys)?;
+        }
+        if kind == Kind::Surface {
+            pages::sound(key, value, &package)?;
         }
         all.extend(asks(key, kind, value, &found)?);
         inputs.extend(found.inputs.clone());

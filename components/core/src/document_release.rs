@@ -76,9 +76,10 @@ impl Kind {
         }
     }
     /// Whether a value can become a named input inside the document. An app keeps what belongs to a shop in its
-    /// declared settings and secrets, and its reviews hold for the unchanged definition only.
+    /// declared settings and secrets, and its reviews hold for the unchanged definition only. A page is built from
+    /// its sources as they are.
     fn has_inputs(self) -> bool {
-        !matches!(self, Self::App | Self::Card)
+        !matches!(self, Self::App | Self::Card | Self::Surface)
     }
 }
 

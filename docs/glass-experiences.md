@@ -67,6 +67,10 @@ The dock for design wishes appears only in the merchant preview in Studio. It se
 
 **Send** opens the shop designer at the section the region stands for; from the live shop it first offers a private draft and takes the request along. The proposal is merged with everything you change on the page in the meantime ([when you change the page while a proposal waits](personal-workspace-and-shop-design.md#when-you-change-the-page-while-a-proposal-waits)).
 
+## A page at another installation
+
+A live page can go to another installation inside [a business as files](business-package.md#pages-made-with-glass): as the sources and protected regions a person wrote, with the model, direction, name and language it is built from. The document, its signature and its measurement stay. The shop that takes the business over [builds the page itself](business-package.md#build-a-page-that-arrived) and follows the four steps above.
+
 ## Versions from earlier releases
 
 Live versions stay live after the upgrade. A stored version without a browser audit cannot be released or restored. Build it again or queue a check, then release it. An imported handover follows the same rule: the target shop rebuilds every experience, lists it under `pendingDeployments` and releases nothing by itself. The handover file `veyndo-handover/v1` is one of [two older transfer formats](shared-capabilities.md#two-older-formats-for-moving-a-business) and gets no new features.

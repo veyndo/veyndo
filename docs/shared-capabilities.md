@@ -170,6 +170,8 @@ no field for customers, orders or credentials; it leaves out only definitions th
   imports it; the licence of the offer says what it may do with it.
 - Search by meaning needs the embedding model and Qdrant. Without them only words are compared, and an offer in
   another language may be missed.
+- A page made with [Glass](glass-experiences.md) is no capability of its own. It goes to another installation inside
+  [a business package](business-package.md#pages-made-with-glass), by the same list of fields.
 - There are no updates: a new version is a new offer. A shop that has the app installed is not shown another version of
   it and is told only of a withdrawal.
 - A search looks at the newest 1000 offers of the installation. An older one stays open under its address.

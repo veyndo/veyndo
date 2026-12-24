@@ -3,7 +3,7 @@
 use super::leaving::{self, Decided};
 use super::origin::{self, Base};
 use super::selection::{self, Business, Wish};
-use super::{Tx, understood, units};
+use super::{Tx, pages, understood, units};
 use crate::auth::permit;
 use crate::commerce;
 use crate::foundation::App;
@@ -377,11 +377,12 @@ async fn read(a: &App, t: &str, asked: &Packing) -> Result<(Business, Option<Bas
     let mut tx: Tx<'_> = a.core.db.begin().await?;
     let shop = snapshot(&Releases(a), &mut tx, t).await?;
     let base = origin::of(&mut tx, t, &asked.publisher, &asked.name).await?;
+    let pages = pages::made(a, &mut tx, t).await?;
     let wish = Wish {
         with: &asked.with,
         without: &asked.without,
     };
-    let business = selection::collect(&mut tx, t, &shop, base.as_ref(), &wish).await?;
+    let business = selection::collect(&mut tx, t, (&shop, pages), base.as_ref(), &wish).await?;
     // Reading takes the locks of a release and changes nothing.
     tx.rollback().await?;
     Ok((business, base))

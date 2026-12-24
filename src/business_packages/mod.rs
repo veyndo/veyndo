@@ -16,6 +16,7 @@ mod import;
 mod inputs;
 mod leaving;
 mod origin;
+mod pages;
 mod review;
 mod selection;
 mod signing;
@@ -81,6 +82,11 @@ pub(crate) fn router() -> Router<App> {
             "/api/business-packages/export",
             &[("POST", "environments.manage")],
             post(export::export_http).layer(DefaultBodyLimit::max(DECISIONS)),
+        )
+        .secure_route(
+            "/api/business-packages/pages",
+            &[("GET", "channels.read"), ("POST", "channels.manage")],
+            get(pages::list_http).post(pages::build_http),
         )
         .secure_route(
             "/api/environments/{id}/package",

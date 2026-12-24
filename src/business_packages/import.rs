@@ -134,7 +134,7 @@ pub(super) async fn import_of(
         let standing = standing(h, place, &found, &shop).await?;
         if standing.replayed {
             tx.rollback().await?;
-            return Ok(json!({"business": business, "environment": environment, "written": [], "replayed": true, "off": [], "unchecked": []}));
+            return Ok(json!({"business": business, "environment": environment, "written": [], "replayed": true, "off": [], "unchecked": [], "pages": []}));
         }
         admit(&standing.against)?;
         let inputs = standing.inputs(&found, &shop, &asked.inputs)?;
@@ -147,6 +147,7 @@ pub(super) async fn import_of(
         let mut plan = upgrade::plan(a, h, &mut tx, (&found, &standing, &inputs), &shop, said).await?;
         admit(&plan.against)?;
         decided(&asked, &mut plan)?;
+        let pages: Vec<Value> = plan.pages().collect();
         let written: Vec<String> = plan.units.keys().cloned().collect();
         let units = Value::Object(plan.units);
         package::receive(&host, &mut tx, h, environment, &written, (&units, &shop)).await?;
@@ -156,8 +157,8 @@ pub(super) async fn import_of(
         tx.commit().await?;
         Ok(json!({
             "business": business, "environment": environment, "written": written, "replayed": false,
-            // What a person still does: switch flows on, and look at the values nobody could look up.
-            "off": plan.off, "unchecked": unchecked,
+            // What a person still does: switch flows on, look at the values nobody could look up, and have pages built.
+            "off": plan.off, "unchecked": unchecked, "pages": pages,
         }))
     })
     .await

@@ -346,7 +346,7 @@ pub(crate) fn enforce_operator_role(
 }
 
 /// Whether a stored artifact may go live; `None` when it does not exist.
-async fn promotion_state(
+pub(crate) async fn promotion_state(
     conn: &mut sqlx::PgConnection,
     tenant: &str,
     digest: &str,

@@ -5,11 +5,13 @@ Two installations with restricted logins, enforced scopes and databases of their
 command-line client, switched off, and never reached again; no process of the suite reaches another machine, so no AI provider answers either. The target
 checks the files, shows every permission, price and address, imports them into a private sandbox and releases it; a buyer takes the combined offer in Chromium
 at the price from the files. Whatever is not signed, not released, not stated or not approved leaves the database of the target as it was, and calls nobody.
+Pages made with Glass arrive as what somebody wrote for them; the target builds and measures them itself once it has a page verifier.
 `testing/business_files.py` reads, changes and signs the files apart from the Rust code. Synthetic data only.
 """
 import base64
 import json
 import os
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -19,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from testing import business_files as files
-from testing import offline
+from testing import business_pages, offline
 from testing.app_approval import consent
 from testing.business_records import Shop
 from testing.installation import BINARY, Installation, until
@@ -743,7 +745,8 @@ def main():
     other, stranger = files.Publisher('atelier', 'main'), files.Publisher('nobody', 'main')
     known = json.dumps({'werkstatt': {'2026': good.public, '2025': {'key': retired.public, 'revoked': True}}, 'atelier': {'main': other.public}})
     source = Installation('packing', '55' * 32, APP_SERVICES=gateways[0].services())
-    target = Installation('receiving', '66' * 32, APP_SERVICES=gateways[1].services(), APP_PUBLISHERS=known)
+    # The target has no page verifier until its operator sets one up at the end.
+    target = Installation('receiving', '66' * 32, APP_SERVICES=gateways[1].services(), APP_PUBLISHERS=known, GLASS_QA_SIGNING_KEY='')
     apart(source, target)
     try:
         apart(source, Installation('twin', '55' * 32))
@@ -767,6 +770,7 @@ def main():
             an_unlisted_field_stops_the_export(source, shop, decided)
             sign(business, good)
             nothing_private_leaves(business, hidden)
+            pages = business_pages.leave(source, good, MARK)
             git(repository, 'add', '-A')
             git(repository, 'commit', '-qm', 'Publish the business')
             source.stop()
@@ -792,6 +796,13 @@ def main():
             its_apps_answer(target, receiver)
             its_origin_is_kept(target, receiver, package)
             leaves_as_it_came(target, receiver, business, repository)
+            hire = Receiver(target, f'pages-{MARK}')
+            business_pages.arrive(target, hire, pages, good, at_rest, untouched)
+            target.stop()
+            target.env['GLASS_QA_SIGNING_KEY'] = secrets.token_hex(32)
+            target.start()
+            business_pages.built_here(target, hire, pages)
+            business_pages.locks_stay(target, hire)
     finally:
         for host in (source, target):
             host.remove()

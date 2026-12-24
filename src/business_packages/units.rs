@@ -22,15 +22,16 @@ pub(super) fn kind(key: &str) -> Option<Kind> {
 }
 
 /// Whether a unit is about what its key names. The writers of a release go by the document, a comparison with the shop by
-/// the key. A flow, a rule and a promotion have no name but their key, and a surface is refused as a kind.
+/// the key. A flow, a rule and a promotion have no name but their key.
 pub(super) fn is_named(key: &str, kind: Kind, value: &Value) -> bool {
     let of = |place: &str| value.pointer(place).and_then(Value::as_str);
     let versioned = |name: &str, version: &str| Some(format!("{}@{}", of(name)?, of(version)?));
     let stated = match kind {
-        Kind::Flow | Kind::Rule | Kind::Promotion | Kind::Surface => return true,
+        Kind::Flow | Kind::Rule | Kind::Promotion => return true,
         Kind::Model => versioned("/root/id", "/root/version"),
         Kind::PriceRule => versioned("/name", "/version"),
         Kind::Pool => of("/resourceKey").map(str::to_owned),
+        Kind::Surface => of("/surface").map(str::to_owned),
         _ => of("/id").map(str::to_owned),
     };
     format::unit(key)

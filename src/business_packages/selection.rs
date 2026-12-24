@@ -4,6 +4,7 @@
 //! something the business needs.
 use super::export::refusal;
 use super::origin::Base;
+use super::pages::{self, Pages};
 use super::units::{self, Locales, apps, document, kind};
 use crate::modular_commerce::release_units::{self, Sold};
 use crate::modular_commerce::sharing::shared_document;
@@ -33,7 +34,9 @@ pub(super) struct Chosen {
 pub(super) struct Left {
     pub key: String,
     /// `inactive`, `undefined` for a model without a definition, `standard` for what every shop starts with, or `chosen`
-    /// by the owner.
+    /// by the owner. A page made with Glass is `unsealed` when this installation did not sign it as it is stored,
+    /// `undescribed` when an earlier release kept no description of it, `unreadable` when nobody can read a source of it,
+    /// and `unsold` when the shop no longer has its model.
     pub reason: &'static str,
 }
 
@@ -93,6 +96,8 @@ struct Reader<'a> {
     apps: BTreeMap<String, Manifest>,
     /// What the apps that run state about their ports.
     contracts: Vec<(String, Contract)>,
+    /// The definitions of the pages made with Glass.
+    pages: BTreeMap<String, Value>,
 }
 
 impl Reader<'_> {
@@ -115,6 +120,9 @@ impl Reader<'_> {
         let kind = kind(key)?;
         if kind == Kind::Model {
             return Some((kind, self.models.get(key)?.clone()));
+        }
+        if kind == Kind::Surface {
+            return Some((kind, self.pages.get(key)?.clone()));
         }
         let mut value = document(kind, self.shop.get(key)?, &self.locales);
         if [Kind::Rule, Kind::Promotion].contains(&kind) {
@@ -148,6 +156,9 @@ impl Reader<'_> {
             key.strip_prefix("app:")
                 .map_or_else(Vec::new, |app| self.answer(app)),
         );
+        if kind == Kind::Surface {
+            needs.push(format!("model:{}", pages::model(value)));
+        }
         for model in sold {
             needs.extend(model.unit.clone());
             needs.extend(model.needs.iter().cloned());
@@ -174,13 +185,17 @@ fn stays(key: &str, value: &Value) -> Option<&'static str> {
 pub(super) async fn collect(
     tx: &mut sqlx::PgConnection,
     t: &str,
-    shop: &Value,
+    (shop, pages): (&Value, Pages),
     base: Option<&Base>,
     wish: &Wish<'_>,
 ) -> Result<Business> {
     let (sold, undefined) = release_units::sold(&mut *tx, t, shop).await?;
     let shop = shop.as_object().ok_or_else(|| bad("Invalid snapshot"))?;
     let locales = Locales::of(&mut *tx, shop).await?;
+    let pages = pages.selling(base.map(|base| &base.units), |model| {
+        let named = |sold: &Sold| format!("{}@{}", sold.id, sold.version) == model;
+        shop.contains_key(&format!("model:{model}")) || sold.iter().any(named)
+    });
     let mut reader = Reader {
         shop,
         inputs: inputs(shop),
@@ -189,6 +204,7 @@ pub(super) async fn collect(
         sold: &sold,
         apps: BTreeMap::new(),
         contracts: Vec::new(),
+        pages: pages.made,
     };
     for (key, value) in shop {
         if let Some((_, name)) = key
@@ -263,6 +279,8 @@ pub(super) async fn collect(
             }
         }
         roots.extend(sold.iter().filter_map(|model| model.unit.clone()));
+        roots.extend(reader.pages.keys().cloned());
+        business.left.extend(pages.left);
     }
     for key in wish.without {
         if roots.remove(key) {

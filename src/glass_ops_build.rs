@@ -51,6 +51,29 @@ pub(crate) struct RegionWishes {
     allow_locked_override: bool,
 }
 
+impl RegionWishes {
+    /// What a page that brings protected regions of its own asks of the one that is live: its contents stand in the regions
+    /// of the same name, and with `replace` every other region of the live page gives way as well.
+    pub(crate) async fn bringing(
+        conn: &mut PgConnection,
+        (tenant, surface): (&str, &str),
+        regions: &BTreeMap<String, LockedRegionEntry>,
+        replace: bool,
+    ) -> Result<Self> {
+        let contents = regions.iter();
+        let contents = contents.map(|(place, region)| (place.clone(), region.content.clone()));
+        let live = match replace {
+            true => live_regions(conn, tenant, surface).await?,
+            false => BTreeMap::new(),
+        };
+        Ok(Self {
+            locked_overrides: contents.collect(),
+            release_regions: live.into_keys().collect(),
+            allow_locked_override: replace,
+        })
+    }
+}
+
 /// What a person asked for. Stored with the run, so a resumed run builds the same thing.
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -404,6 +427,19 @@ async fn refuse_sources(
 /// The right somebody needs to change or release what a merchant locked.
 pub(crate) const LOCK_RIGHT: &str = "settings.write";
 
+/// The protected regions of the page that is live on a surface.
+async fn live_regions(
+    conn: &mut PgConnection,
+    tenant: &str,
+    surface: &str,
+) -> Result<BTreeMap<String, LockedRegionEntry>> {
+    let Some((_, artifact)) = get_active_deployment(conn, tenant, surface).await? else {
+        return Ok(BTreeMap::new());
+    };
+    let regions = serde_json::from_value(artifact.locked_regions);
+    Ok(carried_regions(&regions.map_err(|e| bad(e.to_string()))?))
+}
+
 /// Regions the new build has to keep: those of the live experience, changed only as the request and its rights allow.
 pub(crate) async fn kept_regions(
     conn: &mut PgConnection,
@@ -412,12 +448,7 @@ pub(crate) async fn kept_regions(
     surface: &str,
     request: &RegionWishes,
 ) -> Result<(BTreeMap<String, LockedRegionEntry>, Option<RegionOverride>)> {
-    let mut kept = match get_active_deployment(conn, tenant, surface).await? {
-        Some((_, artifact)) => carried_regions(
-            &serde_json::from_value(artifact.locked_regions).map_err(|e| bad(e.to_string()))?,
-        ),
-        None => BTreeMap::new(),
-    };
+    let mut kept = live_regions(conn, tenant, surface).await?;
     let wanted = locked_entries(&request.locked_overrides);
     let mut overridden = Vec::new();
     for key in request.release_regions.iter().chain(wanted.keys()) {
