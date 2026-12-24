@@ -272,7 +272,7 @@ def newer(tenant):
         INSERT INTO capacity_pools(tenant,resource_key,total_capacity,unit,updated_at) SELECT '{tenant}','newer-'||i,1,'piece',{later}
         INSERT INTO order_rentals(tenant,id,order_id,resource_key,state,created_at) SELECT '{tenant}','newer-'||i,'newer-'||i,'newer-'||i,'reserved',{later}
         INSERT INTO order_settlement_splits(tenant,order_id,currency,currency_scale,gross_minor,shares,released_parties,created_at)
-            SELECT '{tenant}','newer-'||i,'EUR',2,100,'[{{"partyId":"other","shareMinor":100}}]','[]',{later}
+            SELECT '{tenant}','newer-'||i,'EUR',2,100,'[{{"partyId":"other","role":"seller","obligationId":"other","shareMinor":100}}]','[]',{later}
         INSERT INTO b2b_quotes(tenant,id,unit_id,buyer_id,cart_id,state,revision,data,created_at) SELECT '{tenant}','newer-'||i,'newer','newer','newer-'||i,'requested',1,'{{}}',{later}"""
 
 
