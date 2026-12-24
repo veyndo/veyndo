@@ -5083,8 +5083,8 @@
     },
     "components/orders/src/domain/order_workflow.rs": {
       "status": "reviewed-binding",
-      "sha256": "2283bf817a349764eddad523c2aa0272158a75a569531c1f6e2b054aafe4f301",
-      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
+      "sha256": "ace2ecce544f8323a72aa4294c0ef069a52f4364dcf174d5284e7c08bed9be71",
+      "review": "Agent review of the changed sources: the action catalogue lists no step about a parcel for any sale that was paid at the register, also when nothing of it waits for its buyer; the guards that a proved kernel decides are unchanged"
     },
     "components/orders/src/domain/receipt_instructions.rs": {
       "status": "unproved",
@@ -5208,8 +5208,8 @@
     },
     "components/orders/src/service/kernel_lifecycle.rs": {
       "status": "unproved",
-      "sha256": "0e94a65c3edad4034607a23bb310e51cb4db2bd00cda538eb7f8d51040ef5a1c",
-      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
+      "sha256": "10a42b4ac78ba2efb66458a3a500bb55e095334dae510af1e686a6757033ce9b",
+      "review": "Agent review of the changed sources: the action catalogue lists no step about a parcel for any sale that was paid at the register, also when nothing of it waits for its buyer; the guards that a proved kernel decides are unchanged"
     },
     "components/orders/src/service/next_steps.rs": {
       "status": "unproved",
@@ -11568,8 +11568,8 @@
     },
     "src/modular_commerce/duties.rs": {
       "status": "unproved",
-      "sha256": "98b947f02b63315291736a3e2e5369638b1c1ee9965c8e5c8d331d4e274802a8",
-      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
+      "sha256": "836910711033e9026d5017153d236cf78e8357db481c24da19e60dfa1064060b",
+      "review": "Agent review of the changed sources: the action catalogue lists no step about a parcel for any sale that was paid at the register, also when nothing of it waits for its buyer; the guards that a proved kernel decides are unchanged"
     },
     "src/modular_commerce/endings.rs": {
       "status": "unproved",
@@ -13458,8 +13458,8 @@
       "review": "Reviewed description-led native app compilation, typed handler generation, preserved surface restrictions, SDK asset contract and scoped draft UI; new compiler remains unproved Rust."
     },
     "fixtures/business-tool-views.json": {
-      "sha256": "4bf67b5f301de36db8cff155486e1dc66348a8e098c1c88565ca8f85da52acee",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "caccfce3c8108941f298244ff7739ee85e3c5cc4071b7fd05eeee4709ccd60c9",
+      "review": "Agent review of the changed sources: the action catalogue lists no step about a parcel for any sale that was paid at the register, also when nothing of it waits for its buyer; the guards that a proved kernel decides are unchanged"
     },
     "fixtures/demo-catalog.json": {
       "sha256": "e5d5eea04a7693b3f92fa58be66ad36b7ad01d5920029c29f303693aa0032ba2",
@@ -13622,8 +13622,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "aab58171665fd53e7aa99b53925d56488f20ae012493853bc6d2a997b9594fb0",
-      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
+      "sha256": "0f5555b732c060a79dd9fd20e357c535d37c3e6d16ed2350847f413b76a604f9",
+      "review": "Agent review of the changed sources: the action catalogue lists no step about a parcel for any sale that was paid at the register, also when nothing of it waits for its buyer; the guards that a proved kernel decides are unchanged"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
