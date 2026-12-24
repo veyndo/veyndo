@@ -1,5 +1,6 @@
 /** What became of a partner's share after its payout: what the partner still owes or gets again, what was set off, and every amount that came back with who recorded it. */
 import { formatMinorUnits } from "../../../../../frontend/src/kit/api";
+import { useActorName } from "../../../../../frontend/src/shared/history/actor-name";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useRecordText } from "./record-i18n";
 import type { PartnerAccount, SplitShare } from "./record-lists";
@@ -15,6 +16,7 @@ export default function PartnerAccountNotes({
 }) {
   const { r } = useRecordText();
   const { locale, date } = useLocale();
+  const actorName = useActorName();
   const money = (minor: number) => formatMinorUnits(minor, currency, locale);
   const { waitsMinor, owedBackMinor, repaidMinor, setOffMinor } = account;
   const repayments = account.repayments ?? [];
@@ -46,7 +48,7 @@ export default function PartnerAccountNotes({
                     r("cameBackOn", {
                       amount: money(one.amountMinor),
                       date: date(new Date(one.recordedAt * 1000).toISOString()),
-                      person: one.recordedByName ?? one.recordedBy,
+                      person: actorName(one.recordedBy, one.recordedByName),
                     }),
                     one.setOffAgainst &&
                       r("cameBackBySetOff", {

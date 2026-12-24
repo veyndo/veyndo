@@ -625,7 +625,7 @@ describe("payouts", () => {
       /€15\.00 on .*, recorded by Mia Berg\. Reference: Bank 12/,
     );
     expect(share).toHaveTextContent(
-      /€10\.00 on .*, recorded by operator\. Set off against the payout for order 10031\./,
+      /€10\.00 on .*, recorded by System \/ unknown author\. Set off against the payout for order 10031\./,
     );
     fireEvent.click(
       screen.getByRole("button", { name: /^Record repayment.*trader-a$/ }),

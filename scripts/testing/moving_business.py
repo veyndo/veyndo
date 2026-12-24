@@ -1,6 +1,6 @@
 """A shop in the middle of its business, and how that business goes on after the shop has moved.
 
-`Business` owes and holds one of everything: a rental with a deposit, a machine whose access, hours, inspection and partner share follow its loan, an open usage period, a partly paid order, a partner payout that is due and one whose answer was lost,
+`Business` owes and holds one of everything: a rental with a deposit, a machine whose access, hours, inspection and partner share follow its loan, an open usage period, a partly paid order, a partner payout that is due and one whose answer was lost, a partner who still owes a part of what a refund took back,
 a payment nobody knows the outcome of, a price rule in Wasm, an agreement whose tariff was changed, a personal agent and a purchasing unit with a part of their limits used,
 an uploaded file and a generated page. All of it is made over HTTP; time alone is moved in the database, and the signed package a part of the business came from is
 written there as a release records it.
@@ -97,6 +97,7 @@ class Business:
         self.hire()
         self.part_paid()
         self.unknown_payment()
+        self.debt()
         self.partners()
         self.price_rule()
         self.change_terms()
@@ -221,6 +222,21 @@ class Business:
         self.unknown = self.capture('unknown payment')
         until('the lost answer', lambda: self.job(self.unknown)['state'] == 'uncertain')
 
+    def debt(self):
+        """A partner was paid before a refund, brought a part of it back and still owes the rest."""
+        shop, order = self.shop, self.shop.shared()
+        self.orders['debt'] = order
+        share = {'partyId': 'hauler', 'role': 'executor', 'obligationId': 'hauler', 'shareMinor': 10000, 'providerVerified': True}
+        made = shop.post('/splits', {'orderId': order, 'split': {'currency': 'EUR', 'currencyScale': 2, 'grossMinor': 10000, 'shares': [share]}})
+        shop.post('/splits/release', {'orderId': order, 'partyId': 'hauler', 'revision': made['revision']})
+        until('the first payout reaches the provider', lambda: len(self.provider.payouts) == 1)
+        shop.post('/splits/refund', {'orderId': order, 'refundMinor': 4000, 'revision': self.split('debt')['revision']})
+        self.brought = {'id': 'back-1', 'orderId': order, 'partyId': 'hauler', 'amountMinor': 1500, 'reference': 'Statement 7', 'revision': self.split('debt')['revision']}
+        assert shop.post('/splits/recover', self.brought)['owedMinor'] == 2500
+        [one] = self.split('debt')['shares'][0]['repayments']
+        self.recorder = one['recordedBy']
+        assert one['recordedByName'], one
+
     def partners(self):
         """Two partners: the answer to the payout of one was lost, the payout of the other is due."""
         shop = self.shop
@@ -229,10 +245,10 @@ class Business:
         split = shop.post('/splits', {'orderId': self.orders['market'], 'split': {'currency': 'EUR', 'currencyScale': 2, 'grossMinor': 10000, 'shares': shares}})
         self.provider.lost.add(('payout', 'source'))
         shop.post('/splits/release', {'orderId': self.orders['market'], 'partyId': 'fitter', 'revision': split['revision']})
-        until('the payout reaches the provider', lambda: len(self.provider.payouts) == 1)
+        until('the payout reaches the provider', lambda: len(self.provider.payouts) == 2)
 
-    def split(self):
-        return next(row for row in self.shop.records('splits')['elements'] if row['orderId'] == self.orders['market'])
+    def split(self, order='market'):
+        return next(row for row in self.shop.records('splits')['elements'] if row['orderId'] == self.orders[order])
 
     def price_rule(self):
         """An app with a price rule in Wasm: every tenth piece is free."""
