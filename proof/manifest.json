@@ -6558,8 +6558,8 @@
     },
     "components/shop/src/store/settings.rs": {
       "status": "unproved",
-      "sha256": "df1bc988a74bda5ed0c8cb493045a71fb9447dd12b51686104fc76bfd922c348",
-      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
+      "sha256": "9a01f6850cd6b25cd419bfb30d021c1b8aa7ee1dc46a28c2192f4cc2b8b66d40",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "components/shop/src/store/settings_turn.rs": {
       "status": "unproved",
@@ -7863,8 +7863,8 @@
     },
     "crates/kernel/tests/pg_state_history.rs": {
       "status": "unproved",
-      "sha256": "012e6b7d9cc1f8922659dac95f8d703223957c523a26f71c28f39040dbdecc5e",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "fdb90df4f88be54714db71d12d53ccb472f01b3f2d745f8d4d4d445f0ee1fbc9",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "crates/load/src/clients.rs": {
       "status": "unproved",
@@ -11541,6 +11541,11 @@
       "sha256": "80f8c8b92989dca30cb1a39767b94255ee406312f090b4ef86fd6a31ceb074c9",
       "review": "Agent review of the setup beside a serving release: the shop fence takes the strongest lock of a table first, a step that creates a table commits together with its grants, provisioning takes the setup lock, the last pause uses the time an operator grants, and statements that return products, events, saved agent runs and connector limits name their columns. No modelled state, permission or amount changes."
     },
+    "src/migrations/restated.rs": {
+      "status": "unproved",
+      "sha256": "e4314194009e4c6b6a2984aa5beeafb91b3ca811c627c9cbd76cee66bb19a4c4",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
+    },
     "src/migrations/schema.rs": {
       "status": "unproved",
       "sha256": "5c845e349c1dcfd3f1d1bfcc34e96133c3a5b6c23335b515eeba2848c27dc3a9",
@@ -11553,8 +11558,8 @@
     },
     "src/migrations.rs": {
       "status": "unproved",
-      "sha256": "eb3e7b75998f4e488f14098833885f1219f731be1b2ff430e8104ed4f3944696",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "1327b00e95e8dd381525bf52ad3a1c5faa4da883a812471613b32c39ae0f822e",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "src/modular_commerce/access_window.rs": {
       "status": "unproved",
@@ -12895,8 +12900,8 @@
       "review": "V3+V2 consolidation merge (9954bbe0), Dockerfile profiles/ copy (e50e7d7f), and fail-closed Glass/PSP secret checks (6baeebdd); verified on PG 17.11 and frontend/kernel/host suites"
     },
     "components/core/migrations/0025-kernel-state-events.sql": {
-      "sha256": "406c22e09cfe5fc576ea3755e34456a8dcbc7104b963bcd6b8302bcc1431bf2f",
-      "review": "Kernel authority for modular commerce writes: agreement resolver, named order obligations, order ledger events, capacity as kernel allocations, tariff-priced period close, event history 0025 and replay; no extracted policy changed"
+      "sha256": "76d573bd8d7812b02551d1e9b34afb8fb264857ac2e1e66122ec0d8ea2d20ad8",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "components/core/migrations/0026-kernel-agreement-terms.sql": {
       "sha256": "183329d196742c4fe6c998c1ccfbf5c320a224f7cb0a443bd9ffe244dbef4785",
@@ -12907,32 +12912,32 @@
       "review": "Agent review, no person has reviewed it: an approval keeps the key of its approving command and may pass to another person before use, a period close refuses a key that posted something else, the metering route reserves within the mandate of its person, and a payload states all money it names as amountMinor; mandate_budget_admissible and mandate_approval_admissible are unchanged and still called in production"
     },
     "components/core/migrations/0029-kernel-deadlines.sql": {
-      "sha256": "95fc5e92e109c0421086a0ca2cd391ec5eeef4a025eb39a896c67ddeeb542d24",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "38e7423c8879bce02ee92170120ce0e0fabcc76263938d440d59f348ea28886b",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "components/core/migrations/0030-offer-versions.sql": {
       "sha256": "7864e6b1d17256249f77b51e7f250ad0a6995a75290fe04294c709e1e362e221",
       "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
     },
     "components/core/migrations/0031-kernel-aftermath.sql": {
-      "sha256": "771653a4bc02e49c6bc131f17bed896b1423bf3c7a63ba57c9089751948d474a",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "aa339b098f32dae051cb000423a75af7f4863a8701bb63dd683019f52648d0a3",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "components/core/migrations/0033-agreements-by-model.sql": {
-      "sha256": "3150c17358053bf94b64552d81fc157b742a135a91d7e79833559ee25d5e3eeb",
-      "review": "Agent review of the release units, manifests and the version on sale: checkout and staging read published rows, the proved kernels are unchanged"
+      "sha256": "d638b50e115ed56d5d8ba2a9dfc2613cd29e998e6a9d1a273041e88f1fb5387a",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "components/core/migrations/0036-agreement-names-and-terms-history.sql": {
-      "sha256": "70a2ed1e0bc873c81b33ced16ad05092ed2857af634e7d187e0e3bbaa9b74357",
-      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
+      "sha256": "8ea4557ddd8ecbf07f16dd2daad14fb72b3c42a09a18dd67965842db778883db",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "components/core/migrations/0038-shop-moves.sql": {
-      "sha256": "94423da6c6e9afec671bba6fadeccace0ba7ccc2f66dcb3cd7f56476c6e4b9d7",
-      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
+      "sha256": "22d29da200e3c3a690a04b1a042dcf437d9fe11f4028ed0a71b2f4869a565bd0",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "components/core/migrations/0039-economic-time.sql": {
-      "sha256": "81ed0956c60decd15f923b551621c197459e9f821b42212472042cda112dbbbc",
-      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
+      "sha256": "0ed27f498faa579cea0a0a7ade875b910423dbfb06cab9072ec61ab17f44545d",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "components/core/migrations/0046-purchase-limits.sql": {
       "sha256": "b080fed06c33db08e35641778fb9ac83662addd8ef0b991e0672816dec4ad9d4",
@@ -12955,8 +12960,8 @@
       "review": "R5 extensibility: custom types/values (core registry, owner custom columns), app-less webhook subscriptions (apps hand-off, connector provider), bulk export jobs (studio) and OAuth client credentials (identity) are adapters and stores outside the verified kernel; no proved rule changed"
     },
     "components/customers/migrations/0046-agent-link-limits.sql": {
-      "sha256": "7d0150a4165bf555c7f36bdbae37636f5cc7da8a65f6ff77ace19f7057557acf",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "e69972f1c9bc4ed8686194ddb20d609418a23645ed48d324dfe790447c6e95c0",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "components/identity/migrations/0001-baseline.sql": {
       "sha256": "c66ccb54f7f39c1f42dc273a69fe758e58ac535299cebc1ab858fef516048dd7",
@@ -12983,12 +12988,12 @@
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
     "components/intelligence/migrations/0025-knowledge-domains.sql": {
-      "sha256": "a8322f25aa22f0d925ea42b922920fa00c82ecb7fa49408b25544cb6f3ba6bcc",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "ebfe04c3d5b80f8910d7bcb4e0b70630eb19557e6285beccc4e6d3265ff00b15",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "components/intelligence/migrations/0026-paused-agent-runs.sql": {
-      "sha256": "a36005575332d8f7721a05e640154e6d916930ff9c24695b95238403c327f053",
-      "review": "V5 P5 knowledge domains and paused agent runs, reviewed by the implementing agent and not by a person: projections, domain search and pause are unproved adapters; in evidence.rs only the source query narrows to merchant sources, its revision_admissible binding is unchanged"
+      "sha256": "c583ec5d8a828a69c529ef4ebbf2bf7eb03871b21bde6c1cfe0a4feb8751deba",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "components/intelligence/migrations/0028-failed-builds.sql": {
       "sha256": "6cd4551eedcc2b136bf669362d4db821365ca3830d0bee6041f9805f25aa87ff",
@@ -13019,16 +13024,16 @@
       "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/inventory/migrations/0030-capacity-holds.sql": {
-      "sha256": "6e2d9e6f85953892d3fc25f9ce455c2cbfcce8c5769372ae894347c805d10105",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "cf00518a0dc04a6faf46765b8102b3658e3fa940460d5787d071974637eb1ea0",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "components/inventory/migrations/0036-open-windows.sql": {
       "sha256": "67ac98704c7eaf9e178f21dbfe81bba141dd8a8719a163f2839cbdc9388cc6dc",
       "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/inventory/migrations/0039-economic-defaults.sql": {
-      "sha256": "71c7543912cf54a791ecc1dad0054badaac3f1d727e3464bd93ce37a765ef7f8",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "c216a39d28a600a684936c540b5216d33c3e46b923686da79861756f4bf5843f",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "components/marketing/migrations/0001-baseline.sql": {
       "sha256": "0653ec8c6e8d72d6c989252120aaa08ac32d8577886796babb8be927af0bd11b",
@@ -13087,8 +13092,8 @@
       "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
     },
     "components/orders/migrations/0039-economic-defaults.sql": {
-      "sha256": "3e97154b8dd6267814d211f0369e48179fb0a18a78f2f9835aa3671d32b76ac2",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "f5c6db7ec8e711200c92dae705db0c1c625b0ba5547572f4fcc4703db2b89499",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "components/payments/migrations/0001-baseline.sql": {
       "sha256": "39db8f6bf4ce83d52dd51b08e906c478f44cd24c2a729641661d2c0f859aaded",
@@ -13111,16 +13116,16 @@
       "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
     "components/payments/migrations/0026-split-pages.sql": {
-      "sha256": "0c7772ef37487f3624170ae1548ada4defddacdca21adc47efcab99791b1edd3",
-      "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
+      "sha256": "5cd0b22d17a54584dfa605d617762a90a6310ab7232a398765394f35f90f3dcf",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "components/payments/migrations/0031-unclear-effects.sql": {
-      "sha256": "f3b4ec89a9538d811d0fa1832856e038f2558093569c4fd63028fd2b95e68f2f",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "841b31e5c0043993753b8fcba134c66c9d2f56994cbe52303d7536cf0cbf58af",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "components/payments/migrations/0039-economic-defaults.sql": {
-      "sha256": "654be75a9273ecabbdfa553d9dd439d9245897fc0c2c4692abc307152032a3eb",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "88a49931a795e4a0fd06ed8c70a1b3fcef1b6935b064aeea6cb6a3529e01e772",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "components/payments/migrations/0040-partner-shares.sql": {
       "sha256": "074a1f51bb0f5bec115f1ca83fe395097ecee278512a8fc666d7692d458f4b1b",
@@ -13147,12 +13152,12 @@
       "review": "Agent review of package v5/records (2026-12-22), not a human review: paged record lists with exact totals and the steps a member may run (offers, listing, duties, figures), the server decision on a payout provider in SettlementSplit::release_payout and settlement_splits, expand-only indexes and columns in inventory/orders/payments 0026 and pricing 0027. components/core/src/lib.rs only declares the module record_page; its bindings are unchanged. Nothing new is claimed as proved."
     },
     "components/pricing/migrations/0036-usage-periods.sql": {
-      "sha256": "573627a9e5975939122f23fb3203111bba374deca70da4b096fea08685bc07b6",
-      "review": "Readings are dated no earlier than the terms in force, and a shop on its way out takes no repair; the proven rules are unchanged"
+      "sha256": "80e75422313b247fb12f53054ddcf8d72d187143e70451e1a2eebc3fee8e26ae",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "components/pricing/migrations/0039-economic-defaults.sql": {
-      "sha256": "d454c5d95aac2d835d9b4b2197917116a78c466ce1214d1e9bad96fdd6dd3c48",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "27bacd8ec716ba1126eef20c2b1319ebf855afe80b72721eb8c36e7103078679",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "components/shop/migrations/0001-baseline.sql": {
       "sha256": "b9130a35ddc6c7743725812ecbdd4a65994ed9b60401a4d0f9104c5d017e5e16",
@@ -13647,8 +13652,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "f5a9f843a56df5952927bb61bfc2b6e2fb3721dff06d15fc03e19ccc04188d3f",
-      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
+      "sha256": "b1533e5c8f9214eb033ae209eb3b148dff17df58b033eae34df11147cffe846d",
+      "review": "Agent review of the divided migrations: 18 migrations written since the last release run in short steps instead of one transaction and lead to the same schema and rows, a database that recorded the first form is left as it is, and the comparison of both kernel migration sets reads statements instead of lines. No modelled state, permission or amount changes."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
