@@ -530,6 +530,14 @@ fn shown(review: &Value) {
             paid(review, text(&input, "name"))
         );
     }
+    for page in items(review, "units") {
+        if page["reason"] == json!("buildHost") {
+            println!(
+                "Waits for a page verifier: {} (nobody can build it on this installation yet; the rest does not depend on it)",
+                text(&page, "key")
+            );
+        }
+    }
     for problem in items(review, "against") {
         println!("Against it: {}", text(&problem, "detail"));
     }
@@ -552,7 +560,7 @@ fn paid(review: &Value, input: &str) -> String {
     told.collect::<Vec<_>>().join(" and")
 }
 
-/// A permission, a price or an address in full. Only the text of a program is cut; `--json` and the file have all of it.
+/// A permission, a price, an address or a part of a contract in full. Only the text of a program or a page is cut; `--json` and the file have all of it.
 fn approval(ask: &Value) -> String {
     const PROGRAM: usize = 400;
     let value = output::cell(ask.get("value"));
@@ -690,7 +698,7 @@ async fn import(
         let asks = items(&found, "asks");
         if !yes
             && !sandbox::confirm(&format!(
-                "Approve these {} permissions, prices and addresses and import into {place}?",
+                "Approve these {} permissions, contracts of apps, page sources, prices and addresses and import into {place}?",
                 asks.len()
             ))?
         {
@@ -732,6 +740,12 @@ async fn import(
     }
     for input in items(&answer, "unchecked") {
         println!("Check this value yourself: {}", output::cell(Some(&input)));
+    }
+    for page in items(&answer, "pages") {
+        println!(
+            "Build this page after the release and put it online: {}",
+            text(&page, "key")
+        );
     }
     sandbox::next_steps(&place);
     Ok(())

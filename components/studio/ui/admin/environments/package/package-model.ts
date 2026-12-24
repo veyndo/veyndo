@@ -46,6 +46,8 @@ export type PackedUnit = {
   change: "new" | "same" | "changed" | null;
   neededBy: string[];
   stays: string[];
+  /** Every field of the contract an app leaves with. */
+  contract?: { pointer: string; value: unknown }[];
   findings: Finding[];
 };
 export type Preview = Known & {
@@ -56,7 +58,15 @@ export type Preview = Known & {
   units: PackedUnit[];
   left: {
     key: string;
-    reason: "inactive" | "undefined" | "standard" | "chosen";
+    reason:
+      | "inactive"
+      | "undefined"
+      | "standard"
+      | "chosen"
+      | "unsealed"
+      | "undescribed"
+      | "unreadable"
+      | "unsold";
   }[];
   gone: string[];
   inputs: { name: string; kind: string }[];
@@ -73,7 +83,7 @@ export type Exported = Known & {
   files: Record<string, string>;
 };
 
-export type AskKind = "permission" | "price" | "address";
+export type AskKind = "permission" | "contract" | "code" | "price" | "address";
 /** Something a person agrees to before the package is imported. */
 export type Ask = {
   id: string;
@@ -99,8 +109,8 @@ export type Part = {
   key: string;
   title: unknown;
   state: State;
-  /** Both sides published other content under one version. */
-  reason?: "sameNumber";
+  /** Both sides published other content under one version, or this installation has no page verifier to build the page with. */
+  reason?: "sameNumber" | "buildHost";
   merge?: Met;
   /** Parts that arrive and speak of a model that still waits. */
   mentions?: string[];
@@ -146,9 +156,47 @@ export type Imported = {
   replayed: boolean;
   off: string[];
   unchecked: string[];
+  /** Pages made with Glass that wait for a build in this shop. */
+  pages: { key: string; reason: string | null }[];
 };
 
-export const ASKS: AskKind[] = ["permission", "price", "address"];
+/** A page made with Glass as its publisher signed it: the files somebody wrote, or the protected areas of a generated page. */
+export type PageDefinition = {
+  surface: string;
+  /** The business model the page sells, as `id@version`. */
+  model: string;
+  direction: string;
+  brandName: string;
+  locale: string;
+  files?: Record<string, string>;
+  regions?: Record<string, { kind: string; content: string }>;
+};
+export type BroughtPage = Omit<Known, "digest"> & {
+  /** The digest of the definition; a build repeats it. */
+  digest: string;
+  definition: PageDefinition;
+  run: {
+    id: string;
+    state: string;
+    error: string | null;
+    candidateDigest: string | null;
+  } | null;
+  promotion: { allowed: boolean; reason?: string } | null;
+  live: boolean;
+  activeDigest: string | null;
+};
+export type Pages = {
+  pages: BroughtPage[];
+  verifier: { configured: boolean; unansweredSince: string | null };
+};
+
+export const ASKS: AskKind[] = [
+  "permission",
+  "contract",
+  "code",
+  "price",
+  "address",
+];
 
 const PLAIN = new Set<State>(["new", "same", "refused"]);
 /** Whether the package meets something the shop has already. */
@@ -168,6 +216,15 @@ export function asksOf(review: Review, kind: AskKind): [string, Ask[]][] {
     if (ask.kind === kind)
       units.set(ask.unit, [...(units.get(ask.unit) ?? []), ask]);
   return [...units];
+}
+
+/** Every value inside a statement of a contract, with its place in it. An empty list or object says something as well. */
+export function fields(value: unknown, at = ""): [string, unknown][] {
+  const parts = value && typeof value === "object" ? Object.entries(value) : [];
+  if (!parts.length) return [[at, value]];
+  return parts.flatMap(([name, part]) =>
+    fields(part, at ? `${at} › ${name}` : name),
+  );
 }
 
 /** The last name of a place, without the numbers of lists. */

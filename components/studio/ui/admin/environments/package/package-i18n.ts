@@ -189,10 +189,10 @@ const words = {
     "Los precios están en {currency}.",
   ],
   takeHint: [
-    "Choose the files of a package. Nothing is written before you approved every permission, price and address, and the live shop changes only when you release the sandbox.",
-    "Wähle die Dateien eines Pakets. Nichts wird geschrieben, bevor du jede Berechtigung, jeden Preis und jede Adresse freigegeben hast, und der Live-Shop ändert sich erst mit der Veröffentlichung der Sandbox.",
-    "Choisissez les fichiers d’un paquet. Rien n’est écrit avant que vous ayez approuvé chaque droit, prix et adresse, et la boutique en ligne ne change qu’à la publication de l’espace de test.",
-    "Elige los archivos de un paquete. No se escribe nada hasta que apruebes cada permiso, precio y dirección, y la tienda en vivo solo cambia cuando publicas el entorno de pruebas.",
+    "Choose the files of a package. Nothing is written before you approved every permission, app contract, price and address, and the live shop changes only when you release the sandbox.",
+    "Wähle die Dateien eines Pakets. Nichts wird geschrieben, bevor du jede Berechtigung, jeden App-Vertrag, jeden Preis und jede Adresse freigegeben hast, und der Live-Shop ändert sich erst mit der Veröffentlichung der Sandbox.",
+    "Choisissez les fichiers d’un paquet. Rien n’est écrit avant que vous ayez approuvé chaque droit, contrat d’app, prix et adresse, et la boutique en ligne ne change qu’à la publication de l’espace de test.",
+    "Elige los archivos de un paquete. No se escribe nada hasta que apruebes cada permiso, contrato de app, precio y dirección, y la tienda en vivo solo cambia cuando publicas el entorno de pruebas.",
   ],
   publishers: [
     "This installation accepts packages of: {names}",
@@ -290,6 +290,85 @@ const words = {
     "Ich gebe diese Berechtigungen frei ({count})",
     "J’approuve ces droits ({count})",
     "Apruebo estos permisos ({count})",
+  ],
+  contract: [
+    "I approve these contract statements ({count})",
+    "Ich gebe diese Vertragsangaben frei ({count})",
+    "J’approuve ces clauses de contrat ({count})",
+    "Apruebo estas cláusulas de contrato ({count})",
+  ],
+  contractHint: [
+    "The contract of an app says which of its tools an agent runs without asking, which apps call each other and how a version is taken back.",
+    "Der Vertrag einer App sagt, welche ihrer Werkzeuge ein Agent ohne Rückfrage ausführt, welche Apps einander aufrufen und wie eine Version zurückgenommen wird.",
+    "Le contrat d’une app indique lesquels de ses outils un agent exécute sans demander, quelles apps s’appellent entre elles et comment revenir sur une version.",
+    "El contrato de una app dice cuáles de sus herramientas ejecuta un agente sin preguntar, qué apps se llaman entre sí y cómo se retira una versión.",
+  ],
+  code: [
+    "I approve these page sources ({count})",
+    "Ich gebe diese Seitenquellen frei ({count})",
+    "J’approuve ces sources de page ({count})",
+    "Apruebo estas fuentes de página ({count})",
+  ],
+  codeHint: [
+    "These sources run in the browser of whoever opens the page. This installation builds and measures the page before you can put it online.",
+    "Diese Quellen laufen im Browser von allen, die die Seite öffnen. Diese Installation baut und misst die Seite, bevor du sie online stellen kannst.",
+    "Ces sources s’exécutent dans le navigateur de toute personne qui ouvre la page. Cette installation construit et mesure la page avant que vous puissiez la mettre en ligne.",
+    "Estas fuentes se ejecutan en el navegador de quien abre la página. Esta instalación construye y mide la página antes de que puedas publicarla.",
+  ],
+  buildHost: [
+    "This installation has no page verifier, so nobody can build this page here yet. Its sources arrive with the business and wait; the rest does not depend on it.",
+    "Diese Installation hat keinen Seitenprüfer, also kann hier noch niemand diese Seite bauen. Ihre Quellen kommen mit dem Geschäft an und warten; der Rest hängt nicht davon ab.",
+    "Cette installation n’a pas de vérificateur de pages, donc personne ne peut encore construire cette page ici. Ses sources arrivent avec l’activité et attendent ; le reste n’en dépend pas.",
+    "Esta instalación no tiene verificador de páginas, así que nadie puede construir aún esta página aquí. Sus fuentes llegan con el negocio y esperan; el resto no depende de ella.",
+  ],
+  builtLater: [
+    "Build these pages after the release, then put them online: {names}",
+    "Baue diese Seiten nach der Veröffentlichung und stelle sie dann online: {names}",
+    "Construisez ces pages après la publication, puis mettez-les en ligne : {names}",
+    "Construye estas páginas después de publicar y luego ponlas en línea: {names}",
+  ],
+  pages: [
+    "Pages that came with a business",
+    "Seiten, die mit einem Geschäft kamen",
+    "Pages arrivées avec une activité",
+    "Páginas que llegaron con un negocio",
+  ],
+  pagesHint: [
+    "A page arrives as its sources and not as a finished page. This installation builds it for your shop and measures it. It goes online when you say so, and until then your page stays.",
+    "Eine Seite kommt als Quellen an und nicht als fertige Seite. Diese Installation baut sie für deinen Shop und misst sie. Online geht sie, wenn du es sagst, und bis dahin bleibt deine Seite.",
+    "Une page arrive sous forme de sources et non comme page finie. Cette installation la construit pour votre boutique et la mesure. Elle est mise en ligne quand vous le décidez ; d’ici là, votre page reste.",
+    "Una página llega como fuentes y no como página terminada. Esta instalación la construye para tu tienda y la mide. Se publica cuando tú lo dices, y hasta entonces se queda la tuya.",
+  ],
+  pageGenerated: [
+    "Nobody wrote sources for this page. This installation generates it from the business model.",
+    "Für diese Seite hat niemand Quellen geschrieben. Diese Installation erzeugt sie aus dem Geschäftsmodell.",
+    "Personne n’a écrit de sources pour cette page. Cette installation la génère à partir du modèle commercial.",
+    "Nadie escribió fuentes para esta página. Esta instalación la genera a partir del modelo de negocio.",
+  ],
+  pageSources: [
+    "Read its sources ({count})",
+    "Ihre Quellen lesen ({count})",
+    "Lire ses sources ({count})",
+    "Leer sus fuentes ({count})",
+  ],
+  pageBrand: [
+    "Name on the page",
+    "Name auf der Seite",
+    "Nom sur la page",
+    "Nombre en la página",
+  ],
+  pageReplace: [
+    "Replace what is locked on the page that is online",
+    "Ersetzen, was auf der Seite gesperrt ist, die online ist",
+    "Remplacer ce qui est verrouillé sur la page en ligne",
+    "Sustituir lo que está bloqueado en la página en línea",
+  ],
+  pageLive: ["Online", "Online", "En ligne", "En línea"],
+  contractLeaves: [
+    "Its contract, which leaves with it ({count} fields)",
+    "Ihr Vertrag, der mitgeht ({count} Felder)",
+    "Son contrat, qui part avec elle ({count} champs)",
+    "Su contrato, que sale con ella ({count} campos)",
   ],
   price: [
     "I approve these prices and conditions ({count})",
@@ -436,6 +515,51 @@ const places: Record<string, Words> = {
     "Programa del recargo",
   ],
 };
+/** What a statement of an app contract is about. */
+const clauses: Record<string, Words> = {
+  tools: [
+    "Tool {name}",
+    "Werkzeug {name}",
+    "Outil {name}",
+    "Herramienta {name}",
+  ],
+  provides: [
+    "A port other apps can call",
+    "Ein Anschluss, den andere Apps aufrufen können",
+    "Un port que d’autres apps peuvent appeler",
+    "Un puerto que otras apps pueden llamar",
+  ],
+  consumes: [
+    "A port it calls in another app",
+    "Ein Anschluss, den sie in einer anderen App aufruft",
+    "Un port qu’elle appelle dans une autre app",
+    "Un puerto que llama en otra app",
+  ],
+  rollbacks: [
+    "The way back to an earlier version",
+    "Der Weg zurück zu einer früheren Version",
+    "Le retour à une version antérieure",
+    "La vuelta a una versión anterior",
+  ],
+  views: [
+    "The document of the view {name}",
+    "Das Dokument der Ansicht {name}",
+    "Le document de la vue {name}",
+    "El documento de la vista {name}",
+  ],
+};
+/** What somebody wrote for a page: a file of it, or a protected area of a generated one. */
+const written: Record<string, Words> = {
+  files: ["Source {name}", "Quelle {name}", "Source {name}", "Fuente {name}"],
+  regions: [
+    "Protected area {name}",
+    "Geschützter Bereich {name}",
+    "Zone protégée {name}",
+    "Zona protegida {name}",
+  ],
+};
+const WRITTEN = /^(files|regions) › (.+?)(?: › content)?$/;
+const CLAUSE = /^contract › (\w+)(?: › (.+))?$/;
 /** The value a model uses for a parameter the offer does not state. */
 const preset: Words = [
   "{name}, unless the offer states it",
@@ -511,6 +635,30 @@ const staying: Record<Preview["left"][number]["reason"], Words> = {
     "lo tiene toda tienda",
   ],
   chosen: ["left out", "weggelassen", "retiré", "dejado fuera"],
+  unsealed: [
+    "is not the page this installation built; build it again",
+    "ist nicht die Seite, die diese Installation gebaut hat; baue sie neu",
+    "n’est pas la page construite par cette installation ; reconstruisez-la",
+    "no es la página que construyó esta instalación; vuelve a construirla",
+  ],
+  undescribed: [
+    "comes from an earlier release that kept no description of it; build it again",
+    "stammt aus einer früheren Version, die keine Beschreibung davon behielt; baue sie neu",
+    "vient d’une version antérieure qui n’en gardait pas de description ; reconstruisez-la",
+    "viene de una versión anterior que no guardaba su descripción; vuelve a construirla",
+  ],
+  unreadable: [
+    "has a source nobody can read, such as a packed program",
+    "hat eine Quelle, die niemand lesen kann, etwa ein gepacktes Programm",
+    "a une source que personne ne peut lire, par exemple un programme compacté",
+    "tiene una fuente que nadie puede leer, por ejemplo un programa empaquetado",
+  ],
+  unsold: [
+    "sells a business model the shop no longer has",
+    "verkauft ein Geschäftsmodell, das der Shop nicht mehr hat",
+    "vend un modèle commercial que la boutique n’a plus",
+    "vende un modelo de negocio que la tienda ya no tiene",
+  ],
 };
 
 const column = { "en-GB": 0, "de-DE": 1, "fr-FR": 2, "es-ES": 3 } as const;
@@ -536,6 +684,10 @@ export function usePackageText() {
     place: (path: string) => {
       const [, name] = PRESET.exec(path) ?? [];
       if (name) return preset[i].replace("{name}", name);
+      const [, clause = "", about = ""] = CLAUSE.exec(path) ?? [];
+      const [, part = "", file = ""] = WRITTEN.exec(path) ?? [];
+      const said = clauses[clause] ?? written[part];
+      if (said) return said[i].replace("{name}", about || file);
       return places[path]?.[i] ?? path;
     },
     /** The names of languages in the language of the reader. */

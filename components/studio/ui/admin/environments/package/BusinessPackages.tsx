@@ -8,6 +8,7 @@ import {
 } from "../../../../../../frontend/src/kit/ui";
 import type { RequestFn } from "../../../../../../frontend/src/admin/shell/studio-types";
 import { useRead } from "../../../../../../frontend/src/admin/shell/useRead";
+import BroughtPages from "./BroughtPages";
 import PackBusiness from "./PackBusiness";
 import TakeBusiness from "./TakeBusiness";
 import type { Packages } from "./package-model";
@@ -46,6 +47,13 @@ export default function BusinessPackages({
             {p("known", { publisher, name, version })}
           </p>
         ))}
+        {!!packages?.businesses.length && (
+          <BroughtPages
+            request={request}
+            manage={manage}
+            mainLocale={packages.mainLocale}
+          />
+        )}
         {!manage && <Notice tone="warning">{p("denied")}</Notice>}
         {packages && manage && (
           <Tabs

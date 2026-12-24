@@ -371,6 +371,15 @@ export default function TakeBusiness({
           {imported.unchecked.length > 0 && (
             <p>{p("unchecked", { names: imported.unchecked.join(", ") })}</p>
           )}
+          {imported.pages.length > 0 && (
+            <p>
+              {p("builtLater", {
+                names: imported.pages
+                  .map(({ key }) => units.name(key, null))
+                  .join(", "),
+              })}
+            </p>
+          )}
           {review?.units.some(
             ({ key, state }) => state === "new" && key.startsWith("product:"),
           ) && <p>{p("stock")}</p>}

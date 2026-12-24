@@ -149,6 +149,8 @@ it("explains every reason of the server in four languages", () => {
   expect(follows).toHaveLength(3);
   more.push(...follows.map(([, reason]) => reason!));
   more.push("sameNumber", "slug", "number");
+  // What a person agrees to, one kind at a time.
+  more.push("permission", "contract", "code", "price", "address");
   const faults = readFileSync(
     resolve("../crates/host/src/business_package.rs"),
     "utf8",
@@ -368,6 +370,9 @@ describe("the screen", () => {
               replayed: false,
               off: ["flow:ring"],
               unchecked: [],
+              pages: found.units
+                .filter(({ key }) => key.startsWith("surface:"))
+                .map(({ key, reason = null }) => ({ key, reason })),
             },
     );
     screenWith(request);
@@ -578,6 +583,80 @@ describe("the screen", () => {
     ).toBeDisabled();
   });
 
+  it("shows every field of the contract of an app and asks for it by itself", async () => {
+    const tool = { risk: "low", reversibility: { kind: "reversible" } };
+    const port = { name: "desk.notes", version: "1.0.0", action: "save" };
+    const asks = [
+      ["/contract/tools/save", tool],
+      ["/contract/provides/0", port],
+    ].map(([pointer, value]) => ({
+      ...{ id: pointer as string, kind: "contract", unit: "app:notes" },
+      ...{ pointer: pointer as string, value: value as unknown as string },
+    }));
+    const request = await choose({ ...review, asks, inputs: [] });
+    const asked = document.querySelector<HTMLElement>(
+      '[data-asks="contract"]',
+    )!;
+    const stated = [...asked.querySelectorAll("dl > div")].map(
+      (field) => field.textContent,
+    );
+    expect(stated).toEqual([
+      "risklow",
+      "reversibility › kindreversible",
+      "namedesk.notes",
+      "version1.0.0",
+      "actionsave",
+    ]);
+    const take = screen.getByRole("button", {
+      name: "Import into the sandbox",
+    });
+    expect(take).toBeDisabled();
+    fireEvent.click(within(asked).getByRole("checkbox"));
+    fireEvent.click(take);
+    await screen.findByText(/^The business is in the sandbox/);
+    expect(request.mock.calls.at(-1)?.[1]).toMatchObject({
+      approved: ["/contract/tools/save", "/contract/provides/0"],
+    });
+  });
+
+  it("shows every source of a page, says who cannot build it and lets the rest arrive", async () => {
+    const asks = ["/files/src~1App.tsx", "/regions/src~1hero/content"].map(
+      (pointer, at) => ({
+        ...{ id: pointer, kind: "code", unit: "surface:storefront", pointer },
+        value: ["export const App = () => null;", "Our workshop"][at]!,
+      }),
+    );
+    const page = { key: "surface:storefront", title: null, state: "new" };
+    const units = [
+      ...review.units,
+      { ...page, reason: "buildHost" } as unknown as Part,
+    ];
+    const request = await choose({ ...review, asks, inputs: [], units });
+    expect(
+      screen.getByText(/^This installation has no page verifier, so nobody/),
+    ).toBeVisible();
+    const asked = document.querySelector<HTMLElement>('[data-asks="code"]')!;
+    expect(
+      [...asked.querySelectorAll("summary")].map((one) => one.textContent),
+    ).toEqual(["Source src/App.tsx", "Protected area src/hero"]);
+    expect(
+      within(asked).getByText("export const App = () => null;"),
+    ).toBeInTheDocument();
+    const take = screen.getByRole("button", {
+      name: "Import into the sandbox",
+    });
+    expect(take).toBeDisabled();
+    fireEvent.click(within(asked).getByRole("checkbox"));
+    fireEvent.click(take);
+    await screen.findByText(/^The business is in the sandbox/);
+    expect(
+      screen.getByText(/^Build these pages after the release.*Shop/),
+    ).toBeVisible();
+    expect(request.mock.calls.at(-1)?.[1]).toMatchObject({
+      approved: asks.map(({ id }) => id),
+    });
+  });
+
   it("explains what keeps a package from the sandbox and does not offer the import", async () => {
     const against = [{ reason: "app", name: "bell@1.0.0", detail: "raw" }];
     await choose({ ...review, asks: [], against });
@@ -585,5 +664,100 @@ describe("the screen", () => {
     expect(
       screen.getByRole("button", { name: "Import into the sandbox" }),
     ).toBeDisabled();
+  });
+
+  const known = { publisher: "studio", name: "day", version: "1.0.0", digest };
+  const brought = {
+    ...{ ...known, digest: "a".repeat(64), live: false, run: null },
+    ...{ promotion: null, activeDigest: "b".repeat(64) },
+    definition: {
+      ...{ surface: "storefront", model: "hire@1.0.0", direction: "editorial" },
+      ...{ brandName: "Atelier", locale: "en" },
+      files: { "src/App.tsx": "export const App = () => null;" },
+    },
+  };
+  const verified = {
+    ...{ id: "run", state: "verified", error: null },
+    candidateDigest: "c".repeat(64),
+  };
+  const pagesOf = (...answers: unknown[]) => {
+    const request = vi.fn(async (path: string, body?: unknown) =>
+      path === "/api/business-packages"
+        ? { ...packages, businesses: [known] }
+        : path.endsWith("/pages") && !body
+          ? answers.length > 1
+            ? answers.shift()
+            : answers[0]
+          : {},
+    );
+    screenWith(request);
+    return request;
+  };
+  const told = (page: object, configured = true) => ({
+    pages: [{ ...brought, ...page }],
+    verifier: { configured, unansweredSince: null },
+  });
+
+  it("builds a page that came with a business for the own shop and puts it online by a second decision", async () => {
+    const request = pagesOf(
+      told({}),
+      told({ run: verified, promotion: { allowed: true } }),
+    );
+    fireEvent.click(await screen.findByText("Read its sources (1)"));
+    expect(screen.getByText("export const App = () => null;")).toBeVisible();
+    fireEvent.change(screen.getByLabelText(/^Name on the page/), {
+      target: { value: "Our hire" },
+    });
+    fireEvent.click(screen.getByLabelText(/^Replace what is locked/));
+    expect(
+      screen.queryByRole("button", { name: /^Put this version online/ }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Build the page/ }));
+    const online = await screen.findByRole("button", {
+      name: /^Put this version online/,
+    });
+    const sent = (path: string) =>
+      request.mock.calls.filter(([to, body]) => to === path && body);
+    expect(sent("/api/business-packages/pages")).toEqual([
+      [
+        "/api/business-packages/pages",
+        {
+          ...{ publisher: "studio", name: "day", surface: "storefront" },
+          ...{ digest: brought.digest, approve: true },
+          ...{ brandName: "Our hire", replace: true },
+        },
+      ],
+    ]);
+    fireEvent.click(online);
+    await waitFor(() =>
+      expect(sent("/api/merchant/commerce/glass/promote")).toEqual([
+        [
+          "/api/merchant/commerce/glass/promote",
+          {
+            ...{ role: "operator", surface: "storefront" },
+            expectedActiveDigest: brought.activeDigest,
+            candidateDigest: verified.candidateDigest,
+          },
+        ],
+      ]),
+    );
+  });
+
+  it("offers no build where no page verifier belongs to the installation", async () => {
+    pagesOf(told({}, false));
+    expect(
+      await screen.findByRole("button", { name: /^Build the page/ }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText(/^This installation has no page verifier/),
+    ).toBeVisible();
+  });
+
+  it("offers nothing more for a page that is online", async () => {
+    pagesOf(told({ live: true, run: verified, promotion: { allowed: true } }));
+    expect(await screen.findByText("Online")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: /^Build the page/ }),
+    ).toBeNull();
   });
 });

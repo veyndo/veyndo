@@ -148,7 +148,9 @@ export default function ArrivingParts({
           {state === "kept" && kept.includes(key) && change(p("takeIt"), false)}
         </Stack>
         {part.hidden && <p>{t("hidden")}</p>}
-        {reason && <p>{p(reason, { version: versionOf(part) })}</p>}
+        {reason === "sameNumber" && (
+          <p>{p(reason, { version: versionOf(part) })}</p>
+        )}
         {mentions.length > 0 && (
           <p>
             {p("mentions", {

@@ -1,4 +1,4 @@
-/** What a package brings: who signed it, what becomes of its parts, and every permission, price and address of others a person agrees to, group by group. */
+/** What a package brings: who signed it, what becomes of its parts, and every permission, statement of a contract, source of a page, price and address of others a person agrees to, group by group. */
 import type { ReactNode } from "react";
 import {
   Badge,
@@ -14,9 +14,11 @@ import {
 } from "../../../../../apps/ui/admin/developer/sharing/sharing-model";
 import { usePermissionText } from "../../../../../identity/ui/admin/team/permission-i18n";
 import { useUnitNames } from "../useUnitNames";
+import ContractFields from "./ContractFields";
 import {
   ASKS,
   asksOf,
+  fields,
   place,
   type Ask,
   type AskKind,
@@ -43,6 +45,22 @@ function Value({ ask }: { ask: Ask }) {
     );
   }
   const at = named(place(ask.pointer));
+  if (ask.kind === "code")
+    return (
+      <details>
+        <summary>{at}</summary>
+        <pre className="api-response" tabIndex={0}>
+          {text}
+        </pre>
+      </details>
+    );
+  if (ask.kind === "contract")
+    return (
+      <details>
+        <summary>{at}</summary>
+        <ContractFields label={at} values={fields(ask.value)} />
+      </details>
+    );
   if (text.length <= LINE)
     return (
       <>
@@ -77,6 +95,8 @@ export default function PackageReview({
   const units = useUnitNames(review.mainLocale);
   const titles = new Map(review.units.map((unit) => [unit.key, unit.title]));
   const nameOf = (key: string) => units.full(key, { name: titles.get(key) });
+  /** Pages nobody can build on this installation yet. */
+  const waiting = review.units.filter(({ reason }) => reason === "buildHost");
   const facts = [
     [p("version"), review.version],
     [p("key"), `${review.publisher}/${review.keyId}`],
@@ -115,6 +135,12 @@ export default function PackageReview({
           </Stack>
         </details>
       )}
+      {waiting.length > 0 && (
+        <Notice tone="warning">
+          <p>{waiting.map(({ key }) => nameOf(key)).join(", ")}</p>
+          <p>{p("buildHost")}</p>
+        </Notice>
+      )}
       {review.against.length > 0 && (
         <Notice tone="danger">
           <p>{p("against")}</p>
@@ -134,6 +160,8 @@ export default function PackageReview({
           return kind === "address" && <p key={kind}>{p("noAddress")}</p>;
         return (
           <Stack key={kind} gap="3" data-asks={kind}>
+            {kind === "contract" && <p>{p("contractHint")}</p>}
+            {kind === "code" && <p>{p("codeHint")}</p>}
             <Stack as="ul" gap="2">
               {asks.map(([unit, of]) => (
                 <li key={unit}>
