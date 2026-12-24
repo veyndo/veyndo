@@ -221,14 +221,14 @@ A refund after a payout leaves the partner with money of the shop. Two steps set
 
 **Pay out and set off.** When a share of the same partner in the same currency waits, you can deduct what the partner owes from it. The dialog first names the share, every order the deduction belongs to and what is left to pay. The oldest debt is settled first, and at most 50 at once. The books keep the full share as paid out and the set-off as money that came back; the share never becomes smaller. **Release payout** without a set-off stays possible and leaves the debt as it is.
 
-If another refund lowers the share after the partner paid back, the partner owes that amount as well. If the shop gets the money of the buyer again after the partner had paid its part back, for example with a dispute that is won in the end, the share waits once more and one payout pays the difference.
+If another refund lowers the share after the partner paid back, the partner owes that amount as well. If the shop gets the money of the buyer again after the partner had paid its part back, for example when a bill of metered use whose payment went back is paid again, the share waits once more and one payout pays the difference.
 
 | Route | What it does |
 | --- | --- |
 | `POST /api/merchant/commerce/splits/recover` | Records a repayment: `orderId`, `partyId`, `revision`, `amountMinor`, an `id` of your choice and an optional `reference`. The same `id` again changes nothing; the same `id` with another content is refused. Also `commerce.splits.recover` for agents. |
 | `POST /api/merchant/commerce/splits/release` | With `setOffMinor` it deducts that amount, at most what the partner owes and what the payout pays; anything above is refused and nothing is written. With `preview` it only answers what it would do. |
 
-Refused with a sentence: more than is owed, a partner who owes nothing, the shop's own share, and a private sandbox, which moves no money. A split that an earlier release refunded without naming the amount offers no repayment, because Veyndo does not know how much is owed. **Shop today** counts the debts under **Money partners owe back**. The event `payout.recovered` reports each amount that came back, and `payout.released` names a deduction in `setOffMinor`.
+Refused with a sentence: more than is owed, a partner who owes nothing, the shop's own share, and a private sandbox, which moves no money. A split that an earlier release refunded without naming the amount offers no repayment, because Veyndo does not know how much is owed. **Shop today** counts the debts under **Money partners owe back** and opens every split a partner owes money of; one in which another partner still waits is listed under **Open** as well. The event `payout.recovered` reports each amount that came back. In `payout.released`, `setOffMinor` names the deduction and `releasedMinor` what the partner really gets, which is 0 when the whole share was set off.
 
 ## Agreements and their terms
 
@@ -316,7 +316,7 @@ Checkout commits one kernel agreement per order, with named obligations for ever
 | Reserve, hand over, take back, close a rental | Attestations on the five steps of the rental line. The deposit is posted in its own unit `DEPOSIT_<currency>`. |
 | Record and rate usage | Meter reading, and a period close with the total the agreement's own tariff gave. A repeated rating returns the first close. |
 | Record split, release payout, refund split | Balanced ledger transaction between the escrow of the agreement and the accounts of the partners |
-| Record what a partner paid back, or set it off | Balanced ledger transaction from the account of the partner to the escrow of the agreement the debt belongs to, and an attestation `settlement.recovered` |
+| Record what a partner paid back, or set it off | Balanced ledger transaction between the two accounts of the partner, a payout the other way round, on the agreement the debt belongs to, and an attestation `settlement.recovered` |
 | Capture, void, refund a payment | Ledger transaction under the receipt of the provider, and an attestation on `veyndo:effect:psp.capture`. The step settles once the buyer owes nothing. A payment the merchant or the cash register confirms is booked the same way. A refund settles what is owed back up to its amount, the oldest withdrawal first; the step stays open with the rest until everything is paid back. |
 | Open, win, lose a dispute | Ledger transaction for the money the bank took, gave back or keeps, documented on the payment step. Money a lost dispute gave the buyer covers a refund that was still owed. |
 | Ship, deliver a parcel | Attestation per parcel. The step settles with the last parcel that has goods. Access, loans and booked times are listed in a parcel but never travel, so an order without goods needs no parcel. |
@@ -336,7 +336,7 @@ The product row still decides whether there is enough stock, under its lock and 
 
 A new shop writes access rights, rentals, reservations, readings and payouts only with an order or an agreement behind them; anything else answers `409`. A shop from an earlier release starts without this rule and switches it on under **Business Models → Records need an agreement** or over the API:
 
-1. `GET /api/merchant/commerce/authority` (`commerce.authority.check`) lists what has no agreement yet, by kind with examples, orders whose goods the kernel holds differently, and the products whose stock it counts differently.
+1. `GET /api/merchant/commerce/authority` (`commerce.authority.check`) lists what has no agreement yet, by kind with examples, orders whose goods the kernel holds differently, and the products whose stock it counts differently. A split is listed while a partner waits for a payout or owes money back.
 2. `POST /api/merchant/commerce/authority/take-over` gives orders their agreements, windows and stock their allocations, and settles stock that differs. A call takes over at most 500 records of a kind; repeat it for more. What names neither an order nor an agreement stays on the list: bind an agreement with that reference, or end the record.
 3. `PUT /api/merchant/commerce/authority` with `{"strict": true}` switches the rule on once the list is empty and the stock agrees; until then it answers `409`.
 
