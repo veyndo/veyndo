@@ -403,11 +403,7 @@ pub(super) struct Share {
 
 /// The shares of a split. One that waits is paid out only while a verified payout provider is connected. A payout pays every
 /// share of its partner, so the step stands at the first one.
-pub(super) fn shares(
-    member: Member<'_>,
-    row: &SplitRecord,
-    provider: bool,
-) -> Result<Vec<Share>> {
+pub(super) fn shares(member: Member<'_>, row: &SplitRecord, provider: bool) -> Result<Vec<Share>> {
     let (split, standings) = row.settled()?;
     let mut offered = BTreeSet::new();
     let shares = split.shares.into_iter().zip(standings);

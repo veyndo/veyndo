@@ -19,8 +19,8 @@ use veyndo_core::{Error, Result, StatusCode};
 use veyndo_inventory::store::record_lists as windows;
 use veyndo_orders::store::payment_ledger::{OrderHead, order_heads, order_numbers};
 use veyndo_orders::store::{commerce_models as order_store, machine, record_lists, unit_orders};
-use veyndo_payments::domain::payouts::order_of_split;
 use veyndo_payments::domain::payouts::ShareState;
+use veyndo_payments::domain::payouts::order_of_split;
 use veyndo_payments::store::split_list;
 use veyndo_pricing::store::metering;
 

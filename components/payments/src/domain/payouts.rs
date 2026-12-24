@@ -296,7 +296,7 @@ pub struct BeneficiaryShare {
 impl BeneficiaryShare {
     /// Whether the share is money for somebody else. The marketplace's part (`platform`) is the shop's own and stays where it
     /// is, whatever it is called in the split, and nobody is paid nothing. Every payout, figure and list asks this rule; the
-    /// queries ask its twin in the database, `settlement_share_is_paid_out`.
+    /// queries ask its twin in the database, `settlement_paid_parties`.
     pub fn is_paid_out(&self) -> bool {
         self.share_minor > 0 && self.role != "platform"
     }
@@ -673,8 +673,14 @@ mod tests {
             (states, back)
         };
         use ShareState::{Open, Own, Refunded, Released, ToRecover};
-        assert_eq!(refund(1000, &[]), (vec![Open, Open, Open, Own], vec![None; 4]));
-        assert_eq!(refund(0, &paid), (vec![Released, Open, Released, Own], vec![None; 4]));
+        assert_eq!(
+            refund(1000, &[]),
+            (vec![Open, Open, Open, Own], vec![None; 4])
+        );
+        assert_eq!(
+            refund(0, &paid),
+            (vec![Released, Open, Released, Own], vec![None; 4])
+        );
         let part = (
             vec![ToRecover, Open, ToRecover, Own],
             vec![Some(600), None, None, None],

@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use veyndo_core::record_page::{RecordFilter, RecordPage};
 use veyndo_core::{Result, bad};
 
-/// A stored split with the state `settlement_split_states` gives it.
+/// A stored split with the state `settlement_split_state` gives it.
 #[derive(Clone, Debug)]
 pub struct SplitRecord {
     pub order_id: String,
@@ -177,9 +177,10 @@ pub async fn splits_without_agreement(
     limit: i64,
 ) -> Result<Vec<String>> {
     Ok(sqlx::query_scalar!(
-        r#"SELECT s.order_id AS "order_id!" FROM settlement_split_states s
+        r#"SELECT s.order_id FROM order_settlement_splits s
            CROSS JOIN LATERAL (SELECT split_part(s.order_id,':usage:',1) AS id) o
-           WHERE s.tenant=$1 AND s.state='open' AND NOT EXISTS(
+           WHERE s.tenant=$1 AND settlement_split_state(s.gross_minor,s.refunded_minor,s.shares,s.released_parties,s.owed_back)='open'
+             AND NOT EXISTS(
              SELECT 1 FROM kernel_agreements k WHERE k.tenant=$1 AND (k.id=o.id OR k.idempotency_key IN (
                o.id, 'checkout:order:'||o.id, 'checkout:order:'||regexp_replace(o.id,'^agr_',''))))
            ORDER BY s.order_id LIMIT $2"#,

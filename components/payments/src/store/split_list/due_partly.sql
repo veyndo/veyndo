@@ -4,7 +4,6 @@ FROM order_settlement_splits s
 LEFT JOIN kernel_agreement_names m ON m.tenant=$1 AND m.name=split_part(s.order_id,':usage:',1) AND m.rank<=1
 WHERE s.tenant=$1 AND s.refunded_minor>0 AND s.refunded_minor<s.gross_minor
   AND (s.released_parties<>'[]'::jsonb OR EXISTS(SELECT 1 FROM jsonb_array_elements(s.shares) h
-    WHERE (h->>'shareMinor')::bigint>0 AND NOT settlement_share_is_paid_out(h)))
-  AND EXISTS(SELECT 1 FROM jsonb_array_elements(s.shares) h
-    WHERE settlement_share_is_paid_out(h) AND NOT s.released_parties ? (h->>'partyId'))
+    WHERE (h->>'shareMinor')::bigint>0 AND settlement_paid_parties(h)='[]'::jsonb))
+  AND NOT s.released_parties @> settlement_paid_parties(s.shares)
   AND ($2::text[] IS NULL OR m.model_id=ANY($2) OR (m.model_id IS NULL AND ''=ANY($2)))

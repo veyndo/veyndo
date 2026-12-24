@@ -3,30 +3,28 @@
 --
 -- * `owed_back` holds, by partner, what refunds took from a share after it was paid out. The kernel's account of the partner
 --   states the same amount for an order with an agreement.
--- * `settlement_share_is_paid_out` decides for every query which shares are money for somebody else. `BeneficiaryShare::is_paid_out`
---   is the same rule for the server.
--- * `settlement_split_states` gives each split its state. `open`: a share still waits to be paid out. `to_recover`: a partner
---   was paid and refunds took from the share afterwards. `refunded`: refunds took back all that waited. `released`: everybody has
+-- * `settlement_paid_parties` decides for every query who gets money of a split: everybody with a share, but not the shop, whose
+--   part (`platform`) is its own. `BeneficiaryShare::is_paid_out` is the same rule for the server.
+-- * `settlement_split_state` gives a split its state. `open`: a share still waits to be paid out. `to_recover`: a partner was
+--   paid and refunds took from the share afterwards. `refunded`: refunds took back all that waited. `released`: everybody has
 --   what they get.
+-- * The functions read only what they are given, so every login that may read a split may ask them. They contain no query of
+--   their own and become part of the statement that asks.
 -- * Compatibility: the previous release leaves `owed_back` empty. A split it refunds in full after a payout is `to_recover` all
 --   the same, without the amount, because nobody is paid from a split that is refunded in full. Contract: none.
 ALTER TABLE public.order_settlement_splits ADD COLUMN IF NOT EXISTS owed_back jsonb DEFAULT '{}'::jsonb NOT NULL;
 -- veyndo:step
-CREATE OR REPLACE FUNCTION public.settlement_share_is_paid_out(share jsonb) RETURNS boolean
+CREATE OR REPLACE FUNCTION public.settlement_paid_parties(shares jsonb) RETURNS jsonb
     LANGUAGE sql IMMUTABLE PARALLEL SAFE
-    AS $$ SELECT (share->>'shareMinor')::bigint > 0 AND share->>'role' IS DISTINCT FROM 'platform' $$;
+    AS $$ SELECT jsonb_path_query_array(shares, '$[*] ? (@.shareMinor > 0 && !(@.role == "platform")).partyId') $$;
 
-CREATE OR REPLACE VIEW public.settlement_split_states WITH (security_invoker='true') AS
- SELECT s.tenant, s.order_id, s.currency, s.currency_scale, s.gross_minor, s.shares, s.released_parties, s.refunded_minor, s.owed_back,
-    s.revision, s.created_at,
-        CASE
-            WHEN s.refunded_minor < s.gross_minor AND EXISTS (SELECT 1 FROM jsonb_array_elements(s.shares) h
-              WHERE public.settlement_share_is_paid_out(h.value) AND NOT s.released_parties ? (h.value->>'partyId')) THEN 'open'
-            WHEN EXISTS (SELECT 1 FROM jsonb_each_text(s.owed_back) o WHERE o.value::bigint > 0) THEN 'to_recover'
-            WHEN s.refunded_minor >= s.gross_minor AND EXISTS (SELECT 1 FROM jsonb_array_elements(s.shares) h
-              WHERE public.settlement_share_is_paid_out(h.value) AND s.released_parties ? (h.value->>'partyId')) THEN 'to_recover'
-            WHEN EXISTS (SELECT 1 FROM jsonb_array_elements(s.shares) h
-              WHERE public.settlement_share_is_paid_out(h.value) AND NOT s.released_parties ? (h.value->>'partyId')) THEN 'refunded'
-            ELSE 'released'
-        END AS state
-   FROM public.order_settlement_splits s;
+CREATE OR REPLACE FUNCTION public.settlement_split_state(gross_minor bigint, refunded_minor bigint, shares jsonb,
+    released_parties jsonb, owed_back jsonb) RETURNS text
+    LANGUAGE sql IMMUTABLE PARALLEL SAFE
+    AS $$ SELECT CASE
+        WHEN refunded_minor < gross_minor AND NOT released_parties @> public.settlement_paid_parties(shares) THEN 'open'
+        WHEN jsonb_path_exists(owed_back, '$.* ? (@ > 0)') THEN 'to_recover'
+        WHEN refunded_minor >= gross_minor AND jsonb_path_exists(released_parties, '$[*] ? (@ == $paid[*])',
+            jsonb_set('{}', '{paid}', public.settlement_paid_parties(shares))) THEN 'to_recover'
+        WHEN NOT released_parties @> public.settlement_paid_parties(shares) THEN 'refunded'
+        ELSE 'released' END $$;
