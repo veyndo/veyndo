@@ -6,16 +6,19 @@ second installation nobody can build a page until its operator sets up the page 
 shop builds a page itself, the real verifier measures it in a browser, and a person puts it online. Synthetic data only.
 """
 import json
+from pathlib import Path
 
 from . import business_files as files
 from . import published_sale
+from .app_approval import consent
 from .business_records import Shop
 from .moving_business import GLASS, measure
-from .packaged_business import goods, words
+from .packaged_business import goods, notes, words
 
 PACKAGES = '/api/business-packages'
 PAGES = f'{PACKAGES}/pages'
 HIRE = 'tool-hire'
+BLUEPRINT = Path(__file__).parents[2] / 'profiles/dtc-retail/blueprint.json'
 STOREFRONT, WEBSITE, STUDIO = 'surface:storefront', 'surface:embed', 'surface:admin'
 EDITED = 'src/index.html::headline'
 HEADLINE = 'Tools for <em>one weekend</em>'
@@ -166,6 +169,27 @@ def leave(source, publisher, mark):
     assert {'key': WEBSITE, 'reason': 'unsealed'} in left, left
     passed('A page made with Glass leaves as what somebody wrote for it, one decision for each source; a page with a source nobody can read stays and the preview says so')
     return publisher.sign(packed)
+
+
+def stays_with_its_model(source, mark):
+    """A model published without a definition of its own cannot leave, so the page that sells it stays as well and no package names a model it does not hold."""
+    shop, model = Shop(source.call, f'counter-{mark}'), 'counter-sale@1.0.0'
+    may_act(source, shop)
+    source.call('/api/apps', consent({'manifest': notes()}), shop.owner)
+    blueprint = json.loads(BLUEPRINT.read_text(encoding='utf-8'))
+    offer = {'id': 'counter', 'modelLockId': model, 'offerVersion': 1, 'parameters': {'unitMinor': 2500, 'currency': 'EUR'}, 'active': True}
+    pool = {'id': 'counter', 'owner': 'merchant', 'kind': 'stock', 'resourceId': 'counter', 'rev': 1, 'capacity': 20, 'unit': 'unit'}
+    published = {'pools': [pool], 'blueprints': [{**blueprint, 'modelId': 'counter-sale', 'version': '1.0.0'}], 'offers': [offer]}
+    source.call('/api/merchant/commerce/eis/setup', published, shop.owner)
+    put_online(source, shop, {'storefront': build(source, shop, model, 'storefront')})
+    asked = {'publisher': 'werkstatt', 'name': 'counter', 'version': '1.0.0', 'card': {'title': words(*['Counter'] * 4), 'license': 'MIT'}}
+    preview = source.call(f'{PACKAGES}/preview', asked, shop.owner)
+    assert [unit['key'] for unit in preview['units']] == ['app:workshop_notes'], preview['units']
+    left = {one['key']: one['reason'] for one in preview['left']}
+    assert (left[f'model:{model}'], left[STOREFRONT]) == ('undefined', 'unsold'), left
+    refused = source.call(f'{PACKAGES}/preview', {**asked, 'with': [STOREFRONT]}, shop.owner, 400)
+    assert STOREFRONT in refused['errors'][0]['detail'], refused
+    passed('A page whose model cannot leave stays with it, and the preview names both')
 
 
 def arrive(target, receiver, package, publisher, at_rest, untouched):

@@ -57,7 +57,7 @@ Every source file and every area waits for a decision like any other text, and a
 | `unsealed` | is not the one this installation built and signed |
 | `undescribed` | comes from a release that kept no description beside it; build it again |
 | `unreadable` | has a source with control characters or a line of more than 1,000 characters, such as a packed program |
-| `unsold` | sells a model the shop no longer has |
+| `unsold` | sells a model that does not leave with it: the shop no longer has the model, published it without a definition, or does not sell it in this business |
 
 ### What may leave
 

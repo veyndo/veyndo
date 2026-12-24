@@ -828,6 +828,7 @@ def main():
             sign(business, good)
             nothing_private_leaves(business, hidden)
             pages = business_pages.leave(source, good, MARK)
+            business_pages.stays_with_its_model(source, MARK)
             git(repository, 'add', '-A')
             git(repository, 'commit', '-qm', 'Publish the business')
             source.stop()

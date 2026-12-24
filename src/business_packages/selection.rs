@@ -36,7 +36,7 @@ pub(super) struct Left {
     /// `inactive`, `undefined` for a model without a definition, `standard` for what every shop starts with, or `chosen`
     /// by the owner. A page made with Glass is `unsealed` when this installation did not sign it as it is stored,
     /// `undescribed` when an earlier release kept no description of it, `unreadable` when nobody can read a source of it,
-    /// and `unsold` when the shop no longer has its model.
+    /// and `unsold` when the model it sells does not leave with it.
     pub reason: &'static str,
 }
 
@@ -208,10 +208,6 @@ pub(super) async fn collect(
     let (sold, undefined) = release_units::sold(&mut *tx, t, shop).await?;
     let shop = shop.as_object().ok_or_else(|| bad("Invalid snapshot"))?;
     let locales = Locales::of(&mut *tx, shop).await?;
-    let pages = pages.selling(base.map(|base| &base.units), |model| {
-        let named = |sold: &Sold| format!("{}@{}", sold.id, sold.version) == model;
-        shop.contains_key(&format!("model:{model}")) || sold.iter().any(named)
-    });
     let mut reader = Reader {
         shop,
         inputs: inputs(shop),
@@ -220,7 +216,7 @@ pub(super) async fn collect(
         sold: &sold,
         apps: BTreeMap::new(),
         contracts: Vec::new(),
-        pages: pages.made,
+        pages: BTreeMap::new(),
     };
     for (key, value) in shop {
         if let Some((_, name)) = key
@@ -238,6 +234,14 @@ pub(super) async fn collect(
             reader.know(value)?;
         }
     }
+    // A page leaves with its model: a published one as a unit, a built-in one as what the business sells.
+    let pages = pages.selling(base.map(|base| &base.units), |model| {
+        let built_in =
+            |sold: &&Sold| sold.unit.is_none() && format!("{}@{}", sold.id, sold.version) == model;
+        reader.models.contains_key(&format!("model:{model}"))
+            || sold.iter().filter(built_in).any(|sold| on_sale(sold, base))
+    });
+    reader.pages = pages.made;
     let mut business = Business::default();
     let mut roots: BTreeSet<String> = wish.with.iter().cloned().collect();
     if let Some(missing) = roots.iter().find(|key| reader.read(key).is_none()) {
@@ -363,16 +367,21 @@ fn states_its_products(business: &mut Business, inputs: &BTreeMap<String, String
     }
 }
 
+/// Whether the settings of the shop put a built-in model on sale that belongs to the business.
+fn on_sale(model: &Sold, base: Option<&Base>) -> bool {
+    let brought = |base: &Base| base.head.sells.iter().any(|sold| sold.id == model.id);
+    model.named && base.is_none_or(brought)
+}
+
 /// The models of the package the settings of the shop put on sale. A built-in one has no unit.
 fn sells(business: &Business, sold: &[Sold], base: Option<&Base>) -> Vec<Needed> {
-    let brought = |model: &Sold| match (&model.unit, base) {
-        (Some(unit), _) => business.units.contains_key(unit),
-        (None, None) => true,
-        (None, Some(base)) => base.head.sells.iter().any(|sold| sold.id == model.id),
+    let brought = |model: &Sold| match &model.unit {
+        Some(unit) => model.named && business.units.contains_key(unit),
+        None => on_sale(model, base),
     };
     let mut sells: Vec<Needed> = sold
         .iter()
-        .filter(|model| model.named && brought(model))
+        .filter(|model| brought(model))
         .map(|model| Needed {
             id: model.id.clone(),
             version: model.version.clone(),

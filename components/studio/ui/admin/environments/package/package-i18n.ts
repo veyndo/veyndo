@@ -189,10 +189,10 @@ const words = {
     "Los precios están en {currency}.",
   ],
   takeHint: [
-    "Choose the files of a package. Nothing is written before you approved every permission, app contract, price and address, and the live shop changes only when you release the sandbox.",
-    "Wähle die Dateien eines Pakets. Nichts wird geschrieben, bevor du jede Berechtigung, jeden App-Vertrag, jeden Preis und jede Adresse freigegeben hast, und der Live-Shop ändert sich erst mit der Veröffentlichung der Sandbox.",
-    "Choisissez les fichiers d’un paquet. Rien n’est écrit avant que vous ayez approuvé chaque droit, contrat d’app, prix et adresse, et la boutique en ligne ne change qu’à la publication de l’espace de test.",
-    "Elige los archivos de un paquete. No se escribe nada hasta que apruebes cada permiso, contrato de app, precio y dirección, y la tienda en vivo solo cambia cuando publicas el entorno de pruebas.",
+    "Choose the files of a package. Nothing is written before you approved every permission, app contract, page source, price and address, and the live shop changes only when you release the sandbox.",
+    "Wähle die Dateien eines Pakets. Nichts wird geschrieben, bevor du jede Berechtigung, jeden App-Vertrag, jede Seitenquelle, jeden Preis und jede Adresse freigegeben hast, und der Live-Shop ändert sich erst mit der Veröffentlichung der Sandbox.",
+    "Choisissez les fichiers d’un paquet. Rien n’est écrit avant que vous ayez approuvé chaque droit, contrat d’app, source de page, prix et adresse, et la boutique en ligne ne change qu’à la publication de l’espace de test.",
+    "Elige los archivos de un paquete. No se escribe nada hasta que apruebes cada permiso, contrato de app, fuente de página, precio y dirección, y la tienda en vivo solo cambia cuando publicas el entorno de pruebas.",
   ],
   publishers: [
     "This installation accepts packages of: {names}",
@@ -654,10 +654,10 @@ const staying: Record<Preview["left"][number]["reason"], Words> = {
     "tiene una fuente que nadie puede leer, por ejemplo un programa empaquetado",
   ],
   unsold: [
-    "sells a business model the shop no longer has",
-    "verkauft ein Geschäftsmodell, das der Shop nicht mehr hat",
-    "vend un modèle commercial que la boutique n’a plus",
-    "vende un modelo de negocio que la tienda ya no tiene",
+    "sells a business model that does not leave with it",
+    "verkauft ein Geschäftsmodell, das nicht mitgeht",
+    "vend un modèle commercial qui ne part pas avec elle",
+    "vende un modelo de negocio que no sale con ella",
   ],
 };
 
