@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT revision,content_revision,parent_id FROM products WHERE tenant=$1 AND id=$2 FOR UPDATE",
+  "query": "SELECT revision,content_revision,parent_id FROM products WHERE tenant=$1 AND id=$2 FOR NO KEY UPDATE",
   "describe": {
     "columns": [
       {
@@ -49,5 +49,5 @@
       true
     ]
   },
-  "hash": "3bc24ca1f5a939abe56c48a3526f97666be2a72df4cbc076ad12f0fbb4954883"
+  "hash": "474c7d8eef441d20ec5252af927a28dedb71328cd98b35f4b638977da7abc6a7"
 }

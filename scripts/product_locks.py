@@ -4,9 +4,8 @@
 Buyers take several products in one cart while editors save the same products, a colleague counts them, prices are set in a second currency, translations
 are applied, small catalogues are imported and a test environment releases texts into the shop. Afterwards the database has broken off no transaction for a deadlock, no request got a
 server error, and orders and stock agree with what each client was told. Then single meetings are arranged: an order that a payment provider settles
-beside a price run and beside a cancellation, an order of an access right whose product changes, and a release beside
-the products a company may buy. At last a shop that sells without a pause changes its settings. Everything runs over HTTP at an installation of
-its own; synthetic data only.
+beside a price run, a cancellation and an edit, a change of the settings beside purchases, an order of an access right whose product changes, and a
+release beside the products a company may buy. Everything runs over HTTP at an installation of its own; synthetic data only.
 """
 import argparse
 import concurrent.futures
@@ -31,8 +30,6 @@ BUSY = ['basket', 'candle', 'drawer']
 STOCK = {**{label: 100_000 for label in BUSY}, 'vase': 1_000, 'sign': 10}
 # A provider settles this payment method: such an order reserves its products for the payment before it takes their stock.
 WALLET = 'example-payments-wallet'
-# A purchase lets a waiting change go first for two seconds; the rest is what a busy machine needs for its own work.
-WAIT = 8
 
 
 def passed(text):
@@ -235,6 +232,78 @@ def cancellation(host, shop):
     return begin
 
 
+def edit_between_payments(host, shop):
+    """An edit waits for a product together with two purchases. One of them has reserved that product and waits for the other, which
+    comes after the edit. A new text leaves the key of the product to that reservation; a new number has the shop to itself."""
+    first, second = sorted(BUSY, key=shop.products.get)[:2]
+    lines = [{'referencedId': shop.products[label], 'quantity': 1} for label in (second, first)]
+
+    def text(product):
+        product['commerce'].pop('stock')
+
+    def number(product):
+        text(product)
+        product['catalog']['productNumber'] = 'NEW-' + uuid.uuid4().hex[:8]
+    for name, change in {'a new text': text, 'a new number': number}.items():
+        plain, reserved = ready_to_order(host, shop, lines), ready_to_order(host, shop, lines, WALLET)
+        before = deadlocks(host)
+        held = Held(f"SELECT 1 FROM products WHERE tenant='{shop.id}' AND id='{shop.products[second]}' FOR NO KEY UPDATE")
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:
+            try:
+                answers = []
+                for there, act in enumerate((lambda: shop.change(second, 'text edit', shop.marks, change), plain, reserved), 1):
+                    answers.append(pool.submit(act))
+                    waiting(host, there)
+            finally:
+                held.release()
+            answers[0].result(60)
+            # The product is not the one the buyers saw, so they may be asked to look again.
+            bought = [answer.result(60) for answer in answers[1:]]
+        time.sleep(1)
+        assert all(status in (200, 409) for status, _ in bought) and deadlocks(host) == before, (name, bought, deadlocks(host) - before)
+        passed(f'An edit with {name} and two purchases of the same products are all answered')
+
+
+def change_beside_sales(host, shop):
+    """A change of the settings waits for the purchase that is under way. The next purchase lets it go first for a moment and then goes
+    on, so a shop that sells without a pause can still be changed and nobody waits for a change that cannot begin."""
+    slow, other = BUSY[:2]
+
+    def line(label):
+        return [{'referencedId': shop.products[label], 'quantity': 1}]
+
+    def save():
+        kept = shop.insist('settings', '/api/merchant/commerce')
+        shop.insist('settings saved', '/api/merchant/commerce', {'data': kept['data'], 'revision': kept['revision']}, method='PUT')
+        return time.monotonic()
+
+    def buy(order):
+        return order()[0], time.monotonic()
+    for ends in (True, False):
+        under_way, following = ready_to_order(host, shop, line(slow)), ready_to_order(host, shop, line(other))
+        held = Held(f"SELECT 1 FROM products WHERE tenant='{shop.id}' AND id='{shop.products[slow]}' FOR NO KEY UPDATE")
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:
+            try:
+                first = pool.submit(buy, under_way)
+                waiting(host, 1)
+                saved = pool.submit(save)
+                waiting(host, 2)
+                next_one = pool.submit(buy, following)
+                passes = concurrent.futures.wait([next_one], 1).done
+                assert not passes, 'a purchase went past the change that waits'
+                if not ends:
+                    status, _ = next_one.result(30)
+                    assert status == 200 and not saved.done(), (status, saved.done())
+            finally:
+                held.release()
+            assert first.result(60)[0] == 200, first.result()
+            status, bought = next_one.result(60)
+            assert status in (200, 409), status
+            assert not ends or saved.result(60) < bought, 'the change came last'
+            saved.result(60)
+    passed('A change of the settings goes before the purchases that come after it, and they go on when it cannot begin')
+
+
 def changed_access(host, shop):
     """An order takes no stock of an access right, and yet it does not go through at a price or under a name that its product has no more."""
     profile = published_sale.ACCESS
@@ -293,34 +362,6 @@ def company_catalogue(host, shop):
     passed('A release and the products a company may buy are saved beside each other, whichever comes first')
 
 
-def change_beside_sales(host, shop):
-    """A shop sells without a pause, so there is always a purchase that holds the settings. A change of the settings and a
-    comparison of the test environment take their turn all the same."""
-    shop.done.clear()
-    begun, orders = time.monotonic(), len(shop.orders)
-    shop.open(buyers=0, others=[shop.buy] * 12)
-    until('sales', lambda: len(shop.orders) >= orders + 12)
-    waits = []
-    for turn in range(6):
-        since = time.monotonic()
-        if turn % 2:
-            shop.insist('comparison', f'/api/environments/{shop.trial}/diff')
-        else:
-            kept = shop.insist('settings', '/api/merchant/commerce')
-            shop.insist('settings saved', '/api/merchant/commerce', {'data': kept['data'], 'revision': kept['revision']}, method='PUT')
-        waits.append(round(time.monotonic() - since, 1))
-        time.sleep(.5)
-    shop.done.set()
-    for thread in shop.threads:
-        thread.join(timeout=180)
-        assert not thread.is_alive(), 'a buyer still waits for an answer'
-    samples = shop.between(begun, time.monotonic())
-    print('MEASURED', waits, told(samples), flush=True)
-    assert not troubles(samples) and not shop.lost, (troubles(samples).most_common(8), shop.lost[:3])
-    assert max(waits) < WAIT, (waits, 'a change waited for a pause of the sales')
-    passed(f'While {len(shop.orders) - orders} orders come in without a pause, three saves of the settings and three comparisons took {max(waits)} s at most')
-
-
 def three_price_runs(host, shop):
     """Of eight requests for a price run at once three are taken in while no worker runs, and the others are told that three wait.
 
@@ -372,9 +413,10 @@ def main():
         stands(host, shop)
         passed(f'Every order is there once and the stock is what was sold and counted: {sum(shop.sold.values())} pieces out, {sum(shop.counted.values())} in')
         beside_a_payment(host, shop, {'a price run': lambda _: lambda: shop.prices_set(shop.price_run()), 'a cancellation': cancellation(host, shop)})
+        edit_between_payments(host, shop)
+        change_beside_sales(host, shop)
         changed_access(host, shop)
         company_catalogue(host, shop)
-        change_beside_sales(host, shop)
         three_price_runs(host, shop)
         passed('Of eight price runs asked for at once three wait for the worker')
     finally:

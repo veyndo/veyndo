@@ -1119,7 +1119,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "66157b99ad14e435266c8f63b2d5b47996cf3f1a1a5c5c3f31805867e0b69752",
+    "sourceHash": "035c06614db7b1cf6bfdcadea5b25aefb29ff41e9c1068483ba3c1ea671e667f",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -5066,7 +5066,7 @@
       "GET /store-api/privacy/consent",
       "PUT /store-api/privacy/consent"
     ],
-    "sourceHash": "c22b5485b56ff6d2899e6c49802bed2e6e6117a2c6d785139f27eb6116b55cf2",
+    "sourceHash": "b0fbb91d56af2dee3319ee07b6dd68166ac449f9a86d9b7493496fd2ed93973b",
     "studio": [
       "components/shop/ui/admin/settings/studio-extension.ts"
     ],
@@ -5507,7 +5507,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "2216c7a04813a12dce7d921e74639ace6a54d8393c371cfb0ca9cdc412abe1e6",
+    "sourceHash": "4cc0639cda2bbc998ce26c370930d6cfb36b4315af1343a089277d2041b33b44",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

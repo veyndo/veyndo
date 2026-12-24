@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE products SET product_number=$1 WHERE tenant=$2 AND id=$3 AND product_number IS DISTINCT FROM $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "daa0091c3a1e665b042cf5fc6f7621621a7388c01fac31d800eb7f17ff3294af"
+}

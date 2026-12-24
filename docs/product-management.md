@@ -117,16 +117,19 @@ whole products are saved, created or released, the settings of the shop, the pro
 their IDs, and then their texts. The editor, a catalogue import, a price run, an applied translation, the release
 of a sandbox, a cancellation and a purchase keep it, so they wait for each other in line and none has to be broken off.
 A purchase that a payment provider settles reserves its products before it locks them, in the order of the cart, and a
-reservation holds the key of its product. So a lock on several products leaves their keys free
-(`FOR NO KEY UPDATE`); only the editor, which locks one product, and the release, which has the settings to itself,
-lock whole rows, because they can change a product number.
+reservation holds the key of its product. So a lock on products leaves their keys free (`FOR NO KEY UPDATE`).
+Another product number changes the key. Only the editor and the release can give one, and both have the settings to
+themselves then, so no purchase is under way.
 The products a company may buy are saved with the unit of the company first and its products after it, and a release takes
 all units before the products too.
 A purchase reads its products and their texts without a lock and locks the products last: every change of a text also
 advances the content clock of its product, and a purchase whose clocks have moved is refused and looked at again. This
 holds for an order that takes no stock, such as an access right, as well. The projection of orders into
 observed pairs works through many orders in one transaction and locks no product. A new price run holds
-the settings as a purchase does, so it does not wait for the purchases that are under way. The rule is written where the
+the settings as a purchase does, so it does not wait for the purchases that are under way. A change of the settings, a
+comparison of a sandbox and a release do wait for them. The purchases that come next let such a change go first for up to
+two seconds, so it gets its turn in a shop that sells without a pause
+([`settings_turn.rs`](../components/shop/src/store/settings_turn.rs)). The rule is written where the
 locks are taken ([`product_edit.rs`](../components/catalog/src/store/product_edit.rs)), and the
 `product_locks` suite runs all these writers at once.
 

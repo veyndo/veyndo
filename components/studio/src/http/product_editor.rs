@@ -52,7 +52,15 @@ pub async fn save_product(
     let mut tx = a.db.begin().await?;
     context(&mut tx, &h, "merchant").await?;
     store::lock_numbers(&mut tx, &t).await?;
-    let (settings_data, settings_revision) = studio_products::share_settings(&mut tx, &t).await?;
+    let renumbers = match &edit.catalog {
+        Some(c) if !create => store::changes_number(&mut tx, &t, &id, &c.product_number).await?,
+        _ => false,
+    };
+    let (settings_data, settings_revision) = if renumbers {
+        studio_products::lock_settings(&mut tx, &t).await?
+    } else {
+        studio_products::share_settings(&mut tx, &t).await?
+    };
     if edit
         .settings_revision
         .is_some_and(|revision| revision != settings_revision)
