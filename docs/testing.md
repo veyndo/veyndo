@@ -140,7 +140,8 @@ against the containers that `scripts/try.sh` started. The image workflow runs it
 images. Mail is not part of it, because the packaged connector service accepts only public mail
 servers.
 
-Open: the acceptance case with a purchased business package. There is no package format for it yet.
+The suite takes no purchased business over. A business as files travels between two installations in the
+suite `business_package`, see [its checks](business-package.md#checks).
 
 ## External order batching regression
 
