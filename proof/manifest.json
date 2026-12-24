@@ -5863,8 +5863,8 @@
     },
     "components/payments/src/store/split_list.rs": {
       "status": "unproved",
-      "sha256": "8371317f0e70123c71f8f26e5a200cd7af064dc747f0e97c7846c629c1dd7522",
-      "review": "Agent review: repayments of partners and set-offs against a payout are written with the split they belong to under its lock, at most what is owed, and booked on the agreement of that split; the steps, lists, figures and events read the same amount"
+      "sha256": "4ca0ea2254297e9acb65b8aca5631c447186cbf225673b5e95d7f06e967b131d",
+      "review": "Agent review: the list of splits a partner owes money of holds the same splits its figure counts, a debt without an agreement is named before the shop writes on agreements only, and a reference is kept as one line; no amount and no step changes"
     },
     "components/payments/src/store/subscriptions.rs": {
       "status": "unproved",
@@ -11658,8 +11658,8 @@
     },
     "src/modular_commerce/partner_debts.rs": {
       "status": "unproved",
-      "sha256": "36361cd40897fd7b3de4d370ae389de2869020f9c5fb1d0e9c501c405f09f72d",
-      "review": "Agent review: repayments of partners and set-offs against a payout are written with the split they belong to under its lock, at most what is owed, and booked on the agreement of that split; the steps, lists, figures and events read the same amount"
+      "sha256": "327e08bcc349fbeaadad0db8965af18ec0bc81409c9db063d087a93c13ae8a31",
+      "review": "Agent review: the list of splits a partner owes money of holds the same splits its figure counts, a debt without an agreement is named before the shop writes on agreements only, and a reference is kept as one line; no amount and no step changes"
     },
     "src/modular_commerce/plans.rs": {
       "status": "unproved",
@@ -13661,8 +13661,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "22180fdda66ffd9ebe2c92de940a6ee9f5a70d179202bc2d7a11ca62a75f25bc",
-      "review": "Agent review: repayments of partners and set-offs against a payout are written with the split they belong to under its lock, at most what is owed, and booked on the agreement of that split; the steps, lists, figures and events read the same amount"
+      "sha256": "f929048233e11fd778d3aff37e90683fb4e4a431bec6f02a349a0c593a78404f",
+      "review": "Agent review: the list of splits a partner owes money of holds the same splits its figure counts, a debt without an agreement is named before the shop writes on agreements only, and a reference is kept as one line; no amount and no step changes"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
