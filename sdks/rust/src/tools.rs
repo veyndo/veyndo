@@ -4822,7 +4822,7 @@ pub struct CommercePartsEndInput {
     /// The name of the part in the composition the order was sold as.
     #[serde(rename = "part")]
     pub part: String,
-    /// true changes nothing and returns the same answer: the parts that end, the parts that stay, the money that goes back and what each partner has less once it is refunded.
+    /// true changes nothing and returns the same answer: the parts that end, the parts that stay, the money that goes back, what each partner has less once it is refunded, and in 'renews' whether the subscription of the order goes on and charges every part again with its next period.
     #[serde(rename = "preview", default, skip_serializing_if = "Option::is_none")]
     pub preview: Option<bool>,
     /// The revision of the order the merchant saw.
@@ -11746,9 +11746,36 @@ pub struct MerchantScenarioYearInputAssumptionsItem {
     pub value: i64,
 }
 
+/// Part of the `merchant.scenario.year` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioYearInputSharesItemSource {
+    #[serde(rename = "kind")]
+    pub kind: String,
+    #[serde(rename = "note", default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+/// Part of the `merchant.scenario.year` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MerchantScenarioYearInputSharesItem {
+    #[serde(rename = "high")]
+    pub high: i64,
+    #[serde(rename = "low")]
+    pub low: i64,
+    /// One of the parts the offer lets a buyer choose between
+    #[serde(rename = "part")]
+    pub part: String,
+    #[serde(rename = "source")]
+    pub source: MerchantScenarioYearInputSharesItemSource,
+    /// How many of a hundred buyers take it; the parts of one choice make 100
+    #[serde(rename = "value")]
+    pub value: i64,
+}
+
 /// Input of `merchant.scenario.year`: Run the offer of a private sandbox through a year of virtual time with simulated customers who follow an assumption sheet
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantScenarioYearInput {
+    /// The sheet; damagedReturns only for an offer with a part that comes with damage
     #[serde(rename = "assumptions")]
     pub assumptions: Vec<MerchantScenarioYearInputAssumptionsItem>,
     #[serde(rename = "days")]
@@ -11759,6 +11786,9 @@ pub struct MerchantScenarioYearInput {
     pub request_id: String,
     #[serde(rename = "seed")]
     pub seed: i64,
+    /// How buyers choose, for an offer that leaves them a choice
+    #[serde(rename = "shares", default, skip_serializing_if = "Option::is_none")]
+    pub shares: Option<Vec<MerchantScenarioYearInputSharesItem>>,
     #[serde(rename = "startDate")]
     pub start_date: String,
     #[serde(rename = "title")]
@@ -11848,6 +11878,9 @@ pub struct MerchantScenarioYearEvidenceInput {
     pub figure: Option<String>,
     #[serde(rename = "id")]
     pub id: String,
+    /// Count the figure for this part of the offer alone: one a buyer can choose, or one that comes later
+    #[serde(rename = "part", default, skip_serializing_if = "Option::is_none")]
+    pub part: Option<String>,
 }
 
 /// Part of the `merchant.scenario.year.evidence` contract.

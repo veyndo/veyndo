@@ -7777,6 +7777,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "assumptions": {
+                                "description": "The sheet; damagedReturns only for an offer with a part that comes with damage",
                                 "items": {
                                   "additionalProperties": false,
                                   "properties": {
@@ -7797,7 +7798,8 @@
                                         "latePayers",
                                         "paymentDelay",
                                         "lateReturns",
-                                        "returnDelay"
+                                        "returnDelay",
+                                        "damagedReturns"
                                       ],
                                       "type": "string"
                                     },
@@ -7846,7 +7848,7 @@
                                   ],
                                   "type": "object"
                                 },
-                                "maxItems": 10,
+                                "maxItems": 11,
                                 "minItems": 10,
                                 "type": "array"
                               },
@@ -7869,6 +7871,61 @@
                                 "maximum": 4294967295,
                                 "minimum": 0,
                                 "type": "integer"
+                              },
+                              "shares": {
+                                "description": "How buyers choose, for an offer that leaves them a choice",
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "high": {
+                                      "type": "integer"
+                                    },
+                                    "low": {
+                                      "type": "integer"
+                                    },
+                                    "part": {
+                                      "description": "One of the parts the offer lets a buyer choose between",
+                                      "maxLength": 200,
+                                      "minLength": 1,
+                                      "type": "string"
+                                    },
+                                    "source": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "kind": {
+                                          "enum": [
+                                            "example",
+                                            "stated",
+                                            "measured"
+                                          ],
+                                          "type": "string"
+                                        },
+                                        "note": {
+                                          "maxLength": 300,
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "kind"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "value": {
+                                      "description": "How many of a hundred buyers take it; the parts of one choice make 100",
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "part",
+                                    "value",
+                                    "low",
+                                    "high",
+                                    "source"
+                                  ],
+                                  "type": "object"
+                                },
+                                "maxItems": 100,
+                                "type": "array"
                               },
                               "startDate": {
                                 "maxLength": 10,
@@ -7985,6 +8042,12 @@
                               },
                               "id": {
                                 "maxLength": 40,
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "part": {
+                                "description": "Count the figure for this part of the offer alone: one a buyer can choose, or one that comes later",
+                                "maxLength": 200,
                                 "minLength": 1,
                                 "type": "string"
                               }
@@ -20826,7 +20889,7 @@
                                 "type": "string"
                               },
                               "preview": {
-                                "description": "true changes nothing and returns the same answer: the parts that end, the parts that stay, the money that goes back and what each partner has less once it is refunded.",
+                                "description": "true changes nothing and returns the same answer: the parts that end, the parts that stay, the money that goes back, what each partner has less once it is refunded, and in `renews` whether the subscription of the order goes on and charges every part again with its next period.",
                                 "type": "boolean"
                               },
                               "revision": {
