@@ -217,7 +217,7 @@ A record whose order names no business model belongs to the only active model th
 
 A refund after a payout leaves the partner with money of the shop. Two steps settle it. Both need the right of a payout (`payments.manage`), and the server offers them only where somebody owes something.
 
-**Record repayment.** At the split under **Traders & payouts**, or on the order page under **Partners after the payout**, enter what the partner paid back and, if you like, a reference such as the line of the bank statement. The amount is at most what is still owed. A part leaves the rest owed; once nothing is owed any more, the split counts as paid out. Each repayment stays listed at the share with its date, its reference and the person who recorded it.
+**Record repayment.** At the split under **Traders & payouts**, or on the order page under **Partners after the payout**, enter what the partner paid back and, if you like, a reference such as the line of the bank statement. The amount is at most what is still owed. A part leaves the rest owed; once nothing is owed any more, the split is settled. The share names everything that came back and lists the ten latest amounts, each with its date, its reference and the person who recorded it.
 
 **Pay out and set off.** When a share of the same partner in the same currency waits, you can deduct what the partner owes from it. The dialog first names the share, every order the deduction belongs to and what is left to pay. The oldest debt is settled first, and at most 50 at once. The books keep the full share as paid out and the set-off as money that came back; the share never becomes smaller. **Release payout** without a set-off stays possible and leaves the debt as it is.
 
