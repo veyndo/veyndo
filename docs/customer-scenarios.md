@@ -323,6 +323,8 @@ recorded without a claim against the deposit.
 - A part that comes later counts the orders it came to, the orders it never came to, and the
   total of the orders it came to. Nobody is refused such a part, because nobody orders it.
 
+![Figures of a simulated month for each part of an offer: two kinds of protective clothing that buyers choose between, and a check of the machine that comes after a damaged return](assets/screens/simulated-year-parts.jpg)
+
 Every number opens its bookings, and each booking names the parts that were chosen and the
 day a later part came. The comparison of two years has the same columns and names the shares
 that differ.

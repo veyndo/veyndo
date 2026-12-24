@@ -428,8 +428,8 @@ def open_shop(host, answers):
     for product in PRODUCTS:
         shop.product(*product)
     offers = publish_offers(shop)
-    years = [begin_year(shop, name, count) for name, count in (('One excavator', 1), ('Two excavators', 2))]
-    years.append(begin_choice(shop))
+    # A sandbox offers the newest year of another one first, so the two that are compared come last.
+    years = [begin_choice(shop), *(begin_year(shop, name, count) for name, count in (('One excavator', 1), ('Two excavators', 2)))]
     people = {'customer': shop.customer(AMIRA), 'partner': shop.customer(NOEMI)}
     orders = take_orders(shop, offers, people)
     members = colleagues(shop)
@@ -443,7 +443,7 @@ def open_shop(host, answers):
     winter_prices(shop, models)
     models['compactor-hire'] = '2.0.0'
     evening = repair_evening.taken_over(shop, sandbox(shop, repair_evening.TITLE), Workshop(host, 'studio-fjord-files', 'Studio Fjord', 'Ole Fjeld', 'SF'), host.publisher)
-    stages = {'spring': spring_prices(shop, models), 'page': offer_page(shop), 'year': years[0][0]['x-tenant'], 'choice': years[2][0]['x-tenant']}
+    stages = {'spring': spring_prices(shop, models), 'page': offer_page(shop), 'choice': years[0][0]['x-tenant'], 'year': years[1][0]['x-tenant']}
     sentence = todays_view(shop, answers)
     for private, year in years:
         finished(shop, private, year)

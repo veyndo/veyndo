@@ -349,7 +349,8 @@ export default async function take({ base, shop, studio, storefront }) {
           name: "Calculated for each part of the offer",
         });
         await parts.waitFor();
-        await top(parts, 90);
+        await page.setViewportSize({ width: 1440, height: 1560 });
+        await top(parts, 45);
       },
     ),
     staged("offer-parts-designer", "design", shop.stages.page, async (page) => {
