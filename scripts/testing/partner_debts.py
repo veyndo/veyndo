@@ -134,7 +134,8 @@ def paid_back(books, other, divide, check):
     check('What nobody owes, more than is owed, the share of the shop, another shop, an old page and a member without the right are refused with a sentence, and nothing is written')
 
     offer['arguments']['id'] = f'back-{uuid.uuid4().hex}'
-    first = shop.run(offer, {'amountMinor': 1500, 'reference': ' Bank 12 '})
+    # Text copied from a bank statement is kept as one line without control characters.
+    first = shop.run(offer, {'amountMinor': 1500, 'reference': ' Bank\x00\r\n12\t'})
     assert (first['amountMinor'], first['owedMinor'], first['currency'], first['recorded']) == (1500, 2500, 'EUR', True), first
     assert books.owed(order, party) == ('to_recover', 2500) and books.account(party) == (-2500, 6500), books.account(party)
     held = books.rows()

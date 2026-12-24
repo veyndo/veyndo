@@ -60,6 +60,14 @@ pub(super) fn schema() -> Value {
     })
 }
 
+/// A reference as it is kept: its words with one space between them. Copied text can hold line breaks and control characters,
+/// and the database takes no text with a zero character.
+fn one_line(text: &str) -> String {
+    let words = text.split(|c: char| c.is_whitespace() || c.is_control());
+    let words: Vec<&str> = words.filter(|word| !word.is_empty()).collect();
+    words.join(" ")
+}
+
 /// A private sandbox records payouts nobody received, so nothing can come back.
 async fn refuse_in_sandbox(conn: &mut PgConnection, tenant: &str) -> Result<()> {
     if is_private_sandbox(conn, tenant).await? {
@@ -284,10 +292,8 @@ pub(super) async fn exec_recover(a: &App, t: &str, by: &str, mut req: RecoverReq
             "The name of a request has 1 to 200 letters, digits or signs of _ - : .",
         ));
     }
-    let reference = req.reference.take();
-    let reference = reference
-        .map(|text| text.trim().to_owned())
-        .filter(|text| !text.is_empty());
+    let reference = req.reference.take().map(|text| one_line(&text));
+    let reference = reference.filter(|text| !text.is_empty());
     if reference
         .as_ref()
         .is_some_and(|text| text.chars().count() > REFERENCE)
@@ -471,6 +477,12 @@ mod tests {
         // What the merchant wrote stays out of the ledger.
         assert!(!format!("{posting:?}").contains("Bank 12"));
         assert_eq!(posting.idempotency_key, "recovery:agr-1:o-1:r-1");
+    }
+
+    #[test]
+    fn a_reference_is_kept_as_one_line() {
+        assert_eq!(one_line(" Bank\t12\r\nline\u{0}3 "), "Bank 12 line 3");
+        assert_eq!(one_line(" \u{0}\n"), "");
     }
 
     #[test]
