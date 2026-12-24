@@ -917,61 +917,116 @@ async fn a_buyer_named_in_words_becomes_a_reference() {
     }
 }
 
-/// The standalone and the commerce migrations create the same tables and guards; only the policies differ.
+/// The statements of a migration in their order, with one space between words. The commerce set builds an index beside the
+/// shop that sells, checks a constraint in a step of its own, protects its tables by policies and fills in rows from before in
+/// portions; `schema_upgrade_large` counts those rows.
+fn statements(script: &str) -> Vec<String> {
+    let lines: Vec<&str> = script
+        .lines()
+        .filter(|line| {
+            !line.trim_start().starts_with("--") && !line.contains(" VALIDATE CONSTRAINT ")
+        })
+        .collect();
+    let (mut found, mut current) = (Vec::new(), String::new());
+    for (part, text) in lines.join("\n").split("$$").enumerate() {
+        // The body of a function is part of its statement.
+        if part % 2 == 1 {
+            current += &format!("$${text}$$");
+            continue;
+        }
+        let mut pieces = text.split(';').peekable();
+        while let Some(piece) = pieces.next() {
+            current += piece;
+            if pieces.peek().is_some() {
+                found.push(std::mem::take(&mut current));
+            }
+        }
+    }
+    let plain = |statement: String| {
+        let words: Vec<&str> = statement.split_whitespace().collect();
+        let line = words.join(" ").replace(" CONCURRENTLY", "");
+        line.replace(" USING btree", "")
+    };
+    let apart = [" ROW LEVEL SECURITY", " POLICY ", "'baseline'"];
+    found
+        .into_iter()
+        .map(plain)
+        .filter(|statement| !apart.iter().any(|word| statement.contains(word)))
+        .collect()
+}
+
+/// What one of the two sets does and the other does not, apart from what names something only the server has.
+fn differences(standalone: &str, commerce: &str, server: &[&str]) -> Vec<String> {
+    let (kernel, shop) = (statements(standalone), statements(commerce));
+    let missing = kernel
+        .iter()
+        .filter(|statement| !shop.contains(statement))
+        .map(|statement| format!("only standalone: {statement}"));
+    let more = shop
+        .iter()
+        .filter(|statement| {
+            !kernel.contains(statement) && !server.iter().any(|name| statement.contains(name))
+        })
+        .map(|statement| format!("only commerce: {statement}"));
+    missing.chain(more).collect()
+}
+
+/// The standalone and the commerce migrations create the same tables and guards; only the policies and the way they arrive differ.
 #[test]
 fn both_migration_sets_carry_the_same_kernel() {
-    let body = |script: &str| {
-        script
-            .lines()
-            .filter(|line| !line.trim_start().starts_with("--") && !line.trim().is_empty())
-            .take_while(|line| !line.contains("ROW LEVEL SECURITY"))
-            .map(|line| line.trim().to_string())
-            .collect::<Vec<_>>()
-    };
-    for (standalone, commerce, lines) in [
-        (
-            include_str!("../../../migrations/kernel/0002-kernel-state-events.sql"),
-            include_str!("../../../components/core/migrations/0025-kernel-state-events.sql"),
-            60,
-        ),
-        (
-            include_str!("../../../migrations/kernel/0003-kernel-agreement-terms.sql"),
-            include_str!("../../../components/core/migrations/0026-kernel-agreement-terms.sql"),
-            30,
-        ),
-        (
-            include_str!("../../../migrations/kernel/0004-mandate-authority.sql"),
-            include_str!("../../../components/core/migrations/0027-mandate-authority.sql"),
-            60,
-        ),
-        (
-            include_str!("../../../migrations/kernel/0005-kernel-deadlines.sql"),
-            include_str!("../../../components/core/migrations/0029-kernel-deadlines.sql"),
-            15,
-        ),
-        (
-            include_str!("../../../migrations/kernel/0005-offer-versions.sql"),
-            include_str!("../../../components/core/migrations/0030-offer-versions.sql"),
-            2,
-        ),
-        (
-            include_str!("../../../migrations/kernel/0005-kernel-aftermath.sql"),
-            include_str!("../../../components/core/migrations/0031-kernel-aftermath.sql"),
-            40,
-        ),
-        (
-            include_str!("../../../migrations/kernel/0036-agreement-terms-history.sql"),
-            include_str!(
-                "../../../components/core/migrations/0036-agreement-names-and-terms-history.sql"
+    macro_rules! sets {
+        ($standalone:literal, $commerce:literal) => {
+            (
+                include_str!(concat!("../../../migrations/kernel/", $standalone)),
+                include_str!(concat!("../../../components/core/migrations/", $commerce)),
             )
-            .split_once("puts in force (expand).\n")
-            .unwrap()
-            .1,
-            30,
-        ),
+        };
+    }
+    let events = sets!(
+        "0002-kernel-state-events.sql",
+        "0025-kernel-state-events.sql"
+    );
+    let terms = sets!(
+        "0003-kernel-agreement-terms.sql",
+        "0026-kernel-agreement-terms.sql"
+    );
+    let mandates = sets!("0004-mandate-authority.sql", "0027-mandate-authority.sql");
+    let deadlines = sets!("0005-kernel-deadlines.sql", "0029-kernel-deadlines.sql");
+    let offers = sets!("0005-offer-versions.sql", "0030-offer-versions.sql");
+    let aftermath = sets!("0005-kernel-aftermath.sql", "0031-kernel-aftermath.sql");
+    let history = sets!(
+        "0036-agreement-terms-history.sql",
+        "0036-agreement-names-and-terms-history.sql"
+    );
+    let scope: &[&str] = &["veyndo_append_only", "veyndo_configure_scope"];
+    let published: &[&str] = &["publish_kernel_event", "trg_kernel_state_events_publish"];
+    let names: &[&str] = &[
+        "kernel_agreement_names",
+        "kernel_agreements_names",
+        "kernel_names_of_agreement",
+    ];
+    for ((standalone, commerce), statements_at_least, server) in [
+        (events, 10, &[][..]),
+        (terms, 6, &[][..]),
+        (mandates, 12, scope),
+        (deadlines, 4, published),
+        (offers, 2, &[][..]),
+        (aftermath, 8, &[][..]),
+        (history, 3, names),
     ] {
-        let standalone = body(standalone);
-        assert!(standalone.len() > lines);
-        assert_eq!(standalone, body(commerce));
+        let found = statements(standalone);
+        assert!(found.len() >= statements_at_least, "{found:#?}");
+        let same: Vec<String> = Vec::new();
+        assert_eq!(differences(standalone, commerce, server), same);
+        // A statement that one set leaves out is named, whichever it is.
+        for left_out in &found {
+            let rest: Vec<String> = found
+                .iter()
+                .filter(|statement| *statement != left_out)
+                .cloned()
+                .collect();
+            let shorter = format!("{};", rest.join(";"));
+            assert_ne!(differences(&shorter, commerce, server), same, "{left_out}");
+        }
     }
 }
