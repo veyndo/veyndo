@@ -291,6 +291,11 @@ impl OnSale {
         &self.parameters
     }
 
+    /// What a composition says about its parts.
+    pub(super) fn relations(&self) -> &[ModelRelation] {
+        &self.relations
+    }
+
     fn text(&self, name: &str) -> Option<&str> {
         self.parameters.get(name).and_then(Value::as_str)
     }

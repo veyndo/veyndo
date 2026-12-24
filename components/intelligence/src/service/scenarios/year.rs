@@ -2,8 +2,9 @@
 use super::super::agent_runs::{enqueue, operate};
 use super::{admit, catalogue};
 use crate::domain::year::evidence::Booking;
-use crate::domain::year::figures::{Figure, figures};
-use crate::domain::year::sheet::{Sheet, Topic};
+use crate::domain::year::figures::{Counted, Figure, Name, OfPart, Way, by_part, figures};
+use crate::domain::year::shares::Shares;
+use crate::domain::year::sheet::{Assumption, Sheet, Topic};
 use crate::ports::AgentHost;
 use crate::store::product_reads::{ScenarioRun, scenario_runs};
 use crate::store::{agent_runs, simulated_year as store};
@@ -60,7 +61,8 @@ pub fn schema(name: &str) -> Option<Value> {
         }
         "merchant.scenario.year.evidence" => {
             json!({"type":"object","required":["id"],"additionalProperties":false,"properties":{"id":id,
-                "figure":{"type":"string","minLength":1,"maxLength":40},"after":{"type":"integer","minimum":0}}})
+                "figure":{"type":"string","minLength":1,"maxLength":40},"after":{"type":"integer","minimum":0},
+                "part":{"type":"string","minLength":1,"maxLength":200,"description":"Count the figure for this part of the offer alone: one a buyer can choose, or one that comes later"}}})
         }
         "merchant.scenario.year.compare" => {
             json!({"type":"object","required":["id","otherShop","otherId"],"additionalProperties":false,"properties":{"id":id,"otherShop":shop,"otherId":id}})
@@ -81,6 +83,8 @@ struct Asked {
     id: String,
     #[serde(deserialize_with = "lenient")]
     figure: Option<String>,
+    #[serde(deserialize_with = "lenient")]
+    part: Option<String>,
     #[serde(deserialize_with = "lenient")]
     after: i32,
     #[serde(deserialize_with = "lenient")]
@@ -122,7 +126,6 @@ fn actor(h: &RequestContext) -> Result<&str> {
 async fn create<H: AgentHost>(host: &H, h: &RequestContext, t: &str, v: &Value) -> Result<Value> {
     let a = host.models().core;
     let wish = Wish::deserialize(v).map_err(|_| bad("Invalid simulation request"))?;
-    let (calendar, assumptions) = wish.admitted()?;
     for role in run::ROLES {
         let rights = role.rights().unwrap_or_default();
         if let Some(right) = rights.iter().find(|right| !allowed(h, right)) {
@@ -165,6 +168,7 @@ async fn create<H: AgentHost>(host: &H, h: &RequestContext, t: &str, v: &Value) 
         .into_iter()
         .find(|offer| offer.offer == wish.offer)
         .ok_or(conflict("This offer cannot be run through a year"))?;
+    let (calendar, assumptions, shares) = wish.admitted(&offer)?;
     let earliest = earliest(a, t, offer.booked_until.take()).await?;
     if calendar.start < earliest {
         return Err(Error(
@@ -191,6 +195,7 @@ async fn create<H: AgentHost>(host: &H, h: &RequestContext, t: &str, v: &Value) 
         calendar,
         seed: wish.seed,
         assumptions,
+        shares,
         channel: channel_id(h).into(),
         locale: locale.clone(),
         currency: currency.code.clone(),
@@ -226,7 +231,13 @@ async fn offered<H: AgentHost>(host: &H, h: &RequestContext, t: &str) -> Result<
     let mut offers = Vec::new();
     for offer in playable.offers {
         let from = earliest(a, t, offer.booked_until).await?;
-        offers.push(json!({"offer":offer,"earliest":date(from)}));
+        let asked: Vec<Assumption> = plan::asked(&offer)
+            .into_iter()
+            .map(Assumption::example)
+            .collect();
+        let shares = Shares::example(&plan::choices(&offer));
+        offers
+            .push(json!({"offer":offer,"earliest":date(from),"assumptions":asked,"shares":shares}));
     }
     let others: Vec<Value> = playable
         .others
@@ -367,7 +378,15 @@ async fn evidence<H: AgentHost>(
     let row = row.first().ok_or_else(missing)?;
     let plan = Plan::saved(&row.run_request)?;
     let bookings = recorded(a, t, &row.id).await?;
-    let counted = figures(plan.calendar, plan.offer.loan.capacity, &bookings);
+    let counted = match asked.part.as_deref() {
+        None => figures(plan.calendar, plan.offer.capacity(), &bookings),
+        Some(part) => {
+            let mut parts = by_part(&plan.offer, plan.calendar, &bookings).into_iter();
+            let part = parts.find(|one| one.part == part);
+            part.ok_or(bad("The offer has no such part to count"))?
+                .figures
+        }
+    };
     let behind = match asked.figure.as_deref() {
         None => None,
         Some(name) => Some(
@@ -394,7 +413,8 @@ async fn evidence<H: AgentHost>(
         .collect();
     let next = (page.len() > PAGE).then(|| page[PAGE - 1].arrival.number);
     Ok(
-        json!({"id":asked.id,"figures":run::shown(&plan, &bookings),"figure":behind.as_ref().map(|figure| figure.name),
+        json!({"id":asked.id,"figures":run::shown(&plan, &bookings),"parts":run::shown_by_part(&plan, &bookings),
+        "part":asked.part,"figure":behind.as_ref().map(|figure| figure.name),
         "total":chosen.len(),"bookings":page.iter().take(PAGE).collect::<Vec<_>>(),"next":next,"currency":plan.currency,"scale":plan.scale}),
     )
 }
@@ -420,7 +440,7 @@ async fn compare<H: AgentHost>(
     )
     .await?;
     let counted = |report: &Report, bookings: &[Booking]| {
-        let capacity = report.plan.offer.loan.capacity;
+        let capacity = report.plan.offer.capacity();
         figures(report.plan.calendar, capacity, bookings)
     };
     let figures: Vec<Value> = counted(&left, &before)
@@ -430,9 +450,21 @@ async fn compare<H: AgentHost>(
             json!({"name":one.name,"unit":one.unit,"left":one.value,"right":other.value,"difference":other.value - one.value})
         })
         .collect();
-    let same_people = left.plan.calendar == right.plan.calendar
-        && left.plan.seed == right.plan.seed
-        && left.plan.assumptions.values() == right.plan.assumptions.values();
+    let parts = beside(
+        &by_part(&left.plan.offer, left.plan.calendar, &before),
+        &by_part(&right.plan.offer, right.plan.calendar, &after),
+    );
+    let shares: Vec<Value> = left
+        .plan
+        .shares
+        .changed(&right.plan.shares)
+        .into_iter()
+        .map(|(part, one, other)| json!({"part":part,"left":one,"right":other}))
+        .collect();
+    let same_people = left.plan.same_people(&right.plan);
+    // The digest covers what a shop is set up as. How much it has of its goods is no part of that.
+    let same_variant = left.variant_digest == right.variant_digest
+        && left.plan.offer.stock() == right.plan.offer.stock();
     // Only bookings of the same people can be laid side by side.
     let changed = same_people.then(|| {
         let other =
@@ -458,10 +490,45 @@ async fn compare<H: AgentHost>(
             "currency":report.plan.currency,"scale":report.plan.scale,"variantDigest":report.variant_digest,"resultDigest":report.result_digest})
     };
     Ok(
-        json!({"left":side(t, &left),"right":side(&asked.other_shop, &right),"sameVariant":left.variant_digest == right.variant_digest,
-        "samePeople":same_people,"sameResult":left.result_digest == right.result_digest,"assumptions":assumptions,"figures":figures,
+        json!({"left":side(t, &left),"right":side(&asked.other_shop, &right),"sameVariant":same_variant,
+        "samePeople":same_people,"sameResult":left.result_digest == right.result_digest,"assumptions":assumptions,"shares":shares,"figures":figures,"parts":parts,
         "changedBookings":changed}),
     )
+}
+
+/// What two years counted for each part, side by side. A part only one of the offers has stands without the other side.
+fn beside(left: &[OfPart], right: &[OfPart]) -> Vec<Value> {
+    type Counts = Vec<(Name, Counted, i64)>;
+    let of = |side: &[OfPart], (part, way): (&str, Way)| -> Option<Counts> {
+        let found = side.iter().find(|one| one.part == part && one.way == way)?;
+        let count = |figure: &Figure| (figure.name, figure.unit, figure.value);
+        Some(found.figures.iter().map(count).collect())
+    };
+    let mut names: Vec<(&str, Way)> = Vec::new();
+    for one in left.iter().chain(right) {
+        let name = (one.part.as_str(), one.way);
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    let row = |name: (&str, Way)| {
+        let (one, other) = (of(left, name), of(right, name));
+        let every = one.as_ref().or(other.as_ref()).cloned().unwrap_or_default();
+        let value = |side: &Option<Counts>, wanted: Name| {
+            let found = side.iter().flatten().find(|(name, _, _)| *name == wanted);
+            found.map(|(_, _, value)| *value)
+        };
+        let figures: Vec<Value> = every
+            .into_iter()
+            .map(|(name, unit, _)| {
+                let (one, other) = (value(&one, name), value(&other, name));
+                let difference = one.zip(other).map(|(one, other)| other - one);
+                json!({"name":name,"unit":unit,"left":one,"right":other,"difference":difference})
+            })
+            .collect();
+        json!({"part":name.0,"way":name.1,"figures":figures})
+    };
+    names.into_iter().map(row).collect()
 }
 
 async fn year_of(

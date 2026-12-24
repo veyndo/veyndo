@@ -2,6 +2,7 @@
 use crate::domain::development::{Outcome, Work};
 use crate::domain::experiment_outcome::RefusalReason;
 use crate::domain::verdict::NeedIndex;
+use crate::domain::year::offer::{Bookable, Unplayable};
 use crate::service::models::Models;
 use crate::store::agent_runs::Resting;
 use crate::store::preferences::AdviceContext;
@@ -50,74 +51,6 @@ pub struct DoorAnswer {
 pub trait ShopDoor: Send + Sync {
     /// Sends one request and waits for the answer.
     fn send(&self, request: DoorRequest) -> PortFuture<'_, DoorAnswer>;
-}
-
-/// An offer whose whole life the shop records by itself: one thing for a time and, if it says so, what is used of it.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Bookable {
-    /// The ID the cart names.
-    pub offer: String,
-    /// The version on sale.
-    pub version: i32,
-    /// The business model with its version.
-    pub model: String,
-    /// The line that lends the thing.
-    pub loan: LoanLine,
-    /// The line that meters its use.
-    pub usage: Option<UsageLine>,
-    /// From when on nothing is booked any more, in seconds since 1970; nothing when no booking lies ahead.
-    pub booked_until: Option<i64>,
-}
-
-/// The line of an offer that lends a thing for a time.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LoanLine {
-    /// Its name in the model.
-    pub id: String,
-    /// The product that prices it.
-    pub product: String,
-    /// The price of that product in the main currency's minor unit.
-    pub price_minor: i64,
-    /// The pool it books from.
-    pub resource: String,
-    /// How many things the pool has.
-    pub capacity: i64,
-}
-
-/// The line of an offer that bills use by the month.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UsageLine {
-    /// Its name in the model.
-    pub id: String,
-    /// The product that carries it in the cart.
-    pub product: String,
-    /// The unit the meter counts.
-    pub unit: String,
-    /// What a month costs without any use.
-    pub base_minor: i64,
-    /// The units a month includes.
-    pub included_units: i64,
-    /// What every further unit costs.
-    pub minor_per_unit: i64,
-    /// Whether the month is paid before or after it.
-    pub timing: String,
-}
-
-/// Why an offer cannot be played through a year.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Unplayable {
-    /// It lends nothing, or more than one thing at once.
-    NoSingleLoan,
-    /// It promises something no simulated person can do.
-    OtherPromises,
-    /// It does not bill use by the month at a stated price.
-    NotMonthly,
-    /// The pool it books from does not exist.
-    NoPool,
 }
 
 /// The offers on sale of a shop, seen by whoever plays them through a year.

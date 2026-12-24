@@ -1,4 +1,5 @@
 //! Who comes when: the arrivals of a simulated year. They follow from the sheet, the start value and the first day alone, so two variants meet the same customers and a run that continues after a break meets the same ones again.
+use super::shares::Shares;
 use super::sheet::{Sheet, Topic};
 use crate::domain::actors::rules::Draw;
 use chrono::{DateTime, Datelike, Months, NaiveDate, Utc};
@@ -42,6 +43,23 @@ pub struct Arrival {
     pub returns_after_days: i64,
     /// How many units the customer uses on each day.
     pub units_per_day: i64,
+    /// Whether the thing comes back damaged.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub damaged: bool,
+    /// The part of every choice the customer takes, in the order of the choices.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub taken: Vec<String>,
+}
+
+/// What a year assumes about its customers beside when they can come.
+#[derive(Clone, Copy, Debug)]
+pub struct People<'a> {
+    /// The assumption sheet.
+    pub sheet: &'a Sheet,
+    /// The groups of parts of which a buyer takes one each.
+    pub choices: &'a [Vec<String>],
+    /// How many take each of them.
+    pub shares: &'a Shares,
 }
 
 /// A meter reading for one month.
@@ -81,8 +99,8 @@ impl Calendar {
 
     /// Everybody who comes, in the order they come. Every number is drawn in a fixed order, so a changed assumption
     /// changes nothing but what it names.
-    pub fn arrivals(self, sheet: &Sheet, seed: u64) -> Vec<Arrival> {
-        let of = |topic| sheet.value(topic);
+    pub fn arrivals(self, people: People<'_>, seed: u64) -> Vec<Arrival> {
+        let of = |topic| people.sheet.value(topic);
         let bookings = of(Topic::BookingsPerCustomer);
         let mut arrivals: Vec<Arrival> = (1..=of(Topic::Customers))
             .flat_map(|customer| (0..bookings).map(move |booking| (customer, booking)))
@@ -99,6 +117,8 @@ impl Calendar {
                 let pays = around(&mut draw, of(Topic::PaymentDelay));
                 let held = number(draw.below(100)) < of(Topic::LateReturns);
                 let returns = around(&mut draw, of(Topic::ReturnDelay));
+                let damaged = number(draw.below(100)) < of(Topic::DamagedReturns);
+                let taken = people.shares.choose(people.choices, &mut draw);
                 Arrival {
                     number: 0,
                     customer: i32::try_from(customer).unwrap_or(i32::MAX),
@@ -109,6 +129,8 @@ impl Calendar {
                     pays_after_days: if late { pays } else { 0 },
                     returns_after_days: if held { returns } else { 0 },
                     units_per_day,
+                    damaged,
+                    taken,
                 }
             })
             .collect();
@@ -189,6 +211,7 @@ fn around(draw: &mut Draw, mean: i64) -> i64 {
 
 #[cfg(test)]
 mod tests {
+    use super::super::sheet::Assumption;
     use super::*;
 
     fn year() -> Calendar {
@@ -199,12 +222,21 @@ mod tests {
         Calendar::from_date(date, 1).unwrap().start + hour * 3_600
     }
 
+    fn come(sheet: &Sheet, seed: u64) -> Vec<Arrival> {
+        let people = People {
+            sheet,
+            choices: &[],
+            shares: &Shares::default(),
+        };
+        year().arrivals(people, seed)
+    }
+
     #[test]
     fn the_same_start_value_brings_the_same_customers_and_another_one_does_not() {
         let sheet = Sheet::example();
-        let arrivals = year().arrivals(&sheet, 7);
-        assert_eq!(arrivals, year().arrivals(&sheet, 7));
-        assert_ne!(arrivals, year().arrivals(&sheet, 8));
+        let arrivals = come(&sheet, 7);
+        assert_eq!(arrivals, come(&sheet, 7));
+        assert_ne!(arrivals, come(&sheet, 8));
         assert_eq!(arrivals.len(), 300);
         assert!(arrivals.is_sorted_by_key(|arrival| arrival.at));
         assert_eq!(arrivals.last().unwrap().number, 300);
@@ -227,10 +259,10 @@ mod tests {
             line["value"] = value.into();
             line["low"] = value.min(1).into();
             line["high"] = value.max(1).into();
-            let sheet = Sheet::admitted(serde_json::from_value(lines).unwrap()).unwrap();
-            year().arrivals(&sheet, 7)
+            let sheet = Sheet::admitted(serde_json::from_value(lines).unwrap(), &[]).unwrap();
+            come(&sheet, 7)
         };
-        let before = year().arrivals(&Sheet::example(), 7);
+        let before = come(&Sheet::example(), 7);
         let punctual = changed(Topic::LatePayers, 0);
         for (before, after) in before.iter().zip(&punctual) {
             assert_eq!(after.pays_after_days, 0);
@@ -253,6 +285,37 @@ mod tests {
     }
 
     #[test]
+    fn choices_and_damage_are_drawn_behind_everything_else() {
+        let choices = [vec!["kit".to_owned(), "start".to_owned()]];
+        let shares = Shares::example(&choices);
+        let mut lines = serde_json::to_value(Sheet::example()).unwrap();
+        let damaged = serde_json::json!(Assumption::example(Topic::DamagedReturns));
+        lines.as_array_mut().unwrap().push(damaged);
+        let asked = [Topic::DamagedReturns];
+        let sheet = Sheet::admitted(serde_json::from_value(lines).unwrap(), &asked).unwrap();
+        let people = People {
+            sheet: &sheet,
+            choices: &choices,
+            shares: &shares,
+        };
+        let choosing = year().arrivals(people, 7);
+        let taking = |part: &str| choosing.iter().filter(|one| one.taken == [part]).count();
+        assert_eq!(taking("kit") + taking("start"), choosing.len());
+        assert!(taking("kit") > 100 && taking("start") > 100);
+        assert!(choosing.iter().any(|one| one.damaged));
+        let plain: Vec<Arrival> = (choosing.into_iter())
+            .map(|one| Arrival {
+                damaged: false,
+                taken: Vec::new(),
+                ..one
+            })
+            .collect();
+        assert_eq!(plain, come(&Sheet::example(), 7), "the same people come");
+        let written = serde_json::to_value(&plain[0]).unwrap();
+        assert!(written.get("taken").is_none() && written.get("damaged").is_none());
+    }
+
+    #[test]
     fn a_meter_is_read_at_the_end_of_every_month_and_when_the_thing_comes_back() {
         let arrival = Arrival {
             number: 1,
@@ -264,6 +327,8 @@ mod tests {
             pays_after_days: 0,
             returns_after_days: 3,
             units_per_day: 5,
+            damaged: false,
+            taken: Vec::new(),
         };
         let read = |period: &str, at: i64, units: i64| Reading {
             period: period.into(),

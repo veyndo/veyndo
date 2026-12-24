@@ -117,6 +117,8 @@ async fn year_plan(State(a): State<App>, h: RequestContext) -> Result<Json<Value
 #[derive(Deserialize)]
 struct Behind {
     figure: Option<String>,
+    /// The part of the offer the figure is counted for.
+    part: Option<String>,
     after: Option<i32>,
 }
 async fn year_evidence(
@@ -126,10 +128,12 @@ async fn year_evidence(
     Query(behind): Query<Behind>,
 ) -> Result<Json<Value>> {
     let after = behind.after.unwrap_or(0);
-    let v = match behind.figure {
-        Some(figure) => json!({"id":id,"after":after,"figure":figure}),
-        None => json!({"id":id,"after":after}),
-    };
+    let mut v = json!({"id":id,"after":after});
+    for (name, value) in [("figure", behind.figure), ("part", behind.part)] {
+        if let Some(value) = value {
+            v[name] = json!(value);
+        }
+    }
     Ok(Json(
         invoke(&a, &h, "merchant.scenario.year.evidence", &v).await?,
     ))

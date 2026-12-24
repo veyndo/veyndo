@@ -62,6 +62,16 @@ pub struct Obligation {
     pub overdue_at: Option<i64>,
 }
 
+/// A part of the offer that a recorded fact added to the order.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Came {
+    /// The part.
+    pub part: String,
+    /// The moment of the fact it came with.
+    pub at: i64,
+}
+
 /// One customer's wish and everything the shop did about it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -94,6 +104,9 @@ pub struct Booking {
     pub closes_after: Option<i64>,
     /// What the shop billed for use.
     pub bills: Vec<Bill>,
+    /// The parts that came later, in the order they came.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub came: Vec<Came>,
     /// The obligations at the end.
     pub obligations: Vec<Obligation>,
     /// When the run looked at the finished booking.
@@ -138,6 +151,7 @@ impl Booking {
             settled_at: None,
             closes_after: None,
             bills: Vec::new(),
+            came: Vec::new(),
             obligations: Vec::new(),
             finished_at: None,
         }
@@ -202,13 +216,33 @@ impl Booking {
         self.paid_at.is_some_and(|paid| paid > self.arrival.at)
     }
 
-    /// The record without the IDs the shop made up: equal in every sandbox that behaves the same.
+    /// Whether a part belongs to the booking: the customer chose it, or it came later.
+    pub fn has(&self, part: &str) -> bool {
+        self.arrival.taken.iter().any(|taken| taken == part)
+            || self.came.iter().any(|came| came.part == part)
+    }
+
+    /// The record without the IDs the shop made up: equal in every sandbox that behaves the same. Parts that came later
+    /// are named only where there are any.
     pub fn comparable(&self) -> Value {
-        json!({"arrival":self.arrival,"outcome":self.outcome,"refusal":self.refusal,
+        let record = json!({"arrival":self.arrival,"outcome":self.outcome,"refusal":self.refusal,
             "totalMinor":self.order.as_ref().map(|order| order.total_minor),"paidAt":self.paid_at,
             "handedOverAt":self.handed_over_at,"dueAt":self.due_at,"missing":self.missing,"returnedAt":self.returned_at,"readings":self.readings,
-            "settledAt":self.settled_at,"bills":self.bills,"obligations":self.obligations})
+            "settledAt":self.settled_at,"bills":self.bills,"obligations":self.obligations});
+        json!(Comparable {
+            record,
+            came: &self.came,
+        })
     }
+}
+
+/// The comparable record with the parts that came later, where there are any.
+#[derive(Serialize)]
+struct Comparable<'a> {
+    #[serde(flatten)]
+    record: Value,
+    #[serde(skip_serializing_if = "<[Came]>::is_empty")]
+    came: &'a [Came],
 }
 
 #[cfg(test)]
@@ -232,6 +266,8 @@ pub(super) mod tests {
             pays_after_days: 2,
             returns_after_days: 1,
             units_per_day: 3,
+            damaged: false,
+            taken: Vec::new(),
         }
     }
 
@@ -307,6 +343,13 @@ pub(super) mod tests {
         other.order.as_mut().unwrap().id = "another".into();
         other.hold = Some("hold".into());
         assert_eq!(one.comparable(), other.comparable());
+        other.came.push(Came {
+            part: "check".into(),
+            at: 1,
+        });
+        assert_ne!(one.comparable(), other.comparable());
+        assert!(one.comparable().get("came").is_none());
+        other.came.clear();
         other.order.as_mut().unwrap().total_minor = 101;
         assert_ne!(one.comparable(), other.comparable());
     }
