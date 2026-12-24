@@ -518,11 +518,16 @@ def what_is_there_stays(target, package, publisher):
     passed('A part the shop has already stays with the values of the shop, and the review says so before the import')
 
 
-def a_version_keeps_its_contract(target, package, publisher):
-    """A package made without contracts arrives, a version without one gets it by a decision, and another contract under the same number never replaces the one of the shop."""
+def without_the_desk(package):
+    """The same parts without the app that calls the port of the notes, not yet signed."""
     alone = {name: text for name, text in package.items() if name != files.SIGNATURE and not name.endswith(f'{DESK}.json')}
     head = files.value(alone[files.HEAD])
-    alone[files.HEAD] = files.file({**head, 'units': [unit for unit in head['units'] if unit['key'] != f'app:{DESK}']})
+    return {**alone, files.HEAD: files.file({**head, 'units': [unit for unit in head['units'] if unit['key'] != f'app:{DESK}']})}
+
+
+def a_version_keeps_its_contract(target, package, publisher):
+    """A package made without contracts arrives, a version without one gets it by a decision, and another contract under the same number never replaces the one of the shop."""
+    alone = without_the_desk(package)
     shop = Receiver(target, f'contracts-{MARK}')
     owner = {**shop.shop.owner, 'x-tenant': shop.sandbox}
 
@@ -573,6 +578,58 @@ def a_version_keeps_its_contract(target, package, publisher):
     assert held(shop.shop.id) == before
     assert target.call('/api/apps', headers=owner)['packages']
     passed('A package without contracts arrives under the older format; a version without one gets it after a decision and an approval, and keeps it against any other contract under its number')
+
+
+def agreed_only_to_what_it_has(target, package, publisher):
+    """A shop agrees to what it takes. What it left out of one version, or had something of its own in the place of, is asked for once a later version brings it."""
+    alone = without_the_desk(package)
+
+    def next_number(app):
+        app['version'] = app['contract']['version'] = '1.1.0'
+
+    def later(name):
+        return publisher.sign(files.changed(named(alone, name, publisher), NOTES, next_number, version='1.1.0'))
+
+    def meets(shop, sent, **said):
+        body = {'files': sent, **said}
+        return target.call(f'/api/environments/{shop.sandbox}/package/review', body, shop.shop.owner)
+
+    def asked(review):
+        return {(ask['kind'], ask['pointer']) for ask in review['asks'] if ask['unit'] == NOTES}
+
+    def arrives(shop, sent, wanted):
+        """The later version, whose app waits for a choice of this shop; every statement it makes anew needs a yes."""
+        [waiting] = [unit for unit in shop.review(sent)['units'] if unit['state'] == 'waits']
+        assert waiting['key'] == NOTES, waiting
+        said = {'decisions': {NOTES: {'revision': waiting['merge']['revision'], 'decisions': {'': 'ai'}}}}
+        review = meets(shop, sent, **said)
+        assert asked(review) == wanted, (review['asks'], wanted)
+        before = at_rest(target)
+        for kind in sorted({kind for kind, _ in wanted}):
+            others = [ask['id'] for ask in review['asks'] if ask['kind'] != kind]
+            assert reason(shop.take(sent, review, expected=409, approved=others, **said)) == kind
+        untouched(target, before, 'a part of a later version nobody approved')
+        assert NOTES in shop.take(sent, review, **said)['written']
+        assert target.sql(f"SELECT contract->>'version' FROM app_packages WHERE tenant='{shop.sandbox}' AND id='workshop_notes'") == '1.1.0'
+
+    tool, port = ('contract', '/contract/tools/save'), ('contract', '/contract/provides/0')
+    left, tagging = Receiver(target, f'left-{MARK}'), 'flow:tag_workshop'
+    first = named(alone, 'bench-left', publisher)
+    said = {'keep': [NOTES, tagging]}
+    review = meets(left, first, **said)
+    assert asked(review) == set(), review['asks']
+    assert NOTES not in left.take(first, review, **said)['written']
+    arrives(left, later('bench-left'), {('permission', '/permissions/0'), ('permission', '/permissions/1'), tool, port})
+
+    # This shop has the version with a stricter contract and keeps that; a higher number of the publisher makes the tool act on its own.
+    own = Receiver(target, f'stricter-{MARK}')
+    strict = named(alone, 'bench-strict', publisher, lambda app: app['contract']['tools']['save'].update(risk='high'))
+    own.take(strict, own.review(strict))
+    first = named(alone, 'bench-own', publisher)
+    said = {'decisions': {NOTES: {'revision': 0, 'decisions': {'': 'mine'}}}}
+    own.take(first, meets(own, first, **said), **said)
+    arrives(own, later('bench-own'), {tool})
+    passed('What a shop left out of one version, or kept its own in the place of, is asked for when a later version brings it')
 
 
 def its_apps_answer(target, receiver):
@@ -789,6 +846,7 @@ def main():
             in_the_languages_of_the_shop(target, package)
             what_is_there_stays(target, package, good)
             a_version_keeps_its_contract(target, package, good)
+            agreed_only_to_what_it_has(target, package, good)
             many_at_once(target, package)
             imported_once(target, receiver, business)
             an_origin_comes_with_its_parts(target, receiver)

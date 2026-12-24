@@ -880,17 +880,43 @@ impl<'a> Meeting<'a> {
         }
     }
 
+    /// What this shop agreed to with an earlier version of the business and still has. A part it left out of that version, or
+    /// has something of its own in the place of, was never agreed to as the publisher states it. A page leaves no unit here,
+    /// and a build takes it as a whole, so another definition of it is agreed to as a whole.
+    fn agreed(&self, base: Option<&Base>) -> Result<BTreeSet<String>> {
+        let mut agreed = BTreeSet::new();
+        for (key, value) in base.into_iter().flat_map(|base| &base.units) {
+            let Some((kind, own)) = units::kind(key).zip(self.shop.get(key)) else {
+                continue;
+            };
+            let stated = asks(
+                key,
+                kind,
+                value,
+                &release(kind, value, &[], &Own::default()),
+            )?;
+            // A published version of a model never changes, and the shop holds it in another form than a package.
+            let here = (kind != Kind::Model).then(|| {
+                let document = units::document(kind, own, &self.standing.locales);
+                let found = release(kind, &document, &[], &self.own);
+                // What nobody can read here says nothing about what was agreed to.
+                asks(key, kind, &document, &found).unwrap_or_default()
+            });
+            let has = |ask: &Ask| {
+                here.as_ref().is_none_or(|here| {
+                    here.iter()
+                        .any(|own| (own.kind, &own.value) == (ask.kind, &ask.value))
+                })
+            };
+            agreed.extend(stated.into_iter().filter(has).map(|ask| ask.id));
+        }
+        Ok(agreed)
+    }
+
     /// Keeps of everything a person agrees to in the package what this shop did not agree to before and would get now. A
     /// price that waits for a choice between two values is agreed to with that choice.
     fn asks(&mut self, base: Option<&Base>) -> Result<()> {
-        let mut agreed = BTreeSet::new();
-        for (key, value) in base.into_iter().flat_map(|base| &base.units) {
-            if let Some(kind) = units::kind(key) {
-                let own = Own::default();
-                let known = asks(key, kind, value, &release(kind, value, &[], &own))?;
-                agreed.extend(known.into_iter().map(|ask| ask.id));
-            }
-        }
+        let agreed = self.agreed(base)?;
         let steps: BTreeMap<&str, &Step> = self
             .plan
             .steps

@@ -41,7 +41,7 @@ An app the shop made itself travels as its definition with its [contract](app-pl
 
 In the other shop a person approves each tool, port, rollback and view of the contract as an ask of its own (`contract`). The contract passes the same check as at an installation: it names this app and this version, every tool and port exists in the definition, and it is written the way a shop stores it. The release then installs definition and contract together, so the ports answer without another installation. A contract grants no right; the permissions are asks of the definition.
 
-A published version keeps its contract. If the shop has the version without a contract, the one that arrives is a difference that `waits` for a person. If it has the version with another contract, only its own can stay (`sameNumber`).
+A published version keeps its contract. If the shop has the version without a contract, the one that arrives is a difference: it `waits` for a person, or is `taken` where the shop has the app from an earlier version of this business. Either way its statements are asks. If the shop has the version with another contract, only its own can stay (`sameNumber`).
 
 ### Pages made with Glass
 
@@ -179,7 +179,8 @@ Every unit is compared with the signed version the shop took over before. The re
 - **The choice.** `decisions` names a side for each place, as in `{"promotion:first_day": {"revision": 0, "decisions": {"/amount": "mine"}}}`: `mine` is the shop, `ai` the version that arrives. `keep` lists units that stay as they are. Ask for the review with the same choices again. Its `upgrade.digest` stands for the shop, the package and the choices, and the import repeats all three. If somebody changed one of these parts in the sandbox since, the answer is `409` with `/package/looked`.
 - **A model is one choice.** The version on sale, its price rules, its offer and the settings that name it belong together. If the publisher sells another version, `sells:<model>` waits as a whole. An offer the shop has goes on under its next number.
 - **A published version never changes.** If both sides published other content under one number, only the one of the shop can stay (`sameNumber`). The same holds for the contract of an app. Ask the publisher for a higher number.
-- **Inputs keep their value.** The shop is asked only for new ones. What was approved with the version before is not asked again.
+- **Inputs keep their value.** The shop is asked only for new ones.
+- **An approval counts for what the shop took.** What it approved with an earlier version and still has is not asked again. A part it left out, deleted, or has something of its own in the place of, is asked for once a version brings it. A page made with Glass that is another one now is asked for with all its sources, because a build takes it as a whole.
 - **Where nothing is known.** A shop that has parts of a business and never took a version over has no common state to compare with. So every difference waits.
 
 Release everything that arrived together. The entry *Imported business* names the parts it needs, and a release of it that leaves a changed part out is refused with `/release/business/<unit>`: the next version would take the old part for a wish of your shop.
