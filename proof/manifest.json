@@ -7073,8 +7073,8 @@
     },
     "components/studio/src/store/glass.rs": {
       "status": "unproved",
-      "sha256": "f495c5e16e503df1f6e6a86c4c5f9a132d1c4dd31aaf8eced3d235c9b4598ad0",
-      "review": "Agent review, no human review yet: a Glass page goes live only with a signed browser audit of its digest, as before. Promotion and rollback ask in addition, while the deployment row is locked and after the comparison of the expected digest, whether locked regions of the live page may give way, by the rule and the right of a build, and note who allowed it in the checks of a run of the same shop. Requests that would queue a build or a measurement in a private sandbox are refused before a page or a run is written. Tenant, surface, audit and revision conditions of every statement are unchanged."
+      "sha256": "51cdb35202acee66a49251b756c11eeb3a45fad119a3df020b0e80808fae5caa",
+      "review": "Agent review, no human review yet: a Glass page goes live only with a signed browser audit of its digest, as before. Promotion and rollback ask in addition, while the deployment row is locked and after the comparison of the expected digest, whether locked regions of the live page may give way, by the rule and the right of a build, and note who allowed it in the checks of a run of the same shop. The first page of a surface is written once; a second one at the same moment is refused as a conflict. A page a business brought is refused at its build when it holds a locked region of the live page only as an edited one. Requests that would queue a build or a measurement in a private sandbox are refused before a page or a run is written. Tenant, surface, audit and revision conditions of every statement are unchanged."
     },
     "components/studio/src/store/glass_quality.rs": {
       "status": "unproved",
@@ -11278,8 +11278,8 @@
     },
     "src/glass_ops_build.rs": {
       "status": "unproved",
-      "sha256": "1befc3593d70ee18f5947d28c6add704f3c52e3ee9e7e14b522083f7abec3bd7",
-      "review": "Agent review, no human review yet: a Glass page goes live only with a signed browser audit of its digest, as before. Promotion and rollback ask in addition, while the deployment row is locked and after the comparison of the expected digest, whether locked regions of the live page may give way, by the rule and the right of a build, and note who allowed it in the checks of a run of the same shop. Requests that would queue a build or a measurement in a private sandbox are refused before a page or a run is written. Tenant, surface, audit and revision conditions of every statement are unchanged."
+      "sha256": "e213e9f027e6c6c9a3740b10b8b4a8e5e2d6434cad8dd3b7263756404dbe5ffd",
+      "review": "Agent review, no human review yet: a Glass page goes live only with a signed browser audit of its digest, as before. Promotion and rollback ask in addition, while the deployment row is locked and after the comparison of the expected digest, whether locked regions of the live page may give way, by the rule and the right of a build, and note who allowed it in the checks of a run of the same shop. The first page of a surface is written once; a second one at the same moment is refused as a conflict. A page a business brought is refused at its build when it holds a locked region of the live page only as an edited one. Requests that would queue a build or a measurement in a private sandbox are refused before a page or a run is written. Tenant, surface, audit and revision conditions of every statement are unchanged."
     },
     "src/glass_ops_checks.rs": {
       "status": "unproved",
@@ -11298,8 +11298,8 @@
     },
     "src/glass_ops_quality.rs": {
       "status": "unproved",
-      "sha256": "1f6deb8c6cb0fa1d066765f5eae63b00c5a241b9024b2426096602b5f77e241c",
-      "review": "Agent review, no human review yet: a Glass page goes live only with a signed browser audit of its digest, as before. Promotion and rollback ask in addition, while the deployment row is locked and after the comparison of the expected digest, whether locked regions of the live page may give way, by the rule and the right of a build, and note who allowed it in the checks of a run of the same shop. Requests that would queue a build or a measurement in a private sandbox are refused before a page or a run is written. Tenant, surface, audit and revision conditions of every statement are unchanged."
+      "sha256": "e33e44797ce262bd77b7181f49e4577432dc6f98d4b67da03fcf6b7ea0a33f06",
+      "review": "Agent review, no human review yet: a Glass page goes live only with a signed browser audit of its digest, as before. Promotion and rollback ask in addition, while the deployment row is locked and after the comparison of the expected digest, whether locked regions of the live page may give way, by the rule and the right of a build, and note who allowed it in the checks of a run of the same shop. The first page of a surface is written once; a second one at the same moment is refused as a conflict. A page a business brought is refused at its build when it holds a locked region of the live page only as an edited one. Requests that would queue a build or a measurement in a private sandbox are refused before a page or a run is written. Tenant, surface, audit and revision conditions of every statement are unchanged."
     },
     "src/glass_ops_studio.rs": {
       "status": "unproved",
@@ -13686,8 +13686,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "bf62774ec37d5580f3d0b0123efadbf376eeb9dbf28cc926aedd1c2cb4be07c9",
-      "review": "Agent review, no human review yet: a Glass page goes live only with a signed browser audit of its digest, as before. Promotion and rollback ask in addition, while the deployment row is locked and after the comparison of the expected digest, whether locked regions of the live page may give way, by the rule and the right of a build, and note who allowed it in the checks of a run of the same shop. Requests that would queue a build or a measurement in a private sandbox are refused before a page or a run is written. Tenant, surface, audit and revision conditions of every statement are unchanged."
+      "sha256": "4b6968cc5d047ea306ea25dfb8973ab4695f2fa6a44e4f209ef9b8f9dcf943cf",
+      "review": "Agent review, no human review yet: a Glass page goes live only with a signed browser audit of its digest, as before. Promotion and rollback ask in addition, while the deployment row is locked and after the comparison of the expected digest, whether locked regions of the live page may give way, by the rule and the right of a build, and note who allowed it in the checks of a run of the same shop. The first page of a surface is written once; a second one at the same moment is refused as a conflict. A page a business brought is refused at its build when it holds a locked region of the live page only as an edited one. Requests that would queue a build or a measurement in a private sandbox are refused before a page or a run is written. Tenant, surface, audit and revision conditions of every statement are unchanged."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
