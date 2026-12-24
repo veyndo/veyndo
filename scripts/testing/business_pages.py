@@ -306,10 +306,13 @@ def locks_stay(target, receiver):
     """What the shop locked on the page that is online gives way to a page that arrived only when a person says so."""
     shop = receiver.shop
     active = live(target, shop)['storefront']['activeDigest']
-    locked = {'brandHero': '<strong>Since 1987</strong>'}
-    build(target, shop, f'{HIRE}@1.0.0', 'storefront', 'Own shop', lockedOverrides=locked)
-    [own] = measure(target, shop.id)
-    target.call(f'{GLASS}promote', {'role': 'operator', 'surface': 'storefront', 'expectedActiveDigest': active, 'candidateDigest': own}, shop.owner)
+    areas = {'storefront': {'brandHero': '<strong>Since 1987</strong>'}, 'embed': {'headline': HEADLINE}}
+    built = {surface: build(target, shop, f'{HIRE}@1.0.0', surface, 'Own shop', lockedOverrides=locked)['artifact']['digest'] for surface, locked in areas.items()}
+    assert measure(target, shop.id) == {*built.values()}
+    for surface, digest in built.items():
+        before = live(target, shop)[surface]['activeDigest']
+        target.call(f'{GLASS}promote', {'role': 'operator', 'surface': surface, 'expectedActiveDigest': before, 'candidateDigest': digest}, shop.owner)
+    own = built['storefront']
     page = page_of(target.call(PAGES, headers=shop.owner), 'storefront')
     assert page['live'] is False and page['activeDigest'] == own, page
     # The page that arrived was built and measured before the area was locked; that does not let it take the lock away.
@@ -331,6 +334,12 @@ def locks_stay(target, receiver):
     assert target.call(f"{GLASS}runs/{page['run']['id']}", headers=shop.owner)['run']['checks']['onlineOverride'] == given['regionOverride']
     assert turn(editor, 'rollback')['deployment']['activeDigest'] == own
     passed('An area locked on the live page stays when an earlier page shall go online or come back, until somebody with the right to change a lock says so')
+    # The page for the other website brings the locked words, but nobody would hold them there any more: the same words are no lock.
+    website = page_of(target.call(PAGES, headers=shop.owner), 'embed')
+    refused = target.call(PAGES, wanted(website), shop.owner, 409)
+    assert reason(refused) == 'locked' and 'headline' in refused['errors'][0]['detail'], refused
+    given = target.call(PAGES, wanted(website, replace=True), shop.owner)
+    assert given['run']['checks']['regionOverride']['regions'] == ['headline'], given['run']['checks']
     kept = target.call(PAGES, wanted(page), shop.owner, 400)
     assert 'brandHero' in json.dumps(kept), kept
     built = target.call(PAGES, wanted(page, replace=True), shop.owner)

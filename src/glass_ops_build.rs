@@ -21,7 +21,9 @@ use veyndo_host::glass::{
     synthesize_experience_bundle,
 };
 use veyndo_host::glass_operations::required_operations;
-use veyndo_host::glass_regions::{carried_regions, locked_entries, lost_locks, region_id};
+use veyndo_host::glass_regions::{
+    RegionKind, carried_regions, locked_entries, lost_locks, region_id,
+};
 use veyndo_host::profile::owning_capability;
 use veyndo_identity::permit;
 use veyndo_identity::route_policy::SecureRoutes;
@@ -53,23 +55,28 @@ pub(crate) struct RegionWishes {
 }
 
 impl RegionWishes {
-    /// What a page that brings protected regions of its own asks of the one that is live: its contents stand in the regions
-    /// of the same name, and with `replace` every other region of the live page gives way as well.
+    /// What a page that brings protected regions of its own asks of the one that is live: what it locks stands in the regions
+    /// of the same name, what a person only edited takes their place without a lock, and with `replace` every other region of
+    /// the live page gives way as well.
     pub(crate) async fn bringing(
         conn: &mut PgConnection,
         (tenant, surface): (&str, &str),
         regions: &BTreeMap<String, LockedRegionEntry>,
         replace: bool,
     ) -> Result<Self> {
-        let contents = regions.iter();
+        let (locked, edited): (Vec<_>, Vec<_>) = regions
+            .iter()
+            .partition(|(_, region)| region.kind == RegionKind::Locked);
+        let contents = locked.into_iter();
         let contents = contents.map(|(place, region)| (place.clone(), region.content.clone()));
         let live = match replace {
             true => live_regions(conn, tenant, surface).await?,
             false => BTreeMap::new(),
         };
+        let edited = edited.into_iter().map(|(place, _)| place.clone());
         Ok(Self {
             locked_overrides: contents.collect(),
-            release_regions: live.into_keys().collect(),
+            release_regions: live.into_keys().chain(edited).collect(),
             allow_locked_override: replace,
         })
     }

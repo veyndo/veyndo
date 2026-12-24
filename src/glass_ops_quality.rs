@@ -64,7 +64,7 @@ pub(crate) fn refusal(reason: &str, name: &str) -> String {
 }
 
 /// Refuses a build or a measurement in a private sandbox. The page verifier has no session, and nobody without one gets
-/// in there, so the work could only wait. `surface` may stay empty when the request names none.
+/// in there, so no result could ever come back. `surface` may stay empty when the request names none.
 pub(crate) fn within_reach(h: &RequestContext, surface: &str) -> Result<()> {
     if h.access.as_ref().is_none_or(|shop| shop.parent.is_none()) {
         return Ok(());

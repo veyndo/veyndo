@@ -320,8 +320,19 @@ def run_a5_and_crash_resume(base: str, ctx: dict, db_url: str, psql_bin: str):
     assert st_unmeasured == 409, f"An unmeasured experience must not go live, got {st_unmeasured}"
     measured = measure_experiences(base, ctx["tenant"])
     assert [e["passed"] for e in measured if e["event"] == "measured"] == [True], measured
-    _, prom1 = http_req(base, "/api/merchant/commerce/glass/promote", promote_v1, headers=hdrs, expected=200)
-    assert prom1["deployment"]["activeDigest"] == v1_digest
+    # Two people put the first page of a surface online at once. No row is there yet that one of them could wait for,
+    # so the table is held until both have seen that and want to write.
+    waiting = "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%glass_deployments%'"
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        held = pool.submit(psql_query, db_url, "BEGIN; LOCK TABLE public.glass_deployments IN SHARE MODE; "
+                           f"DO $$ BEGIN FOR i IN 1..200 LOOP EXIT WHEN ({waiting}) >= 2; PERFORM pg_sleep(0.05), pg_stat_clear_snapshot(); END LOOP; END $$; COMMIT;")
+        wait_until(lambda: psql_query(db_url, "SELECT count(*) FROM pg_locks WHERE relation = 'public.glass_deployments'::regclass AND mode = 'ShareLock' AND granted;") == "1", "the held table")
+        first = [pool.submit(http_req, base, "/api/merchant/commerce/glass/promote", promote_v1, headers=hdrs) for _ in range(2)]
+        first = sorted((answer.result() for answer in first), key=lambda answer: answer[0])
+        held.result()
+    assert [status for status, _ in first] == [200, 409], first
+    prom1 = first[0][1]
+    assert prom1["deployment"]["activeDigest"] == v1_digest and prom1["deployment"]["revision"] == 1, prom1
 
     # 2. An experience of an earlier release with an earlier SDK: it cannot go live as it is, and its
     #    upgrade keeps the locked region verbatim.

@@ -3,7 +3,7 @@ use super::glass_quality::require_verified_audit;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
-use veyndo_core::{Result, bad, conflict};
+use veyndo_core::{Error, Result, bad, conflict};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -479,6 +479,7 @@ pub async fn promote_deployment_cas<T>(
                     tenant, surface, active_digest, previous_digest, promoted_by, promoted_at, revision
                 )
                 VALUES ($1, $2, $3, NULL, $4, now(), 1)
+                ON CONFLICT (tenant, surface) DO NOTHING
                 RETURNING
                     tenant, surface, active_digest, previous_digest, promoted_by,
                     promoted_at::text AS "promoted_at!", revision
@@ -488,8 +489,10 @@ pub async fn promote_deployment_cas<T>(
                 candidate_digest,
                 promoted_by
             )
-            .fetch_one(conn)
+            .fetch_optional(conn)
             .await?;
+            // Somebody else put the first page here in the meantime; there was no row to wait for.
+            let first = first.ok_or_else(changed_meanwhile)?;
             Ok((first, None))
         }
         Some(cur) => {
@@ -501,9 +504,7 @@ pub async fn promote_deployment_cas<T>(
                     )
                 })?;
             if cur.active_digest != expected {
-                return Err(conflict(
-                    "promotion CAS conflict: active digest changed concurrently",
-                ));
+                return Err(changed_meanwhile());
             }
             let live = live_artifact(&mut *conn, tenant, &cur.active_digest).await?;
             let said = gives_way(&live, &artifact)?;
@@ -612,6 +613,10 @@ pub async fn note_on_run(
     .execute(conn)
     .await?;
     Ok(())
+}
+
+fn changed_meanwhile() -> Error {
+    conflict("promotion CAS conflict: active digest changed concurrently")
 }
 
 async fn live_artifact(
