@@ -340,6 +340,12 @@ const refusals = {
     "{to} ne réserve pas {resource} avec {from}",
     "{to} no reserva {resource} junto con {from}",
   ],
+  oneBooking: [
+    "{from} and {to} are one booking: one pool, one time and at most one loan",
+    "{from} und {to} sind eine Buchung: ein Pool, eine Zeit und höchstens eine Leihe",
+    "{from} et {to} sont une seule réservation : une réserve de capacité, une période et un prêt au plus",
+    "{from} y {to} son una sola reserva: un grupo de capacidad, un periodo y como máximo un préstamo",
+  ],
   sharesGroup: [
     "Shares cover one amount: put every paid part in one group",
     "Anteile gelten für einen Betrag: nimm jeden bezahlten Teil in eine Gruppe",
@@ -394,11 +400,11 @@ const refusals = {
     "Deux parties sont vendues sous le même produit ; attribuez-en un à chacune",
     "Dos partes se venden como el mismo producto; asigna uno a cada una",
   ],
-  nested: [
-    "{from} has relations of its own, which hold only where it is sold by itself; choose its parts instead",
-    "{from} hat eigene Beziehungen, die nur gelten, wenn es einzeln verkauft wird; wähle stattdessen seine Teile",
-    "{from} a ses propres relations, valables seulement s’il est vendu seul ; choisissez plutôt ses parties",
-    "{from} tiene relaciones propias que solo valen si se vende por separado; elige mejor sus partes",
+  choice_inside: [
+    "{from} leaves the buyer a choice, so it can neither be chosen itself nor come later; choose its parts instead",
+    "{from} lässt den Käufern eine Wahl und kann deshalb weder selbst zur Wahl stehen noch später dazukommen; wähle stattdessen seine Teile",
+    "{from} laisse un choix à l’acheteur et ne peut donc ni être lui-même au choix ni arriver plus tard ; choisissez plutôt ses parties",
+    "{from} deja elegir a quien compra, así que no puede ser una opción ni llegar más tarde; elige mejor sus partes",
   ],
   incomplete: [
     "This relation is not complete yet",
@@ -439,7 +445,7 @@ const texts: Record<string, keyof typeof refusals> = {
   second_policy: "second_policy",
   renews: "renews",
   same_product: "same_product",
-  nested: "nested",
+  choice_inside: "choice_inside",
   missing_field: "incomplete",
   unknown_part: "incomplete",
 };
@@ -509,13 +515,16 @@ export function useRelationText() {
       { code, from, to, reason }: RelationRefusal,
       label: (part: string) => string,
       resource = "",
-    ) =>
-      Object.hasOwn(texts, code)
-        ? fill(refusals[texts[code]][index], {
-            from: label(from),
-            to: label(to),
-            resource,
-          })
-        : reason,
+    ) => {
+      if (!Object.hasOwn(texts, code)) return reason;
+      // What an offer among the parts states itself has no row here that would name its pool.
+      const text =
+        texts[code] === "booking" && !resource ? "oneBooking" : texts[code];
+      return fill(refusals[text][index], {
+        from: label(from),
+        to: label(to),
+        resource,
+      });
+    },
   };
 }

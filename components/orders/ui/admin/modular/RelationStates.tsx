@@ -135,6 +135,9 @@ export default function RelationStates({
 }) {
   const { t, sentence, refusal } = useRelationText();
   const { judgement, failure } = useJudgement(request, relations);
+  const general = (judgement?.reasons ?? []).filter(
+    ({ index }) => index === undefined,
+  );
   return (
     <Stack>
       <Stack gap="2" role="list">
@@ -157,6 +160,11 @@ export default function RelationStates({
           </Stack>
         ))}
       </Stack>
+      {general.length > 0 && (
+        <Notice tone="danger">
+          {general.map((reason) => refusal(reason, label)).join(". ")}
+        </Notice>
+      )}
       {failure && (
         <Notice tone="danger">{t("unread", { reason: failure })}</Notice>
       )}

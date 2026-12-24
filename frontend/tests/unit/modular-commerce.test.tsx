@@ -1232,7 +1232,18 @@ describe("how the parts of a model belong together", () => {
           to: "check",
           reason: "'check' is delivered once",
         },
-        { code: "nested", from: "check", to: "check", reason: "nested" },
+        {
+          code: "choice_inside",
+          from: "check",
+          to: "check",
+          reason: "'check' leaves its buyer a choice",
+        },
+        {
+          code: "not_booked",
+          from: "rental",
+          to: "check:digital-access",
+          reason: "'check:digital-access' books no time of 'digger-pool'",
+        },
       ],
     };
     localStorage.setItem("rac-locale", "de-DE");
@@ -1262,7 +1273,10 @@ describe("how the parts of a model belong together", () => {
       "Nicht möglichInspection wird einmal geleistet; lege fest, dass der Preis zurückgeht",
     );
     // What concerns no single relation stands below all of them.
-    expect(screen.getByText(/hat eigene Beziehungen/)).toBeInTheDocument();
+    const below = screen.getByText(/lässt den Käufern eine Wahl/);
+    expect(below).toHaveTextContent(
+      "seine Teile. Digger und Inspection · Digitale Leistung & Rechte sind eine Buchung: ein Pool",
+    );
   });
 
   it("words every kind, field value and refusal in four languages", () => {
@@ -1277,7 +1291,7 @@ describe("how the parts of a model belong together", () => {
       "temporal_coupling",
     ];
     const codes =
-      "circle ends_before_start cannot_keep chain_open parallel_waits choice_only choice_incomplete later_priced later_kind later_only unknown_condition no_such_fact not_booked one_loan one_window second_group outside_group split_twice invalid_shares needs_cascade no_start no_agreed_end offset_access_only offset_negative offset_too_long second_moment second_policy renews same_product nested missing_field unknown_part".split(
+      "circle ends_before_start cannot_keep chain_open parallel_waits choice_only choice_incomplete later_priced later_kind later_only unknown_condition no_such_fact not_booked one_loan one_window second_group outside_group split_twice invalid_shares needs_cascade no_start no_agreed_end offset_access_only offset_negative offset_too_long second_moment second_policy renews same_product choice_inside missing_field unknown_part".split(
         " ",
       );
     const seen = new Map<string, Set<string>>();
@@ -1311,6 +1325,10 @@ describe("how the parts of a model belong together", () => {
           ].map((one) => [one, choiceName(one)]),
         ),
         ...Object.fromEntries(codes.map((code) => [`code ${code}`, say(code)])),
+        "a booking inside": refusal(
+          { code: "one_window", from: "rental", to: "access", reason: "" },
+          (part) => part,
+        ),
       };
       for (const [key, text] of Object.entries(all)) {
         expect(text, key).not.toMatch(/[{}_]|ENGLISH/);
@@ -1380,6 +1398,7 @@ describe("the relations of a published model", () => {
           status: 400,
           reasons: [
             { index: 0, code: "circle", from: "a", to: "b", reason: "circle" },
+            { code: "choice_inside", from: "c", to: "c", reason: "a choice" },
           ],
         });
       }),
@@ -1387,6 +1406,9 @@ describe("the relations of a published model", () => {
     );
     expect(
       await screen.findByText("B would wait for A, which cannot come first"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/^C leaves the buyer a choice/),
     ).toBeInTheDocument();
     refused.unmount();
     show(

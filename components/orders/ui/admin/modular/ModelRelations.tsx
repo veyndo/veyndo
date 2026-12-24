@@ -21,6 +21,7 @@ import {
   type PartnerShare,
 } from "./model-relation";
 import PartnerCompanies from "./PartnerCompanies";
+import { useModularText } from "./modular-i18n";
 import { shareRoles, useRecordText } from "./record-i18n";
 import { useRelationText, type RelationRefusal } from "./relation-i18n";
 import { RelationState, type Judgement } from "./RelationStates";
@@ -343,9 +344,11 @@ export default function ModelRelations({
   onChange: (relations: ModelRelation[]) => void;
 }) {
   const { t, refusal } = useRelationText();
+  const { partName } = useModularText();
   if (parts.length < 2) return null;
-  const label = (id: string) =>
-    parts.find((part) => part.id === id)?.label ?? id;
+  const labelOf = (id: string) => parts.find((part) => part.id === id)?.label;
+  // A refusal can be about a part of an offer among these parts.
+  const label = (id: string) => labelOf(id) ?? partName(id, labelOf);
   const reasons = judgement?.reasons ?? [];
   const about = (index?: number) =>
     reasons.filter((reason) => reason.index === index);
@@ -390,7 +393,7 @@ export default function ModelRelations({
           </RelationRow>
         ))}
         {general.length > 0 && (
-          <Notice tone="danger">{general.map(say).join(" ")}</Notice>
+          <Notice tone="danger">{general.map(say).join(". ")}</Notice>
         )}
         <Button
           type="button"

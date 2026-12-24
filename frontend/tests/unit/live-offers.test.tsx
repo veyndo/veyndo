@@ -83,6 +83,31 @@ const starter = model("starter", [
     resourceType: "service_milestone",
   },
 ]);
+const chosen = {
+  ...starter,
+  offerPlan: {
+    ...starter.offerPlan,
+    choices: [["kit", "lesson"]],
+    later: ["check"],
+  },
+};
+/** The same offer as one part of another one: its lines and parts carry the name of that part. */
+const inside = (name: string) => `course:${name}`;
+const chosenInside = {
+  ...chosen,
+  id: "starter-day",
+  title: "Offer starter-day",
+  offerPlan: {
+    ...chosen.offerPlan,
+    profileId: "starter-day",
+    lines: chosen.offerPlan.lines.map((line) => ({
+      ...line,
+      lineId: inside((line as { lineId?: string }).lineId ?? ""),
+    })),
+    choices: chosen.offerPlan.choices.map((group) => group.map(inside)),
+    later: chosen.offerPlan.later.map(inside),
+  },
+};
 /** A machine and the briefing on it, sold together; the plan says whether one booking stands for both. */
 const briefed = (id: string, together: boolean) => {
   const lines = ["machine:loan", "briefing:hour"];
@@ -153,14 +178,8 @@ const models = [
     ],
     { metering: { unit: "kWh", included: 10 } },
   ),
-  {
-    ...starter,
-    offerPlan: {
-      ...starter.offerPlan,
-      choices: [["kit", "lesson"]],
-      later: ["check"],
-    },
-  },
+  chosen,
+  chosenInside,
   briefed("briefed", true),
   briefed("booked-twice", false),
   model("future", [
@@ -368,51 +387,58 @@ describe("business-model page", () => {
     expect(add.mock.calls).toMatchObject([[[{ referencedId: "p-9" }]]]);
   });
 
-  it("asks for one part of a choice, prices it alone and names what comes later", async () => {
-    shop.products = [
-      product("p-guide", "SKU-GUIDE", "Guide", 10),
-      product("p-kit", "SKU-KIT", "Starter kit", 15),
-      product("p-hour", "SKU-HOUR", "First lesson", 40),
-    ];
-    const add = hub("starter");
-    const kit = await screen.findByRole("radio", {
-      name: "Starter kit for €15.00",
-    });
-    const lesson = screen.getByRole("radio", {
-      name: "First lesson for €40.00",
-    });
-    expect([kit, lesson].some((one) => (one as HTMLInputElement).checked)).toBe(
-      false,
-    );
-    expect(screen.getByText(/The shop adds this later/)).toHaveTextContent(
-      "Service",
-    );
-    const bundle = () => screen.getByRole("region", { name: "Offer starter" });
-    expect(bundle()).toHaveTextContent("€10.00");
-    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
-    await screen.findByText(
-      "Choose one of the parts before adding this offer.",
-    );
-    expect(add).not.toHaveBeenCalled();
-    fireEvent.click(lesson);
-    expect(bundle()).toHaveTextContent("€50.00");
-    expect(
-      screen.queryByText("Choose one of the parts before adding this offer."),
-    ).toBeNull();
-    fireEvent.click(kit);
-    expect(bundle()).toHaveTextContent("€25.00");
-    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
-    await screen.findByText("Offer starter is in your cart.");
-    expect(
-      add.mock.calls[0][0].map((item: any) => [
-        item.referencedId,
-        item.offer.lineId,
-      ]),
-    ).toEqual([
-      ["p-guide", "guide:goods"],
-      ["p-kit", "kit:goods"],
-    ]);
-  });
+  it.each([
+    ["starter", (line: string) => line],
+    ["starter-day", inside],
+  ])(
+    "asks for one part of a choice, prices it alone and names what comes later: %s",
+    async (sold, named) => {
+      shop.products = [
+        product("p-guide", "SKU-GUIDE", "Guide", 10),
+        product("p-kit", "SKU-KIT", "Starter kit", 15),
+        product("p-hour", "SKU-HOUR", "First lesson", 40),
+      ];
+      const add = hub(sold);
+      const kit = await screen.findByRole("radio", {
+        name: "Starter kit for €15.00",
+      });
+      const lesson = screen.getByRole("radio", {
+        name: "First lesson for €40.00",
+      });
+      expect(
+        [kit, lesson].some((one) => (one as HTMLInputElement).checked),
+      ).toBe(false);
+      expect(screen.getByText(/The shop adds this later/)).toHaveTextContent(
+        "Service",
+      );
+      const bundle = () =>
+        screen.getByRole("region", { name: `Offer ${sold}` });
+      expect(bundle()).toHaveTextContent("€10.00");
+      fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+      await screen.findByText(
+        "Choose one of the parts before adding this offer.",
+      );
+      expect(add).not.toHaveBeenCalled();
+      fireEvent.click(lesson);
+      expect(bundle()).toHaveTextContent("€50.00");
+      expect(
+        screen.queryByText("Choose one of the parts before adding this offer."),
+      ).toBeNull();
+      fireEvent.click(kit);
+      expect(bundle()).toHaveTextContent("€25.00");
+      fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+      await screen.findByText(`Offer ${sold} is in your cart.`);
+      expect(
+        add.mock.calls[0][0].map((item: any) => [
+          item.referencedId,
+          item.offer.lineId,
+        ]),
+      ).toEqual([
+        ["p-guide", named("guide:goods")],
+        ["p-kit", named("kit:goods")],
+      ]);
+    },
+  );
 
   it("names the smallest price of an offer with a choice in lists", () => {
     const listed = models.find((one) => one.id === "starter")!;
