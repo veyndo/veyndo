@@ -300,12 +300,6 @@ const messages: Record<string, readonly string[]> = {
     "Adresse e-mail ou mot de passe incorrect.",
     "El correo o la contraseña son incorrectos.",
   ],
-  "Insufficient stock": [
-    "This quantity is no longer available. Choose another quantity or variant.",
-    "Diese Menge ist nicht mehr verfügbar. Wähle eine andere Menge oder Variante.",
-    "Cette quantité n’est plus disponible. Choisissez une autre quantité ou variante.",
-    "Esta cantidad ya no está disponible. Elige otra cantidad o variante.",
-  ],
   "This confirmation link was used already or has expired": [
     "This link was used already or is older than seven days. File the request again to get a new one.",
     "Dieser Link wurde schon benutzt oder ist älter als sieben Tage. Stelle die Anfrage erneut, um einen neuen zu bekommen.",

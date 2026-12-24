@@ -2,6 +2,7 @@
 import type { Cart } from "../../shared/api/shop-api";
 import type { OfferCartItemPayload } from "../../shared/commerce/offer-model";
 import type { CapacityHolds } from "../../shared/commerce/offer-session";
+import { offerRefusal } from "../../shared/i18n/offer-errors-i18n";
 
 /** What the element shows of the cart; the shop computed every amount. */
 export type EmbeddedCart = Pick<
@@ -78,7 +79,10 @@ export function embeddedShop({
     });
     const value = await answer.json().catch(() => null);
     if (!answer.ok)
-      throw Error(value?.errors?.[0]?.detail ?? `HTTP ${answer.status}`);
+      throw Error(
+        offerRefusal(value?.errors?.[0] ?? {}, locale) ??
+          `HTTP ${answer.status}`,
+      );
     return value;
   };
   /** The shop refuses a language it does not speak, so it is asked once which ones it does. */
