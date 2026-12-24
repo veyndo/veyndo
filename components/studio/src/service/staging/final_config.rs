@@ -66,8 +66,11 @@ async fn ports(
             before.push((app.to_owned(), contract));
         }
     }
-    let wired = package_contracts::admit_together(&mut *tx, shops.live, &changed, &before).await?;
-    wired.map_err(|(app, refusal)| named(refusal, shops, &format!("app:{app}")))
+    let wired = package_contracts::admit_together(&mut *tx, shops.live, &changed, &before).await;
+    wired.map_err(|refusal| match refusal.unit().map(str::to_owned) {
+        Some(unit) => named(refusal, shops, &unit),
+        None => refusal,
+    })
 }
 
 /// Checks one app, channel, rule, promotion, flow or input beside everything it refers to and everything that needs it.

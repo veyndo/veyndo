@@ -8,7 +8,7 @@ use serde_json::Value;
 use sqlx::PgConnection;
 use veyndo_app_model::manifest::Manifest;
 use veyndo_core::store::environments::live_parent;
-use veyndo_core::{Error, Result, bad, conflict};
+use veyndo_core::{Result, bad, conflict};
 
 /// A stored contract, if it still describes the stored version.
 fn current(contract: Option<Value>, version: &str) -> Option<Contract> {
@@ -186,17 +186,17 @@ pub async fn admit_activation(
     port_wiring::admit(&m.id, &contract, &wired(&all))?;
     package_swap::admit(&swap_breaks(tx, commerce, t, &m.id, Some((m, Some(&contract)))).await?)
 }
-/// Refuses packages that changed together and leave a consumed port without a provider, with the app it is about.
+/// Refuses packages that changed together and leave a consumed port without a provider, naming the app it is about.
 /// `before` are the contracts that were active until then.
 pub async fn admit_together(
     tx: &mut PgConnection,
     t: &str,
     changed: &[&str],
     before: &[(String, Contract)],
-) -> Result<std::result::Result<(), (String, Error)>> {
+) -> Result<()> {
     let after = active(&mut *tx, t).await?;
     let (before, after) = (wired(before), wired(&after));
-    Ok(port_wiring::admit_together(changed, &before, &after))
+    port_wiring::admit_together(changed, &before, &after)
 }
 fn wired(contracts: &[(String, Contract)]) -> Vec<Installed<'_>> {
     contracts

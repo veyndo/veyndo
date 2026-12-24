@@ -86,7 +86,7 @@ async fn contracted(
     let Some(version) = version.and_then(Value::as_str) else {
         return Ok(unit);
     };
-    let stated = package_contracts::published(&mut **tx, t, app, version).await?;
+    let stated = package_contracts::published(tx, t, app, version).await?;
     let members = unit.as_mut().and_then(Value::as_object_mut);
     if let (Some(stated), Some(members)) = (stated, members) {
         members.insert("contract".into(), stated);

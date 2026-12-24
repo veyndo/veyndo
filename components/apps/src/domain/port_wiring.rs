@@ -106,17 +106,18 @@ pub fn admit_removal(app: &str, before: &[Installed<'_>]) -> Result<()> {
     }
 }
 /// Admits packages that changed together, once all of them are written: what one needs may have come
-/// with another. A refusal comes with the app of the change it is about.
+/// with another. A refusal names the unit of the app whose change it is about.
 pub fn admit_together(
     changed: &[&str],
     before: &[Installed<'_>],
     after: &[Installed<'_>],
-) -> std::result::Result<(), (String, Error)> {
+) -> Result<()> {
+    let of = |refusal: Error, app: &str| refusal.about(&format!("app:{app}"));
     for app in after.iter().filter(|i| changed.contains(&i.app)) {
-        needs(app.app, app.contract, after).map_err(|refusal| (app.app.to_owned(), refusal))?;
+        needs(app.app, app.contract, after).map_err(|refusal| of(refusal, app.app))?;
     }
     match lost(before, after).next() {
-        Some(gone) => Err((gone.provider.to_owned(), gone.refusal())),
+        Some(gone) => Err(of(gone.refusal(), gone.provider)),
         None => Ok(()),
     }
 }
@@ -268,13 +269,14 @@ mod tests {
         admit_together(&both, &first, &[]).unwrap();
         // One without the other is refused with the app of the change it is about.
         let blamed = |changed: &str, after: &[Installed<'_>]| {
-            admit_together(&[changed], &first, after).unwrap_err().0
+            let refusal = admit_together(&[changed], &first, after).unwrap_err();
+            refusal.unit().unwrap().to_owned()
         };
         let provider_alone = [on("acme_z", &two), on("shop_ui", &old)];
-        assert_eq!(blamed("acme_z", &provider_alone), "acme_z");
-        assert_eq!(blamed("acme_z", &[on("shop_ui", &old)]), "acme_z");
+        assert_eq!(blamed("acme_z", &provider_alone), "app:acme_z");
+        assert_eq!(blamed("acme_z", &[on("shop_ui", &old)]), "app:acme_z");
         let consumer_alone = [on("acme_z", &one), on("shop_ui", &new)];
-        assert_eq!(blamed("shop_ui", &consumer_alone), "shop_ui");
+        assert_eq!(blamed("shop_ui", &consumer_alone), "app:shop_ui");
         // A shop whose port was open already takes another change.
         let open = [on("shop_ui", &old)];
         admit_together(&["bystander"], &open, &open).unwrap();

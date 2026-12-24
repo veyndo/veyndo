@@ -18,8 +18,8 @@ struct Problem {
     retryable: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     scope: Option<Box<str>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pointer: Option<Box<str>>,
+    #[serde(flatten)]
+    place: Option<Box<Place>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     current_revision: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -29,14 +29,20 @@ struct Problem {
     documents: Option<Box<Waiting>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     reasons: Option<Box<Value>>,
-    /// The unit of a shop the refusal comes from. A review that writes nothing offers to leave this one as it is.
-    #[serde(skip)]
-    unit: Option<Box<str>>,
 }
 /// Boxed, so that every other error stays small.
 #[derive(Debug, Serialize)]
 #[serde(transparent)]
 struct Waiting(Vec<Met>);
+/// What a refusal is about.
+#[derive(Debug, Default, Serialize)]
+struct Place {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pointer: Option<Box<str>>,
+    /// The unit of a shop the refusal comes from. A review that writes nothing offers to leave this one as it is.
+    #[serde(skip)]
+    unit: Option<Box<str>>,
+}
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum Kind {
@@ -85,8 +91,11 @@ impl Failure {
     pub fn exhausted(mut self, pointer: &str) -> Self {
         self.2.kind = Kind::QuotaExceeded;
         self.2.retryable = false;
-        self.2.pointer = Some(pointer.into());
+        self.place().pointer = Some(pointer.into());
         self
+    }
+    fn place(&mut self) -> &mut Place {
+        self.2.place.get_or_insert_default()
     }
     fn new(status: StatusCode, detail: String) -> Self {
         let kind = match status {
@@ -108,12 +117,11 @@ impl Failure {
                 kind,
                 retryable: matches!(status.as_u16(), 429 | 503),
                 scope: None,
-                pointer: None,
+                place: None,
                 current_revision: None,
                 approval: None,
                 documents: None,
                 reasons: None,
-                unit: None,
             },
         )
     }
@@ -134,13 +142,13 @@ impl Failure {
     }
     pub fn validation(pointer: &str, detail: String) -> Self {
         let mut error = Self::new(StatusCode::BAD_REQUEST, detail);
-        error.2.pointer = Some(pointer.into());
+        error.place().pointer = Some(pointer.into());
         error
     }
     /// A conflict with one declared part of the request, so that clients can explain it in the reader's language.
     pub fn conflict_at(pointer: &str, detail: String) -> Self {
         let mut error = Self::new(StatusCode::CONFLICT, detail);
-        error.2.pointer = Some(pointer.into());
+        error.place().pointer = Some(pointer.into());
         error
     }
     /// A conflict with several causes, each stated as data, so that clients can show and explain every one of them.
@@ -158,17 +166,17 @@ impl Failure {
     /// A service the named part of the request needs is not running; the same request can succeed later.
     pub fn unavailable_at(pointer: &str, detail: String) -> Self {
         let mut error = Self::new(StatusCode::SERVICE_UNAVAILABLE, detail);
-        error.2.pointer = Some(pointer.into());
+        error.place().pointer = Some(pointer.into());
         error
     }
     /// The same refusal, naming the part of the request it concerns.
     pub fn at(mut self, pointer: &str) -> Self {
-        self.2.pointer = Some(pointer.into());
+        self.place().pointer = Some(pointer.into());
         self
     }
     /// The same refusal, naming the part it concerns unless it names one already.
     pub fn or_at(self, pointer: impl FnOnce() -> String) -> Self {
-        if self.2.pointer.is_some() {
+        if self.pointer().is_some() {
             self
         } else {
             self.at(&pointer())
@@ -177,16 +185,16 @@ impl Failure {
     /// The same refusal, coming from this unit unless it names one already. What the refusal says stays: it may speak of a
     /// model while the unit in its way is an app.
     pub fn about(mut self, unit: &str) -> Self {
-        self.2.unit.get_or_insert_with(|| unit.into());
+        self.place().unit.get_or_insert_with(|| unit.into());
         self
     }
     /// The unit of a shop that would have to stay as it is.
     pub fn unit(&self) -> Option<&str> {
-        self.2.unit.as_deref()
+        self.2.place.as_ref()?.unit.as_deref()
     }
     /// Where in the request the refusal lies.
     pub fn pointer(&self) -> Option<&str> {
-        self.2.pointer.as_deref()
+        self.2.place.as_ref()?.pointer.as_deref()
     }
     pub fn revision(current: i64, detail: &str) -> Self {
         let mut error = Self::new(StatusCode::CONFLICT, detail.into());
@@ -196,7 +204,7 @@ impl Failure {
     }
     pub fn revision_at(current: i64, pointer: &str, detail: &str) -> Self {
         let mut error = Self::revision(current, detail);
-        error.2.pointer = Some(pointer.into());
+        error.place().pointer = Some(pointer.into());
         error
     }
     /// A proposal and a person changed the same places: nothing is written until a person chose a side for each.
@@ -238,7 +246,7 @@ impl IntoResponse for Failure {
         // The access log reads this extension (redacted, rate-limited); it never reaches the client.
         let rejection = Rejection {
             kind: self.2.kind.name(),
-            pointer: self.2.pointer.as_deref().map(str::to_owned),
+            pointer: self.pointer().map(str::to_owned),
             detail: self.1.clone(),
         };
         let mut response = (self.0, Json(json!({"errors":[self.problem()]}))).into_response();
