@@ -559,7 +559,9 @@ const sale = {
   },
 };
 
-/** The order page over a server that answers a preview with the price of the named pieces. */
+const price = (body: any) => 1000 * body.positions[0].quantity;
+
+/** The order page over a server that answers a preview with the price of the named pieces and what of it is still owed. */
 async function page(
   stored: any,
   locale: "en-GB" | "de-DE" | "fr-FR" | "es-ES",
@@ -573,9 +575,24 @@ async function page(
       if (body?.preview)
         return Response.json({
           ...stored,
-          returns: [
-            { refundMinor: 1000 * body.positions[0].quantity, creditMinor: 0 },
-          ],
+          returns: [{ refundMinor: price(body), creditMinor: 0 }],
+          workflow: {
+            ...stored.workflow,
+            openObligations: [
+              ...stored.workflow.openObligations,
+              {
+                nodeKey: "return_9_refund",
+                obligation: "veyndo:return:refund",
+                state: "ready",
+                recorded: false,
+                owed: {
+                  amountMinor:
+                    price(body) - (stored.payment.refundedMinor ?? 0),
+                  currency: "EUR",
+                },
+              },
+            ],
+          },
         });
       return Response.json(
         url.includes("/orders/order-1") ? stored : { elements: [] },
@@ -674,6 +691,70 @@ it.each([
     expect(container.textContent).toContain("Grace");
   },
 );
+
+it("shows only what is still to be paid for goods that are back when money went back before", async () => {
+  const owed = { amountMinor: 700, currency: "EUR" };
+  const { container } = await page(
+    {
+      ...sale,
+      payment: { ...sale.payment, refundedMinor: 500 },
+      workflow: {
+        ...sale.workflow,
+        openObligations: [
+          {
+            nodeKey: "return_1_refund",
+            obligation: "veyndo:return:refund",
+            state: "ready",
+            recorded: false,
+            owed,
+          },
+        ],
+      },
+    },
+    "en-GB",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Goods came back" }));
+  fireEvent.change(screen.getAllByRole("spinbutton")[0], {
+    target: { value: "2" },
+  });
+  fireEvent.change(screen.getByLabelText("Refund"), {
+    target: { value: "paid" },
+  });
+  // Two pieces cost 20 euros, 5 of them were paid back before. What another return is owed is not part of it.
+  await waitFor(() =>
+    expect(container.querySelector('[role="status"]')?.textContent).toBe(
+      "To be paid back: €15.00",
+    ),
+  );
+});
+
+it("does not say that a refund is still to be paid once the money went back", async () => {
+  const { container } = await page(
+    {
+      ...sale,
+      payment: {
+        ...sale.payment,
+        state: "partially_refunded",
+        refundedMinor: 2000,
+      },
+      returns: [
+        {
+          id: "b-1",
+          state: "received",
+          whole: false,
+          positions: [{ id: "mug", quantity: 2 }],
+          coming: [{ deliveryIndex: 0, id: "mug", quantity: 2 }],
+          creditMinor: 0,
+          refundMinor: 2000,
+          restocked: [],
+        },
+      ],
+    },
+    "en-GB",
+  );
+  expect(container.textContent).toContain("Refund: €20.00");
+  expect(container.textContent).not.toContain("To be paid back");
+});
 
 it("asks once which goods of a return go into the stock and shows the answer", async () => {
   const entry = {

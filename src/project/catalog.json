@@ -283,7 +283,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "153d9f79c2f7f8cc7c83e1a5f7077e1d832ed9e06a61dd7d57cbb8a7aaca89f6",
+    "sourceHash": "4562c03edc1e6fef5296f05f62e3e5fffefd0ca5d9dd1c87069df2a2b84c409e",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -1119,7 +1119,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "035c06614db7b1cf6bfdcadea5b25aefb29ff41e9c1068483ba3c1ea671e667f",
+    "sourceHash": "66157b99ad14e435266c8f63b2d5b47996cf3f1a1a5c5c3f31805867e0b69752",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -1426,7 +1426,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "8d15dc9f70bafd6b5d715bb3fe312c403ff598e182650a784e68f00fe35b9d03",
+    "sourceHash": "3cc3b5e37a1ccecc8d20edfc191608862ca886709225e44baee07abbdfadc7da",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2049,7 +2049,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "ab71645fd4ffc169177f49a985a0d4eaada2ac8369830f81bc5233fd1f1d25e5",
+    "sourceHash": "0e8d773e2210162961dcc835c4bb04c23dda315031b60beed13d375dd3b3ef68",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3454,7 +3454,7 @@
       "POST /channel-preview/end",
       "GET /channel-preview/{ticket}"
     ],
-    "sourceHash": "0548ca08c678474c7144ccafcbe59f5b4ad72b99919d7bda4783e57cd741fc82",
+    "sourceHash": "e88d243bd997139225917d55dba14df15b8d1abdd0de3d40f8c628a5d0fa61ee",
     "studio": [
       "components/marketing/ui/admin/automation/studio-extension.ts",
       "components/marketing/ui/admin/channels/studio-extension.ts"
@@ -3532,7 +3532,7 @@
         }
       ]
     },
-    "contractHash": "e3460cc4f33194f06158c74d0653cabdaf149cfe08b1418a73f9b4c484227f28",
+    "contractHash": "6fd18e784fae518ec80293405f566ad614a1165e692d67e02e497a1aa757138b",
     "events": [
       "agreement.committed.v1.json",
       "commerce.model.compiled.v1.json",
@@ -3674,7 +3674,7 @@
         ],
         "requires": [],
         "requiresApproval": true,
-        "schemaHash": "33538f05f31e842f0fae386949411b969edd94c9327abf520c2e7f8fbaf60c4b"
+        "schemaHash": "f3b8f4513b75aa0195dfe525c6ac1422ecc8abae53b1e502b9abe0f802aa96de"
       },
       "commerce.reconcile": {
         "hasOutput": true,
@@ -3913,7 +3913,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "d322157f68b78625d4a8e1ee8efd931121ecd2dc14893533637fa5eb615bdb6e",
+    "sourceHash": "8f06167cae234e42d5c2123054cc6b9e68a71d5586211c467211fd5ba217036e",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4216,7 +4216,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "34393b053e1c00b1b06e1a6e1cf1a9ad90fb4144512ca2ff2d5137667bbbf8a5",
+    "sourceHash": "9ea8b9d063c3d0e9be1f36e9885f0bba3877c937d3489eaa516c2d8d7084c0e7",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
@@ -5066,7 +5066,7 @@
       "GET /store-api/privacy/consent",
       "PUT /store-api/privacy/consent"
     ],
-    "sourceHash": "b0fbb91d56af2dee3319ee07b6dd68166ac449f9a86d9b7493496fd2ed93973b",
+    "sourceHash": "c22b5485b56ff6d2899e6c49802bed2e6e6117a2c6d785139f27eb6116b55cf2",
     "studio": [
       "components/shop/ui/admin/settings/studio-extension.ts"
     ],
@@ -5507,7 +5507,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "4cc0639cda2bbc998ce26c370930d6cfb36b4315af1343a089277d2041b33b44",
+    "sourceHash": "a69f150f20c60d69be04cce8c777383878e2c493e46f6ae72259e031fd7c4c79",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

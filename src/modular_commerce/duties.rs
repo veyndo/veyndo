@@ -10,6 +10,7 @@ use crate::ports::orders_kernel::parts::{PartStanding, standing, window_of};
 use axum::Json;
 use axum::extract::{Path, State};
 use serde::Serialize;
+use serde_json::Value;
 use sqlx::PgConnection;
 use std::collections::BTreeMap;
 use veyndo_core::document::view;
@@ -28,6 +29,7 @@ use veyndo_orders::domain::kernel_steps::{
 };
 use veyndo_orders::domain::shown_facts::over;
 use veyndo_orders::ports::{mirror_of, order_of};
+use veyndo_orders::service::kernel_lifecycle::stays_at_register;
 use veyndo_orders::store::commerce_models::get_agreement;
 use veyndo_orders::store::deadlines::{Moments, moments};
 use veyndo_orders::store::offer_names::lines_in_orders;
@@ -103,7 +105,7 @@ struct Part {
 async fn parts_of(
     conn: &mut PgConnection,
     tenant: &str,
-    agreement: &Agreement,
+    (agreement, document): (&Agreement, Option<&Value>),
     (records, may): (&Records, Member<'_>),
 ) -> Result<Vec<Part>> {
     let order = order_of(agreement);
@@ -112,10 +114,9 @@ async fn parts_of(
         return Ok(Vec::new());
     }
     let lines = lines_in_orders(&mut *conn, tenant, &[order.to_owned()]).await?;
-    let document = find_order_document(conn, tenant, order).await?;
-    let goes_on = document.as_ref().is_some_and(|order| !over(order));
+    let goes_on = document.is_some_and(|order| !over(order));
     let revision = document.map_or(1, |order| {
-        view::<OrderControl>(&order).revision.as_u64().unwrap_or(1)
+        view::<OrderControl>(order).revision.as_u64().unwrap_or(1)
     });
     // Access that ran out by itself is over without a fact in the agreement.
     let ran_out = |line: &String| {
@@ -418,7 +419,7 @@ async fn read(
     let projection = veyndo_orders::ports::kernel()?
         .rebuild_order_projection(&mut *conn, tenant, reference)
         .await?;
-    let Some(projection) = projection else {
+    let Some(mut projection) = projection else {
         find_order_document(conn, tenant, reference)
             .await?
             .ok_or_else(|| Error(StatusCode::NOT_FOUND, "Order not found".into()))?;
@@ -433,6 +434,13 @@ async fn read(
             withheld,
         });
     };
+    let sold = order_of(&projection.agreement);
+    let document = find_order_document(&mut *conn, tenant, sold).await?;
+    if let Some(document) = &document {
+        projection.obligations.retain(|(_, node)| {
+            !is_open(node.state) || !stays_at_register(document, &node.type_uri)
+        });
+    }
     let agreement = &projection.agreement;
     let order = order_of(agreement);
     let quote = PgKernelStore::get_quote_in_conn(&mut *conn, tenant, &agreement.quote_id)
@@ -472,7 +480,8 @@ async fn read(
         .await?
         .with_agreements(&mut *conn, tenant, &key, reader)
         .await?;
-    let parts = parts_of(conn, tenant, agreement, (&records, &may)).await?;
+    let sale = (agreement, document.as_ref());
+    let parts = parts_of(conn, tenant, sale, (&records, &may)).await?;
     let open = open_count(&projection.obligations);
     let create = if open == 0 {
         Vec::new()

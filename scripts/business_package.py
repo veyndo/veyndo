@@ -374,6 +374,7 @@ def a_malformed_request_says_where(target, receiver, package):
     whole, name = {'files': package}, {'publisher': 'werkstatt', 'name': 'bench-day'}
     for path, body, pointer, told in (
             (f'{at}/review', {**whole, 'decisions': ['mine']}, '/decisions', 'expected a map'),
+            (f'{at}/review', {'files': json.dumps(package)}, '/files', 'expected a map'),
             (f'{at}/review', {**whole, 'decisions': {'rule:big_order': {'revision': 0}}}, '/decisions/rule:big_order', 'missing field `decisions`'),
             (f'{at}/review', {**whole, 'decisions': {'rule:big_order': {'revision': 0, 'decisions': {'/a': 'ours'}}}}, '/decisions/rule:big_order/decisions/~1a', 'unknown variant `ours`'),
             (at, {**whole, **approved, 'decisions': {'rule:big_order': {'revision': '0', 'decisions': {}}}}, '/decisions/rule:big_order/revision', 'expected i64'),
@@ -383,6 +384,7 @@ def a_malformed_request_says_where(target, receiver, package):
             (f'{PACKAGES}/export', {'business': name, 'approve': True}, '', 'missing field `digest`')):
         [refused] = target.call(path, body, receiver.shop.owner, 400)['errors']
         assert refused['pointer'] == pointer and told in refused['detail'], (body.get('decisions'), refused)
+        assert len(refused['detail']) < 400, 'The answer repeats what was sent'
     untouched(target, before, 'a request nobody can read')
     passed('A request about a package that cannot be read is answered with the place that is wrong and what is wrong with it')
 

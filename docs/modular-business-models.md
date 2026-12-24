@@ -440,9 +440,10 @@ Only these facts count:
 **Access that ends before the return** needs a booking that leaves time for it. A booking in which it would be over before it begins
 is refused before anybody pays: in the cart, by an agent, at the register and once more when the order is placed. The answer is a `409` whose sentence
 names the time the booking has to be longer than, and whose pointer `/offer/bookLonger/<minutes>` names it as a number. The parts are taken
-as agreed for this: a loan begins and ends with its booking, and everything else begins with the payment or with what it waits for. Access
-that starts with the handover therefore needs a loan longer than the stated time. Access that does not wait for the loan
-begins with the payment and can be used until its end, also when the loan is short, so it is refused only once that end has passed.
+as agreed for this: a loan begins and ends with its booking, a booked time such as a briefing is given from its start on, and everything else
+begins with the payment or with what it waits for. Access that starts with the handover or after a briefing at the start of the loan therefore
+needs a loan longer than the stated time. Access that waits for neither begins with the payment and can be used until its end, also when the
+loan is short, so it is refused only once that end has passed.
 The model itself may be published with any such time. If the access waits for the return that it is to end before, no booking works and the refusal says so.
 
 **A choice** shows in the shop, at the point of sale and in Studio before the price; lists show the smallest price as *from …*. The

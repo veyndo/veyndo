@@ -214,13 +214,12 @@ pub fn workflow(o: &Value, m: &OrderMachine, revision: i64, h: &RequestContext) 
         let reason = guard(o, m, "payment", "paid");
         actions.push(json!({"id":"mark_paid","kind":"payment","from":order.payment.state,"state":"paid","enabled":reason.is_none(),"reason":reason}));
     }
-    let handed_over = can_be_handed_over(o);
-    if handed_over {
+    if can_be_handed_over(o) {
         let reason = fulfillment_blocker(o).map(|_| "riskReview");
         actions.push(json!({"id":HAND_OVER,"kind":"delivery","from":"open","state":"delivered","enabled":reason.is_none(),"reason":reason}));
     }
-    // The buyer of a sale that was paid at the register took the goods along: no parcel of it leaves by a carrier.
-    let along = handed_over && paid_at_register(o);
+    // Nothing of a sale that was paid at the register leaves by a carrier, whether it is goods, a loan or an access right.
+    let along = paid_at_register(o);
     let deliveries = order.deliveries();
     if let Some(ds) = &deliveries {
         for (index, d) in ds.iter().enumerate() {
@@ -427,6 +426,11 @@ mod tests {
         let mut web = sale("manual", "paid", "open");
         web["pos"] = Value::Null;
         assert_eq!(steps(&web), (None, Some(true), true));
+        // A parcel that only lists an access right waits for nobody, and nothing of it is shipped either.
+        let mut pass = sale("cash", "paid", "open");
+        pass["cart"] = json!({"lineItems":[{"id":"mug","quantity":3}]});
+        pass["obligations"] = json!([{"subject":{"id":"mug"},"fulfilment":{"kind":"entitlement"}}]);
+        assert_eq!(steps(&pass), (None, None, false));
         let mut held = sale("cards", "captured", "open");
         held["payment"]["risk"] = json!({"hold":true});
         assert_eq!(steps(&held), (Some(false), None, false));

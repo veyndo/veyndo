@@ -60,8 +60,6 @@ The three suites without a result on this state:
 - **Money a partner owes back.** A share that was refunded after its payout is shown with the amount. No step records yet that the partner
   paid it back.
 - **Stock.** The product row decides whether goods are available. The kernel keeps its own books beside it and compares.
-- **Known faults:**
-  - While a shop sells without a pause, a save of its settings or a comparison of its sandbox can wait for tens of seconds.
 - **Local models.** In the [last documented run](agent-evaluation.md#latest-local-real-model-run) `qwen3.6:35b` gave the expected verdict for
   four of six needs. The server checks every verdict against what exists; that does not make a weak model choose well.
 

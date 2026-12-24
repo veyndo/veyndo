@@ -547,7 +547,9 @@ and port versions are semantic versions. A published version keeps the contract 
 was first installed with.
 
 A new sandbox has the contracts of its shop, and a [release](model-digests.md#units-of-the-business-model)
-carries the contract with the version of the app, in both directions. Ports are judged
+carries the contract with the version of the app, in both directions. A version the
+live shop published with a contract keeps it, also when the sandbox has that version
+without one. Ports are judged
 once, by the apps the release leaves: a consumer and its provider can arrive or change
 together, and one that would be left without the other is refused with
 `/contract/consumes` or `/contract/provides`. A contract grants nothing. Whoever
