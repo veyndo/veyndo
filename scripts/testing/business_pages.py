@@ -266,6 +266,10 @@ def built_here(target, receiver, package):
     assert reason(target.call(PAGES, wanted(page, approve=False), shop.owner, 409)) == 'review'
     assert reason(target.call(PAGES, wanted(page, digest='a' * 64), shop.owner, 409)) == 'page'
     assert reason(target.call(PAGES, wanted(page, surface='admin'), shop.owner, 409)) == 'page'
+    # Nobody without a session reaches a private sandbox, the page verifier neither, so no page waits there for a measurement.
+    sandbox = {**shop.owner, 'x-tenant': receiver.environment('Another try')}
+    assert page_of(target.call(PAGES, headers=sandbox), 'storefront')['digest'] == page['digest']
+    assert reason(target.call(PAGES, wanted(page), sandbox, 409)) == 'live'
     reader = shop.key('channels.read')
     assert target.call(PAGES, headers=reader)['pages'] and target.call(PAGES, wanted(page), reader, 403)
     queued = target.call(PAGES, wanted(page, brandName='Werkzeug am Samstag'), shop.owner)

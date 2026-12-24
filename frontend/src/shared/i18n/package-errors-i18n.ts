@@ -173,6 +173,12 @@ const reasons: Record<string, readonly string[]> = {
     "L’activité n’a pas apporté cette page {name} dans cette boutique. Regardez de nouveau ses pages.",
     "El negocio no trajo esta página {name} a esta tienda. Vuelve a mirar sus páginas.",
   ],
+  live: [
+    "Pages are built and measured in the live shop. Release the sandbox first, then build {name} there.",
+    "Seiten werden im Live-Shop gebaut und gemessen. Veröffentliche zuerst die Sandbox und baue {name} dann dort.",
+    "Les pages sont construites et mesurées dans la boutique en ligne. Publiez d’abord l’espace de test, puis construisez-y {name}.",
+    "Las páginas se construyen y se miden en la tienda en vivo. Publica primero el entorno de pruebas y construye allí {name}.",
+  ],
   buildHost: [
     "This installation has no page verifier, so nobody can build and measure {name} here.",
     "Diese Installation hat keinen Seitenprüfer, also kann hier niemand {name} bauen und messen.",

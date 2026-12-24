@@ -269,7 +269,7 @@ fn chosen(base: Option<&Base>, asked: &Building) -> Result<Definition> {
 }
 
 /// `POST /api/business-packages/pages`: builds a page of an imported business for this shop and queues it for the page
-/// verifier. What is live stays live.
+/// verifier, which reaches the live shop only. What is live stays live.
 pub(super) async fn build_http(
     State(a): State<App>,
     h: RequestContext,
@@ -280,6 +280,14 @@ pub(super) async fn build_http(
     let mut tx = a.core.db.begin().await?;
     let base = origin::of(&mut tx, &t, &asked.publisher, &asked.name).await?;
     let page = chosen(base.as_ref(), &asked)?;
+    // The page verifier has no session, and nobody without one reaches a private sandbox.
+    if h.access.as_ref().is_some_and(|shop| shop.parent.is_some()) {
+        return Err(conflicts(
+            "live",
+            &format!("{SURFACE}{}", page.surface),
+            "The page verifier measures pages of the live shop only; release the sandbox and build the page there".into(),
+        ));
+    }
     if !Verifier::configured() {
         return Err(conflicts(
             "buildHost",

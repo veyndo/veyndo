@@ -138,13 +138,13 @@ Test the sandbox and release it like any other change. Price rules and the origi
 
 ### Build a page that arrived
 
-A page that arrives writes no page. Its sources stand with the origin of the business and go live with it, and the shop then builds the page itself:
+A page that arrives writes no page. Its sources stand with the origin of the business and go live with it. The live shop then builds the page itself. In a private sandbox a build is refused with `live`, because the page verifier reaches live shops only.
 
 1. **Read and build it.** Studio lists every page under **Staging & releases → Business as files** with its sources. **Build the page** asks for the name that stands on it. The server writes the actions and texts of this shop's model, builds the document and queues it for the page verifier of this installation. A page offers what the person who has it built [may do](modular-business-models.md#who-may-act-and-at-which-price) with that model; such a mandate is part of no package.
 2. **Wait for the measurement.** It is [the same check](glass-experiences.md) as for every other page. A result of the publisher is not part of a package and would not count.
 3. **Put it online.** Until then the page of the shop stays.
 
-Over HTTP these are `GET /api/business-packages/pages` with `channels.read`, `POST /api/business-packages/pages` with `channels.manage`, and `POST /api/merchant/commerce/glass/promote`. The build repeats the `digest` of the page that was read and sends `"approve": true`; another page answers `409` with `page`. What somebody [locked](glass-experiences.md) on the live page stays, unless `"replace": true` lets it give way, which needs `settings.write`. The run names who did it.
+Over HTTP these are `GET /api/business-packages/pages` with `channels.read`, `POST /api/business-packages/pages` with `channels.manage`, and `POST /api/merchant/commerce/glass/promote`. The build repeats the `digest` of the page that was read and sends `"approve": true`; another page answers `409` with `page`. What somebody [locked](glass-experiences.md) on the page that is live when the build starts stays, unless `"replace": true` lets it give way, which needs `settings.write`. The run names who did it.
 
 **An installation without a page verifier** has no `GLASS_QA_SIGNING_KEY` and can build no page. The review says so before anything is written, with `"reason": "buildHost"` at the page, and the answer of the import repeats it under `pages`. The page is no reason against the import: the models, offers, flows and apps arrive and sell. A build is refused with `buildHost`. Once the operator set the verifier up, the page can be built without another import.
 
@@ -211,6 +211,7 @@ Every refusal names its reason and what it concerns as `/package/<reason>/<name>
 | `language`, `currency`, `app`, `capability`, `model` | The sandbox or the installation does not fit |
 | `invalid` | The shop could not save this product, rule or promotion as it is, an installation would refuse this contract, or no build would accept this page made with Glass |
 | `page` | The business brought no such page into this shop, or another one than was read |
+| `live` | A page is built in the live shop, not in a private sandbox |
 | `buildHost` | This installation has no page verifier, so it cannot build the page. Only a build answers this, never an import. |
 | `title` | The business has no title in its main language or no licence |
 | `preview`, `identity`, `card`, `empty`, `needed` | The export has to be looked at again or named differently |
