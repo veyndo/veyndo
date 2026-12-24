@@ -77,13 +77,13 @@
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.splits:9c8728fe7ad48bf6": {
+  "studio.records.splits:ee65eabbb95fda31": {
    "tables": [
     "order_settlement_splits"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.splits:f740cbd5873d83cb": {
+  "studio.records.splits:27797411a8a19c88": {
    "tables": [
     "order_settlement_splits"
    ],
@@ -178,7 +178,7 @@
     "Index Only Scan:capacity_allocations:capacity_allocations_open"
    ]
   },
-  "studio.records.splits:f740cbd5873d83cb": {
+  "studio.records.splits:27797411a8a19c88": {
    "query": "WITH matching AS MATERIALIZED ( (SELECT s.order_id, (-?*extract(epoch FROM s.created_at))::bigint AS place FROM order_settlement_splits s WHERE $?::boolean AND s.tenant=$? AND ($?::text[] IS NULL OR (CASE WHEN NOT EXISTS(SELECT ? FROM jsonb",
    "cost": 8085,
    "shape": [
@@ -252,7 +252,7 @@
     "Index Scan:kernel_agreements:kernel_agreements_pkey"
    ]
   },
-  "studio.records.splits:9c8728fe7ad48bf6": {
+  "studio.records.splits:ee65eabbb95fda31": {
    "query": "SELECT count(*) AS \"total!\" FROM order_settlement_splits s LEFT JOIN kernel_agreement_names m ON m.tenant=$? AND m.name=split_part(s.order_id,?,?) AND m.rank<=? WHERE s.tenant=$? AND ($?::text[] IS NULL OR m.model_id=ANY($?) OR (m.model_id ",
    "cost": 6723,
    "shape": [

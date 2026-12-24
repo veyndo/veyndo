@@ -5,14 +5,14 @@ merged into `main` and not rolled out: the hosted service runs an earlier releas
 The [release notes](current-release.md) say what changed; dated records of earlier
 releases are in [`docs/evidence/`](evidence/) and the [changelog](../CHANGELOG.md).
 
-Updated 23 December 2026.
+Updated 24 December 2026.
 
 ## In short
 
 - **You can run it.** One shop describes its business, sells it, runs it in Studio and
   portals, tries changes in a sandbox, moves to another installation or hands its business over as signed files. The table
   [by area](#status-by-area) names the limit of each part.
-- **It was tested on one machine.** 190 of 193 registered suites passed. The complete CI run on
+- **It was tested on one machine.** 198 of 201 registered suites passed. The complete CI run on
   GitHub, a load test over several hosts and tests against real providers have not happened for this state.
 - **Nothing is formally accepted.** The [plan](plans/agent-commerce/CHECKLIST.md) has seven
   phases with 28 work packages. Each needs eight fields of proof, and some need people
@@ -21,13 +21,13 @@ Updated 23 December 2026.
 
 ## What was tested
 
-Run on macOS with PostgreSQL 17 and Qdrant in containers, on 22 and 23 December 2026:
+Run on macOS with PostgreSQL 17 and Qdrant in containers, on 23 and 24 December 2026:
 
 | Check | Result |
 | --- | --- |
-| Registered suites | 190 of 193 passed. After the first complete run seven suites were corrected or repeated on a calmer machine; the others did not run again after that |
-| Rust tests | 2,223 passed, 13 ignored; Clippy without warnings |
-| Frontend tests | 2,032 passed in 291 files; type check, build, localization and architecture checks passed |
+| Registered suites | 198 of 201 passed. In the complete run one suite reported two changed query plans; their record was renewed and it passed. Two small changes came after that run, and only the suites near them ran again. One of these, `business_release`, once ended in an error because a request waited ten seconds for a lock on a busy machine; repeated, it passed |
+| Rust tests | 2,265 passed, 13 ignored; Clippy without warnings |
+| Frontend tests | 2,090 passed in 296 files; type check, build, localization and architecture checks passed |
 | Two server replicas with separate database logins for shops and system | The HTTP suites passed |
 | Upgrade of a database from the previous release | Rows kept, same schema as a fresh installation. The previous release sold a small shop during the whole upgrade: no request was lost, some had to be sent again, and the longest waited two seconds on a free machine and five on a busy one |
 | A business as signed files | Packed on one installation, taken over, released and sold on a second one. A changed file, a missing decision or an unknown key stops it |

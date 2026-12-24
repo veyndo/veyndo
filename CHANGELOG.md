@@ -10,8 +10,9 @@
   each with a code. `POST /api/merchant/commerce/models/relations/validate` answers before a model exists. A published model from before
   that breaks one of these rules stays on sale; its next version is judged.
 - Buyer and cashier choose one part of a choice before they see the price. Lists show the smallest price as *from …*.
-- **End this part** withdraws one part of an order. A preview shows what ends with it, what stays, the refund and the share of each
-  partner. Route `POST /api/merchant/commerce/agreements/end-part`, operation `commerce.parts.end`.
+- **End this part** withdraws one part of an order. A preview shows what ends with it and why, the price of each part, the refund and
+  whether goods have to come back. The shares of the partners follow the refund. Route
+  `POST /api/merchant/commerce/agreements/end-part`, operation `commerce.parts.end`.
 - Partners get their share of what was really paid, also of a paid bill for metered use. A payout waits while a promised refund is open.
 - Each paid period of a subscription gives the access it was paid for. The access is taken back when its charge fails for good.
 - An offer states whether access outlives a full refund (`afterFullRefund`: `stays` or `ends`). Without a statement it stays, as before.

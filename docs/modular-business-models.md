@@ -447,7 +447,7 @@ withdrawal and lost dispute lowers them in proportion. Nobody divides such an or
 promised refund is still open. The shop keeps what the shares leave.
 
 **One part less.** In the list of what an order still owes, **End this part** withdraws one part of a composition. A preview first
-shows which parts end with it, whether their price goes back, the refund and what no longer comes; confirming does exactly that.
+shows which parts end with it, whether their price goes back, the refund and whether goods have to come back; confirming does exactly that.
 The shares of the partners follow the refund once it is booked. A time the part had booked is free at once, also while the part
 still waited for another one.
 The same is `POST /api/merchant/commerce/agreements/end-part` (`commerce.parts.end`) with `orderId`, `part`, `revision` and `preview`. Only
