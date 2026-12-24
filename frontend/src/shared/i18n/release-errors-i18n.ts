@@ -120,6 +120,12 @@ const reasons: Record<string, readonly string[]> = {
     "Rien de cette publication n’est annulé.",
     "No se revierte nada de esta publicación.",
   ],
+  renews: [
+    "{name} cannot go on sale in this shop: one of its products has a subscription plan here, and not everything in the offer can renew with it. Switch the plan off, or publish a version of the offer without what cannot renew. Nothing was published.",
+    "{name} kann in diesem Shop nicht verkauft werden: Eines der Produkte hat hier einen Abonnement-Plan, und nicht alles in dem Angebot kann sich damit verlängern. Schalte den Plan aus oder veröffentliche eine Version des Angebots ohne das, was sich nicht verlängern kann. Es wurde nichts veröffentlicht.",
+    "{name} ne peut pas être vendu dans cette boutique : l’un de ses produits y a un plan d’abonnement, et tout ce que contient l’offre ne peut pas être renouvelé avec lui. Désactivez le plan ou publiez une version de l’offre sans ce qui ne peut pas être renouvelé. Rien n’a été publié.",
+    "{name} no puede venderse en esta tienda: uno de sus productos tiene aquí un plan de suscripción, y no todo lo que contiene la oferta puede renovarse con él. Desactiva el plan o publica una versión de la oferta sin lo que no puede renovarse. No se publicó nada.",
+  ],
   values: [
     "{name} would lose values its earlier version does not know. Say whether it goes back or stays. Nothing was changed.",
     "{name} würde Werte verlieren, die die frühere Version nicht kennt. Entscheide, ob die App zurückgeht oder bleibt. Es wurde nichts geändert.",

@@ -243,11 +243,34 @@ def handed_over(shop, model, name):
     return {**renamed, 'digest': bundle_digest(renamed)}
 
 
+def two_offers_to_release(shop, hire, relations):
+    """A sandbox with two new models; one of them is an offer that can never renew by a plan. Returns the release of both."""
+    stage = request('/api/environments', {'name': 'Offers of next season'}, shop.auth)['id']
+    inside = {**shop.auth, 'x-tenant': stage}
+    publish(request, inside, 'hire-next', hire['parts'], relations=relations)
+    one_line_model(request, inside, GOODS, 'map-next')
+    changes = request(f'/api/environments/{stage}/diff', headers=shop.auth)['changes']
+    chosen = [{'key': one['key'], 'digest': one['digest']} for one in changes]
+    assert {'model:hire-next@1.0.0', 'model:map-next@1.0.0'} <= {one['key'] for one in chosen}, chosen
+    return lambda expected: request(f'/api/environments/{stage}/release', {'approve': True, 'selections': chosen}, shop.auth, expected)
+
+
+def names_offer(refusal, offer):
+    """The answer names the offer that cannot renew by the plans of the shop, for a program and for a reader."""
+    return refusal['pointer'] == f'/release/renews/{offer}' and refusal['detail'].startswith(f'Offer {offer} cannot go on sale in this shop: ')
+
+
+def published(shop, *models):
+    named = ', '.join(f"'{model}'" for model in models)
+    return sql(f"SELECT model_id FROM business_model_definitions WHERE tenant='{shop.tenant}' AND model_id IN ({named}) ORDER BY 1").split()
+
+
 def renewing(shop, hire, relations, window):
     """A plan that a merchant puts on one of the products later stops the sale of the offer."""
     product = hire['parts'][1]['products']['digital-unlock']
     plan = f'/api/payments/subscription-plans/{product}'
     stated = {'intervalUnit': 'month', 'intervalCount': 1, 'retryDays': [1]}
+    release = two_offers_to_release(shop, hire, relations)
     made = request(plan, {'revision': 0, 'plan': stated}, shop.auth, method='PUT')
     cart = request('/store-api/checkout/cart', {}, shop.public)
     buyer = {**shop.public, 'sw-context-token': cart['token']}
@@ -259,14 +282,21 @@ def renewing(shop, hire, relations, window):
     assert reasons == [('renews', 0, LOAN), ('renews_kind', None, LOAN), ('renews_kind', None, USAGE)], reasons
     # An import asks the same question in the shop that receives the offer. What this shop published before stays as it is.
     imported = request(IMPORT, handed_over(shop, 'hire', 'hire-imported'), shop.auth, 400)['errors'][0]
-    published = compose(shop, 'hire-imported', hire['parts'], relations, 400, previewOnly=True)['errors'][0]
-    assert imported['reasons'] == published['reasons'] and {one['code'] for one in imported['reasons']} == {'renews', 'renews_kind'}, imported
+    composed = compose(shop, 'hire-imported', hire['parts'], relations, 400, previewOnly=True)['errors'][0]
+    assert imported['reasons'] == composed['reasons'] and {one['code'] for one in imported['reasons']} == {'renews', 'renews_kind'}, imported
+    assert names_offer(imported, 'hire-imported@1.0.0'), imported
     assert sql(f"SELECT count(*) FROM business_model_definitions WHERE tenant='{shop.tenant}' AND model_id='hire-imported'") == '0'
+    # So does a release from a sandbox, whose product has no plan. One such offer keeps everything back, and the answer says which.
+    refused = release(400)['errors'][0]
+    assert names_offer(refused, 'hire-next@1.0.0') and refused['reasons'] == imported['reasons'], refused
+    assert published(shop, 'hire-next', 'map-next') == [], 'a refused release publishes nothing'
     request(IMPORT, handed_over(shop, 'hire', 'hire'), shop.auth)
     request(plan, {'revision': made['revision'], 'plan': {**stated, 'active': False}}, shop.auth, method='PUT')
     request('/store-api/checkout/cart/line-item', {'items': lines}, buyer)
     request(IMPORT, handed_over(shop, 'hire', 'hire-imported'), shop.auth)
-    check('An offer with a stated start, a loan and metered use takes no product with a subscription plan, neither when it is published or imported nor in the cart')
+    release(200)
+    assert published(shop, 'hire-next', 'map-next') == ['hire-next', 'map-next']
+    check('An offer with a stated start, a loan and metered use takes no product with a subscription plan, neither when it is published, imported or released nor in the cart, and the refusal names the offer')
 
 
 PARTNER = 'service-partner'

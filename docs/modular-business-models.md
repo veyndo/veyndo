@@ -539,7 +539,9 @@ promises the parts of the first order again. What a relation means there decides
 An order renews as a whole. In an offer with one of the last six kinds every part with a price therefore needs a plan
 (`renews_alone`), and every part promises goods, access or a service (`renews_kind`). Whoever buys needs the same interval for all of
 them, as in every [subscription](subscriptions.md). The rule is judged when the model is published, imported or released, with the plans
-its products have in the shop that receives it. A plan can be put on a product later, so the sale asks again: an offer that cannot renew
+its products have in the shop that receives it. An import or a release with an offer that cannot renew there is refused as a whole with
+`400`. The answer names the offer in its sentence and in `pointer` (`/release/renews/<offer>@<version>`), and the parts and relations
+in `reasons`. A plan can be put on a product later, so the sale asks again: an offer that cannot renew
 with it is refused with `409` until the plan is gone.
 
 An offer that states only `depends_on` and `parallel`, or nothing, renews with any kind of part. If one of its parts lends,
