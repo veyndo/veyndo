@@ -6958,8 +6958,8 @@
     },
     "components/studio/src/service/staging/release.rs": {
       "status": "unproved",
-      "sha256": "4ffbc2da8305e63fe8b5fcaf2784f8c22f5bb21b3b849cd9a5832da0757c4de6",
-      "review": "Agent review of the package on carrying models and apps between shops: relations travel in packages and offers, contracts travel with releases, a refused way back names its unit, and a booking has to leave time for its access"
+      "sha256": "09d6aab37ca8281dbfd1f29a10995d6afe08d1c1cc69e6472cd66df6710b2cbb",
+      "review": "Agent review of the package on carrying models and apps between shops, second look: a booked time is given from its start on, a release keeps the contract the live shop published for a version, and the refusal of an unreadable request stays short"
     },
     "components/studio/src/service/staging/snapshot.rs": {
       "status": "unproved",
@@ -10588,8 +10588,8 @@
     },
     "src/business_packages/mod.rs": {
       "status": "unproved",
-      "sha256": "fd5de47ee3b0874d437e29dd3fe6c0095aca897cb1c6346e265764a67e22951f",
-      "review": "Agent review of the package on carrying models and apps between shops: relations travel in packages and offers, contracts travel with releases, a refused way back names its unit, and a booking has to leave time for its access"
+      "sha256": "fa5070c1d708568678ceb38ac125718a40b584e4a95d02a5f056eadc4cb76ed1",
+      "review": "Agent review of the package on carrying models and apps between shops, second look: a booked time is given from its start on, a release keeps the contract the live shop published for a version, and the refusal of an unreadable request stays short"
     },
     "src/business_packages/origin.rs": {
       "status": "unproved",
@@ -11528,13 +11528,13 @@
     },
     "src/modular_commerce/access_window.rs": {
       "status": "unproved",
-      "sha256": "2a259698d6d98bb1fbb40c0886c642de303e72130c2fd279da86a749d31a94e2",
-      "review": "Agent review of the package on carrying models and apps between shops: relations travel in packages and offers, contracts travel with releases, a refused way back names its unit, and a booking has to leave time for its access"
+      "sha256": "ed7d40348516dcbe0a254078b82e4932093962d468f26c8aed11a0b8c0058e8e",
+      "review": "Agent review of the package on carrying models and apps between shops, second look: a booked time is given from its start on, a release keeps the contract the live shop published for a version, and the refusal of an unreadable request stays short"
     },
     "src/modular_commerce/access_window_tests.rs": {
       "status": "unproved",
-      "sha256": "73a95749db16c6bf987ce170921b1cc08a8d8b4ef528eedc78cf6f5dd9235c6b",
-      "review": "Agent review of the package on carrying models and apps between shops: relations travel in packages and offers, contracts travel with releases, a refused way back names its unit, and a booking has to leave time for its access"
+      "sha256": "0810bc23977733ebb6dd80c89cc0d7ab27337d0f95264fa634ac827931238de3",
+      "review": "Agent review of the package on carrying models and apps between shops, second look: a booked time is given from its start on, a release keeps the contract the live shop published for a version, and the refusal of an unreadable request stays short"
     },
     "src/modular_commerce/authority.rs": {
       "status": "unproved",
@@ -13609,8 +13609,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "19dd27e1f1497a9a4a32af2789235e7f2b5b09ba2b5fb5d4a2efd4d123b59646",
-      "review": "Agent review of the package on carrying models and apps between shops: relations travel in packages and offers, contracts travel with releases, a refused way back names its unit, and a booking has to leave time for its access"
+      "sha256": "19d26cbac16964b060d5650be22ebd03f3100679a1aa8660d004026f6b6cca7a",
+      "review": "Agent review of the package on carrying models and apps between shops, second look: a booked time is given from its start on, a release keeps the contract the live shop published for a version, and the refusal of an unreadable request stays short"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
