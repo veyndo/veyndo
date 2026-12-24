@@ -43,8 +43,21 @@ fn understood<T: DeserializeOwned>(asked: Value) -> Result<T> {
         } else {
             &place
         };
-        Error::validation(&place, format!("{named} is not valid: {}", wrong.inner()))
+        let told = excerpt(&wrong.inner().to_string());
+        Error::validation(&place, format!("{named} is not valid: {told}"))
     })
+}
+
+/// The start and the end of a long text. What stands at a place comes first, and what belongs there last.
+fn excerpt(text: &str) -> String {
+    const SIDE: usize = 120;
+    let chars: Vec<char> = text.chars().collect();
+    if chars.len() <= 2 * SIDE {
+        return text.to_owned();
+    }
+    let side = |part: &[char]| part.iter().collect::<String>();
+    let (start, end) = (&chars[..SIDE], &chars[chars.len() - SIDE..]);
+    format!("{} … {}", side(start), side(end))
 }
 
 /// The decisions about the units of one business.

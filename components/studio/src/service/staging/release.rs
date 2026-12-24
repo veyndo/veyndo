@@ -21,6 +21,7 @@ use veyndo_app_platform::domain::entity_access::entity_access;
 use veyndo_app_platform::domain::package_contract::Contract;
 use veyndo_app_platform::domain::service_endpoint;
 use veyndo_app_platform::service::release_reviews;
+use veyndo_app_platform::store::package_contracts;
 use veyndo_app_platform::store::records::{get as get_record, lock_key};
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::document_merge::Decided;
@@ -345,7 +346,13 @@ async fn publish_app<H: ReleaseHost>(
     value: &Value,
 ) -> Result<()> {
     let t = shops.live;
-    let unit: AppUnit = view(value);
+    let mut unit: AppUnit = view(value);
+    // A version keeps the contract the live shop published it with, also where the sandbox knows of none.
+    if unit.contract.is_none()
+        && let Some(version) = unit.manifest.get("version").and_then(Value::as_str)
+    {
+        unit.contract = package_contracts::published(tx, t, app, version).await?;
+    }
     // An app that goes back runs a version its reviewers released once, or only its switch changes.
     let back = matches!(shops.from, Source::History);
     let runs = back && db::manifest(tx, t, app).await?.as_ref() == Some(&unit.manifest);
