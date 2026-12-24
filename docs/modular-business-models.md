@@ -497,8 +497,10 @@ release. A server of an earlier release refuses to sell an offer with a choice, 
 of this release makes up for both with the next payment or step of that order. If a relation counts the start of a loan, the
 earlier server also answers the whole list of offers of that shop with an error.
 
-Limits: a yearly simulation cannot play an offer with a choice or a later part and says so. A page of the
-storefront that asks for a quote of such an offer points to its own page, where the buyer can choose.
+A [yearly simulation](customer-scenarios.md) plays such an offer too: its assumptions name how many of a hundred buyers
+take each part of a choice, and a later part comes with the fact it waits for.
+
+A page of the storefront that asks for a quote of an offer with a choice points to its own page, where the buyer can choose.
 A model with relations can leave as a [shared capability](shared-capabilities.md) or in a [business package](business-package.md#what-may-leave).
 It never says who is paid: whoever takes it over names a partner of its own for each share.
 

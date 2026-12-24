@@ -25,7 +25,7 @@ lines of each file say what it proves. All of them use synthetic shops and local
 | Studio, sandboxes and releases | `studio`, `staging`, `business_release`, `release_merge`, `release_take_back`, `released_apps`, `business_upgrade`, `business_upgrade_screens`, `saved_views`, `saved_view_sentences`, `visual_workspace`, `site_commands`, `document_merge` |
 | Move of a shop | `shop_move`, `shop_move_screens` |
 | Agents, knowledge and AI | `intelligence`, `providers`, `durable_agents`, `agent_authorities`, `agent_gateway`, `agentic_commerce`, `proposal_simulation`, `need_verdicts`, `capability_reuse`, `knowledge_workspace`, `knowledge_domains`, `managed_search`, `lexical_search`, `developer_documents`, `behavior_intelligence`, `cognitive_experiments`, `agent_evaluation`, `unknown_models_check`, `testing/agent_eval_tests` |
-| Simulated customers and businesses | `agentic_scenarios`, `business_simulator`, `simulated_year` |
+| Simulated customers and businesses | `agentic_scenarios`, `business_simulator`, `simulated_year`, `simulated_year_choices` |
 | App platform and App Studio | `apps`, `services`, `extensions`, `business_capability`, `native_lifecycles`, `app_studio`, `app_preview`, `app_generation`, `app_assistants`, `app_consent`, `app_callbacks`, `app_relations`, `app_schema`, `app_core_extensions`, `app_ontology`, `app_shared_storage`, `app_jobs`, `app_components`, `app_assets`, `app_surfaces`, `app_secrets`, `app_events`, `app_export`, `app_distribution`, `app_agent_packages`, `app_capability_contracts`, `app_installation_order`, `ui_documents`, `testing/app_hook_programs`, `testing/app_release_reviews` |
 | Connectors and integrations | `rust_connectors`, `connector_store_tests`, `email_tests`, `connected_apps`, `marketplaces`, `edi`, `erp_handoff`, `migration_assistant` |
 | Caches and capacity | `read_performance`, `public_cache`, `capacity_limits` |
@@ -840,7 +840,9 @@ briefs and a recorded model; such a run is never an acceptance.
 counts ledger and obligations again from the recorded steps. `simulated_year` runs a rental
 business through virtual time in its short form: `scripts/testing/expected_year.py`, which shares
 no code with the shop, computes from the list of arrivals whom the shop has to refuse, when each
-loan is due and what each month costs, and the run has to agree exactly. The manual suite
+loan is due and what each month costs, and the run has to agree exactly. `simulated_year_choices`
+does the same for an offer with two choices and three parts that come later, counted for every
+part. The manual suite
 `simulated_year_full` asks the same of 365 days with 500 customers, 120 machines and two variants:
 
 ```sh

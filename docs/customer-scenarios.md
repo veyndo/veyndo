@@ -275,8 +275,10 @@ Simulated customers book through the same interfaces as real ones, and holds, du
 dates, returns and monthly bills follow the rules of the shop. No AI model is asked.
 
 1. Open a **private sandbox**, then **Shop intelligence → Customer simulator → A year**.
-2. Choose an offer. It has to be published and lend one thing for a time; if it bills
-   use, it bills by the month. The screen lists offers that do not fit, with the reason.
+2. Choose an offer. It has to be published and every purchase of it has to lend one thing
+   for a time; if it bills use, it bills by the month. Goods, services and access can come
+   with it, and it can [leave a choice or add a part later](#choices-and-later-parts). The
+   screen lists offers that do not fit, with the reason.
 3. State your **assumptions**: customers, bookings per customer, how long and how far
    ahead they book, how much they use, who leaves, pays late or returns late. Each has
    a value, a low, a high and a source. The first values are examples of this software,
@@ -298,6 +300,40 @@ The result keeps two parts apart:
   refusals, bills and obligations it was counted from.
 - **Assumed for this run.** Your sheet, as you stated it.
 
+### Choices and later parts
+
+An offer can leave its buyers [a choice](modular-business-models.md#relations-between-the-parts).
+The form then asks, for every choice, how many of 100 buyers take each part, with a range
+and a source like every assumption. The shares of one choice make 100. The start value
+decides who takes what. The other draws do not depend on it, so the same customers come on
+the same days whatever the shares are.
+
+A part that comes later is not ordered. The shop adds it in the moment it records the fact
+the offer names: the payment, the hand-over, the return, the damage, the finished service.
+The run does what a shop's people do and nothing for the part itself: goods are shipped with
+the order, services are done from the hand-over on, and access opens by itself. If a part
+waits for damage, the form also asks how many of 100 returns are damaged. The damage is
+recorded without a claim against the deposit.
+
+**Calculated for each part of the offer** then shows one column per part:
+
+- A part buyers choose counts the customers who wanted it: visits, orders, refusals, money,
+  bills, loans. A customer is refused when nothing is free for the time or when the goods
+  they chose are sold out; then the reserved time is given back at once.
+- A part that comes later counts the orders it came to, the orders it never came to, and the
+  total of the orders it came to. Nobody is refused such a part, because nobody orders it.
+
+Every number opens its bookings, and each booking names the parts that were chosen and the
+day a later part came. The comparison of two years has the same columns and names the shares
+that differ.
+
+An offer is listed with a reason, and cannot be run, when a purchase of it lends nothing or
+several things at once, meters more than one use, or hands the thing over only after access
+or use ([rule](../src/modular_commerce/playable.rs)). Access opens with the payment and use
+ends with the return, so such a hand-over could not happen on the booked day.
+
+### What the result says
+
 The result is what the shop does if the assumptions hold. It says nothing about
 whether they hold. Bills for use are written but not paid in the run, so
 **Most unpaid at once** covers the orders alone.
@@ -307,7 +343,7 @@ and run a year there with the same first day, days, start value and assumptions:
 same customers come. Then choose the other run under **Compare with another year**.
 The comparison names what differs in the variants, in the
 assumptions and in every figure, and which bookings went differently. Two sandboxes
-that are set up the same show no difference.
+that are set up the same and have the same goods in stock show no difference.
 
 ![Comparison of one and two excavators for the same simulated customers: orders, refusals, revenue and days in use](assets/screens/simulated-year-comparison.jpg)
 
@@ -321,8 +357,8 @@ the run, or setting the clock, does its due work.
 
 A run has at most 5,000 bookings and six hours of work. **Stop** ends it at once and
 keeps what was recorded. After a restart of the server another worker goes on from the
-last saved booking. The same variant, days, start value and assumptions always give the same
-result digest ([rule](model-digests.md)).
+last saved booking. The same variant, days, start value, assumptions and shares always give
+the same result digest ([rule](model-digests.md)).
 
 ## Shared contract and isolation
 
@@ -332,9 +368,9 @@ result digest ([rule](model-digests.md)).
 | `merchant.scenario.list` | `GET /api/agent/scenarios` | Actor-private history and selected channel configuration. |
 | `merchant.scenario.status` | `GET /api/agent/scenarios/{id}` | Current saved observations and customer task states. |
 | `merchant.scenario.business` | `POST /api/agent/scenario-businesses` | Start a simulated business with two to four roles, a start value and limits; private sandbox only. |
-| `merchant.scenario.year` | `POST /api/agent/scenario-years` | Run an offer of a private sandbox through up to 366 days of its own time. No model call. |
-| `merchant.scenario.year.plan` | `GET /api/agent/scenario-years` | Offers that can be run, the example sheet with its bounds, the clock, and this person's finished years in every sandbox of the shop. |
-| `merchant.scenario.year.evidence` | `GET /api/agent/scenario-years/{id}/evidence` | The figures and, with `figure`, the bookings one of them was counted from, 50 at a time (`after`). |
+| `merchant.scenario.year` | `POST /api/agent/scenario-years` | Run an offer of a private sandbox through up to 366 days of its own time. `shares` says how buyers choose where the offer leaves a choice. No model call. |
+| `merchant.scenario.year.plan` | `GET /api/agent/scenario-years` | Offers that can be run, each with the lines and `shares` it asks for beside the example sheet, the bounds, the clock, and this person's finished years in every sandbox of the shop. |
+| `merchant.scenario.year.evidence` | `GET /api/agent/scenario-years/{id}/evidence` | The figures and, with `figure`, the bookings one of them was counted from, 50 at a time (`after`). `part` takes the figure of one part. |
 | `merchant.scenario.year.compare` | `GET /api/agent/scenario-years/{id}/comparison?shop=&year=` | Two finished years of sandboxes of the same shop side by side. |
 | `merchant.scenario.clock.set` | `POST /api/agent/scenario-clock` | Set the clock of a private sandbox forward and do what is due by then. |
 | `merchant.scenario.stop` | `POST /api/agent/scenarios/{id}/stop` | End every unfinished run of a simulation now. |
@@ -386,6 +422,11 @@ the middle of a year, stops a year, puts one deadline on the clock of the machin
 expects the year to fail, and counts model calls (none). `simulated_year_full` asks the
 same of 365 days with 500 customers and 120 machines on a release build. It runs on
 request only: `python3 scripts/verify_integration.py --only simulated_year_full`.
+
+`simulated_year_choices` runs a month of an offer with two choices and three later parts in
+three sandboxes. The same independent program computes the orders, money and refusals of
+every part and the moment each later part comes. The suite also reads the finished lines and
+the stock from the database, runs the same start value twice, and lets one shop run out of goods.
 
 Runs with real models and in a browser are recorded with their date in the evidence for
 [fictional customers](evidence/customer-scenarios-2026-10-22.md) and for

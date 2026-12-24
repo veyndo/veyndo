@@ -103,7 +103,8 @@ seinen Anteil am bezahlten Geld.
   wird erst veröffentlicht, wenn alle Server den neuen Release haben. Dasselbe gilt für ein Angebot mit `afterFullRefund`.
 - **Weggelassene Schritte in Verträgen von früher:** Was hinter einem solchen Schritt wartet, öffnet sich mit der nächsten
   Tatsache oder Änderung dieses Vertrags.
-- **Simulation:** Ein simuliertes Jahr kann ein Angebot mit Auswahl oder späterem Teil nicht spielen und sagt das.
+- **Simulation:** Ein simuliertes Jahr spielt auch ein Angebot mit Auswahl oder späterem Teil. Der Plan nennt, wie viele von
+  hundert Käufern welchen Teil nehmen; ein späterer Teil kommt wie im Betrieb durch die Tatsache, auf die er wartet.
 - **Schaden:** Eine Schadensmeldung hält jetzt auch fest, dass die Sache zurück ist.
 
 ## Verworfen
