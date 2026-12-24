@@ -87,7 +87,7 @@ Live versions stay live after the upgrade. A stored version without a browser au
 
 ## Proof
 
-- `scripts/testing/glass_browser_suite.py` runs the complete path in Chromium against PostgreSQL. It includes frontends with a type error, a page that is too wide, a hidden action and an invisible focus, a locked region that an earlier and a later version lack, and a private sandbox in which nothing is queued.
+- `scripts/testing/glass_browser_suite.py` runs the complete path in Chromium against PostgreSQL. It includes frontends with a type error, a page that is too wide, a hidden action, an invisible focus, a locked region that an earlier and a later version lack, and a private sandbox in which nothing is queued.
 - `scripts/testing/vendor_free_install.py` stops the runner of a running installation, checks the refusal and its reason, and publishes the page after the restart. `scripts/testing/packaged_install.py` repeats this with the finished images and also stops the page builder.
 - `scripts/testing/glass_proposal_suite.py` goes from the dock to the published page in Chromium, with a heading a person changes while the proposal waits and one real conflict.
 - `scripts/testing/recovery_and_release.py` covers crash recovery, SDK upgrades, competing releases, rollback and the handover to a second instance.
