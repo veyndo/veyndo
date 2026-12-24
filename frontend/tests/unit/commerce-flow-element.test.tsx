@@ -121,6 +121,8 @@ beforeEach(() => {
           { status: 400 },
         );
       const answer = answers[url.replace(SHOP, "")];
+      const refused = (answer as { refused?: object } | undefined)?.refused;
+      if (refused) return Response.json({ errors: [refused] }, { status: 409 });
       return answer
         ? Response.json(answer)
         : Response.json({ errors: [{ detail: "Not here" }] }, { status: 404 });
@@ -340,6 +342,22 @@ describe("<veyndo-commerce-flow>", () => {
     );
     await within(element).findByText("The checkout did not open: Not here");
     expect(open).not.toHaveBeenCalled();
+  });
+
+  it("says why the shop refuses the offer in the language of the page around it", async () => {
+    answers["/store-api/checkout/handoff"] = {
+      refused: { detail: "Insufficient stock" },
+    };
+    const element = embed({ ...offer, locale: "de" });
+    fireEvent.click(
+      await within(element).findByRole("button", {
+        name: "Dieses Angebot in den Warenkorb legen",
+      }),
+    );
+    fireEvent.click(
+      await within(element).findByRole("button", { name: /kasse/i }),
+    );
+    await within(element).findByText(/Diese Menge ist nicht mehr verfügbar\./);
   });
 });
 

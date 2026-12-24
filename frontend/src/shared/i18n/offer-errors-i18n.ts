@@ -48,6 +48,12 @@ export const ORDERED_ALONE =
   "This offer is ordered on its own; order the other items separately";
 
 export const offerErrors: Record<string, readonly string[]> = {
+  "Insufficient stock": [
+    "This quantity is no longer available. Choose another quantity or variant.",
+    "Diese Menge ist nicht mehr verfügbar. Wähle eine andere Menge oder Variante.",
+    "Cette quantité n’est plus disponible. Choisissez une autre quantité ou variante.",
+    "Esta cantidad ya no está disponible. Elige otra cantidad o variante.",
+  ],
   "The cart does not hold this part of an offer; reload the cart": [
     "The cart has changed and no longer holds this part of the offer. Reload it.",
     "Der Warenkorb hat sich geändert und enthält diesen Teil des Angebots nicht mehr. Lade ihn neu.",
@@ -269,3 +275,19 @@ export const offerErrors: Record<string, readonly string[]> = {
     "Elige una fecha entre los años 1970 y 9999.",
   ],
 };
+
+/** What the shop answered about an offer, in the language of the page around it; its own sentence where there is no other. */
+export function offerRefusal(
+  { detail, pointer }: { detail?: string; pointer?: string },
+  locale: string,
+): string | undefined {
+  const language = Math.max(
+    0,
+    ["en", "de", "fr", "es"].indexOf(locale.slice(0, 2).toLowerCase()),
+  );
+  return (
+    offerError(pointer, language, locale) ??
+    offerErrors[detail ?? ""]?.[language] ??
+    detail
+  );
+}
