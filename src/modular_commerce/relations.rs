@@ -64,13 +64,15 @@ pub(crate) fn stated(value: Option<&Value>) -> Result<Vec<ModelRelation>> {
     )
 }
 
-/// What a published composition leaves open until somebody buys it, and which of its lines use one booking together.
+/// What a published composition leaves open until somebody buys it, which of its lines use one booking together, and what it
+/// says about its parts.
 pub(super) fn sold_with(
     parameters: &BTreeMap<String, Value>,
     lines: &[CommitmentSpec],
-) -> Result<(OpenParts, Vec<Vec<String>>)> {
+) -> Result<(OpenParts, Vec<Vec<String>>, Vec<ModelRelation>)> {
     let relations = stated(parameters.get(RELATIONS))?;
-    Ok((OpenParts::of(&relations), joined_lines(&relations, lines)))
+    let open = OpenParts::of(&relations);
+    Ok((open, joined_lines(&relations, lines), relations))
 }
 
 /// Whether a line of a composition belongs to this part of it.

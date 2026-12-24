@@ -3,6 +3,7 @@
 //! A line names an offer and its version. What it promises, how it is charged, which product prices it, the resource, the
 //! time and the length of an access right come from the published version. A line that says anything else is refused with a
 //! sentence the buyer can act on; `frontend/src/shared/i18n/offer-errors-i18n.ts` holds its translations.
+use super::access_window;
 use super::offer_texts::TRANSLATIONS;
 use super::relations;
 use super::sold::{self, Sales};
@@ -16,8 +17,8 @@ use serde_json::Value;
 use sqlx::PgConnection;
 use std::collections::{BTreeMap, BTreeSet};
 use veyndo_core::document::{lenient, view};
-use veyndo_core::{Error, Result, State, bad, conflict};
-use veyndo_host::model_relations::OpenParts;
+use veyndo_core::{Error, Result, State, bad, conflict, economic_time};
+use veyndo_host::model_relations::{ModelRelation, OpenParts};
 use veyndo_host::profile::CommitmentSpec;
 use veyndo_inventory::store::allocations::AllocationRow;
 use veyndo_kernel::binding::{ModelLock, OfferVersion};
@@ -143,6 +144,8 @@ pub(super) struct OnSale {
     pub open: OpenParts,
     /// The lines of a composition that use one booking together.
     same_booking: Vec<Vec<String>>,
+    /// What a composition says about its parts.
+    relations: Vec<ModelRelation>,
     parameters: BTreeMap<String, Value>,
 }
 
@@ -233,10 +236,10 @@ impl OnSale {
         if lines.is_empty() {
             return Ok(None);
         }
-        let (open, same_booking) = if composition.is_some() {
+        let (open, same_booking, relations) = if composition.is_some() {
             relations::sold_with(&lock.definition.parameters, &lines)?
         } else {
-            <(OpenParts, Vec<Vec<String>>)>::default()
+            Default::default()
         };
         let mut parameters = lock.definition.parameters;
         parameters.extend(offer.parameters);
@@ -248,6 +251,7 @@ impl OnSale {
             lines,
             open,
             same_booking,
+            relations,
             parameters,
         }))
     }
@@ -277,6 +281,7 @@ impl OnSale {
             lines: profile.commitments,
             open: OpenParts::default(),
             same_booking: Vec::new(),
+            relations: Vec::new(),
             parameters: profile.parameters,
         }))
     }
@@ -590,7 +595,7 @@ impl OnSale {
 }
 
 /// Whether a line is sold for a time the buyer chooses.
-fn books_time(line: &CommitmentSpec) -> bool {
+pub(super) fn books_time(line: &CommitmentSpec) -> bool {
     line.requires_slot
         || matches!(
             line.commitment.as_str(),
@@ -793,6 +798,10 @@ async fn read(
         if !renewing(&mut *conn, tenant, &products).await?.is_empty() {
             return Err(conflict(RENEWS));
         }
+        if offer.relations.iter().any(access_window::ends_early) {
+            let now = economic_time::seconds(&mut *conn, tenant).await?;
+            sold.admits_access(items, now)?;
+        }
     }
     Ok(sold)
 }
@@ -838,6 +847,21 @@ impl Sold {
         }
         offer.admits_choice(&self.lines())?;
         Ok(Some((offer, lock)))
+    }
+
+    /// Refuse a time in which access of an offer would be over before it begins.
+    fn admits_access(&self, items: &[Item], now: i64) -> Result<()> {
+        for (index, offer) in self.offers.iter().enumerate() {
+            let own = self.parts.iter().filter(|part| part.offer == index);
+            let lines: Vec<_> = own
+                .map(|part| {
+                    let stated = items[part.index].offer.as_ref();
+                    (&part.spec, stated.and_then(|stated| stated.term))
+                })
+                .collect();
+            access_window::admit(&offer.relations, &lines, now)?;
+        }
+        Ok(())
     }
 
     /// The published lines the cart holds.

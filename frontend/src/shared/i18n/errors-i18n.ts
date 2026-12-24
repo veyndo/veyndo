@@ -17,7 +17,7 @@ import {
 import { paymentErrors } from "./payment-errors-i18n";
 import { recordErrors } from "./record-errors-i18n";
 import { moveErrors } from "./move-errors-i18n";
-import { offerErrors } from "./offer-errors-i18n";
+import { offerError, offerErrors } from "./offer-errors-i18n";
 import { packageError } from "./package-errors-i18n";
 import { ofWriter, releaseError, releaseErrors } from "./release-errors-i18n";
 import { modelErrors } from "../media/model-errors-i18n";
@@ -417,6 +417,7 @@ export function responseError(
           : ((ofWriter(problem?.pointer) ? messages[detail]?.[i] : undefined) ??
             releaseError(problem?.pointer, i) ??
             packageError(problem?.pointer, i) ??
+            offerError(problem?.pointer, i, getLocale()) ??
             ((messages[detail] ??
               appStudioErrors[`${problem?.kind} ${problem?.pointer}`] ??
               (problem?.kind === "conflict" &&

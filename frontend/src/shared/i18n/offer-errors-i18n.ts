@@ -1,4 +1,6 @@
 /** Why the shop refuses an offer in the cart, a reserved time or a change to an offer, and what the buyer or merchant does next. */
+import { measures } from "./measures";
+
 const differs = [
   "This item no longer matches the offer of the shop. Remove it from the cart and add the offer again.",
   "Dieser Artikel stimmt nicht mit dem Angebot des Shops überein. Entferne ihn aus dem Warenkorb und lege das Angebot erneut hinein.",
@@ -18,6 +20,29 @@ const tooMany = [
   "Has reservado todos los horarios que admite una cesta. Pide o libera uno primero.",
 ] as const;
 
+/** `{time}` is what the booking has to be longer than. */
+const bookLonger = [
+  "The access in this offer would end before it begins. Choose a time longer than {time}.",
+  "Der Zugang in diesem Angebot würde enden, bevor er beginnt. Wähle eine Zeit, die länger als {time} ist.",
+  "L’accès compris dans cette offre se terminerait avant de commencer. Choisissez une durée de plus de {time}.",
+  "El acceso incluido en esta oferta terminaría antes de empezar. Elige un tiempo de más de {time}.",
+] as const;
+
+/** Why an offer refuses the chosen time, when the refusal names a number of minutes. */
+export function offerError(
+  pointer: string | undefined,
+  language: number,
+  locale: string,
+): string | undefined {
+  const minutes = /^\/offer\/bookLonger\/(\d+)$/.exec(pointer ?? "")?.[1];
+  return minutes
+    ? bookLonger[language]?.replace(
+        "{time}",
+        measures(locale).span(Number(minutes) * 60),
+      )
+    : undefined;
+}
+
 /** The storefront answers this one with a second order. */
 export const ORDERED_ALONE =
   "This offer is ordered on its own; order the other items separately";
@@ -29,6 +54,13 @@ export const offerErrors: Record<string, readonly string[]> = {
     "Le panier a changé et ne contient plus cette partie de l’offre. Rechargez-le.",
     "La cesta ha cambiado y ya no contiene esta parte de la oferta. Vuelve a cargarla.",
   ],
+  "The access in this offer would end before it begins whatever time you choose, so the offer cannot be bought":
+    [
+      "The access in this offer would end before it begins, whatever time you choose. The shop has to change the offer first.",
+      "Der Zugang in diesem Angebot würde enden, bevor er beginnt, egal welche Zeit du wählst. Der Shop muss das Angebot erst ändern.",
+      "L’accès compris dans cette offre se terminerait avant de commencer, quelle que soit la durée choisie. La boutique doit d’abord modifier l’offre.",
+      "El acceso incluido en esta oferta terminaría antes de empezar, elijas el tiempo que elijas. La tienda tiene que cambiar antes la oferta.",
+    ],
   "This shop does not sell this offer": [
     "This shop does not sell this offer. Remove it from the cart.",
     "Dieser Shop verkauft dieses Angebot nicht. Entferne es aus dem Warenkorb.",

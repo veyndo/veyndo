@@ -31,19 +31,24 @@ BASE = f'http://127.0.0.1:{PORT}'
 ENV = {**os.environ, 'BASE_URL': BASE, 'BIND_ADDR': f'127.0.0.1:{PORT}'}
 
 
-def request(path, body=None, headers=None, expected=200, method=None):
+def answer(path, body=None, headers=None, method=None):
+    """The status and the body of a request, whatever they are."""
     call = urllib.request.Request(
         BASE + path, data=None if body is None else json.dumps(body).encode(),
         headers={'Content-Type': 'application/json', **(headers or {})}, method=method or ('GET' if body is None else 'POST'))
     try:
-        with urllib.request.urlopen(call, timeout=45) as answer:
-            status, raw = answer.status, answer.read()
+        with urllib.request.urlopen(call, timeout=45) as answered:
+            status, raw = answered.status, answered.read()
     except urllib.error.HTTPError as error:
         status, raw = error.code, error.read()
     try:
-        value = json.loads(raw)
+        return status, json.loads(raw)
     except json.JSONDecodeError:
-        value = {'text': raw.decode(errors='replace')}
+        return status, {'text': raw.decode(errors='replace')}
+
+
+def request(path, body=None, headers=None, expected=200, method=None):
+    status, value = answer(path, body, headers, method)
     assert status == expected, (path, status, expected, value)
     return value
 
@@ -130,6 +135,10 @@ class Shop:
     def buy(self, items, label, account=None, **chosen):
         """A guest buys the items in the shop, or the employee of a company with an `account`, with the choices the test
         states for the checkout. Items that need the cart of the buyer, such as a held time, are made for it."""
+        return self.place(*self.fill(items, account, **chosen), label)
+
+    def fill(self, items, account=None, **chosen):
+        """The buyer and a cart that is ready to be ordered."""
         cart = request('/store-api/checkout/cart', {}, account or self.public)
         buyer = {**(account or self.public), 'sw-context-token': cart['token']}
         if account:
@@ -140,10 +149,12 @@ class Shop:
         address = {'name': 'Terms Buyer', 'firstName': 'Terms', 'lastName': 'Buyer', 'street': 'Hauptstr 1', 'postalCode': '10115', 'city': 'Berlin', 'country': 'DE'}
         guest = {} if account else {'customerEmail': f'buyer-{SUFFIX}@example.test'}
         chosen = {**cart['checkout'], **guest, 'address': address, 'billingAddress': address, **chosen}
-        cart = request('/store-api/checkout/context', {'revision': cart['revision'], 'checkout': chosen}, buyer, method='PUT')
+        return buyer, request('/store-api/checkout/context', {'revision': cart['revision'], 'checkout': chosen}, buyer, method='PUT')
+
+    def place(self, buyer, cart, label, expected=200):
         return request('/store-api/checkout/order', {}, {
             **buyer, 'Idempotency-Key': f'{label}-{SUFFIX}', 'x-commerce-cart-revision': str(cart['revision']),
-            'x-commerce-total-minor': str(minor(cart['price']['totalPrice'])), 'x-commerce-currency': 'EUR'})
+            'x-commerce-total-minor': str(minor(cart['price']['totalPrice'])), 'x-commerce-currency': 'EUR'}, expected)
 
 
 def metered_plan(shop, sku, plan, version, per_unit, period=None):
