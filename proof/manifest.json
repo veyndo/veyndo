@@ -7708,8 +7708,8 @@
     },
     "crates/kernel/src/store/failed.rs": {
       "status": "unproved",
-      "sha256": "2630c30f6948bb32caa076eb7117ae90469ab27f80bfd1120d84353bf3127513",
-      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
+      "sha256": "bf5ad37362042a5b87ef898998aa9d4c19f1cabc5890283b05686dcbfbf17147",
+      "review": "Agent review: a statement of the kernel that holds a zero character is a mistake of the request, not an internal error. No proved rule changed."
     },
     "crates/kernel/src/store/history.rs": {
       "status": "unproved",
@@ -13446,8 +13446,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "89a6dbfabd1d6182223b2d7389e48ccdc585caa67c7b78940b149047d3d3f70a",
-      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
+      "sha256": "6a60c68cc73e8ac35aaed32d4239acd33b1c24fe662f8781ba3256b8ba368a20",
+      "review": "Agent review: a statement of the kernel that holds a zero character is a mistake of the request, not an internal error. No proved rule changed."
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -13686,8 +13686,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "1339166611091e0f54f9c1b9098d535100273bf415066a3e737c5898363c619f",
-      "review": "Agent review of the joined packages after their second review: relations keep the order of the parts, an imported or released offer is asked for the plans of its products, and a business package names the sources of its pages. No proved rule changed."
+      "sha256": "f7e58935dfe8187eb3d2fc0677429bbed17b7bdbe95a7d71d69e9b6d3cf6b3bc",
+      "review": "Agent review: a statement of the kernel that holds a zero character is a mistake of the request, not an internal error. No proved rule changed."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

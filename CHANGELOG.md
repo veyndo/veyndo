@@ -9,13 +9,17 @@
 - The contract of an app travels with a [business package](docs/business-package.md) and with an offer to other shops. The receiving shop
   sees and approves every field, and the ports of the app answer after the release.
 - Pages made with Glass travel in a business package as the sources they are built from. The shop that takes them over
-  [builds, measures and publishes them itself](docs/business-package.md#build-a-page-that-arrived).
+  [builds, measures and publishes them itself](docs/business-package.md#build-a-page-that-arrived), in the live shop and not in a
+  private sandbox.
+- A later version of a business asks for every permission, price and contract statement of a part the shop did not take before.
 - A simulated year plays an offer with [a choice or a later part](docs/customer-scenarios.md#choices-and-later-parts). Its assumptions ask how
   many of 100 buyers take each part, and its result shows customers, orders and refusals for each part.
 - An offer with relations between its parts can be a part of another offer. Both are judged, sold, ended and shared together.
 - An offer with a choice or with shares for partners [renews by a subscription plan](docs/modular-business-models.md#an-offer-that-renews).
   Every period charges what was chosen at the first purchase and divides its own money. The preview of **End this part** says when the next
-  period charges the part again.
+  period charges the part again. The order of the parts holds in every period of an offer of goods, access and services; an offer that
+  lends, books time or bills use and states only the order renews by its lines.
+- An import or a release refuses a new offer that cannot renew by the plans its products have in the receiving shop.
 - A partner whose share is zero is told so when somebody asks for a payout. It used to say that the share stays with the shop.
 - A request that contains a zero character is refused with `400`. It used to end as an internal error.
 - `preview` of an order step has to be `true` or `false`. Any other value is refused; it used to be read as `false` and carried the step out.
