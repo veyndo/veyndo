@@ -692,6 +692,12 @@ const words = {
   recordKept: ["Kept", "Einbehalten", "Retenu", "Retenido"],
   recordShare: ["Your share", "Dein Anteil", "Votre part", "Tu parte"],
   recordRefunded: ["Refunded", "Erstattet", "Remboursé", "Reembolsado"],
+  recordOwedBack: [
+    "To be paid back",
+    "Zurückzuzahlen",
+    "À rembourser",
+    "Por devolver",
+  ],
   recordsAll: [
     "Show all {count}",
     "Alle {count} zeigen",
@@ -759,6 +765,12 @@ const words = {
   ],
   statePaidOut: ["Paid out", "Ausgezahlt", "Versé", "Pagado"],
   stateRefunded: ["Refunded", "Erstattet", "Remboursé", "Reembolsado"],
+  stateToRecover: [
+    "Paid out, refund still owed",
+    "Ausgezahlt, Erstattung geschuldet",
+    "Versé, remboursement dû",
+    "Pagado, reembolso pendiente",
+  ],
   roleExecutor: [
     "Sells or delivers",
     "Verkauft oder liefert",
@@ -830,6 +842,7 @@ export const recordStates = [
   "settled",
   "cancelled",
   "refunded",
+  "to_recover",
 ] as const;
 type RecordState = (typeof recordStates)[number];
 const recordStateWords = {
@@ -846,6 +859,7 @@ const recordStateWords = {
   settled: "stateKept",
   cancelled: "stateCancelled",
   refunded: "stateRefunded",
+  to_recover: "stateToRecover",
 } as const satisfies Record<RecordState, StorefrontWord>;
 /** The state of a record; an open or released payout is about money, not about a contract or a time. */
 export const recordStateText = (
@@ -865,6 +879,7 @@ const recordAmountWords = {
   kept: "recordKept",
   share: "recordShare",
   refunded: "recordRefunded",
+  owed_back: "recordOwedBack",
   total: "total",
 } as const satisfies Record<string, StorefrontWord>;
 /** What an amount of a record is. */

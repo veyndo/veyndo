@@ -410,7 +410,8 @@ export type RecordListDocumentProps = {
       | "open"
       | "settled"
       | "cancelled"
-      | "refunded";
+      | "refunded"
+      | "to_recover";
     late?: boolean;
     startsAt?: number;
     endsAt?: number;
@@ -423,7 +424,7 @@ export type RecordListDocumentProps = {
     orderId?: string;
     model?: string;
     amounts?: {
-      kind: "deposit" | "kept" | "share" | "refunded" | "total";
+      kind: "deposit" | "kept" | "share" | "refunded" | "owed_back" | "total";
       amount: number;
       currency: string;
     }[];

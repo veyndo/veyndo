@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, revision\n           FROM order_settlement_splits WHERE tenant=$1 AND order_id=$2",
+  "query": "SELECT order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, owed_back, revision\n           FROM order_settlement_splits WHERE tenant=$1 AND order_id=$2 FOR UPDATE",
   "describe": {
     "columns": [
       {
@@ -82,6 +82,17 @@
       },
       {
         "ordinal": 7,
+        "name": "owed_back",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "order_settlement_splits",
+            "name": "owed_back"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
         "name": "revision",
         "type_info": "Int8",
         "origin": {
@@ -106,8 +117,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "a261a537207cac1b1e66698fe107f178803e18db2bfbddeb1b0868a97452c554"
+  "hash": "0a28e6ad0d9d2339097a5d608a36b84b8387e6cfadc658396414014defd9c636"
 }

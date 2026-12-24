@@ -395,6 +395,7 @@ describe("payouts", () => {
         shareMinor: 7500,
         refundedMinor: 0,
         released: false,
+        state: "open",
         actions: [release],
       },
       {
@@ -402,7 +403,8 @@ describe("payouts", () => {
         role: "platform",
         shareMinor: 2500,
         refundedMinor: 0,
-        released: true,
+        released: false,
+        state: "own",
         actions: [],
       },
     ],
@@ -492,6 +494,7 @@ describe("payouts", () => {
               ...seller,
               shareMinor: 10000,
               refundedMinor: 10000,
+              state: "refunded",
               actions: [],
             },
           ],
@@ -507,41 +510,39 @@ describe("payouts", () => {
     expect(screen.getAllByRole("button", { name: /^Release/ })).toHaveLength(1);
   });
 
-  it("says of the shop's own share that it stays, and only of others that they wait", async () => {
-    const [seller] = split.shares;
+  it("says of the shop's own share that it stays, of others that they wait or were paid, and what has to come back", async () => {
+    const [seller, own] = split.shares;
     show("splits", () =>
       page("splits", [
         {
           ...split,
           state: "released",
           shares: [
-            { ...seller, released: true, actions: [] },
-            { ...seller, partyId: "own-shop", role: "platform", actions: [] },
+            { ...seller, released: true, state: "released", actions: [] },
+            own,
           ],
         },
         {
           ...split,
           orderId: "o-2",
-          shares: [
-            { ...seller, actions: [] },
-            { ...seller, partyId: "own-shop", role: "platform", actions: [] },
-          ],
+          shares: [{ ...seller, actions: [] }, own],
         },
-        // Refunds after the payout took the whole amount: nothing of it stays.
+        // Refunds after the payout took the whole amount: nothing of it stays, and the partner owes the share back.
         {
           ...split,
           orderId: "o-3",
-          state: "released",
+          state: "to_recover",
           refundedMinor: split.grossMinor,
           shares: [
-            { ...seller, released: true, actions: [] },
             {
               ...seller,
-              partyId: "own-shop",
-              role: "platform",
-              refundedMinor: seller.shareMinor,
+              released: true,
+              state: "to_recover",
+              refundedMinor: 7500,
+              owedBackMinor: 7500,
               actions: [],
             },
+            { ...own, refundedMinor: own.shareMinor },
           ],
         },
       ]),
@@ -552,7 +553,9 @@ describe("payouts", () => {
       expect.stringMatching(/Stays with the shop$/),
       expect.stringMatching(/Open$/),
       expect.stringMatching(/Stays with the shop$/),
-      expect.stringMatching(/Released$/),
+      expect.stringMatching(
+        /Paid out, refund to recover.*€75\.00 to be paid back$/,
+      ),
       expect.stringMatching(/Refunded$/),
     ]);
   });

@@ -62,12 +62,16 @@ struct KeptShare {
     role: String,
     share_minor: i64,
     refunded_minor: i64,
-    released: bool,
+    #[serde(deserialize_with = "lenient")]
+    owed_back_minor: i64,
+    state: String,
 }
 
 /// The states the part names; a record in another one is left to the text of the answer.
 const RENTED: [&str; 5] = ["reserved", "handed_over", "returned", "damaged", "closed"];
 const AGREED: [&str; 3] = ["open", "settled", "cancelled"];
+/// The shop's own share is in none of them: it is not paid out to anybody.
+const SHARED: [&str; 4] = ["open", "released", "refunded", "to_recover"];
 
 impl KeptRow {
     fn amount(&self, kind: &'static str, minor: i64) -> Option<RecordAmount> {
@@ -127,29 +131,25 @@ impl KeptRow {
         })
     }
 
-    /// One record for each share; one that refunds used up has nothing left to pay out.
+    /// One record for each share of somebody else, in the state the list gives it.
     fn payouts(&self, numbers: &Numbers) -> Vec<Record> {
         let order = self.order_id.as_deref().unwrap_or_default();
         self.shares
             .iter()
             .enumerate()
-            .filter(|(_, share)| !share.party_id.is_empty())
+            .filter(|(_, share)| {
+                !share.party_id.is_empty() && SHARED.contains(&share.state.as_str())
+            })
             .map(|(index, share)| Record {
                 id: text(&format!("{index}:{}:{order}", share.party_id), 200),
                 title: text(&share.party_id, 300),
-                state: if share.released {
-                    "released"
-                } else if share.share_minor > 0 && share.refunded_minor >= share.share_minor {
-                    "refunded"
-                } else {
-                    "open"
-                }
-                .into(),
+                state: share.state.clone(),
                 since: self.created_at,
                 role: (!share.role.is_empty()).then(|| text(&share.role, 60)),
                 amounts: [
                     self.amount("share", share.share_minor),
                     self.amount("refunded", share.refunded_minor),
+                    self.amount("owed_back", share.owed_back_minor),
                 ]
                 .into_iter()
                 .flatten()

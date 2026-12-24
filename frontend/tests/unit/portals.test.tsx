@@ -153,6 +153,7 @@ const share = {
   shareMinor: 7000,
   refundedMinor: 0,
   released: false,
+  state: "open" as const,
   currency: "EUR",
   currencyScale: 2,
   model: { id: "market", version: "1.0.0" },
@@ -330,8 +331,22 @@ describe("records", () => {
         ...records,
         shares: [
           share,
-          { ...share, refundedMinor: 7000 },
-          { ...share, released: true, refundedMinor: 1000 },
+          { ...share, state: "refunded", refundedMinor: 7000 },
+          {
+            ...share,
+            state: "released",
+            released: true,
+            refundedMinor: 1000,
+          },
+          {
+            ...share,
+            state: "to_recover",
+            released: true,
+            refundedMinor: 7000,
+            owedBackMinor: 6000,
+          },
+          // The share the shop keeps is no payout.
+          { ...share, state: "own", role: "platform" },
         ],
       },
       models,
@@ -341,7 +356,13 @@ describe("records", () => {
       "open",
       "refunded",
       "released",
+      "to_recover",
     ]);
+    expect(rows[3]!.amounts).toContainEqual({
+      kind: "owed_back",
+      currency: "EUR",
+      amount: 60,
+    });
     expect(rows[0]!.orderState).toBe("Neu");
     // The share of a bill of metered use names the time it is for.
     const [use] = recordRows(

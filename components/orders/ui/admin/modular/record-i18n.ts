@@ -813,6 +813,12 @@ const words = {
     "Partes y pagos",
   ],
   total: ["Total", "Gesamt", "Total", "Total"],
+  owedBack: [
+    "{amount} to be paid back",
+    "{amount} zurückzuzahlen",
+    "{amount} à rembourser",
+    "{amount} por devolver",
+  ],
   refunded: [
     "{amount} refunded",
     "{amount} erstattet",

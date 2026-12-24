@@ -176,7 +176,7 @@ impl Records {
             found
                 .into_iter()
                 .map(|row| split_row(&may, active, row, provider))
-                .collect()
+                .collect::<Result<_>>()?
         } else {
             Vec::new()
         };

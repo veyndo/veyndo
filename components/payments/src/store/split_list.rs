@@ -1,13 +1,13 @@
 //! Pages of settlement splits with the exact number of matches, and the shares that wait to be paid out.
-use crate::domain::payouts::SettlementSplit;
-use serde::Serialize;
+use crate::domain::payouts::{Course, SettlementSplit, Standing};
+use serde::{Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use sqlx::PgConnection;
 use std::collections::BTreeMap;
 use veyndo_core::record_page::{RecordFilter, RecordPage};
 use veyndo_core::{Result, bad};
 
-/// A stored split; `open` while the share of somebody else waits to be paid out, `refunded` when refunds took back all that waited.
+/// A stored split with the state `settlement_split_states` gives it.
 #[derive(Clone, Debug)]
 pub struct SplitRecord {
     pub order_id: String,
@@ -17,11 +17,35 @@ pub struct SplitRecord {
     pub shares: Value,
     pub released_parties: Value,
     pub refunded_minor: i64,
+    pub owed_back: Value,
     pub revision: i64,
     pub state: String,
     pub created_at: i64,
     pub model_lock: Option<String>,
     pub place: i64,
+}
+
+impl SplitRecord {
+    /// The split and where each of its shares stands.
+    pub fn settled(&self) -> Result<(SettlementSplit, Vec<Standing>)> {
+        fn stored<T: DeserializeOwned>(value: &Value) -> Result<T> {
+            T::deserialize(value).map_err(|error| bad(error.to_string()))
+        }
+        let split = SettlementSplit {
+            currency: self.currency.clone(),
+            currency_scale: self.currency_scale,
+            gross_minor: self.gross_minor,
+            shares: stored(&self.shares)?,
+        };
+        let released: Vec<String> = stored(&self.released_parties)?;
+        let owed_back: BTreeMap<String, i64> = stored(&self.owed_back)?;
+        let standings = split.standings(Course {
+            refunded_minor: self.refunded_minor,
+            released: &released,
+            owed_back: &owed_back,
+        })?;
+        Ok((split, standings))
+    }
 }
 
 /// What waits to be paid out to others in one currency.
@@ -137,7 +161,7 @@ pub async fn due(
                 amount_minor: 0,
             });
         for (share, back) in split.shares.iter().zip(refunded) {
-            if share.share_minor > 0 && !share.is_shops_own() && !paid.contains(&share.party_id) {
+            if share.is_paid_out() && !paid.contains(&share.party_id) {
                 sum.shares += 1;
                 sum.amount_minor += share.share_minor - back;
             }
@@ -153,9 +177,9 @@ pub async fn splits_without_agreement(
     limit: i64,
 ) -> Result<Vec<String>> {
     Ok(sqlx::query_scalar!(
-        r#"SELECT s.order_id FROM order_settlement_splits s
+        r#"SELECT s.order_id AS "order_id!" FROM settlement_split_states s
            CROSS JOIN LATERAL (SELECT split_part(s.order_id,':usage:',1) AS id) o
-           WHERE s.tenant=$1 AND jsonb_array_length(s.released_parties)<jsonb_array_length(s.shares) AND NOT EXISTS(
+           WHERE s.tenant=$1 AND s.state='open' AND NOT EXISTS(
              SELECT 1 FROM kernel_agreements k WHERE k.tenant=$1 AND (k.id=o.id OR k.idempotency_key IN (
                o.id, 'checkout:order:'||o.id, 'checkout:order:'||regexp_replace(o.id,'^agr_',''))))
            ORDER BY s.order_id LIMIT $2"#,

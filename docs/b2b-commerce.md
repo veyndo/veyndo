@@ -115,8 +115,8 @@ the app projection strips customer identity, addresses and private quote/cart to
 When a payment is divided, each share names a party. Enter the ID of a company as the
 partner, and its employees with the right **Partner payouts** (`payouts`) find the
 share under **Account → Partner portal**: the order number, their role, the amount, what
-refunds took back and whether it was paid out. They see neither the order nor its buyer, its
-total or the shares of others.
+refunds took back, whether it was paid out and what has to be paid back when a refund came
+after the payout. They see neither the order nor its buyer, its total or the shares of others.
 
 `GET /store-api/account/commerce?company=<ID>` returns both portals: the records of the
 company's orders as far as the employee's seat reaches, and `shares` with the `payouts`

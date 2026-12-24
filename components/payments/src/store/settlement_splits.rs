@@ -1,10 +1,11 @@
 //! Transactional PostgreSQL store for multi-provider settlement splits, verified payout releases and proportional refunds.
 use super::split_list::count_splits;
-use crate::domain::payouts::{BeneficiaryShare, SettlementSplit};
+use crate::domain::payouts::{BeneficiaryShare, Course, SettlementSplit};
 use crate::types::events::PayoutReleased;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
+use std::collections::BTreeMap;
 use veyndo_core::record_page::RecordFilter;
 use veyndo_core::{Result, bad, conflict};
 
@@ -18,7 +19,24 @@ pub struct StoredSettlementSplit {
     pub shares: Value,
     pub released_parties: Value,
     pub refunded_minor: i64,
+    /// What refunds took from a partner after the payout, by partner.
+    pub owed_back: Value,
     pub revision: i64,
+}
+
+fn stored<T: serde::de::DeserializeOwned>(value: &Value) -> Result<T> {
+    T::deserialize(value).map_err(|e| bad(e.to_string()))
+}
+
+impl StoredSettlementSplit {
+    fn split(&self) -> Result<SettlementSplit> {
+        Ok(SettlementSplit {
+            currency: self.currency.clone(),
+            currency_scale: self.currency_scale,
+            gross_minor: self.gross_minor,
+            shares: stored(&self.shares)?,
+        })
+    }
 }
 
 /// Validate and persist a multi-provider split for `order_id`. Every share carries whether the server found a verified
@@ -55,17 +73,16 @@ pub async fn record_split(
     .execute(&mut *tx)
     .await?;
 
-    let stored = sqlx::query_as!(
+    let row = sqlx::query_as!(
         StoredSettlementSplit,
-        r#"SELECT order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, revision
+        r#"SELECT order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, owed_back, revision
            FROM order_settlement_splits WHERE tenant=$1 AND order_id=$2"#,
         tenant,
         order_id
     )
     .fetch_one(&mut *tx)
     .await?;
-    let known: Vec<BeneficiaryShare> =
-        serde_json::from_value(stored.shares.clone()).map_err(|e| bad(e.to_string()))?;
+    let known: Vec<BeneficiaryShare> = stored(&row.shares)?;
     let unflagged = |shares: &[BeneficiaryShare]| -> Vec<BeneficiaryShare> {
         shares
             .iter()
@@ -76,13 +93,13 @@ pub async fn record_split(
             })
             .collect()
     };
-    if (&stored.currency, stored.currency_scale, stored.gross_minor)
+    if (&row.currency, row.currency_scale, row.gross_minor)
         != (&split.currency, split.currency_scale, split.gross_minor)
         || unflagged(&known) != unflagged(&split.shares)
     {
         return Err(conflict("This order is already divided differently"));
     }
-    Ok(stored)
+    Ok(row)
 }
 
 /// Whether a recorded share of the order still waits to be paid out.
@@ -100,7 +117,7 @@ pub async fn share_waits(tx: &mut PgConnection, tenant: &str, order_id: &str) ->
 pub struct PaidShare {
     pub currency: String,
     pub released_minor: i64,
-    /// No other share of the split waits to be paid out.
+    /// No share of anybody else waits to be paid out.
     pub last: bool,
 }
 
@@ -115,7 +132,7 @@ pub async fn release_party_payout(
 ) -> Result<PaidShare> {
     let row = sqlx::query_as!(
         StoredSettlementSplit,
-        r#"SELECT order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, revision
+        r#"SELECT order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, owed_back, revision
            FROM order_settlement_splits WHERE tenant=$1 AND order_id=$2 FOR UPDATE"#,
         tenant,
         order_id
@@ -128,16 +145,10 @@ pub async fn release_party_payout(
         return Err(conflict("Stale settlement split revision"));
     }
 
-    let split = SettlementSplit {
-        currency: row.currency.clone(),
-        currency_scale: row.currency_scale,
-        gross_minor: row.gross_minor,
-        shares: serde_json::from_value(row.shares.clone()).map_err(|e| bad(e.to_string()))?,
-    };
+    let split = row.split()?;
     let amount = split.release_payout(party_id, row.refunded_minor, provider_verified)?;
 
-    let mut released: Vec<String> =
-        serde_json::from_value(row.released_parties.clone()).map_err(|e| bad(e.to_string()))?;
+    let mut released: Vec<String> = stored(&row.released_parties)?;
     if released.iter().any(|p| p == party_id) {
         return Err(conflict("Beneficiary payout already released"));
     }
@@ -159,10 +170,7 @@ pub async fn release_party_payout(
     .execute(&mut *tx)
     .await?;
 
-    let last = split
-        .shares
-        .iter()
-        .all(|share| share.share_minor == 0 || released.contains(&share.party_id));
+    let last = split.is_paid(&released);
     let event = PayoutReleased {
         order_id,
         party_id,
@@ -189,7 +197,7 @@ pub async fn record_refund_split(
 ) -> Result<(String, Vec<(String, i64)>)> {
     let row = sqlx::query_as!(
         StoredSettlementSplit,
-        r#"SELECT order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, revision
+        r#"SELECT order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, owed_back, revision
            FROM order_settlement_splits WHERE tenant=$1 AND order_id=$2 FOR UPDATE"#,
         tenant,
         order_id
@@ -209,28 +217,41 @@ pub async fn record_refund_split(
         return Err(conflict("Refund exceeds remaining gross settlement amount"));
     }
 
-    let currency = row.currency;
-    let split = SettlementSplit {
-        currency: currency.clone(),
-        currency_scale: row.currency_scale,
-        gross_minor: row.gross_minor,
-        shares: serde_json::from_value(row.shares).map_err(|e| bad(e.to_string()))?,
-    };
-    let parts = split.split_refund(row.refunded_minor, refund_minor)?;
+    let parts = refunded_now(tx, tenant, &row, next_total_refunded).await?;
+    Ok((row.currency, parts))
+}
 
+/// Write down how much of a split is refunded now. The answer is what the change takes from each party, or gives back where it
+/// is negative; what it takes from a partner who was paid is owed back.
+async fn refunded_now(
+    tx: &mut PgConnection,
+    tenant: &str,
+    row: &StoredSettlementSplit,
+    refunded_minor: i64,
+) -> Result<Vec<(String, i64)>> {
+    let split = row.split()?;
+    let taken = split.split_refund(row.refunded_minor, refunded_minor - row.refunded_minor)?;
+    let released: Vec<String> = stored(&row.released_parties)?;
+    let owed_back: BTreeMap<String, i64> = stored(&row.owed_back)?;
+    let course = Course {
+        refunded_minor: row.refunded_minor,
+        released: &released,
+        owed_back: &owed_back,
+    };
+    let owed_back = split.owed_back_after(course, &taken)?;
     sqlx::query!(
         r#"UPDATE order_settlement_splits
-           SET refunded_minor=$4, revision=revision+1, updated_at=now()
+           SET refunded_minor=$4, owed_back=$5, revision=revision+1, updated_at=now()
            WHERE tenant=$1 AND order_id=$2 AND revision=$3"#,
         tenant,
-        order_id,
-        revision,
-        next_total_refunded
+        row.order_id,
+        row.revision,
+        refunded_minor,
+        serde_json::json!(owed_back)
     )
     .execute(&mut *tx)
     .await?;
-
-    Ok((currency, parts))
+    Ok(taken)
 }
 
 /// What a split did when the money of its order changed.
@@ -256,7 +277,7 @@ pub async fn follow_paid(
 ) -> Result<Followed> {
     let row = sqlx::query_as!(
         StoredSettlementSplit,
-        r#"SELECT order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, revision
+        r#"SELECT order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, owed_back, revision
            FROM order_settlement_splits WHERE tenant=$1 AND order_id=$2 FOR UPDATE"#,
         tenant,
         order_id
@@ -270,24 +291,7 @@ pub async fn follow_paid(
     if refunded_minor == row.refunded_minor {
         return Ok(Followed::AsBefore);
     }
-    let split = SettlementSplit {
-        currency: row.currency,
-        currency_scale: row.currency_scale,
-        gross_minor: row.gross_minor,
-        shares: serde_json::from_value(row.shares).map_err(|e| bad(e.to_string()))?,
-    };
-    let taken = split.split_refund(row.refunded_minor, refunded_minor - row.refunded_minor)?;
-    sqlx::query!(
-        r#"UPDATE order_settlement_splits
-           SET refunded_minor=$4, revision=revision+1, updated_at=now()
-           WHERE tenant=$1 AND order_id=$2 AND revision=$3"#,
-        tenant,
-        order_id,
-        row.revision,
-        refunded_minor
-    )
-    .execute(&mut *tx)
-    .await?;
+    let taken = refunded_now(tx, tenant, &row, refunded_minor).await?;
     Ok(Followed::Changed {
         revision: row.revision,
         taken,
@@ -301,7 +305,7 @@ pub async fn list_splits(
 ) -> Result<Vec<StoredSettlementSplit>> {
     Ok(sqlx::query_as!(
         StoredSettlementSplit,
-        r#"SELECT order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, revision
+        r#"SELECT order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, owed_back, revision
            FROM order_settlement_splits
            WHERE tenant=$1
            ORDER BY updated_at DESC, order_id ASC LIMIT 25"#,

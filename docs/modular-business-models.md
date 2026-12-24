@@ -193,6 +193,8 @@ Next to a record you find the steps you can take on it now, for example **Hand o
 
 A share is released only while the server finds a connected payment provider that can pay partners. Without one, **Traders & payouts** [says that payouts are blocked](assets/screens/order-shares.jpg). The value `providerVerified` in a request has no effect. Releasing or refunding a share records it in the ledger; it does not start a transfer at the provider. A partner gets what refunds left of all shares it has in the order, with one payout. An order is divided once: the same division sent again changes nothing, another one is refused with `409`. If the model states the shares, the shop divides the order itself once it is paid in full, and refuses a division by hand. The obligation to pay out ends with the payouts; `agreements/settle` and an attestation refuse it while a share waits.
 
+A share with the role `platform` is what the shop keeps. It is paid out to nobody: the list says **Stays with the shop** and offers no step, a release of it answers `409`, and a split is settled once everybody else is paid. A refund that comes after a payout does not undo it. The split then stands under **Paid out, refund to recover** (`to_recover`) and names at each share what the partner has to pay back (`owedBackMinor`), the amount the ledger holds against that partner. A split that an earlier release refunded says so without the amount. The shop gets that money back outside Veyndo; there is no step that records it.
+
 The order page shows **What is still owed**: each agreed step with its state, who owes it, when it is due and what you can do next. If the steps cannot be loaded, Studio says so instead of showing an empty list.
 
 ![An order with the list of what is still owed: delivery, room, loan, division of the amount and metered usage, with status, due date and next steps](assets/screens/order-obligations.jpg)
@@ -625,7 +627,7 @@ The primitives keep these promises under concurrency:
 | Capacity | A row lock on the pool; more places than the pool has are never booked |
 | Usage | One external event ID counts once per subscription; a closed period keeps its result |
 | Access rights and rentals | Every step names the revision it saw; the return of a rental frees its time |
-| Splits and payouts | A share is released once and only while a connected provider can pay out; a partial refund is divided to the cent |
+| Splits and payouts | A share is released once and only while a connected provider can pay out; the shop's own share never is; a partial refund is divided to the cent, and one after a payout names what the partner owes back |
 | Mixed cart | Goods, access, reservation, rental and agreement are stored in one transaction or not at all |
 | Reconciliation | `POST /api/merchant/commerce/reconcile` (`commerce.reconcile`) compares rentals, access rights and open settlements with the ledger |
 

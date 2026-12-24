@@ -3,13 +3,13 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
-use veyndo_core::uid;
+use veyndo_core::{Result, uid};
 use veyndo_inventory::store::record_lists::{PoolRecord, ReservationRecord};
 use veyndo_orders::domain::record_steps::{
     ACCESS_STEPS, RENTAL_STEPS, access_after, has_use_left, is_valid_at, rental_after,
 };
 use veyndo_orders::store::record_lists::{AgreementRecord, EntitlementRecord, RentalRecord};
-use veyndo_payments::domain::payouts::{BeneficiaryShare, SettlementSplit};
+use veyndo_payments::domain::payouts::ShareState;
 use veyndo_payments::store::split_list::SplitRecord;
 use veyndo_pricing::store::usage_periods::PeriodRecord;
 
@@ -384,7 +384,7 @@ fn bill_payments(mut offers: Offers<'_>, row: &PeriodRecord, paid: i64) -> Vec<O
     offers.list()
 }
 
-/// A share with whether it was paid out and what the member can do with it.
+/// A share with where it stands and what the member can do with it.
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Share {
@@ -394,37 +394,27 @@ pub(super) struct Share {
     /// What refunds took back from this share.
     pub(super) refunded_minor: i64,
     pub(super) released: bool,
+    pub(super) state: ShareState,
+    /// What the partner owes back because a refund came after the payout; none where the amount is not known.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) owed_back_minor: Option<i64>,
     pub(super) actions: Vec<Offer>,
 }
 
-/// The shares of a split; one is paid out only while a verified payout provider is connected and refunds left something.
-/// A payout pays every share of its partner, so the step stands at the first one.
-pub(super) fn shares(member: Member<'_>, row: &SplitRecord, provider: bool) -> Vec<Share> {
-    let parties: Vec<BeneficiaryShare> =
-        serde_json::from_value(row.shares.clone()).unwrap_or_default();
-    let paid: Vec<String> =
-        serde_json::from_value(row.released_parties.clone()).unwrap_or_default();
-    let split = SettlementSplit {
-        currency: row.currency.clone(),
-        currency_scale: row.currency_scale,
-        gross_minor: row.gross_minor,
-        shares: parties,
-    };
-    let refunded = split.refunded_parts(row.refunded_minor);
-    let refunded = refunded.unwrap_or_else(|_| vec![0; split.shares.len()]);
+/// The shares of a split. One that waits is paid out only while a verified payout provider is connected. A payout pays every
+/// share of its partner, so the step stands at the first one.
+pub(super) fn shares(
+    member: Member<'_>,
+    row: &SplitRecord,
+    provider: bool,
+) -> Result<Vec<Share>> {
+    let (split, standings) = row.settled()?;
     let mut offered = BTreeSet::new();
-    split
-        .shares
-        .into_iter()
-        .zip(refunded)
-        .map(|(share, refunded_minor)| {
-            let released = paid.contains(&share.party_id);
+    let shares = split.shares.into_iter().zip(standings);
+    Ok(shares
+        .map(|(share, stands)| {
             let mut offers = Offers::new(member);
-            if !released
-                && provider
-                && share.share_minor > 0
-                && row.refunded_minor < row.gross_minor
-                && offered.insert(share.party_id.clone())
+            if stands.state == ShareState::Open && provider && offered.insert(share.party_id.clone())
             {
                 offers = offers.add(
                     "release",
@@ -437,12 +427,14 @@ pub(super) fn shares(member: Member<'_>, row: &SplitRecord, provider: bool) -> V
                 party_id: share.party_id,
                 role: share.role,
                 share_minor: share.share_minor,
-                refunded_minor,
-                released,
+                refunded_minor: stands.refunded_minor,
+                released: matches!(stands.state, ShareState::Released | ShareState::ToRecover),
+                state: stands.state,
+                owed_back_minor: stands.owed_back_minor,
                 actions: offers.list(),
             }
         })
-        .collect()
+        .collect())
 }
 
 pub(super) fn split(member: Member<'_>, row: &SplitRecord) -> Vec<Offer> {

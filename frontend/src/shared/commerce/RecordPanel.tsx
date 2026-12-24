@@ -99,29 +99,30 @@ export function recordRows(
         ...order(a.orderId),
       }));
     case "payouts":
-      return (data.shares ?? []).map((s, index) => ({
-        id: `${s.orderNumber}:${s.role}:${index}`,
-        title: [version(s.model) ?? s.orderNumber, s.periodKey]
-          .filter(Boolean)
-          .join(", "),
-        // A share the refunds used up has nothing left to pay out.
-        state: s.released
-          ? "released"
-          : s.refundedMinor >= s.shareMinor && s.shareMinor > 0
-            ? "refunded"
-            : "open",
-        since: s.orderedAt,
-        role: s.role,
-        orderNumber: s.orderNumber || undefined,
-        orderState: s.orderState
-          ? (inLanguage(data.orderStateLabels[s.orderState], locale) ??
-            s.orderState)
-          : undefined,
-        amounts: [
-          ...amountOf("share", s.shareMinor, s.currency, s.currencyScale),
-          ...amountOf("refunded", s.refundedMinor, s.currency, s.currencyScale),
-        ],
-      }));
+      return (data.shares ?? []).flatMap((s, index) => {
+        const { state, currency, currencyScale: scale } = s;
+        // The share the shop keeps is no payout.
+        if (state === "own") return [];
+        return {
+          id: `${s.orderNumber}:${s.role}:${index}`,
+          title: [version(s.model) ?? s.orderNumber, s.periodKey]
+            .filter(Boolean)
+            .join(", "),
+          state,
+          since: s.orderedAt,
+          role: s.role,
+          orderNumber: s.orderNumber || undefined,
+          orderState: s.orderState
+            ? (inLanguage(data.orderStateLabels[s.orderState], locale) ??
+              s.orderState)
+            : undefined,
+          amounts: [
+            ...amountOf("share", s.shareMinor, currency, scale),
+            ...amountOf("refunded", s.refundedMinor, currency, scale),
+            ...amountOf("owed_back", s.owedBackMinor ?? 0, currency, scale),
+          ],
+        };
+      });
   }
 }
 

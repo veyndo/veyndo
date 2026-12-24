@@ -111,8 +111,8 @@ def verify(req, check):
         {'partyId': party, 'role': role, 'obligationId': party, 'shareMinor': minor} for party, role, minor in shares]}})
     answer = dora.reads('hof')
     number = anna.reads('acme')['orderNumbers'][by_anna]
-    assert [(s['orderNumber'], s['role'], s['shareMinor'], s['refundedMinor'], s['released'], s['model']) for s in answer['shares']] == [
-        (number, 'executor', 1700, 0, False, model)], answer
+    assert [(s['orderNumber'], s['role'], s['shareMinor'], s['refundedMinor'], s['released'], s['state'], s['model']) for s in answer['shares']] == [
+        (number, 'executor', 1700, 0, False, 'open', model)], answer
     said = json.dumps(answer)
     assert not any(secret in said for secret in (by_anna, anna.email, anna.id, 'acme', 'marketplace', 'partyId', 'grossMinor')), answer
     assert all(answer[kind] == [] for kind in RECORDS), 'The share of an order opens neither the order nor its records'

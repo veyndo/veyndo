@@ -460,4 +460,8 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "catalog/0049-marks-per-change",
         include_str!("../../components/catalog/migrations/0049-marks-per-change.sql"),
     ),
+    (
+        "payments/0049-refunds-to-recover",
+        include_str!("../../components/payments/migrations/0049-refunds-to-recover.sql"),
+    ),
 ];
