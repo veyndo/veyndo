@@ -58,9 +58,11 @@ def verify_work_template(call,base,h,sh,main,source,original,trigger,wait_job,sq
     sql(f"UPDATE memberships SET role='viewer',permissions='{json.dumps(rights)}'::jsonb WHERE tenant='{h['x-tenant']}' AND user_id='{actor}'")
     try:
         save(definition,revision=1,expected=403)
+        # The job of this event, not the failed one before it: that one is still the latest until the event is read.
+        before=sql(f"SELECT max(event_id) FROM flow_jobs WHERE tenant='{stage}' AND flow='repeat_work'")
         trigger()
         for _ in range(150):
-            state=sql(f"SELECT state FROM flow_jobs WHERE tenant='{stage}' AND flow='repeat_work' ORDER BY event_id DESC LIMIT 1")
+            state=sql(f"SELECT state FROM flow_jobs WHERE tenant='{stage}' AND flow='repeat_work' AND event_id>{before} ORDER BY event_id DESC LIMIT 1")
             if state=='failed':break
             time.sleep(.1)
         assert state=='failed',state
