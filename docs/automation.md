@@ -17,8 +17,9 @@ Saved rules can be referenced with `{"type":"ruleReference","ruleId":"eligible"}
 ## What an order still owes
 
 Flows start with committed changes of agreements: `agreement.committed`, `obligation.satisfied`,
-`obligation.overdue`, `usage.period_closed`, `rental.handed_over`, `rental.returned`, `entitlement.changed` and
-`payout.released`. The database publishes each one in the transaction that makes the change, whoever makes it:
+`obligation.overdue`, `usage.period_closed`, `rental.handed_over`, `rental.returned`, `entitlement.changed`,
+`payout.released` and `payout.recovered`, when [a partner paid money back](modular-business-models.md#money-a-partner-owes-back)
+or it was deducted from another payout. The database publishes each one in the transaction that makes the change, whoever makes it:
 checkout, Studio, an agent or the [worker](modular-business-models.md#billing-periods-and-late-obligations). An event
 names the agreement and its order, never a person. `entitlement.changed` also tells
 [access that started by itself](modular-business-models.md#what-a-shop-sells) (`change`: `activate`) and access that ended
@@ -224,7 +225,7 @@ part of it, a person decides about the whole, even if the values mean the same i
 notation. A direct save (`PUT` or `automation.save`) with an old `revision` is refused
 with `409`, as is a proposal whose starting version is unknown.
 
-The two catalog routes expose the `events` and `actions`, the fields about agreements with their kind and operators in `fieldKinds`, the input kinds in `inputKinds`, and `flowCatalogVersion` (3), the version of the built-in identifiers.
+The two catalog routes expose the `events` and `actions`, the fields about agreements with their kind and operators in `fieldKinds`, the input kinds in `inputKinds`, and `flowCatalogVersion` (4), the version of the built-in identifiers.
 
 Rules/flows/promotions reads and previews require `automation.read`; writes,
 deletes and condition import require `automation.manage`. Channel reads/writes use

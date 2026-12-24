@@ -27,7 +27,7 @@ Public reads have a **Try it** panel. It calls the shop you enter below directly
 | [Checkout](checkout.md) | 23 | 9 | 0 |
 | [Customers](customers.md) | 34 | 12 | 0 |
 | [Orders](orders.md) | 47 | 29 | 0 |
-| [Payments](payments.md) | 44 | 12 | 0 |
+| [Payments](payments.md) | 45 | 13 | 0 |
 | [Marketing](marketing.md) | 14 | 9 | 0 |
 | [B2b](b2b.md) | 3 | 32 | 0 |
 | [Pos](pos.md) | 2 | 20 | 0 |
@@ -172,6 +172,7 @@ All native tools with their typed facts. Approval-required tools stop for a pers
 | [`commerce.rentals.create`](orders.md#tool-commerce-rentals-create) | orders | merchant | yes | medium | no |
 | [`commerce.rentals.transition`](orders.md#tool-commerce-rentals-transition) | orders | merchant | yes | medium | no |
 | [`commerce.splits.record`](payments.md#tool-commerce-splits-record) | payments | merchant | yes | medium | no |
+| [`commerce.splits.recover`](payments.md#tool-commerce-splits-recover) | payments | merchant | yes | high | yes |
 | [`commerce.splits.refund`](payments.md#tool-commerce-splits-refund) | payments | merchant | yes | high | yes |
 | [`commerce.splits.release`](payments.md#tool-commerce-splits-release) | payments | merchant | yes | high | yes |
 | [`commerce.tasks.plan`](host.md#tool-commerce-tasks-plan) | host | merchant | no | low | no |

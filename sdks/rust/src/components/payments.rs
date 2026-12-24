@@ -308,6 +308,20 @@ impl PaymentsApi<'_> {
             .request(Method::POST, "/api/merchant/commerce/splits", &[], options)
             .await
     }
+    /// `POST /api/merchant/commerce/splits/recover` · permission `payments.manage`
+    pub async fn post_merchant_commerce_splits_recover(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(
+                Method::POST,
+                "/api/merchant/commerce/splits/recover",
+                &[],
+                options,
+            )
+            .await
+    }
     /// `POST /api/merchant/commerce/splits/refund` · permission `payments.manage`
     pub async fn post_merchant_commerce_splits_refund(
         &self,

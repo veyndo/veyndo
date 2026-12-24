@@ -1423,7 +1423,24 @@
         "apps",
         "flows"
       ],
-      "description": "The share of one party of an order's settlement was paid out; `last` when no other share waits.",
+      "description": "Money came back from a party that owed it, because a refund had taken from its share after the payout. `owedMinor` is what it still owes for this order. `setOffAgainst` names the order whose payout it was deducted from; without it the party paid.",
+      "file": "payout.recovered.v1.json",
+      "kind": "payout.recovered",
+      "producers": [
+        "payments"
+      ],
+      "sources": [
+        "rust"
+      ],
+      "version": 1
+    },
+    {
+      "consumers": [
+        "audit",
+        "apps",
+        "flows"
+      ],
+      "description": "The share of one party of an order's settlement was paid out; `last` when no other share waits. `releasedMinor` is what the party gets. Where it owed the shop money from other orders, `setOffMinor` is what was deducted: both add up to the share, and nothing is left to pay when all of it was deducted.",
       "file": "payout.released.v1.json",
       "kind": "payout.released",
       "producers": [

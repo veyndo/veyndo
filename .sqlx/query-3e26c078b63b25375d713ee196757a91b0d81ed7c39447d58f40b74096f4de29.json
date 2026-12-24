@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO order_activity(tenant,order_id,actor,kind,data)\n           SELECT o.tenant,o.id,$3,$4,$5 FROM orders o WHERE o.tenant=$1 AND o.id=$2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3e26c078b63b25375d713ee196757a91b0d81ed7c39447d58f40b74096f4de29"
+}

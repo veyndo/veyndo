@@ -64,6 +64,10 @@ struct KeptShare {
     refunded_minor: i64,
     #[serde(deserialize_with = "lenient")]
     owed_back_minor: i64,
+    #[serde(deserialize_with = "lenient")]
+    repaid_minor: i64,
+    #[serde(deserialize_with = "lenient")]
+    set_off_minor: i64,
     state: String,
 }
 
@@ -150,6 +154,8 @@ impl KeptRow {
                     self.amount("share", share.share_minor),
                     self.amount("refunded", share.refunded_minor),
                     self.amount("owed_back", share.owed_back_minor),
+                    self.amount("paid_back", share.repaid_minor),
+                    self.amount("set_off", share.set_off_minor),
                 ]
                 .into_iter()
                 .flatten()

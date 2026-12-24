@@ -7,10 +7,10 @@ use veyndo_core::request_context::RequestContext;
 use veyndo_core::store::planning::plan_for_values;
 use veyndo_core::{PortFuture, Result, State, economic_time};
 use veyndo_payments::service::payout_provider;
-use veyndo_payments::store::split_list::due;
+use veyndo_payments::store::split_list::{self, due, owed};
 use veyndo_pricing::store::usage_periods::open_units;
 use veyndo_studio::domain::business_figures::{
-    ActiveAccess, BusinessFigures, Due, DuePayouts, OpenUsage, ReturnsDue, Units,
+    ActiveAccess, BusinessFigures, Due, DuePayouts, OpenUsage, OwedBack, ReturnsDue, Units,
 };
 use veyndo_studio::domain::saved_view::{Definition, Page, Source};
 use veyndo_studio::ports::BusinessRecords;
@@ -98,22 +98,42 @@ async fn active_access(conn: &mut PgConnection, records: Counted<'_>) -> Result<
     })
 }
 
+fn by_currency(rows: Vec<split_list::DuePayouts>) -> Vec<Due> {
+    rows.into_iter()
+        .map(|row| Due {
+            currency: row.currency,
+            currency_scale: row.currency_scale,
+            shares: row.shares,
+            amount_minor: row.amount_minor,
+        })
+        .collect()
+}
+
+/// How many shares the active models have, and how many more no active model stands behind.
+fn shares_of(here: &[split_list::DuePayouts], every: &[split_list::DuePayouts]) -> (i64, i64) {
+    let sum = |rows: &[split_list::DuePayouts]| rows.iter().map(|row| row.shares).sum::<i64>();
+    (sum(here), sum(every) - sum(here))
+}
+
+async fn owed_back(conn: &mut PgConnection, records: Counted<'_>) -> Result<OwedBack> {
+    let amounts = owed(&mut *conn, records.tenant, Some(&records.names)).await?;
+    let every = owed(conn, records.tenant, None).await?;
+    let (shares, elsewhere) = shares_of(&amounts, &every);
+    Ok(OwedBack {
+        shares,
+        elsewhere,
+        amounts: by_currency(amounts),
+    })
+}
+
 async fn due_payouts(conn: &mut PgConnection, records: Counted<'_>) -> Result<DuePayouts> {
     let amounts = due(&mut *conn, records.tenant, Some(&records.names)).await?;
     let every = due(&mut *conn, records.tenant, None).await?;
-    let shares: i64 = amounts.iter().map(|row| row.shares).sum();
+    let (shares, elsewhere) = shares_of(&amounts, &every);
     Ok(DuePayouts {
         shares,
-        elsewhere: every.iter().map(|row| row.shares).sum::<i64>() - shares,
-        amounts: amounts
-            .into_iter()
-            .map(|row| Due {
-                currency: row.currency,
-                currency_scale: row.currency_scale,
-                shares: row.shares,
-                amount_minor: row.amount_minor,
-            })
-            .collect(),
+        elsewhere,
+        amounts: by_currency(amounts),
         payout_provider: payout_provider::connected(conn, records.tenant).await?,
     })
 }
@@ -129,6 +149,7 @@ async fn read(a: &State, h: &RequestContext, tenant: &str) -> Result<BusinessFig
         (Kind::Usage, "openUsage"),
         (Kind::Entitlements, "activeAccess"),
         (Kind::Splits, "duePayouts"),
+        (Kind::Splits, "owedBack"),
     ] {
         let Some(names) = active.all_names(kind) else {
             continue;
@@ -147,6 +168,9 @@ async fn read(a: &State, h: &RequestContext, tenant: &str) -> Result<BusinessFig
             Kind::Usage => figures.open_usage = Some(open_usage(&mut tx, records).await?),
             Kind::Entitlements => {
                 figures.active_access = Some(active_access(&mut tx, records).await?);
+            }
+            _ if name == "owedBack" => {
+                figures.owed_back = Some(owed_back(&mut tx, records).await?);
             }
             _ => figures.due_payouts = Some(due_payouts(&mut tx, records).await?),
         }

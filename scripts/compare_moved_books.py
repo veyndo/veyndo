@@ -22,7 +22,9 @@ BOOKS = {
     'held resources': """SELECT id, pool_id, quantity, state, slot_start, slot_end FROM kernel_allocations WHERE tenant = :'shop' AND state <> 'released'""",
     'booked times': """SELECT id, resource_key, quantity, state, starts_at, ends_at FROM capacity_allocations WHERE tenant = :'shop'""",
     'rentals and deposits': """SELECT id, order_id, state, deposit_minor, deposit_captured_minor FROM order_rentals WHERE tenant = :'shop'""",
-    'partner shares': """SELECT order_id, gross_minor, shares, released_parties, refunded_minor FROM order_settlement_splits WHERE tenant = :'shop'""",
+    'partner shares': """SELECT order_id, gross_minor, shares, released_parties, refunded_minor, owed_back FROM order_settlement_splits WHERE tenant = :'shop'""",
+    'partner repayments': """SELECT id, order_id, party_id, amount_minor, currency, reference, set_off_against, recorded_by, recorded_at
+                             FROM order_settlement_repayments WHERE tenant = :'shop'""",
     'payments': """SELECT id, order_id, state, amount_minor, refunded_minor, provider_order, capture_id FROM payment_attempts WHERE tenant = :'shop'""",
     'payment requests': """SELECT id, attempt_id, operation, state FROM payment_jobs WHERE tenant = :'shop'""",
     'unbilled usage': """SELECT agreement_id, period_key, sum(quantity) FROM kernel_meter_readings WHERE tenant = :'shop' AND NOT period_closed GROUP BY 1, 2""",

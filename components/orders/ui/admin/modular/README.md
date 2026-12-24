@@ -9,6 +9,8 @@ Calls `/api/merchant/commerce/*` through the host Studio transport (`request`) w
 - [`BusinessObjectsView.tsx`](BusinessObjectsView.tsx): One business view: the lists of its kinds of record and the offer lines of the active models.
 - [`RecordDirectory.tsx`](RecordDirectory.tsx): One list on the shared grid, with the server's total, its filters and the steps it offers for each record.
 - [`RecordActions.tsx`](RecordActions.tsx): The offered steps as buttons, and the form that confirms one. There is no step the server did not offer.
+- [`SetOffPreview.tsx`](SetOffPreview.tsx): What a payout with a set-off would do, read from the server before it can be confirmed.
+- [`PartnerAccountNotes.tsx`](PartnerAccountNotes.tsx): What became of a share after its payout: what is still owed, what came back and who recorded it, in the list and on the order page.
 - [`StaffTasks.tsx`](StaffTasks.tsx): The staff app: handovers, returns and open steps of the active models, arranged by the page document `layout-staff`.
 - [`record-lists.ts`](record-lists.ts): The answers of the record routes, and the arguments of a step from its offer and the entered values.
 - [`record-view.ts`](record-view.ts): Opens a list narrowed to what a figure or an offer line stands for.

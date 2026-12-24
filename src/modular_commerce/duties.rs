@@ -1,7 +1,10 @@
 //! What an order still owes: every obligation of its agreement with who owes it, what it waits for, the record behind it and what the signed-in member can do about it.
-use super::listing::{ActiveModels, Kind, ModelName, Row, SplitRow, member, metered, split_row};
+use super::listing::{
+    ActiveModels, Kind, ModelName, Row, SplitRow, member, metered, name_people, split_row,
+};
 use super::offer_texts::Reader;
-use super::offers::{self, Member, NewRecord, Offer, Offers};
+use super::offers::{self, Member, NewRecord, Offer, Offers, Share};
+use super::partner_debts::Partners;
 use super::sold_names::{SoldNames, part_title};
 use super::{is_open, map_kernel_err, open_count, settlement_revision};
 use crate::foundation::{App, merchant};
@@ -36,7 +39,6 @@ use veyndo_orders::store::offer_names::lines_in_orders;
 use veyndo_orders::store::payment_ledger::find_order_document;
 use veyndo_orders::store::record_lists::{EntitlementRecord, RentalRecord, entitlements, rentals};
 use veyndo_orders::types::order_document::OrderControl;
-use veyndo_payments::service::payout_provider;
 use veyndo_payments::store::split_list::splits;
 use veyndo_pricing::store::usage_periods::PeriodRecord;
 use veyndo_pricing::types::currency::scale;
@@ -85,9 +87,24 @@ pub(super) struct Duties {
     /// The parts of the offer the order was sold as; none for an offer without parts.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     parts: Vec<Part>,
+    /// What partners owe back or paid back because money of the order was refunded after their payout.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    after_payout: Vec<AfterPayout>,
     create: Vec<Offer>,
     /// Kinds of records the member's rights leave out.
     withheld: Vec<&'static str>,
+}
+
+/// A partner of the order whose account goes on after the payout.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AfterPayout {
+    /// The period the share belongs to; none for the payment of the order itself.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    period_key: Option<String>,
+    currency: String,
+    #[serde(flatten)]
+    share: Share,
 }
 
 /// A part of the offer with what the member can do about it as a whole.
@@ -171,12 +188,12 @@ impl Records {
         let windows = reservations(&mut *conn, tenant, &filter).await?.elements;
         let (periods, _) = metered(&mut *conn, tenant, &filter, h).await?;
         let splits = if Kind::Splits.readable(h) {
-            let provider = payout_provider::connected(&mut *conn, tenant).await?;
-            let found = splits(conn, tenant, &filter).await?.elements;
+            let found = splits(&mut *conn, tenant, &filter).await?.elements;
+            let partners = Partners::read(conn, tenant, &found).await?;
             let may = member(h);
             found
                 .into_iter()
-                .map(|row| split_row(&may, active, row, provider))
+                .map(|row| split_row(&may, active, row, &partners))
                 .collect::<Result<_>>()?
         } else {
             Vec::new()
@@ -188,6 +205,21 @@ impl Records {
             periods: periods.elements,
             splits,
         })
+    }
+
+    /// The partners whose account goes on after the payout. The step that pays the shares out may be done by then.
+    fn after_payout(&self) -> Vec<AfterPayout> {
+        let splits = self.splits.iter().map(|split| &split.record);
+        splits
+            .flat_map(|split| {
+                let theirs = split.shares.iter().filter(|share| share.after_payout);
+                theirs.map(|share| AfterPayout {
+                    period_key: split.period_key.clone(),
+                    currency: split.currency.clone(),
+                    share: share.clone(),
+                })
+            })
+            .collect()
     }
 
     fn name(&self, kind: LineKind, id: &str) -> Option<RecordName> {
@@ -338,7 +370,8 @@ impl Steps<'_> {
             return settle();
         }
         let mut offers = Vec::new();
-        for share in splits.iter().flat_map(|split| &split.record.shares) {
+        let shares = splits.iter().flat_map(|split| &split.record.shares);
+        for share in shares.filter(|share| !share.after_payout) {
             for mut offer in share.actions.clone() {
                 offer.subject = Some(share.party_id.clone());
                 offers.push(offer);
@@ -430,6 +463,7 @@ async fn read(
             open: 0,
             obligations: Vec::new(),
             parts: Vec::new(),
+            after_payout: Vec::new(),
             create: Vec::new(),
             withheld,
         });
@@ -495,6 +529,7 @@ async fn read(
         open,
         obligations: duties(&projection, &moments, &records, &steps),
         parts,
+        after_payout: records.after_payout(),
         create,
         withheld,
     })
@@ -525,7 +560,9 @@ pub(super) async fn obligations_http(
 ) -> Result<Json<Duties>> {
     let tenant = merchant(&a, &h)?;
     let mut tx = a.core.db.begin_read_snapshot().await?;
-    let duties = read(&a, &h, &mut tx, &tenant, &id).await?;
+    let mut duties = read(&a, &h, &mut tx, &tenant, &id).await?;
     tx.commit().await?;
+    let shares = duties.after_payout.iter_mut().map(|one| &mut one.share);
+    name_people(&a.core, &tenant, shares).await?;
     Ok(Json(duties))
 }

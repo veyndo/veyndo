@@ -262,6 +262,14 @@
         "components/orders/src/store/commerce_models.rs"
       ]
     },
+    "order_settlement_repayments": {
+      "holds": "money",
+      "kernel": "with",
+      "path": "src/modular_commerce/partner_debts.rs::came_back",
+      "writers": [
+        "components/payments/src/store/partner_repayments.rs"
+      ]
+    },
     "order_settlement_splits": {
       "holds": "money",
       "kernel": "with",

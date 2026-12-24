@@ -344,6 +344,8 @@ describe("records", () => {
             released: true,
             refundedMinor: 7000,
             owedBackMinor: 6000,
+            repaidMinor: 1000,
+            setOffMinor: 500,
           },
           // The share the shop keeps is no payout.
           { ...share, state: "own", role: "platform" },
@@ -363,6 +365,13 @@ describe("records", () => {
       currency: "EUR",
       amount: 60,
     });
+    expect(rows[3]!.amounts).toMatchObject([
+      { kind: "share", amount: 70 },
+      { kind: "refunded", amount: 70 },
+      { kind: "owed_back", amount: 60 },
+      { kind: "paid_back", amount: 10 },
+      { kind: "set_off", amount: 5 },
+    ]);
     expect(rows[0]!.orderState).toBe("Neu");
     // The share of a bill of metered use names the time it is for.
     const [use] = recordRows(

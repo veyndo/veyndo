@@ -2,7 +2,7 @@
 
 /// Version of the built-in names exposed by the Core discovery response; version 2 added the dispute and
 /// subscription triggers, version 3 what agreements owe.
-pub const VERSION: u32 = 3;
+pub const VERSION: u32 = 4;
 
 /// Built-in trigger names. Installed app events are resolved by the host.
 pub const EVENTS: &[&str] = &[
@@ -82,6 +82,7 @@ pub const EVENTS: &[&str] = &[
     "rental.returned",
     "entitlement.changed",
     "payout.released",
+    "payout.recovered",
 ];
 
 /// The triggers about an agreement. One bound directly by the merchant belongs to no order, so these run without one.
@@ -94,6 +95,7 @@ pub const AGREEMENT_EVENTS: &[&str] = &[
     "rental.returned",
     "entitlement.changed",
     "payout.released",
+    "payout.recovered",
 ];
 
 /// Built-in action names usable in a pipeline node.

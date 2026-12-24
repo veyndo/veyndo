@@ -1,0 +1,104 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.order_id AS \"order_id!\", r.party_id AS \"party_id!\", r.amount_minor AS \"amount_minor!\", r.reference,\n             r.set_off_against, r.recorded_by AS \"recorded_by!\", extract(epoch FROM r.recorded_at)::bigint AS \"recorded_at!\",\n             r.total AS \"total!\"\n           FROM (SELECT p.id, p.order_id, p.party_id, p.amount_minor, p.reference, p.set_off_against, p.recorded_by, p.recorded_at,\n               (sum(p.amount_minor) OVER (PARTITION BY p.order_id, p.party_id))::bigint AS total,\n               row_number() OVER (PARTITION BY p.order_id, p.party_id ORDER BY p.recorded_at DESC, p.id) AS place\n             FROM order_settlement_repayments p WHERE p.tenant=$1 AND p.order_id=ANY($2)) r\n           WHERE r.place<=$3 ORDER BY r.order_id, r.party_id, r.place",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "order_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_settlement_repayments",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "party_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_settlement_repayments",
+            "name": "party_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "amount_minor!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "order_settlement_repayments",
+            "name": "amount_minor"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "reference",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_settlement_repayments",
+            "name": "reference"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "set_off_against",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_settlement_repayments",
+            "name": "set_off_against"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "recorded_by!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "order_settlement_repayments",
+            "name": "recorded_by"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "recorded_at!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "bc5d919b24fffdf63e2af3feb94735eb013531748edeafe88465c1524d8c453e"
+}

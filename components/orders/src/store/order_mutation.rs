@@ -111,6 +111,29 @@ pub async fn persist<E: Event>(
     Ok(())
 }
 
+/// Writes into the history of an order what somebody did beside it. A reference that names no order of the shop has no history.
+pub async fn add_activity(
+    conn: &mut sqlx::PgConnection,
+    tenant: &str,
+    order: &str,
+    actor: &str,
+    kind: &str,
+    data: &Value,
+) -> Result<()> {
+    sqlx::query!(
+        r#"INSERT INTO order_activity(tenant,order_id,actor,kind,data)
+           SELECT o.tenant,o.id,$3,$4,$5 FROM orders o WHERE o.tenant=$1 AND o.id=$2"#,
+        tenant,
+        order,
+        actor,
+        kind,
+        data
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
 pub async fn remember(
     tx: &mut Tx<'_>,
     t: &str,

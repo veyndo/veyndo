@@ -1658,6 +1658,14 @@ ALTER TABLE ONLY public.order_rentals
 
 ALTER TABLE ONLY public.order_rentals FORCE ROW LEVEL SECURITY;
 
+ALTER TABLE ONLY public.order_settlement_repayments
+    ADD CONSTRAINT order_settlement_repayments_pkey PRIMARY KEY (tenant, id);
+
+ALTER TABLE ONLY public.order_settlement_repayments
+    ADD CONSTRAINT order_settlement_repayments_split_fkey FOREIGN KEY (tenant, order_id) REFERENCES public.order_settlement_splits(tenant, order_id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.order_settlement_repayments FORCE ROW LEVEL SECURITY;
+
 ALTER TABLE ONLY public.order_settlement_splits
     ADD CONSTRAINT order_settlement_splits_pkey PRIMARY KEY (tenant, order_id);
 
@@ -2861,6 +2869,8 @@ ALTER TABLE public.order_projection_state ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.order_receipts ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.order_rentals ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.order_settlement_repayments ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE public.order_settlement_splits ENABLE ROW LEVEL SECURITY;
 
@@ -4596,10 +4606,14 @@ CREATE FUNCTION public.settlement_paid_parties(shares jsonb) RETURNS jsonb
 CREATE FUNCTION public.settlement_split_state(gross_minor bigint, refunded_minor bigint, shares jsonb, released_parties jsonb, owed_back jsonb) RETURNS text
     LANGUAGE sql IMMUTABLE PARALLEL SAFE
     AS $_$ SELECT CASE
-        WHEN refunded_minor < gross_minor AND NOT released_parties @> public.settlement_paid_parties(shares) THEN 'open'
+        WHEN refunded_minor < gross_minor AND (NOT released_parties @> public.settlement_paid_parties(shares)
+            OR jsonb_path_exists(owed_back, '$.* ? (@ < 0)')) THEN 'open'
         WHEN jsonb_path_exists(owed_back, '$.* ? (@ > 0)') THEN 'to_recover'
+        WHEN refunded_minor >= gross_minor AND jsonb_path_exists(released_parties, '$[*] ? (@ == $paid[*] && !(@ == $known[*]))',
+            jsonb_build_object('paid', public.settlement_paid_parties(shares),
+                'known', jsonb_path_query_array(owed_back, '$.keyvalue().key'))) THEN 'to_recover'
         WHEN refunded_minor >= gross_minor AND jsonb_path_exists(released_parties, '$[*] ? (@ == $paid[*])',
-            jsonb_set('{}', '{paid}', public.settlement_paid_parties(shares))) THEN 'to_recover'
+            jsonb_build_object('paid', public.settlement_paid_parties(shares))) THEN 'refunded'
         WHEN NOT released_parties @> public.settlement_paid_parties(shares) THEN 'refunded'
         ELSE 'released' END $_$;
 
@@ -5601,6 +5615,12 @@ CREATE INDEX order_rentals_state_page ON public.order_rentals USING btree (tenan
 
 CREATE INDEX order_search_text ON public.orders USING gin (lower(((((((((((COALESCE((data ->> 'orderNumber'::text), ''::text) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'email'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'name'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'firstName'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'orderCustomer'::text) ->> 'lastName'::text), ''::text)) || ' '::text) || COALESCE(((data -> 'billingAddress'::text) ->> 'name'::text), ''::text))) public.gin_trgm_ops);
 
+CREATE INDEX order_settlement_repayments_against ON public.order_settlement_repayments USING btree (tenant, set_off_against, party_id) WHERE (set_off_against IS NOT NULL);
+
+CREATE INDEX order_settlement_repayments_split ON public.order_settlement_repayments USING btree (tenant, order_id, party_id, recorded_at DESC);
+
+CREATE INDEX order_settlement_splits_owed ON public.order_settlement_splits USING btree (tenant, created_at, order_id) WHERE jsonb_path_exists(owed_back, '$.*?(@ > 0)'::jsonpath);
+
 CREATE INDEX order_settlement_splits_page ON public.order_settlement_splits USING btree (tenant, created_at DESC, order_id DESC);
 
 CREATE INDEX order_settlement_splits_party ON public.order_settlement_splits USING gin (shares jsonb_path_ops);
@@ -6109,6 +6129,8 @@ CREATE POLICY authenticated_scope ON public.order_receipts AS RESTRICTIVE USING 
 
 CREATE POLICY authenticated_scope ON public.order_rentals AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
+CREATE POLICY authenticated_scope ON public.order_settlement_repayments AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
+
 CREATE POLICY authenticated_scope ON public.order_settlement_splits AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
 
 CREATE POLICY authenticated_scope ON public.order_state_machines AS RESTRICTIVE USING ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text))))) WITH CHECK ((COALESCE(( SELECT ((public.veyndo_scope_guard() ->> 'system'::text))::boolean AS bool), false) OR (tenant = ( SELECT (public.veyndo_scope_guard() ->> 'tenant'::text)))));
@@ -6596,6 +6618,8 @@ CREATE POLICY core_tenant_scope ON public.order_projection_state USING (((curren
 CREATE POLICY core_tenant_scope ON public.order_receipts USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.order_rentals USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
+
+CREATE POLICY core_tenant_scope ON public.order_settlement_repayments USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
 CREATE POLICY core_tenant_scope ON public.order_settlement_splits USING (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text)))) WITH CHECK (((current_setting('rac.system'::text, true) = 'on'::text) OR (tenant = NULLIF(current_setting('rac.tenant'::text, true), ''::text))));
 
@@ -9107,6 +9131,21 @@ CREATE TABLE public.order_rentals (
     CONSTRAINT order_rentals_state_check CHECK ((state = ANY (ARRAY['reserved'::text, 'handed_over'::text, 'returned'::text, 'closed'::text, 'damaged'::text])))
 );
 
+CREATE TABLE public.order_settlement_repayments (
+    tenant text NOT NULL,
+    id text NOT NULL,
+    order_id text NOT NULL,
+    party_id text NOT NULL,
+    currency text NOT NULL,
+    currency_scale smallint NOT NULL,
+    amount_minor bigint NOT NULL,
+    reference text,
+    set_off_against text,
+    recorded_by text NOT NULL,
+    recorded_at timestamp with time zone DEFAULT public.economic_now() NOT NULL,
+    CONSTRAINT order_settlement_repayments_amount_check CHECK ((amount_minor > 0))
+);
+
 CREATE TABLE public.order_settlement_splits (
     tenant text NOT NULL,
     order_id text NOT NULL,
@@ -10686,6 +10725,8 @@ CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.order_re
 
 CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.order_rentals FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
 
+CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.order_settlement_repayments FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
+
 CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.order_settlement_splits FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
 
 CREATE TRIGGER a_shop_fence BEFORE INSERT OR DELETE OR UPDATE ON public.order_state_machines FOR EACH ROW EXECUTE FUNCTION public.veyndo_shop_fence();
@@ -11650,6 +11691,9 @@ COPY public.order_receipts (id, tenant, order_id, kind, number, locale, snapshot
 
 
 COPY public.order_rentals (tenant, id, order_id, resource_key, allocation_id, state, deposit_minor, deposit_captured_minor, revision, created_at, starts_at, ends_at) FROM stdin;
+
+
+COPY public.order_settlement_repayments (tenant, id, order_id, party_id, currency, currency_scale, amount_minor, reference, set_off_against, recorded_by, recorded_at) FROM stdin;
 
 
 COPY public.order_settlement_splits (tenant, order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, revision, updated_at, created_at, owed_back) FROM stdin;

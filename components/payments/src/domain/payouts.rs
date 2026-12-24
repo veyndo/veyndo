@@ -310,21 +310,25 @@ pub enum ShareState {
     Own,
     /// It waits to be paid out.
     Open,
-    /// Refunds took it back before anybody was paid.
+    /// Refunds took it back, and nobody holds any of it: the partner was not paid or paid everything back.
     Refunded,
     /// It was paid out.
     Released,
-    /// It was paid out, and refunds took from it afterwards.
+    /// It was paid out, refunds took from it afterwards, and the partner has not paid all of that back.
     ToRecover,
 }
 
-/// What became of a share: its state, what refunds took back from it and what its partner owes back.
+/// What became of a share: its state, what refunds took back from it, what its partner gets now and what the partner owes back.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Standing {
     pub state: ShareState,
     pub refunded_minor: i64,
+    /// What a payout pays the partner now, for every share of the split. Named once, at the first of them that waits.
+    pub waits_minor: Option<i64>,
     /// Named once for a partner with several shares, at the first of them. None where the shop has not written it down.
     pub owed_back_minor: Option<i64>,
+    /// Whether the partner was paid before and gets money of the split again.
+    pub again: bool,
 }
 
 /// What happened to a split since it was recorded.
@@ -333,8 +337,21 @@ pub struct Course<'a> {
     pub refunded_minor: i64,
     /// The parties whose shares were paid out.
     pub released: &'a [String],
-    /// What refunds took from a partner after the payout.
+    /// What refunds took from a partner after the payout, less what the partner paid back. 0 is a debt that is settled; below 0
+    /// the shop owes the partner, because the buyer's money came again after the partner had paid it back.
     pub owed_back: &'a BTreeMap<String, i64>,
+}
+
+impl Course<'_> {
+    /// What a partner who was paid already gets again.
+    fn owed_to(&self, party: &str) -> Option<i64> {
+        let owed = self.owed_back.get(party).copied()?;
+        (owed < 0 && self.is_released(party)).then(|| -owed)
+    }
+
+    fn is_released(&self, party: &str) -> bool {
+        self.released.iter().any(|released| released == party)
+    }
 }
 
 /// What a refund that was not paid yet will change for one partner.
@@ -453,47 +470,123 @@ impl SettlementSplit {
         Ok(paid.sum())
     }
 
-    /// Whether everybody who gets a share is among `released`.
-    pub fn is_paid(&self, released: &[String]) -> bool {
-        self.shares
-            .iter()
-            .all(|share| !share.is_paid_out() || released.contains(&share.party_id))
+    /// What a payout pays the party now: what refunds left of its shares, or what a partner who was paid already gets again.
+    pub fn payout(
+        &self,
+        party_id: &str,
+        course: Course<'_>,
+        provider_verified: bool,
+    ) -> Result<i64> {
+        let first = self.release_payout(party_id, course.refunded_minor, provider_verified)?;
+        if course.is_released(party_id) {
+            return course
+                .owed_to(party_id)
+                .ok_or_else(|| conflict("Beneficiary payout already released"));
+        }
+        if course.refunded_minor > 0 && course.refunded_minor >= self.gross_minor {
+            return Err(conflict("Refunds took back the whole amount"));
+        }
+        Ok(first)
     }
 
-    /// Where each share stands, in the order of the shares.
+    /// Whether nobody waits for money of the split any more.
+    pub fn is_paid(&self, course: Course<'_>) -> bool {
+        self.shares.iter().all(|share| {
+            !share.is_paid_out()
+                || (course.is_released(&share.party_id)
+                    && course.owed_to(&share.party_id).is_none())
+        })
+    }
+
+    /// Where each share stands, in the order of the shares. `settlement_split_state` says the same of the whole split.
     pub fn standings(&self, course: Course<'_>) -> Result<Vec<Standing>> {
         let refunded = self.refunded_parts(course.refunded_minor)?;
         let in_full = course.refunded_minor >= self.gross_minor;
         let mut named = BTreeSet::new();
         let mut standings = Vec::with_capacity(self.shares.len());
-        for (share, refunded_minor) in self.shares.iter().zip(refunded) {
+        for (share, refunded_minor) in self.shares.iter().zip(&refunded) {
             let party = &share.party_id;
-            let owed = course.owed_back.get(party).filter(|owed| **owed > 0);
+            let owed = course.owed_back.get(party).copied();
             let state = if !share.is_paid_out() {
                 ShareState::Own
-            } else if !course.released.contains(party) {
+            } else if !course.is_released(party) {
                 if in_full {
                     ShareState::Refunded
                 } else {
                     ShareState::Open
                 }
-            } else if in_full || owed.is_some() {
-                ShareState::ToRecover
             } else {
-                ShareState::Released
+                match owed {
+                    Some(owed) if owed > 0 => ShareState::ToRecover,
+                    Some(owed) if owed < 0 && !in_full => ShareState::Open,
+                    None if in_full => ShareState::ToRecover,
+                    Some(_) if in_full => ShareState::Refunded,
+                    _ => ShareState::Released,
+                }
             };
-            let first = state == ShareState::ToRecover && named.insert(party);
+            let first =
+                matches!(state, ShareState::ToRecover | ShareState::Open) && named.insert(party);
+            let waits = || {
+                course.owed_to(party).unwrap_or_else(|| {
+                    let theirs = self.shares.iter().zip(&refunded);
+                    theirs
+                        .filter(|(one, _)| one.is_paid_out() && one.party_id == *party)
+                        .map(|(one, back)| one.share_minor - back)
+                        .sum()
+                })
+            };
             standings.push(Standing {
                 state,
-                refunded_minor,
-                owed_back_minor: owed.copied().filter(|_| first),
+                refunded_minor: *refunded_minor,
+                waits_minor: (first && state == ShareState::Open).then(waits),
+                owed_back_minor: owed.filter(|_| first && state == ShareState::ToRecover),
+                again: state == ShareState::Open && course.is_released(party),
             });
         }
         Ok(standings)
     }
 
+    /// What every partner owes back once `party_id` paid back `amount_minor`: at most what this partner still owes.
+    pub fn after_repayment(
+        &self,
+        party_id: &str,
+        course: Course<'_>,
+        amount_minor: i64,
+    ) -> Result<BTreeMap<String, i64>> {
+        if amount_minor <= 0 {
+            return Err(bad("The amount must be more than zero"));
+        }
+        let mut theirs = (self.shares.iter())
+            .filter(|share| share.party_id == party_id)
+            .peekable();
+        if theirs.peek().is_none() {
+            return Err(bad("Unknown beneficiary party"));
+        }
+        if !theirs.any(BeneficiaryShare::is_paid_out) {
+            return Err(conflict(
+                "This share stays with the shop; nobody owes it back",
+            ));
+        }
+        let released = course.is_released(party_id);
+        let owed = match course.owed_back.get(party_id) {
+            Some(owed) if released && *owed > 0 => *owed,
+            None if released && course.refunded_minor >= self.gross_minor => {
+                return Err(conflict(
+                    "The shop has not written down how much this partner owes back",
+                ));
+            }
+            _ => return Err(conflict("This partner owes nothing back")),
+        };
+        if amount_minor > owed {
+            return Err(conflict("This is more than the partner still owes"));
+        }
+        let mut left = course.owed_back.clone();
+        left.insert(party_id.to_owned(), owed - amount_minor);
+        Ok(left)
+    }
+
     /// What each partner owes back once `taken` was taken from the shares, in their order; negative parts give back. A
-    /// partner who was not paid owes nothing: the payout is smaller by what was taken.
+    /// partner who was not paid owes nothing: the payout is smaller by what was taken. A debt that is settled stays as 0.
     pub fn owed_back_after(
         &self,
         course: Course<'_>,
@@ -501,12 +594,11 @@ impl SettlementSplit {
     ) -> Result<BTreeMap<String, i64>> {
         let mut owed = course.owed_back.clone();
         for (share, (party, part)) in self.shares.iter().zip(taken) {
-            if share.is_paid_out() && course.released.contains(party) && *part != 0 {
+            if share.is_paid_out() && course.is_released(party) {
                 let sum = owed.entry(party.clone()).or_default();
                 *sum = (sum.checked_add(*part)).ok_or_else(|| bad("Refund overflow"))?;
             }
         }
-        owed.retain(|_, minor| *minor != 0);
         Ok(owed)
     }
 
@@ -528,18 +620,20 @@ impl SettlementSplit {
             if !share.is_paid_out() || less_minor == 0 {
                 continue;
             }
-            let paid = course.released.contains(&share.party_id);
-            let owes_minor = if paid { less_minor } else { 0 };
             match (changes.iter_mut()).find(|one| one.party_id == share.party_id) {
-                Some(one) => {
-                    one.less_minor += less_minor;
-                    one.owes_minor += owes_minor;
-                }
+                Some(one) => one.less_minor += less_minor,
                 None => changes.push(PartnerChange {
                     party_id: share.party_id.clone(),
                     less_minor,
-                    owes_minor,
+                    owes_minor: 0,
                 }),
+            }
+        }
+        for one in &mut changes {
+            if course.is_released(&one.party_id) {
+                // What the shop owed the partner is taken off first.
+                let owed = course.owed_back.get(&one.party_id).copied().unwrap_or(0);
+                one.owes_minor = (owed + one.less_minor).max(0) - owed.max(0);
             }
         }
         Ok(changes)
@@ -685,8 +779,14 @@ mod tests {
         }
         assert_eq!(refused("stranger", true).0, 400);
         assert_eq!(split.release_payout("installer", 3333, true).unwrap(), 2500);
-        assert!(!split.is_paid(&["merchant".into()]));
-        assert!(split.is_paid(&["installer".into()]));
+        let paid = |party: &str| {
+            split.is_paid(Course {
+                refunded_minor: 0,
+                released: &[party.into()],
+                owed_back: &BTreeMap::new(),
+            })
+        };
+        assert!(!paid("merchant") && paid("installer"));
     }
 
     #[test]
@@ -777,7 +877,7 @@ mod tests {
         assert_eq!(refund(8000, &paid), rest);
         // Paid again after a void, the partner has what the payout was.
         assert_eq!(refund(-9000, &paid).0, [Released, Open, Released, Own]);
-        // Where nobody wrote the amount down, a refund in full still has to come back.
+        // Where nobody wrote the amount down, a refund in full still has to come back, and no amount of it can be recorded.
         let course = Course {
             refunded_minor: 10_000,
             released: &paid,
@@ -785,6 +885,114 @@ mod tests {
         };
         let all = split.standings(course).unwrap();
         assert_eq!((all[0].state, all[0].owed_back_minor), (ToRecover, None));
+        let refused = split.after_repayment("north", course, 1).unwrap_err();
+        assert_eq!(
+            refused.1,
+            "The shop has not written down how much this partner owes back"
+        );
+    }
+
+    #[test]
+    fn a_partner_pays_back_no_more_than_is_owed() {
+        let partners = [
+            ("north".to_owned(), "service".to_owned(), 5000),
+            ("south".to_owned(), "service".to_owned(), 1000),
+        ];
+        let split = SettlementSplit::by_bps(("EUR", 2), 10_000, "bill", &partners).unwrap();
+        let paid = ["north".to_owned()];
+        fn course<'a>(
+            refunded_minor: i64,
+            released: &'a [String],
+            owed_back: &'a BTreeMap<String, i64>,
+        ) -> Course<'a> {
+            Course {
+                refunded_minor,
+                released,
+                owed_back,
+            }
+        }
+        let refund = |from: i64, minor: i64, owed: &BTreeMap<String, i64>| {
+            let taken = split.split_refund(from, minor).unwrap();
+            let after = split.owed_back_after(course(from, &paid, owed), &taken);
+            after.unwrap()
+        };
+        let state = |refunded: i64, owed: &BTreeMap<String, i64>| {
+            let north = &split.standings(course(refunded, &paid, owed)).unwrap()[0];
+            (north.state, north.owed_back_minor, north.waits_minor)
+        };
+        use ShareState::{Open, Refunded, Released, ToRecover};
+        let owed = refund(0, 2000, &BTreeMap::new());
+        assert_eq!(state(2000, &owed), (ToRecover, Some(1000), None));
+        let pay = |party: &str, minor: i64, owed: &BTreeMap<String, i64>| {
+            let back = split.after_repayment(party, course(2000, &paid, owed), minor);
+            back.map_err(|refused| refused.1)
+        };
+        for (party, minor, sentence) in [
+            ("north", 0, "The amount must be more than zero"),
+            ("north", 1001, "This is more than the partner still owes"),
+            ("south", 1, "This partner owes nothing back"),
+            (
+                "merchant",
+                1,
+                "This share stays with the shop; nobody owes it back",
+            ),
+            ("nobody", 1, "Unknown beneficiary party"),
+        ] {
+            assert_eq!(pay(party, minor, &owed).unwrap_err(), sentence, "{party}");
+        }
+        let part = pay("north", 400, &owed).unwrap();
+        assert_eq!(state(2000, &part), (ToRecover, Some(600), None));
+        assert!(pay("north", 601, &part).is_err());
+        let settled = pay("north", 600, &part).unwrap();
+        assert_eq!(state(2000, &settled), (Released, None, None));
+        assert!(pay("north", 1, &settled).is_err());
+        // Refunds go on after it: only what they take from now on is owed, and a refund in full is over once it came back.
+        let rest = refund(2000, 8000, &settled);
+        assert_eq!(state(10_000, &rest), (ToRecover, Some(4000), None));
+        let nothing = split
+            .after_repayment("north", course(10_000, &paid, &rest), 4000)
+            .unwrap();
+        assert_eq!(state(10_000, &nothing), (Refunded, None, None));
+        // The buyer's money comes again: the partner gets the share again, once.
+        let again = refund(10_000, -10_000, &nothing);
+        let known = course(0, &paid, &again);
+        assert_eq!(state(0, &again), (Open, None, Some(5000)));
+        assert!(!split.is_paid(known));
+        assert_eq!(split.payout("north", known, true).unwrap(), 5000);
+        let done = BTreeMap::from([("north".to_owned(), 0)]);
+        let refused = split.payout("north", course(0, &paid, &done), true);
+        assert_eq!(
+            refused.unwrap_err().1,
+            "Beneficiary payout already released"
+        );
+        // What the shop owed the partner is taken off before a refund makes the partner owe anything.
+        let said = split.after_refund(known, 10_000).unwrap();
+        assert_eq!((said[0].less_minor, said[0].owes_minor), (5000, 0));
+    }
+
+    #[test]
+    fn a_payout_pays_what_refunds_left_of_every_share_of_its_partner() {
+        let partners = [
+            ("north".to_owned(), "service".to_owned(), 5000),
+            ("north".to_owned(), "executor".to_owned(), 1000),
+        ];
+        let split = SettlementSplit::by_bps(("EUR", 2), 10_000, "bill", &partners).unwrap();
+        let course = Course {
+            refunded_minor: 1000,
+            released: &[],
+            owed_back: &BTreeMap::new(),
+        };
+        let waits: Vec<_> = (split.standings(course).unwrap().iter())
+            .map(|one| one.waits_minor)
+            .collect();
+        assert_eq!(waits, [Some(5400), None, None]);
+        assert_eq!(split.payout("north", course, true).unwrap(), 5400);
+        let all = Course {
+            refunded_minor: 10_000,
+            ..course
+        };
+        let refused = split.payout("north", all, true).unwrap_err();
+        assert_eq!(refused.1, "Refunds took back the whole amount");
     }
 
     #[test]

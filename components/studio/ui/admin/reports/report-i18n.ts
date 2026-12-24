@@ -376,6 +376,12 @@ const words = {
     "Versements dus aux partenaires",
     "Pagos pendientes a socios",
   ],
+  owedBack: [
+    "Money partners owe back",
+    "Rückzahlungen, die Partner schulden",
+    "Argent que des partenaires doivent rendre",
+    "Dinero que los socios deben devolver",
+  ],
   payoutShares: [
     "Open shares: {count}.",
     "Offene Anteile: {count}.",

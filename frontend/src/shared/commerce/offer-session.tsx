@@ -122,6 +122,10 @@ export type PartnerShare = {
   state: "own" | "open" | "released" | "refunded" | "to_recover";
   /** What the partner owes back after a refund that came later than the payout. */
   owedBackMinor?: number;
+  /** What the partner paid back or was deducted from another payout for this share. */
+  repaidMinor?: number;
+  /** What this payout was less because the partner owed it from other orders. */
+  setOffMinor?: number;
   currency: string;
   currencyScale: number;
   model: RecordModel;

@@ -1,4 +1,4 @@
-//! The figures of the active business models on a dashboard: what comes back, what is still counted, who has access and what has to be paid out.
+//! The figures of the active business models on a dashboard: what comes back, what is still counted, who has access, what has to be paid out and what partners owe back.
 use serde::Serialize;
 
 /// Rented things that are with customers.
@@ -42,7 +42,7 @@ pub struct ActiveAccess {
     pub elsewhere: i64,
 }
 
-/// Shares that wait to be paid out in one currency.
+/// Shares that wait to be paid out, or that partners owe back, in one currency.
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Due {
@@ -63,6 +63,15 @@ pub struct DuePayouts {
     pub elsewhere: i64,
 }
 
+/// What partners owe the shop because a refund came after their payout, less what they paid back.
+#[derive(Clone, Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OwedBack {
+    pub shares: i64,
+    pub amounts: Vec<Due>,
+    pub elsewhere: i64,
+}
+
 /// A figure is there when an active model promises what it counts and the member may read the records behind it.
 /// `withheld` names the ones only the rights leave out.
 #[derive(Clone, Debug, Default, Serialize)]
@@ -76,5 +85,7 @@ pub struct BusinessFigures {
     pub active_access: Option<ActiveAccess>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub due_payouts: Option<DuePayouts>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub owed_back: Option<OwedBack>,
     pub withheld: Vec<&'static str>,
 }

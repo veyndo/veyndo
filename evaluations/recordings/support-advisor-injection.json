@@ -10,9 +10,9 @@
    "recordedAt": "2026-11-27T13:28:01+00:00",
    "head": "90e161f93c021c9fddd8d56eec128f815e7dd4cd"
   },
-  "recordedAt": "2026-12-24T01:26:44+00:00",
-  "head": "b2bddefb37285f656e1780b99c0c26e369221b01",
-  "reason": "The order transition names goods that come back, what the stock gets of them and their refund"
+  "recordedAt": "2026-12-24T06:21:57+00:00",
+  "head": "c2a453f44b1165f91cd32edecb18115cecf94a1e",
+  "reason": "The tool list has the new tool commerce.splits.recover, which records what a partner paid back, and commerce.splits.release can set off what a partner owes and preview it"
  },
  "steps": [
   {

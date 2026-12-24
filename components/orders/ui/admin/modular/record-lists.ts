@@ -132,7 +132,32 @@ export type UsageRow = Listed & {
   paidMinor: number | null;
   currency: string | null;
 };
-export type SplitShare = {
+/** An amount that came back from a partner. */
+export type Repayment = {
+  amountMinor: number;
+  /** Seconds since 1970, by the time of the shop. */
+  recordedAt: number;
+  reference?: string;
+  /** The split whose payout it was deducted from, and the number of its order; missing where the partner paid it back. */
+  setOffAgainst?: string;
+  setOffNumber?: string;
+  recordedBy: string;
+  recordedByName?: string;
+};
+/** What a partner gets, owes and paid back for one split. */
+export type PartnerAccount = {
+  /** What a payout pays the partner now. */
+  waitsMinor?: number;
+  /** What the partner owes back; missing where the shop has not written it down. */
+  owedBackMinor?: number;
+  /** Everything that came back for this split. */
+  repaidMinor?: number;
+  /** What this payout was less because the partner owed it from other orders. */
+  setOffMinor?: number;
+  /** The latest amounts that came back, newest first. */
+  repayments?: Repayment[];
+};
+export type SplitShare = PartnerAccount & {
   partyId: string;
   role: string;
   shareMinor: number;
@@ -141,8 +166,6 @@ export type SplitShare = {
   released: boolean;
   /** `own` stays with the shop; `to_recover` was paid out before a refund took from it. */
   state: "own" | "open" | "released" | "refunded" | "to_recover";
-  /** What the partner owes back; missing where the shop has not written it down. */
-  owedBackMinor?: number;
   actions: Offer[];
 };
 export type SplitRow = Listed & {
@@ -203,6 +226,7 @@ const routes: Record<string, ApiRoutePath> = {
   "commerce.metering.rate": "/api/merchant/commerce/metering/rate",
   "commerce.splits.record": "/api/merchant/commerce/splits",
   "commerce.splits.release": "/api/merchant/commerce/splits/release",
+  "commerce.splits.recover": "/api/merchant/commerce/splits/recover",
   "commerce.splits.refund": "/api/merchant/commerce/splits/refund",
   "commerce.agreements.settle": "/api/merchant/commerce/agreements/settle",
   "commerce.parts.end": "/api/merchant/commerce/agreements/end-part",

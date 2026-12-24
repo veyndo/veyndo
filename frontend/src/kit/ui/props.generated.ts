@@ -424,7 +424,15 @@ export type RecordListDocumentProps = {
     orderId?: string;
     model?: string;
     amounts?: {
-      kind: "deposit" | "kept" | "share" | "refunded" | "owed_back" | "total";
+      kind:
+        | "deposit"
+        | "kept"
+        | "share"
+        | "refunded"
+        | "owed_back"
+        | "paid_back"
+        | "set_off"
+        | "total";
       amount: number;
       currency: string;
     }[];

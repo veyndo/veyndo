@@ -51,6 +51,12 @@ const words: Record<string, readonly [string, string, string, string]> = {
     "Versement libéré",
     "Pago liberado",
   ],
+  "payout.recovered": [
+    "Partner paid money back",
+    "Partner hat Geld zurückgezahlt",
+    "Remboursement reçu d’un partenaire",
+    "Un socio devolvió dinero",
+  ],
   "product.created": [
     "Product created",
     "Produkt angelegt",

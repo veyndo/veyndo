@@ -2854,12 +2854,37 @@ class CommerceSplitsReleaseInput:
     order_id: str = field(metadata={"json": "orderId"})
     party_id: str = field(metadata={"json": "partyId"})
     revision: int = field(metadata={"json": "revision"})
+    preview: Optional[bool] = field(default=None, metadata={"json": "preview"})
+    set_off_minor: Optional[int] = field(default=None, metadata={"json": "setOffMinor"})
     extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
 
 
 @dataclass
 class CommerceSplitsReleaseOutput:
     """Part of the `CommerceSplitsReleaseOutput` tool contract."""
+    id: Optional[str] = field(default=None, metadata={"json": "id"})
+    items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
+    ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
+    revision: Optional[int] = field(default=None, metadata={"json": "revision"})
+    status: Optional[str] = field(default=None, metadata={"json": "status"})
+    extra: dict[str, Any] = field(default_factory=dict, metadata={"extra": True})
+
+
+@dataclass
+class CommerceSplitsRecoverInput:
+    """Input of the `commerce.splits.recover` tool contract."""
+    TOOL: ClassVar[str] = "commerce.splits.recover"
+    amount_minor: int = field(metadata={"json": "amountMinor"})
+    id: str = field(metadata={"json": "id"})
+    order_id: str = field(metadata={"json": "orderId"})
+    party_id: str = field(metadata={"json": "partyId"})
+    revision: int = field(metadata={"json": "revision"})
+    reference: Optional[str] = field(default=None, metadata={"json": "reference"})
+
+
+@dataclass
+class CommerceSplitsRecoverOutput:
+    """Part of the `CommerceSplitsRecoverOutput` tool contract."""
     id: Optional[str] = field(default=None, metadata={"json": "id"})
     items: Optional[list[Any]] = field(default=None, metadata={"json": "items"})
     ok: Optional[bool] = field(default=None, metadata={"json": "ok"})
@@ -8305,7 +8330,8 @@ TOOLS: dict[str, dict[str, Any]] = {
     "merchant.payment.providers": {"component": "payments", "read_only": False, "input": MerchantPaymentProvidersInput, "description": "Read installed payment contracts and merchant account readiness"},
     "merchant.payment.onboarding": {"component": "payments", "read_only": False, "input": MerchantPaymentOnboardingInput, "description": "Approved provider onboarding scoped to merchant and sales channel"},
     "commerce.splits.record": {"component": "payments", "read_only": False, "input": CommerceSplitsRecordInput, "description": "Record a multi-party settlement split ledger entry in PostgreSQL"},
-    "commerce.splits.release": {"component": "payments", "read_only": False, "input": CommerceSplitsReleaseInput, "description": "Release a party payout; the server allows it only while a verified payout provider is connected"},
+    "commerce.splits.release": {"component": "payments", "read_only": False, "input": CommerceSplitsReleaseInput, "description": "Release a party payout; the server allows it only while a verified payout provider is connected. setOffMinor deducts what the partner owes from other orders; preview names the share, the deduction and what leaves the shop without writing anything"},
+    "commerce.splits.recover": {"component": "payments", "read_only": False, "input": CommerceSplitsRecoverInput, "description": "Record that a partner paid back money it owes because a refund came after its payout: all of it or a part, never more than is still owed. It collects nothing"},
     "commerce.splits.refund": {"component": "payments", "read_only": False, "input": CommerceSplitsRefundInput, "description": "Record a proportional or party-targeted refund split against an order ledger"},
     "commerce.usage.payment.record": {"component": "payments", "read_only": False, "input": CommerceUsagePaymentRecordInput, "description": "Record that a bill of metered use was paid or refunded, once per receipt and never more than the bill; a model that names shares divides the money. It collects nothing"},
     "automation.catalog": {"component": "marketing", "read_only": True, "input": AutomationCatalogInput, "description": "Read original rule scopes and executable native action contracts"},

@@ -5579,15 +5579,25 @@ impl Tool for CommerceSplitsRecordInput {
     type Output = CommerceSplitsRecordOutput;
 }
 
-/// Input of `commerce.splits.release`: Release a party payout; the server allows it only while a verified payout provider is connected
+/// Input of `commerce.splits.release`: Release a party payout; the server allows it only while a verified payout provider is connected. setOffMinor deducts what the partner owes from other orders; preview names the share, the deduction and what leaves the shop without writing anything
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CommerceSplitsReleaseInput {
     #[serde(rename = "orderId")]
     pub order_id: String,
     #[serde(rename = "partyId")]
     pub party_id: String,
+    /// true changes nothing and answers what would be paid and deducted.
+    #[serde(rename = "preview", default, skip_serializing_if = "Option::is_none")]
+    pub preview: Option<bool>,
     #[serde(rename = "revision")]
     pub revision: i64,
+    /// What the partner owes from other orders and gets deducted from this payout, in minor units.
+    #[serde(
+        rename = "setOffMinor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub set_off_minor: Option<i64>,
     /// Fields the contract leaves open.
     #[serde(flatten)]
     pub extra: serde_json::Map<String, Value>,
@@ -5614,6 +5624,51 @@ pub struct CommerceSplitsReleaseOutput {
 impl Tool for CommerceSplitsReleaseInput {
     const NAME: &'static str = "commerce.splits.release";
     type Output = CommerceSplitsReleaseOutput;
+}
+
+/// Input of `commerce.splits.recover`: Record that a partner paid back money it owes because a refund came after its payout: all of it or a part, never more than is still owed. It collects nothing
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceSplitsRecoverInput {
+    /// In minor units of the currency of the split, at most what the partner still owes.
+    #[serde(rename = "amountMinor")]
+    pub amount_minor: i64,
+    /// A name for this request. The same request again is recorded once.
+    #[serde(rename = "id")]
+    pub id: String,
+    /// The reference of the split.
+    #[serde(rename = "orderId")]
+    pub order_id: String,
+    /// The partner who paid money back.
+    #[serde(rename = "partyId")]
+    pub party_id: String,
+    /// Where the money is found, such as the number of a bank statement.
+    #[serde(rename = "reference", default, skip_serializing_if = "Option::is_none")]
+    pub reference: Option<String>,
+    #[serde(rename = "revision")]
+    pub revision: i64,
+}
+
+/// Part of the `commerce.splits.recover` contract.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CommerceSplitsRecoverOutput {
+    #[serde(rename = "id", default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(rename = "items", default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<Value>>,
+    #[serde(rename = "ok", default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(rename = "revision", default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<i64>,
+    #[serde(rename = "status", default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+    /// Fields the contract leaves open.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, Value>,
+}
+
+impl Tool for CommerceSplitsRecoverInput {
+    const NAME: &'static str = "commerce.splits.recover";
+    type Output = CommerceSplitsRecoverOutput;
 }
 
 /// Input of `commerce.splits.refund`: Record a proportional or party-targeted refund split against an order ledger
@@ -15913,6 +15968,7 @@ pub const TOOLS: &[(&str, &str, bool)] = &[
     ("merchant.payment.onboarding", "payments", false),
     ("commerce.splits.record", "payments", false),
     ("commerce.splits.release", "payments", false),
+    ("commerce.splits.recover", "payments", false),
     ("commerce.splits.refund", "payments", false),
     ("commerce.usage.payment.record", "payments", false),
     ("automation.catalog", "marketing", true),

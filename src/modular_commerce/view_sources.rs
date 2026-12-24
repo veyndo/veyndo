@@ -29,6 +29,8 @@ fn operations(kind: Kind) -> Vec<(&'static str, &'static str)> {
         ],
         Kind::Splits => vec![
             ("release", "commerce.splits.release"),
+            ("setOff", "commerce.splits.release"),
+            ("recover", "commerce.splits.recover"),
             ("refund", "commerce.splits.refund"),
         ],
         Kind::Agreements => vec![("settle", "commerce.agreements.settle")],

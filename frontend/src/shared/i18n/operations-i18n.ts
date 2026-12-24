@@ -348,6 +348,18 @@ export const operationWords = {
   ],
   activity: ["Activity", "Verlauf", "Activité", "Actividad"],
   note: ["Internal note", "Interne Notiz", "Note interne", "Nota interna"],
+  "partner.paid_back": [
+    "Repayment of a partner recorded",
+    "Rückzahlung eines Partners erfasst",
+    "Argent rendu par un partenaire enregistré",
+    "Devolución de un socio registrada",
+  ],
+  "partner.set_off": [
+    "Debt of a partner set off against a payout",
+    "Schuld eines Partners mit einer Auszahlung verrechnet",
+    "Dette d’un partenaire compensée avec un versement",
+    "Deuda de un socio compensada con un pago",
+  ],
   addNote: ["Add note", "Notiz hinzufügen", "Ajouter une note", "Añadir nota"],
   placed: ["Placed", "Eingegangen", "Reçue", "Recibido"],
   in_progress: ["In progress", "In Bearbeitung", "En cours", "En proceso"],

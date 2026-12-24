@@ -917,6 +917,33 @@ def by_hand_and_paid_out(shop, order, name):
     assert paid_out == {order: 3000, name: 750} and left(shop, order)[PARTNER] == 0, (paid_out, left(shop, order))
     assert [row['state'] for row in splits_of(shop, order)] == ['released'] * 2
     check('Each split of an order is paid out on its own, and nobody types one for a bill')
+    paid_back_and_paid_again(shop, order, name)
+
+
+def paid_back_and_paid_again(shop, order, name):
+    """The partner returns what went back to the buyer. When the buyer pays again, the partner gets that part again, and only that."""
+    def pay(minor, receipt, kind='paid'):
+        request(PAY, {'orderId': order, 'periodKey': name.rsplit(':', 1)[1], 'amountMinor': minor, 'receipt': receipt, 'kind': kind}, shop.auth)
+
+    def period():
+        row = next(row for row in splits_of(shop, order) if row['reference'] == name)
+        share = next(share for share in row['shares'] if share['partyId'] == PARTNER)
+        return row, share, {offer['id']: offer['arguments'] for offer in share['actions']}
+    pay(2000, 'back-2', kind='refunded')
+    row, share, steps = period()
+    assert (row['state'], share['owedBackMinor'], set(steps)) == ('to_recover', 300, {'recover'}) and left(shop, order)[PARTNER] == -300, row
+    request(COMMERCE + 'splits/recover', {**steps['recover'], 'amountMinor': 300}, shop.auth)
+    assert (period()[0]['state'], left(shop, order)[PARTNER]) == ('released', 0), period()
+    pay(2000, 'bank-9')
+    row, share, steps = period()
+    assert (row['state'], share['state'], share['waitsMinor'], set(steps)) == ('open', 'open', 300, {'release'}), row
+    [again] = request(f'{COMMERCE}orders/{order}/obligations', headers=shop.auth)['afterPayout']
+    assert (again['periodKey'], again['waitsMinor'], again['repaidMinor'], [one['id'] for one in again['actions']]) == (name.rsplit(':', 1)[1], 300, 300, ['release']), again
+    assert request(COMMERCE + 'splits/release', steps['release'], shop.auth)['releasedMinor'] == 300
+    assert (period()[0]['state'], left(shop, order)[PARTNER]) == ('released', 0), period()
+    refused = request(COMMERCE + 'splits/release', {**steps['release'], 'revision': period()[0]['revision']}, shop.auth, 409)
+    assert 'already released' in said(refused), refused
+    check('What a partner paid back is paid to it again when the buyer pays again, once and no more than that')
 
 
 def main():

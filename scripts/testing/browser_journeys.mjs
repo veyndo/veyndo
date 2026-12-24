@@ -3101,13 +3101,14 @@ await journey("business-records", "de-DE", async (watcher) => {
       .waitFor();
     await page
       .getByText(
-        "Für deine Rolle nicht sichtbar: Fällige Auszahlungen an Partner.",
+        "Für deine Rolle nicht sichtbar: Fällige Auszahlungen an Partner, Rückzahlungen, die Partner schulden.",
       )
       .waitFor();
-    assert.equal(
-      await list(page, "Fällige Auszahlungen an Partner").count(),
-      0,
-    );
+    for (const hidden of [
+      "Fällige Auszahlungen an Partner",
+      "Rückzahlungen, die Partner schulden",
+    ])
+      assert.equal(await list(page, hidden).count(), 0);
     await list(page, "Fällige Rückgaben")
       .getByRole("button", { name: /^Liste öffnen/ })
       .click();

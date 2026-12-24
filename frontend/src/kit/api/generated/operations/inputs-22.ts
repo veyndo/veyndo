@@ -49,8 +49,18 @@ export interface Inputs22 {
   "commerce.splits.release": {
     orderId: string;
     partyId: string;
+    preview?: boolean;
     revision: number;
+    setOffMinor?: number;
   } & Record<string, JsonValue>;
+  "commerce.splits.recover": {
+    amountMinor: number;
+    id: string;
+    orderId: string;
+    partyId: string;
+    reference?: string;
+    revision: number;
+  };
   "commerce.splits.refund": {
     orderId: string;
     refundMinor: number;
@@ -86,8 +96,4 @@ export interface Inputs22 {
     state?: string;
     zone?: string;
   };
-  "commerce.reconcile": { openBalanceMinor?: number; orderId: string } & Record<
-    string,
-    JsonValue
-  >;
 }

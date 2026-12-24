@@ -43,6 +43,7 @@ it.each(["en-GB", "de-DE", "fr-FR", "es-ES"])(
       { wrapper: LocaleProvider },
     );
     expect(events).toContain("payout.released");
+    expect(events).toContain("payout.recovered");
     const options = [
       ...document.querySelectorAll<HTMLOptionElement>(
         ".flow-stage:first-child option",

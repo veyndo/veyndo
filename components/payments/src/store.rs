@@ -12,6 +12,7 @@ pub mod jobs;
 pub mod kernel_effects;
 pub mod kernel_ledger;
 pub mod order_ledger;
+pub mod partner_repayments;
 pub mod payout_orders;
 pub mod provider_accounts;
 pub mod provider_registry;

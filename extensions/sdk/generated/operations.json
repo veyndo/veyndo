@@ -29561,7 +29561,7 @@
     },
     {
       "cost": "provider",
-      "description": "Release a party payout; the server allows it only while a verified payout provider is connected",
+      "description": "Release a party payout; the server allows it only while a verified payout provider is connected. setOffMinor deducts what the partner owes from other orders; preview names the share, the deduction and what leaves the shop without writing anything",
       "facts": {
         "audience": "merchant",
         "conditions": [],
@@ -29597,8 +29597,17 @@
             "minLength": 1,
             "type": "string"
           },
+          "preview": {
+            "description": "true changes nothing and answers what would be paid and deducted.",
+            "type": "boolean"
+          },
           "revision": {
             "minimum": 1,
+            "type": "integer"
+          },
+          "setOffMinor": {
+            "description": "What the partner owes from other orders and gets deducted from this payout, in minor units.",
+            "minimum": 0,
             "type": "integer"
           }
         },
@@ -29610,6 +29619,106 @@
         "type": "object"
       },
       "name": "commerce.splits.release",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "preconditions": {
+        "expectedRevision": true,
+        "explicitApproval": false,
+        "idempotencyKey": false
+      },
+      "readOnly": false,
+      "requiresApproval": true
+    },
+    {
+      "cost": "standard",
+      "description": "Record that a partner paid back money it owes because a refund came after its payout: all of it or a part, never more than is still owed. It collects nothing",
+      "facts": {
+        "audience": "merchant",
+        "conditions": [],
+        "data": {
+          "entities": [
+            "order",
+            "payment"
+          ],
+          "money": true,
+          "pii": false,
+          "stock": false
+        },
+        "effects": [],
+        "permissions": [
+          "payments.manage"
+        ],
+        "requires": [],
+        "reversibility": {
+          "kind": "irreversible"
+        },
+        "risk": "high",
+        "writes": true
+      },
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "amountMinor": {
+            "description": "In minor units of the currency of the split, at most what the partner still owes.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "id": {
+            "description": "A name for this request. The same request again is recorded once.",
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.:-]+$",
+            "type": "string"
+          },
+          "orderId": {
+            "description": "The reference of the split.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "partyId": {
+            "description": "The partner who paid money back.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "reference": {
+            "description": "Where the money is found, such as the number of a bank statement.",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "orderId",
+          "partyId",
+          "amountMinor",
+          "revision"
+        ],
+        "type": "object"
+      },
+      "name": "commerce.splits.recover",
       "outputSchema": {
         "properties": {
           "id": {

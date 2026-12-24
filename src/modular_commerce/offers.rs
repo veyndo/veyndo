@@ -1,5 +1,6 @@
 //! What the signed-in member can do with a record right now: the operation, the arguments the record fixes and the values left to ask for.
 //! An offer exists only when the record's state allows the step and the member holds the operation's right.
+use super::partner_debts::Partners;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
@@ -10,6 +11,7 @@ use veyndo_orders::domain::record_steps::{
 };
 use veyndo_orders::store::record_lists::{AgreementRecord, EntitlementRecord, RentalRecord};
 use veyndo_payments::domain::payouts::ShareState;
+use veyndo_payments::store::partner_repayments::{CameBack, Repaid};
 use veyndo_payments::store::split_list::SplitRecord;
 use veyndo_pricing::store::usage_periods::PeriodRecord;
 
@@ -395,31 +397,97 @@ pub(super) struct Share {
     pub(super) refunded_minor: i64,
     pub(super) released: bool,
     pub(super) state: ShareState,
-    /// What the partner owes back because a refund came after the payout; none where the amount is not known.
+    /// What a payout pays the partner now, for all its shares of the split; named at the first one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) waits_minor: Option<i64>,
+    /// What the partner still owes back because a refund came after the payout; none where the amount is not known.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) owed_back_minor: Option<i64>,
+    /// What came back from the partner for this split, paid or set off; named at the partner's first share.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) repaid_minor: Option<i64>,
+    /// What the payout of this split was less because the partner owed it from other orders; named at its first share.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) set_off_minor: Option<i64>,
+    /// The latest amounts that came back, the newest first.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(super) repayments: Vec<Repaid>,
+    /// The account of the partner goes on after the payout; said at its first share.
+    #[serde(skip)]
+    pub(super) after_payout: bool,
     pub(super) actions: Vec<Offer>,
 }
 
-/// The shares of a split. One that waits is paid out only while a verified payout provider is connected. A payout pays every
-/// share of its partner, so the step stands at the first one.
-pub(super) fn shares(member: Member<'_>, row: &SplitRecord, provider: bool) -> Result<Vec<Share>> {
+/// The steps of one share. A payout pays every share of its partner, and what the partner owes is owed for all of them, so
+/// they stand at the first one that waits or owes.
+fn share_steps(
+    member: Member<'_>,
+    row: &SplitRecord,
+    party: &str,
+    (waits_minor, owed_minor): (Option<i64>, Option<i64>),
+    partners: &Partners,
+) -> Vec<Offer> {
+    let named = json!({"orderId": row.order_id, "partyId": party, "revision": row.revision});
+    let with = |name: &str, value: Value| {
+        let mut arguments = named.clone();
+        arguments[name] = value;
+        arguments
+    };
+    let mut offers = Offers::new(member);
+    if let Some(waits) = waits_minor.filter(|_| partners.provider) {
+        let release = "commerce.splits.release";
+        offers = offers.add("release", release, &named, Vec::new());
+        let set_off = partners.set_off(party, &row.currency, waits);
+        if set_off > 0 {
+            let arguments = with("setOffMinor", json!(set_off));
+            offers = offers.add("setOff", release, &arguments, Vec::new());
+        }
+    }
+    if let Some(owed) = owed_minor.filter(|owed| *owed > 0 && partners.recovers) {
+        let amount = Field::new("amountMinor", Entry::Money)
+            .from(1)
+            .to(owed)
+            .of(Some(&row.currency))
+            .preset(owed);
+        offers = offers.add(
+            "recover",
+            "commerce.splits.recover",
+            &with("id", json!(uid())),
+            vec![amount, Field::new("reference", Entry::Text).optional()],
+        );
+    }
+    offers.list()
+}
+
+/// The shares of a split. One that waits is paid out only while a verified payout provider is connected.
+pub(super) fn shares(
+    member: Member<'_>,
+    row: &SplitRecord,
+    partners: &Partners,
+) -> Result<Vec<Share>> {
     let (split, standings) = row.settled()?;
-    let mut offered = BTreeSet::new();
+    let mut named = BTreeSet::new();
     let shares = split.shares.into_iter().zip(standings);
     Ok(shares
         .map(|(share, stands)| {
-            let mut offers = Offers::new(member);
-            if stands.state == ShareState::Open && provider && offered.insert(share.party_id.clone())
-            {
-                offers = offers.add(
-                    "release",
-                    "commerce.splits.release",
-                    &json!({"orderId": row.order_id, "partyId": share.party_id, "revision": row.revision}),
-                    Vec::new(),
-                );
-            }
+            let first = share.is_paid_out() && named.insert(share.party_id.clone());
+            let (back, set_off_minor) = if first {
+                partners.account(&row.order_id, &share.party_id)
+            } else {
+                (CameBack::default(), 0)
+            };
+            let steps = (stands.waits_minor, stands.owed_back_minor);
             Share {
+                after_payout: first
+                    && (stands.again
+                        || stands.state == ShareState::ToRecover
+                        || back.total_minor > 0
+                        || set_off_minor > 0),
+                set_off_minor: (set_off_minor > 0).then_some(set_off_minor),
+                waits_minor: stands.waits_minor,
+                repaid_minor: (back.total_minor > 0).then_some(back.total_minor),
+                repayments: back.latest,
+                actions: share_steps(member, row, &share.party_id, steps, partners),
                 party_id: share.party_id,
                 role: share.role,
                 share_minor: share.share_minor,
@@ -427,7 +495,6 @@ pub(super) fn shares(member: Member<'_>, row: &SplitRecord, provider: bool) -> R
                 released: matches!(stands.state, ShareState::Released | ShareState::ToRecover),
                 state: stands.state,
                 owed_back_minor: stands.owed_back_minor,
-                actions: offers.list(),
             }
         })
         .collect())

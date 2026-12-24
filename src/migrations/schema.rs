@@ -464,4 +464,8 @@ pub(super) const MIGRATIONS: &[(&str, &str)] = &[
         "payments/0049-refunds-to-recover",
         include_str!("../../components/payments/migrations/0049-refunds-to-recover.sql"),
     ),
+    (
+        "payments/0050-partner-repayments",
+        include_str!("../../components/payments/migrations/0050-partner-repayments.sql"),
+    ),
 ];

@@ -492,6 +492,7 @@ def goes_on(target, business):
     """What was begun at the source ends at the target, once."""
     payments_end(target, business)
     partners_are_paid(business)
+    a_partner_pays_the_rest_back(target, business)
     rental_ends(target, business)
     hire_ends(target, business)
     usage_is_billed(target, business)
@@ -521,12 +522,29 @@ def partners_are_paid(business):
     """One partner was paid before the move without the shop hearing of it, the other one is due."""
     provider, shop = business.provider, business.shop
     until('the lost payout', lambda: any('target' in one['asked'] for one in provider.payouts.values()), 60)
-    assert len(provider.payouts) == 1
+    assert len(provider.payouts) == 2
     shop.post('/splits/release', {'orderId': business.orders['market'], 'partyId': 'carrier', 'revision': business.split()['revision']})
-    until('the due payout', lambda: len(provider.payouts) == 2)
+    until('the due payout', lambda: len(provider.payouts) == 3)
     shop.post('/splits/release', {'orderId': business.orders['market'], 'partyId': 'carrier', 'revision': business.split()['revision']}, expected=409)
-    assert [one['host'] for one in provider.payouts.values()] == ['source', 'target'], provider.payouts
+    assert [one['host'] for one in provider.payouts.values()] == ['source', 'source', 'target'], provider.payouts
     passed('The due partner payout is made once at the target; the one whose answer was lost is told again under the same key, so the provider makes no second payout')
+
+
+def a_partner_pays_the_rest_back(target, business):
+    """What a partner brought back before the move counts at the target, and only the rest is owed there."""
+    shop, order = business.shop, business.orders['debt']
+    share = business.split('debt')['shares'][0]
+    [one] = share['repayments']
+    # The people of a shop stay behind; what they recorded names their account.
+    assert (share['state'], share['owedBackMinor'], share['repaidMinor']) == ('to_recover', 2500, 1500), share
+    assert (one['amountMinor'], one['reference'], one['recordedBy']) == (1500, 'Statement 7', business.recorder) and one.get('recordedByName') is None, one
+    assert shop.post('/splits/recover', business.brought)['recorded'] is False
+    rest = {**business.brought, 'id': 'back-2', 'amountMinor': 2500, 'revision': business.split('debt')['revision']}
+    assert 'more than the partner still owes' in detail(shop.post('/splits/recover', {**rest, 'amountMinor': 2501}, expected=409))
+    assert shop.post('/splits/recover', rest)['owedMinor'] == 0 and business.split('debt')['state'] == 'released'
+    kept = target.sql(f"SELECT sum(amount_minor) FROM order_settlement_repayments WHERE tenant='{MOVING}'")
+    assert kept == '4000', kept
+    passed('What a partner brought back before the move is recorded at the target with its reference and counts once; the partner owes only the rest there, and nothing once that came back')
 
 
 def rental_ends(target, business):
@@ -683,7 +701,7 @@ def scenario(source, target, provider, store, folder):
     # A file nobody names any more, and one of the other shop.
     store.put(f'private/{MOVING}/assets/forgotten', 'a file the shop replaced')
     store.put(f'private/stays-{MARK}/assets/other', 'a file of the neighbour')
-    passed('A shop is in business: a rental with its deposit, a machine whose access, hours, inspection and partner share follow its loan, an open usage period, a partly paid order, two partner payouts, a payment without an answer, a price rule in Wasm, an agreement with changed terms, an agent and a purchasing unit within their limits, a file and a generated page')
+    passed('A shop is in business: a rental with its deposit, a machine whose access, hours, inspection and partner share follow its loan, an open usage period, a partly paid order, two partner payouts, a partner who owes money back, a payment without an answer, a price rule in Wasm, an agreement with changed terms, an agent and a purchasing unit within their limits, a file and a generated page')
 
     reader = business.shop.key('settings.read')
     target_key = told(target, target.operator, 'key')['targetKey']

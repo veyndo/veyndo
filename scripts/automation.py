@@ -28,7 +28,7 @@ def wait(flowid,state='completed',cursor=None,error=None):
         time.sleep(.1)
     raise AssertionError((flowid,state,jobs))
 catalog=call('/api/automation/catalog',h=mh);assert len(catalog['sourceConditions'])==114 and len(catalog['sourceActions'])==16
-assert catalog['flowCatalogVersion']==3
+assert catalog['flowCatalogVersion']==4
 discovered=mcp('automation.catalog',{})['structuredContent']
 for field in ('flowCatalogVersion','actions','events','pipelineContract'):
     assert discovered[field]==catalog[field]

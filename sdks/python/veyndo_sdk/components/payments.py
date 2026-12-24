@@ -143,6 +143,11 @@ class PaymentsApi:
         """`POST /api/merchant/commerce/splits`. Permission `payments.manage`."""
         return self._transport.request("POST", "/api/merchant/commerce/splits", {}, body=body, query=query, headers=headers)
 
+    def post_merchant_commerce_splits_recover(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/merchant/commerce/splits/recover`. Permission `payments.manage`."""
+        return self._transport.request("POST", "/api/merchant/commerce/splits/recover", {}, body=body, query=query, headers=headers)
+
     def post_merchant_commerce_splits_refund(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/merchant/commerce/splits/refund`. Permission `payments.manage`."""

@@ -38,6 +38,11 @@ const all: BusinessFigureData = {
     payoutProvider: false,
     elsewhere: 0,
   },
+  owedBack: {
+    shares: 2,
+    amounts: [{ currency: "EUR", shares: 2, amountMinor: 4550 }],
+    elsewhere: 1,
+  },
   withheld: [],
 };
 const selectTab = vi.fn();
@@ -82,6 +87,10 @@ describe("BusinessFigures", () => {
     expect(payouts).toHaveTextContent(
       "No connected payment provider can pay them out.",
     );
+    const owed = await figure("Money partners owe back");
+    expect(owed).toHaveTextContent("€45.50");
+    expect(owed).toHaveTextContent("Open shares: 2.");
+    expect(owed).toHaveTextContent("1 more belong");
     expect(request).toHaveBeenCalledWith("/api/merchant/reports/business");
   });
 
@@ -95,6 +104,12 @@ describe("BusinessFigures", () => {
     ["Usage not billed yet", "metering", "usage", { state: "open" }],
     ["Active access rights", "access", "entitlements", { state: "active" }],
     ["Payouts due to partners", "settlements", "splits", { state: "open" }],
+    [
+      "Money partners owe back",
+      "settlements",
+      "splits",
+      { state: "to_recover" },
+    ],
   ])(
     "opens the records behind %s with the same limits",
     async (name, view, kind, criteria) => {
