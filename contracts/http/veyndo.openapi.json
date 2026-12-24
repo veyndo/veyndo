@@ -53448,7 +53448,7 @@
             "type": "string"
           },
           "preview": {
-            "description": "true changes nothing and returns the same answer: the parts that end and the money that goes back.",
+            "description": "true changes nothing and returns the same answer: the parts that end, the parts that stay, the money that goes back and what each partner has less once it is refunded.",
             "type": "boolean"
           },
           "revision": {
