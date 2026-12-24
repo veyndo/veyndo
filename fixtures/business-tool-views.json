@@ -461,7 +461,7 @@
           "orderId": "o7",
           "currency": "EUR",
           "currencyScale": 2,
-          "grossMinor": 10000,
+          "grossMinor": 11000,
           "state": "open",
           "createdAt": 1900000000,
           "model": {
@@ -474,14 +474,24 @@
               "role": "executor",
               "shareMinor": 7500,
               "refundedMinor": 0,
-              "released": true
+              "released": true,
+              "state": "released"
             },
             {
               "partyId": "imker",
               "role": "service",
               "shareMinor": 2500,
               "refundedMinor": 2500,
-              "released": false
+              "released": false,
+              "state": "refunded"
+            },
+            {
+              "partyId": "platform",
+              "role": "platform",
+              "shareMinor": 1000,
+              "refundedMinor": 0,
+              "released": false,
+              "state": "own"
             }
           ]
         }
