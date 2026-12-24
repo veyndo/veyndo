@@ -7073,8 +7073,8 @@
     },
     "components/studio/src/store/glass.rs": {
       "status": "unproved",
-      "sha256": "fb93518d80f9412f6915dfd0f67bd42f758014ddbacf6a6824440058e56102bd",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "f495c5e16e503df1f6e6a86c4c5f9a132d1c4dd31aaf8eced3d235c9b4598ad0",
+      "review": "Agent review, no human review yet: a Glass page goes live only with a signed browser audit of its digest, as before. Promotion and rollback ask in addition, while the deployment row is locked and after the comparison of the expected digest, whether locked regions of the live page may give way, by the rule and the right of a build, and note who allowed it in the checks of a run of the same shop. Requests that would queue a build or a measurement in a private sandbox are refused before a page or a run is written. Tenant, surface, audit and revision conditions of every statement are unchanged."
     },
     "components/studio/src/store/glass_quality.rs": {
       "status": "unproved",
@@ -7473,8 +7473,8 @@
     },
     "crates/host/src/glass_regions.rs": {
       "status": "unproved",
-      "sha256": "f35e296e26699834d95d6a18ae01bf13834b3998d2526d47238fe000d516cd8f",
-      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+      "sha256": "958c68e03b8413bbb67e971e0ad6ca2dcef931e6d4fb841face192b1aa639413",
+      "review": "Agent review, no human review yet: a Glass page goes live only with a signed browser audit of its digest, as before. Promotion and rollback ask in addition, while the deployment row is locked and after the comparison of the expected digest, whether locked regions of the live page may give way, by the rule and the right of a build, and note who allowed it in the checks of a run of the same shop. Requests that would queue a build or a measurement in a private sandbox are refused before a page or a run is written. Tenant, surface, audit and revision conditions of every statement are unchanged."
     },
     "crates/host/src/glass_render.rs": {
       "status": "unproved",
@@ -10648,8 +10648,8 @@
     },
     "src/business_packages/pages.rs": {
       "status": "unproved",
-      "sha256": "0c6c5001e601de622cce100b4fbb03571ad24041581962665637a2d74be94721",
-      "review": "Agent review of the joined packages: money partners owe back, contracts of apps and sources of pages in a business package, choices and later parts in a simulated year, offers inside offers and their renewal; a partner without a share gets its own refusal, a zero character is a mistake of the request, and a preview flag has to be true or false. No proved rule changed."
+      "sha256": "2c817d3479f6251e114715f61661b000e99450ec792f3e271d43a32eef005325",
+      "review": "Agent review, no human review yet: a Glass page goes live only with a signed browser audit of its digest, as before. Promotion and rollback ask in addition, while the deployment row is locked and after the comparison of the expected digest, whether locked regions of the live page may give way, by the rule and the right of a build, and note who allowed it in the checks of a run of the same shop. Requests that would queue a build or a measurement in a private sandbox are refused before a page or a run is written. Tenant, surface, audit and revision conditions of every statement are unchanged."
     },
     "src/business_packages/review.rs": {
       "status": "unproved",
@@ -11273,23 +11273,23 @@
     },
     "src/glass_ops.rs": {
       "status": "unproved",
-      "sha256": "e6715634872e470485436d37f4283d4cf7289824981c89464f49ceb5e665a86f",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "19a596b26bebfbc1368b39f4af06aa7eccae3e9e1e9bdce1c0efcebb940b3d7f",
+      "review": "Agent review, no human review yet: a Glass page goes live only with a signed browser audit of its digest, as before. Promotion and rollback ask in addition, while the deployment row is locked and after the comparison of the expected digest, whether locked regions of the live page may give way, by the rule and the right of a build, and note who allowed it in the checks of a run of the same shop. Requests that would queue a build or a measurement in a private sandbox are refused before a page or a run is written. Tenant, surface, audit and revision conditions of every statement are unchanged."
     },
     "src/glass_ops_build.rs": {
       "status": "unproved",
-      "sha256": "39ec83797909e510ff622388f720f3c618fcc4405e752cf6cdd670dc16a3de76",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "1befc3593d70ee18f5947d28c6add704f3c52e3ee9e7e14b522083f7abec3bd7",
+      "review": "Agent review, no human review yet: a Glass page goes live only with a signed browser audit of its digest, as before. Promotion and rollback ask in addition, while the deployment row is locked and after the comparison of the expected digest, whether locked regions of the live page may give way, by the rule and the right of a build, and note who allowed it in the checks of a run of the same shop. Requests that would queue a build or a measurement in a private sandbox are refused before a page or a run is written. Tenant, surface, audit and revision conditions of every statement are unchanged."
     },
     "src/glass_ops_checks.rs": {
       "status": "unproved",
-      "sha256": "90eede71699c11cbc92510bb38ece81a9452042998d5e4da58d319a61c746876",
-      "review": "Recorded by the implementing agent, no human review yet: a Glass experience goes live only with a signed browser audit of its digest (glass_browser_suite, recovery_and_release); effect.psp uses the payment ledger and confirms only with a provider reference (payment_providers); the claim route of the quality runner is exempt from shop scope because its handler checks the runner signature"
+      "sha256": "34cb4cfaab0843932959e964efd5c751ebad8c84eec3d48b5db0d76a713d9093",
+      "review": "Agent review, no human review yet: a Glass page goes live only with a signed browser audit of its digest, as before. Promotion and rollback ask in addition, while the deployment row is locked and after the comparison of the expected digest, whether locked regions of the live page may give way, by the rule and the right of a build, and note who allowed it in the checks of a run of the same shop. Requests that would queue a build or a measurement in a private sandbox are refused before a page or a run is written. Tenant, surface, audit and revision conditions of every statement are unchanged."
     },
     "src/glass_ops_handover.rs": {
       "status": "unproved",
-      "sha256": "d50d4d30ffa7ae32ae219cc69da4012a892d61837c9576f6e465fcba2a00dd57",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "6ee1cd0a9b58a3fc28a56010f0cf0241dbeec99ffbbf3f2a86756d79601ab3a6",
+      "review": "Agent review, no human review yet: a Glass page goes live only with a signed browser audit of its digest, as before. Promotion and rollback ask in addition, while the deployment row is locked and after the comparison of the expected digest, whether locked regions of the live page may give way, by the rule and the right of a build, and note who allowed it in the checks of a run of the same shop. Requests that would queue a build or a measurement in a private sandbox are refused before a page or a run is written. Tenant, surface, audit and revision conditions of every statement are unchanged."
     },
     "src/glass_ops_psp.rs": {
       "status": "unproved",
@@ -11298,8 +11298,8 @@
     },
     "src/glass_ops_quality.rs": {
       "status": "unproved",
-      "sha256": "925122a72333b4557d9d3a2a2e6ffeb32e85983193f6f62825c66f2a44b00ff3",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "1f6deb8c6cb0fa1d066765f5eae63b00c5a241b9024b2426096602b5f77e241c",
+      "review": "Agent review, no human review yet: a Glass page goes live only with a signed browser audit of its digest, as before. Promotion and rollback ask in addition, while the deployment row is locked and after the comparison of the expected digest, whether locked regions of the live page may give way, by the rule and the right of a build, and note who allowed it in the checks of a run of the same shop. Requests that would queue a build or a measurement in a private sandbox are refused before a page or a run is written. Tenant, surface, audit and revision conditions of every statement are unchanged."
     },
     "src/glass_ops_studio.rs": {
       "status": "unproved",
@@ -13686,8 +13686,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "1339166611091e0f54f9c1b9098d535100273bf415066a3e737c5898363c619f",
-      "review": "Agent review of the joined packages after their second review: relations keep the order of the parts, an imported or released offer is asked for the plans of its products, and a business package names the sources of its pages. No proved rule changed."
+      "sha256": "bf62774ec37d5580f3d0b0123efadbf376eeb9dbf28cc926aedd1c2cb4be07c9",
+      "review": "Agent review, no human review yet: a Glass page goes live only with a signed browser audit of its digest, as before. Promotion and rollback ask in addition, while the deployment row is locked and after the comparison of the expected digest, whether locked regions of the live page may give way, by the rule and the right of a build, and note who allowed it in the checks of a run of the same shop. Requests that would queue a build or a measurement in a private sandbox are refused before a page or a run is written. Tenant, surface, audit and revision conditions of every statement are unchanged."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
