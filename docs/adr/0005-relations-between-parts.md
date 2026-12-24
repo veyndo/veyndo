@@ -21,7 +21,11 @@ seinen Anteil am bezahlten Geld.
 - `relations::edges` liest nur. Was vor einer neuen Regel veröffentlicht wurde, wird weiter verkauft wie vereinbart.
 - Widersprüche werden unabhängig von der Reihenfolge der Liste gefunden, auch über dritte Teile und über Startzeitpunkte.
 - Ein Modell mit einer der sechs neuen Arten nimmt kein Produkt mit Abo-Plan auf: Eine Verlängerung würde jeden Teil erneut
-  berechnen. Es kann auch nicht selbst Teil eines anderen Angebots sein, weil seine Regeln für den eigenen Kauf gelten.
+  berechnen.
+- Ein Angebot kann mit allen Arten Teil eines anderen sein. `Composition` liest beide als eine Liste: Die Teile des inneren
+  heißen dort `<Angebot>:<Teil>`, seine Beziehungen gelten nur zwischen ihnen, und das äußere nennt das innere als Ganzes.
+  Beurteilt, verkauft, beendet und geteilt wird nach dieser einen Liste. Ein inneres Angebot mit Auswahl steht nicht selbst zur
+  Wahl und kommt nicht später (`choice_inside`), weil seine Käufer beim Kauf wählen.
 - Eine Ablehnung nennt alle Gründe auf einmal (`400`, `reasons` mit `code`, `from`, `to` und Satz). Die Prüfung im Studio
   sagt zusätzlich, was folgt, ohne dass es jemand festgelegt hat (`implied`).
 

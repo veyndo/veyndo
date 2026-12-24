@@ -484,9 +484,24 @@ all reasons at once:
 | `second_group`, `invalid_shares`, `outside_group`, `split_twice` | An order is paid as one amount: one group, shares of at most 10000 together, every paid part in it, and no second division |
 | `needs_cascade`, `cannot_keep`, `chain_open`, `ends_before_start`, `same_product` | An end that cannot be carried out: goods without their money, a part that stays although it never starts, an open chain, a part that waits for the return that ends it, two parts sold as one product |
 | `no_start`, `no_agreed_end`, `offset_negative`, `offset_too_long`, `offset_access_only`, `second_moment` | A time that nothing records, a negative one, one of more than 36500 days, one for something other than access, or two for the same moment |
-| `renews`, `nested` | A part renews by a subscription plan, which would charge every part again; a part is a composition with such relations of its own |
+| `renews` | A part renews by a subscription plan, which would charge every part again |
+| `choice_inside` | An offer that leaves its buyer a choice is one side of another choice or comes later |
 
-A composition with only `depends_on` and `parallel` can be a part of another one and keeps its own order there.
+**An offer inside another one** keeps what it says about its own parts. They carry the name of the offer in front of their own there: the
+`rental` of `digger-hire` is `digger-hire:rental`, in the agreement, in the preview and in what the buyer chooses. Both offers are judged
+together, with every product, pool and price of the whole, so a refusal can name a part of the inner offer. The outer offer states its
+relations with the inner one as a whole:
+
+- What waits for the inner offer waits for everything that was bought with it. A part that a fact adds to it later holds nothing up.
+- An inner offer ends part by part. Its last part takes along what the outer offer ties to the whole. To withdraw it at once, end it by its
+  own name, `digger-hire`.
+- What a fact adds to the inner offer comes as long as something of that offer is left.
+- An inner offer can come later as a whole. It is then free with all its parts, and its own order holds between them.
+- The buyer makes the choice of an inner offer with the order. Such an offer is therefore neither one side of another choice nor comes later;
+  compose its parts instead.
+- An order is paid as one amount, so the shares of an inner offer need every paid part in their group. A part with a price beside it is refused
+  (`outside_group`) until the outer offer states that both are paid together, in the group of the inner one: `settlementGroup` is then
+  `digger-hire:<its group>`. Its partners then have their share of that part too.
 
 A model that was published before a rule existed stays readable, its offer stays on sale and its agreements keep their terms.
 A new version is judged by the rules of today, and so is handing the model over to another shop: a bundle leaves such a model
