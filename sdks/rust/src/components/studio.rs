@@ -32,6 +32,15 @@ impl StudioApi<'_> {
             .request(Method::GET, "/api/business-packages", &[], options)
             .await
     }
+    /// `GET /api/business-packages/pages` · permission `channels.read`
+    pub async fn get_business_packages_pages(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::GET, "/api/business-packages/pages", &[], options)
+            .await
+    }
     /// `GET /api/environments` · permission `environments.read`
     pub async fn get_environments(&self, options: RequestOptions) -> Result<Value, Error> {
         self.client
@@ -259,6 +268,15 @@ impl StudioApi<'_> {
     ) -> Result<Value, Error> {
         self.client
             .request(Method::POST, "/api/business-packages/export", &[], options)
+            .await
+    }
+    /// `POST /api/business-packages/pages` · permission `channels.manage`
+    pub async fn post_business_packages_pages(
+        &self,
+        options: RequestOptions,
+    ) -> Result<Value, Error> {
+        self.client
+            .request(Method::POST, "/api/business-packages/pages", &[], options)
             .await
     }
     /// `POST /api/business-packages/preview` · permission `environments.manage`

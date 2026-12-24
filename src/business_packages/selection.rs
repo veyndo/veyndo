@@ -4,6 +4,7 @@
 //! something the business needs.
 use super::export::refusal;
 use super::origin::Base;
+use super::pages::{self, Pages};
 use super::units::{self, Locales, apps, document, kind};
 use crate::modular_commerce::release_units::{self, Sold};
 use crate::modular_commerce::sharing::shared_document;
@@ -12,6 +13,8 @@ use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_platform::domain::approval::bundled_ids;
+use veyndo_app_platform::domain::package_contract::{Contract, apart};
+use veyndo_app_platform::domain::port_wiring::{Installed, resolve};
 use veyndo_app_storage::build_versions::digest as package_digest;
 use veyndo_core::document::view;
 use veyndo_core::document_release::{Kind, Own, release};
@@ -31,7 +34,9 @@ pub(super) struct Chosen {
 pub(super) struct Left {
     pub key: String,
     /// `inactive`, `undefined` for a model without a definition, `standard` for what every shop starts with, or `chosen`
-    /// by the owner.
+    /// by the owner. A page made with Glass is `unsealed` when this installation did not sign it as it is stored,
+    /// `undescribed` when an earlier release kept no description of it, `unreadable` when nobody can read a source of it,
+    /// and `unsold` when the model it sells does not leave with it.
     pub reason: &'static str,
 }
 
@@ -43,8 +48,6 @@ pub(super) struct Business {
     pub left: Vec<Left>,
     /// Units of the package this business came from that the shop no longer has.
     pub gone: Vec<String>,
-    /// Apps the shop holds a contract of. A package has the definition of an app and not its ports.
-    pub contracted: BTreeSet<String>,
 }
 
 /// What the owner said about the selection.
@@ -91,14 +94,51 @@ struct Reader<'a> {
     models: BTreeMap<String, Value>,
     sold: &'a [Sold],
     apps: BTreeMap<String, Manifest>,
+    /// What the apps that run state about their ports.
+    contracts: Vec<(String, Contract)>,
+    /// The definitions of the pages made with Glass.
+    pages: BTreeMap<String, Value>,
 }
 
 impl Reader<'_> {
+    /// Remembers an app of the shop, with its contract if the app runs.
+    fn know(&mut self, app: &Value) -> Result<()> {
+        let (manifest, contract) = apart(document(Kind::App, app, &self.locales));
+        let manifest: Manifest =
+            serde_json::from_value(manifest).map_err(|_| bad("Invalid app"))?;
+        if let Some(contract) = contract
+            && view::<Switched>(app).active
+        {
+            let contract =
+                serde_json::from_value(contract).map_err(|_| bad("Invalid contract of an app"))?;
+            self.contracts.push((manifest.id.clone(), contract));
+        }
+        self.apps.insert(manifest.id.clone(), manifest);
+        Ok(())
+    }
+
+    /// The apps that answer the ports an app calls.
+    fn answer(&self, app: &str) -> Vec<String> {
+        let running: Vec<Installed<'_>> = self
+            .contracts
+            .iter()
+            .map(|(app, contract)| Installed { app, contract })
+            .collect();
+        let own = running.iter().filter(|installed| installed.app == app);
+        let called = own.flat_map(|installed| &installed.contract.consumes);
+        called
+            .filter_map(|port| Some(resolve(app, port, &running)?.0.to_owned()))
+            .collect()
+    }
+
     /// The document of a unit with the products its inputs stand for in place.
     fn read(&self, key: &str) -> Option<(Kind, Value)> {
         let kind = kind(key)?;
         if kind == Kind::Model {
             return Some((kind, self.models.get(key)?.clone()));
+        }
+        if kind == Kind::Surface {
+            return Some((kind, self.pages.get(key)?.clone()));
         }
         let mut value = document(kind, self.shop.get(key)?, &self.locales);
         if [Kind::Rule, Kind::Promotion].contains(&kind) {
@@ -128,6 +168,13 @@ impl Reader<'_> {
             model.unit.as_deref() == Some(key) || kind == Kind::Offer && model.needs.contains(key)
         });
         let mut run = apps(kind, value);
+        run.extend(
+            key.strip_prefix("app:")
+                .map_or_else(Vec::new, |app| self.answer(app)),
+        );
+        if kind == Kind::Surface {
+            needs.push(format!("model:{}", pages::model(value)));
+        }
         for model in sold {
             needs.extend(model.unit.clone());
             needs.extend(model.needs.iter().cloned());
@@ -154,7 +201,7 @@ fn stays(key: &str, value: &Value) -> Option<&'static str> {
 pub(super) async fn collect(
     tx: &mut sqlx::PgConnection,
     t: &str,
-    shop: &Value,
+    (shop, pages): (&Value, Pages),
     base: Option<&Base>,
     wish: &Wish<'_>,
 ) -> Result<Business> {
@@ -168,6 +215,8 @@ pub(super) async fn collect(
         models: BTreeMap::new(),
         sold: &sold,
         apps: BTreeMap::new(),
+        contracts: Vec::new(),
+        pages: BTreeMap::new(),
     };
     for (key, value) in shop {
         if let Some((_, name)) = key
@@ -182,17 +231,18 @@ pub(super) async fn collect(
                 reader.models.insert(key.clone(), document);
             }
         } else if key.starts_with("app:") {
-            let manifest = document(Kind::App, value, &reader.locales);
-            let manifest: Manifest =
-                serde_json::from_value(manifest).map_err(|_| bad("Invalid app"))?;
-            reader.apps.insert(manifest.id.clone(), manifest);
+            reader.know(value)?;
         }
     }
-    let mut business = Business::default();
-    let contracted = shop.iter().filter(|(key, unit)| {
-        matches!(kind(key), Some(Kind::App)) && unit.get("contract").is_some()
+    // A page leaves with its model: a published one as a unit, a built-in one as what the business sells.
+    let pages = pages.selling(base.map(|base| &base.units), |model| {
+        let built_in =
+            |sold: &&Sold| sold.unit.is_none() && format!("{}@{}", sold.id, sold.version) == model;
+        reader.models.contains_key(&format!("model:{model}"))
+            || sold.iter().filter(built_in).any(|sold| on_sale(sold, base))
     });
-    business.contracted = contracted.map(|(key, _)| key.clone()).collect();
+    reader.pages = pages.made;
+    let mut business = Business::default();
     let mut roots: BTreeSet<String> = wish.with.iter().cloned().collect();
     if let Some(missing) = roots.iter().find(|key| reader.read(key).is_none()) {
         return Err(Error::validation(
@@ -239,6 +289,8 @@ pub(super) async fn collect(
             }
         }
         roots.extend(sold.iter().filter_map(|model| model.unit.clone()));
+        roots.extend(reader.pages.keys().cloned());
+        business.left.extend(pages.left);
     }
     for key in wish.without {
         if roots.remove(key) {
@@ -315,16 +367,21 @@ fn states_its_products(business: &mut Business, inputs: &BTreeMap<String, String
     }
 }
 
+/// Whether the settings of the shop put a built-in model on sale that belongs to the business.
+fn on_sale(model: &Sold, base: Option<&Base>) -> bool {
+    let brought = |base: &Base| base.head.sells.iter().any(|sold| sold.id == model.id);
+    model.named && base.is_none_or(brought)
+}
+
 /// The models of the package the settings of the shop put on sale. A built-in one has no unit.
 fn sells(business: &Business, sold: &[Sold], base: Option<&Base>) -> Vec<Needed> {
-    let brought = |model: &Sold| match (&model.unit, base) {
-        (Some(unit), _) => business.units.contains_key(unit),
-        (None, None) => true,
-        (None, Some(base)) => base.head.sells.iter().any(|sold| sold.id == model.id),
+    let brought = |model: &Sold| match &model.unit {
+        Some(unit) => model.named && business.units.contains_key(unit),
+        None => on_sale(model, base),
     };
     let mut sells: Vec<Needed> = sold
         .iter()
-        .filter(|model| model.named && brought(model))
+        .filter(|model| brought(model))
         .map(|model| Needed {
             id: model.id.clone(),
             version: model.version.clone(),

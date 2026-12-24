@@ -314,6 +314,21 @@ pub async fn published(
     .await?;
     Ok(stored.flatten())
 }
+/// The contract a shop published exactly this definition with, as it is stored.
+pub async fn published_with(
+    conn: &mut PgConnection,
+    t: &str,
+    manifest: &Value,
+) -> Result<Option<Value>> {
+    let stored = sqlx::query_scalar!(
+        "SELECT contract FROM app_versions WHERE tenant=$1 AND app=$2::jsonb->>'id' AND version=$2::jsonb->>'version' AND manifest=$2 AND contract->>'version'=version",
+        t,
+        manifest
+    )
+    .fetch_optional(conn)
+    .await?;
+    Ok(stored.flatten())
+}
 /// The stored manifest and contract of one published version, for an explicit rollback.
 pub async fn version(
     conn: &mut PgConnection,

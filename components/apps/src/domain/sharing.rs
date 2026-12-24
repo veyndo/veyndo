@@ -1,5 +1,6 @@
 //! A capability one shop offers to the other shops of this installation: which document it is, the card the owner
 //! writes for it, what still holds it back, and the digests a decision is bound to. It reads and stores nothing.
+use crate::domain::package_contract::apart;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -99,8 +100,17 @@ pub struct Prepared {
     pub decisions: Vec<Decision>,
     pub document: Release,
     shown: Release,
-    /// The digest of the released document. An app keeps the digest of its build, because it leaves unchanged.
+    /// The digest of the released document. An app leaves unchanged, so its digest names its build; see [`app_digest`].
     pub digest: String,
+}
+
+/// The digest of an app as others get it: that of its build, and with a contract one over both. The reviews of the shop
+/// that built it are bound to the build alone.
+pub fn app_digest(build: &str, contract: Option<&Value>) -> String {
+    match contract {
+        Some(contract) => value_digest(&json!({"build": build, "contract": contract})),
+        None => build.to_owned(),
+    }
 }
 
 /// Projects a document and its card onto the written lists.
@@ -132,7 +142,7 @@ pub fn prepare(
     let shown = release(Kind::Card, &json!(card), &of_card, own);
     let document = release(source.kind, &source.document, &decisions, own);
     let digest = match source.kind {
-        Kind::App => source.digest.clone(),
+        Kind::App => app_digest(&source.digest, apart(source.document.clone()).1.as_ref()),
         _ => value_digest(&document.document),
     };
     Ok(Prepared {

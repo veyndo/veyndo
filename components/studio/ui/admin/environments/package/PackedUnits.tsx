@@ -11,8 +11,18 @@ import {
   type Decision,
 } from "../../../../../apps/ui/admin/developer/sharing/sharing-model";
 import { useUnitNames } from "../useUnitNames";
+import ContractFields from "./ContractFields";
 import type { PackedUnit, Preview } from "./package-model";
 import { usePackageText } from "./package-i18n";
+
+/** Reasons no choice of the owner changes. */
+const FIXED = new Set<Preview["left"][number]["reason"]>([
+  "undefined",
+  "unsealed",
+  "undescribed",
+  "unreadable",
+  "unsold",
+]);
 
 function Part({
   unit,
@@ -77,6 +87,20 @@ function Part({
             onDecisions={onDecisions}
           />
         ))}
+        {unit.contract && (
+          <details>
+            <summary>
+              {p("contractLeaves", { count: unit.contract.length })}
+            </summary>
+            <ContractFields
+              label={p("contractLeaves", { count: unit.contract.length })}
+              values={unit.contract.map(({ pointer, value }) => [
+                pointer,
+                value,
+              ])}
+            />
+          </details>
+        )}
         {unit.stays.length > 0 && (
           <p>{p("stays", { names: unit.stays.join(", ") })}</p>
         )}
@@ -138,7 +162,7 @@ export default function PackedUnits({
                 <Stack direction="row" align="center" gap="2" wrap>
                   <span>{nameOf(key)}</span>
                   <small>{staying(reason)}</small>
-                  {reason !== "undefined" && (
+                  {!FIXED.has(reason) && (
                     <Button
                       type="button"
                       size="sm"

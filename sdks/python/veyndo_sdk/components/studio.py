@@ -23,6 +23,11 @@ class StudioApi:
         """`GET /api/business-packages`. Permission `environments.read`."""
         return self._transport.request("GET", "/api/business-packages", {}, body=body, query=query, headers=headers)
 
+    def get_business_packages_pages(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`GET /api/business-packages/pages`. Permission `channels.read`."""
+        return self._transport.request("GET", "/api/business-packages/pages", {}, body=body, query=query, headers=headers)
+
     def get_environments(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:
         """`GET /api/environments`. Permission `environments.read`."""
@@ -137,6 +142,11 @@ class StudioApi:
             headers: Optional[dict[str, str]] = None) -> Any:
         """`POST /api/business-packages/export`. Permission `environments.manage`."""
         return self._transport.request("POST", "/api/business-packages/export", {}, body=body, query=query, headers=headers)
+
+    def post_business_packages_pages(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
+            headers: Optional[dict[str, str]] = None) -> Any:
+        """`POST /api/business-packages/pages`. Permission `channels.manage`."""
+        return self._transport.request("POST", "/api/business-packages/pages", {}, body=body, query=query, headers=headers)
 
     def post_business_packages_preview(self, *, body: Any = None, query: Optional[dict[str, Any]] = None,
             headers: Optional[dict[str, str]] = None) -> Any:

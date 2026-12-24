@@ -1,7 +1,8 @@
 //! The business of a shop as a signed package for another installation: what leaves and what holds it back, the files a
 //! Git repository can keep, and what a private sandbox of the receiving shop takes over after a person approved every
-//! permission, price and address. The format belongs to `veyndo_host::business_package`, the lists of what may leave to
-//! `veyndo_core::document_release` and the writing to the release chain of the studio component.
+//! permission, price, address, statement of an app contract and source of a page. The format belongs to
+//! `veyndo_host::business_package`, the lists of what may leave to `veyndo_core::document_release` and the writing to the
+//! release chain of the studio component.
 use crate::auth::SecureRoutes;
 use crate::foundation::App;
 use axum::Router;
@@ -16,6 +17,7 @@ mod import;
 mod inputs;
 mod leaving;
 mod origin;
+mod pages;
 mod review;
 mod selection;
 mod signing;
@@ -81,6 +83,11 @@ pub(crate) fn router() -> Router<App> {
             "/api/business-packages/export",
             &[("POST", "environments.manage")],
             post(export::export_http).layer(DefaultBodyLimit::max(DECISIONS)),
+        )
+        .secure_route(
+            "/api/business-packages/pages",
+            &[("GET", "channels.read"), ("POST", "channels.manage")],
+            get(pages::list_http).post(pages::build_http),
         )
         .secure_route(
             "/api/environments/{id}/package",

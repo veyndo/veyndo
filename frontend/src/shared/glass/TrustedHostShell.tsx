@@ -15,7 +15,7 @@ import {
   withQuery,
   type HeadlessRequest,
 } from "../../kit/api";
-import { useGlassText } from "../i18n/glass-i18n";
+import { SURFACE_WORDS, useGlassText, type Surface } from "../i18n/glass-i18n";
 import { useLocale } from "../i18n/i18n";
 import "./glass.css";
 
@@ -103,14 +103,6 @@ type DeploymentState = {
     contractDigest: string;
   } | null;
 };
-
-/** Where a generated experience is shown; the words of the selection. */
-const SURFACE_WORDS = {
-  storefront: "surfaceStorefrontLabel",
-  admin: "surfaceAdminLabel",
-  embed: "surfaceEmbedLabel",
-} as const;
-type Surface = keyof typeof SURFACE_WORDS;
 
 export function TrustedHostShell({
   request: currentRequest,

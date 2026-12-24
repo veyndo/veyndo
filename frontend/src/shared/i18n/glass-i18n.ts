@@ -330,6 +330,16 @@ const GLASS_MESSAGES = {
 export type GlassLocale = keyof typeof GLASS_MESSAGES;
 export type GlassTextKey = keyof (typeof GLASS_MESSAGES)["en"];
 
+/** Where a generated page is shown; the words of the selection. */
+export const SURFACE_WORDS = {
+  storefront: "surfaceStorefrontLabel",
+  admin: "surfaceAdminLabel",
+  embed: "surfaceEmbedLabel",
+} as const satisfies Record<string, GlassTextKey>;
+export type Surface = keyof typeof SURFACE_WORDS;
+export const isSurface = (name: string): name is Surface =>
+  Object.hasOwn(SURFACE_WORDS, name);
+
 function resolveGlassLocale(
   locale: Locale | GlassLocale | string,
 ): GlassLocale {

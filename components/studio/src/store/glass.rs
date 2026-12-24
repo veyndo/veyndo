@@ -301,6 +301,34 @@ pub async fn get_build_run(
     .await?)
 }
 
+/// The last run that built a page from the definition a business brought.
+pub async fn brought_run(
+    conn: &mut PgConnection,
+    tenant: &str,
+    definition: &str,
+) -> Result<Option<GlassBuildRun>> {
+    Ok(sqlx::query_as!(
+        GlassBuildRun,
+        r#"
+        SELECT
+            tenant, id, role, state, step_cursor, lease_owner,
+            lease_until::text AS lease_until,
+            model_lock_id, model_lock_digest, project_lock_digest, contract_digest,
+            direction_id, surface, sandbox_driver, checks, candidate_digest, error,
+            created_at::text AS "created_at!",
+            updated_at::text AS "updated_at!"
+        FROM public.glass_build_runs
+        WHERE tenant = $1 AND checks->'importedFrom'->>'digest' = $2
+        ORDER BY created_at DESC, id DESC
+        LIMIT 1
+        "#,
+        tenant,
+        definition
+    )
+    .fetch_optional(conn)
+    .await?)
+}
+
 pub struct NewArtifact<'a> {
     pub tenant: &'a str,
     pub digest: &'a str,

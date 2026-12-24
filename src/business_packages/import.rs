@@ -1,7 +1,7 @@
 //! The shop that takes a business over: into a private sandbox, in one transaction, after a person agreed to every
-//! permission, price and address in it and stated every value of their own. The writers are those of a release, so what
-//! they refuse here is what a release would refuse, and a refusal leaves no row. The live shop changes only with the
-//! release of the sandbox.
+//! permission, price, address, statement of a contract and source of a page in it and stated every value of their own.
+//! The writers are those of a release, so what they refuse here is what a release would refuse, and a refusal leaves no
+//! row. The live shop changes only with the release of the sandbox.
 use super::review::{Checked, Place, admit, checked, place, refused, standing, stated};
 use super::understood;
 use super::upgrade::{self, Plan, Said, State as Became};
@@ -28,7 +28,7 @@ struct Asked {
     /// The digest of the package the person looked at.
     digest: String,
     approve: bool,
-    /// The permissions, prices and addresses the person agreed to.
+    /// The permissions, prices, addresses, statements of a contract and sources of a page the person agreed to.
     #[serde(default)]
     approved: BTreeSet<String>,
     /// Values of this shop for the inputs of the package.
@@ -134,7 +134,7 @@ pub(super) async fn import_of(
         let standing = standing(h, place, &found, &shop).await?;
         if standing.replayed {
             tx.rollback().await?;
-            return Ok(json!({"business": business, "environment": environment, "written": [], "replayed": true, "off": [], "unchecked": []}));
+            return Ok(json!({"business": business, "environment": environment, "written": [], "replayed": true, "off": [], "unchecked": [], "pages": []}));
         }
         admit(&standing.against)?;
         let inputs = standing.inputs(&found, &shop, &asked.inputs)?;
@@ -147,6 +147,7 @@ pub(super) async fn import_of(
         let mut plan = upgrade::plan(a, h, &mut tx, (&found, &standing, &inputs), &shop, said).await?;
         admit(&plan.against)?;
         decided(&asked, &mut plan)?;
+        let pages: Vec<Value> = plan.pages().collect();
         let written: Vec<String> = plan.units.keys().cloned().collect();
         let units = Value::Object(plan.units);
         package::receive(&host, &mut tx, h, environment, &written, (&units, &shop)).await?;
@@ -156,8 +157,8 @@ pub(super) async fn import_of(
         tx.commit().await?;
         Ok(json!({
             "business": business, "environment": environment, "written": written, "replayed": false,
-            // What a person still does: switch flows on, and look at the values nobody could look up.
-            "off": plan.off, "unchecked": unchecked,
+            // What a person still does: switch flows on, look at the values nobody could look up, and have pages built.
+            "off": plan.off, "unchecked": unchecked, "pages": pages,
         }))
     })
     .await

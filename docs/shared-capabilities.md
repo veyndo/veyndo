@@ -60,6 +60,11 @@ An app leaves unchanged or not at all, because its reviews hold for its exact di
 stands in its [settings and secrets](app-settings-service.md), which are declared without values. A flow
 leaves without its author and switched off.
 
+If the shop published the version with a [contract](app-platform.md#signed-packages-versions-and-rollback), the
+contract is part of the offer: its fields are in the same list, and the digest of the offer covers both. A version
+has one running offer. If it got its contract after that, withdraw the offer first; until then another one with the
+contract is answered with `409`, and the running offer stays as it was approved.
+
 The languages of an offer are those in which every text of the version exists. Only shops with one of these as
 main language are offered it.
 
@@ -86,7 +91,7 @@ What arrives:
 
 | Kind | In your sandbox | Then |
 | --- | --- | --- |
-| App | the same definition with the same digest as a new version in App Studio, without any review; a program is built again from its text for your shop | your five reviews, sandbox, release |
+| App | the same definition with the same digest as a new version in App Studio, with the contract of the offer and without any review; a program is built again from its text for your shop | your five reviews, sandbox, release |
 | Flow | a flow that is switched off, with your values as named inputs of the environment | your test, then release the flow and its inputs |
 | Model | the model with your products, resources and partners, published there under its name | your test, then [release it with its offer](modular-business-models.md#release-a-model-from-a-sandbox) |
 
@@ -96,10 +101,15 @@ product or a customer group, has to exist in the environment. Other values are l
 Who a model pays is never part of an offer. The offer shows the role and the size of each share, and you name a partner of
 your own for it. A mail address and the shop itself are refused.
 
+The contract of an app says which tools an agent runs without asking and which apps call each other. Studio shows it with
+the version, and **Approve & install in sandbox** repeats its digest as `contractDigest`; without it the answer is `409`. It is
+checked like the contract of any other installation, and the release brings it to your shop with the app.
+
 Taken over again, a version you already have is not copied a second time and keeps its values; the answer says `replayed`.
 That also holds for several requests at once and after an attempt that ended early. An app or a model is refused with
 `409` if your shop uses its id for work of its own or took that id over from another shop, because the next version of
-an id replaces the one before.
+an id replaces the one before. The same `409` answers an offer that has another contract for a version you have: your
+version keeps its own, and the publisher needs a higher number.
 
 What came from another shop stays its work. This shop cannot offer it, nor a part that came with a model.
 
@@ -160,6 +170,8 @@ no field for customers, orders or credentials; it leaves out only definitions th
   imports it; the licence of the offer says what it may do with it.
 - Search by meaning needs the embedding model and Qdrant. Without them only words are compared, and an offer in
   another language may be missed.
+- A page made with [Glass](glass-experiences.md) is no capability of its own. It goes to another installation inside
+  [a business package](business-package.md#pages-made-with-glass), by the same list of fields.
 - There are no updates: a new version is a new offer. A shop that has the app installed is not shown another version of
   it and is told only of a withdrawal.
 - A search looks at the newest 1000 offers of the installation. An older one stays open under its address.

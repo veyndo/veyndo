@@ -16,6 +16,10 @@ export class StudioApi {
   getBusinessPackages(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/business-packages", {}, options);
   }
+  /** `GET /api/business-packages/pages` · permission `channels.read` */
+  getBusinessPackagesPages(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("GET", "/api/business-packages/pages", {}, options);
+  }
   /** `GET /api/environments` · permission `environments.read` */
   getEnvironments(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("GET", "/api/environments", {}, options);
@@ -107,6 +111,10 @@ export class StudioApi {
   /** `POST /api/business-packages/export` · permission `environments.manage` */
   postBusinessPackagesExport(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/business-packages/export", {}, options);
+  }
+  /** `POST /api/business-packages/pages` · permission `channels.manage` */
+  postBusinessPackagesPages(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/business-packages/pages", {}, options);
   }
   /** `POST /api/business-packages/preview` · permission `environments.manage` */
   postBusinessPackagesPreview(options?: RequestOptions): Promise<JsonValue> {

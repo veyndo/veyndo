@@ -53,6 +53,12 @@ const kinds = {
     "Flujo de pedidos",
   ],
   page: ["Page", "Seite", "Page", "Página"],
+  surface: [
+    "Generated page",
+    "Generierte Seite",
+    "Page générée",
+    "Página generada",
+  ],
   appdata: ["App data", "App-Daten", "Données d’app", "Datos de app"],
   app: ["App", "App", "App", "App"],
   flow: ["Flow", "Flow", "Flow", "Flow"],

@@ -14,7 +14,8 @@ pub fn permit(h: &RequestContext, keys: &[String]) -> Result<()> {
             "document" => "knowledge.write",
             "app" | "appdata" => "apps.manage",
             "b2b-company" | "b2b-unit" => "b2b.manage",
-            "channel" | "sitemedia" => "channels.manage",
+            // A page made with Glass is no unit of a release; a package brings its definition.
+            "channel" | "sitemedia" | "surface" => "channels.manage",
             "rule" | "promotion" | "flow" | "input" => "automation.manage",
             "company" | "company-channel" | "settings" | "settings-channel" | "experience"
             | "order-workflow" | "experiment" | "model" | "offer" | "pool" | "price-rule"
@@ -41,7 +42,7 @@ pub fn can_read(h: &RequestContext, key: &str) -> bool {
         "app" => "apps.read",
         "appdata" => "apps.manage",
         "b2b-company" | "b2b-unit" => "b2b.read",
-        "channel" | "sitemedia" => "channels.read",
+        "channel" | "sitemedia" | "surface" => "channels.read",
         "rule" | "promotion" | "flow" | "input" => "automation.read",
         _ => "settings.read",
     };

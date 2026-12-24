@@ -136,6 +136,7 @@ fn same(one: &Offer, other: &Offer) -> bool {
     };
     let said = |offer: &Offer| {
         json!([
+            offer.digest,
             offer.publisher,
             offer.license,
             offer.title,
@@ -188,12 +189,18 @@ pub async fn offer(
         withdrawn_at: None,
     };
     // Two people can decide at the same time; the second finds the offer of the first.
-    let version = format!("{t}:{}:{}", offer.kind, offer.digest);
+    let (digest, source) = (&offer.digest, &offer.source_digest);
+    let one = if offer.kind == Kind::App.name() {
+        source
+    } else {
+        digest
+    };
+    let version = format!("{t}:{}:{one}", offer.kind);
     locks::advisory(conn, &version, OFFERS).await?;
-    match rows::running(conn, t, &offer.kind, &offer.digest).await? {
+    match rows::running(conn, t, &offer.kind, digest, source).await? {
         Some(running) if same(&running, &offer) => Ok(running.id),
         Some(_) => Err(conflict(
-            "This version is on offer with another card or other decisions; withdraw that offer first",
+            "This version is on offer with another card, contract or other decisions; withdraw that offer first",
         )),
         None => {
             rows::insert(conn, t, &offer).await?;

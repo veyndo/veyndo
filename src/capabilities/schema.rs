@@ -272,7 +272,7 @@ fn other_properties(name: &str) -> Value {
             json!({"environment":{"type":"string"},"prompt":{"type":"string"},"summary":{"type":"object"},"manifest":{"type":"object"},"parent":{"type":"string","maxLength":64,"description":"Digest of the version the change was made on. The answer is merged with it: a person's edits stay and every difference is returned under conflicts."},"current":{"type":"object","description":"The definition the change was made on when it is a later, unsaved state of parent."}})
         }
         "developer.stage" => {
-            json!({"buildId":{"type":"string"},"digest":{"type":"string"},"approve":{"type":"boolean"}})
+            json!({"buildId":{"type":"string"},"digest":{"type":"string"},"contractDigest":{"type":"string","maxLength":64,"description":"The contractDigest of the build, for a version that came with a contract."},"approve":{"type":"boolean"}})
         }
         "developer.task" => {
             json!({"environment":{"type":"string"},"prompt":{"type":"string","maxLength":8000},"agent":{"type":"string"},"manifest":{"type":"object"},"parent":{"type":"string","maxLength":64},"context":{"type":"object","properties":{"view":{"type":"string"},"selected":{"type":"string"},"language":{"type":"string"},"channel":{"type":"string","enum":["*"]}},"required":["view","selected","language","channel"],"additionalProperties":false},"references":{"type":"object","properties":{"urls":{"type":"array","maxItems":3,"items":{"type":"string","maxLength":2000}},"images":{"type":"array","maxItems":2,"items":{"type":"string","maxLength":1400000}}},"additionalProperties":false}})

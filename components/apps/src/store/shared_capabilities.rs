@@ -95,12 +95,14 @@ pub async fn of_shop(conn: &mut PgConnection, t: &str) -> Result<Vec<Offer>> {
     .await?)
 }
 
-/// The running offer of one version of a document, if there is one.
+/// The running offer of one version of a document, if there is one. An app has one per build: with the contract it got
+/// later it is still the same version.
 pub async fn running(
     conn: &mut PgConnection,
     t: &str,
     kind: &str,
     digest: &str,
+    source_digest: &str,
 ) -> Result<Option<Offer>> {
     Ok(sqlx::query_as!(
         Offer,
@@ -108,11 +110,12 @@ pub async fn running(
         SELECT id, kind, source_id, source_version, source_digest, name, version, digest, publisher, license,
             title, description, inputs, decisions, sentences, languages, state, offered_by, offered_at::text AS "offered_at!",
             withdrawn_at::text AS withdrawn_at
-        FROM public.shared_capabilities WHERE tenant=$1 AND kind=$2 AND digest=$3 AND state='shared'
+        FROM public.shared_capabilities WHERE tenant=$1 AND kind=$2 AND (digest=$3 OR (kind='app' AND source_digest=$4)) AND state='shared' LIMIT 1
         "#,
         t,
         kind,
-        digest
+        digest,
+        source_digest
     )
     .fetch_optional(conn)
     .await?)
@@ -352,6 +355,8 @@ pub struct StudioVersion {
     pub id: String,
     pub digest: String,
     pub environment: String,
+    /// The contract it arrived with.
+    pub contract: Option<Value>,
 }
 /// The version of an app in the App Studio of this shop.
 pub async fn studio_version(
@@ -362,7 +367,7 @@ pub async fn studio_version(
 ) -> Result<Option<StudioVersion>> {
     Ok(sqlx::query_as!(
         StudioVersion,
-        "SELECT id, digest, environment FROM public.developer_builds WHERE tenant=$1 AND app=$2 AND version=$3",
+        "SELECT id, digest, environment, lineage->'contract' AS contract FROM public.developer_builds WHERE tenant=$1 AND app=$2 AND version=$3",
         t,
         app,
         version

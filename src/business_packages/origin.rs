@@ -14,7 +14,7 @@ pub(super) struct Base {
     pub units: BTreeMap<String, Value>,
 }
 
-fn unreadable() -> Error {
+pub(super) fn unreadable() -> Error {
     Error(
         StatusCode::INTERNAL_SERVER_ERROR,
         "The recorded origin of a business cannot be read".into(),

@@ -60,7 +60,12 @@ export interface Inputs5 {
     prompt: string;
     summary: JsonValue;
   };
-  "developer.stage": { approve: boolean; buildId: string; digest: string };
+  "developer.stage": {
+    approve: boolean;
+    buildId: string;
+    contractDigest?: string;
+    digest: string;
+  };
   "developer.task": {
     agent: string;
     context?: {

@@ -1,12 +1,12 @@
 //! What a package brings before anything is written: that its publisher signed exactly these files, that only released
-//! fields are in them, and every permission, price and address a person of this shop has to agree to. The same check
-//! runs again when the package is imported.
+//! fields are in them, and every permission, price, address and statement of a contract a person of this shop has to
+//! agree to. The same check runs again when the package is imported.
 use super::export::{CARD, card, refusal};
 use super::inputs::Inputs;
 use super::leaving::carried;
 use super::origin::{self, Base};
 use super::upgrade::{self, Plan, Said, State as Became};
-use super::{Tx, understood, units};
+use super::{Tx, pages, understood, units};
 use crate::auth::permit;
 use crate::foundation::App;
 use crate::modular_commerce::sharing::{self, Share};
@@ -20,6 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use veyndo::tenant_scope::{Scope, scoped};
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_platform::domain::distribution::{Registered, signed_by};
+use veyndo_app_platform::domain::package_contract::{apart, beside, statements};
 use veyndo_app_storage::build_versions::digest as package_digest;
 use veyndo_core::document::view;
 use veyndo_core::document_merge::Decisions;
@@ -27,7 +28,7 @@ use veyndo_core::document_release::{Kind, Own, Reason, Release, child, input, re
 use veyndo_core::localized::valid_locale_key;
 use veyndo_core::process_config;
 use veyndo_core::{Error, RequestContext, Result, StatusCode, bad};
-use veyndo_host::business_package::{Fault, Files, Head, Package, Signature, message};
+use veyndo_host::business_package::{FORMAT, Fault, Files, Head, Package, Signature, message};
 use veyndo_host::plan::digest;
 use veyndo_marketing::domain::flow_actions;
 use veyndo_shop::domain::defaults::decode;
@@ -40,7 +41,7 @@ use veyndo_studio::store::staging_clone::active_manifests;
 pub(super) struct Ask {
     /// The digest of the rest, so an approval holds for exactly this value.
     pub id: String,
-    /// `permission`, `price` or `address`.
+    /// `permission`, `contract`, `code`, `price` or `address`.
     pub kind: &'static str,
     pub unit: String,
     pub pointer: String,
@@ -86,7 +87,7 @@ fn authentic(package: &Package, signature: Option<Signature>, keys: &Value) -> R
     signed_by(
         keys,
         (publisher, key),
-        &message(publisher, key, &package.digest()),
+        &message(package.head.format, publisher, key, &package.digest()),
         &signature.signature,
         "The signature does not match the content of the package",
     )
@@ -130,6 +131,29 @@ fn items<'a>(value: &'a Value, pointer: &str) -> impl Iterator<Item = (usize, &'
     items.into_iter().flatten().enumerate()
 }
 
+/// The definition of an app and its contract, as one unit of a package holds them.
+fn definition(key: &str, value: &Value) -> Result<(Manifest, Option<Value>)> {
+    let (manifest, contract) = apart(value.clone());
+    let manifest =
+        serde_json::from_value(manifest).map_err(|_| bad(format!("{key} is no app definition")))?;
+    Ok((manifest, contract))
+}
+
+/// Refuses a contract an installation of this app would refuse.
+fn contracted(key: &str, value: &Value, keys: &Value) -> Result<()> {
+    let (manifest, contract) = definition(key, value)?;
+    let read = contract.map(|contract| beside(&manifest, &contract, keys));
+    read.transpose().map(|_| ()).map_err(|error| {
+        let place = format!("{key}#/contract");
+        refused(
+            StatusCode::BAD_REQUEST,
+            "invalid",
+            &place,
+            format!("{place}: {}", error.1),
+        )
+    })
+}
+
 /// What a unit makes the shop do, charge or call.
 pub(super) fn asks(key: &str, kind: Kind, value: &Value, found: &Release) -> Result<Vec<Ask>> {
     #[derive(Default, Deserialize)]
@@ -140,8 +164,7 @@ pub(super) fn asks(key: &str, kind: Kind, value: &Value, found: &Release) -> Res
     let mut asked: Vec<(&'static str, String, Value)> = Vec::new();
     match kind {
         Kind::App => {
-            let manifest: Manifest = serde_json::from_value(value.clone())
-                .map_err(|_| bad(format!("{key} is no app definition")))?;
+            let (manifest, contract) = definition(key, value)?;
             for (at, permission) in manifest.permissions.iter().enumerate() {
                 asked.push((
                     "permission",
@@ -149,6 +172,9 @@ pub(super) fn asks(key: &str, kind: Kind, value: &Value, found: &Release) -> Res
                     json!(permission),
                 ));
             }
+            // By its contract an agent runs a tool without asking, another app calls it, and a way back changes records.
+            let stated = contract.iter().flat_map(statements);
+            asked.extend(stated.map(|(at, stated)| ("contract", format!("/contract{at}"), stated)));
         }
         Kind::Flow => {
             let own = std::iter::once((String::new(), value));
@@ -194,6 +220,10 @@ pub(super) fn asks(key: &str, kind: Kind, value: &Value, found: &Release) -> Res
             "code" if kind == Kind::App => {
                 asked.push(("price", field.pointer.clone(), field.value.clone()));
             }
+            // What somebody wrote for a page runs in the browser of whoever opens it.
+            "code" if kind == Kind::Surface => {
+                asked.push(("code", field.pointer.clone(), field.value.clone()));
+            }
             // Nobody reads a compiled program, so its digest stands for it.
             "component" if kind == Kind::App => {
                 asked.push(("price", field.pointer.clone(), json!(digest(&field.value))));
@@ -207,7 +237,9 @@ pub(super) fn asks(key: &str, kind: Kind, value: &Value, found: &Release) -> Res
         Reason::PhoneNumber,
         Reason::AccountNumber,
     ];
-    for finding in &found.findings {
+    // A person agrees to the sources of a page as a whole, with every address in them.
+    let findings = found.findings.iter().filter(|_| kind != Kind::Surface);
+    for finding in findings {
         if foreign.contains(&finding.reason) {
             let stated = value.pointer(&finding.pointer).cloned();
             let stated = stated.unwrap_or_else(|| json!(finding.excerpt));
@@ -241,7 +273,9 @@ pub(super) fn checked(files: &Files, keys: &Value) -> Result<Checked> {
             Fault::Publisher => {
                 "Somebody else signed this package than the publisher it names".into()
             }
-            Fault::Format => "This installation reads another format of packages".into(),
+            Fault::Format => {
+                format!("This installation reads packages up to format {FORMAT} and not this one")
+            }
             Fault::Size => "The package has too many files or bytes".into(),
         };
         refused(
@@ -283,6 +317,12 @@ pub(super) fn checked(files: &Files, keys: &Value) -> Result<Checked> {
             return Err(refused(StatusCode::BAD_REQUEST, "layout", key, detail));
         }
         let found = released(key, release(kind, value, &[], &own))?;
+        if kind == Kind::App {
+            contracted(key, value, keys)?;
+        }
+        if kind == Kind::Surface {
+            pages::sound(key, value, &package)?;
+        }
         all.extend(asks(key, kind, value, &found)?);
         inputs.extend(found.inputs.clone());
         if kind == Kind::Model {

@@ -21,6 +21,7 @@ from .installation import BINARY
 LOCALES = ('en-GB', 'de-DE', 'es-ES', 'fr-FR')
 MODEL, ROOM = 'workshop-day', 'workshop-bench'
 SERVICE, FIXED = 'workshop_bell', 'https://bell.example.test/rooms/42'
+PORT, DESK = 'workshop.notes', 'workshop_desk'
 OFFER = f'offer:offer:{MODEL}@1.0.0'
 PAGE = 'appdata:site_builder:pages:workshop-day'
 UNITS = {'app:workshop_notes', 'flow:ring_bell', 'flow:tag_workshop', f'model:{MODEL}@1.0.0', OFFER, PAGE, f'pool:{ROOM}', 'price-rule:tenth_free@1.0.0',
@@ -84,7 +85,23 @@ def notes():
     return {'id': 'workshop_notes', 'version': '1.0.0', 'coreApi': '1', 'runtime': 'declarative',
             'name': words('Workshop notes', 'Werkstattnotizen', 'Notas del taller', 'Notes d’atelier'), 'permissions': ['data.read', 'data.write'],
             'entities': [{'name': 'notes', 'fields': fields}],
-            'actions': [{'name': 'save', 'handler': 'save', 'entity': 'notes', 'description': 'Save a note', 'public': False, 'flowAllowed': True, 'inputSchema': kept}]}
+            'actions': [{'name': 'save', 'handler': 'save', 'entity': 'notes', 'description': 'Save a note', 'public': False, 'flowAllowed': True, 'inputSchema': kept,
+                         'outputSchema': {'type': 'object'}}]}
+
+
+def noted(app, **other):
+    """The contract of a version of that app, as a shop keeps it: an agent saves a note without asking, and other apps call it under the name of its port."""
+    [save] = app['actions']
+    port = {'name': PORT, 'version': '1.0.0', 'action': 'save', 'inputSchema': save['inputSchema'], 'outputSchema': save['outputSchema']}
+    facts = {'reversibility': {'kind': 'reversible'}, 'risk': 'low', 'effects': [], 'data': {'entities': ['app'], 'money': False, 'stock': False, 'pii': False}}
+    return {'app': app['id'], 'version': app['version'], 'tools': {'save': facts}, 'provides': [port], **other}
+
+
+def desk():
+    """Another app the workshop made: it has no records of the notes and writes them through their port."""
+    app = {'id': DESK, 'version': '1.0.0', 'coreApi': '1', 'runtime': 'declarative', 'name': words('Workshop desk', 'Werkstattpult', 'Mostrador del taller', 'Comptoir de l’atelier'),
+           'permissions': ['data.read', 'data.write'], 'entities': [], 'actions': []}
+    return {'manifest': app, 'contract': {'app': DESK, 'version': '1.0.0', 'consumes': [{'name': PORT, 'version': '^1.0'}]}}
 
 
 def step(node, action, config, following=None):
@@ -135,7 +152,7 @@ class Workshop(Shop):
             published_sale.part('membership-access', member)])
         self.sell(MODEL)
         self.post('/eis/evaluators', {'portId': 'tenth_free', 'version': '1.0.0', 'sourceWat': TENTH, 'unitSchema': {}})
-        self.req('/api/apps', consent({'manifest': notes()}), self.owner)
+        self.req('/api/apps', consent({'manifest': notes(), 'contract': noted(notes())}), self.owner)
         self.automation('rules', 'big_order', {'name': words('Big order', 'Große Bestellung', 'Pedido grande', 'Grosse commande'), 'active': True,
                                                'condition': {'type': 'shopwareCondition', 'name': 'cartCartAmount', 'config': {'operator': '>', 'amount': 90}}})
         self.automation('promotions', 'first_day', {

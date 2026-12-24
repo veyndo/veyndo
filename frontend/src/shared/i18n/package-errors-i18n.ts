@@ -75,6 +75,18 @@ const reasons: Record<string, readonly string[]> = {
     "Vérifiez exactement ce paquet et approuvez-le.",
     "Comprueba exactamente este paquete y apruébalo.",
   ],
+  contract: [
+    "The contract statement at {name} is not approved yet.",
+    "Die Vertragsangabe bei {name} ist noch nicht freigegeben.",
+    "La clause de contrat à {name} n’est pas encore approuvée.",
+    "La cláusula de contrato en {name} aún no está aprobada.",
+  ],
+  code: [
+    "The page source at {name} is not approved yet.",
+    "Die Seitenquelle bei {name} ist noch nicht freigegeben.",
+    "La source de page à {name} n’est pas encore approuvée.",
+    "La fuente de página en {name} aún no está aprobada.",
+  ],
   permission: [
     "The permission at {name} is not approved yet.",
     "Die Berechtigung bei {name} ist noch nicht freigegeben.",
@@ -154,11 +166,24 @@ const reasons: Record<string, readonly string[]> = {
     "Cette installation n’a pas le modèle commercial {name} tel que l’éditeur le vend.",
     "Esta instalación no tiene el modelo de negocio {name} tal como lo vende el editor.",
   ],
-  surface: [
-    "This installation cannot build {name} from a package.",
-    "Diese Installation kann {name} nicht aus einem Paket bauen.",
-    "Cette installation ne peut pas construire {name} à partir d’un paquet.",
-    "Esta instalación no puede construir {name} a partir de un paquete.",
+  // The pages a business brought.
+  page: [
+    "The business brought no such page {name} into this shop. Look at its pages again.",
+    "Das Geschäft hat diese Seite {name} nicht in diesen Shop gebracht. Sieh dir seine Seiten noch einmal an.",
+    "L’activité n’a pas apporté cette page {name} dans cette boutique. Regardez de nouveau ses pages.",
+    "El negocio no trajo esta página {name} a esta tienda. Vuelve a mirar sus páginas.",
+  ],
+  live: [
+    "Pages are built and measured in the live shop. Release the sandbox first, then build {name} there.",
+    "Seiten werden im Live-Shop gebaut und gemessen. Veröffentliche zuerst die Sandbox und baue {name} dann dort.",
+    "Les pages sont construites et mesurées dans la boutique en ligne. Publiez d’abord l’espace de test, puis construisez-y {name}.",
+    "Las páginas se construyen y se miden en la tienda en vivo. Publica primero el entorno de pruebas y construye allí {name}.",
+  ],
+  buildHost: [
+    "This installation has no page verifier, so nobody can build and measure {name} here.",
+    "Diese Installation hat keinen Seitenprüfer, also kann hier niemand {name} bauen und messen.",
+    "Cette installation n’a pas de vérificateur de pages, donc personne ne peut construire et mesurer {name} ici.",
+    "Esta instalación no tiene verificador de páginas, así que nadie puede construir y medir {name} aquí.",
   ],
   sameNumber: [
     "Your shop published {name} with other content, and a published version never changes. Keep yours, and ask the publisher for a higher version.",

@@ -269,8 +269,9 @@ veyndo package list
   A folder that already holds a package keeps its publisher, name, version and card, and every
   file that is no part of the package, such as `.git` or a README.
 - Sign the folder with the server binary: `veyndo --sign-package <folder> <key id> < seed`.
-- `check` lists every permission, price and address, what becomes of each part the shop has already,
-  and every reason against the package. With a reason against it the exit code is 10, while a place
+- `check` lists every permission, contract of an app, page source, price and address, what becomes of
+  each part the shop has already, every page this installation cannot build yet, and every reason
+  against the package. With a reason against it the exit code is 10, while a place
   waits for a choice it is 7.
 - `import` lists the same, asks for confirmation and writes into the sandbox. `--yes` approves
   exactly what is listed. Without `--sandbox` it makes a new one. A missing `--input` ends with

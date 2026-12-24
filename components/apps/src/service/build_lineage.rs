@@ -73,6 +73,9 @@ pub struct Lineage {
     pub input: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub output: Option<Value>,
+    /// The contract another shop offered this version with. The person who installs the version approves it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub contract: Option<Value>,
 }
 impl Lineage {
     pub fn proposal(&self) -> Option<Proposal> {
@@ -95,6 +98,7 @@ impl From<Proposal> for Lineage {
             base: p.base,
             input: Some(p.input),
             output: Some(p.output),
+            contract: None,
         }
     }
 }

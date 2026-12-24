@@ -132,6 +132,11 @@ pub(crate) struct Verifier {
 }
 
 impl Verifier {
+    /// Whether this installation shares a key with a page verifier, without which no page is built or measured.
+    pub(crate) fn configured() -> bool {
+        require_secret_env(RUNNER_KEY).is_ok()
+    }
+
     pub(crate) async fn state(a: &App) -> Result<Self> {
         let unanswered_since = scoped(Scope::System, async {
             let mut tx = a.core.db.begin().await?;
@@ -141,7 +146,7 @@ impl Verifier {
         })
         .await?;
         Ok(Self {
-            configured: require_secret_env(RUNNER_KEY).is_ok(),
+            configured: Self::configured(),
             unanswered_since,
         })
     }

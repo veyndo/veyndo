@@ -14,7 +14,7 @@ from . import business_files as files
 from . import published_sale
 from .app_approval import consent
 from .business_records import COMMERCE
-from .packaged_business import MODEL, PAGE, ROOM, Workshop, notes, words
+from .packaged_business import MODEL, PAGE, ROOM, Workshop, noted, notes, words
 
 NAME = 'bench-day'
 APP, PROMOTION, TAGGING, RULE = 'app:workshop_notes', 'promotion:first_day', 'flow:tag_workshop', 'rule:big_order'
@@ -77,7 +77,7 @@ class Origin(Workshop):
         self.req(f'/api/merchant/products/{self.products[1]}', helmet, self.owner, method='PUT')
         rewrite(self, 'flows', 'tag_workshop', lambda flow: flow['pipeline']['nodes'][0]['config'].update(tags=['workshop', 'bench']), self.owner)
         self.post('/capacity/pools', {'resourceKey': ROOM, 'totalCapacity': 6, 'unit': 'place'})
-        self.req('/api/apps', consent({'manifest': newer_notes()}), self.owner)
+        self.req('/api/apps', consent({'manifest': newer_notes(), 'contract': noted(newer_notes())}), self.owner)
         rewrite(self, 'promotions', 'first_day', lambda promotion: promotion.update(amount=6), self.owner)
 
     def reshape(self):

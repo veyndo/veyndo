@@ -555,6 +555,12 @@ together, and one that would be left without the other is refused with
 `/contract/consumes` or `/contract/provides`. A contract grants nothing. Whoever
 releases an app needs every right the app uses, as for its installation.
 
+A contract also leaves with its app: in a [business package](business-package.md#what-belongs-to-the-business) for another
+installation and in an [offer to other shops](shared-capabilities.md#what-may-leave) of the same one. The signature
+of the package or the digest of the offer covers it, every field is on the list of what may leave, and the
+person who takes the app over approves it before it is installed. An unsigned app has no signature of its own there
+either. A version that a shop published with a contract keeps it against any other under the same number.
+
 **Upgrade** stays the ordinary explicit installation with consent and the
 Manifest's `schemaMigrations`. A plain downgrade is refused. **Rollback** is
 explicit: `POST /api/apps/<app>/rollback {"version":"1.0.0","approve":true}`

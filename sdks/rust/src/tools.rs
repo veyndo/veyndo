@@ -9882,6 +9882,13 @@ pub struct DeveloperStageInput {
     pub approve: bool,
     #[serde(rename = "buildId")]
     pub build_id: String,
+    /// The contractDigest of the build, for a version that came with a contract.
+    #[serde(
+        rename = "contractDigest",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub contract_digest: Option<String>,
     #[serde(rename = "digest")]
     pub digest: String,
 }
@@ -13998,7 +14005,7 @@ impl Tool for MerchantPackageExportInput {
     type Output = MerchantPackageExportOutput;
 }
 
-/// Input of `merchant.package.review`: Check a signed business package against a private environment: what arrives, what the shop changed since the version it has, every place that waits for a choice, every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing
+/// Input of `merchant.package.review`: Check a signed business package against a private environment: what arrives, what the shop changed since the version it has, every place that waits for a choice, every permission, price, address and statement of an app contract to approve, the inputs to state and every reason against it. Writes nothing
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantPackageReviewInput {
     /// The choice of a person for units that wait: '{unit: {revision: 0, decisions: {pointer: "mine" or "ai"}}}'. 'mine' keeps what the shop has, 'ai' takes what the publisher signed.
@@ -14040,12 +14047,12 @@ impl Tool for MerchantPackageReviewInput {
     type Output = MerchantPackageReviewOutput;
 }
 
-/// Input of `merchant.package.import`: Import a reviewed business package, the first or a later version, into a private environment with the approved permissions, prices and addresses and the choice of a person at every place that waits; the live shop changes only with a release
+/// Input of `merchant.package.import`: Import a reviewed business package, the first or a later version, into a private environment with the approved permissions, prices, addresses and contract statements and the choice of a person at every place that waits; the live shop changes only with a release
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct MerchantPackageImportInput {
     #[serde(rename = "approve")]
     pub approve: bool,
-    /// The ids of the permissions, prices and addresses that were approved.
+    /// The ids of the permissions, prices, addresses and contract statements that were approved.
     #[serde(rename = "approved", default, skip_serializing_if = "Option::is_none")]
     pub approved: Option<Vec<String>>,
     /// The choice of a person for units that wait: '{unit: {revision: 0, decisions: {pointer: "mine" or "ai"}}}'. 'mine' keeps what the shop has, 'ai' takes what the publisher signed.

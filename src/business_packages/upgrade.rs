@@ -5,8 +5,9 @@ use super::inputs::Inputs;
 use super::leaving::carried;
 use super::review::{Against, Ask, Checked, Standing, asks, refused, untold};
 use super::units::{self, Locales, PAGES};
-use super::{Tx, origin::Base};
+use super::{Tx, origin::Base, pages};
 use crate::foundation::App;
+use crate::glass_ops_quality::Verifier;
 use crate::modular_commerce::{release_units, sharing};
 use crate::staging::Releases;
 use serde::{Deserialize, Serialize};
@@ -28,7 +29,7 @@ use veyndo_studio::service::staging::{How, Outcome, Sides, place};
 
 /// Starts the key of the one choice about what the shop sells as a model.
 pub(super) const SELLS: &str = "sells:";
-/// A published version of a model or a price rule never changes, so only that of this shop can stay.
+/// A published version of a model, a price rule or an app never changes, so only that of this shop can stay.
 const SAME_NUMBER: &str = "sameNumber";
 
 /// What a person said about the parts of a package the shop has already.
@@ -111,6 +112,14 @@ pub(super) struct Plan {
 impl Plan {
     pub(super) fn waiting(&self) -> impl Iterator<Item = &Step> {
         self.steps.iter().filter(|step| step.state == State::Waits)
+    }
+
+    /// The pages made with Glass that wait in this shop for a build, with what keeps it from building them.
+    pub(super) fn pages(&self) -> impl Iterator<Item = Value> {
+        let arrives = |step: &&Step| [State::New, State::Taken].contains(&step.state);
+        let steps = self.steps.iter().filter(arrives);
+        let pages = steps.filter(|step| step.kind == Some(Kind::Surface));
+        pages.map(|step| json!({"key": step.key, "reason": step.reason}))
     }
 }
 
@@ -296,15 +305,14 @@ fn on_sale(settings: &Value, sells: &[&Needed]) -> Option<Value> {
 }
 
 /// A unit as it would arrive, with everything a package leaves out as this shop has it: the category and the pictures of a
-/// product, whether a flow runs, the contract of an app in the version it was published with. An editor may keep the texts of the main language a second time; then they are kept so.
+/// product, whether a flow runs, the contract of an app the package states none for in this version. An editor may keep the texts of the main language a second time; then they are kept so.
 fn settled(kind: Kind, mut unit: Value, own: &Value, own_words: &Own, locales: &Locales) -> Value {
     let document = units::document(kind, own, locales);
     let mut stays = release(kind, &document, &[], own_words).stays;
     if [Kind::Flow, Kind::App].contains(&kind) {
         stays.push("/active".into());
     }
-    let version = |unit: &Value| unit.pointer("/manifest/version").cloned();
-    if kind == Kind::App && version(&unit) == version(own) {
+    if kind == Kind::App && numbered(&unit) == numbered(own) && unit.get("contract").is_none() {
         stays.push("/contract".into());
     }
     for pointer in stays {
@@ -347,6 +355,27 @@ fn settled(kind: Kind, mut unit: Value, own: &Value, own_words: &Own, locales: &
         }
     }
     unit
+}
+
+/// The version of an app as the shop holds it.
+fn numbered(unit: &Value) -> Option<&str> {
+    unit.pointer("/manifest/version").and_then(Value::as_str)
+}
+
+/// Whether this shop published another content under the number that arrives. A version of an app without a contract may
+/// still get one, as with an installation.
+fn renumbered(kind: Kind, own: &Value, new: &Value) -> bool {
+    let of = |unit: &Value, name: &str| unit.get(name).cloned();
+    match kind {
+        Kind::PriceRule => of(own, "digest") != of(new, "digest"),
+        Kind::App => {
+            let contract = of(own, "contract");
+            numbered(own) == numbered(new)
+                && (of(own, "manifest") != of(new, "manifest")
+                    || contract.is_some() && contract != of(new, "contract"))
+        }
+        _ => false,
+    }
 }
 
 /// Whether this shop has a unit as the package states it. In the place of an input it has a value or an input of its
@@ -645,14 +674,25 @@ impl<'a> Meeting<'a> {
         self.step(key, state);
     }
 
+    /// A page made with Glass writes no row of the shop: its definition arrives with the origin of the business, and
+    /// what is live stays until a person of the shop has it built, measured and put live.
+    fn page(&mut self, key: &str) {
+        let arrives = self.found.package.units.get(key);
+        let before = self.standing.base.as_ref();
+        let before = before.and_then(|base| base.units.get(key));
+        let state = match before {
+            _ if self.said.keep.contains(key) => State::Kept,
+            None => State::New,
+            before if before == arrives => State::Same,
+            Some(_) => State::Taken,
+        };
+        self.step(key, state).reason = (!Verifier::configured()).then_some(pages::BUILD_HOST);
+    }
+
     fn unit(&mut self, key: &str, new: &Version<'a>, base: Option<&Version<'a>>) -> Result<()> {
         let kind = units::kind(key).ok_or_else(|| bad(format!("Unknown unit {key}")))?;
         if kind == Kind::Surface {
-            let detail = format!(
-                "This installation builds no surface from a package yet, so {key} cannot be imported"
-            );
-            self.refuse("surface", key, detail);
-            self.step(key, State::Refused);
+            self.page(key);
             return Ok(());
         }
         if kind == Kind::Model {
@@ -700,10 +740,8 @@ impl<'a> Meeting<'a> {
                 to = own.clone();
             }
         }
-        // A published price rule never changes, so another one of the same version is a question whoever changed it.
-        let same_number = kind == Kind::PriceRule
-            && !unchanged
-            && own.is_some_and(|own| own.get("digest") != to.get("digest"));
+        // What was published under a number never changes, so another content of it is a question whoever changed it.
+        let same_number = !unchanged && own.is_some_and(|own| renumbered(kind, own, &to));
         if same_number {
             from = None;
         }
@@ -842,17 +880,43 @@ impl<'a> Meeting<'a> {
         }
     }
 
+    /// What this shop agreed to with an earlier version of the business and still has. A part it left out of that version, or
+    /// has something of its own in the place of, was never agreed to as the publisher states it. A page leaves no unit here,
+    /// and a build takes it as a whole, so another definition of it is agreed to as a whole.
+    fn agreed(&self, base: Option<&Base>) -> Result<BTreeSet<String>> {
+        let mut agreed = BTreeSet::new();
+        for (key, value) in base.into_iter().flat_map(|base| &base.units) {
+            let Some((kind, own)) = units::kind(key).zip(self.shop.get(key)) else {
+                continue;
+            };
+            let stated = asks(
+                key,
+                kind,
+                value,
+                &release(kind, value, &[], &Own::default()),
+            )?;
+            // A published version of a model never changes, and the shop holds it in another form than a package.
+            let here = (kind != Kind::Model).then(|| {
+                let document = units::document(kind, own, &self.standing.locales);
+                let found = release(kind, &document, &[], &self.own);
+                // What nobody can read here says nothing about what was agreed to.
+                asks(key, kind, &document, &found).unwrap_or_default()
+            });
+            let has = |ask: &Ask| {
+                here.as_ref().is_none_or(|here| {
+                    here.iter()
+                        .any(|own| (own.kind, &own.value) == (ask.kind, &ask.value))
+                })
+            };
+            agreed.extend(stated.into_iter().filter(has).map(|ask| ask.id));
+        }
+        Ok(agreed)
+    }
+
     /// Keeps of everything a person agrees to in the package what this shop did not agree to before and would get now. A
     /// price that waits for a choice between two values is agreed to with that choice.
     fn asks(&mut self, base: Option<&Base>) -> Result<()> {
-        let mut agreed = BTreeSet::new();
-        for (key, value) in base.into_iter().flat_map(|base| &base.units) {
-            if let Some(kind) = units::kind(key) {
-                let own = Own::default();
-                let known = asks(key, kind, value, &release(kind, value, &[], &own))?;
-                agreed.extend(known.into_iter().map(|ask| ask.id));
-            }
-        }
+        let agreed = self.agreed(base)?;
         let steps: BTreeMap<&str, &Step> = self
             .plan
             .steps
@@ -1050,6 +1114,15 @@ mod tests {
             settle("1.1.0"),
             json!({"manifest": {"id": "notes", "version": "1.1.0"}, "active": false})
         );
+        // One that is stated arrives as it is stated, so that it can be seen to be another one.
+        let mut stated = arrives("1.0.0");
+        stated["contract"] = json!({"version": "1.0.0", "provides": []});
+        let settled = settled(Kind::App, stated.clone(), &own, &Own::default(), &locales);
+        assert_eq!(settled["contract"], stated["contract"]);
+        assert!(renumbered(Kind::App, &own, &settled));
+        assert!(!renumbered(Kind::App, &own, &own));
+        assert!(!renumbered(Kind::App, &own, &arrives("1.1.0")));
+        assert!(!renumbered(Kind::App, &arrives("1.0.0"), &settled));
     }
 
     #[test]

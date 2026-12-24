@@ -9,6 +9,7 @@ pub mod composition;
 pub mod design_system;
 mod edit;
 pub mod glass;
+pub mod glass_definition;
 pub mod glass_operations;
 pub mod glass_regions;
 mod glass_render;
