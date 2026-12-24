@@ -2,6 +2,10 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs23 {
+  "commerce.reconcile": { openBalanceMinor?: number; orderId: string } & Record<
+    string,
+    JsonValue
+  >;
   "commerce.tasks.plan": {
     channel: "agent" | "storefront" | "admin" | "embed";
     profileId: string;
@@ -61,14 +65,5 @@ export interface Inputs23 {
     amendmentId: string;
     approvalDigest?: string | null;
     proposalDigest: string;
-  };
-  "commerce.eis.submit_attestation": {
-    agreementId: string;
-    approvalDigest?: string | null;
-    attestationType: string;
-    evidence?: JsonValue;
-    obligationId: string;
-    outboxEffect?: JsonValue | null;
-    proofDigest: string;
   };
 }

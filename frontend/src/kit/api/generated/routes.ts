@@ -317,6 +317,7 @@ export const routeSources = {
   "POST /api/merchant/commerce/rentals/transition": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/specs/compile": "src/modular_commerce_v4.rs",
   "POST /api/merchant/commerce/splits": "src/modular_commerce.rs",
+  "POST /api/merchant/commerce/splits/recover": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/splits/refund": "src/modular_commerce.rs",
   "POST /api/merchant/commerce/splits/release": "src/modular_commerce.rs",
   "GET /api/merchant/commerce/tasks/{profile}/{channel}":

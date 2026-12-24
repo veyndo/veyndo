@@ -2187,6 +2187,35 @@
         "state"
       ]
     },
+    "payout.recovered.v1.json": {
+      "properties": {
+        "amountMinor": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "orderId": {
+          "type": "string"
+        },
+        "owedMinor": {
+          "type": "integer"
+        },
+        "partyId": {
+          "type": "string"
+        },
+        "setOffAgainst": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "amountMinor",
+        "currency",
+        "orderId",
+        "owedMinor",
+        "partyId"
+      ]
+    },
     "payout.released.v1.json": {
       "properties": {
         "currency": {
@@ -2202,6 +2231,9 @@
           "type": "string"
         },
         "releasedMinor": {
+          "type": "integer"
+        },
+        "setOffMinor": {
           "type": "integer"
         }
       },

@@ -20,8 +20,8 @@ Required, optional, projection and host describe the target installation contrac
 | [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 8 | 235 | 58 | 68 | 17 |
 | [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 3 | 2 | 0 | 3 | 6 | 1 |
 | [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 3 | 4 | 173 | 9 | 14 | 0 |
-| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 12 | 7 | 193 | 29 | 47 | 17 |
-| [payments](#payments) | `payments.settlement@1.0.0` | 6 | 8 | 8 | 49 | 12 | 44 | 24 |
+| [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 12 | 7 | 201 | 29 | 47 | 17 |
+| [payments](#payments) | `payments.settlement@1.0.0` | 6 | 8 | 8 | 49 | 13 | 45 | 25 |
 | [pos](#pos) | `pos.register@1.1.0` | 11 | 0 | 1 | 58 | 20 | 2 | 5 |
 | [pricing](#pricing) | `pricing.quote@1.0.0` | 2 | 6 | 4 | 0 | 9 | 9 | 0 |
 | [protocols](#protocols) | `protocols.dispatch@1.1.0` | 12 | 0 | 0 | 0 | 3 | 24 | 0 |
@@ -312,8 +312,8 @@ Separate renewal dates and provider effects from product identity. Keep a single
 - Optional · automation, inventory
 - Optional via `veyndo_payments::ports::PaymentReservations` · inventory
 - Forbidden direct dependencies · `apps`, `b2b`, `catalog`, `checkout`, `connectors`, `customers`, `host`, `inference`, `intelligence`, `inventory`, `marketing`, `pos`, `protocols`, `shipping`, `studio`
-- Owned tables · `agent_payment_approvals`, `agent_payment_policies`, `agent_payments`, `order_settlement_splits`, `payment_attempts`, `payment_consents`, `payment_disputes`, `payment_inbox`, `payment_instruments`, `payment_jobs`, `payment_provider_accounts`, `payment_receipt_claims`, `payment_refunds`, `payment_risk_assessments`, `payment_risk_policies`, `payment_subscription_cycles`, `payment_subscription_plans`, `payment_subscriptions`, `payment_terminal_readers`
-- Published events · `payment.captured.v1.json`, `payment.clarification_required.v1.json`, `payment.dispute.created.v1.json`, `payment.dispute.evidence_submitted.v1.json`, `payment.dispute.lost.v1.json`, `payment.dispute.updated.v1.json`, `payment.dispute.won.v1.json`, `payment.instructions.available.v1.json`, `payment.instrument.revoked.v1.json`, `payment.updated.v1.json`, `payout.released.v1.json`, `risk.approved.v1.json`, `risk.assessed.v1.json`, `risk.chargeback.v1.json`, `risk.claim_submitted.v1.json`, `risk.declined.v1.json`, `risk.review_required.v1.json`, `subscription.action_required.v1.json`, `subscription.cancelled.v1.json`, `subscription.created.v1.json`, `subscription.paused.v1.json`, `subscription.payment_failed.v1.json`, `subscription.renewed.v1.json`, `subscription.resumed.v1.json`
+- Owned tables · `agent_payment_approvals`, `agent_payment_policies`, `agent_payments`, `order_settlement_repayments`, `order_settlement_splits`, `payment_attempts`, `payment_consents`, `payment_disputes`, `payment_inbox`, `payment_instruments`, `payment_jobs`, `payment_provider_accounts`, `payment_receipt_claims`, `payment_refunds`, `payment_risk_assessments`, `payment_risk_policies`, `payment_subscription_cycles`, `payment_subscription_plans`, `payment_subscriptions`, `payment_terminal_readers`
+- Published events · `payment.captured.v1.json`, `payment.clarification_required.v1.json`, `payment.dispute.created.v1.json`, `payment.dispute.evidence_submitted.v1.json`, `payment.dispute.lost.v1.json`, `payment.dispute.updated.v1.json`, `payment.dispute.won.v1.json`, `payment.instructions.available.v1.json`, `payment.instrument.revoked.v1.json`, `payment.updated.v1.json`, `payout.recovered.v1.json`, `payout.released.v1.json`, `risk.approved.v1.json`, `risk.assessed.v1.json`, `risk.chargeback.v1.json`, `risk.claim_submitted.v1.json`, `risk.declined.v1.json`, `risk.review_required.v1.json`, `subscription.action_required.v1.json`, `subscription.cancelled.v1.json`, `subscription.created.v1.json`, `subscription.paused.v1.json`, `subscription.payment_failed.v1.json`, `subscription.renewed.v1.json`, `subscription.resumed.v1.json`
 - UI surfaces · `admin`
 - Checks · `payments`
 

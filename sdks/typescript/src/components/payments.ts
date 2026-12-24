@@ -112,6 +112,10 @@ export class PaymentsApi {
   postMerchantCommerceSplits(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/splits", {}, options);
   }
+  /** `POST /api/merchant/commerce/splits/recover` · permission `payments.manage` */
+  postMerchantCommerceSplitsRecover(options?: RequestOptions): Promise<JsonValue> {
+    return this.#transport.request("POST", "/api/merchant/commerce/splits/recover", {}, options);
+  }
   /** `POST /api/merchant/commerce/splits/refund` · permission `payments.manage` */
   postMerchantCommerceSplitsRefund(options?: RequestOptions): Promise<JsonValue> {
     return this.#transport.request("POST", "/api/merchant/commerce/splits/refund", {}, options);

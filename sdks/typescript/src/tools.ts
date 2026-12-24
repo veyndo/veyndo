@@ -2530,12 +2530,41 @@ export interface CommerceSplitsRecordOutput {
 export interface CommerceSplitsReleaseInput {
   "orderId": string;
   "partyId": string;
+  /** true changes nothing and answers what would be paid and deducted. */
+  "preview"?: boolean;
   "revision": number;
+  /** What the partner owes from other orders and gets deducted from this payout, in minor units. */
+  "setOffMinor"?: number;
   [key: string]: unknown;
 }
 
 /** Output of `commerce.splits.release`. */
 export interface CommerceSplitsReleaseOutput {
+  "id"?: string;
+  "items"?: Array<JsonValue>;
+  "ok"?: boolean;
+  "revision"?: number;
+  "status"?: string;
+  [key: string]: unknown;
+}
+
+/** Input of `commerce.splits.recover`. */
+export interface CommerceSplitsRecoverInput {
+  /** In minor units of the currency of the split, at most what the partner still owes. */
+  "amountMinor": number;
+  /** A name for this request. The same request again is recorded once. */
+  "id": string;
+  /** The reference of the split. */
+  "orderId": string;
+  /** The partner who paid money back. */
+  "partyId": string;
+  /** Where the money is found, such as the number of a bank statement. */
+  "reference"?: string;
+  "revision": number;
+}
+
+/** Output of `commerce.splits.recover`. */
+export interface CommerceSplitsRecoverOutput {
   "id"?: string;
   "items"?: Array<JsonValue>;
   "ok"?: boolean;
@@ -7351,6 +7380,7 @@ export interface ToolInputs {
   "merchant.payment.onboarding": MerchantPaymentOnboardingInput;
   "commerce.splits.record": CommerceSplitsRecordInput;
   "commerce.splits.release": CommerceSplitsReleaseInput;
+  "commerce.splits.recover": CommerceSplitsRecoverInput;
   "commerce.splits.refund": CommerceSplitsRefundInput;
   "commerce.usage.payment.record": CommerceUsagePaymentRecordInput;
   "automation.catalog": AutomationCatalogInput;
@@ -7651,6 +7681,7 @@ export interface ToolOutputs {
   "merchant.payment.onboarding": MerchantPaymentOnboardingOutput;
   "commerce.splits.record": CommerceSplitsRecordOutput;
   "commerce.splits.release": CommerceSplitsReleaseOutput;
+  "commerce.splits.recover": CommerceSplitsRecoverOutput;
   "commerce.splits.refund": CommerceSplitsRefundOutput;
   "commerce.usage.payment.record": CommerceUsagePaymentRecordOutput;
   "automation.catalog": AutomationCatalogOutput;
@@ -7952,7 +7983,8 @@ export const toolCatalog = {
   "merchant.payment.providers": { component: "payments", readOnly: false, description: "Read installed payment contracts and merchant account readiness" },
   "merchant.payment.onboarding": { component: "payments", readOnly: false, description: "Approved provider onboarding scoped to merchant and sales channel" },
   "commerce.splits.record": { component: "payments", readOnly: false, description: "Record a multi-party settlement split ledger entry in PostgreSQL" },
-  "commerce.splits.release": { component: "payments", readOnly: false, description: "Release a party payout; the server allows it only while a verified payout provider is connected" },
+  "commerce.splits.release": { component: "payments", readOnly: false, description: "Release a party payout; the server allows it only while a verified payout provider is connected. setOffMinor deducts what the partner owes from other orders; preview names the share, the deduction and what leaves the shop without writing anything" },
+  "commerce.splits.recover": { component: "payments", readOnly: false, description: "Record that a partner paid back money it owes because a refund came after its payout: all of it or a part, never more than is still owed. It collects nothing" },
   "commerce.splits.refund": { component: "payments", readOnly: false, description: "Record a proportional or party-targeted refund split against an order ledger" },
   "commerce.usage.payment.record": { component: "payments", readOnly: false, description: "Record that a bill of metered use was paid or refunded, once per receipt and never more than the bill; a model that names shares divides the money. It collects nothing" },
   "automation.catalog": { component: "marketing", readOnly: true, description: "Read original rule scopes and executable native action contracts" },

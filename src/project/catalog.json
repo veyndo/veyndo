@@ -343,7 +343,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "e46342548a573b58397500d0de477025c21db880d3ac340a6651e5cb3e056514",
+    "sourceHash": "4c24f60a42ec466e5a29e210246c0decab42420a7aa766a96526969e73f181ec",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -2049,7 +2049,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "f2e0677b5d444c3e3fa75c8dcdcd1f8c8aa877397a17ac8716b8f998acf592c3",
+    "sourceHash": "dd33f65177405a4bddbdc1b86a3197e8e120804f6d2c017715074805b2e90b31",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3454,7 +3454,7 @@
       "POST /channel-preview/end",
       "GET /channel-preview/{ticket}"
     ],
-    "sourceHash": "0548ca08c678474c7144ccafcbe59f5b4ad72b99919d7bda4783e57cd741fc82",
+    "sourceHash": "816261e354ca303417d286356a0fb2fd926dd15646fd2a7c025cec34083772d8",
     "studio": [
       "components/marketing/ui/admin/automation/studio-extension.ts",
       "components/marketing/ui/admin/channels/studio-extension.ts"
@@ -3913,7 +3913,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "22e1869fcfbc31064a7619e2decd024caa44d72b02c09e24348deb22379ffc69",
+    "sourceHash": "ddcc8a2fa421b4007e42a5c7a735ef7735ee788ea986d9bb9716e146bf475cac",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4008,7 +4008,7 @@
         }
       ]
     },
-    "contractHash": "0c7d0cda4ed40ba7acaba9de0e61230edded921d093675b9ffc8c4ed07783a1d",
+    "contractHash": "287a033930207ae45c80a9c4f4ac7158145f3ebedac2a61675acff10b29e79b2",
     "events": [
       "payment.captured.v1.json",
       "payment.clarification_required.v1.json",
@@ -4020,6 +4020,7 @@
       "payment.instructions.available.v1.json",
       "payment.instrument.revoked.v1.json",
       "payment.updated.v1.json",
+      "payout.recovered.v1.json",
       "payout.released.v1.json",
       "risk.approved.v1.json",
       "risk.assessed.v1.json",
@@ -4046,7 +4047,8 @@
       "components/payments/migrations/0031-unclear-effects.sql",
       "components/payments/migrations/0039-economic-defaults.sql",
       "components/payments/migrations/0040-partner-shares.sql",
-      "components/payments/migrations/0049-refunds-to-recover.sql"
+      "components/payments/migrations/0049-refunds-to-recover.sql",
+      "components/payments/migrations/0050-partner-repayments.sql"
     ],
     "operations": {
       "checkout.payment.instructions": {
@@ -4081,6 +4083,15 @@
         "requiresApproval": false,
         "schemaHash": "1db4f4357938ed2bb65bcdfb13c2d787c389c3e2fe35bc7998240c14eb2744c2"
       },
+      "commerce.splits.recover": {
+        "hasOutput": true,
+        "permissions": [
+          "payments.manage"
+        ],
+        "requires": [],
+        "requiresApproval": true,
+        "schemaHash": "c5200a6d40a8a0b8600a6deb56934822e2c85e32a64b7832719cc9bc51ddce34"
+      },
       "commerce.splits.refund": {
         "hasOutput": true,
         "permissions": [
@@ -4097,7 +4108,7 @@
         ],
         "requires": [],
         "requiresApproval": true,
-        "schemaHash": "5a31b07894d7a1cccb0367431fda00657a526c7f012f9b995ead7b6ffdf47d6f"
+        "schemaHash": "1e392dbc0fe88737d4835cc02ff31099d0f5dcd63ddfd661683a9c249bf9e1e4"
       },
       "commerce.usage.payment.record": {
         "hasOutput": true,
@@ -4177,6 +4188,7 @@
       "DELETE /api/agent-payments/policies/{agent}",
       "PUT /api/agent-payments/policies/{agent}",
       "POST /api/merchant/commerce/splits",
+      "POST /api/merchant/commerce/splits/recover",
       "POST /api/merchant/commerce/splits/refund",
       "POST /api/merchant/commerce/splits/release",
       "GET /api/payment-providers",
@@ -4216,7 +4228,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "34393b053e1c00b1b06e1a6e1cf1a9ad90fb4144512ca2ff2d5137667bbbf8a5",
+    "sourceHash": "ffe3f6cc379a8d58abd5eefd9e450fa6604352ec9bb196835b5c9b9394693a9b",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
@@ -4227,6 +4239,7 @@
       "agent_payment_approvals",
       "agent_payment_policies",
       "agent_payments",
+      "order_settlement_repayments",
       "order_settlement_splits",
       "payment_attempts",
       "payment_consents",
@@ -4804,7 +4817,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "2ea8d16e05b595d09151b8add231bb23360c21d40e269c1721a449aa47ccabca",
+    "sourceHash": "3bdc170ad24664c1b09a83d118fe85ad72baf4fe003f64d6557fa0959b35e6c3",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -5507,7 +5520,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "6a35fc5b9fa8ce1603a5d7aeb41baac674c8768a8ea7b8258967506992c09db9",
+    "sourceHash": "a5b75437a1412f6e8a91d875639a3fda9519a3a81b8a3bdc11d21d84199fa8e3",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",

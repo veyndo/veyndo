@@ -1,0 +1,52 @@
+{
+  "$id": "payout.recovered.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Money came back from a party that owed it, because a refund had taken from its share after the payout. `owedMinor` is what it still owes for this order. `setOffAgainst` names the order whose payout it was deducted from; without it the party paid.",
+  "properties": {
+    "amountMinor": {
+      "type": "integer"
+    },
+    "currency": {
+      "type": "string"
+    },
+    "orderId": {
+      "type": "string"
+    },
+    "owedMinor": {
+      "type": "integer"
+    },
+    "partyId": {
+      "type": "string"
+    },
+    "setOffAgainst": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "amountMinor",
+    "currency",
+    "orderId",
+    "owedMinor",
+    "partyId"
+  ],
+  "title": "payout.recovered",
+  "type": "object",
+  "x-veyndo-event": {
+    "consumers": [
+      "audit",
+      "apps",
+      "flows"
+    ],
+    "kind": "payout.recovered",
+    "producers": [
+      {
+        "component": "payments",
+        "crate": "veyndo-payments",
+        "source": "rust",
+        "type": "PayoutRecovered"
+      }
+    ],
+    "version": 1
+  }
+}

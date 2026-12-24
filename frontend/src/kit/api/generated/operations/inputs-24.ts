@@ -2,6 +2,15 @@
 /** Native input DTOs; opaque JSON fields remain explicit. */
 import type { JsonValue } from "./value";
 export interface Inputs24 {
+  "commerce.eis.submit_attestation": {
+    agreementId: string;
+    approvalDigest?: string | null;
+    attestationType: string;
+    evidence?: JsonValue;
+    obligationId: string;
+    outboxEffect?: JsonValue | null;
+    proofDigest: string;
+  };
   "commerce.eis.record_meter_reading": {
     agreementId: string;
     meterKey: string;
