@@ -91,14 +91,15 @@ async function boxesBesideLabels(name, area) {
     );
   assert.deepEqual(off, [], `${name}: tick boxes apart from their label`);
 }
-/** The words of the found elements that are broken in the middle over two lines. */
-const brokenWords = (locator) =>
-  locator.evaluateAll((all) =>
-    all.flatMap((node) => {
+/** The words of the found elements that are broken in the middle over two lines. Names and numbers may break after a hyphen where `hyphens` says so. */
+const brokenWords = (locator, hyphens = false) =>
+  locator.evaluateAll((all, hyphens) => {
+    const words = hyphens ? /[^\s-]+-?/g : /\S+/g;
+    return all.flatMap((node) => {
       const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
       const broken = [];
       while (walk.nextNode())
-        for (const word of walk.currentNode.data.matchAll(/\S+/g)) {
+        for (const word of walk.currentNode.data.matchAll(words)) {
           const range = document.createRange();
           range.setStart(walk.currentNode, word.index);
           range.setEnd(walk.currentNode, word.index + word[0].length);
@@ -108,8 +109,8 @@ const brokenWords = (locator) =>
           if (new Set(lines).size > 1) broken.push(word[0]);
         }
       return broken;
-    }),
-  );
+    });
+  }, hyphens);
 
 /** The found elements whose words take more than one line, with the height they take. */
 const brokenLines = (locator) =>
@@ -229,7 +230,10 @@ async function stepDialogs(page, area, steps) {
           part.left >= 0 && part.right <= window.width,
           `${part.text} leaves the dialog (${locale})`,
         );
-      assert.deepEqual(await brokenWords(dialog.locator("p, li, button")), []);
+      assert.deepEqual(
+        await brokenWords(dialog.locator("p, li, button"), true),
+        [],
+      );
       await page.keyboard.press("Escape");
       await dialog.waitFor({ state: "detached" });
     }
