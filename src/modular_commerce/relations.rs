@@ -293,15 +293,29 @@ struct Line {
     paid: bool,
 }
 
-/// The products of a composed model that no subscription may charge again, because it states more than the order of its
-/// parts: a renewal would charge a part that has ended.
-pub(super) fn paid_once(parameters: &BTreeMap<String, Value>) -> Result<Vec<String>> {
+/// The products of a composed model that states more about its parts than their order. Whether they may renew by a
+/// subscription plan is for `admits_renewal` to say.
+pub(super) fn bound_products(parameters: &BTreeMap<String, Value>) -> Result<Vec<String>> {
     let more = (composition(parameters)?.relations.iter()).any(|one| one.kind.is_more());
     Ok(if more {
         Parts::of(parameters)?.products()
     } else {
         Vec::new()
     })
+}
+
+/// Whether a published composition can renew while the products in `renewing` have a subscription plan. A plan can be put on
+/// a product after the model was published, so its sale asks again.
+pub(super) fn admits_renewal(
+    parameters: &BTreeMap<String, Value>,
+    renewing: &BTreeSet<String>,
+) -> Result<bool> {
+    let parts = Parts::of(parameters)?;
+    let graph = parts.with(&stated(parameters.get(RELATIONS))?);
+    let open = OpenParts::of(&graph.relations);
+    let mut search = Search::over(&parts, &graph, &open);
+    search.renewals(renewing);
+    Ok(search.found.is_empty())
 }
 
 /// What one part of a composition promises.
@@ -413,6 +427,14 @@ impl Parts {
         Self {
             known: known.collect(),
             inner,
+        }
+    }
+
+    /// Everything that holds between the parts once these relations do: what compositions among them state comes first.
+    fn with(&self, relations: &[ModelRelation]) -> RelationGraph {
+        RelationGraph {
+            instances: self.known.keys().cloned().collect(),
+            relations: [&self.inner.relations[..], relations].concat(),
         }
     }
 
@@ -622,6 +644,16 @@ struct Search<'a> {
 }
 
 impl<'a> Search<'a> {
+    fn over(parts: &'a Parts, graph: &'a RelationGraph, open: &'a OpenParts) -> Self {
+        Self {
+            parts,
+            graph,
+            choices: &open.choices,
+            later: &open.later,
+            found: Vec::new(),
+        }
+    }
+
     /// What a part promises; a part nobody knows promises nothing that could be refused.
     fn part(&self, name: &str) -> Option<&'a Part> {
         self.parts.known.get(name).and_then(Option::as_ref)
@@ -1156,30 +1188,78 @@ impl<'a> Search<'a> {
         }
     }
 
+    /// A period of a subscription plan is an order of its own that charges and promises the parts of the first one again. A
+    /// choice, shares and the order of the parts mean the same in every period; what reacts to a booking, an end, a moment
+    /// or a fact does not, and neither does a part that promises more than goods, access or a service.
     fn renewals(&mut self, renewing: &BTreeSet<String>) {
-        let Some(index) = self
-            .graph
-            .relations
-            .iter()
-            .position(|one| one.kind.is_more())
-        else {
+        const REPEATED: [LineKind; 4] = [
+            LineKind::Access,
+            LineKind::Delivery,
+            LineKind::Extension,
+            LineKind::Service,
+        ];
+        let renews = |part: &Part| {
+            let mut products = part.lines.iter().filter_map(|line| line.product.as_ref());
+            products.any(|product| renewing.contains(product))
+        };
+        let plan = self.single().find(|(_, part)| renews(part));
+        let more = self.graph.relations.iter().any(|one| one.kind.is_more());
+        let Some((plan, _)) = plan.filter(|_| more) else {
             return;
         };
-        for (name, part) in self.single() {
-            let renews = |line: &Line| {
-                line.product
-                    .as_ref()
-                    .is_some_and(|product| renewing.contains(product))
+        for (index, one) in self.graph.relations.iter().enumerate() {
+            let (from, to) = (&one.from, &one.to);
+            let why = match one.kind {
+                RelationKind::DependsOn
+                | RelationKind::Parallel
+                | RelationKind::Alternative
+                | RelationKind::SharedSettlement => continue,
+                RelationKind::Conditional => {
+                    format!("nothing says whether every period adds '{to}' after '{from}' again")
+                }
+                RelationKind::SharedResource => {
+                    format!("a period books no time that '{from}' and '{to}' could share")
+                }
+                RelationKind::CompensatesWith => format!(
+                    "every period charges a part that ended again, so '{to}' cannot end with '{from}' for good"
+                ),
+                RelationKind::TemporalCoupling => {
+                    format!(
+                        "nothing says whether '{to}' counts its time from '{from}' in every period"
+                    )
+                }
             };
-            if part.lines.iter().any(renews) {
-                self.found.push(Refusal {
-                    index: self.parts.place(index),
-                    code: "renews",
-                    from: self.graph.relations[index].from.clone(),
-                    to: name.clone(),
-                    reason: format!("'{name}' renews by subscription and would charge every part again; bill it by use"),
-                });
-            }
+            self.refuse(
+                index,
+                "renews",
+                format!("'{plan}' renews by a subscription plan, and {why}"),
+            );
+        }
+        for (name, part) in self.single() {
+            let (code, reason) = if !part.only(&REPEATED) {
+                (
+                    "renews_kind",
+                    format!(
+                        "'{name}' promises more than goods, access or a service, and a period of the subscription plan of '{plan}' repeats nothing else"
+                    ),
+                )
+            } else if part.paid() && !renews(part) {
+                (
+                    "renews_alone",
+                    format!(
+                        "'{name}' has no subscription plan while '{plan}' renews, and an order renews as a whole"
+                    ),
+                )
+            } else {
+                continue;
+            };
+            self.found.push(Refusal {
+                index: None,
+                code,
+                from: name.clone(),
+                to: name.clone(),
+                reason,
+            });
         }
     }
 }
@@ -1227,11 +1307,8 @@ pub(crate) fn judge(
     relations: &[ModelRelation],
     renewing: &BTreeSet<String>,
 ) -> Judgement {
-    let graph = RelationGraph {
-        instances: parts.known.keys().cloned().collect(),
-        relations: [&parts.inner.relations[..], relations].concat(),
-    };
-    let OpenParts { choices, later } = OpenParts::of(&graph.relations);
+    let graph = parts.with(relations);
+    let left_open = OpenParts::of(&graph.relations);
     let mut refusals: Vec<Refusal> = graph
         .contradictions()
         .into_iter()
@@ -1244,13 +1321,7 @@ pub(crate) fn judge(
         })
         .collect();
     let fits = refusals.is_empty();
-    let mut search = Search {
-        parts,
-        graph: &graph,
-        choices: &choices,
-        later: &later,
-        found: Vec::new(),
-    };
+    let mut search = Search::over(parts, &graph, &left_open);
     if relations.len() > MAX_RELATIONS {
         search.found.push(Refusal {
             index: None,
@@ -1317,8 +1388,8 @@ pub(crate) fn judge(
         },
         relations: judged,
         implied: implied(parts, relations),
-        choices,
-        later,
+        choices: left_open.choices,
+        later: left_open.later,
         refusals,
         fits,
     }

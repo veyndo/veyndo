@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS(SELECT 1 FROM payment_subscriptions WHERE tenant=$1 AND (id=$2 OR initial_order_id=$3) AND NOT cancel_at_period_end AND status NOT IN ('cancelled','unpaid')) AS \"goes_on!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "goes_on!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "a092b5b0053adcebd5407840060b5203fe63182a9862ba49962c7337c2907615"
+}

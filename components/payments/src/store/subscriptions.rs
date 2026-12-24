@@ -144,6 +144,23 @@ pub async fn running(conn: &mut PgConnection, tenant: &str, customer: &str) -> R
     .await?)
 }
 
+/// Whether a subscription, named by its id or by the order that started it, charges another period.
+pub async fn goes_on(
+    conn: &mut PgConnection,
+    tenant: &str,
+    id: Option<&str>,
+    first_order: &str,
+) -> Result<bool> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT EXISTS(SELECT 1 FROM payment_subscriptions WHERE tenant=$1 AND (id=$2 OR initial_order_id=$3) AND NOT cancel_at_period_end AND status NOT IN ('cancelled','unpaid')) AS "goes_on!""#,
+        tenant,
+        id,
+        first_order
+    )
+    .fetch_one(conn)
+    .await?)
+}
+
 /// A new subscription created from its paid signup order.
 pub struct NewSubscription<'a> {
     pub tenant: &'a str,

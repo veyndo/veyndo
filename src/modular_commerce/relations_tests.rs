@@ -1,7 +1,7 @@
 //! The judgement over the relations of a composition: every refusal with its code, what passes, and the edges a published model gets.
 use super::{
-    Implied, Judgement, KernelModel, PARTS, Parts, RELATIONS, admit_definition, composition, edges,
-    judge, moments, sold_as, sold_with, steps, taken,
+    Implied, Judgement, KernelModel, PARTS, Parts, RELATIONS, admit_definition, admits_renewal,
+    bound_products, composition, edges, judge, moments, sold_as, sold_with, steps, taken,
 };
 use proptest::prelude::{Strategy, prop, prop_assert, prop_assert_eq, proptest};
 use serde_json::{Value, json};
@@ -271,7 +271,7 @@ fn judged(parts: &str, stated: &[ModelRelation]) -> Judgement {
 /// The same where one of the parts is a composition that states relations of its own.
 fn judged_with(parts: &str, inner: &str, stated: &[ModelRelation]) -> Judgement {
     let parts = Parts::of(&values(parts, inner)).unwrap();
-    let renewing = BTreeSet::from(["plan".to_owned()]);
+    let renewing = ["plan", "plan2", "plan3"].map(str::to_owned).into();
     judge(&parts, stated, &renewing)
 }
 
@@ -279,7 +279,7 @@ const MACHINE: &str = "rental:loan@excavator=r access:access=a meter:use briefin
 const TWO: &str = "a:goods=a b:service=b";
 
 /// Parts, what is stated about them, the code of the refusal and what its sentence names.
-const REFUSED: [(&str, &str, &str, &str); 44] = [
+const REFUSED: [(&str, &str, &str, &str); 49] = [
     (
         MACHINE,
         "depends_on kit nowhere",
@@ -489,12 +489,79 @@ const REFUSED: [(&str, &str, &str, &str); 44] = [
         "'a' and 'b'",
     ),
     (
-        "a:loan@x=1 b:access=plan",
+        "a:access=plan b:access=plan2",
         "after_start a b",
         "renews",
-        "'b'",
+        "'b' counts its time from 'a'",
+    ),
+    (
+        "a:access=plan b:access=plan2",
+        "cascade a b",
+        "renews",
+        "'b' cannot end with 'a' for good",
+    ),
+    (
+        "a:access=plan b:service",
+        "when a b started",
+        "renews",
+        "adds 'b' after 'a' again",
+    ),
+    (
+        "a:loan@x=plan b:time@x=plan2",
+        "with a b x",
+        "renews",
+        "'a' and 'b' could share",
+    ),
+    (
+        "a:goods=plan b:goods=plan2 c:loan@x=plan3",
+        "alternative a b",
+        "renews_kind",
+        "'c' promises more",
+    ),
+    (
+        "a:goods=plan b:goods=k c:access=plan3",
+        "alternative a b",
+        "renews_alone",
+        "'b' has no subscription plan",
     ),
 ];
+
+#[test]
+fn a_choice_shares_and_the_order_of_the_parts_hold_in_every_period_of_a_plan() {
+    let parts = "box:goods=plan talk:service=plan2 key:access=plan3";
+    for described in [
+        "alternative box talk",
+        "alternative box talk; bill key box all p:1500; bill key talk all",
+        "alternative box talk; depends_on talk key; parallel box key",
+    ] {
+        let judged = judged(parts, &stated(described));
+        assert!(judged.refusals.is_empty(), "{:?}", judged.refusals);
+    }
+    let sold = |described: &str| {
+        let mut parameters = values(parts, "");
+        parameters.insert(RELATIONS.into(), json!(stated(described)));
+        parameters
+    };
+    // A plan that comes after the publication is judged where the offer is sold.
+    let renewing = |products: &[&str]| products.iter().map(|one| (*one).to_owned()).collect();
+    let all = ["plan", "plan2", "plan3"];
+    for (described, plans, admitted) in [
+        ("alternative box talk", &all[..], true),
+        ("alternative box talk", &all[..2], false),
+        ("alternative box talk", &[], true),
+        ("alternative box talk; cascade talk key", &all[..], false),
+        ("alternative box talk; cascade talk key", &[], true),
+    ] {
+        let found = admits_renewal(&sold(described), &renewing(plans)).unwrap();
+        assert_eq!(found, admitted, "{described} {plans:?}");
+        assert_eq!(bound_products(&sold(described)).unwrap(), all);
+    }
+    assert!(
+        bound_products(&sold("depends_on box key"))
+            .unwrap()
+            .is_empty()
+    );
+}
 
 #[test]
 fn every_refusal_names_its_relation_whatever_the_order_of_the_list() {

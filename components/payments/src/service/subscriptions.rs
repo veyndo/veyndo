@@ -756,6 +756,33 @@ pub async fn end_with_order(
     end(tx, &s, false).await
 }
 
+/// The order fields that lead to its subscription: only a later period names it, and its first order is known by its id.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Period {
+    #[serde(deserialize_with = "lenient")]
+    id: String,
+    #[serde(deserialize_with = "lenient")]
+    subscription: PeriodOf,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct PeriodOf {
+    #[serde(deserialize_with = "lenient")]
+    id: Option<String>,
+}
+
+/// Whether the subscription an order belongs to charges another period, and with it every part of its first order again.
+pub async fn goes_on(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    tenant: &str,
+    order: &Value,
+) -> Result<bool> {
+    let period: Period = view(order);
+    store::goes_on(tx, tenant, period.subscription.id.as_deref(), &period.id).await
+}
+
 /// Ends a subscription at once: nothing is charged any more, and its customer and the shop's flows hear about it.
 async fn end(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,

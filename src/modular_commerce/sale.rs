@@ -51,7 +51,7 @@ const ONE_OF: &str = "Choose one of the parts; the cart holds two of them";
 const CHOOSE: &str = "Choose one of the parts before ordering";
 const LATER: &str = "This part is added later by itself; take it out of the cart";
 const ALONE: &str = "This offer is ordered on its own; order the other items separately";
-const RENEWS: &str = "This offer cannot be bought because one of its parts renews by subscription and would charge every part again";
+const RENEWS: &str = "This offer cannot be bought because one of its parts renews by subscription and the others cannot renew with it";
 const CURRENCY: &str = "This offer is not sold in the currency of the cart";
 const PRICE: &str = "The price in the cart differs from the published price of this offer";
 
@@ -796,11 +796,13 @@ async fn read(
     }
     for offer in &sold.offers {
         // A plan can be put on a product after the offer was published.
-        let products = match &offer.composition {
-            Some(lock) => relations::paid_once(&lock.definition.parameters)?,
-            None => continue,
+        let Some(lock) = &offer.composition else {
+            continue;
         };
-        if !renewing(&mut *conn, tenant, &products).await?.is_empty() {
+        let model = &lock.definition.parameters;
+        let products = relations::bound_products(model)?;
+        let renewing = renewing(&mut *conn, tenant, &products).await?;
+        if !relations::admits_renewal(model, &renewing)? {
             return Err(conflict(RENEWS));
         }
         if (offer.says.relations.iter()).any(access_window::ends_early) {
@@ -1071,6 +1073,34 @@ pub(crate) async fn agreed_access(
         }
     }
     Ok(agreed)
+}
+
+/// What an order follows that a subscription places for another period: a lock of the parts its lines name, and the version of
+/// the offer they name. Only for an offer that says more about its parts than their order; the lines of any other order say
+/// all that its agreement needs.
+pub(crate) async fn agreed_again(
+    conn: &mut PgConnection,
+    tenant: &str,
+    document: &Value,
+) -> Result<Option<(ModelLock, (String, i32))>> {
+    let lines = view::<SoldOrder>(document).cart.line_items;
+    let named: Vec<&SoldRef> = lines
+        .iter()
+        .filter_map(|line| line.offer.as_ref())
+        .collect();
+    let Some(first) = named.first() else {
+        return Ok(None);
+    };
+    let Some(offer) = version_named(conn, tenant, first).await? else {
+        return Ok(None);
+    };
+    let more = offer.says.relations.iter().any(|one| one.kind.is_more());
+    let Some(published) = offer.composition.as_ref().filter(|_| more) else {
+        return Ok(None);
+    };
+    let lines = named.iter().map(|line| line.line_id.as_str()).collect();
+    let agreed = relations::taken(published, &lines)?;
+    Ok(Some((agreed, (offer.id.clone(), offer.version))))
 }
 
 impl SoldOnce {

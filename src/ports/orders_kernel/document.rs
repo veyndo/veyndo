@@ -2,6 +2,7 @@
 use super::kernel_error;
 use super::opening::{Origin, Terms, currency_code, line_kinds, open, order_lock};
 use super::{facts, money, release_ended};
+use crate::modular_commerce::sale;
 use crate::store::kernel_events::announce;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -81,6 +82,9 @@ struct OrderView {
     cart: Option<CartView>,
     #[serde(deserialize_with = "lenient")]
     historical_import: Option<Value>,
+    /// The subscription that placed the order for another period.
+    #[serde(deserialize_with = "lenient")]
+    subscription: Option<Value>,
     obligations: Option<Value>,
 }
 
@@ -340,8 +344,18 @@ async fn opened(
             .map_err(|e| bad(format!("The order has unreadable obligations: {e}")))?,
         _ => Vec::new(),
     };
-    let model = view.model_id.as_deref().unwrap_or_default();
-    let lock = order_lock(&mut *conn, tenant, model, &line_kinds(&lines)).await?;
+    let again = match view.subscription {
+        Some(_) => sale::agreed_again(&mut *conn, tenant, order).await?,
+        None => None,
+    };
+    let (lock, offer) = match again {
+        Some((lock, offer)) => (lock, Some(offer)),
+        None => {
+            let model = view.model_id.as_deref().unwrap_or_default();
+            let lock = order_lock(&mut *conn, tenant, model, &line_kinds(&lines)).await?;
+            (lock, None)
+        }
+    };
     // Without a readable price the books would open with a wrong receivable for good.
     let money = view
         .money
@@ -364,7 +378,7 @@ async fn opened(
         } else {
             Origin::Recorded
         },
-        offer: None,
+        offer: offer.as_ref().map(|(id, version)| (id.as_str(), *version)),
     };
     open(conn, tenant, &terms, &lock).await
 }
