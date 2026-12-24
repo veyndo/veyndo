@@ -151,8 +151,8 @@ against the containers that `scripts/try.sh` started. The image workflow runs it
 images. Mail is not part of it, because the packaged connector service accepts only public mail
 servers.
 
-This suite takes no business package over. `business_package` does, also with every connection beyond this machine blocked. Open:
-the acceptance case with a package that somebody outside the project made.
+This suite takes no business package over. `business_package` does, also with every connection beyond this machine blocked
+([its checks](business-package.md#checks)). Open: the acceptance case with a package that somebody outside the project made.
 
 ## External order batching regression
 
