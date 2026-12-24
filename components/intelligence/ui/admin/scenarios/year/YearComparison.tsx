@@ -142,38 +142,40 @@ export default function YearComparison({
               .filter(Boolean)
               .join(" ")}
           </Notice>
-          <table className="vy-pat-table">
-            <thead>
-              <tr>
-                <th scope="col">{t("figure")}</th>
-                <th scope="col">{label(compared.left)}</th>
-                <th scope="col">{label(compared.right)}</th>
-                <th scope="col">{t("difference")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {variant(compared).map(({ name, left, right }) => (
-                <tr key={name}>
-                  <th scope="row">{name}</th>
-                  <td>{left}</td>
-                  <td>{right}</td>
-                  <td />
+          <div style={{ overflowX: "auto" }}>
+            <table className="vy-pat-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t("figure")}</th>
+                  <th scope="col">{label(compared.left)}</th>
+                  <th scope="col">{label(compared.right)}</th>
+                  <th scope="col">{t("difference")}</th>
                 </tr>
-              ))}
-              {compared.figures.map((figure) =>
-                row(word(figure.name, "figure_"), figure, compared),
-              )}
-              {compared.parts?.flatMap(({ part, figures }) =>
-                figures.map((figure) =>
-                  row(
-                    `${part}, ${word(figure.name, "figure_")}`,
-                    figure,
-                    compared,
+              </thead>
+              <tbody>
+                {variant(compared).map(({ name, left, right }) => (
+                  <tr key={name}>
+                    <th scope="row">{name}</th>
+                    <td>{left}</td>
+                    <td>{right}</td>
+                    <td />
+                  </tr>
+                ))}
+                {compared.figures.map((figure) =>
+                  row(word(figure.name, "figure_"), figure, compared),
+                )}
+                {compared.parts?.flatMap(({ part, figures }) =>
+                  figures.map((figure) =>
+                    row(
+                      `${part}, ${word(figure.name, "figure_")}`,
+                      figure,
+                      compared,
+                    ),
                   ),
-                ),
-              )}
-            </tbody>
-          </table>
+                )}
+              </tbody>
+            </table>
+          </div>
           {!!(compared.assumptions.length || compared.shares?.length) && (
             <>
               <h5>{t("assumedDifferent")}</h5>

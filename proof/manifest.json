@@ -11703,8 +11703,8 @@
     },
     "src/modular_commerce/published.rs": {
       "status": "unproved",
-      "sha256": "be71224a18ea6ca32640dda78ab35c283a185688cb4b1a9db6f0b4fea6794627",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "b2e0c9e0edd593a5290d825d03a4cf63f4dad0e733eb0f7d90f8fd2a9de12650",
+      "review": "Agent review: published.rs, publishing.rs, relations.rs, relations_tests.rs, sale.rs and sharing.rs of src/modular_commerce read in full diff. A definition is judged with the subscription plans of its products in the shop that stores it, a period keeps the order of parts it can repeat, and a refused inner choice names the offer that leaves it. No extracted policy or proved binding changed."
     },
     "src/modular_commerce/published_tests.rs": {
       "status": "unproved",
@@ -11713,8 +11713,8 @@
     },
     "src/modular_commerce/publishing.rs": {
       "status": "unproved",
-      "sha256": "2d1cfdd28e74a535a71f4c11d320df498ccb25bb42d408470943985cadb13229",
-      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
+      "sha256": "3542cddb2f27b23a6cf54853d8476332163f5eb10dc428690af07a95b8c7770e",
+      "review": "Agent review: published.rs, publishing.rs, relations.rs, relations_tests.rs, sale.rs and sharing.rs of src/modular_commerce read in full diff. A definition is judged with the subscription plans of its products in the shop that stores it, a period keeps the order of parts it can repeat, and a refused inner choice names the offer that leaves it. No extracted policy or proved binding changed."
     },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
@@ -11723,13 +11723,13 @@
     },
     "src/modular_commerce/relations.rs": {
       "status": "unproved",
-      "sha256": "3f469f3daefe6482679a64d32fd5687eacabb1b46f8c7e65e05d7d4d86fe7c04",
-      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
+      "sha256": "926dda507dc52308781f28df0814fa2fab4370ca7fdee5e49f3a0f236eeddd92",
+      "review": "Agent review: published.rs, publishing.rs, relations.rs, relations_tests.rs, sale.rs and sharing.rs of src/modular_commerce read in full diff. A definition is judged with the subscription plans of its products in the shop that stores it, a period keeps the order of parts it can repeat, and a refused inner choice names the offer that leaves it. No extracted policy or proved binding changed."
     },
     "src/modular_commerce/relations_tests.rs": {
       "status": "unproved",
-      "sha256": "fef7f0c2ab49e03b8cac116b2136f6fb32ca8c4fef239071c67c57e90462b4bf",
-      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
+      "sha256": "928830f253b00d27c2242dd312c20a7df9c5a6d34be8f612409d4263ea4fdd86",
+      "review": "Agent review: published.rs, publishing.rs, relations.rs, relations_tests.rs, sale.rs and sharing.rs of src/modular_commerce read in full diff. A definition is judged with the subscription plans of its products in the shop that stores it, a period keeps the order of parts it can repeat, and a refused inner choice names the offer that leaves it. No extracted policy or proved binding changed."
     },
     "src/modular_commerce/release_units.rs": {
       "status": "unproved",
@@ -11738,8 +11738,8 @@
     },
     "src/modular_commerce/sale.rs": {
       "status": "unproved",
-      "sha256": "cbe637b740f8c50579a803aee8115fb0233b3e26b3f2cf4a7e2917b5c5a47d8e",
-      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
+      "sha256": "fe35a0a5c4ae4e5e60971ac404a436af03324fc032bff2b2ff3b4c90ec46ad7f",
+      "review": "Agent review: published.rs, publishing.rs, relations.rs, relations_tests.rs, sale.rs and sharing.rs of src/modular_commerce read in full diff. A definition is judged with the subscription plans of its products in the shop that stores it, a period keeps the order of parts it can repeat, and a refused inner choice names the offer that leaves it. No extracted policy or proved binding changed."
     },
     "src/modular_commerce/sale_tests.rs": {
       "status": "unproved",
@@ -11748,8 +11748,8 @@
     },
     "src/modular_commerce/sharing.rs": {
       "status": "unproved",
-      "sha256": "4aeb5155e1235b92c85f3289ebd751b9ebb51fb23632dff9ebe73ba170038cf3",
-      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
+      "sha256": "e0053ce20c99314459e888a788153b183a704dee9c5347fc2ce8a1c670ebee93",
+      "review": "Agent review: published.rs, publishing.rs, relations.rs, relations_tests.rs, sale.rs and sharing.rs of src/modular_commerce read in full diff. A definition is judged with the subscription plans of its products in the shop that stores it, a period keeps the order of parts it can repeat, and a refused inner choice names the offer that leaves it. No extracted policy or proved binding changed."
     },
     "src/modular_commerce/sold.rs": {
       "status": "unproved",

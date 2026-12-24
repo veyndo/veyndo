@@ -777,6 +777,12 @@ it("counts orders and refusals for every part, and each number opens its records
     .getByRole("heading", { name: "Assumed for this run" })
     .closest("section")!;
   expect(assumed).toHaveTextContent("Of 100 buyers");
+  // The hidden labels of the sheet scroll with it instead of widening the page on a phone.
+  for (const table of within(assumed).getAllByRole("table"))
+    expect(table.parentElement).toHaveStyle({
+      overflowX: "auto",
+      position: "relative",
+    });
   expect(assumed.querySelector("input")).toBeNull();
 });
 
@@ -828,9 +834,14 @@ it("compares the parts and shares of two years, and says where one has none", as
     screen.getAllByLabelText("Earlier years").at(-1)!,
     "stage-b/y9",
   );
-  expect(
-    await screen.findByRole("row", { name: "digger, Orders 10 12 +2" }),
-  ).toBeVisible();
+  const orders = await screen.findByRole("row", {
+    name: "digger, Orders 10 12 +2",
+  });
+  expect(orders).toBeVisible();
+  // On a phone the table scrolls and the page does not.
+  expect(orders.closest("table")!.parentElement).toHaveStyle({
+    overflowX: "auto",
+  });
   expect(screen.getByRole("row", { name: "kit, Orders 9 none" })).toBeVisible();
   expect(screen.getByRole("row", { name: "truck, Pieces 1 1" })).toBeVisible();
   expect(
