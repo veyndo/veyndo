@@ -42,7 +42,9 @@ ROWS = {
     'input': ('id', "CASE WHEN data->>'kind' IN ('mail','webhook','text') THEN jsonb_build_object('kind',data->'kind','valued',data->>'value' IS NOT NULL) ELSE data END",
               f'automation_inputs WHERE {MINE}'),
     'channel': ('id', 'data', f'sales_channels WHERE {MINE}'),
-    'app': ('id', "jsonb_build_object('manifest',manifest,'active',active)", f'app_packages WHERE {MINE}'),
+    # The contract states the version it was published with; one of another version says nothing about this one.
+    'app': ('id', "jsonb_build_object('manifest',manifest,'active',active)||CASE WHEN contract->>'version'=version THEN jsonb_build_object('contract',contract) ELSE '{}' END",
+            f'app_packages WHERE {MINE}'),
     'b2b-company': ('id', 'data', f'b2b_companies WHERE {MINE}'),
     'pool': ('resource_key', "jsonb_build_object('resourceKey',resource_key,'totalCapacity',total_capacity,'unit',unit)",
              f'capacity_pools WHERE {MINE}'),

@@ -5,6 +5,7 @@ use super::snapshot::{Tx, snapshot};
 use crate::ports::ReleaseHost;
 use crate::store::staging_clone as clone;
 use crate::store::staging_documents as documents;
+use crate::store::staging_snapshot as apps;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use veyndo_app_model::manifest::Manifest;
@@ -52,10 +53,15 @@ async fn clone_apps<H: ReleaseHost>(
     t: &str,
     id: &str,
 ) -> Result<()> {
-    for manifest in clone::active_manifests(tx, t).await? {
-        let m: Manifest = serde_json::from_value(manifest).map_err(|_| bad("Invalid app"))?;
+    let packages = apps::packages(tx, t).await?.into_iter();
+    for package in packages.filter(|package| package.active) {
+        let m: Manifest =
+            serde_json::from_value(package.manifest).map_err(|_| bad("Invalid app"))?;
         if m.runtime == "declarative" {
-            host.install_app(tx, id, m.clone()).await?;
+            // A port whose provider stays with the live shop is open here, as it is for a service of its own.
+            let contract = package.contract.map(serde_json::from_value).transpose();
+            let contract = contract.map_err(|_| bad("Invalid contract of an app"))?;
+            host.install_app(tx, id, m.clone(), contract).await?;
             for entity in m.entities.iter().filter(|e| {
                 configuration(e)
                     && (e.public_read

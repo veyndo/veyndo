@@ -296,12 +296,16 @@ fn on_sale(settings: &Value, sells: &[&Needed]) -> Option<Value> {
 }
 
 /// A unit as it would arrive, with everything a package leaves out as this shop has it: the category and the pictures of a
-/// product, whether a flow runs. An editor may keep the texts of the main language a second time; then they are kept so.
+/// product, whether a flow runs, the contract of an app in the version it was published with. An editor may keep the texts of the main language a second time; then they are kept so.
 fn settled(kind: Kind, mut unit: Value, own: &Value, own_words: &Own, locales: &Locales) -> Value {
     let document = units::document(kind, own, locales);
     let mut stays = release(kind, &document, &[], own_words).stays;
     if [Kind::Flow, Kind::App].contains(&kind) {
         stays.push("/active".into());
+    }
+    let version = |unit: &Value| unit.pointer("/manifest/version").cloned();
+    if kind == Kind::App && version(&unit) == version(own) {
+        stays.push("/contract".into());
     }
     for pointer in stays {
         let Some(value) = own.pointer(&pointer) else {
@@ -1026,6 +1030,23 @@ mod tests {
             json!([rental, {"id": "day", "version": "2.0.0"}])
         );
         assert_eq!(on_sale(&second, &[&next]), None);
+    }
+
+    #[test]
+    fn an_app_keeps_the_contract_of_the_version_the_shop_has() {
+        let locales = Locales {
+            main: "de".into(),
+            ids: BTreeMap::new(),
+        };
+        let own = json!({"manifest": {"id": "notes", "version": "1.0.0"}, "active": false, "contract": {"version": "1.0.0"}});
+        let arrives = |version: &str| json!({"manifest": {"id": "notes", "version": version}, "active": true});
+        let settle =
+            |version| settled(Kind::App, arrives(version), &own, &Own::default(), &locales);
+        assert_eq!(settle("1.0.0"), own);
+        assert_eq!(
+            settle("1.1.0"),
+            json!({"manifest": {"id": "notes", "version": "1.1.0"}, "active": false})
+        );
     }
 
     #[test]

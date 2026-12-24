@@ -36,6 +36,8 @@ A product goes along only when an offer, a rule or a promotion refers to it, not
 
 An app that runs a service of its own, that a publisher signed or that ships with Veyndo does not travel. The package names it under `requires` with version and digest, and the other installation must run exactly that one. The same holds for the capabilities a model needs.
 
+An app the shop made itself travels as its definition. Its [contract](app-platform.md#signed-packages-versions-and-rollback) stays: the preview lists `/contract` under what stays, and in the other shop the app offers no ports until somebody installs a version with one. A shop that has the same version keeps its own contract.
+
 ### What may leave
 
 Only fields on the written list of their kind leave: [`fixtures/document-release.json`](../fixtures/document-release.json), read by [`document_release`](../components/core/src/document_release/). It is the same list and the same check as for [shared capabilities](shared-capabilities.md#what-may-leave). A field that is not on it stops the export and is named, and no decision releases it.

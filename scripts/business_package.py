@@ -23,7 +23,7 @@ from testing import offline
 from testing.app_approval import consent
 from testing.business_records import Shop
 from testing.installation import BINARY, Installation, until
-from testing.packaged_business import FIXED, MODEL, OFFER, UNITS, Gateway, Workshop, bell, goods, words
+from testing.packaged_business import FIXED, MODEL, OFFER, UNITS, Gateway, Workshop, bell, goods, notes, words
 from testing.runtime import ROOT, artifact_path, browser_driver
 
 CLIENT = ROOT / 'sdks/cli/target/debug/veyndo'
@@ -465,6 +465,14 @@ def what_is_there_stays(target, package, publisher):
     shop = Receiver(target, f'twice-{MARK}')
     first = shop.review(package)
     shop.take(package, first)
+    # An app has its ports from its contract, which a package never holds. The shop installs the same version with one.
+    owner = {**shop.shop.owner, 'x-tenant': shop.sandbox}
+    app = notes()
+    contract = {'app': app['id'], 'version': app['version'], 'tools': {'save': {'reversibility': {'kind': 'reversible'}, 'risk': 'low'}}}
+    target.call('/api/apps', consent({'manifest': app, 'contract': contract}), owner)
+    held = f"SELECT contract FROM app_packages WHERE tenant='{shop.sandbox}' AND id='{app['id']}'"
+    stated = target.sql(held)
+    assert json.loads(stated)['tools'], stated
     plain = {name: text for name, text in package.items() if name != files.SIGNATURE}
     second = publisher.sign({**plain, files.HEAD: files.file({**files.value(package[files.HEAD]), 'name': 'bench-week'})})
     review = shop.review(second)
@@ -473,7 +481,13 @@ def what_is_there_stays(target, package, publisher):
     assert (taken['replayed'], taken['written'], taken['off']) == (False, [], []), taken
     assert target.sql(f"SELECT data->>'value' FROM automation_inputs WHERE tenant='{shop.sandbox}' AND id='mail'") == OWN['mail']
     assert target.sql(f"SELECT string_agg(name,' ' ORDER BY name) FROM business_origins WHERE tenant='{shop.sandbox}'") == 'bench-day bench-week'
-    passed('A part the shop has already stays with the values of the shop, and the review says so before the import')
+    assert target.sql(held) == stated
+    shop.release(shop.sandbox)
+    assert target.sql(held.replace(shop.sandbox, shop.shop.id)) == stated
+    preview = target.call(f'{PACKAGES}/preview', {'publisher': 'werkstatt', 'name': 'bench-day'}, shop.shop.owner)
+    [packed] = [unit['stays'] for unit in preview['units'] if unit['key'] == f"app:{app['id']}"]
+    assert packed == ['/contract'], packed
+    passed('A part the shop has already stays with the values of the shop, and the review says so before the import; an app keeps its contract, which leaves with no package')
 
 
 def many_at_once(target, package):

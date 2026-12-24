@@ -7,6 +7,8 @@ pub struct Package {
     pub id: String,
     pub manifest: Value,
     pub active: bool,
+    /// The contract this version was installed with: its ports, tool facts, views and ways back.
+    pub contract: Option<Value>,
 }
 
 /// Manifests of the live shop's active apps, by ID.
@@ -23,7 +25,7 @@ pub async fn active_manifests(c: &mut sqlx::PgConnection, t: &str) -> Result<Vec
 pub async fn packages(c: &mut sqlx::PgConnection, t: &str) -> Result<Vec<Package>> {
     Ok(sqlx::query_as!(
         Package,
-        "SELECT id,manifest,active FROM app_packages WHERE tenant=$1 ORDER BY id FOR NO KEY UPDATE",
+        r#"SELECT id,manifest,active,CASE WHEN contract->>'version'=version THEN contract END AS contract FROM app_packages WHERE tenant=$1 ORDER BY id FOR NO KEY UPDATE"#,
         t
     )
     .fetch_all(&mut *c)

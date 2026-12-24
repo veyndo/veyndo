@@ -237,7 +237,10 @@ fn shown(
             let exact = format!("{field}_decimal");
             unit.value.pointer(&exact).is_some()
         };
+        let contract = business.contracted.contains(&key);
+        let contract = contract.then(|| "/contract".to_owned());
         let stays = release.stays.into_iter().filter(|field| !repeated(field));
+        let stays = stays.chain(contract);
         let title = first(&release.document, &["name", "title", "brandName", "slug"]);
         Shown {
             change: signed.map(|signed| match signed.get(&key) {

@@ -153,6 +153,31 @@ export const manifestWords = {
     "Lecture publique",
     "Lectura pública",
   ],
+  // The contract an app is installed with.
+  contract: [
+    "Contract of the app",
+    "Vertrag der App",
+    "Contrat de l’app",
+    "Contrato de la app",
+  ],
+  provides: [
+    "Offered to other apps",
+    "Für andere Apps angeboten",
+    "Proposé aux autres apps",
+    "Ofrecido a otras apps",
+  ],
+  consumes: [
+    "Needed from other apps",
+    "Von anderen Apps benötigt",
+    "Requis d’autres apps",
+    "Necesario de otras apps",
+  ],
+  rollbacks: [
+    "Ways back to earlier versions",
+    "Rückwege zu früheren Versionen",
+    "Retours à des versions antérieures",
+    "Vuelta a versiones anteriores",
+  ],
 } as const;
 export type AppReviewKey = keyof typeof appReviewWords;
 const index = (locale: string) =>

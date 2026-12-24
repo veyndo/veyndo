@@ -546,6 +546,13 @@ without the other; an unsigned local app carries no contract signature. Package
 and port versions are semantic versions. A published version keeps the contract it
 was first installed with.
 
+A new sandbox has the contracts of its shop, and a [release](model-digests.md#units-of-the-business-model)
+carries the contract with the version of the app, in both directions. Ports are judged
+once, by the apps the release leaves: a consumer and its provider can arrive or change
+together, and one that would be left without the other is refused with
+`/contract/consumes` or `/contract/provides`. A contract grants nothing. Whoever
+releases an app needs every right the app uses, as for its installation.
+
 **Upgrade** stays the ordinary explicit installation with consent and the
 Manifest's `schemaMigrations`. A plain downgrade is refused. **Rollback** is
 explicit: `POST /api/apps/<app>/rollback {"version":"1.0.0","approve":true}`

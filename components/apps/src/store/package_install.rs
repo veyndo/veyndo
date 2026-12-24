@@ -7,6 +7,7 @@ use crate::domain::{approval, field_values};
 use crate::ports::{CommerceInstall, Platform, RecordRules};
 use crate::service::configuration_runtime::validate_fee;
 use crate::service::package_verification::verify_package;
+use crate::store::package_contracts::Wiring;
 use crate::store::{
     commerce_hooks, dependencies, managed_data, native_lifecycle, package_contracts, records,
     schedules, schema_upgrade, storage_usage,
@@ -199,7 +200,7 @@ pub async fn rollback(a: &Platform, t: &str, app: &str, version: &str) -> Result
         "The installed version declares no rollback to this version",
     ))?;
     let (m, contract) = package_contracts::version(&mut tx, t, app, version).await?;
-    let result = restore_tx(a, &mut tx, t, m, contract.as_ref(), &steps).await?;
+    let result = restore_tx(a, &mut tx, t, m, contract.as_ref(), &steps, Wiring::Now).await?;
     tx.commit().await?;
     Ok(result)
 }
@@ -222,8 +223,10 @@ pub async fn restore_tx(
     m: Manifest,
     contract: Option<&Contract>,
     steps: &Rollback,
+    wiring: Wiring,
 ) -> Result<Value> {
-    install_inner(a.rules, a.commerce, tx, t, m, true, contract, Some(steps)).await
+    let (rules, commerce, steps) = (a.rules, a.commerce, Some(steps));
+    install_inner(rules, commerce, tx, t, m, true, contract, steps, wiring).await
 }
 /// Installs or upgrades a package inside the transaction of the caller and keeps its version history.
 pub async fn install_tx(
@@ -234,7 +237,21 @@ pub async fn install_tx(
     m: Manifest,
     contract: Option<&Contract>,
 ) -> Result<Value> {
-    install_inner(rules, commerce, tx, t, m, true, contract, None).await
+    let now = Wiring::Now;
+    install_inner(rules, commerce, tx, t, m, true, contract, None, now).await
+}
+/// Installs one of several packages that change together. Whoever calls it checks their ports with
+/// [`package_contracts::admit_together`] once all are written.
+pub async fn install_together_tx(
+    rules: &dyn RecordRules,
+    commerce: &dyn CommerceInstall,
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    t: &str,
+    m: Manifest,
+    contract: Option<&Contract>,
+) -> Result<Value> {
+    let later = Wiring::Together;
+    install_inner(rules, commerce, tx, t, m, true, contract, None, later).await
 }
 /// Installs a mutable package into a personal preview environment, without version history.
 pub async fn install_preview(
@@ -250,7 +267,8 @@ pub async fn install_preview(
             "Mutable app preview requires a personal preview environment",
         ));
     }
-    install_inner(rules, commerce, tx, t, m, false, None, None).await
+    let now = Wiring::Now;
+    install_inner(rules, commerce, tx, t, m, false, None, None, now).await
 }
 #[allow(clippy::too_many_arguments)]
 async fn install_inner(
@@ -262,8 +280,15 @@ async fn install_inner(
     versions: bool,
     contract: Option<&Contract>,
     rollback: Option<&Rollback>,
+    wiring: Wiring,
 ) -> Result<Value> {
     let value = json!(m);
+    // The first lock of the installer, taken here already so that nobody changes what the ports are compared with.
+    crate::store::locks::tenant_scope(tx, t).await?;
+    let before = match wiring {
+        Wiring::Now => Some(package_contracts::active(&mut **tx, t).await?),
+        Wiring::Together => None,
+    };
     let result = veyndo_app_storage::installation::install(
         tx,
         &veyndo_app_storage::installation::Package {
@@ -295,6 +320,7 @@ async fn install_inner(
         contract,
         &process_config::get().publishers,
         versions,
+        before.as_deref(),
     )
     .await?;
     Ok(result)

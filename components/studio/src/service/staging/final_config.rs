@@ -5,6 +5,7 @@ use super::snapshot::Tx;
 use crate::ports::{ReleaseHost, ReleasePath};
 use crate::store::staging_release as db;
 use serde_json::Value;
+use veyndo_app_platform::store::package_contracts;
 use veyndo_core::document::view;
 use veyndo_core::{RequestContext, Result, bad};
 use veyndo_marketing::ports::ConfigurationHost;
@@ -36,7 +37,37 @@ pub async fn validate<H: ReleaseHost>(
             .await
             .map_err(|refusal| named(refusal, shops, key))?;
     }
-    Ok(())
+    ports(tx, shops, keys, actual).await
+}
+
+/// Checks the ports of the apps once every app of the release has its version: one may need what another one brings.
+async fn ports(
+    tx: &mut Tx<'_>,
+    shops: ReleasePath<'_>,
+    keys: &[String],
+    actual: &Value,
+) -> Result<()> {
+    let changed: Vec<&str> = keys
+        .iter()
+        .filter_map(|key| key.strip_prefix("app:"))
+        .collect();
+    if changed.is_empty() {
+        return Ok(());
+    }
+    let mut before = Vec::new();
+    for (key, unit) in actual.as_object().into_iter().flatten() {
+        let Some(app) = key.strip_prefix("app:") else {
+            continue;
+        };
+        let unit: AppUnit = view(unit);
+        if unit.active == Some(true)
+            && let Some(contract) = unit.contract()?
+        {
+            before.push((app.to_owned(), contract));
+        }
+    }
+    let wired = package_contracts::admit_together(&mut *tx, shops.live, &changed, &before).await?;
+    wired.map_err(|(app, refusal)| named(refusal, shops, &format!("app:{app}")))
 }
 
 /// Checks one app, channel, rule, promotion, flow or input beside everything it refers to and everything that needs it.

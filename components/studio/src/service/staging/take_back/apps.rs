@@ -10,6 +10,7 @@ use serde_json::json;
 use veyndo_app_model::evolution::Step as DataStep;
 use veyndo_app_model::manifest::Manifest;
 use veyndo_app_platform::service::released_build::{Loss, losses, way_back};
+use veyndo_app_platform::store::package_contracts;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::{Result, bad};
 
@@ -71,6 +72,28 @@ fn definition(package: &Package) -> Result<Manifest> {
     serde_json::from_value(package.manifest.clone()).map_err(|_| bad("Invalid app"))
 }
 
+/// A recorded app unit with the contract its version has in this shop.
+async fn contracted(
+    tx: &mut Tx<'_>,
+    t: &str,
+    app: &str,
+    unit: Option<&Value>,
+) -> Result<Option<Value>> {
+    let mut unit = unit.cloned();
+    let version = unit
+        .as_ref()
+        .and_then(|unit| unit.pointer("/manifest/version"));
+    let Some(version) = version.and_then(Value::as_str) else {
+        return Ok(unit);
+    };
+    let stated = package_contracts::published(&mut **tx, t, app, version).await?;
+    let members = unit.as_mut().and_then(Value::as_object_mut);
+    if let (Some(stated), Some(members)) = (stated, members) {
+        members.insert("contract".into(), stated);
+    }
+    Ok(unit)
+}
+
 /// Decides one app.
 pub async fn decide<H: ReleaseHost>(
     host: &H,
@@ -81,6 +104,17 @@ pub async fn decide<H: ReleaseHost>(
 ) -> Result<Step> {
     let app = unit.key.strip_prefix("app:").unwrap_or(unit.key);
     let nothing = Value::Null;
+    // The contract of a published version never changes, so the version that runs then has the one it was published
+    // with, also where an earlier manifest did not state it.
+    let (before, released) = (
+        contracted(tx, t, app, unit.before).await?,
+        contracted(tx, t, app, unit.released).await?,
+    );
+    let unit = Unit {
+        before: before.as_ref(),
+        released: released.as_ref(),
+        ..unit
+    };
     let (Some(before), Some(own)) = (unit.before, unit.own) else {
         return super::plan::decide(host, unit, ask, &nothing);
     };

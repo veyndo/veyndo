@@ -419,6 +419,26 @@ describe("release units", () => {
     );
   };
 
+  it("names the contract an app arrives with", () => {
+    localStorage.setItem("rac-locale", "de-DE");
+    const app = (version: string, contract?: object) => ({
+      manifest: { version },
+      active: true,
+      ...(contract && { contract }),
+    });
+    const before = app("1.0.0", { version: "1.0.0", provides: [] });
+    const after = app("1.0.0", { version: "1.0.0", provides: ["notes"] });
+    const { result } = renderHook(
+      () => useValueText("app:notes", before, after, {}),
+      { wrapper: LocaleProvider },
+    );
+    const fields = (from: object, to: object) =>
+      changedValues("app:notes", from, to).map(result.current.field);
+    expect(fields(before, after)).toEqual([
+      "Vertrag der App · Für andere Apps angeboten",
+    ]);
+  });
+
   it("puts fields, amounts, countries and choices into words", () => {
     const currencies = { pricingCurrency: "JPY" };
     const before = {

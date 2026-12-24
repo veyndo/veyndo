@@ -8,7 +8,7 @@ use serde_json::Value;
 use sqlx::PgConnection;
 use veyndo_app_model::manifest::Manifest;
 use veyndo_core::store::environments::live_parent;
-use veyndo_core::{Result, bad, conflict};
+use veyndo_core::{Error, Result, bad, conflict};
 
 /// A stored contract, if it still describes the stored version.
 fn current(contract: Option<Value>, version: &str) -> Option<Contract> {
@@ -88,9 +88,18 @@ pub async fn versions(conn: &mut PgConnection, t: &str, app: &str) -> Result<Vec
     })
     .collect())
 }
+/// When the ports of an installed package are checked.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Wiring {
+    /// With the package.
+    Now,
+    /// By [`admit_together`], once every package that changes with it is written.
+    Together,
+}
 /// Admits and stores the contract of the package the caller just installed, on the same transaction
 /// and under its tenant installation lock: ports must stay wired for every active app, and a
-/// published version keeps the contract it was first published with.
+/// published version keeps the contract it was first published with. `before` are the active
+/// contracts from before the installation, unless the ports are checked later.
 pub async fn install(
     tx: &mut PgConnection,
     t: &str,
@@ -98,14 +107,16 @@ pub async fn install(
     contract: Option<&Contract>,
     publishers: &Value,
     versions: bool,
+    before: Option<&[(String, Contract)]>,
 ) -> Result<()> {
     // A package without a contract keeps the conservative tool defaults and declares no ports.
     if let Some(c) = contract {
         package_contract::validate(m, c, publishers)?;
     }
-    let others = active(&mut *tx, t).await?;
-    let empty = Contract::default();
-    port_wiring::admit(&m.id, contract.unwrap_or(&empty), &wired(&others))?;
+    if let Some(before) = before {
+        let empty = Contract::default();
+        port_wiring::admit(&m.id, contract.unwrap_or(&empty), &wired(before))?;
+    }
     let value = contract.map(|c| serde_json::to_value(c).expect("Serializable contract"));
     if versions {
         let stored = sqlx::query_scalar!(
@@ -150,7 +161,13 @@ pub async fn admit_deactivation(
     t: &str,
     app: &str,
 ) -> Result<()> {
-    let all = active(&mut *tx, t).await?;
+    let mut all = active(&mut *tx, t).await?;
+    // A release switches the app off before it asks.
+    if !all.iter().any(|(id, _)| id == app)
+        && let Some(own) = of_app(&mut *tx, t, app).await?
+    {
+        all.push((app.to_owned(), own));
+    }
     port_wiring::admit_removal(app, &wired(&all))?;
     package_swap::admit(&swap_breaks(tx, commerce, t, app, None).await?)
 }
@@ -168,6 +185,18 @@ pub async fn admit_activation(
     let all = active(&mut *tx, t).await?;
     port_wiring::admit(&m.id, &contract, &wired(&all))?;
     package_swap::admit(&swap_breaks(tx, commerce, t, &m.id, Some((m, Some(&contract)))).await?)
+}
+/// Refuses packages that changed together and leave a consumed port without a provider, with the app it is about.
+/// `before` are the contracts that were active until then.
+pub async fn admit_together(
+    tx: &mut PgConnection,
+    t: &str,
+    changed: &[&str],
+    before: &[(String, Contract)],
+) -> Result<std::result::Result<(), (String, Error)>> {
+    let after = active(&mut *tx, t).await?;
+    let (before, after) = (wired(before), wired(&after));
+    Ok(port_wiring::admit_together(changed, &before, &after))
 }
 fn wired(contracts: &[(String, Contract)]) -> Vec<Installed<'_>> {
     contracts
@@ -267,6 +296,23 @@ async fn stored(tx: &mut PgConnection, t: &str, app: &str) -> Result<Option<Mani
         .map(serde_json::from_value)
         .transpose()
         .map_err(|_| bad("Invalid installed manifest"))
+}
+/// The contract one published version was installed with, as it is stored.
+pub async fn published(
+    conn: &mut PgConnection,
+    t: &str,
+    app: &str,
+    version: &str,
+) -> Result<Option<Value>> {
+    let stored = sqlx::query_scalar!(
+        "SELECT contract FROM app_versions WHERE tenant=$1 AND app=$2 AND version=$3 AND contract->>'version'=version",
+        t,
+        app,
+        version
+    )
+    .fetch_optional(conn)
+    .await?;
+    Ok(stored.flatten())
 }
 /// The stored manifest and contract of one published version, for an explicit rollback.
 pub async fn version(

@@ -6,6 +6,7 @@ use crate::domain::package_contract::Rollback;
 use crate::domain::schema_changes;
 use crate::ports::Platform;
 use crate::store::app_host_reads::package_state;
+use crate::store::package_contracts::Wiring;
 use crate::store::{
     activation, developer_builds, locks, package_contracts, package_install, records,
 };
@@ -82,6 +83,7 @@ pub async fn restore(
     tx: &mut Transaction<'_, Postgres>,
     t: &str,
     earlier: Manifest,
+    wiring: Wiring,
 ) -> Result<()> {
     let live = package_state(tx, t, &earlier.id)
         .await?
@@ -97,7 +99,7 @@ pub async fn restore(
         to_version: version,
         steps,
     };
-    package_install::restore_tx(a, tx, t, earlier, contract.as_ref(), &steps).await?;
+    package_install::restore_tx(a, tx, t, earlier, contract.as_ref(), &steps, wiring).await?;
     Ok(())
 }
 
@@ -146,7 +148,7 @@ pub async fn take_back_tx(
         if way_back(tx, t, &current, &earlier).await?.is_none() {
             return kept("records_need_it");
         }
-        restore(a, tx, t, earlier).await?;
+        restore(a, tx, t, earlier, Wiring::Now).await?;
         return Ok(TakenBack::Restored { app, version });
     }
     shared::set(

@@ -31,55 +31,94 @@ pub fn resolve<'a>(
         .max_by(|a, b| a.0.cmp(&b.0).then_with(|| b.1.cmp(a.1)))
         .map(|(_, app, p)| (app, p))
 }
-/// Admits `contract` for `app` against the other active apps: every consumed port must resolve, and
-/// no other app may lose the provider it resolves to today.
-pub fn admit(app: &str, contract: &Contract, others: &[Installed<'_>]) -> Result<()> {
-    let others: Vec<Installed<'_>> = others.iter().copied().filter(|i| i.app != app).collect();
-    for port in &contract.consumes {
-        if resolve(app, port, &others).is_none() {
-            return Err(Error::conflict_at(
-                NEED_POINTER,
-                format!(
-                    "No installed app provides port {} in a version matching {}",
-                    port.name, port.version
-                ),
-            ));
-        }
-    }
-    let mut after = others.clone();
+/// Admits `contract` for `app` in the shop as it was `before`: every consumed port must resolve, and
+/// no other app may lose the provider it resolved to.
+pub fn admit(app: &str, contract: &Contract, before: &[Installed<'_>]) -> Result<()> {
+    let mut after: Vec<Installed<'_>> = before.iter().copied().filter(|i| i.app != app).collect();
+    needs(app, contract, &after)?;
     after.push(Installed { app, contract });
-    for consumer in &others {
-        for port in &consumer.contract.consumes {
-            if resolve(consumer.app, port, &after).is_none() {
-                return Err(Error::conflict_at(
-                    PORT_POINTER,
-                    format!(
-                        "This version would leave {} without a compatible provider for port {}",
-                        consumer.app, port.name
-                    ),
-                ));
-            }
-        }
+    match lost(before, &after).next() {
+        Some(gone) => Err(gone.refusal()),
+        None => Ok(()),
     }
-    Ok(())
 }
-/// Admits removing `app` (deactivation): no remaining app may lose its provider.
-pub fn admit_removal(app: &str, installed: &[Installed<'_>]) -> Result<()> {
-    let rest: Vec<Installed<'_>> = installed.iter().copied().filter(|i| i.app != app).collect();
-    for consumer in &rest {
-        for port in &consumer.contract.consumes {
-            if resolve(consumer.app, port, &rest).is_none() {
-                return Err(Error::conflict_at(
-                    PORT_POINTER,
-                    format!(
-                        "{} still consumes port {} from this app",
-                        consumer.app, port.name
-                    ),
-                ));
-            }
-        }
+/// Refuses an app that consumes a port no other app provides.
+fn needs(app: &str, contract: &Contract, installed: &[Installed<'_>]) -> Result<()> {
+    let open = |port: &&ConsumedPort| resolve(app, port, installed).is_none();
+    match contract.consumes.iter().find(open) {
+        Some(port) => Err(Error::conflict_at(
+            NEED_POINTER,
+            format!(
+                "No installed app provides port {} in a version matching {}",
+                port.name, port.version
+            ),
+        )),
+        None => Ok(()),
     }
-    Ok(())
+}
+/// A consumed port whose provider goes with a change.
+struct Lost<'a> {
+    consumer: &'a str,
+    port: &'a str,
+    provider: &'a str,
+}
+impl Lost<'_> {
+    fn refusal(&self) -> Error {
+        Error::conflict_at(
+            PORT_POINTER,
+            format!(
+                "This version would leave {} without a compatible provider for port {}",
+                self.consumer, self.port
+            ),
+        )
+    }
+}
+/// The ports of the apps that stay which resolved before and do not any more.
+fn lost<'a>(
+    before: &'a [Installed<'a>],
+    after: &'a [Installed<'a>],
+) -> impl Iterator<Item = Lost<'a>> {
+    after.iter().flat_map(move |consumer| {
+        consumer.contract.consumes.iter().filter_map(move |port| {
+            let (provider, _) = resolve(consumer.app, port, before)?;
+            resolve(consumer.app, port, after)
+                .is_none()
+                .then_some(Lost {
+                    consumer: consumer.app,
+                    port: &port.name,
+                    provider,
+                })
+        })
+    })
+}
+/// Admits removing `app` (deactivation): no remaining app may lose its provider. `before` has the app.
+pub fn admit_removal(app: &str, before: &[Installed<'_>]) -> Result<()> {
+    let rest: Vec<Installed<'_>> = before.iter().copied().filter(|i| i.app != app).collect();
+    match lost(before, &rest).next() {
+        Some(gone) => Err(Error::conflict_at(
+            PORT_POINTER,
+            format!(
+                "{} still consumes port {} from this app",
+                gone.consumer, gone.port
+            ),
+        )),
+        None => Ok(()),
+    }
+}
+/// Admits packages that changed together, once all of them are written: what one needs may have come
+/// with another. A refusal comes with the app of the change it is about.
+pub fn admit_together(
+    changed: &[&str],
+    before: &[Installed<'_>],
+    after: &[Installed<'_>],
+) -> std::result::Result<(), (String, Error)> {
+    for app in after.iter().filter(|i| changed.contains(&i.app)) {
+        needs(app.app, app.contract, after).map_err(|refusal| (app.app.to_owned(), refusal))?;
+    }
+    match lost(before, after).next() {
+        Some(gone) => Err((gone.provider.to_owned(), gone.refusal())),
+        None => Ok(()),
+    }
 }
 /// A consumed port that another package answers after a change of `app`.
 pub struct Rewired<'a> {
@@ -199,6 +238,46 @@ mod tests {
         ];
         admit("acme_a", &provider("acme_a", "2.0.0"), &both).unwrap();
         admit_removal("acme_a", &both).unwrap();
+    }
+    #[test]
+    fn a_port_nobody_answered_before_holds_no_other_app_up() {
+        let c = consumer("^1.0");
+        let unwired = [Installed {
+            app: "shop_ui",
+            contract: &c,
+        }];
+        admit("bystander", &Contract::default(), &unwired).unwrap();
+        admit("acme_a", &provider("acme_a", "2.0.0"), &unwired).unwrap();
+        admit_removal("bystander", &unwired).unwrap();
+        assert!(admit("shop_ui", &consumer("^1.1"), &unwired).is_err());
+    }
+    #[test]
+    fn packages_that_change_together_are_judged_by_what_they_end_with() {
+        let (one, two) = (provider("acme_z", "1.0.0"), provider("acme_z", "2.0.0"));
+        let (old, new) = (consumer("^1"), consumer("^2"));
+        let on = |app, contract| Installed { app, contract };
+        // Both new, both replaced and both gone, whatever the order of their names.
+        let (first, second) = (
+            [on("acme_z", &one), on("shop_ui", &old)],
+            [on("acme_z", &two), on("shop_ui", &new)],
+        );
+        let both = ["acme_z", "shop_ui"];
+        admit_together(&both, &[], &first).unwrap();
+        admit_together(&both, &first, &second).unwrap();
+        admit_together(&both, &second, &first).unwrap();
+        admit_together(&both, &first, &[]).unwrap();
+        // One without the other is refused with the app of the change it is about.
+        let blamed = |changed: &str, after: &[Installed<'_>]| {
+            admit_together(&[changed], &first, after).unwrap_err().0
+        };
+        let provider_alone = [on("acme_z", &two), on("shop_ui", &old)];
+        assert_eq!(blamed("acme_z", &provider_alone), "acme_z");
+        assert_eq!(blamed("acme_z", &[on("shop_ui", &old)]), "acme_z");
+        let consumer_alone = [on("acme_z", &one), on("shop_ui", &new)];
+        assert_eq!(blamed("shop_ui", &consumer_alone), "shop_ui");
+        // A shop whose port was open already takes another change.
+        let open = [on("shop_ui", &old)];
+        admit_together(&["bystander"], &open, &open).unwrap();
     }
     #[test]
     fn a_change_names_every_port_another_package_answers_afterwards() {

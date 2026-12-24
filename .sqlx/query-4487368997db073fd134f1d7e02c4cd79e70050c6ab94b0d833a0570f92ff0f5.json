@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT contract FROM app_versions WHERE tenant=$1 AND app=$2 AND version=$3 AND contract->>'version'=version",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "contract",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "app_versions",
+            "name": "contract"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "4487368997db073fd134f1d7e02c4cd79e70050c6ab94b0d833a0570f92ff0f5"
+}
