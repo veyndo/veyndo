@@ -291,8 +291,10 @@ describe("what an order still owes", () => {
 
   it("ends a part only after its consequences could be read", async () => {
     let answer: (value: unknown) => void = () => {};
-    const request = show((_path, body: any) => {
+    const companies = [{ id: "c-1", data: { name: { en: "North Service" } } }];
+    const request = show((path, body: any) => {
       if (!body) return composed();
+      if (path === "/api/b2b/companies") return { companies };
       return body.preview ? new Promise((done) => (answer = done)) : {};
     });
     fireEvent.click(
@@ -326,6 +328,11 @@ describe("what an order still owes", () => {
           amountMinor: 0,
         },
       ],
+      stays: ["access", "briefing-room"],
+      partners: [
+        { partyId: "c-1", lessMinor: 2_475, owesMinor: 0 },
+        { partyId: "c-2", lessMinor: 900, owesMinor: 900 },
+      ],
       refundMinor: 16_500,
       creditMinor: 0,
       currency: "EUR",
@@ -340,6 +347,15 @@ describe("what an order still owes", () => {
       "Briefing ends now; what was paid for it stays paid. It belongs to Digger.",
     );
     expect(dialog).toHaveTextContent("You owe the customer €165.00.");
+    expect(dialog).toHaveTextContent("What stays: access, briefing-room.");
+    await waitFor(() =>
+      expect(dialog).toHaveTextContent(
+        "North Service gets €24.75 less once you have refunded the customer.",
+      ),
+    );
+    expect(dialog).toHaveTextContent(
+      "c-2 has been paid already and owes you €9.00 once you have refunded the customer.",
+    );
     expect(dialog).not.toHaveTextContent("Nothing is left of the order");
     const sent = () =>
       request.mock.calls.flatMap(([path, body]: any) =>

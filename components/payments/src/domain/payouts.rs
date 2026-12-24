@@ -337,6 +337,17 @@ pub struct Course<'a> {
     pub owed_back: &'a BTreeMap<String, i64>,
 }
 
+/// What a refund that was not paid yet will change for one partner.
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct PartnerChange {
+    pub party_id: String,
+    /// How much less the partner has of the order.
+    pub less_minor: i64,
+    /// How much of it was paid out already and has to come back from the partner.
+    pub owes_minor: i64,
+}
+
 /// Currency-scoped split of a transaction across multiple executing/beneficiary providers (C08/C09).
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -499,6 +510,41 @@ impl SettlementSplit {
         Ok(owed)
     }
 
+    /// What one more refund of `refund_minor` changes for each partner it takes something from: how much less the partner has
+    /// then, and how much of that was paid out already and has to come back.
+    pub fn after_refund(
+        &self,
+        course: Course<'_>,
+        refund_minor: i64,
+    ) -> Result<Vec<PartnerChange>> {
+        let total = (course.refunded_minor.checked_add(refund_minor))
+            .ok_or_else(|| bad("Refund overflow"))?
+            .min(self.gross_minor);
+        let before = self.refunded_parts(course.refunded_minor)?;
+        let after = self.refunded_parts(total)?;
+        let mut changes: Vec<PartnerChange> = Vec::new();
+        for (share, (before, after)) in self.shares.iter().zip(before.into_iter().zip(after)) {
+            let less_minor = after - before;
+            if !share.is_paid_out() || less_minor == 0 {
+                continue;
+            }
+            let paid = course.released.contains(&share.party_id);
+            let owes_minor = if paid { less_minor } else { 0 };
+            match (changes.iter_mut()).find(|one| one.party_id == share.party_id) {
+                Some(one) => {
+                    one.less_minor += less_minor;
+                    one.owes_minor += owes_minor;
+                }
+                None => changes.push(PartnerChange {
+                    party_id: share.party_id.clone(),
+                    less_minor,
+                    owes_minor,
+                }),
+            }
+        }
+        Ok(changes)
+    }
+
     /// What refunds of `refunded_minor` in total take back from each share, in the order of the shares. The parts add
     /// up exactly and no share gives more than it has. A larger total never takes less from any share, so the order
     /// and the number of the refunds change nothing.
@@ -641,6 +687,44 @@ mod tests {
         assert_eq!(split.release_payout("installer", 3333, true).unwrap(), 2500);
         assert!(!split.is_paid(&["merchant".into()]));
         assert!(split.is_paid(&["installer".into()]));
+    }
+
+    #[test]
+    fn a_refund_says_beforehand_what_it_takes_from_each_partner() {
+        let partners = [
+            ("north".to_owned(), "service".to_owned(), 5000),
+            ("south".to_owned(), "service".to_owned(), 1000),
+            ("north".to_owned(), "executor".to_owned(), 1000),
+            ("idle".to_owned(), "service".to_owned(), 0),
+        ];
+        let split = SettlementSplit::by_bps(("EUR", 2), 9_999, "bill", &partners).unwrap();
+        let none = BTreeMap::new();
+        for refunded_minor in [0, 1, 777, 5_000, 9_998] {
+            let left = split.gross_minor - refunded_minor;
+            for refund in [1, 333, left / 2, left, left + 1] {
+                for released in [vec![], vec!["north".to_owned()]] {
+                    let course = Course {
+                        refunded_minor,
+                        released: &released,
+                        owed_back: &none,
+                    };
+                    let said = split.after_refund(course, refund).unwrap();
+                    let taken = split
+                        .split_refund(refunded_minor, refund.min(left))
+                        .unwrap();
+                    let owed = split.owed_back_after(course, &taken).unwrap();
+                    for party in ["north", "south", "idle", "merchant"] {
+                        let own = taken.iter().filter(|(name, _)| name == party);
+                        let less: i64 = own.map(|(_, part)| part).sum();
+                        let one = said.iter().find(|one| one.party_id == party);
+                        let expected = if party == "merchant" { 0 } else { less };
+                        assert_eq!(one.map_or(0, |one| one.less_minor), expected);
+                        let owes = one.map_or(0, |one| one.owes_minor);
+                        assert_eq!(owes, owed.get(party).copied().unwrap_or(0));
+                    }
+                }
+            }
+        }
     }
 
     #[test]

@@ -1,10 +1,11 @@
-/** What ending one part of an order would do, read from the server before anything happens: the parts that go with it and the money that goes back. */
+/** What ending one part of an order would do, read from the server before anything happens: the parts that go with it, the parts that stay, the money that goes back and what each partner has less then. */
 import { useEffect } from "react";
 import { Notice, Spinner, Stack } from "../../../../../frontend/src/kit/ui";
 import { formatMinorUnits } from "../../../../../frontend/src/kit/api";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
+import { usePartyName } from "./partner-companies";
 import { useRecordText } from "./record-i18n";
 import { offerRoute, type Offer } from "./record-lists";
 
@@ -17,6 +18,10 @@ type Ending = {
     because: string | null;
     amountMinor: number;
   }[];
+  /** The parts the order still has. */
+  stays: string[];
+  /** What each partner has less once the money went back, and what of it was paid out already. */
+  partners: { partyId: string; lessMinor: number; owesMinor: number }[];
   /** Money the shop owes back now, and what is taken off an amount nobody has paid. */
   refundMinor: number;
   creditMinor: number;
@@ -46,6 +51,7 @@ export default function EndPartPreview({
     body: { ...offer.arguments, preview: true },
   });
   const ending = read.status === "error" ? undefined : read.data;
+  const partner = usePartyName(request, !!ending?.partners.length);
   const known = !!ending;
   useEffect(() => onRead(known), [known, onRead]);
   if (read.status === "error") {
@@ -78,6 +84,9 @@ export default function EndPartPreview({
           </li>
         ))}
       </ul>
+      {ending.stays.length > 0 && (
+        <p>{r("endStays", { parts: ending.stays.map(label).join(", ") })}</p>
+      )}
       <p>
         <strong>
           {ending.refundMinor > 0
@@ -87,6 +96,14 @@ export default function EndPartPreview({
         {ending.creditMinor > 0 &&
           ` ${r("endCredit", { amount: money(ending.creditMinor) })}`}
       </p>
+      {ending.partners.map(({ partyId, lessMinor, owesMinor }) => (
+        <p key={partyId}>
+          {r(owesMinor > 0 ? "endPartnerOwes" : "endPartnerLess", {
+            partner: partner(partyId),
+            amount: money(owesMinor || lessMinor),
+          })}
+        </p>
+      ))}
       {ending.coming.length > 0 && <p>{r("endComing")}</p>}
       {ending.whole && <Notice tone="warning">{r("endWhole")}</Notice>}
     </Stack>

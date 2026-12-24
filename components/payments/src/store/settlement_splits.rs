@@ -1,6 +1,6 @@
 //! Transactional PostgreSQL store for multi-provider settlement splits, verified payout releases and proportional refunds.
 use super::split_list::count_splits;
-use crate::domain::payouts::{BeneficiaryShare, Course, SettlementSplit};
+use crate::domain::payouts::{BeneficiaryShare, Course, PartnerChange, SettlementSplit};
 use crate::types::events::PayoutReleased;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -219,6 +219,35 @@ pub async fn record_refund_split(
 
     let parts = refunded_now(tx, tenant, &row, next_total_refunded).await?;
     Ok((row.currency, parts))
+}
+
+/// What one more refund of `refund_minor` will change for the partners of an order; nobody while its money is not divided yet.
+pub async fn after_refund(
+    conn: &mut PgConnection,
+    tenant: &str,
+    order_id: &str,
+    refund_minor: i64,
+) -> Result<Vec<PartnerChange>> {
+    let row = sqlx::query_as!(
+        StoredSettlementSplit,
+        r#"SELECT order_id, currency, currency_scale, gross_minor, shares, released_parties, refunded_minor, owed_back, revision
+           FROM order_settlement_splits WHERE tenant=$1 AND order_id=$2"#,
+        tenant,
+        order_id
+    )
+    .fetch_optional(conn)
+    .await?;
+    let Some(row) = row else {
+        return Ok(Vec::new());
+    };
+    let released: Vec<String> = stored(&row.released_parties)?;
+    let owed_back: BTreeMap<String, i64> = stored(&row.owed_back)?;
+    let course = Course {
+        refunded_minor: row.refunded_minor,
+        released: &released,
+        owed_back: &owed_back,
+    };
+    row.split()?.after_refund(course, refund_minor)
 }
 
 /// Write down how much of a split is refunded now. The answer is what the change takes from each party, or gives back where it

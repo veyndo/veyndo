@@ -306,14 +306,25 @@ def one_bill(shop):
     refund(shop, order, 6667)
     assert left(shop, order) == {PARTNER: -1000, 'merchant': 8500}, left(shop, order)
 
-    def listed():
+    def listed(order):
         row = splits_of(shop, order)[0]
         return row['state'], {share['partyId']: (share['state'], share.get('owedBackMinor')) for share in row['shares']}
-    assert listed() == ('to_recover', {PARTNER: ('to_recover', 1000), 'merchant': ('own', None)}), listed()
+    assert listed(order) == ('to_recover', {PARTNER: ('to_recover', 1000), 'merchant': ('own', None)}), listed(order)
     refund(shop, order, 10000)
     assert left(shop, order) == {PARTNER: -2500, 'merchant': 0}, left(shop, order)
-    assert listed() == ('to_recover', {PARTNER: ('to_recover', 2500), 'merchant': ('own', None)}), listed()
+    assert listed(order) == ('to_recover', {PARTNER: ('to_recover', 2500), 'merchant': ('own', None)}), listed(order)
     check('Nobody types a split of such an order; the partner is paid what refunds left, and a refund after that shows what it owes back in the ledger and in the list')
+
+    order = order_of(shop, sold, 'one-part', window)
+    said_before = end_part(shop, order, ACCESS, preview=True)
+    assert (said_before['refundMinor'], said_before['stays']) == (1000, [LOAN, SERVICE]), said_before
+    assert said_before['partners'] == [{'partyId': PARTNER, 'lessMinor': 150, 'owesMinor': 0}], said_before
+    assert left(shop, order)[PARTNER] == 3000 and pay_partner(shop, order)['releasedMinor'] == 3000
+    ended = end_part(shop, order, ACCESS)
+    assert ended['partners'] == [{'partyId': PARTNER, 'lessMinor': 150, 'owesMinor': 150}] and left(shop, order)[PARTNER] == 0, ended
+    refund(shop, order, 1000)
+    assert left(shop, order) == {PARTNER: -150, 'merchant': 16150} and {party: owed_back for party, (_, owed_back) in listed(order)[1].items()}[PARTNER] == 150, listed(order)
+    check('Before a part ends the shop reads what stays and what the partner has less then, or owes back once it was paid; the refund does exactly that')
 
     order = order_of(shop, sold, 'given-back', window)
     withdraw(shop, order)
@@ -591,6 +602,7 @@ def a_part_ends(shop):
     asked = end_part(shop, order, LOAN, preview=True)
     gone = {LOAN: ('withdrawn', False, 15000), ACCESS: ('withdrawn', False, 1000), USAGE: ('withdrawn', False, 500)}
     assert effects(asked) == gone and (asked['refundMinor'], asked['creditMinor'], asked['whole'], asked['preview']) == (16500, 0, False, True), asked
+    assert (asked['stays'], asked['partners']) == ([SLOT, KIT], []), asked
     assert asked['parts'][0]['because'] is None and {one['because'] for one in asked['parts'][1:]} == {LOAN}, asked
     after = document(shop, order)
     # A flow of the shop writes its note about the new order whenever it runs.

@@ -1195,6 +1195,10 @@
       "status": "unproved",
       "reason": "validation-of-strings"
     },
+    "components/payments/src/domain/payouts.rs::SettlementSplit::after_refund": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
     "components/payments/src/domain/payouts.rs::SettlementSplit::by_bps": {
       "status": "unproved",
       "reason": "signed-arithmetic",

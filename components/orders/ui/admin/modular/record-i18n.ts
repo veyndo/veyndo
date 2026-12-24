@@ -686,6 +686,24 @@ const words = {
     "Rattaché à {part}.",
     "Pertenece a {part}.",
   ],
+  endStays: [
+    "What stays: {parts}.",
+    "Bleibt bestehen: {parts}.",
+    "Reste en place : {parts}.",
+    "Se mantiene: {parts}.",
+  ],
+  endPartnerLess: [
+    "{partner} gets {amount} less once you have refunded the customer.",
+    "{partner} bekommt {amount} weniger, sobald du dem Kunden das Geld erstattet hast.",
+    "{partner} reçoit {amount} de moins une fois le client remboursé.",
+    "{partner} recibe {amount} menos en cuanto reembolses al cliente.",
+  ],
+  endPartnerOwes: [
+    "{partner} has been paid already and owes you {amount} once you have refunded the customer.",
+    "{partner} ist schon ausgezahlt und schuldet dir {amount}, sobald du dem Kunden das Geld erstattet hast.",
+    "{partner} a déjà été payé et vous doit {amount} une fois le client remboursé.",
+    "{partner} ya ha cobrado y te debe {amount} en cuanto reembolses al cliente.",
+  ],
   endRefund: [
     "You owe the customer {amount}. Refund it in the payment of the order.",
     "Du schuldest dem Kunden {amount}. Erstatte den Betrag in der Zahlung der Bestellung.",
