@@ -208,7 +208,7 @@ pub async fn owed(
     )
 }
 
-/// Orders with a share that waits to be paid out and no agreement.
+/// Orders without an agreement and with a share that waits to be paid out, or with a partner who owes something back.
 pub async fn splits_without_agreement(
     conn: &mut PgConnection,
     tenant: &str,
@@ -217,7 +217,8 @@ pub async fn splits_without_agreement(
     Ok(sqlx::query_scalar!(
         r#"SELECT s.order_id FROM order_settlement_splits s
            CROSS JOIN LATERAL (SELECT split_part(s.order_id,':usage:',1) AS id) o
-           WHERE s.tenant=$1 AND settlement_split_state(s.gross_minor,s.refunded_minor,s.shares,s.released_parties,s.owed_back)='open'
+           WHERE s.tenant=$1 AND (settlement_split_state(s.gross_minor,s.refunded_minor,s.shares,s.released_parties,s.owed_back)='open'
+               OR jsonb_path_exists(s.owed_back, '$.* ? (@ > 0)'))
              AND NOT EXISTS(
              SELECT 1 FROM kernel_agreements k WHERE k.tenant=$1 AND (k.id=o.id OR k.idempotency_key IN (
                o.id, 'checkout:order:'||o.id, 'checkout:order:'||regexp_replace(o.id,'^agr_',''))))

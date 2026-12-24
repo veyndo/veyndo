@@ -127,6 +127,8 @@ def verify(call, sql):
     nothing = {'shares': 0, 'amounts': [], 'elsewhere': 0}
     assert seen['owedBack'] == figures()['owedBack'] == nothing, figures()['owedBack']
     shop.post('/splits/refund', {'orderId': 'split-own', 'refundMinor': 100, 'revision': row['revision']})
+    # Nobody can pay back without an agreement once the shop writes on agreements only, so the split needs one again.
+    assert unknown_to_the_kernel() == without, (without, unknown_to_the_kernel())
     for party, minor, (shares, left) in (('farm', 70, (2, 90)), ('carrier', 20, (1, 20))):
         assert figures()['owedBack'] == {'shares': shares, 'elsewhere': 0, 'amounts': [{'currency': 'CHF', 'currencyScale': 2, 'shares': shares, 'amountMinor': left}]}, figures()['owedBack']
         assert other.req(FIGURES, headers=other.owner)['owedBack'] == nothing
@@ -134,6 +136,23 @@ def verify(call, sql):
         assert sum(share.get('owedBackMinor', 0) for share in row['shares']) == left, row
         shop.post('/splits/recover', {'id': f'back-{party}', 'orderId': 'split-own', 'partyId': party, 'amountMinor': minor, 'revision': row['revision']})
     assert figures()['owedBack'] == nothing and shop.records('splits', model='active', state='to_recover')['total'] == 0, figures()['owedBack']
+    assert unknown_to_the_kernel() == without - 1, (without, unknown_to_the_kernel())
+    # One partner owes while another one still waits for the same order: both figures count it, and both lists show it.
+    parties = [{'partyId': party, 'role': 'executor', 'obligationId': party, 'shareMinor': minor} for party, minor in (('farm', 600), ('carrier', 400))]
+    revision = shop.post('/splits', {'orderId': 'split-both', 'split': {'currency': 'CHF', 'currencyScale': 2, 'grossMinor': 1000, 'shares': parties}})['revision']
+    step = lambda path, **more: shop.post(path, {'orderId': 'split-both', 'revision': shop.records('splits', order='split-both')['elements'][0]['revision'], **more})
+    shop.post('/splits/release', {'orderId': 'split-both', 'partyId': 'farm', 'revision': revision})
+    step('/splits/refund', refundMinor=500)
+    assert francs() == (1, 200) and [row['amountMinor'] for row in figures()['owedBack']['amounts']] == [300], figures()
+    for order in ({}, {'direction': 'asc'}):
+        for state in ('open', 'to_recover', 'open,to_recover'):
+            page = shop.records('splits', model='active', state=state, limit=100, **order)
+            assert [row['orderId'] for row in page['elements']].count('split-both') == 1 and page['total'] == len(page['elements']), (state, order, page)
+    assert shop.records('splits', model='active', state='to_recover')['total'] == 1 == figures()['owedBack']['shares']
+    step('/splits/recover', id='back-both', partyId='farm', amountMinor=300)
+    assert figures()['owedBack'] == nothing and shop.records('splits', model='active', state='to_recover')['total'] == 0, figures()['owedBack']
+    step('/splits/release', partyId='carrier')
+    assert francs() is None, figures()['duePayouts']
     # Each figure is the total of the list a click on it opens.
     assert shop.records('rentals', model='active', state='handed_over', endsBefore=due['dueBefore'])['total'] == due['due']
     assert shop.records('usage', model='active', state='open')['total'] == seen['openUsage']['periods']
