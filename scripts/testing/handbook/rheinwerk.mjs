@@ -335,6 +335,23 @@ export default async function take({ base, shop, studio, storefront }) {
         await top(years.nth(1), 90);
       },
     ),
+    staged(
+      "simulated-year-parts",
+      simulator,
+      shop.stages.choice,
+      async (page) => {
+        await page.getByRole("tab", { name: "A year" }).click();
+        await page
+          .getByLabel("Earlier years")
+          .first()
+          .selectOption({ index: 1 });
+        const parts = page.getByRole("heading", {
+          name: "Calculated for each part of the offer",
+        });
+        await parts.waitFor();
+        await top(parts, 90);
+      },
+    ),
     staged("offer-parts-designer", "design", shop.stages.page, async (page) => {
       const scenes = page.getByRole("combobox", { name: "Choose a view" });
       await scenes.waitFor();

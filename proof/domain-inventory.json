@@ -1186,6 +1186,11 @@
       "status": "unproved",
       "reason": "validation-of-strings"
     },
+    "components/payments/src/domain/payouts.rs::BeneficiaryShare::is_of_the_shop": {
+      "status": "unproved",
+      "reason": "decision-outside-subset",
+      "note": "String comparison of the role of a share."
+    },
     "components/payments/src/domain/payouts.rs::BeneficiaryShare::is_paid_out": {
       "status": "unproved",
       "reason": "decision-outside-subset",

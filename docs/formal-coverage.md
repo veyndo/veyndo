@@ -15,9 +15,9 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | pricing | 125 | 9 | 116 |
 | inventory | 10 | 1 | 9 |
 | checkout | 32 | 3 | 29 |
-| payments | 160 | 3 | 157 |
+| payments | 161 | 3 | 158 |
 | orders | 183 | 5 | 178 |
-| **all** | **510** | **21** | **489** |
+| **all** | **511** | **21** | **490** |
 
 ## Functions that bind proved rules
 
@@ -147,7 +147,7 @@ Validates identifiers, URLs, names or other strings and collections; outside the
 - `components/pricing/src/domain/offer.rs`: `ChargeKind::validate`, `CommitmentKind::validate`, `OfferLineRef::validate`, `SubjectRef::validate`, `TermWindow::validate`
 - `components/pricing/src/domain/provenance.rs`: `PriceExplanation::validate`
 
-### decision-outside-subset (159)
+### decision-outside-subset (160)
 
 A pure decision over strings, enums or collections that the bool/u64 extractor cannot express; reviewed and unit tested, not extracted.
 
@@ -178,7 +178,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/payments/src/domain/instructions.rs`: `admit`
 - `components/payments/src/domain/mandate.rs`: `check_payment_mandate`, `disclose`, `first_use`, `verified`, `verify_checkout_mandate`, `verify_merchant_authorization`
 - `components/payments/src/domain/money_moves.rs`: `added`, `moved`
-- `components/payments/src/domain/payouts.rs`: `BeneficiaryShare::is_paid_out`, `Course::is_released`, `SettlementSplit::after_refund`, `SettlementSplit::after_repayment`, `SettlementSplit::is_paid`, `SettlementSplit::owed_back_after`, `SettlementSplit::payout`, `SettlementSplit::refunded_parts`, `SettlementSplit::release_payout`, `SettlementSplit::split_refund`, `SettlementSplit::standings`
+- `components/payments/src/domain/payouts.rs`: `BeneficiaryShare::is_of_the_shop`, `BeneficiaryShare::is_paid_out`, `Course::is_released`, `SettlementSplit::after_refund`, `SettlementSplit::after_repayment`, `SettlementSplit::is_paid`, `SettlementSplit::owed_back_after`, `SettlementSplit::payout`, `SettlementSplit::refunded_parts`, `SettlementSplit::release_payout`, `SettlementSplit::split_refund`, `SettlementSplit::standings`
 - `components/payments/src/domain/receipt_ref.rs`: `ProviderReceipt::confirmed`, `identity`, `is`
 - `components/payments/src/domain/refunds.rs`: `capture`
 - `components/payments/src/domain/risk.rs`: `combine`, `decline_action`, `hits`, `holds`, `provider_decision`, `score`, `verdict`
@@ -269,6 +269,7 @@ Signed (i64) quantity or amount arithmetic outside the u64 subset; unit tested.
 - `components/orders/src/domain/order_workflow.rs::terminal`: String membership; its result is the terminal input of the proved order_edit_admissible and order_transition_admissible.
 - `components/orders/src/domain/returns.rs::bring_back`: Counts pieces per article and parcel with saturating or checked subtraction; unit tested.
 - `components/orders/src/domain/returns.rs::restock`: One decision per return: the entry must still be undecided, and no more pieces than came back.
+- `components/payments/src/domain/payouts.rs::BeneficiaryShare::is_of_the_shop`: String comparison of the role of a share.
 - `components/payments/src/domain/payouts.rs::BeneficiaryShare::is_paid_out`: String comparison of the role of a share and a positive amount.
 - `components/payments/src/domain/payouts.rs::Course::is_released`: Whether a party is in the list of those who were paid.
 - `components/payments/src/domain/payouts.rs::Course::owed_to`: A debt below zero read the other way round.

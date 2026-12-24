@@ -2818,8 +2818,8 @@
     },
     "components/core/src/conversions.rs": {
       "status": "unproved",
-      "sha256": "564f76e2f68c12cba37c64b527a8f534261416174b1b38070f26594ef724226a",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "880188ca36e85e372bb07db70db821b500a7ab1fb8b2e00818c493f506617760",
+      "review": "Agent review of the joined packages: money partners owe back, contracts of apps and sources of pages in a business package, choices and later parts in a simulated year, offers inside offers and their renewal; a partner without a share gets its own refusal, a zero character is a mistake of the request, and a preview flag has to be true or false. No proved rule changed."
     },
     "components/core/src/custom_fields.rs": {
       "status": "unproved",
@@ -5183,8 +5183,8 @@
     },
     "components/orders/src/http/transitions.rs": {
       "status": "unproved",
-      "sha256": "3fbc94fb0e4ed277fe20a564b03a34732363f5d15045c5dbe526f521246e9a21",
-      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
+      "sha256": "a4d636dd9cce0a6f8054ce3af4ae932c9f0bc86f450e749efe0f314da06bcb0a",
+      "review": "Agent review of the joined packages: money partners owe back, contracts of apps and sources of pages in a business package, choices and later parts in a simulated year, offers inside offers and their renewal; a partner without a share gets its own refusal, a zero character is a mistake of the request, and a preview flag has to be true or false. No proved rule changed."
     },
     "components/orders/src/http.rs": {
       "status": "unproved",
@@ -5243,8 +5243,8 @@
     },
     "components/orders/src/service/transitions.rs": {
       "status": "reviewed-binding",
-      "sha256": "861f16025384fc49e01561a4f6f4010ecb26d4eaf9b7513054beec5025c7c142",
-      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
+      "sha256": "d7c0e7d3ac6a2fc2ff60f2c2b63fb986ee6ded60b124c081980cbbdd6f5fee87",
+      "review": "Agent review of the joined packages: money partners owe back, contracts of apps and sources of pages in a business package, choices and later parts in a simulated year, offers inside offers and their renewal; a partner without a share gets its own refusal, a zero character is a mistake of the request, and a preview flag has to be true or false. No proved rule changed."
     },
     "components/orders/src/service/withdrawals.rs": {
       "status": "unproved",
@@ -5548,8 +5548,8 @@
     },
     "components/payments/src/domain/payouts.rs": {
       "status": "unproved",
-      "sha256": "12b54123b34345cf071fc9fc3dda79c5b8496509f75b8f743a8ce93728dd38ae",
-      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
+      "sha256": "94c6185dbe516f1ed30d36c5b6d4b2930e2d707f54f454529992f506883c3972",
+      "review": "Agent review of the joined packages: money partners owe back, contracts of apps and sources of pages in a business package, choices and later parts in a simulated year, offers inside offers and their renewal; a partner without a share gets its own refusal, a zero character is a mistake of the request, and a preview flag has to be true or false. No proved rule changed."
     },
     "components/payments/src/domain/receipt_guard.rs": {
       "status": "reviewed-binding",
@@ -10623,8 +10623,8 @@
     },
     "src/business_packages/import.rs": {
       "status": "unproved",
-      "sha256": "1d406f5d6a8eb5a2a7dccc43314da5a962963fa8eea9f2cbf9cbf8203f2c32b8",
-      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
+      "sha256": "0455bc897074c6990cda21ec8497dcc28c3c004185263785f7dd5b053827caec",
+      "review": "Agent review of the joined packages: money partners owe back, contracts of apps and sources of pages in a business package, choices and later parts in a simulated year, offers inside offers and their renewal; a partner without a share gets its own refusal, a zero character is a mistake of the request, and a preview flag has to be true or false. No proved rule changed."
     },
     "src/business_packages/inputs.rs": {
       "status": "unproved",
@@ -10638,8 +10638,8 @@
     },
     "src/business_packages/mod.rs": {
       "status": "unproved",
-      "sha256": "fa5070c1d708568678ceb38ac125718a40b584e4a95d02a5f056eadc4cb76ed1",
-      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
+      "sha256": "19c3eb741778b033d131c74c09a21a954879460d2a74ec505367d4072a2481d5",
+      "review": "Agent review of the joined packages: money partners owe back, contracts of apps and sources of pages in a business package, choices and later parts in a simulated year, offers inside offers and their renewal; a partner without a share gets its own refusal, a zero character is a mistake of the request, and a preview flag has to be true or false. No proved rule changed."
     },
     "src/business_packages/origin.rs": {
       "status": "unproved",
@@ -10648,8 +10648,8 @@
     },
     "src/business_packages/pages.rs": {
       "status": "unproved",
-      "sha256": "408f35caf59c5d118b8476b03a342f8238d228c078950d98d3b26b969fb1f330",
-      "review": "Agent review: a business package and an offer carry the contract of an app, shown field by field, signed with the definition, approved by the receiving shop and never put in the place of another contract of the same version; a page made with Glass travels as the sources it is built from, and only a build, a measurement and a promotion of the receiving installation put it live. No proved model covers these reviews, so no proof changed."
+      "sha256": "0c6c5001e601de622cce100b4fbb03571ad24041581962665637a2d74be94721",
+      "review": "Agent review of the joined packages: money partners owe back, contracts of apps and sources of pages in a business package, choices and later parts in a simulated year, offers inside offers and their renewal; a partner without a share gets its own refusal, a zero character is a mistake of the request, and a preview flag has to be true or false. No proved rule changed."
     },
     "src/business_packages/review.rs": {
       "status": "unproved",
@@ -10658,8 +10658,8 @@
     },
     "src/business_packages/selection.rs": {
       "status": "unproved",
-      "sha256": "02d30b966649c2427aa7d722b1da4f958821914a786bbfda4855e2321e27344b",
-      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
+      "sha256": "c025e45e597031711be4e87e893dcbbffc9041c6c0965421bc8975e73484c76a",
+      "review": "Agent review of the joined packages: money partners owe back, contracts of apps and sources of pages in a business package, choices and later parts in a simulated year, offers inside offers and their renewal; a partner without a share gets its own refusal, a zero character is a mistake of the request, and a preview flag has to be true or false. No proved rule changed."
     },
     "src/business_packages/signing.rs": {
       "status": "unproved",
@@ -10668,8 +10668,8 @@
     },
     "src/business_packages/tools.rs": {
       "status": "unproved",
-      "sha256": "3720a3ad0a8f699c72d2ebf758f166a675c9b546b8833a0e62cee31bb2945cc6",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "d5324e40cf14d1eb455e5b9e37cdabfe10864982f62f15a41dd0bbd605ae03a6",
+      "review": "Agent review of the joined packages: money partners owe back, contracts of apps and sources of pages in a business package, choices and later parts in a simulated year, offers inside offers and their renewal; a partner without a share gets its own refusal, a zero character is a mistake of the request, and a preview flag has to be true or false. No proved rule changed."
     },
     "src/business_packages/units.rs": {
       "status": "unproved",
@@ -10678,8 +10678,8 @@
     },
     "src/business_packages/upgrade.rs": {
       "status": "unproved",
-      "sha256": "3329771f7ff04c3ec4024ab5bbb9202a7acf884a48258822b0a1ac6189691f35",
-      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
+      "sha256": "b5ddbd7add8ea08780c1fc94d292bc669a58f08e63634d1151dc749fdfbac500",
+      "review": "Agent review of the joined packages: money partners owe back, contracts of apps and sources of pages in a business package, choices and later parts in a simulated year, offers inside offers and their renewal; a partner without a share gets its own refusal, a zero character is a mistake of the request, and a preview flag has to be true or false. No proved rule changed."
     },
     "src/capabilities/admission.rs": {
       "status": "unproved",
@@ -11778,8 +11778,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "6d7649fa27516e21e7c99decb9a236c514e4f05380ee4133e6cc8f9c08730101",
-      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
+      "sha256": "0890e8c5fea78ab33c898ed01aec062bad781ee9a39538c6fb36d12712abd246",
+      "review": "Agent review of the joined packages: money partners owe back, contracts of apps and sources of pages in a business package, choices and later parts in a simulated year, offers inside offers and their renewal; a partner without a share gets its own refusal, a zero character is a mistake of the request, and a preview flag has to be true or false. No proved rule changed."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -13510,8 +13510,8 @@
       "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
     },
     "fixtures/app-capabilities.json": {
-      "sha256": "72c74ecc193bb60dcb8ee72c6477d847116b1e5febfc21896c7874413067658b",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "ab83f1ca6d1ef6c265b38ea8966568944231a13842694057c1448eb559a41f8f",
+      "review": "Agent review of the joined packages: money partners owe back, contracts of apps and sources of pages in a business package, choices and later parts in a simulated year, offers inside offers and their renewal; a partner without a share gets its own refusal, a zero character is a mistake of the request, and a preview flag has to be true or false. No proved rule changed."
     },
     "fixtures/app-every-field.json": {
       "sha256": "a5552548343d798d8f538f943fc202a4cd40a207c4006067337db250742e1444",
@@ -13602,8 +13602,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "3083cccd9031c203dbfce7a153fe29af879ff789c418972131a9b09b220c7996",
-      "review": "Agent review: repayments of partners and set-offs against a payout are written with the split they belong to under its lock, at most what is owed, and booked on the agreement of that split; the steps, lists, figures and events read the same amount"
+      "sha256": "91e447d67ef98112c5f6a764cb8949604aa924854e4522f1d36e6d6f39f4db78",
+      "review": "Agent review of the joined packages: money partners owe back, contracts of apps and sources of pages in a business package, choices and later parts in a simulated year, offers inside offers and their renewal; a partner without a share gets its own refusal, a zero character is a mistake of the request, and a preview flag has to be true or false. No proved rule changed."
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -13686,8 +13686,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "2d2c663f4d245367e46e136608de781cfe70d7e8f84cf6e17fc0080d8a5f3ca9",
-      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
+      "sha256": "eec341d3b563ab5bd6633af92932040f50cde18d6fabc074c00bb9c665fd0243",
+      "review": "Agent review of the joined packages: money partners owe back, contracts of apps and sources of pages in a business package, choices and later parts in a simulated year, offers inside offers and their renewal; a partner without a share gets its own refusal, a zero character is a mistake of the request, and a preview flag has to be true or false. No proved rule changed."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

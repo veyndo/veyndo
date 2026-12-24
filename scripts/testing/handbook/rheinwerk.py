@@ -54,6 +54,7 @@ OFFERS = {
     'course-room': ('Course room', 'Kursraum', 'Twelve seats, a workbench and a screen.', 'Zwölf Plätze, eine Werkbank und ein Bildschirm.'),
     'workshop-power': ('Power for your unit', 'Strom für deine Einheit', 'Read every month and billed by the kilowatt hour.', 'Monatlich abgelesen und nach Kilowattstunden abgerechnet.'),
     'garden-day': ('Garden day', 'Gartentag', 'A wood chipper for the day, a briefing and what you wear for it.', 'Ein Holzhäcksler für den Tag, eine Einweisung und was du dafür anziehst.'),
+    'chipper-hire': ('Wood chipper with clothing', 'Holzhäcksler mit Schutzkleidung', 'The machine for some days and what you wear for it.', 'Die Maschine für einige Tage und was du dafür anziehst.'),
     'workshop-day': ('A day in our workshop', 'Ein Tag in unserer Werkstatt', 'Lift, course room, power and a tool case to keep, brought to your place by a partner.', 'Scherenbühne, Kursraum, Strom und ein Werkzeugkoffer zum Behalten, von einem Partner zu dir gebracht.')}
 # The two sets the buyer of a garden day chooses from: each is a model of its own, with its product and its English and German name.
 CHOICE = {'visor-and-gloves': ('visor_set', 'Visor and gloves', 'Visier und Handschuhe'),
@@ -350,14 +351,35 @@ def next_march():
 def begin_year(shop, name, machines):
     """A month of the excavator offer in a sandbox of its own; both sandboxes get the same customers."""
     private = sandbox(shop, name)
-    shop.call(COMMERCE + '/capacity/pools', {'resourceKey': 'Mini excavator', 'totalCapacity': machines, 'unit': 'pcs'}, private)
+    shop.post('/capacity/pools', {'resourceKey': 'Mini excavator', 'totalCapacity': machines, 'unit': 'pcs'}, private)
+    return simulated(shop, private, 'excavator-hire', {'customers': 7, 'bookingsPerCustomer': 2, 'bookedDays': 3, 'leadDays': 5})
+
+
+def begin_choice(shop):
+    """A month of an offer whose buyers choose what they wear, and whose machine is checked after it came back damaged."""
+    private, machine, check = sandbox(shop, 'Choice of clothing'), 'Wood chipper', 'machine-check'
+    shop.post('/capacity/pools', {'resourceKey': machine, 'totalCapacity': 1, 'unit': 'pcs'}, private)
+    sale.one_line_model(shop.call, private, sale.SERVICE, check, {'en-GB': {'name': 'Check of the machine'}, 'de-DE': {'name': 'Prüfung der Maschine'}})
+    clothing = [sale.named_part(model, sale.GOODS, product) for model, (product, *_) in CHOICE.items()]
+    first, second = CHOICE
+    shop.publish('chipper-hire', sale.part(sale.LOAN, 'chipper_day', machine), *clothing, sale.named_part(check, sale.SERVICE), headers=private,
+                 relations=[{'kind': 'alternative', 'from': first, 'to': second}, {'kind': 'conditional', 'from': sale.LOAN, 'to': check, 'condition': 'damaged'}])
+    on_sale(shop, dict.fromkeys(['physical-goods', 'chipper-hire'], '1.0.0'), private)
+    people = {'customers': 9, 'bookingsPerCustomer': 2, 'bookedDays': 2, 'leadDays': 5, 'damagedReturns': 30}
+    return simulated(shop, private, 'chipper-hire', people, {first: 65, second: 35})
+
+
+def simulated(shop, private, model, people, shares=None):
+    """Starts a March of an offer in a sandbox; `shares` says how many of a hundred buyers take each part of a choice."""
     plan = shop.call('/api/agent/scenario-years', headers=private)
-    offer = next(one['offer'] for one in plan['offers'] if one['offer']['model'].startswith('excavator-hire@'))
-    sheet = stated(plan['assumptions'], {'customers': 7, 'bookingsPerCustomer': 2, 'bookedDays': 3, 'leadDays': 5})
-    for line in sheet:
+    found = next(one for one in plan['offers'] if one['offer']['model'].startswith(f'{model}@'))
+    offer = found['offer']
+    sheet = stated([*plan['assumptions'], *found['assumptions']], people)
+    taken = {'shares': stated(found['shares'], shares, 'part')} if shares else {}
+    for line in [*sheet, *taken.get('shares', [])]:
         if line['source'].get('note') == 'Synthetic suite':
             line['source']['note'] = 'Order book of last March'
-    year = shop.call('/api/agent/scenario-years', {'requestId': uuid.uuid4().hex, 'title': 'March', 'offer': offer['offer'], 'startDate': next_march(),
+    year = shop.call('/api/agent/scenario-years', {'requestId': uuid.uuid4().hex, 'title': 'March', 'offer': offer['offer'], 'startDate': next_march(), **taken,
                                                    'days': 31, 'seed': 7, 'assumptions': sheet}, private)['id']
     return private, year
 
@@ -407,6 +429,7 @@ def open_shop(host, answers):
         shop.product(*product)
     offers = publish_offers(shop)
     years = [begin_year(shop, name, count) for name, count in (('One excavator', 1), ('Two excavators', 2))]
+    years.append(begin_choice(shop))
     people = {'customer': shop.customer(AMIRA), 'partner': shop.customer(NOEMI)}
     orders = take_orders(shop, offers, people)
     members = colleagues(shop)
@@ -420,7 +443,7 @@ def open_shop(host, answers):
     winter_prices(shop, models)
     models['compactor-hire'] = '2.0.0'
     evening = repair_evening.taken_over(shop, sandbox(shop, repair_evening.TITLE), Workshop(host, 'studio-fjord-files', 'Studio Fjord', 'Ole Fjeld', 'SF'), host.publisher)
-    stages = {'spring': spring_prices(shop, models), 'page': offer_page(shop), 'year': years[0][0]['x-tenant']}
+    stages = {'spring': spring_prices(shop, models), 'page': offer_page(shop), 'year': years[0][0]['x-tenant'], 'choice': years[2][0]['x-tenant']}
     sentence = todays_view(shop, answers)
     for private, year in years:
         finished(shop, private, year)

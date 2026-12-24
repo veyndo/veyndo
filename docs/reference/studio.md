@@ -2808,7 +2808,7 @@ let result = client.mcp().call_raw("merchant.package.export", json!({"business":
 
 ### `merchant.package.import` {: #tool-merchant-package-import }
 
-Import a reviewed business package, the first or a later version, into a private environment with the approved permissions, prices, addresses and contract statements and the choice of a person at every place that waits; the live shop changes only with a release.
+Import a reviewed business package, the first or a later version, into a private environment with the approved permissions, prices, addresses, contract statements and page sources and the choice of a person at every place that waits; the live shop changes only with a release.
 
 | Fact | Value |
 | --- | --- |
@@ -2928,7 +2928,7 @@ let result = client.mcp().call_raw("merchant.package.preview", json!({"business"
 
 ### `merchant.package.review` {: #tool-merchant-package-review }
 
-Check a signed business package against a private environment: what arrives, what the shop changed since the version it has, every place that waits for a choice, every permission, price, address and statement of an app contract to approve, the inputs to state and every reason against it. Writes nothing.
+Check a signed business package against a private environment: what arrives, what the shop changed since the version it has, every place that waits for a choice, every permission, price, address, statement of an app contract and page source to approve, the inputs to state and every reason against it. Writes nothing.
 
 | Fact | Value |
 | --- | --- |

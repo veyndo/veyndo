@@ -13437,7 +13437,7 @@
                                 "type": "boolean"
                               },
                               "approved": {
-                                "description": "The ids of the permissions, prices, addresses and contract statements that were approved.",
+                                "description": "The ids of the permissions, prices, addresses, contract statements and page sources that were approved.",
                                 "items": {
                                   "maxLength": 64,
                                   "minLength": 64,

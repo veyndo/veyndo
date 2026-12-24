@@ -47,7 +47,7 @@
         }
       ]
     },
-    "contractHash": "eb5277e45ac686f3d9b56da0d6b00817ba0595dc1b77573cd58e09a89a091284",
+    "contractHash": "9daa24790d83fd24d66f2aaea9f1c831b36c4034bfc10b1be4fd67b36df8ed68",
     "events": [
       "app.activated.v1.json",
       "app.callback_approved.v1.json",
@@ -112,7 +112,7 @@
           "developer.import"
         ],
         "requiresApproval": false,
-        "schemaHash": "c10e67849e42cbfd6cb9cb1fd5e4bcbc9395b3df7dc42c267eeeb3336baac065"
+        "schemaHash": "3d7038d9e98e6c6cf5f7405092cff7f867f13226a7248969d0d02ff908f80fa3"
       },
       "developer.task": {
         "hasOutput": true,
@@ -283,7 +283,7 @@
       "POST /store-api/apps/{id}/surfaces/{surface}/grant",
       "POST /webhooks/apps/{tenant}/{app}/{webhook}"
     ],
-    "sourceHash": "153d9f79c2f7f8cc7c83e1a5f7077e1d832ed9e06a61dd7d57cbb8a7aaca89f6",
+    "sourceHash": "79d0ee9b0b4846bb0e92f627c31a4dde05647605417b0fd9a183779bfd77e716",
     "studio": [
       "components/apps/ui/admin/apps/studio-extension.ts",
       "components/apps/ui/admin/developer/studio-extension.ts"
@@ -343,7 +343,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "e46342548a573b58397500d0de477025c21db880d3ac340a6651e5cb3e056514",
+    "sourceHash": "4c24f60a42ec466e5a29e210246c0decab42420a7aa766a96526969e73f181ec",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -1398,7 +1398,7 @@
   },
   "core": {
     "bindings": {},
-    "contractHash": "bbd845e4ee680ef54c5bbe57554ff58beb8cf372601911be9e3657477d0cec3f",
+    "contractHash": "b4c0392a6d941b1d4e1c59677511af0f241ad654adf0169b6b5ffe905eaf4154",
     "events": [],
     "id": "runtime.transactions",
     "migrations": [
@@ -1426,7 +1426,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "8d15dc9f70bafd6b5d715bb3fe312c403ff598e182650a784e68f00fe35b9d03",
+    "sourceHash": "317d472faa3810bb28ab6a11c9f12e1eba1665aa575788651889fb8ab018266f",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1521,7 +1521,7 @@
         }
       ]
     },
-    "contractHash": "9c7cf222df6138e879d1089c0cb2953bb0d23efe29b6fbb6284eaaceedd937c6",
+    "contractHash": "21aa1bf993b27c60bb7e9cbef5f006d51ff8c6d5f061df25bfd29e02012abe21",
     "events": [
       "customer.address_changed.v1.json",
       "customer.address_deleted.v1.json",
@@ -2049,7 +2049,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "229d98181b139999d887be4893690d1f61b80586306fbfe84344e4b0ee2340af",
+    "sourceHash": "1f0a9f0b1f288c121b1b8efe69d25cca6772dddba3c6dd35de01faabd550f28e",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2305,7 +2305,7 @@
         }
       ]
     },
-    "contractHash": "344edbb15f018dafae273c771c464345f0c0c5e1a2a6786ef29f435f0679794a",
+    "contractHash": "27f07640d11b1b41b4ae8b9f06e2921dc834cedcd8579dd6f2de77d532601ef4",
     "events": [
       "ai.autonomy.reverted.v1.json",
       "intelligence.agents.controlled.v1.json",
@@ -3221,7 +3221,7 @@
         }
       ]
     },
-    "contractHash": "9dbf3ae26fcefb8224fabcb15cf3c8f84b9ba7cb3c234c1517c233c07c4f4633",
+    "contractHash": "49bfbf5a905f17e53e149fb881e3cb32fa730cfea5d61dbee95252d0c8132ba7",
     "events": [
       "product.updated.v1.json"
     ],
@@ -3454,7 +3454,7 @@
       "POST /channel-preview/end",
       "GET /channel-preview/{ticket}"
     ],
-    "sourceHash": "0548ca08c678474c7144ccafcbe59f5b4ad72b99919d7bda4783e57cd741fc82",
+    "sourceHash": "816261e354ca303417d286356a0fb2fd926dd15646fd2a7c025cec34083772d8",
     "studio": [
       "components/marketing/ui/admin/automation/studio-extension.ts",
       "components/marketing/ui/admin/channels/studio-extension.ts"
@@ -3532,7 +3532,7 @@
         }
       ]
     },
-    "contractHash": "dc1a9ac6cc3c332fe5d384844bb6185f7c6dcb6f9083fd349583e2086c495e3b",
+    "contractHash": "8a73c3c0a447c5b1d56c55e7f085347c534c3c03075ba937304b796d769ca160",
     "events": [
       "agreement.committed.v1.json",
       "commerce.model.compiled.v1.json",
@@ -3913,7 +3913,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "539b0e67206150e95dbc4f4b70421431d59fbda34475118e793a87c0c2f4ee86",
+    "sourceHash": "cb7504e6d22ae904d7c926d0ff4e9b843bf7346c66a67693797e7ad98e3d89eb",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4008,7 +4008,7 @@
         }
       ]
     },
-    "contractHash": "0c7d0cda4ed40ba7acaba9de0e61230edded921d093675b9ffc8c4ed07783a1d",
+    "contractHash": "18f3bfba2470fede088326346cb4238b1a323ae09dd10862282f33165aaf0a59",
     "events": [
       "payment.captured.v1.json",
       "payment.clarification_required.v1.json",
@@ -4020,6 +4020,7 @@
       "payment.instructions.available.v1.json",
       "payment.instrument.revoked.v1.json",
       "payment.updated.v1.json",
+      "payout.recovered.v1.json",
       "payout.released.v1.json",
       "risk.approved.v1.json",
       "risk.assessed.v1.json",
@@ -4046,7 +4047,8 @@
       "components/payments/migrations/0031-unclear-effects.sql",
       "components/payments/migrations/0039-economic-defaults.sql",
       "components/payments/migrations/0040-partner-shares.sql",
-      "components/payments/migrations/0049-refunds-to-recover.sql"
+      "components/payments/migrations/0049-refunds-to-recover.sql",
+      "components/payments/migrations/0050-partner-repayments.sql"
     ],
     "operations": {
       "checkout.payment.instructions": {
@@ -4081,6 +4083,15 @@
         "requiresApproval": false,
         "schemaHash": "1db4f4357938ed2bb65bcdfb13c2d787c389c3e2fe35bc7998240c14eb2744c2"
       },
+      "commerce.splits.recover": {
+        "hasOutput": true,
+        "permissions": [
+          "payments.manage"
+        ],
+        "requires": [],
+        "requiresApproval": true,
+        "schemaHash": "c5200a6d40a8a0b8600a6deb56934822e2c85e32a64b7832719cc9bc51ddce34"
+      },
       "commerce.splits.refund": {
         "hasOutput": true,
         "permissions": [
@@ -4097,7 +4108,7 @@
         ],
         "requires": [],
         "requiresApproval": true,
-        "schemaHash": "5a31b07894d7a1cccb0367431fda00657a526c7f012f9b995ead7b6ffdf47d6f"
+        "schemaHash": "1e392dbc0fe88737d4835cc02ff31099d0f5dcd63ddfd661683a9c249bf9e1e4"
       },
       "commerce.usage.payment.record": {
         "hasOutput": true,
@@ -4177,6 +4188,7 @@
       "DELETE /api/agent-payments/policies/{agent}",
       "PUT /api/agent-payments/policies/{agent}",
       "POST /api/merchant/commerce/splits",
+      "POST /api/merchant/commerce/splits/recover",
       "POST /api/merchant/commerce/splits/refund",
       "POST /api/merchant/commerce/splits/release",
       "GET /api/payment-providers",
@@ -4216,7 +4228,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "b68104cb7b8ba69e2f8ef0745ac6887cb7575339a29b8ba56eca90f7f88e3560",
+    "sourceHash": "6268c3970c8793f3501bc27322c785e3e9d55246e34aaa4fcd56ff5fd4db9998",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
@@ -4227,6 +4239,7 @@
       "agent_payment_approvals",
       "agent_payment_policies",
       "agent_payments",
+      "order_settlement_repayments",
       "order_settlement_splits",
       "payment_attempts",
       "payment_consents",
@@ -4574,7 +4587,7 @@
         }
       ]
     },
-    "contractHash": "47e923515647ac120f5957adbf1380fc281e6369e7a9bd3c5c1b6ac97e4f0656",
+    "contractHash": "05f6333be1c55f783235ec2fd46fd14392d204f8d148f57b2fdf76f7e183abbe",
     "events": [],
     "id": "pricing.quote",
     "migrations": [
@@ -4804,7 +4817,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "2ea8d16e05b595d09151b8add231bb23360c21d40e269c1721a449aa47ccabca",
+    "sourceHash": "186df6845a264820a39d52c7ce171a3047b0271f35162893069a538bf2fe6ee4",
     "studio": [],
     "surfaces": [],
     "tables": [],
@@ -5066,7 +5079,7 @@
       "GET /store-api/privacy/consent",
       "PUT /store-api/privacy/consent"
     ],
-    "sourceHash": "b0fbb91d56af2dee3319ee07b6dd68166ac449f9a86d9b7493496fd2ed93973b",
+    "sourceHash": "836cd69e83e5dba414922029db1e29682d12a16a62bfaf5baab703b4eec4311b",
     "studio": [
       "components/shop/ui/admin/settings/studio-extension.ts"
     ],
@@ -5141,7 +5154,7 @@
         }
       ]
     },
-    "contractHash": "1a90405f4097268698a08ccb281a08527a3386aea3089dd3044194857ea7d54a",
+    "contractHash": "3f798cd27a554cbec77849dacd454fa546dcac6e92ebbca2eb3ab12eaac9630b",
     "events": [
       "catalog.import.completed.v1.json",
       "catalog.import.progressed.v1.json",
@@ -5248,7 +5261,7 @@
           "merchant.package.review"
         ],
         "requiresApproval": false,
-        "schemaHash": "c450f1598471ddd8aa7f711339b485723e77a0bf3ad2578c560e4977ac305f69"
+        "schemaHash": "0df8ed6eb0dd263bac0d06ab1d99c7791a8b85569355616a171d8c788bb76768"
       },
       "merchant.package.preview": {
         "hasOutput": true,
@@ -5450,6 +5463,8 @@
     "routes": [
       "GET /api/business-packages",
       "POST /api/business-packages/export",
+      "GET /api/business-packages/pages",
+      "POST /api/business-packages/pages",
       "POST /api/business-packages/preview",
       "GET /api/environments",
       "POST /api/environments",
@@ -5507,7 +5522,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "6a35fc5b9fa8ce1603a5d7aeb41baac674c8768a8ea7b8258967506992c09db9",
+    "sourceHash": "ca18c4d9e35f7a25b0b5a8621d79f95cb5a7df4249e4d74a71ec75a03e8231f6",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",
