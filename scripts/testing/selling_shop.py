@@ -36,7 +36,8 @@ class SellingShop:
         self.samples, self.lost = [], []
         self.waiting = {}
         self.orders, self.paid, self.unpaid = {}, set(), collections.deque()
-        # Lamps are only sold, crates are sold and counted, the sign is only edited.
+        # Lamps are only sold, crates are only counted, the sign is only edited: a purchase and a stock change of the same product by the release
+        # before the one lock order wait for each other in a circle, and each circle costs whoever stands behind it another second.
         self.stock = stock or {**{f'lamp {n}': 100_000 for n in range(6)}, **{f'crate {n}': 50_000 for n in range(3)}, 'sign': 10}
         self.sold, self.counted, self.price = collections.Counter(), collections.Counter(), None
         self.products = {label: self._product(label, stock) for label, stock in self.stock.items()}
@@ -90,7 +91,7 @@ class SellingShop:
     def buy(self, different=1, method=None):
         """A cart with so many different products and its order; the client remembers what it was told it had bought. `method` pays it in another
         way than the shop suggests."""
-        bought = {label: random.randint(1, 3) for label in random.sample([label for label in self.stock if label != 'sign'], different)}
+        bought = {label: random.randint(1, 3) for label in random.sample([label for label in self.stock if not label.startswith(('crate', 'sign'))], different)}
         cart = self.insist('cart', '/store-api/checkout/cart', {}, self.public)
         buyer = {**self.public, 'sw-context-token': cart['token']}
         cart = self.insist('cart line', '/store-api/checkout/cart/line-item',
@@ -151,7 +152,7 @@ class SellingShop:
         time.sleep(.05)
 
     def count_stock(self, marks=itertools.count(1)):
-        """Seven pieces arrive while others are being sold."""
+        """Seven pieces of a product arrive that nobody buys at the moment."""
         label = random.choice([label for label in self.stock if label.startswith('crate')])
 
         def edit(product):

@@ -71,8 +71,10 @@ new binary migrates the database, and other sessions hold transactions open on t
 suite measures every request and allows none to wait longer than six seconds. It counts as an error
 at first every answer 429, 500 or above and every broken connection; the client sends the same
 request again, an order with the same idempotency key, and the suite fails when one stays without an
-answer. The previous release that serves here may cause some of them itself, because a purchase of it
-locks the texts of its products before the products. An answer 409 says that something changed in between; the client looks at it again, as on any
+answer. The merchant counts products that nobody buys at the moment: a purchase of the previous release
+locks the texts of its products before the products, a stock change of it the other way round, so the
+two end each other also without an upgrade, and whoever stands behind them waits a second longer each
+time. An answer 409 says that something changed in between; the client looks at it again, as on any
 day, and the suite prints how many there were. It also prints the longest wait by request, the
 errors with their reason and how often the setup gave way.
 
@@ -108,7 +110,7 @@ asks the same of a shop with many orders. The previous release writes real order
 rows, with the carts, agreements, obligations and ledger entries behind them, are copied under other
 identifiers until the shop has 40,000 orders (`--orders` takes another number). Then the new binary
 migrates while the same clients go on. The suite fails when the job does not end, when a request waits
-longer than six seconds or stays without an answer, when a row from before the upgrade has no opening
+longer than three seconds or stays without an answer, when a row from before the upgrade has no opening
 event or more than one, when an agreement has no name, or when the schema differs from the fresh
 installation. It prints how long the job took and its longest migrations.
 

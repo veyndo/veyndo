@@ -4,6 +4,7 @@ import concurrent.futures
 import json
 import os
 from pathlib import Path
+import re
 import socket
 import subprocess
 import time
@@ -229,8 +230,13 @@ try:
     for base in bases:
         call(base, '/api/merchant/commerce', h=cache_h)
     before = [call(base, '/api/runtime', h=h)['performance']['reads']['eventInvalidations'] for base in bases]
-    committed=sql(f"LISTEN veyndo_read_invalidation; UPDATE commerce_settings SET revision=revision+1 WHERE tenant='{cache_id}'; SELECT pg_sleep(.2);")
-    assert 'veyndo_read_invalidation' in committed and cache_id in committed,committed
+    # A worker may invalidate the same new shop meanwhile, so only what this session itself sent counts.
+    def sent(listened):
+        own=re.search(r'^own:(\d+)$',listened,re.M)[1]
+        return [line for line in listened.splitlines() if 'veyndo_read_invalidation' in line and cache_id in line and line.endswith(f'PID {own}.')]
+    listen="LISTEN veyndo_read_invalidation; SELECT 'own:'||pg_backend_pid();"
+    committed=sql(f"{listen} UPDATE commerce_settings SET revision=revision+1 WHERE tenant='{cache_id}'; SELECT pg_sleep(.2);")
+    assert sent(committed),committed
     for _ in range(50):
         after = [call(base, '/api/runtime', h=h)['performance']['reads']['eventInvalidations'] for base in bases]
         if all(b > a for a,b in zip(before,after)): break
@@ -238,8 +244,8 @@ try:
     assert all(b > a for a,b in zip(before,after)), (before,after)
     revision=sql(f"SELECT revision FROM commerce_settings WHERE tenant='{cache_id}'")
     events=sql(f"SELECT count(*) FROM outbox WHERE tenant='{cache_id}' AND kind='cache.invalidate'")
-    rolled_back=sql(f"LISTEN veyndo_read_invalidation; BEGIN; UPDATE commerce_settings SET revision=revision+1 WHERE tenant='{cache_id}'; ROLLBACK; SELECT pg_sleep(.2);")
-    assert cache_id not in rolled_back,rolled_back
+    rolled_back=sql(f"{listen} BEGIN; UPDATE commerce_settings SET revision=revision+1 WHERE tenant='{cache_id}'; ROLLBACK; SELECT pg_sleep(.2);")
+    assert not sent(rolled_back),rolled_back
     assert sql(f"SELECT revision FROM commerce_settings WHERE tenant='{cache_id}'")==revision
     assert sql(f"SELECT count(*) FROM outbox WHERE tenant='{cache_id}' AND kind='cache.invalidate'")==events
     for base in bases:

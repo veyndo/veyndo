@@ -137,14 +137,14 @@ def session_gone(host):
     return time.monotonic() - begun
 
 
-def within_limit(shop, begun, what):
+def within_limit(shop, begun, what, limit=LIMIT):
     """No request of a span waited longer than the limit, and every client got its answer."""
     samples = shop.between(begun, time.monotonic())
     longest = max(sample.took for sample in samples)
     print(f'MEASURED {what}: {told(samples)}', flush=True)
     for trouble, count in troubles(samples).most_common():
         print(f'  sent again {count} times: {trouble}', flush=True)
-    assert longest <= LIMIT, (what, longest)
+    assert longest <= limit, (what, longest)
     assert not shop.lost, shop.lost[:5]
     return longest
 

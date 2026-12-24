@@ -20,6 +20,9 @@ from testing.installation import Installation
 from testing.runtime import ROOT
 from testing.selling_shop import SellingShop, told
 
+# The longest a client may wait here. The divided migrations stay below half a second; undivided ones, which built an index on 40,000 agreements
+# while they kept the table to themselves, let an order wait 5.7 s.
+LIMIT = 3.0
 # What an order leaves behind and a migration of the kernel reads or indexes.
 COPIED = ('carts', 'kernel_agreements', 'kernel_ledger_accounts', 'kernel_ledger_entries', 'kernel_ledger_transactions', 'kernel_obligation_edges',
           'kernel_obligations', 'kernel_principals', 'kernel_quotes', 'order_activity', 'order_inventory_reservations', 'orders')
@@ -83,7 +86,7 @@ def main():
         assert code == 0, job.log()[-3000:]
         time.sleep(3)
         shop.close()
-        within_limit(shop, begun, 'the upgrade of a large shop')
+        within_limit(shop, begun, 'the upgrade of a large shop', LIMIT)
         passed(f'The job took {job.took:.0f} s and gave way {len(job.gave_way())} times; the previous release sold {len(shop.orders) - bought} orders meanwhile')
 
         applied = [line.split('|') for line in host.sql(
