@@ -126,6 +126,8 @@ export const routeSources = {
   "POST /api/b2b/{operation}": "src/b2b/mod.rs",
   "GET /api/business-packages": "src/business_packages/mod.rs",
   "POST /api/business-packages/export": "src/business_packages/mod.rs",
+  "GET /api/business-packages/pages": "src/business_packages/mod.rs",
+  "POST /api/business-packages/pages": "src/business_packages/mod.rs",
   "POST /api/business-packages/preview": "src/business_packages/mod.rs",
   "GET /api/capabilities": "src/routes.rs",
   "POST /api/concierge": "src/routes.rs",

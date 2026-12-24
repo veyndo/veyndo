@@ -4328,6 +4328,11 @@
                               "buildId": {
                                 "type": "string"
                               },
+                              "contractDigest": {
+                                "description": "The contractDigest of the build, for a version that came with a contract.",
+                                "maxLength": 64,
+                                "type": "string"
+                              },
                               "digest": {
                                 "type": "string"
                               }
@@ -13369,7 +13374,7 @@
                                 "type": "boolean"
                               },
                               "approved": {
-                                "description": "The ids of the permissions, prices and addresses that were approved.",
+                                "description": "The ids of the permissions, prices, addresses and contract statements that were approved.",
                                 "items": {
                                   "maxLength": 64,
                                   "minLength": 64,

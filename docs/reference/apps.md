@@ -4359,6 +4359,7 @@ Explicitly install a digest-bound app build in a private sandbox.
 | --- | --- | --- |
 | `approve` | boolean | yes |
 | `buildId` | string | yes |
+| `contractDigest` | string (max length 64) | no |
 | `digest` | string | yes |
 
 <p class="docs-try-note">A write. Not executed from the docs. Try it in a <a href="../build-your-first-app.md#deploy-to-a-private-sandbox">private sandbox</a>.</p>

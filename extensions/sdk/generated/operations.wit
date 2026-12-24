@@ -365,6 +365,7 @@ interface inputs {
   record developer-stage-input {
     %approve: bool,
     %build-id: string,
+    %contract-digest: option<string>,
     %digest: string,
   }
   record developer-task-input-context {

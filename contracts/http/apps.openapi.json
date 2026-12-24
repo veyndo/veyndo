@@ -6765,6 +6765,11 @@
           "buildId": {
             "type": "string"
           },
+          "contractDigest": {
+            "description": "The contractDigest of the build, for a version that came with a contract.",
+            "maxLength": 64,
+            "type": "string"
+          },
           "digest": {
             "type": "string"
           }

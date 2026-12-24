@@ -4370,6 +4370,8 @@ export interface DeveloperImportOutput {
 export interface DeveloperStageInput {
   "approve": boolean;
   "buildId": string;
+  /** The contractDigest of the build, for a version that came with a contract. */
+  "contractDigest"?: string;
   "digest": string;
 }
 
@@ -6351,7 +6353,7 @@ export interface MerchantPackageReviewOutput {
 /** Input of `merchant.package.import`. */
 export interface MerchantPackageImportInput {
   "approve": boolean;
-  /** The ids of the permissions, prices and addresses that were approved. */
+  /** The ids of the permissions, prices, addresses and contract statements that were approved. */
   "approved"?: Array<string>;
   /** The choice of a person for units that wait: `{unit: {revision: 0, decisions: {pointer: "mine" or "ai"}}}`. `mine` keeps what the shop has, `ai` takes what the publisher signed. */
   "decisions"?: { [key: string]: JsonValue };
@@ -8105,8 +8107,8 @@ export const toolCatalog = {
   "studio.workspace.view.delete": { component: "studio", readOnly: false, description: "Remove a saved view" },
   "merchant.package.preview": { component: "studio", readOnly: false, description: "Read what would leave this shop when its business is packed for another installation: every unit with the fields that wait for a decision, the inputs the other shop states and what stays" },
   "merchant.package.export": { component: "studio", readOnly: false, description: "Pack the business of this shop as readable files after the preview with this digest was approved; the publisher signs them outside the server" },
-  "merchant.package.review": { component: "studio", readOnly: false, description: "Check a signed business package against a private environment: what arrives, what the shop changed since the version it has, every place that waits for a choice, every permission, price and address to approve, the inputs to state and every reason against it. Writes nothing" },
-  "merchant.package.import": { component: "studio", readOnly: false, description: "Import a reviewed business package, the first or a later version, into a private environment with the approved permissions, prices and addresses and the choice of a person at every place that waits; the live shop changes only with a release" },
+  "merchant.package.review": { component: "studio", readOnly: false, description: "Check a signed business package against a private environment: what arrives, what the shop changed since the version it has, every place that waits for a choice, every permission, price, address and statement of an app contract to approve, the inputs to state and every reason against it. Writes nothing" },
+  "merchant.package.import": { component: "studio", readOnly: false, description: "Import a reviewed business package, the first or a later version, into a private environment with the approved permissions, prices, addresses and contract statements and the choice of a person at every place that waits; the live shop changes only with a release" },
   "merchant.release.list": { component: "studio", readOnly: false, description: "List the recent releases of the live shop, newest first: what each one changed, who released it and whether it was taken back" },
   "merchant.release.review_take_back": { component: "studio", readOnly: false, description: "Read what taking a release of the live shop back would do: what returns, what somebody changed since and has to decide, what is switched off, what stays and what it means for buyers. Writes nothing; a person takes the release back in Studio" },
   "merchant.import.inspect": { component: "studio", readOnly: true, description: "Read current mapped target fields and report missing/changed imports without writing" },
