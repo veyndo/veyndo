@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT count(*) AS \"n!\", extract(epoch FROM now()-min(queued_at))::float8 AS age FROM product_feed_dirty",
+  "query": "SELECT count(DISTINCT (tenant,product_id)) AS \"n!\", extract(epoch FROM now()-min(queued_at))::float8 AS age FROM product_feed_dirty",
   "describe": {
     "columns": [
       {
@@ -24,5 +24,5 @@
       null
     ]
   },
-  "hash": "be0430f6cd22f1c65c281544779613849302080c74a746b5ed4d225773019af9"
+  "hash": "a23b4694f9191e0dd5800002dfcf272a030081298ef1f708b7fd4e16d651d8cc"
 }

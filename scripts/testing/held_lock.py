@@ -1,4 +1,4 @@
-"""A second database session that keeps row locks, so that a suite can see who waits for whom."""
+"""A second database session that keeps its transaction open, so that a suite can see who waits for whom and what others read meanwhile."""
 import subprocess
 import uuid
 
@@ -17,16 +17,24 @@ def _ask(statement, database=None):
 
 
 class Held:
-    """A database session that keeps a lock until it is released, in the database of the suite or in another one of its server."""
+    """A database session that keeps its transaction, and every lock in it, until it is released or committed, in the database of
+    the suite or in another one of its server."""
 
     def __init__(self, statement, database=None):
         self.database = database
         self.name = f'held-{uuid.uuid4().hex[:8]}'
         self.session = subprocess.Popen(psql(*_where(database), '-XqAt', '-v', 'ON_ERROR_STOP=1'), text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-        self.session.stdin.write(f"SET application_name='{self.name}';BEGIN;{statement};\nSELECT 'held';\n")
+        self.run(f"SET application_name='{self.name}';BEGIN;{statement}")
+
+    def run(self, statement):
+        """One more statement of the transaction. A statement that fails ends the session."""
+        self.session.stdin.write(f"{statement};\nSELECT 'held';\n")
         self.session.stdin.flush()
-        while self.session.stdout.readline().strip() != 'held':
-            assert self.session.poll() is None, statement
+        while line := self.session.stdout.readline():
+            if line.strip() == 'held':
+                return
+        self.session.wait(timeout=10)
+        raise AssertionError(('the session ended', statement))
 
     def waits(self):
         """Whether another session waits for this one."""
@@ -36,7 +44,14 @@ class Held:
         return count != '0'
 
     def release(self):
-        self.session.stdin.write('ROLLBACK;\n')
+        self._end('ROLLBACK')
+
+    def commit(self):
+        self._end('COMMIT')
+        assert self.session.returncode == 0, 'the transaction was not committed'
+
+    def _end(self, how):
+        self.session.stdin.write(how + ';\n')
         self.session.stdin.close()
         self.session.wait(timeout=10)
 

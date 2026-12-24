@@ -156,15 +156,14 @@ pub async fn next_dirty(a: &State) -> Result<Option<String>> {
     )
 }
 
-/// Takes up to `limit` queued roots of a shop.
+/// Takes the marks of up to `limit` queued roots of a shop, as the storefront listing does: a change that is still open keeps
+/// its mark for the next round.
 pub async fn take_dirty(tx: &mut PgConnection, tenant: &str, limit: i64) -> Result<Vec<String>> {
-    Ok(sqlx::query_scalar!(
-        "WITH x AS MATERIALIZED (SELECT tenant,product_id FROM product_feed_dirty WHERE tenant=$1 ORDER BY queued_at,product_id LIMIT $2 FOR UPDATE SKIP LOCKED)
-         DELETE FROM product_feed_dirty d USING x WHERE d.tenant=x.tenant AND d.product_id=x.product_id RETURNING d.product_id",
-        tenant, limit
+    Ok(
+        sqlx::query_file_scalar!("src/store/feeds_take.sql", tenant, limit)
+            .fetch_all(tx)
+            .await?,
     )
-    .fetch_all(tx)
-    .await?)
 }
 
 /// A feed that is due for a rebuild step: `(tenant, id)`.
@@ -962,10 +961,10 @@ pub async fn health(a: &State) -> Result<Vec<SurfaceHealth>> {
     .await?)
 }
 
-/// The queued product changes not yet applied to feeds, and the age of the oldest.
+/// The products with changes not yet applied to feeds, and the age of the oldest change.
 pub async fn dirty_backlog(a: &State) -> Result<(i64, Option<f64>)> {
     let row = sqlx::query!(
-        r#"SELECT count(*) AS "n!", extract(epoch FROM now()-min(queued_at))::float8 AS age FROM product_feed_dirty"#
+        r#"SELECT count(DISTINCT (tenant,product_id)) AS "n!", extract(epoch FROM now()-min(queued_at))::float8 AS age FROM product_feed_dirty"#
     )
     .fetch_one(&a.db)
     .await?;

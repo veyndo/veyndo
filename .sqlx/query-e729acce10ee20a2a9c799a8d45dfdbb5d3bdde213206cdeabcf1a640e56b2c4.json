@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- Takes the marks of up to $2 root products of a shop from the queue of the storefront listing. The first mark of a product decides\n-- which worker takes it, so two workers never share a product; `ORDER BY ... LIMIT 1` finds it in the primary key.\nWITH next AS MATERIALIZED (\n  SELECT d.tenant, d.product_id FROM storefront_listing_dirty d\n  WHERE d.tenant=$1 AND d.writer=(SELECT e.writer FROM storefront_listing_dirty e\n    WHERE e.tenant=d.tenant AND e.product_id=d.product_id ORDER BY e.writer LIMIT 1)\n  LIMIT $2 FOR UPDATE OF d SKIP LOCKED\n), taken AS (\n  DELETE FROM storefront_listing_dirty d USING next n WHERE d.tenant=n.tenant AND d.product_id=n.product_id RETURNING d.product_id\n)\nSELECT DISTINCT product_id AS \"product_id!\" FROM taken\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "product_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "storefront_listing_dirty",
+            "name": "product_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e729acce10ee20a2a9c799a8d45dfdbb5d3bdde213206cdeabcf1a640e56b2c4"
+}
