@@ -29,6 +29,9 @@ struct Problem {
     documents: Option<Box<Waiting>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     reasons: Option<Box<Value>>,
+    /// The unit of a shop the refusal comes from. A review that writes nothing offers to leave this one as it is.
+    #[serde(skip)]
+    unit: Option<Box<str>>,
 }
 /// Boxed, so that every other error stays small.
 #[derive(Debug, Serialize)]
@@ -110,6 +113,7 @@ impl Failure {
                 approval: None,
                 documents: None,
                 reasons: None,
+                unit: None,
             },
         )
     }
@@ -169,6 +173,16 @@ impl Failure {
         } else {
             self.at(&pointer())
         }
+    }
+    /// The same refusal, coming from this unit unless it names one already. What the refusal says stays: it may speak of a
+    /// model while the unit in its way is an app.
+    pub fn about(mut self, unit: &str) -> Self {
+        self.2.unit.get_or_insert_with(|| unit.into());
+        self
+    }
+    /// The unit of a shop that would have to stay as it is.
+    pub fn unit(&self) -> Option<&str> {
+        self.2.unit.as_deref()
     }
     /// Where in the request the refusal lies.
     pub fn pointer(&self) -> Option<&str> {

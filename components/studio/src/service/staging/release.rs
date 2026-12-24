@@ -572,6 +572,7 @@ async fn experiment_pages(
 }
 /// A refusal of one unit of a release that is taken back names it, so that a person can leave the unit as it is.
 pub(super) fn named(refusal: Error, shops: ReleasePath<'_>, key: &str) -> Error {
+    let refusal = refusal.about(key);
     if matches!(shops.from, Source::History) {
         refusal.or_at(|| child("/release/unit", key))
     } else {

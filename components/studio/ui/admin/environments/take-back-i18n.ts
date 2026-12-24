@@ -101,6 +101,24 @@ const words = {
     "Laisser tel quel",
     "Dejarlo como está",
   ],
+  againstApp: [
+    "{name} is on sale and would no longer work with the app as it was before. Nothing was changed.",
+    "{name} ist im Verkauf und würde mit der App, wie sie vorher war, nicht mehr funktionieren. Es wurde nichts geändert.",
+    "{name} est en vente et ne fonctionnerait plus avec l’app telle qu’elle était avant. Rien n’a été modifié.",
+    "{name} está a la venta y ya no funcionaría con la app tal como era antes. No se cambió nada.",
+  ],
+  againstSale: [
+    "The settings of the shop sell {name}, and the offer from before sells another version. Nothing was changed.",
+    "Die Einstellungen des Shops verkaufen {name}, und das Angebot von vorher verkauft eine andere Version. Es wurde nichts geändert.",
+    "Les paramètres de la boutique vendent {name}, et l’offre d’avant vend une autre version. Rien n’a été modifié.",
+    "Los ajustes de la tienda venden {name}, y la oferta de antes vende otra versión. No se cambió nada.",
+  ],
+  againstModel: [
+    "{name} would be on sale again, but the shop no longer has everything it needs, such as an app, its offer or a product. Nothing was changed.",
+    "{name} käme wieder in den Verkauf, aber der Shop hat nicht mehr alles, was es braucht, etwa eine App, sein Angebot oder ein Produkt. Es wurde nichts geändert.",
+    "{name} serait de nouveau en vente, mais la boutique n’a plus tout ce qu’il faut, par exemple une app, son offre ou un produit. Rien n’a été modifié.",
+    "{name} volvería a la venta, pero la tienda ya no tiene todo lo que necesita, como una app, su oferta o un producto. No se cambió nada.",
+  ],
   takeToo: [
     "Take this back too",
     "Das auch zurücknehmen",

@@ -423,12 +423,59 @@ def verify_app_in_use(shop):
     req('/api/apps', {'manifest': reader, 'contract': {'app': reader['id'], 'version': reader['version'], 'consumes': [{'name': port['name'], 'version': '^1.0'}]}}, shop.owner)
     before = units(shop)
     review = look(shop, again)
-    assert review['blocked']['status'] == 409 and 'notes_reader' in review['blocked']['detail'], review
+    against = review['blocked']
+    assert (against['unit'], against['status'], against['pointer']) == (f"app:{app['id']}", 409, '/contract/provides') and 'notes_reader' in against['detail'], against
     refused = take(shop, again, 409)
     assert 'notes_reader' in told(refused) and units(shop) == before and on(app['id']), refused
     take(shop, again, keep=[f"app:{app['id']}"])
     assert (on(app['id']), on('notes_reader'), runs()) == (True, True, False)
     check('An app and the flow that uses it go off together; an app another one needs stays on, and only who has the rights of an app switches it on again')
+
+
+def verify_model_in_the_way():
+    """A refusal that speaks of a model says which part of the release can stay so that the rest goes back."""
+    def leaves(shop, release, against, unit, **asked):
+        """The review names the unit; with it left as it is the rest goes back."""
+        before = units(shop)
+        found = look(shop, release, **asked)
+        blocked = found['blocked']
+        assert (blocked['pointer'], blocked['unit'], blocked['status']) == (against, unit, 409), blocked
+        assert unit in states(found)['back'] and pointer(take(shop, release, 409, **asked)) == against and units(shop) == before
+        asked['keep'] = [*asked.get('keep', []), unit]
+        found = look(shop, release, **asked)
+        assert 'blocked' not in found and unit in states(found)['left'], found
+        take(shop, release, **asked)
+        assert changed(before, units(shop)) == {goods}, changed(before, units(shop)) ^ {goods}
+
+    # A model that went on sale since needs the version of the app the release brought.
+    shop = Shop(req, f'app-of-model-{SUFFIX}')
+    app = {**notes(), 'id': 'gift_notes'}
+    req('/api/apps', {'manifest': {**app, 'version': '1.0.0'}}, shop.owner)
+    sku, stage = shop.product('Ribbon'), Merging(shop, 'Notes for gifts')
+    goods = f'product:{sku}'
+    req('/api/apps', {'manifest': {**app, 'version': '2.0.0'}}, stage.owner)
+    edit(shop, sku, stage.owner, price=9)
+    release = stage.release()['id']
+    body = {'rootId': 'gifts', 'versionReq': '=1.0.0', 'definitions': [], 'bindApps': [{'app': 'gift_notes'}],
+            'composeProfiles': [{'id': 'digital-access', 'version': '1.0.0', 'products': {}}]}
+    preview = req(f'{COMMERCE}/models/compile', {**body, 'previewOnly': True}, shop.owner)
+    req(f'{COMMERCE}/models/compile', {**body, 'reviewedDigest': preview['reviewedDigest']}, shop.owner)
+    settings(shop.owner, lambda data: data.update(activeBusinessModels=[{'id': 'gifts', 'version': '1.0.0'}]))
+    leaves(shop, release, '/release/app/gifts@1.0.0', 'app:gift_notes')
+
+    # Somebody keeps the settings, which sell the newer version, and the offer from before sells the earlier one.
+    shop = Pass(f'offer-of-model-{SUFFIX}')
+    shop.publish_pass('1.0.0', 7)
+    shop.put_on_sale('1.0.0')
+    sku, stage = shop.product('Lanyard'), Merging(shop, 'Longer pass')
+    goods = f'product:{sku}'
+    shop.publish_pass('2.0.0', 30, stage.owner)
+    shop.put_on_sale('2.0.0', stage.owner)
+    edit(shop, sku, stage.owner, price=4)
+    release = stage.release()['id']
+    leaves(shop, release, '/release/sale/pass@2.0.0', 'offer:offer:pass', keep=['settings'])
+    assert shop.sold() == ('2.0.0', 2, 30), shop.sold()
+    check('A refusal about a model or a port says which app or offer can stay; with that one left as it is the rest goes back')
 
 
 def verify_refused(shop):
@@ -725,6 +772,7 @@ def main():
     verify_every_kind()
     verify_sale()
     verify_chosen_since()
+    verify_model_in_the_way()
     verify_buyers()
     verify_killed()
     for case in (verify_later_changes, verify_later_release, verify_app, verify_added_app, verify_app_in_use, verify_refused, verify_group, verify_facts, verify_rights, verify_once):
