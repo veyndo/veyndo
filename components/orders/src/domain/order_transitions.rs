@@ -175,31 +175,78 @@ pub fn delivery(o: &mut Value, v: &Value, target: &str) -> Result<()> {
 struct CounterSale {
     pos: Value,
     #[serde(deserialize_with = "lenient")]
-    payment: PaymentState,
+    payment: CounterPayment,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct CounterPayment {
+    #[serde(deserialize_with = "lenient")]
+    state: Option<String>,
+    #[serde(deserialize_with = "lenient")]
+    provider: Option<String>,
+}
+
+impl CounterSale {
+    fn paid(&self) -> bool {
+        let state = self.payment.state.as_deref();
+        self.pos.is_object() && matches!(state, Some("paid" | "captured"))
+    }
+    /// Whether it was paid, whatever part of the money went back since.
+    fn was_paid(&self) -> bool {
+        let state = self.payment.state.as_deref();
+        let repaid = matches!(state, Some("partially_refunded" | "refunded"));
+        self.paid() || self.pos.is_object() && repaid
+    }
+}
+
+/// The step that says the buyer of a register sale took the goods along.
+pub const HAND_OVER: &str = "hand_over";
+
+/// Whether an order was paid at the register itself, in cash or through a provider: its buyer stood there and took the goods
+/// along, so nothing of it is shipped. A sale on account was not; whether its goods left the shop is for the merchant to say.
+pub fn paid_at_register(o: &Value) -> bool {
+    let sale: CounterSale = view(o);
+    let here = sale.payment.provider.as_deref();
+    sale.was_paid() && here.is_some_and(|provider| provider != "manual")
+}
+
+/// The parcels of a register sale that wait for their buyer: open, without a carrier booking and with goods in them.
+fn waiting(o: &Value) -> Vec<usize> {
+    let idle = without_goods(o);
+    let parcels = view::<TransitionFacts>(o).deliveries.unwrap_or_default();
+    let waits = |(index, parcel): &(usize, &Value)| {
+        let control: DeliveryControl = view(parcel);
+        let open = control.state.as_str() == Some("open") && control.booking.is_null();
+        open && idle.get(*index) != Some(&true)
+    };
+    let waiting = parcels.iter().enumerate().filter(waits);
+    waiting.map(|(index, _)| index).collect()
+}
+
+/// Whether the merchant can say that the buyer of this register sale took the goods along.
+pub fn can_be_handed_over(o: &Value) -> bool {
+    view::<CounterSale>(o).was_paid() && !waiting(o).is_empty()
 }
 
 /// Marks the goods of a paid register sale as delivered, because the buyer took them along, and says whether that changed
-/// a parcel. A sale that is not paid yet keeps its goods here, and so does one whose payment is under review.
-pub fn take_along(o: &mut Value) -> Result<bool> {
+/// a parcel. A sale that is not paid yet keeps its goods here, and so does one whose payment is under review. When the
+/// merchant says it (`asked`), money that went back since does not matter.
+pub fn take_along(o: &mut Value, asked: bool) -> Result<bool> {
     let sale: CounterSale = view(o);
-    let paid = matches!(sale.payment.state.as_deref(), Some("paid" | "captured"));
-    if !sale.pos.is_object() || !paid || fulfillment_blocker(o).is_some() {
+    let paid = sale.paid() || asked && sale.was_paid();
+    if !paid || fulfillment_blocker(o).is_some() {
         return Ok(false);
     }
-    let idle = without_goods(o);
-    let Some(parcels) = field(o, "deliveries")?.as_array_mut() else {
-        return Ok(false);
-    };
-    let mut taken = false;
-    for (index, parcel) in parcels.iter_mut().enumerate() {
-        let control: DeliveryControl = view(parcel);
-        let waits = control.state.as_str() == Some("open") && control.booking.is_null();
-        if waits && idle.get(index) != Some(&true) {
-            merge(parcel, Stated { state: "delivered" })?;
-            taken = true;
+    let waiting = waiting(o);
+    if let Some(parcels) = field(o, "deliveries")?.as_array_mut() {
+        for index in &waiting {
+            if let Some(parcel) = parcels.get_mut(*index) {
+                merge(parcel, Stated { state: "delivered" })?;
+            }
         }
     }
-    Ok(taken)
+    Ok(!waiting.is_empty())
 }
 
 /// Why an order cannot be cancelled natively yet: money that was not paid back or goods that are out.
@@ -230,7 +277,10 @@ pub fn cancellation_blocker(o: &Value) -> Option<&'static str> {
 
 #[cfg(test)]
 mod tests {
-    use super::{cancellation_blocker, delivery, payment, refund, take_along};
+    use super::{
+        can_be_handed_over, cancellation_blocker, delivery, paid_at_register, payment, refund,
+        take_along,
+    };
     use crate::domain::order_machine::default_machine;
     use serde_json::json;
 
@@ -247,10 +297,10 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         let mut taken = sale.clone();
-        assert!(take_along(&mut taken).unwrap());
+        assert!(can_be_handed_over(&taken) && take_along(&mut taken, false).unwrap());
         assert_eq!(states(&taken), ["delivered", "cancelled", "open"]);
         assert!(
-            !take_along(&mut taken).unwrap(),
+            !can_be_handed_over(&taken) && !take_along(&mut taken, true).unwrap(),
             "nothing is handed over twice"
         );
         for change in [
@@ -263,8 +313,33 @@ mod tests {
                 .as_object_mut()
                 .unwrap()
                 .extend(change.as_object().unwrap().clone());
-            assert!(!take_along(&mut other).unwrap(), "{change}");
+            for asked in [false, true] {
+                assert!(!take_along(&mut other, asked).unwrap(), "{change}");
+            }
             assert_eq!(states(&other), states(&sale));
+        }
+        // After a refund nothing is handed over by itself, but the merchant can say that the goods are gone.
+        for state in ["partially_refunded", "refunded"] {
+            let mut repaid = sale.clone();
+            repaid["payment"]["state"] = json!(state);
+            assert!(!take_along(&mut repaid.clone(), false).unwrap());
+            assert!(can_be_handed_over(&repaid) && take_along(&mut repaid, true).unwrap());
+        }
+    }
+
+    #[test]
+    fn only_a_sale_that_was_paid_at_the_register_has_nothing_to_ship() {
+        for (pos, provider, state, here) in [
+            (json!({"cashierId":"c"}), json!("cash"), "paid", true),
+            (json!({"cashierId":"c"}), json!("cards"), "captured", true),
+            (json!({"cashierId":"c"}), json!("cash"), "refunded", true),
+            (json!({"cashierId":"c"}), json!("cards"), "pending", false),
+            (json!({"cashierId":"c"}), json!("manual"), "paid", false),
+            (json!({"cashierId":"c"}), json!(null), "paid", false),
+            (json!(null), json!("cards"), "captured", false),
+        ] {
+            let o = json!({"pos":pos,"payment":{"provider":provider,"state":state}});
+            assert_eq!(paid_at_register(&o), here, "{o}");
         }
     }
 

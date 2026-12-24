@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Real isolated PostgreSQL/HTTP POS sales reuse catalog, checkout, receipts, events and permissions; no PSP or mail calls."""
 import concurrent.futures, copy, json, os, time, urllib.error, urllib.request, uuid
-from testing import counter_offers
+from testing import counter_offers, register_goods
 from testing.app_approval import consent
 BASE=os.environ['BASE_URL']; suffix=uuid.uuid4().hex[:8]
 def call(path,body=None,h=None,method=None,status=200,raw=False):
@@ -135,7 +135,7 @@ def parcels(order):return [d['state'] for d in call('/api/merchant/orders/'+orde
 o=call('/api/merchant/orders/'+o['id'],h=h)
 assert o['state']=='completed' and parcels(o['id'])==['delivered'],(o['state'],o['deliveries'])
 assert owes(o['id']) and not {'ready','pending'}&set(owes(o['id']).values()),owes(o['id'])
-# A sale on account keeps its goods and its open steps until the money is there; then the same step ends it.
+# A sale on account keeps its goods and its open steps: whether its goods left the shop is for the merchant to say.
 later=next(p for p in context['options']['payments'] if p['mode']=='manual')
 wc=command('create')['cart'];wc=command('replace',{'cartToken':wc['token'],'revision':wc['revision'],'items':[{'id':p['id'],'quantity':1}]})
 wc=command('select',{'cartToken':wc['token'],'revision':wc['revision'],'checkout':{**wc['checkout'],'paymentMethodId':later['id'],'customerEmail':'account'+suffix+'@example.test','billingAddress':address}})
@@ -171,4 +171,7 @@ manifest={'id':'pos_helper','version':'0.1.0','name':{'en-GB':'POS helper','de-D
 call('/api/apps',{'manifest':manifest},h)
 # The published business at the counter, sold by the member who may only sell.
 counter_offers.verify(call,command,h,sh,bh)
+# What the merchant records at a sale after it: goods that are back, and goods that are handed over later.
+call('/api/workspace/members/'+s['user']['id'],{'role':'viewer','active':True,'permissions':[r for r in rights if r!='orders.write']},h,'PUT')
+register_goods.verify(call,command,h,sh,bh,address)
 print('PASS native POS channel/cash/location, catalog/barcode, held carts, cashier roles/foreign denial, paused sale, reviewed total, double submission, shared stock/order/receipt/PDF, MCP and app slot/event contracts')

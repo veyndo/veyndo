@@ -3,6 +3,7 @@ pub mod access_unlock;
 pub mod company_model;
 pub mod creation_schema;
 pub mod entitlements;
+pub mod goods_back;
 pub mod import_product;
 pub mod import_relations;
 pub mod kernel_ledger;

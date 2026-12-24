@@ -1,8 +1,8 @@
-//! Withdrawals of single pieces and whole orders: which goods stay, which come back, and what they are worth.
+//! Withdrawals of single pieces and whole orders, and goods that come back without one: which stay, which come back, what they are worth and which go into the stock.
 use super::returns::{
     Coming, Quantity, RETURNED, Taken, WITHDRAWN, Wanted, accepted_again, agreed_parcels, at_home,
-    divide, given_back, price_left, receive, returned_minor, returns, sold_lines, take,
-    wholly_withdrawn, withdrawn_articles, without_goods,
+    bring_back, divide, given_back, price_left, receive, restock, returned_minor, returns,
+    sold_lines, take, wholly_withdrawn, with_buyer, withdrawn_articles, without_goods,
 };
 use serde_json::{Value, json};
 
@@ -38,6 +38,8 @@ fn withdraw(order: &mut Value, id: &str, parts: &[(&str, u64)]) -> Taken {
         positions: &positions,
         parts: &[],
         goods_received: false,
+        from_buyer: false,
+        restock: None,
     };
     take(order, wanted).unwrap().unwrap()
 }
@@ -49,6 +51,8 @@ fn refused(order: &Value, parts: &[(&str, u64)]) -> bool {
         parts: &[],
         positions: &positions,
         goods_received: false,
+        from_buyer: false,
+        restock: None,
     };
     take(&mut order.clone(), wanted).is_err()
 }
@@ -74,6 +78,8 @@ fn a_whole_withdrawal_keeps_every_parcel_that_did_not_leave() {
         parts: &[],
         positions: &[],
         goods_received: false,
+        from_buyer: false,
+        restock: None,
     };
     assert_eq!(take(&mut o, again).unwrap(), None);
 }
@@ -148,6 +154,8 @@ fn goods_that_are_back_already_end_the_return_at_once() {
         parts: &[],
         positions: &[],
         goods_received: true,
+        from_buyer: false,
+        restock: None,
     };
     let taken = take(&mut o, wanted).unwrap().unwrap();
     assert!(taken.entry.received() && taken.entry.coming.len() == 2);
@@ -319,6 +327,8 @@ fn an_accepted_withdrawal_is_repeated_with_the_same_pieces_only() {
             parts: &[],
             positions: &positions,
             goods_received,
+            from_buyer: false,
+            restock: None,
         };
         accepted_again(order, wanted).is_ok()
     };
@@ -391,6 +401,8 @@ fn end(order: &mut Value, id: &str, named: &[(&str, u64)], parts: &[&str]) -> Op
         positions: &positions,
         parts: &parts,
         goods_received: false,
+        from_buyer: false,
+        restock: None,
     };
     take(order, wanted).unwrap()
 }
@@ -432,6 +444,8 @@ fn a_part_of_an_offer_goes_as_a_whole_and_with_what_belongs_to_it() {
             positions: &positions,
             parts: &[],
             goods_received: false,
+            from_buyer: false,
+            restock: None,
         };
         accepted_again(&o, wanted).is_ok()
     };
@@ -440,4 +454,156 @@ fn a_part_of_an_offer_goes_as_a_whole_and_with_what_belongs_to_it() {
     // With its last part the whole order is over, and what is left of its price goes back.
     let last = end(&mut o, "w2", &[], &["kit"]).unwrap();
     assert!(last.entry.whole && last.entry.along.is_empty() && given_back(&o));
+}
+
+/// Goods the merchant took back at the till, with their price going back as well.
+fn brought(
+    order: &mut Value,
+    id: &str,
+    parts: &[(&str, u64)],
+    restock: Option<&[Quantity]>,
+) -> Taken {
+    let positions = pieces(parts);
+    let wanted = Wanted {
+        id,
+        positions: &positions,
+        parts: &[],
+        goods_received: true,
+        from_buyer: true,
+        restock,
+    };
+    take(order, wanted).unwrap().unwrap()
+}
+
+#[test]
+fn goods_that_are_back_are_taken_from_what_left_and_never_from_what_is_still_here() {
+    let mut o = order(json!([
+        {"state":"delivered","positions":[{"id":"mug","quantity":2}]},
+        {"state":"open","positions":[{"id":"mug","quantity":1},{"id":"lamp","quantity":1}]}]));
+    assert_eq!(with_buyer(&o, true), pieces(&[("mug", 2)]));
+    let taken = brought(&mut o, "b", &[("mug", 1)], Some(&pieces(&[("mug", 1)])));
+    assert_eq!((taken.value_minor, taken.free.len()), (333, 0));
+    assert!(taken.entry.received() && !taken.entry.undecided);
+    assert_eq!(taken.entry.sellable(), pieces(&[("mug", 1)]));
+    assert_eq!(states(&o), ["delivered", "open"]);
+    assert_eq!(with_buyer(&o, false), pieces(&[("mug", 1)]));
+    // The second mug ends its parcel, and the open one does not count as goods that are back.
+    let last = brought(&mut o, "b2", &[("mug", 1)], None);
+    assert!(last.entry.undecided && !last.entry.whole);
+    assert_eq!(states(&o), [RETURNED, "open"]);
+    let positions = pieces(&[("mug", 1)]);
+    let more = Wanted {
+        id: "b3",
+        positions: &positions,
+        parts: &[],
+        goods_received: true,
+        from_buyer: true,
+        restock: None,
+    };
+    assert!(take(&mut o.clone(), more).is_err());
+    assert_eq!(withdraw(&mut o, "w", &[("mug", 1)]).free, positions);
+}
+
+#[test]
+fn goods_come_back_without_ending_their_contract_and_can_be_withdrawn_later() {
+    let mut o = both("delivered");
+    let entry = bring_back(&mut o, "b", &pieces(&[("mug", 2)])).unwrap();
+    assert!(entry.received() && entry.undecided && entry.positions.is_empty());
+    assert_eq!(entry.pieces(), pieces(&[("mug", 2)]));
+    assert_eq!((entry.refund_minor, returned_minor(&o)), (0, 0));
+    // They are with the buyer no more, but still paid for.
+    assert_eq!(with_buyer(&o, true), pieces(&[("lamp", 1), ("mug", 1)]));
+    assert!(bring_back(&mut o.clone(), "c", &pieces(&[("mug", 2)])).is_err());
+    assert!(refused(&o, &[("mug", 4)]));
+    let some = withdraw(&mut o.clone(), "w", &[("mug", 3)]);
+    assert_eq!(some.value_minor, 1000);
+    assert_eq!(
+        some.entry.pieces(),
+        pieces(&[("mug", 1)]),
+        "only one has to travel"
+    );
+    assert!(!some.entry.whole);
+    let whole = withdraw(&mut o.clone(), "w", &[]);
+    assert!(whole.entry.whole && whole.value_minor == 3990);
+    assert_eq!(whole.entry.positions, pieces(&[("lamp", 1), ("mug", 3)]));
+    assert_eq!(whole.entry.pieces(), pieces(&[("lamp", 1), ("mug", 1)]));
+    // Everything named piece by piece is the same as everything.
+    assert!(
+        withdraw(&mut o, "w", &[("mug", 3), ("lamp", 1)])
+            .entry
+            .whole
+    );
+    let everything = pieces(&[("mug", 3), ("lamp", 1)]);
+    let mut kept = both("delivered");
+    bring_back(&mut kept, "b", &everything).unwrap();
+    assert_eq!(states(&kept), [RETURNED]);
+    let paid = withdraw(&mut kept, "w", &[]);
+    assert!(paid.entry.received() && given_back(&kept) && paid.free.is_empty());
+}
+
+#[test]
+fn a_parcel_that_is_under_way_comes_back_with_its_price_only() {
+    let mut o = both("shipped");
+    assert_eq!(with_buyer(&o, true), pieces(&[]));
+    assert_eq!(with_buyer(&o, false), pieces(&[("lamp", 1), ("mug", 3)]));
+    assert!(bring_back(&mut o.clone(), "b", &pieces(&[("mug", 1)])).is_err());
+    let taken = brought(&mut o, "b", &[("mug", 3), ("lamp", 1)], None);
+    assert!(taken.entry.whole && taken.value_minor == 3990);
+    assert_eq!(states(&o), [RETURNED]);
+}
+
+#[test]
+fn the_stock_decision_is_made_once_and_only_about_goods_that_are_back() {
+    let mut o = both("delivered");
+    withdraw(&mut o, "w", &[("mug", 2)]);
+    let one = pieces(&[("mug", 1)]);
+    assert!(restock(&mut o.clone(), "w", &one).is_err(), "not back yet");
+    receive(&mut o, "w").unwrap();
+    for wrong in [
+        pieces(&[("mug", 3)]),
+        pieces(&[("lamp", 1)]),
+        pieces(&[("mug", 0)]),
+        pieces(&[("mug", 1), ("mug", 1)]),
+    ] {
+        assert!(restock(&mut o.clone(), "w", &wrong).is_err(), "{wrong:?}");
+    }
+    let mut damaged = o.clone();
+    assert_eq!(
+        restock(&mut damaged, "w", &[]).unwrap().restocked,
+        Some(vec![])
+    );
+    assert_eq!(
+        restock(&mut o, "w", &one).unwrap().restocked,
+        Some(one.clone())
+    );
+    for decided in [&mut o, &mut damaged] {
+        assert!(restock(decided, "w", &one).is_err());
+    }
+}
+
+#[test]
+fn only_the_sold_pieces_of_an_article_that_is_lent_as_well_come_back_here() {
+    let o = json!({"money":{"minor":5000,"currency":{"scale":2}},"cart":{"lineItems":[
+            {"id":"lift","quantity":2},{"id":"other","referencedId":"lift","quantity":1}]},
+        "obligations":[{"lineId":"a","subject":{"id":"lift"},"fulfilment":{"kind":"shipment"}},
+            {"lineId":"b","subject":{"id":"lift"},"fulfilment":{"kind":"rental"}}],
+        "deliveries":[{"state":"delivered","positions":[{"id":"lift","quantity":3}]}]});
+    assert_eq!(with_buyer(&o, true), pieces(&[("lift", 2)]));
+    let hired = hire();
+    assert!(with_buyer(&hired, false).is_empty(), "{hired}");
+}
+
+#[test]
+fn an_article_that_two_lines_sell_is_priced_line_by_line() {
+    let mut o = json!({"money":{"minor":3500,"currency":{"scale":2}},"cart":{"price":{"taxStatus":"gross"},"lineItems":[
+            {"id":"a","referencedId":"mug","quantity":1,"price":{"totalPrice":10.0}},
+            {"id":"b","referencedId":"mug","quantity":2,"price":{"totalPrice":15.0}},
+            {"id":"lamp","quantity":1,"price":{"totalPrice":10.0}}]},
+        "deliveries":[{"state":"delivered","positions":[{"id":"mug","quantity":3},{"id":"lamp","quantity":1}]}]});
+    assert_eq!(
+        withdraw(&mut o.clone(), "w", &[("mug", 3)]).value_minor,
+        2500
+    );
+    let each = ["w1", "w2", "w3"].map(|id| withdraw(&mut o, id, &[("mug", 1)]).value_minor);
+    assert_eq!(each, [1000, 750, 750]);
 }

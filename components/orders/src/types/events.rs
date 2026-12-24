@@ -44,7 +44,7 @@ event! {
 }
 
 event! {
-    /// The shop accepted a withdrawal, or its goods are back. `coming` lists the pieces that have to come back, `refundMinor` is what the buyer gets back for them.
+    /// The shop accepted a withdrawal, or goods are back. `coming` lists the pieces that come or came back, `refundMinor` is what the buyer gets back for them. `restocked` lists the returned pieces that went into the stock again, once somebody decided that.
     #[event(kinds = ["order.return_changed"], version = 1)]
     pub struct ReturnChanged<'a> {
         order_id: &'a str => "orderId",
@@ -56,6 +56,7 @@ event! {
         refund_minor: i64 => "refundMinor",
         revision: i64 => "revision",
     }
+    optional { restocked: Value => "restocked" }
 }
 
 event! {

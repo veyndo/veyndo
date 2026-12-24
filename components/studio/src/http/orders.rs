@@ -10,10 +10,8 @@ use veyndo_app_platform::store::extension_projection::attach;
 use veyndo_core::document::{merge, view};
 use veyndo_core::{RequestContext, Result, State};
 use veyndo_identity::{merchant, permit};
-use veyndo_orders::domain::open_obligations::describe;
 use veyndo_orders::domain::order_fields::order_fields;
-use veyndo_orders::domain::order_workflow::{may_change, settles_payment, workflow};
-use veyndo_orders::service::kernel_lifecycle::still_open;
+use veyndo_orders::service::next_steps::next_steps;
 use veyndo_orders::store::machine::machine;
 use veyndo_orders::store::{order_list, order_reads};
 use veyndo_orders::types::list_criteria::Criteria;
@@ -94,11 +92,9 @@ pub async fn detail(
     let mut v = order_reads::detail(&a, &t, &id).await?;
     let (machine, revision) = machine(&a.db, &t).await?;
     let (machine, revision) = order_machine(&v, machine, revision)?;
-    let mut workflow = workflow(&v, &machine, revision, &h);
     let mut tx = a.db.begin().await?;
-    let open = still_open(&mut tx, &t, &id, &v).await?;
+    let workflow = next_steps(&mut tx, &h, (&t, &id), &v, (&machine, revision)).await?;
     tx.rollback().await?;
-    describe(&mut workflow, &open, settles_payment(&v), may_change(&h));
     merge(&mut v, json!({ "workflow": workflow }))?;
     attach(&a, &h, Object::Order, std::slice::from_mut(&mut v)).await?;
     Ok(Json(v))

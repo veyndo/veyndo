@@ -216,9 +216,14 @@ fn merchant_properties(name: &str) -> Option<Value> {
         }
         "merchant.customer.save" => json!({"id":{"type":"string"},"customer":{"type":"object"}}),
         "merchant.order.transition" => {
+            let pieces = json!({"type":"object","properties":{"id":{"type":"string"},"quantity":{"type":"integer","minimum":1}},"required":["id","quantity"]});
             json!({"id":{"type":"string"},"revision":{"type":"integer"},"kind":{"type":"string","enum":["order","payment","delivery","return"]},"state":{"type":"string"},"trackingCode":{"type":"string"},"trackingUrl":{"type":"string","format":"uri"},"requestKey":{"type":"string"},"action":{"type":"string"},"deliveryIndex":{"type":"integer","minimum":0},
                 "amountMinor":{"type":"integer","minimum":1,"description":"With kind payment and state refunded: what the shop paid back itself, without a payment provider."},
-                "returnId":{"type":"string","description":"With kind return and state received: the withdrawal whose goods are back."}})
+                "returnId":{"type":"string","description":"With kind return: the recorded return whose goods are back (state received) or go into the stock (state restocked)."},
+                "positions":{"type":"array","maxItems":100,"items":pieces,"description":"With kind return, state received and no returnId: the pieces the buyer brought or sent back without a withdrawal. The step goods_back of the order says which are possible."},
+                "restock":{"type":"array","maxItems":100,"items":pieces,"description":"With kind return: those of the pieces that are back which go into the stock again. Leave out damaged ones; without this field somebody decides it later with state restocked."},
+                "refund":{"type":"string","enum":["none","owed","paid"],"description":"With positions: owed gives the buyer the price of these pieces back and leaves the payout open, paid also records that the shop has just paid it back itself. none leaves the contract as it is."},
+                "preview":{"type":"boolean","description":"true changes nothing and returns the order as it would be."}})
         }
         "merchant.order.note" => {
             json!({"id":{"type":"string"},"revision":{"type":"integer"},"text":{"type":"string","maxLength":4000}})

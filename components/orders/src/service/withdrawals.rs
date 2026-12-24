@@ -8,6 +8,7 @@ use crate::domain::returns::{
 use crate::domain::shown_facts::shown;
 use crate::ports::{EndingPart, Leaving, booked_total, kernel};
 use crate::service::access;
+use crate::service::goods_back::shelve;
 use crate::service::kernel_lifecycle::{self as lifecycle, Receipt};
 use crate::service::return_steps;
 use crate::service::transitions::{Applied, accepted_machine, cancel_withdrawn};
@@ -44,6 +45,8 @@ impl<'a> Reviewed<'a> {
             positions: self.positions,
             parts: &[],
             goods_received: self.goods_received,
+            from_buyer: false,
+            restock: None,
         }
     }
 }
@@ -142,6 +145,8 @@ pub async fn end_part(
         positions: &[],
         parts: &[],
         goods_received: false,
+        from_buyer: false,
+        restock: None,
     };
     let evidence = json!({"part": ended.part, "reviewedBy": ended.by});
     let leaving = Leaving::Part(ended.part);
@@ -163,9 +168,9 @@ pub async fn end_part(
 }
 
 /// Takes the withdrawn goods and parts out of the order, ends the access they or a whole contract gave and opens what still
-/// has to come back. An order the buyer owes nothing for any more is paid, so the access that waited for it starts.
-/// `None` when everything was withdrawn already.
-async fn accept(
+/// has to come back; goods that are back already go into the stock as far as they were named for it. An order the buyer
+/// owes nothing for any more is paid, so the access that waited for it starts. `None` when everything was withdrawn already.
+pub(super) async fn accept(
     tx: &mut Tx<'_>,
     h: &RequestContext,
     (tenant, id): (&str, &str),
@@ -203,11 +208,9 @@ async fn accept(
         kernel()?.stop_access(&mut *tx, tenant, id, &parts).await?;
     }
     let entry = waive(tx, (tenant, id), &mut order, &taken).await?;
-    if !ended && !taken.free.is_empty() {
-        crate::ports::reservations()?
-            .release_part(&mut *tx, tenant, id, &taken.free)
-            .await?;
-    }
+    // The cancellation of an order that is over freed what never left.
+    let free: &[Quantity] = if ended { &[] } else { &taken.free };
+    shelve(&mut *tx, (tenant, id), free, entry.sellable()).await?;
     let currency = lifecycle::price(&order)?.1;
     if entry.refund_minor > 0 || !entry.coming.is_empty() {
         return_steps::open(&mut *tx, tenant, id, (&entry, &currency), evidence).await?;
@@ -282,7 +285,8 @@ pub(crate) async fn record(
     let audit = Audit {
         kind: "return",
         data: json!({"kind": "return", "state": entry.state, "revision": revision, "returnId": entry.id,
-            "whole": entry.whole, "positions": entry.positions, "refundMinor": entry.refund_minor}),
+            "whole": entry.whole, "positions": entry.positions, "coming": entry.coming, "restocked": entry.restocked,
+            "refundMinor": entry.refund_minor}),
         event_kind: "order.return_changed",
         event: ReturnChanged {
             order_id: &id,
@@ -293,6 +297,7 @@ pub(crate) async fn record(
             coming: json!(entry.coming),
             refund_minor: entry.refund_minor,
             revision,
+            restocked: entry.restocked.as_ref().map(|pieces| json!(pieces)),
         },
     };
     order_mutation::persist(tx, tenant, h, order, audit).await
@@ -366,7 +371,7 @@ struct Collection {
 
 /// Whether money of the order can still arrive from a provider: the buyer has not paid yet, or the shop may collect
 /// more of an authorization. The withdrawal waives what is unpaid, so it is not accepted while that amount may arrive.
-fn awaits_payment(order: &Value) -> Result<bool> {
+pub(super) fn awaits_payment(order: &Value) -> Result<bool> {
     let shown = shown(order);
     let more = view::<Collected>(order).payment.can_capture_more;
     let unpaid = !shown.ended && (shown.captured_minor == 0 || more);

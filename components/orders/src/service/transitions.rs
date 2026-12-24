@@ -4,16 +4,16 @@ use crate::domain::order_fields::order_fields;
 use crate::domain::order_machine::{MachineEdge, OrderMachine};
 use crate::domain::order_patches::{Revised, Stated, strip_cart_token};
 use crate::domain::order_transitions::{
-    cancellation_blocker, delivery, payment, refund, take_along,
+    HAND_OVER, cancellation_blocker, delivery, payment, refund, take_along,
 };
 use crate::domain::order_workflow::{
     admitted_edge, finishes, guard, open_way, settles_payment, terminal,
 };
-use crate::domain::returns::{at_home, receive};
+use crate::domain::returns::at_home;
 use crate::domain::shown_facts::shown;
 use crate::ports::kernel;
 use crate::service::kernel_lifecycle::{self as lifecycle, Receipt};
-use crate::service::{return_steps, withdrawals};
+use crate::service::{goods_back, withdrawals};
 use crate::store::machine::machine_conn;
 use crate::store::order_mutation::{self, Tx};
 use crate::types::events::StateChanged;
@@ -68,9 +68,11 @@ pub struct TransitionRequest {
     /// What the shop paid back without a provider.
     #[serde(deserialize_with = "lenient")]
     amount_minor: Option<i64>,
-    /// The withdrawal whose goods are back.
+    /// The return whose goods are back or go into the stock. `domain::goods_back` reads what else such a step names.
     #[serde(deserialize_with = "lenient")]
     return_id: Option<String>,
+    /// Says what the step would do and changes nothing.
+    pub preview: bool,
 }
 
 /// Moves the order itself along an admitted edge: the guards decide, an ended order gives everything back,
@@ -139,7 +141,7 @@ async fn cancel(
         let stock = crate::ports::reservations()?;
         match at_home(from) {
             None => stock.release(&mut *tx, t, id).await?,
-            Some(free) => stock.release_part(&mut *tx, t, id, &free).await?,
+            Some(free) => drop(stock.release_part(&mut *tx, t, id, &free).await?),
         }
     }
     let currency = lifecycle::price(from)?.1;
@@ -187,7 +189,22 @@ pub async fn apply(
     body: &Value,
     request_key: Option<&str>,
 ) -> Result<Applied> {
-    let applied = change(tx, h, (t, id), body, request_key, Ending::Asked).await?;
+    let input: TransitionRequest = view(body);
+    let handed =
+        input.kind.as_deref() == Some("delivery") && input.action.as_deref() == Some(HAND_OVER);
+    let mut applied = if handed {
+        let done = hand_over(tx, h, (t, id), Some(&input), request_key).await?;
+        done.ok_or(conflict("Invalid delivery transition"))?
+    } else {
+        change(tx, h, (t, id), body, request_key, Ending::Asked).await?
+    };
+    if input.kind.as_deref() == Some("return")
+        && let Some(amount_minor) = goods_back::paid_out(tx, (t, id), body, &applied.order).await?
+    {
+        let revision = view::<OrderControl>(&applied.order).revision;
+        let refund = json!({"kind":"payment","state":"refunded","amountMinor":amount_minor,"revision":revision});
+        applied = change(tx, h, (t, id), &refund, request_key, Ending::Asked).await?;
+    }
     // The last goods or the last money of a withdrawn contract end its order.
     let ended = withdrawals::conclude(tx, h, (t, id)).await?;
     Ok(ended.unwrap_or(applied))
@@ -205,26 +222,42 @@ pub(crate) async fn cancel_withdrawn(
     change(tx, h, (t, id), &body, None, Ending::Withdrawn).await
 }
 
-/// Hands the goods of a paid register sale to the buyer, who stands at the till, and completes the order when it then
-/// owes nothing any more and its lifecycle leads there without a rule of an app. The changed order, or `None` when nothing
-/// changed: the order is no register sale, is not paid, waits for a risk review or was handed over before.
+/// Hands the goods of a register sale that was just paid to the buyer, who stands at the till. The changed order, or `None`
+/// when nothing changed: the order is no register sale, is not paid, waits for a risk review or was handed over before.
 pub async fn taken_along(
     tx: &mut Tx<'_>,
     h: &RequestContext,
     (t, id): (&str, &str),
 ) -> Result<Option<Value>> {
+    let handed = hand_over(tx, h, (t, id), None, None).await?;
+    Ok(handed.map(|applied| applied.order))
+}
+
+/// The one hand-over of a register sale, by its payment or by the merchant (`asked`). It completes the order when it then
+/// owes nothing any more and its lifecycle leads there without a rule of an app.
+async fn hand_over(
+    tx: &mut Tx<'_>,
+    h: &RequestContext,
+    (t, id): (&str, &str),
+    asked: Option<&TransitionRequest>,
+    request_key: Option<&str>,
+) -> Result<Option<Applied>> {
     let Some(from) = order_mutation::lock_data(&mut *tx, t, id).await? else {
         return Ok(None);
     };
-    let (machine, revision) = machine_conn(&mut *tx, t).await?;
-    let (machine, _) = accepted_machine(&from, machine, revision)?;
+    let (machine, machine_revision) = machine_conn(&mut *tx, t).await?;
+    let (machine, machine_revision) = accepted_machine(&from, machine, machine_revision)?;
     let before: OrderControl = view(&from);
     let state = before.state.as_str().unwrap_or("placed").to_owned();
+    let revision = before.revision.as_i64().unwrap_or(1);
+    if let Some(input) = asked {
+        shown_revision(revision, input)?;
+    }
     let mut o = from.clone();
-    if terminal(&machine, &state) || !take_along(&mut o)? {
+    if terminal(&machine, &state) || !take_along(&mut o, asked.is_some())? {
         return Ok(None);
     }
-    let revision = before.revision.as_i64().unwrap_or(1) + 1;
+    let revision = revision + 1;
     kernel()?.ensure_agreement(&mut *tx, t, &from).await?;
     lifecycle::taken_along(&mut *tx, t, id, &o, revision).await?;
     merge(&mut o, Revised { revision })?;
@@ -233,7 +266,7 @@ pub async fn taken_along(
     strip_cart_token(&mut event_order)?;
     let audit = order_mutation::Audit {
         kind: "transition",
-        data: json!({"kind":"delivery","state":"delivered","revision":revision,"takenAlong":true}),
+        data: json!({"kind":"delivery","state":"delivered","revision":revision,"takenAlong":true,"requestKey":request_key}),
         event_kind: "delivery.state_changed",
         event: StateChanged {
             order_id: id,
@@ -241,7 +274,7 @@ pub async fn taken_along(
             from: Some("open"),
             state: "delivered",
             revision,
-            request_key: None,
+            request_key,
             order: event_order,
         },
     };
@@ -258,7 +291,20 @@ pub async fn taken_along(
             .await?
             .order;
     }
-    Ok(Some(o))
+    Ok(Some(Applied {
+        order: o,
+        machine,
+        machine_revision,
+    }))
+}
+
+/// Refuses a step the member chose on an order that has changed since.
+fn shown_revision(revision: i64, input: &TransitionRequest) -> Result<()> {
+    let current = u64::try_from(revision).unwrap_or(0);
+    if verified_kernel::revision_admissible(current, input.revision.unwrap_or(0)) {
+        return Ok(());
+    }
+    Err(conflict("Order revision changed"))
 }
 
 async fn change(
@@ -279,12 +325,7 @@ async fn change(
     let (machine, machine_revision) = machine_conn(&mut *tx, t).await?;
     let (machine, machine_revision) = accepted_machine(&o, machine, machine_revision)?;
     let revision = before.revision.as_i64().unwrap_or(1);
-    if !verified_kernel::revision_admissible(
-        u64::try_from(revision).unwrap_or(0),
-        input.revision.unwrap_or(0),
-    ) {
-        return Err(conflict("Order revision changed"));
-    }
+    shown_revision(revision, &input)?;
     let target = input.state.as_deref().ok_or(bad("State required"))?;
     let kind = input.kind.as_deref().ok_or(bad("Kind required"))?;
     let index = usize::try_from(input.delivery_index.as_u64().unwrap_or(0)).unwrap_or(usize::MAX);
@@ -301,17 +342,10 @@ async fn change(
             move_order(&mut *tx, h, (t, id), along, &from, &mut o, ending).await?;
         }
         "return" => {
-            let returned = input.return_id.as_deref().ok_or(bad("Return required"))?;
-            if target != "received" {
-                return Err(conflict("Invalid return transition"));
-            }
-            let entry = receive(&mut o, returned)?;
-            kernel()?.ensure_agreement(&mut *tx, t, &from).await?;
-            return_steps::received(&mut *tx, t, id, &entry).await?;
-            lifecycle::parcels_settled(&mut *tx, t, id, &o, &format!("{returned}:back")).await?;
-            withdrawals::record(&mut *tx, h, t, &mut o, &entry).await?;
+            let step = (target, input.return_id.as_deref());
+            let order = goods_back::step(&mut *tx, h, (t, id), (o, revision), step, body).await?;
             return Ok(Applied {
-                order: o,
+                order,
                 machine,
                 machine_revision,
             });

@@ -101,10 +101,49 @@ async fn came_back(
         conn,
         (tenant, order, &entry.id),
         (RECEIVE_RETURN, event, AttestationMode::SettleWhenReady),
-        json!({ "positions": entry.positions, "coming": entry.coming }),
+        json!({ "positions": entry.positions, "coming": entry.coming, "restocked": entry.restocked }),
         "received",
     )
     .await
+}
+
+/// Records which goods of a return that is back went into the stock.
+pub async fn restocked(
+    conn: &mut PgConnection,
+    tenant: &str,
+    order: &str,
+    entry: &Return,
+) -> Result<()> {
+    attest(
+        conn,
+        (tenant, order, &entry.id),
+        (
+            RECEIVE_RETURN,
+            "return.restocked",
+            AttestationMode::Evidence,
+        ),
+        json!({ "restocked": entry.restocked }),
+        "restocked",
+    )
+    .await
+}
+
+/// What still has to be paid back for the goods of one return.
+pub(super) async fn unpaid(
+    conn: &mut PgConnection,
+    tenant: &str,
+    order: &str,
+    id: &str,
+) -> Result<i64> {
+    let agreement = kernel()?
+        .rebuild_order_projection(conn, tenant, order)
+        .await?;
+    let known = agreement.as_ref().map(returns_of).unwrap_or_default();
+    let money = known.iter().find(|(record, _)| record == id);
+    Ok(money.map_or(0, |(_, money)| {
+        let owed = money.owed_minor.unwrap_or(0) - money.paid_minor;
+        if money.settled { 0 } else { owed.max(0) }
+    }))
 }
 
 async fn attest(

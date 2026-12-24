@@ -193,7 +193,7 @@ pub(crate) const CORE: &[(&str, &str)] = &[
     ("merchant.order", "Read order detail and activity"),
     (
         "merchant.order.transition",
-        "Revision-checked order payment or delivery transition",
+        "Revision-checked order, payment, delivery or return transition",
     ),
     ("merchant.order.note", "Append an operational note"),
     (
