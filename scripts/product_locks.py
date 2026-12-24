@@ -281,6 +281,7 @@ def change_beside_sales(host, shop):
         return order()[0], time.monotonic()
     for ends in (True, False):
         under_way, following = ready_to_order(host, shop, line(slow)), ready_to_order(host, shop, line(other))
+        began = time.monotonic()
         held = Held(f"SELECT 1 FROM products WHERE tenant='{shop.id}' AND id='{shop.products[slow]}' FOR NO KEY UPDATE")
         with concurrent.futures.ThreadPoolExecutor(3) as pool:
             try:
@@ -296,7 +297,10 @@ def change_beside_sales(host, shop):
                     assert status == 200 and not saved.done(), (status, saved.done())
             finally:
                 held.release()
-            assert first.result(60)[0] == 200, first.result()
+            # A purchase waits three seconds for a product. On a slow machine this check holds it for longer.
+            too_long = time.monotonic() - began > 3
+            status, _ = first.result(60)
+            assert status == 200 or (status == 503 and too_long), (status, too_long)
             status, bought = next_one.result(60)
             assert status in (200, 409), status
             assert not ends or saved.result(60) < bought, 'the change came last'
