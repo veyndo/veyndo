@@ -1506,6 +1506,10 @@
         "payment_transition_admissible"
       ]
     },
+    "components/payments/src/domain/subscriptions.rs::AgreedPlan::recorded": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
     "components/payments/src/domain/subscriptions.rs::Plan::validate": {
       "status": "unproved",
       "reason": "validation-of-strings"
