@@ -120,6 +120,8 @@ export function recordRows(
             ...amountOf("share", s.shareMinor, currency, scale),
             ...amountOf("refunded", s.refundedMinor, currency, scale),
             ...amountOf("owed_back", s.owedBackMinor ?? 0, currency, scale),
+            ...amountOf("paid_back", s.repaidMinor ?? 0, currency, scale),
+            ...amountOf("set_off", s.setOffMinor ?? 0, currency, scale),
           ],
         };
       });

@@ -18,6 +18,7 @@ import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-t
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import EndPartPreview, { END_PART } from "./EndPartPreview";
 import PartnerCompanies from "./PartnerCompanies";
+import SetOffPreview, { setsOff } from "./SetOffPreview";
 import { shareRoles, useRecordText } from "./record-i18n";
 import {
   currencyOf,
@@ -224,8 +225,10 @@ function StepDialog({
   const [problems, setProblems] = useState<Record<string, EntryProblem>>({});
   const [failure, setFailure] = useState<Failure>();
   const [busy, setBusy] = useState(false);
-  // Ending a part can take others along, so the member reads what happens before the step can be confirmed.
-  const [known, setKnown] = useState(offer.operation !== END_PART);
+  // Ending a part can take others along and a set-off names two amounts, so the member reads what happens before confirming.
+  const [known, setKnown] = useState(
+    offer.operation !== END_PART && !setsOff(offer),
+  );
   const route = offerRoute(offer);
   const confirm = async () => {
     if (!route || busy) return;
@@ -288,6 +291,9 @@ function StepDialog({
           label={partName}
           onRead={setKnown}
         />
+      )}
+      {setsOff(offer) && (
+        <SetOffPreview offer={offer} request={request} onRead={setKnown} />
       )}
       {offer.fields.map((field) => (
         <StepField

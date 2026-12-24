@@ -6,6 +6,7 @@ import type { GridColumn } from "../../../../../frontend/src/shared/grid/types";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useMeteredAmount } from "../../../../../frontend/src/shared/i18n/meter-units-i18n";
 import { useModularText, type ModularWord } from "./modular-i18n";
+import PartnerAccountNotes from "./PartnerAccountNotes";
 import { useRecordText } from "./record-i18n";
 import type {
   AgreementRow,
@@ -371,13 +372,11 @@ export function useRecordColumns(tools: RecordTools): {
                           ? stateName("refunded")
                           : r("ownShare")}
                     </span>
-                    {!!share.owedBackMinor && (
-                      <small className="grid-secondary">
-                        {r("owedBack", {
-                          amount: money(share.owedBackMinor, row.currency),
-                        })}
-                      </small>
-                    )}
+                    <PartnerAccountNotes
+                      account={share}
+                      state={share.state}
+                      currency={row.currency}
+                    />
                   </span>
                   {tools.steps(share.actions, tools.party(share.partyId))}
                 </Stack>

@@ -560,6 +560,160 @@ describe("payouts", () => {
     ]);
   });
 
+  const recover: Offer = {
+    id: "recover",
+    operation: "commerce.splits.recover",
+    arguments: { id: "r-1", orderId: "o-1", partyId: "trader-a", revision: 4 },
+    fields: [
+      {
+        name: "amountMinor",
+        entry: "money",
+        required: true,
+        min: 1,
+        max: 2500,
+        currency: "EUR",
+        value: 2500,
+      },
+      { name: "reference", entry: "text", required: false },
+    ],
+  };
+
+  it("records what a partner paid back, at most what is owed, and says who recorded the amounts before", async () => {
+    const [seller, own] = split.shares;
+    const request = show("splits", (_path, body) =>
+      body
+        ? { recorded: true }
+        : page("splits", [
+            {
+              ...split,
+              state: "to_recover",
+              shares: [
+                {
+                  ...seller,
+                  released: true,
+                  state: "to_recover",
+                  refundedMinor: 5000,
+                  owedBackMinor: 2500,
+                  repaidMinor: 2500,
+                  repayments: [
+                    {
+                      amountMinor: 1500,
+                      recordedAt: 1_797_000_000,
+                      reference: "Bank 12",
+                      recordedBy: "u-1",
+                      recordedByName: "Mia Berg",
+                    },
+                    {
+                      amountMinor: 1000,
+                      recordedAt: 1_796_900_000,
+                      setOffAgainst: "o-9",
+                      setOffNumber: "10031",
+                      recordedBy: "operator",
+                    },
+                  ],
+                  actions: [recover],
+                },
+                own,
+              ],
+            },
+          ]),
+    );
+    const [share] = await screen.findAllByRole("listitem");
+    expect(share).toHaveTextContent("€25.00 to be paid back");
+    expect(share).toHaveTextContent("€25.00 came back");
+    expect(share).toHaveTextContent(
+      /€15\.00 on .*, recorded by Mia Berg\. Reference: Bank 12/,
+    );
+    expect(share).toHaveTextContent(
+      /€10\.00 on .*, recorded by operator\. Set off against the payout for order 10031\./,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Record repayment.*trader-a$/ }),
+    );
+    const amount = screen.getByRole("textbox", { name: /^Amount/ });
+    expect(amount).toHaveValue("25.00");
+    fireEvent.change(amount, { target: { value: "25.01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(
+      await screen.findByText(/Allowed: €0\.01 to €25\.00/),
+    ).toBeInTheDocument();
+    fireEvent.change(amount, { target: { value: "10.50" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith(
+        "/api/merchant/commerce/splits/recover",
+        { ...recover.arguments, amountMinor: 1050 },
+      ),
+    );
+  });
+
+  it("names the share, the set-off and what is left to pay before a set-off can be confirmed", async () => {
+    const [seller, own] = split.shares;
+    const setOff: Offer = {
+      ...release,
+      id: "setOff",
+      arguments: { ...release.arguments, setOffMinor: 3000 },
+    };
+    let answer: (value: unknown) => void = () => {};
+    const request = show("splits", (_path, body) => {
+      if (!body)
+        return page("splits", [
+          {
+            ...split,
+            shares: [{ ...seller, actions: [release, setOff] }, own],
+          },
+        ]);
+      return (body as { preview?: boolean }).preview
+        ? new Promise((done) => (answer = done))
+        : { released: true };
+    });
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: /^Pay out and set off.*trader-a$/,
+      }),
+    );
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
+    const route = "/api/merchant/commerce/splits/release";
+    await waitFor(() =>
+      expect(
+        request.mock.calls.map(([path, body]) => [path, body]),
+      ).toContainEqual([route, { ...setOff.arguments, preview: true }]),
+    );
+    answer({
+      currency: "EUR",
+      shareMinor: 7500,
+      setOffMinor: 3000,
+      releasedMinor: 4500,
+      setOff: [
+        {
+          orderId: "o-7",
+          orderNumber: "10007",
+          amountMinor: 2000,
+          owedMinor: 0,
+        },
+        {
+          orderId: "o-8",
+          orderNumber: null,
+          amountMinor: 1000,
+          owedMinor: 400,
+        },
+      ],
+    });
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText("Share of the partner: €75.00.");
+    expect(dialog).toHaveTextContent(
+      "€20.00 is deducted for order 10007. That settles the debt.",
+    );
+    expect(dialog).toHaveTextContent(
+      "€10.00 is deducted for order o-8. €4.00 stays owed.",
+    );
+    expect(dialog).toHaveTextContent("You pay the partner €45.00.");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith(route, setOff.arguments),
+    );
+  });
+
   it("names an agreement as its offer was called when it was sold", async () => {
     const agreement = (id: string, title?: string) => ({
       agreementId: id,
@@ -930,9 +1084,14 @@ describe("words", () => {
       ...[
         "src/modular_commerce",
         "crates/kernel/src",
-        ...["orders", "inventory", "pricing", "payments", "shop"].map(
-          (name) => `components/${name}/src`,
-        ),
+        ...[
+          "checkout",
+          "orders",
+          "inventory",
+          "pricing",
+          "payments",
+          "shop",
+        ].map((name) => `components/${name}/src`),
       ].flatMap((folder) =>
         readdirSync(resolve(root, folder), { recursive: true })
           .filter((file) => String(file).endsWith(".rs"))

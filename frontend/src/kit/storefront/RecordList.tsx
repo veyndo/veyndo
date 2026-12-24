@@ -58,13 +58,15 @@ const record = z.object({
           "share",
           "refunded",
           "owed_back",
+          "paid_back",
+          "set_off",
           "total",
         ]),
         amount,
         currency,
       }),
     )
-    .max(4)
+    .max(5)
     .default([]),
 });
 export type RecordListRow = z.input<typeof record>;

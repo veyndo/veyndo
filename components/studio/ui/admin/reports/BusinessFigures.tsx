@@ -1,4 +1,4 @@
-/** The figures of the shop's active business models: what comes back, what is not billed, who has access and what partners still get. The server counts them and leaves out what the member may not see. */
+/** The figures of the shop's active business models: what comes back, what is not billed, who has access, what partners still get and what they owe back. The server counts them and leaves out what the member may not see. */
 import { useContext, useState, type ReactNode } from "react";
 import {
   Button,
@@ -41,10 +41,17 @@ export type BusinessFigureData = {
     payoutProvider: boolean;
     elsewhere: number;
   };
+  /** What partners owe because a refund came after their payout. */
+  owedBack?: {
+    shares: number;
+    amounts: { currency: string; shares: number; amountMinor: number }[];
+    elsewhere: number;
+  };
   /** The figures the member's rights leave out. */
   withheld: FigureName[];
 };
-type FigureName = "returnsDue" | "openUsage" | "activeAccess" | "duePayouts";
+type FigureName =
+  "returnsDue" | "openUsage" | "activeAccess" | "duePayouts" | "owedBack";
 
 function Figure({
   name,
@@ -142,13 +149,22 @@ export default function BusinessFigures({
     );
   const figures = read.data;
   if (!figures) return <Spinner label={t("loading")} />;
-  const { returnsDue, openUsage, activeAccess, duePayouts } = figures;
+  const { returnsDue, openUsage, activeAccess, duePayouts, owedBack } = figures;
+  const sums = (amounts: { currency: string; amountMinor: number }[]) =>
+    amounts.length
+      ? amounts
+          .map(({ currency, amountMinor }) =>
+            formatMinorUnits(amountMinor, currency, locale),
+          )
+          .join(" · ")
+      : number(0);
   const withheld = figures.withheld ?? [];
   if (
     !returnsDue &&
     !openUsage &&
     !activeAccess &&
     !duePayouts &&
+    !owedBack &&
     !withheld.length
   )
     return null;
@@ -207,15 +223,7 @@ export default function BusinessFigures({
         {duePayouts && (
           <Figure
             name="duePayouts"
-            value={
-              duePayouts.amounts.length
-                ? duePayouts.amounts
-                    .map(({ currency, amountMinor }) =>
-                      formatMinorUnits(amountMinor, currency, locale),
-                    )
-                    .join(" · ")
-                : number(0)
-            }
+            value={sums(duePayouts.amounts)}
             notes={[
               say("payoutShares", { count: number(duePayouts.shares) }),
               duePayouts.shares > 0 &&
@@ -224,6 +232,15 @@ export default function BusinessFigures({
             ]}
             elsewhere={duePayouts.elsewhere}
             onOpen={open("splits", { state: "open" })}
+          />
+        )}
+        {owedBack && (
+          <Figure
+            name="owedBack"
+            value={sums(owedBack.amounts)}
+            notes={[say("payoutShares", { count: number(owedBack.shares) })]}
+            elsewhere={owedBack.elsewhere}
+            onOpen={open("splits", { state: "to_recover" })}
           />
         )}
       </div>

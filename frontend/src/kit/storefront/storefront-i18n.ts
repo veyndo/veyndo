@@ -698,6 +698,8 @@ const words = {
     "À rembourser",
     "Por devolver",
   ],
+  recordPaidBack: ["Paid back", "Zurückgezahlt", "Rendu", "Devuelto"],
+  recordSetOff: ["Set off", "Verrechnet", "Compensé", "Compensado"],
   recordsAll: [
     "Show all {count}",
     "Alle {count} zeigen",
@@ -880,6 +882,8 @@ const recordAmountWords = {
   share: "recordShare",
   refunded: "recordRefunded",
   owed_back: "recordOwedBack",
+  paid_back: "recordPaidBack",
+  set_off: "recordSetOff",
   total: "total",
 } as const satisfies Record<string, StorefrontWord>;
 /** What an amount of a record is. */

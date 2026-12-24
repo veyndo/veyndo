@@ -273,6 +273,67 @@ describe("what an order still owes", () => {
     });
   const PARTS_END = "/api/merchant/commerce/agreements/end-part";
 
+  it("shows a partner who owes money back although the payout is done, with the step that records it", async () => {
+    const share = {
+      partyId: "c-1",
+      role: "executor",
+      shareMinor: 8000,
+      refundedMinor: 4000,
+      released: true,
+      currency: "EUR",
+      actions: [],
+    };
+    const companies = [{ id: "c-1", data: { name: { en: "North Service" } } }];
+    show((path) =>
+      path === "/api/b2b/companies"
+        ? { companies }
+        : owed({
+            afterPayout: [
+              {
+                ...share,
+                state: "to_recover",
+                owedBackMinor: 4000,
+                actions: [
+                  {
+                    id: "recover",
+                    operation: "commerce.splits.recover",
+                    arguments: {},
+                    fields: [],
+                  },
+                ],
+              },
+              {
+                ...share,
+                state: "open",
+                periodKey: "2026-12",
+                waitsMinor: 300,
+                repaidMinor: 300,
+              },
+              {
+                ...share,
+                state: "released",
+                periodKey: "2027-01",
+                setOffMinor: 500,
+              },
+            ],
+          }),
+    );
+    const list = await screen.findByRole("region", {
+      name: "Partners after the payout",
+    });
+    await within(list).findAllByText("North Service");
+    const [debt, again, deducted] = within(list).getAllByRole("listitem");
+    expect(debt).toHaveTextContent("€40.00 to be paid back");
+    expect(
+      within(debt!).getByRole("button", {
+        name: "Record repayment: North Service",
+      }),
+    ).toBeInTheDocument();
+    expect(again).toHaveTextContent("€3.00 to be paid out again");
+    expect(deducted).toHaveTextContent("€5.00 of it set off");
+    expect(within(deducted!).queryByRole("button")).toBeNull();
+  });
+
   it("shows where each part of the offer stands and which part a step belongs to", async () => {
     show(() => composed());
     const parts = await screen.findByRole("table", {

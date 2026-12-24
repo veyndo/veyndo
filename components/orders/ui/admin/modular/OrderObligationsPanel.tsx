@@ -12,9 +12,11 @@ import { useStudio } from "../../../../../frontend/src/admin/shell/StudioContext
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useModularText } from "./modular-i18n";
+import PartnerAccountNotes from "./PartnerAccountNotes";
+import { usePartyName } from "./partner-companies";
 import { useRecordText } from "./record-i18n";
 import RecordActions from "./RecordActions";
-import type { Offer, RecordKind } from "./record-lists";
+import type { Offer, RecordKind, SplitShare } from "./record-lists";
 import "../../../../../frontend/src/shared/glass/glass.css";
 
 type Obligation = {
@@ -58,6 +60,8 @@ export type OrderObligations = {
   obligations: Obligation[];
   /** Only for an offer with several parts. */
   parts?: Part[];
+  /** Partners whose account goes on after the payout, because money of the order was refunded or a debt was set off. */
+  afterPayout?: (SplitShare & { periodKey?: string; currency: string })[];
   create: Offer[];
   withheld: string[];
 };
@@ -107,6 +111,8 @@ export default function OrderObligationsPanel({
     return step ? dutyName(step.type) : key;
   };
   const parts = owed?.parts ?? [];
+  const afterPayout = owed?.afterPayout ?? [];
+  const partner = usePartyName(request, afterPayout.length > 0);
   const partName = (id: string) => {
     const part = parts.find((one) => one.part === id);
     return part?.title ?? modelName(id);
@@ -294,6 +300,47 @@ export default function OrderObligationsPanel({
               open.some((step) => /settlement/.test(step.type)) && (
                 <p>{r("owedWithheld")}</p>
               )}
+            {afterPayout.length > 0 && (
+              <section aria-label={r("afterPayout")}>
+                <h3>{r("afterPayout")}</h3>
+                <Stack gap="2" role="list">
+                  {afterPayout.map((share) => (
+                    <Stack
+                      key={`${share.partyId}:${share.periodKey ?? ""}`}
+                      role="listitem"
+                      direction="row"
+                      align="center"
+                      gap="3"
+                      wrap
+                    >
+                      <span>
+                        <strong>{partner(share.partyId)}</strong>
+                        {share.periodKey && (
+                          <small className="grid-secondary">
+                            {r("useOf", { period: share.periodKey })}
+                          </small>
+                        )}
+                      </span>
+                      <span>
+                        <Badge
+                          tone={
+                            share.state === "to_recover" ? "accent" : "neutral"
+                          }
+                        >
+                          {stateName(share.state)}
+                        </Badge>
+                        <PartnerAccountNotes
+                          account={share}
+                          state={share.state}
+                          currency={share.currency}
+                        />
+                      </span>
+                      {steps(share.actions, partner(share.partyId))}
+                    </Stack>
+                  ))}
+                </Stack>
+              </section>
+            )}
             {closed.length > 0 && (
               <details>
                 <summary>{r("owedDone", { count: closed.length })}</summary>
