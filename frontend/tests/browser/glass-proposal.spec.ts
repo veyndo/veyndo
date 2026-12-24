@@ -180,12 +180,12 @@ async function main() {
     assert.deepEqual(await saved(fixture, shop.id), fixture.start);
     await page.goto(`${base}/?shop=${shop.id}&studio=environments#merchant`);
     await page.getByRole("button", { name: "Änderungen prüfen" }).click();
-    for (const change of await page
+    const changes = page
       .locator(".release-change")
       .filter({ hasText: "site_builder" })
-      .getByRole("checkbox")
-      .all())
-      await change.check();
+      .getByRole("checkbox");
+    await changes.first().waitFor();
+    for (const change of await changes.all()) await change.check();
     await page
       .getByRole("button", { name: /^Auswahl veröffentlichen/ })
       .click();

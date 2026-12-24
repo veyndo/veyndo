@@ -199,6 +199,8 @@ def compare(current, snapshot):
         scans = [t for t in seq_scans(entry['plan']) if t not in allowed.get(key, {}).get('tables', [])]
         if scans:
             failures.append(f'{key}: sequential scan of {", ".join(sorted(set(scans)))} in {entry["query"][:160]}')
+    # An exception names one statement. Once that statement is written differently, its exception would hide the next scan.
+    failures += [f'{key}: allowed to scan, but no longer executed; remove the exception' for key in sorted(allowed) if key not in current]
     seen = 0
     for key, recorded in snapshot.get('queries', {}).items():
         if key not in current:
@@ -261,6 +263,7 @@ def self_test():
     assert any('similarity' in f for f in failures), failures
     allowed = {**snap, 'allowedSequentialScans': {key: {'tables': ['products'], 'reason': 'test'}}}
     assert not any('sequential' in f for f in compare(changed, allowed)[0])
+    assert any('remove the exception' in f for f in compare({}, allowed)[0])
     assert any('only 0 of 1' in f for f in compare({}, snap)[0])
     LARGE.clear()
     print('PASS query plan guard self-test')

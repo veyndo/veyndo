@@ -77,18 +77,6 @@
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.splits:9c8728fe7ad48bf6": {
-   "tables": [
-    "order_settlement_splits"
-   ],
-   "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
-  },
-  "studio.records.splits:f740cbd5873d83cb": {
-   "tables": [
-    "order_settlement_splits"
-   ],
-   "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
-  },
   "studio.records.usage:d95d222bf2c21ac9": {
    "tables": [
     "usage_periods"
