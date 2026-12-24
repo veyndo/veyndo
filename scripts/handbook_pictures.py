@@ -133,7 +133,7 @@ def main():
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     answers = Answers()
     with tempfile.TemporaryDirectory() as folder:
-        host = installation(answers, folder, '_'.join(['pictures', *(chosen.tour or [])]))
+        host = installation(answers, folder, '_'.join(['pictures', *(chosen.tour or [])[:1]]))
         try:
             host.install()
             tours = chosen.tour or TOURS
