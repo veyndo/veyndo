@@ -728,6 +728,12 @@ const words = {
     "Les articles que le client a déjà doivent revenir.",
     "La mercancía que el cliente ya tiene debe volver.",
   ],
+  endRenews: [
+    "The subscription of this order goes on and charges every part again with its next period. Cancel the subscription if nothing more is to be charged.",
+    "Das Abo dieser Bestellung läuft weiter und berechnet mit dem nächsten Zeitraum wieder jeden Teil. Kündige das Abo, wenn nichts mehr berechnet werden soll.",
+    "L’abonnement de cette commande continue et facture de nouveau chaque partie à la prochaine période. Résiliez l’abonnement si plus rien ne doit être facturé.",
+    "La suscripción de este pedido continúa y vuelve a cobrar cada parte en el próximo periodo. Cancela la suscripción si no se debe cobrar nada más.",
+  ],
   endWhole: [
     "Nothing is left of the order afterwards, so it is cancelled.",
     "Danach ist von der Bestellung nichts übrig, sie wird storniert.",

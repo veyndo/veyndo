@@ -28,6 +28,8 @@ type Ending = {
   currency: string;
   /** Nothing is left of the order afterwards. */
   whole: boolean;
+  /** The subscription of the order goes on, and its next period charges every part again. */
+  renews: boolean;
   /** Goods the buyer has and has to send back. */
   coming: unknown[];
 };
@@ -105,6 +107,7 @@ export default function EndPartPreview({
         </p>
       ))}
       {ending.coming.length > 0 && <p>{r("endComing")}</p>}
+      {ending.renews && <Notice tone="warning">{r("endRenews")}</Notice>}
       {ending.whole && <Notice tone="warning">{r("endWhole")}</Notice>}
     </Stack>
   );

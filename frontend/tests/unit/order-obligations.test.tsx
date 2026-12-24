@@ -337,6 +337,7 @@ describe("what an order still owes", () => {
       creditMinor: 0,
       currency: "EUR",
       whole: false,
+      renews: false,
       coming: [],
     });
     const dialog = await screen.findByRole("dialog");
@@ -357,6 +358,7 @@ describe("what an order still owes", () => {
       "c-2 has been paid already and owes you €9.00 once you have refunded the customer.",
     );
     expect(dialog).not.toHaveTextContent("Nothing is left of the order");
+    expect(dialog).not.toHaveTextContent("subscription");
     const sent = () =>
       request.mock.calls.flatMap(([path, body]: any) =>
         path === PARTS_END && !body.preview ? [body] : [],
@@ -368,6 +370,39 @@ describe("what an order still owes", () => {
         { orderId: "o-1", part: "machine", revision: 4 },
       ]),
     );
+  });
+
+  it("says that the subscription of the order charges the part again", async () => {
+    show((_path, body: any) =>
+      body
+        ? {
+            parts: [
+              {
+                part: "machine",
+                effect: "withdrawn",
+                because: null,
+                amountMinor: 2_500,
+              },
+            ],
+            stays: ["access"],
+            partners: [],
+            refundMinor: 2_500,
+            creditMinor: 0,
+            currency: "EUR",
+            whole: false,
+            renews: true,
+            coming: [],
+          }
+        : composed(),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "End this part: Digger" }),
+    );
+    expect(
+      await screen.findByText(
+        /charges every part again with its next period. Cancel the subscription/,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("says why a part cannot be ended and leaves nothing to confirm", async () => {
