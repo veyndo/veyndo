@@ -3,6 +3,7 @@ use super::{
     Implied, Judgement, KernelModel, PARTS, Parts, RELATIONS, admit_definition, admits_renewal,
     bound_products, composition, edges, judge, moments, repeated, sold_as, sold_with, steps, taken,
 };
+use crate::modular_commerce::release_units::refused_offer;
 use proptest::prelude::{Strategy, prop, prop_assert, prop_assert_eq, proptest};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -180,6 +181,39 @@ fn statements_that_exclude_each_other_are_refused_wherever_a_definition_states_t
             refused.1
         );
     }
+}
+
+/// A refused offer is named by its ID and version. Only when the plans of the shop are all that stands in its way, the
+/// pointer states that a change of a plan helps.
+#[test]
+fn a_refusal_names_the_offer_and_says_when_a_plan_is_the_reason() {
+    let mut offer = definition();
+    offer.values = values("rental:loan@pool=van access:access=pass", "");
+    let named = format!("{}@{}", offer.id, offer.version);
+    let refused = |offer: &ModelDefinition| {
+        let planned = BTreeSet::from(["pass".to_owned()]);
+        refused_offer(offer, admit_definition(offer, &planned).unwrap_err())
+    };
+    offer.values.insert(
+        RELATIONS.into(),
+        json!(stated("after_start rental access 60")),
+    );
+    let by_plan = refused(&offer);
+    let pointer = format!("/release/renews/{named}");
+    assert_eq!(by_plan.pointer(), Some(pointer.as_str()));
+    assert_eq!(by_plan.unit(), Some(format!("model:{named}").as_str()));
+    assert!(
+        by_plan.1.contains(&named) && by_plan.1.contains("rental"),
+        "{}",
+        by_plan.1
+    );
+    offer.values.insert(
+        RELATIONS.into(),
+        json!([{"kind": "parallel", "from": "rental", "to": "access"}, {"kind": "depends_on", "from": "access", "to": "rental"}]),
+    );
+    let by_itself = refused(&offer);
+    assert_eq!(by_itself.pointer(), None);
+    assert!(by_itself.1.contains(&named), "{}", by_itself.1);
 }
 
 /// The values of a composition. `rental:loan@pool` is a part `rental` that lends from `pool`; `=product` prices it and `+`

@@ -1,6 +1,7 @@
 //! Builds the pinned adapter request of one payment operation; the gateway owns transport and admission.
 use crate::domain::attempt::Attempt;
 use crate::domain::return_urls;
+use crate::domain::subscriptions::AGREED_PLAN;
 use crate::ports::Gateway;
 use crate::store::order_ledger::order_document;
 use serde::Serialize;
@@ -13,6 +14,21 @@ use veyndo_orders::domain::order_patches::strip_cart_token;
 #[derive(Serialize)]
 struct Funded<'a> {
     funding: &'a Value,
+}
+
+/// What the adapter learns of a payment's context: nothing the ledger or the subscription schedule keeps for itself.
+fn told(context: &Value) -> Value {
+    let mut context = context.clone();
+    if let Some(context) = context.as_object_mut() {
+        context.remove("providerRefunds");
+        context.remove("captureReceipts");
+        // The credential travels once, as operation input; the context echo never carries the token.
+        context.remove("delegatedCredential");
+        if let Some(funding) = context.get_mut("funding").and_then(Value::as_object_mut) {
+            funding.remove(AGREED_PLAN);
+        }
+    }
+    context
 }
 
 pub async fn execute(
@@ -57,13 +73,7 @@ pub async fn execute(
             p.environment == "live",
         )?
     };
-    let mut context = p.context.clone();
-    if let Some(context) = context.as_object_mut() {
-        context.remove("providerRefunds");
-        context.remove("captureReceipts");
-        // The credential travels once, as operation input; the context echo never carries the token.
-        context.remove("delegatedCredential");
-    }
+    let context = told(&p.context);
     let mut input = input.clone();
     // A question about the creation carries what the creation carried, so the provider can recognise its charge.
     let carried = if op == "reconcile" && about_creation(&input) {
@@ -84,7 +94,7 @@ pub async fn execute(
         .cloned()
         .unwrap_or_else(|| json!(p.capture));
     let mut body = json!({"apiVersion":"1","provider":p.provider,"adapterVersion":p.adapter_version,"tenant":p.tenant,"attemptId":p.id,"orderId":p.order,"environment":p.environment,"accountRef":ctx.account_ref,"method":ctx.method,"intent":ctx.intent,"amountMinor":p.amount,"currency":p.currency,"currencyScale":p.currency_scale,"reference":p.provider_order,"captureId":capture_id,"context":context,"operation":op,"requestKey":key,"input":&input,"order":order,"returnUrl":return_url,"cancelUrl":cancel_url});
-    if let Some(funding) = p.context.get("funding") {
+    if let Some(funding) = context.get("funding") {
         merge(&mut body, Funded { funding })?;
     }
     gateway
@@ -107,10 +117,21 @@ fn about_creation(input: &Value) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::Funded;
+    use super::{Funded, told};
     use serde_json::{Value, json};
     use veyndo_core::document::merge;
     use veyndo_orders::domain::order_patches::strip_cart_token;
+
+    #[test]
+    fn an_adapter_learns_the_consent_and_not_the_agreed_plan() {
+        let context = json!({"method":"card","captureReceipts":{},"providerRefunds":{},"delegatedCredential":{"token":"t"},
+            "funding":{"save":true,"consentId":"c","agreedPlan":{"productId":"box","plan":{"intervalUnit":"month"}}}});
+        assert_eq!(
+            told(&context),
+            json!({"method":"card","funding":{"save":true,"consentId":"c"}})
+        );
+        assert_eq!(told(&Value::Null), Value::Null);
+    }
 
     /// The adapter body keeps the funding choice and the order without its cart token, exactly as the indexed writes did.
     #[test]

@@ -5568,8 +5568,8 @@
     },
     "components/payments/src/domain/renewals.rs": {
       "status": "unproved",
-      "sha256": "5e520a17008cc6b4918a071967296d62da97dd55afb6b1284eeb22bf6e238b9b",
-      "review": "Agent review of the diff, not a human one: a withdrawal of the whole order ends downloads, access, loans and the subscription through existing guards; refundable_minor also accepts money the channel of an order collected; refund receipts act for the shop of their attempt. No extracted policy and no binding call changed."
+      "sha256": "4f07591a31ec859d594777ac57cd05708331a386cac131224a6d9f91463b011d",
+      "review": "Agent review of the diff, not a human one: a subscription starts from the plan recorded with its payment at the checkout instead of the plan of the moment, and a refused definition names its offer in the text, the pointer and the unit; which definitions, payment transitions and ledger entries are admitted is unchanged. No extracted policy and no binding call changed."
     },
     "components/payments/src/domain/return_urls.rs": {
       "status": "unproved",
@@ -5598,8 +5598,8 @@
     },
     "components/payments/src/domain/subscriptions.rs": {
       "status": "unproved",
-      "sha256": "a6ea50369fe958596ff44ddd06bc9ebd4a8fbe41546840b4f28bef304d4ef054",
-      "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
+      "sha256": "5c4d240c5e5fb23ccaaff36b372376469e1fdf12dbca6110027143c4345df5ca",
+      "review": "Agent review of the diff, not a human one: a subscription starts from the plan recorded with its payment at the checkout instead of the plan of the moment, and a refused definition names its offer in the text, the pointer and the unit; which definitions, payment transitions and ledger entries are admitted is unchanged. No extracted policy and no binding call changed."
     },
     "components/payments/src/domain/unclear.rs": {
       "status": "unproved",
@@ -5668,8 +5668,8 @@
     },
     "components/payments/src/service/funding.rs": {
       "status": "unproved",
-      "sha256": "e6592b867a3e51d23957722623202ba303f9068de8679a5006a5786aa3cf1962",
-      "review": "Merchant payments (q-merchant): new dispute, payout, subscription and card-terminal sources; their money rules (dispute holds within refund admission, period arithmetic, dunning bounds, exact export decimals) are covered by property tests in components/payments/tests/merchant_properties.rs, refund admission still uses the extracted Lean refund_admissible; no new Lean policy extracted"
+      "sha256": "7b3b9ff8708fc168e760f1a1d94a6e4e8ae064af029228d80b19dc977b3b88f2",
+      "review": "Agent review of the diff, not a human one: a subscription starts from the plan recorded with its payment at the checkout instead of the plan of the moment, and a refused definition names its offer in the text, the pointer and the unit; which definitions, payment transitions and ledger entries are admitted is unchanged. No extracted policy and no binding call changed."
     },
     "components/payments/src/service/instructions.rs": {
       "status": "unproved",
@@ -5713,8 +5713,8 @@
     },
     "components/payments/src/service/remote.rs": {
       "status": "unproved",
-      "sha256": "7c14b6cf553d53842e112e4161b2828dea3ae61463f3554a6659600f1ffecdc3",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "c832e996021856c79b92d20e8e40bfac43e6a53f462d3f52471b3ba7873305c5",
+      "review": "Agent review of the diff, not a human one: a subscription starts from the plan recorded with its payment at the checkout instead of the plan of the moment, and a refused definition names its offer in the text, the pointer and the unit; which definitions, payment transitions and ledger entries are admitted is unchanged. No extracted policy and no binding call changed."
     },
     "components/payments/src/service/risk.rs": {
       "status": "unproved",
@@ -5728,8 +5728,8 @@
     },
     "components/payments/src/service/subscriptions.rs": {
       "status": "unproved",
-      "sha256": "5a4ef8cfc876560f00d83b5fe75baf7e46e2d7ae1cb2c979b01109bfa17ea743",
-      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
+      "sha256": "115d7d7d29f50b6b987e4b172cadb77df84397d866c32712bea2224e2da245d2",
+      "review": "Agent review of the diff, not a human one: the plan an order of several plan products follows is that of its first product instead of the first row the database returns; which checkouts, payment transitions and ledger entries are admitted is unchanged. No extracted policy and no binding call changed."
     },
     "components/payments/src/service/terminal.rs": {
       "status": "unproved",
@@ -11713,8 +11713,8 @@
     },
     "src/modular_commerce/publishing.rs": {
       "status": "unproved",
-      "sha256": "3542cddb2f27b23a6cf54853d8476332163f5eb10dc428690af07a95b8c7770e",
-      "review": "Agent review: published.rs, publishing.rs, relations.rs, relations_tests.rs, sale.rs and sharing.rs of src/modular_commerce read in full diff. A definition is judged with the subscription plans of its products in the shop that stores it, a period keeps the order of parts it can repeat, and a refused inner choice names the offer that leaves it. No extracted policy or proved binding changed."
+      "sha256": "3be475e6516f40f921b778017b113562b3721d69a59a490bb4b1e8eef0823efa",
+      "review": "Agent review of the diff, not a human one: a subscription starts from the plan recorded with its payment at the checkout instead of the plan of the moment, and a refused definition names its offer in the text, the pointer and the unit; which definitions, payment transitions and ledger entries are admitted is unchanged. No extracted policy and no binding call changed."
     },
     "src/modular_commerce/records.rs": {
       "status": "unproved",
@@ -11728,13 +11728,13 @@
     },
     "src/modular_commerce/relations_tests.rs": {
       "status": "unproved",
-      "sha256": "928830f253b00d27c2242dd312c20a7df9c5a6d34be8f612409d4263ea4fdd86",
-      "review": "Agent review: published.rs, publishing.rs, relations.rs, relations_tests.rs, sale.rs and sharing.rs of src/modular_commerce read in full diff. A definition is judged with the subscription plans of its products in the shop that stores it, a period keeps the order of parts it can repeat, and a refused inner choice names the offer that leaves it. No extracted policy or proved binding changed."
+      "sha256": "4fb4988649c52095916169554afccabb2f03a99e594c69ad86855c917647d914",
+      "review": "Agent review of the diff, not a human one: a subscription starts from the plan recorded with its payment at the checkout instead of the plan of the moment, and a refused definition names its offer in the text, the pointer and the unit; which definitions, payment transitions and ledger entries are admitted is unchanged. No extracted policy and no binding call changed."
     },
     "src/modular_commerce/release_units.rs": {
       "status": "unproved",
-      "sha256": "136200e0ad2cdca9c75ab5fac7cf81726028575e375be49d34a0c62402689d54",
-      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
+      "sha256": "34346f1fb5430f5b1e1751e8fc98cf1ba9059975e5a536b54fb27779a150218d",
+      "review": "Agent review of the diff, not a human one: a subscription starts from the plan recorded with its payment at the checkout instead of the plan of the moment, and a refused definition names its offer in the text, the pointer and the unit; which definitions, payment transitions and ledger entries are admitted is unchanged. No extracted policy and no binding call changed."
     },
     "src/modular_commerce/sale.rs": {
       "status": "unproved",
@@ -13602,8 +13602,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "91e447d67ef98112c5f6a764cb8949604aa924854e4522f1d36e6d6f39f4db78",
-      "review": "Agent review of the joined packages: money partners owe back, contracts of apps and sources of pages in a business package, choices and later parts in a simulated year, offers inside offers and their renewal; a partner without a share gets its own refusal, a zero character is a mistake of the request, and a preview flag has to be true or false. No proved rule changed."
+      "sha256": "6434e5ce2bf423e6f1dac409a91f01cec9238d4a5c984385775c7ba9cfeb9d0d",
+      "review": "Agent review of the diff, not a human one: a subscription starts from the plan recorded with its payment at the checkout instead of the plan of the moment, and a refused definition names its offer in the text, the pointer and the unit; which definitions, payment transitions and ledger entries are admitted is unchanged. No extracted policy and no binding call changed."
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",

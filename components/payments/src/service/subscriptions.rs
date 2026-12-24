@@ -1,7 +1,7 @@
 //! Core-driven subscriptions: signup from a paid order with off-session consent, the renewal worker (one cycle per period, off-session charge through the saved instrument's provider, SCA hand-off to the customer, dunning retries) and merchant and customer self-service commands. The provider only charges; it never owns the schedule.
 use crate::domain::attempt::Attempt;
 use crate::domain::renewals::{self, Instrument};
-use crate::domain::subscriptions::{self as rules, Outcome, Plan};
+use crate::domain::subscriptions::{self as rules, AgreedPlan, Outcome, Plan};
 use crate::ports::Renewals;
 use crate::store::jobs::enqueue_tx;
 use crate::store::subscriptions::{self as store, Change, CycleChange, Locked};
@@ -92,7 +92,19 @@ async fn publish(
     veyndo_core::events::emit_as(tx, tenant, kind, &event).await
 }
 
-/// Records the consent of a newly saved instrument and, for an off-session consent on an order of plan products, creates the subscription with its paid first cycle.
+/// The plan an order of these products follows: that of its first product with a plan, which also names the subscription.
+fn plan_of_order(products: &[String], plans: &[store::PlanRow]) -> Option<AgreedPlan> {
+    let row = products
+        .iter()
+        .find_map(|id| plans.iter().find(|row| row.product_id == *id))?;
+    Some(AgreedPlan {
+        product_id: row.product_id.clone(),
+        plan: row.plan(),
+    })
+}
+
+/// Records the consent of a newly saved instrument and, for an off-session consent on an order of plan products, creates the
+/// subscription with its paid first cycle. It follows the plan the buyer agreed to in the checkout.
 pub async fn on_saved(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     p: &Attempt,
@@ -127,15 +139,20 @@ pub async fn on_saved(
     if wholly_withdrawn(&order) {
         return Ok(());
     }
-    let products: Vec<String> = renewals::ordered_products(&order)
-        .into_iter()
-        .map(|(id, _)| id)
-        .collect();
-    let plans = store::plans_of(tx, &p.tenant, &products).await?;
-    let Some(row) = plans.first() else {
+    let agreed = match AgreedPlan::recorded(&p.context)? {
+        Some(agreed) => agreed,
+        // A release without this record took the payment, so the plan of the moment is all there is.
+        None => {
+            let products: Vec<String> = renewals::ordered_products(&order)
+                .into_iter()
+                .map(|(id, _)| id)
+                .collect();
+            plan_of_order(&products, &store::plans_of(tx, &p.tenant, &products).await?)
+        }
+    };
+    let Some(AgreedPlan { product_id, plan }) = agreed else {
         return Ok(());
     };
-    let plan = row.plan();
     let now = economic_time::now(&mut **tx, &p.tenant).await?;
     let (status, end, trial) = if plan.trial_days > 0 {
         let end = now + chrono::Duration::days(plan.trial_days.into());
@@ -160,7 +177,7 @@ pub async fn on_saved(
             consent: instrument,
             order: &p.order,
             attempt: &p.id,
-            product: &row.product_id,
+            product: &product_id,
             plan: &snapshot,
             status,
             amount: p.amount,
@@ -944,14 +961,15 @@ pub async fn save_plan(
     Ok(json!({"productId":product,"plan":plan,"revision":revision}))
 }
 
-/// Refuses a checkout that mixes plan products of different intervals, or that buys a plan without an off-session consent the method supports.
+/// Refuses a checkout that mixes plan products of different intervals, or that buys a plan without an off-session consent the
+/// method supports. Returns the plan the buyer agrees to, or nothing when no product has one.
 pub async fn admit_checkout(
     tx: &mut sqlx::PgConnection,
     tenant: &str,
     products: &[String],
     off_session: bool,
     method_recurring: bool,
-) -> Result<()> {
+) -> Result<Option<AgreedPlan>> {
     let plans = store::plans_of(tx, tenant, products).await?;
     if plans.is_empty() {
         if off_session && !method_recurring {
@@ -959,7 +977,7 @@ pub async fn admit_checkout(
                 "This payment method does not support merchant-initiated payments",
             ));
         }
-        return Ok(());
+        return Ok(None);
     }
     let first = (&plans[0].interval_unit, plans[0].interval_count);
     if plans.len()
@@ -980,7 +998,7 @@ pub async fn admit_checkout(
             "Subscriptions need a saved payment method with consent to future charges",
         ));
     }
-    Ok(())
+    Ok(plan_of_order(products, &plans))
 }
 
 /// A stable idempotency digest of a renewal placement.

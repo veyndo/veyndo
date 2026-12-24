@@ -182,11 +182,16 @@ class Business:
                 shares[one['partyId']] = shares.get(one['partyId'], 0) + one['shareMinor'] - one['refundedMinor']
         return rights, shares
 
-    def pay(self, label):
-        """An order whose payment the provider has authorized."""
+    def pay(self, label, product=None, subscriber=None):
+        """An order whose payment the provider has authorized; a `subscriber` agrees that the payment method is charged again."""
         shop = self.shop
-        buyer, cart = shop.fill([{'referencedId': shop.product(label), 'quantity': 2}])
-        cart = shop.req('/store-api/checkout/context', {'revision': cart['revision'], 'checkout': {**cart['checkout'], 'paymentMethodId': METHOD}}, headers=buyer, method='PUT')
+        buyer, cart = shop.fill([{'referencedId': product or shop.product(label), 'quantity': 2}])
+        chosen = {'paymentMethodId': METHOD}
+        if subscriber:
+            cart = shop.req('/store-api/account/login', subscriber, headers=buyer)
+            buyer = {**buyer, 'sw-context-token': cart['token'], 'x-customer-token': cart['customerToken']}
+            chosen.update(customerEmail=subscriber['email'], paymentFunding={'save': True, 'offSession': True})
+        cart = shop.req('/store-api/checkout/context', {'revision': cart['revision'], 'checkout': {**cart['checkout'], **chosen}}, headers=buyer, method='PUT')
         order = shop.req('/store-api/checkout/order', {}, headers={
             **buyer, 'Idempotency-Key': label.replace(' ', '-') + '-order', 'x-commerce-cart-revision': str(cart['revision']),
             'x-commerce-total-minor': str(round(float(cart['price']['totalPrice']) * 100)), 'x-commerce-currency': 'EUR'})
@@ -216,11 +221,26 @@ class Business:
         until('the first part', lambda: self.payment('partly paid')['capturedMinor'] == 1500)
 
     def unknown_payment(self):
-        """The provider charges, and no answer about it reaches the source any more."""
-        attempt = self.pay('unknown payment')
+        """The provider charges, and no answer about it reaches the source any more. The order is monthly; the plan of the product changes after it."""
+        self.monthly = self.shop.product('unknown payment')
+        plan = {'intervalUnit': 'month', 'intervalCount': 1}
+        revision = self.plan({'revision': 0, 'plan': plan})
+        attempt = self.pay('unknown payment', self.monthly, self.subscriber())
+        self.plan({'revision': revision, 'plan': {**plan, 'intervalUnit': 'week'}})
         self.provider.lost.add(('source', attempt))
         self.unknown = self.capture('unknown payment')
         until('the lost answer', lambda: self.job(self.unknown)['state'] == 'uncertain')
+
+    def plan(self, stated):
+        return self.host.call('/api/payments/subscription-plans/' + self.monthly, stated, self.owner, method='PUT')['revision']
+
+    def subscriber(self):
+        """A customer with an account; what a sign-in needs."""
+        person = {'email': f'{self.name}-subscriber@example.test', 'password': PASSWORD}
+        address = {'firstName': 'Test', 'lastName': 'Subscriber', 'name': 'Test Subscriber', 'street': 'Hauptstr 1', 'postalCode': '10115', 'city': 'Berlin', 'country': 'DE'}
+        self.host.call('/store-api/account/register', {**person, **{key: address[key] for key in ('name', 'firstName', 'lastName')}, 'billingAddress': address, 'shippingAddress': address},
+                       {'x-tenant': self.name})
+        return person
 
     def debt(self):
         """A partner was paid before a refund, brought a part of it back and still owes the rest."""

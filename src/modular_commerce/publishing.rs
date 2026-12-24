@@ -2,6 +2,7 @@
 use super::offer_texts::{self, Reader, Texts};
 use super::plans::{ShopCapabilities, wire};
 use super::published::{admit_handover, is_built_in, portable, published_definitions, registry_of};
+use super::release_units::refused_offer;
 use super::sold::Sales;
 use super::{
     App, BusinessModelProfile, BusinessModelRef, CompileModelReq, HandoverExportReq, Json,
@@ -193,8 +194,8 @@ pub(super) fn admit_terms(definitions: &[ModelDefinition]) -> Result<()> {
 
 /// Stores every definition under its own digest. A version that is already published with other content,
 /// by this shop or as a built-in model, refuses the whole transaction, and so does a new one whose relations
-/// exclude each other or cannot renew by the plans its products have in this shop. Every publication takes the rows in the same order, so two that share parts wait for
-/// each other and both succeed.
+/// exclude each other or cannot renew by the plans its products have in this shop; the refusal names it. Every publication takes
+/// the rows in the same order, so two that share parts wait for each other and both succeed.
 pub(super) async fn store_definitions(
     tx: &mut sqlx::PgConnection,
     t: &str,
@@ -227,7 +228,7 @@ pub(super) async fn store_definitions(
         // A product of this shop can have a plan that the caller, or the shop a bundle comes from, does not know.
         let products = relations::products_of(def)?;
         let renewing = sale::renewing(&mut *tx, t, &products).await?;
-        relations::admit_definition(def, &renewing)?;
+        relations::admit_definition(def, &renewing).map_err(|e| refused_offer(def, e))?;
         let pinned = wire(registry.pinned(def).map_err(bad)?)?;
         order_store::save_model_definition(tx, t, &def.id, &def.version, &own.digest, &pinned)
             .await?;

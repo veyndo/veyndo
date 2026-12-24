@@ -15,9 +15,9 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | pricing | 125 | 9 | 116 |
 | inventory | 10 | 1 | 9 |
 | checkout | 32 | 3 | 29 |
-| payments | 161 | 3 | 158 |
+| payments | 162 | 3 | 159 |
 | orders | 183 | 5 | 178 |
-| **all** | **511** | **21** | **490** |
+| **all** | **512** | **21** | **491** |
 
 ## Functions that bind proved rules
 
@@ -64,7 +64,7 @@ Money representation and exact arithmetic outside the bool/u64 subset: minor-uni
 - `components/pricing/src/domain/pricing.rs`: `Rounding::new`, `Rounding::plain`, `calculate`, `merged_rules`, `percent`, `proportional_tax_rules`
 - `components/pricing/src/domain/quote.rs`: `LinePriceUpdate::new`, `QuoteTax::at_scale`, `QuoteTotals::of_lines`
 
-### document-shape (65)
+### document-shape (66)
 
 Reads, writes or projects JSON/serde documents; data mapping, not a decision rule.
 
@@ -93,6 +93,7 @@ Reads, writes or projects JSON/serde documents; data mapping, not a decision rul
 - `components/payments/src/domain/renewals.rs`: `attempt_context`, `order`, `ordered_products`, `renewed`
 - `components/payments/src/domain/risk.rs`: `facts`, `receipt_signals`
 - `components/payments/src/domain/settlements.rs`: `summary`
+- `components/payments/src/domain/subscriptions.rs`: `AgreedPlan::recorded`
 - `components/payments/src/domain/unclear.rs`: `Asked::question`
 - `components/pricing/src/domain/catalog.rs`: `public_extra`
 - `components/pricing/src/domain/quote.rs`: `QuoteTax::from`

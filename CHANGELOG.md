@@ -19,7 +19,11 @@
   Every period charges what was chosen at the first purchase and divides its own money. The preview of **End this part** says when the next
   period charges the part again. The order of the parts holds in every period of an offer of goods, access and services; an offer that
   lends, books time or bills use and states only the order renews by its lines.
-- An import or a release refuses a new offer that cannot renew by the plans its products have in the receiving shop.
+- An import or a release refuses a new offer that cannot renew by the plans its products have in the receiving shop, and names the offer
+  and its version.
+- A subscription starts from [the plan its buyer agreed to](docs/subscriptions.md#the-plan-the-buyer-agreed-to-holds) in the checkout. A
+  plan that is added, changed or switched off before the payment is captured counts for the next order. An order of several plan products
+  follows the plan of its first product.
 - A partner whose share is zero is told so when somebody asks for a payout. It used to say that the share stays with the shop.
 - A request that contains a zero character is refused with `400`. It used to end as an internal error.
 - `preview` of an order step has to be `true` or `false`. Any other value is refused; it used to be read as `false` and carried the step out.

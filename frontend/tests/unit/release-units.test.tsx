@@ -270,6 +270,12 @@ describe("a refused release", () => {
       "fleet@2.0.0 is neither live nor part of this release. Select it too. Nothing was published.",
     );
     expect(refused("/release/version/offer:a~1b")).toMatch(/^offer:a\/b is /);
+    expect(
+      responseError("Server text", 400, {
+        kind: "validation_error",
+        pointer: "/release/renews/fleet@2.0.0",
+      }).message,
+    ).toMatch(/^fleet@2\.0\.0 cannot go on sale in this shop: one of its /);
     localStorage.setItem("rac-locale", "de-DE");
     expect(refused("/release/binding/fleet@2.0.0")).toMatch(
       /^fleet@2\.0\.0 braucht eine App/,
@@ -307,6 +313,7 @@ describe("a refused release", () => {
         "offer",
         "origin",
         "product",
+        "renews",
         "rule",
         "sale",
         "size",

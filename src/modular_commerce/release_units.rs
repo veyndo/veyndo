@@ -5,7 +5,8 @@ use super::publishing::store_definitions;
 use super::{
     BusinessModelProfile, BusinessModelRef, Error, KernelModelLock, KernelOfferVersion,
     PgKernelStore, RequestContext, Result, bad, build_custom_profile_version, cap_store,
-    host_kernel_registry, json, map_kernel_err, order_store, published_model, sale, write_pool,
+    host_kernel_registry, json, map_kernel_err, order_store, published_model, relations, sale,
+    write_pool,
 };
 use crate::project::{self, Package};
 use serde::de::DeserializeOwned;
@@ -32,6 +33,22 @@ fn pointer(reason: &str, name: &str) -> String {
 
 fn refused(reason: &str, name: &str, detail: String) -> Error {
     Error::conflict_at(&pointer(reason, name), detail)
+}
+
+/// The refusal of a composition, naming the offer it would sell: several can arrive at once, and one refuses them all. If only
+/// the subscription plans of the shop stand in its way, the pointer states that as the reason.
+pub(super) fn refused_offer(def: &ModelDefinition, mut refusal: Error) -> Error {
+    let offer = format!("{}@{}", def.id, def.version);
+    refusal.1 = format!(
+        "Offer {offer} cannot go on sale in this shop: {}",
+        refusal.1
+    );
+    let refusal = refusal.about(&format!("{MODEL}{offer}"));
+    if relations::admit_definition(def, &BTreeSet::new()).is_ok() {
+        refusal.at(&pointer("renews", &offer))
+    } else {
+        refusal
+    }
 }
 
 const MODEL: &str = "model:";
