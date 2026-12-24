@@ -132,6 +132,9 @@ Breaking for API clients:
   the next run goes on from there. See [forward migrations](docs/rust-services.md#forward-migrations).
 - Each migration grants its new tables in its own transaction, so the release that still serves reaches them at once.
 - The suite `schema_upgrade_load` upgrades a database while the previous release sells.
+- Migrations of tables that grow with the shops run in short steps and build their indexes beside the writers. With 82,000 orders
+  the job took 44 seconds and no request waited longer than 1.3 seconds; before, it did not get through
+  within the five minutes it was given for locks, and requests waited up to ten seconds. The suite `schema_upgrade_large` checks it with 40,000 orders.
 
 ## Repairs and a clearer interface · 23 December 2026
 

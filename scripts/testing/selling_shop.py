@@ -34,6 +34,7 @@ class SellingShop:
         self.owner = {'x-tenant': self.id, 'Authorization': 'Bearer ' + made['token']}
         self.public = {'x-tenant': self.id}
         self.samples, self.lost = [], []
+        self.waiting = {}
         self.orders, self.paid, self.unpaid = {}, set(), collections.deque()
         # Lamps are only sold, crates are sold and counted, the sign is only edited.
         self.stock = stock or {**{f'lamp {n}': 100_000 for n in range(6)}, **{f'crate {n}': 50_000 for n in range(3)}, 'sign': 10}
@@ -55,10 +56,13 @@ class SellingShop:
     def ask(self, kind, path, body=None, headers=None, method=None):
         """Sends one request and measures how long its client waits."""
         begun = time.monotonic()
+        self.waiting[threading.get_ident()] = begun
         try:
             status, _, raw = self.host.send(path, body, headers or self.owner, method)
         except OSError as error:
             status, raw = 0, str(error).encode()
+        finally:
+            self.waiting.pop(threading.get_ident())
         took = time.monotonic() - begun
         try:
             value = json.loads(raw)
@@ -202,6 +206,13 @@ class SellingShop:
             assert not thread.is_alive(), 'a client still waits for an answer'
         while self.unpaid:
             self.book_payment()
+
+    def settled(self, seconds=30):
+        """Every request that is on its way now has its answer, so that what follows does not count a wait from before."""
+        now = time.monotonic()
+        while any(begun <= now for begun in list(self.waiting.values())):
+            assert time.monotonic() < now + seconds, 'a request still waits for its answer'
+            time.sleep(.02)
 
     def between(self, begun, ended):
         """The requests that were on their way at some time of this span."""

@@ -12,7 +12,7 @@ lines of each file say what it proves. All of them use synthetic shops and local
 
 | Area | Suites |
 | --- | --- |
-| Schema and installation | `sql_prepare`, `schema_baseline`, `schema_upgrade`, `schema_upgrade_load`, `managed_install`, `platform_setup`, `startup_recovery`, `project_runtime`, `reduced_installation`, `testing/vendor_free_install` |
+| Schema and installation | `sql_prepare`, `schema_baseline`, `schema_upgrade`, `schema_upgrade_load`, `schema_upgrade_large`, `managed_install`, `platform_setup`, `startup_recovery`, `project_runtime`, `reduced_installation`, `testing/vendor_free_install` |
 | Tenant isolation and database runtime | `tenant_isolation`, `store_isolation`, `production_foundations`, `signed_runtime`, `transaction_pooler`, `signed_pooler`, `outbox_subscribers`, `read_replica`, `query_plans` |
 | Accounts, roles and operators | `users`, `account_security`, `browser_sessions`, `workspace_roles`, `identity_broker`, `platform`, `operations_console` |
 | Interfaces and clients | `integration`, `protocols`, `hosted_api`, `schema_contracts`, `api_v1`, `graphql`, `onx`, `extensibility`, `webhook_delivery`, `sdk_smoke`, `cli_client` |
@@ -102,6 +102,15 @@ The run shows in turn:
 
 On a second database every migration of several steps is broken off after each of its steps, without
 the index that step was building, and begun again.
+
+The registered `schema_upgrade_large` suite (`scripts/schema_upgrade_large.py`, about three minutes)
+asks the same of a shop with many orders. The previous release writes real orders over HTTP; their
+rows, with the carts, agreements, obligations and ledger entries behind them, are copied under other
+identifiers until the shop has 40,000 orders (`--orders` takes another number). Then the new binary
+migrates while the same clients go on. The suite fails when the job does not end, when a request waits
+longer than six seconds or stays without an answer, when a row from before the upgrade has no opening
+event or more than one, when an agreement has no name, or when the schema differs from the fresh
+installation. It prints how long the job took and its longest migrations.
 
 ## Company buying added later
 

@@ -351,7 +351,7 @@ repositories; the PayPal adapter (`extensions/apps/paypal`) runs inside the comm
 | Mutation testing | `scripts/testing/mutation_domain.py` on `domain/` of five components, on demand; survivors are listed with reasons |
 | Coverage floors | A line floor per component for Rust and component UI that a change must not fall below |
 | Browser journeys | Merchant, buyer, partner and operator flows in Chromium ([list](testing.md#browser-journeys)) |
-| Schema | `schema_baseline`: a fresh installation equals the reference schema; `schema_upgrade`: an upgraded database keeps its rows and reaches the same schema; `schema_upgrade_load`: the previous release sells while the setup runs, is killed and runs out of time |
+| Schema | `schema_baseline`: a fresh installation equals the reference schema; `schema_upgrade`: an upgraded database keeps its rows and reaches the same schema; `schema_upgrade_load`: the previous release sells while the setup runs, is killed and runs out of time; `schema_upgrade_large`: the same with 40,000 orders |
 
 The [testing guide](testing.md) names every registered suite and what it proves.
 

@@ -4403,6 +4403,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/schema_baseline.py](../scripts/schema_baseline.py) | Fresh-install schema equality: a database set up by the server from the component baselines must |
 | [scripts/schema_contracts.py](../scripts/schema_contracts.py) | HTTP and MCP contract cases generated from the route catalogue and the operation contracts, against the running server. |
 | [scripts/schema_upgrade.py](../scripts/schema_upgrade.py) | Upgrade from the previous release: its database must survive the forward migrations intact, and both |
+| [scripts/schema_upgrade_large.py](../scripts/schema_upgrade_large.py) | The migration job on the database of a shop with many orders, while the previous release goes on selling. |
 | [scripts/schema_upgrade_load.py](../scripts/schema_upgrade_load.py) | The migration job beside a shop that is selling: the previous release serves with restricted logins while the new binary migrates its |
 | [scripts/sdk_smoke.py](../scripts/sdk_smoke.py) | Run the generated TypeScript, Python and Rust SDK smoke tests against the suite's running server. |
 | [scripts/sdks/contracts.py](../scripts/sdks/contracts.py) | Generate the per-component and combined OpenAPI 3.1 contracts from the Rust router declarations, the compiled operation registry and the shared failure type. |

@@ -158,7 +158,7 @@ def without_a_limit(host, shop):
     time.sleep(UNLIMITED)
     report.release()
     assert change.wait(timeout=30) == 0
-    time.sleep(1)
+    shop.settled()
     samples = shop.between(begun, time.monotonic())
     longest = max(sample.took for sample in samples)
     print(f'MEASURED a lock without a limit: {told(samples)}', flush=True)

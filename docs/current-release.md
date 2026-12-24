@@ -106,12 +106,12 @@ This release contains breaking changes. The changelog names them under each head
   on selling, but its workers for events and tasks can stand still for up to 30 minutes once the job has added columns to their tables.
   Nothing is lost, the new release handles what waited. The previous release also does not understand named inputs in a rule or flow that
   this release saved.
-- **50 new migrations.** No applied file changed. Nine run in separate steps, each other file is one transaction. At the end the job
+- **50 new migrations.** No applied file changed. 27 run in separate steps, each other file is one transaction. At the end the job
   adds a trigger to each table that moves with a shop. The job gives way to the release that serves: it waits at most two seconds for a
   lock, then lets the requests pass and tries again. `BOOTSTRAP_LOCK_SECONDS` (default 900) is the time it may lose to that. When it is
   used up, the job ends with code 1 and one sentence that names the migration, the table and the session in front; what is finished stays
-  recorded, and starting the job again goes on from there. Tested with a small shop that sold the whole time; the time the migrations need
-  on a large database was not measured.
+  recorded, and starting the job again goes on from there. With 82,000 orders in a database of 2 GB the job took 44 seconds while the
+  shop sold, and no request waited longer than 1.3 seconds. That was one shop on one machine; a much larger database was not measured.
 - **Compose needs more keys.** Run `python3 scripts/prepare_host.py --add-missing-keys` before the start. It adds what is missing of
   `PLATFORM_SECRET_KEY`, `GLASS_QA_SIGNING_KEY`, `CONNECTOR_GATEWAY_TOKEN` and `CONNECTOR_SECRET_KEY` and changes no existing key.
   Compose sets `INSTALLATION=complete`: the server then refuses to start without the settings it needs.

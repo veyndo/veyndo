@@ -257,7 +257,15 @@ forward migration that upgrades the live database:
 - **Long work.** The limits bound how long the setup waits, not how long a migration works while it
   holds its locks. A transactional migration therefore changes catalogues and small tables only; a
   backfill, an index or a validation of a table that grows with the shops belongs into steps of its
-  own.
+  own. A backfill commits after a bounded batch and finds the next rows by the primary key. A new
+  `CHECK` on such a table is added `NOT VALID` in one step and validated in the next. A purchase
+  writes several tables in one transaction, so a migration that changes several of them takes one per
+  step. A unit test of `src/migrations.rs` refuses an index that is not built concurrently, unless
+  the file created the table or the test names it as small.
+- **Files restated before their release.** `src/migrations/restated.rs` lists migrations of the
+  development branch that were divided into steps before a release contained them, with the checksum
+  of their first form. A database that recorded the first form has the same schema and rows and is
+  accepted. A released file never gets there.
 - **Grants during the setup.** A migration grants its new tables, views and sequences to the runtime
   role, the connector login and the tenant login in its own transaction, because a trigger of the
   new schema may lead the release that still serves to them. In a file with steps, a step that creates
@@ -287,7 +295,7 @@ forward migration that upgrades the live database:
   installation without it and reaches the same schema. `schema_upgrade_load` runs the setup beside a shop
   that is selling, with sessions that hold locks, a setup that is killed twice and one that runs out
   of time, and measures how long requests wait ([what it
-  proves](testing.md#upgrade-while-the-shop-sells)).
+  proves](testing.md#upgrade-while-the-shop-sells)). `schema_upgrade_large` does the same with a shop of 40,000 orders.
 
 ### An expand step that is still open: exact product prices
 

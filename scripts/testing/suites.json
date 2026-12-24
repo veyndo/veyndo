@@ -156,6 +156,7 @@
     "managed_install",
     "schema_upgrade",
     "schema_upgrade_load",
+    "schema_upgrade_large",
     "business_package",
     "business_package_screens",
     "business_upgrade",

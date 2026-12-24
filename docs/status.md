@@ -68,8 +68,9 @@ The three suites without a result on this state:
 - **The complete CI run on GitHub.** The required checks for pull requests pass. The complete run has not been started for this state.
 - **Public images.** On 23 December 2026 the images of the one-command start could not be loaded without signing in. Until they
   are public, [build the three images first](first-tour.md#options-and-limits).
-- **Migrations of a large database.** The migration job applies 50 new files and gives way to the release that serves. This was tested
-  with a small shop; how long the files work on a large one was not measured. [Read this first](current-release.md#what-operators-must-know).
+- **Migrations of a very large database.** The migration job applies 50 new files while the previous release sells. With 82,000 orders
+  it took 44 seconds and no request waited longer than 1.3 seconds. This was one shop on one machine; millions of orders were not
+  measured. [Read this first](current-release.md#what-operators-must-know).
 - **Load over a real network.** [Measurements](capacity.md) come from one machine. The run that sells one product very fast misses its
   error limit at the default concurrency of a shop.
 
