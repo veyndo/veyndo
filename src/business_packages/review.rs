@@ -9,7 +9,7 @@ use super::upgrade::{self, Plan, Said, State as Became};
 use super::{Tx, units};
 use crate::auth::permit;
 use crate::foundation::App;
-use crate::modular_commerce::sharing;
+use crate::modular_commerce::sharing::{self, Share};
 use crate::sharing::own_values;
 use crate::staging::{Releases, live, owned, snapshot};
 use axum::Json;
@@ -54,6 +54,8 @@ pub(super) struct Checked {
     pub asks: Vec<Ask>,
     /// Where each input stands: the unit and the place in it.
     pub used: BTreeMap<String, Vec<Value>>,
+    /// What the models give partners of every payment.
+    pub shares: Vec<Share>,
 }
 
 /// Refuses the package with a reason and a name a client can explain.
@@ -272,7 +274,7 @@ pub(super) fn checked(files: &Files, keys: &Value) -> Result<Checked> {
     // The card is shown before anything else, so it holds a title and nothing that stays in a shop.
     let (_, about) = card(&head.card, &[], &own, &head.main_locale)?;
     released(CARD, about)?;
-    let (mut all, mut inputs) = (Vec::new(), BTreeMap::new());
+    let (mut all, mut inputs, mut shares) = (Vec::new(), BTreeMap::new(), Vec::new());
     let mut used: BTreeMap<String, Vec<Value>> = BTreeMap::new();
     for (key, value) in &package.units {
         let kind = units::kind(key).ok_or_else(|| bad(format!("Unknown unit {key}")))?;
@@ -283,6 +285,9 @@ pub(super) fn checked(files: &Files, keys: &Value) -> Result<Checked> {
         let found = released(key, release(kind, value, &[], &own))?;
         all.extend(asks(key, kind, value, &found)?);
         inputs.extend(found.inputs.clone());
+        if kind == Kind::Model {
+            shares.extend(sharing::shares(value)?);
+        }
         units::texts(value, "", &mut |pointer, text| {
             if let Some((_, name)) = input(text) {
                 let place = json!({"unit": key, "pointer": pointer});
@@ -307,6 +312,7 @@ pub(super) fn checked(files: &Files, keys: &Value) -> Result<Checked> {
         signature,
         asks: all,
         used,
+        shares,
     })
 }
 
@@ -336,7 +342,9 @@ impl Standing {
     ) -> Result<Inputs> {
         let shop = shop.as_object().ok_or_else(|| bad("Invalid snapshot"))?;
         let asked = &found.package.head.inputs;
-        Inputs::of(asked, self.base.as_ref(), (shop, &self.locales), stated)
+        let inputs = Inputs::of(asked, self.base.as_ref(), (shop, &self.locales), stated)?;
+        inputs.partners(&found.shares)?;
+        Ok(inputs)
     }
 }
 
@@ -520,6 +528,9 @@ async fn requirements(
     Ok(lacks)
 }
 
+/// The kind of an input that names who gets a share of the money.
+const PARTNER: &str = "partner";
+
 /// The value this shop would most likely state: the one its own input of the same name and kind has.
 fn suggested(shop: &Value, name: &str, kind: &str) -> Option<String> {
     #[derive(Default, Deserialize)]
@@ -542,9 +553,10 @@ fn shown(
     let asked = head.inputs.iter().map(|(name, kind)| {
         let settled = inputs.settled.get(name).cloned();
         let known = settled.is_some();
-        // A value of the shop is shown to whoever may read its inputs.
+        // A value of the shop is shown to whoever may read its inputs, a partner to whoever may read the model.
         let suggested = settled.or_else(|| suggested(shop, name, kind));
-        let suggested = suggested.filter(|_| can_read(h, &format!("input:{name}")));
+        let place = if kind == PARTNER { "model" } else { "input" };
+        let suggested = suggested.filter(|_| can_read(h, &format!("{place}:{name}")));
         json!({
             "name": name, "kind": kind, "used": found.used.get(name), "suggested": suggested, "settled": known,
         })
@@ -564,6 +576,7 @@ fn shown(
         "mainLocale": head.main_locale, "languages": head.languages, "currency": head.currency,
         "requires": head.requires, "sells": head.sells,
         "inputs": asked.collect::<Vec<_>>(),
+        "shares": found.shares,
         "units": plan.steps,
         "asks": plan.asks,
         "against": against.collect::<Vec<_>>(),

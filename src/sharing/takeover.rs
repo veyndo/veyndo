@@ -8,7 +8,7 @@ use crate::commerce;
 use crate::developer::payment_actions;
 use crate::foundation::App;
 use crate::marketing::Configuration;
-use crate::modular_commerce::sharing::{own_models, take_over as publish_model};
+use crate::modular_commerce::sharing::{own_models, shares, take_over as publish_model};
 use crate::project;
 use crate::staging;
 use axum::Json;
@@ -92,9 +92,13 @@ pub(super) async fn detail(
     let live = staging::live(&a, &h).await?;
     let found = catalogue::offered(&a.core, &live, &id).await?;
     let document = document(&a, &found).await?;
-    Ok(Json(
-        json!({"offer": shown(&found.offer), "document": readable(document)}),
-    ))
+    let shares = match kind(&found.offer)? {
+        Kind::Model => shares(&document)?,
+        _ => Vec::new(),
+    };
+    Ok(Json(json!({
+        "offer": shown(&found.offer), "shares": shares, "document": readable(document),
+    })))
 }
 
 /// The decision of the shop that takes a version over.

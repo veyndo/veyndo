@@ -131,6 +131,21 @@ struct OfferUnit {
 }
 
 impl OfferUnit {
+    fn read(value: &Value) -> Result<Self> {
+        serde_json::from_value(value.clone()).map_err(|_| bad("Invalid offer"))
+    }
+
+    /// The digest of a version that states terms of its own, as the kernel computes it.
+    fn content_digest(&self) -> Result<String> {
+        canonical_sha256(&(
+            &self.id,
+            &self.model_lock_id,
+            self.version,
+            &self.parameters,
+        ))
+        .map_err(bad)
+    }
+
     /// Whether this offer is `other` or a later version of it.
     fn covers(&self, other: &Self) -> bool {
         self == other
@@ -155,10 +170,7 @@ impl From<KernelOfferVersion> for OfferUnit {
 /// `offer` as it follows the one a shop has. Numbers only go forward, so an earlier price that comes back, or one from a
 /// sandbox that counted less, is a new version. The end of a sale is none.
 pub(crate) fn next_offer(offer: &Value, live: &Value) -> Result<Value> {
-    let read = |value: &Value| -> Result<OfferUnit> {
-        serde_json::from_value(value.clone()).map_err(|_| bad("Invalid offer"))
-    };
-    let (mut next, live) = (read(offer)?, read(live)?);
+    let (mut next, live) = (OfferUnit::read(offer)?, OfferUnit::read(live)?);
     if (&next.model_lock_id, &next.parameters) == (&live.model_lock_id, &live.parameters)
         && !next.active
     {
@@ -168,14 +180,18 @@ pub(crate) fn next_offer(offer: &Value, live: &Value) -> Result<Value> {
         }));
     }
     next.version = live.version + 1;
-    let content = (
-        &next.id,
-        &next.model_lock_id,
-        next.version,
-        &next.parameters,
-    );
-    next.digest = canonical_sha256(&content).map_err(bad)?;
+    next.digest = next.content_digest()?;
     Ok(json!(next))
+}
+
+/// Writes the digest of an offer over what it says now: with the names of inputs when it leaves a shop, with the values of
+/// the other shop once they stand in their places.
+pub(crate) fn state_digest(offer: &mut Value) -> Result<()> {
+    let digest = OfferUnit::read(offer)?.content_digest()?;
+    if let Some(fields) = offer.as_object_mut() {
+        fields.insert("digest".into(), json!(digest));
+    }
+    Ok(())
 }
 
 /// The code of a price rule the shop registered itself. The text of one version never changes; `active` says whether it

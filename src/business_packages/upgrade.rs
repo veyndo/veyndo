@@ -3,7 +3,7 @@
 //! a tax and a term always wait. Where the shop took no version over before, each unit it has already is one such place.
 use super::inputs::Inputs;
 use super::leaving::carried;
-use super::review::{Against, Ask, Checked, Standing, asks, untold};
+use super::review::{Against, Ask, Checked, Standing, asks, refused, untold};
 use super::units::{self, Locales, PAGES};
 use super::{Tx, origin::Base};
 use crate::foundation::App;
@@ -177,7 +177,7 @@ pub(super) async fn plan(
     // A version this shop could not take over today is none both sides started from.
     let base = standing.base.as_ref().map(|base| {
         let readable = base.units.iter().filter(|(key, value)| {
-            units::kind(key) != Some(Kind::Model) || sharing::release_units(value).is_ok()
+            units::kind(key) != Some(Kind::Model) || meeting.model_units(key, value).is_ok()
         });
         meeting.version(&base.head, readable)
     });
@@ -419,6 +419,17 @@ fn state(side: Option<Side>) -> State {
 }
 
 impl<'a> Meeting<'a> {
+    /// The units of a model with the partners, pools and products this shop named for its inputs.
+    fn model_units(&self, key: &str, document: &Value) -> Result<Vec<(String, Value)>> {
+        sharing::release_units(document, &|document| {
+            self.inputs.fill(Kind::Model, document)
+        })
+        .map_err(|error| {
+            let name = key.strip_prefix("model:").unwrap_or(key);
+            refused(error.0, "model", name, error.1)
+        })
+    }
+
     /// The units of one version as this shop would get them.
     fn version(
         &self,
@@ -432,7 +443,7 @@ impl<'a> Meeting<'a> {
                 continue;
             };
             if kind == Kind::Model {
-                let units = sharing::release_units(value)?;
+                let units = self.model_units(key, value)?;
                 let keys = units.iter().map(|(part, _)| part.clone());
                 parts.insert(key.as_str(), keys.collect());
                 all.extend(units);
@@ -444,6 +455,9 @@ impl<'a> Meeting<'a> {
             };
             let mut answered = document.clone();
             self.inputs.fill(kind, &mut answered);
+            if kind == Kind::Offer && answered != document {
+                release_units::state_digest(&mut answered)?;
+            }
             all.extend(units::received(
                 key,
                 kind,

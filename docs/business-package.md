@@ -40,6 +40,11 @@ An app that runs a service of its own, that a publisher signed or that ships wit
 
 Only fields on the written list of their kind leave: [`fixtures/document-release.json`](../fixtures/document-release.json), read by [`document_release`](../components/core/src/document_release/). It is the same list and the same check as for [shared capabilities](shared-capabilities.md#what-may-leave). A field that is not on it stops the export and is named, and no decision releases it.
 
+A model leaves with all [relations between its parts](modular-business-models.md#relations-between-the-parts): waiting, choices, times, prices and refunds are part of the business. Two things in them belong to the shop that sells:
+
+- **Who is paid.** The partner of a share never leaves. The package says how many shares there are, for what role and how large each is. No file names a partner, and no digest in it was made over one.
+- **Which pool.** A capacity pool goes along as a unit of its own. If the shop has none under that name, the name becomes an input.
+
 Customers, orders, agreements, subscriptions, stock, credentials and settings of the shop are no part of a package. Values of [named inputs](automation.md#values-of-one-shop-named-inputs) stay too; the package only says that an input `mail` of the kind mail address exists.
 
 ## The files
@@ -78,6 +83,8 @@ The files go into a [private sandbox](modular-business-models.md#release-a-model
 - `address`: every address of others the package would call or write to. An address is known by its scheme, by `//` at its start, by a path behind a host name, or by a common ending such as `.com`. A bare host name with another ending is not recognised, so read what the steps of a flow pass on.
 
 For an input the review suggests the value the shop has under the same name, if the caller has `automation.read`.
+
+`shares` lists what the models give to partners: `model`, `role`, `shareBps` (1/10000 of every payment) and the `input` that waits for a name. Nobody is proposed. State a partner of your own for each before the import, under the reference the shop pays it by. It is no mail address, not the shop itself (`merchant`), and no partner has two shares of one model. A later version keeps the partners you named.
 
 The import repeats the `digest`, sends `"approve": true`, the ids of all approved `asks` and a value for every input. Where the shop has some of the parts already, it also repeats `upgrade.digest` of the review. It is one transaction. If anything is missing, no row is written.
 
@@ -140,6 +147,7 @@ Every refusal names its reason and what it concerns as `/package/<reason>/<name>
 | `unsigned`, `publisher`, `key`, `revoked`, `signature` | No valid signature of a publisher this installation knows |
 | `unknownField` and the other reasons of the table in [What may leave](shared-capabilities.md#what-may-leave) | A unit holds something a package may not have |
 | `review`, `permission`, `price`, `address`, `input` | Something was not looked at, approved or stated |
+| `partner` | An input names nobody who can be paid a share, or somebody who has another share of the same model |
 | `older`, `version`, `behind` | The version does not follow the one that is there. The sandbox has a higher one, the same number with other content, or an earlier one than the live shop. In the last case use a new sandbox. |
 | `number`, `slug` | Another product of the shop has the product number, or another page the address |
 | `sameNumber` | The shop published this version of a model or a price rule with other content |
@@ -153,5 +161,7 @@ Every refusal names its reason and what it concerns as `/package/<reason>/<name>
 ## Checks
 
 The suite `business_package` runs two installations with separate databases, logins and platform keys, and refuses to start with equal keys. No process reaches another machine, and the source is switched off after the export. For each refused import it compares the rows of the target before and after, except in nine tables that background work writes by itself (`OWN_TIME` in the suite): the files (`missing`, `unknown`, `layout`, `digest`), the signature (`unsigned`, `publisher`, `key`, `revoked`, `signature`), a field on no list, everything that was not approved or stated, a head that states something else than its files, and `version`, `number`, `invalid`, `language`, `currency` and `app`. The refusals `capability`, `model` and `surface` of an import are not part of a suite. It runs eight reviews and eight imports at the same time, and takes the business into a shop with one of its languages and back. It lets a buyer pay in Chromium at the price from the files and compares the second export with Git. The suite `business_package_screens` goes the same way in Studio only.
+
+The suite `composed_package` packs the hire of a machine with all eight relations and a model that pays two partners. It looks for their names, and for the digests of the published models, in every file. At the second installation nothing arrives before each share has a partner and the missing pool has a name. Then both are sold there: the same story as at the publisher ends with the same prices, bills, duties and shares, now for the partners of that shop.
 
 The suite `business_upgrade` packs three versions. The receiving shop changes a page and an amount, lends a tool on an agreement and sells. It takes the second version over and [takes the release back](modular-business-models.md#take-a-release-back) and forth while an order, a payment, stock, a flow run, an open cart and the rental stay as they are. It compares every unit and the rows of every table that holds a value. A third version meets a model version of the shop, also in a shop whose settings name none, and the last release goes back after the shop moved to a third installation. The suite `business_upgrade_screens` takes two versions over and back in Studio: once in German with the mouse, once in Spanish on a phone with the keyboard alone.

@@ -299,7 +299,14 @@ async fn pack(a: &App, h: &RequestContext, asked: &Packing) -> Result<Packed> {
             format!("{unknown} is no unit of this business"),
         ));
     }
-    let found = leaving::all(&business, signed, &decided, &mut own)?;
+    let mut found = leaving::all(&business, signed, &decided, &mut own)?;
+    let digests = leaving::state_digests(&mut found)?;
+    for sold in &mut business.sells {
+        let unit = format!("model:{}@{}", sold.id, sold.version);
+        if let Some(digest) = digests.get(&unit) {
+            sold.digest = Some(digest.clone());
+        }
+    }
     let stated = asked
         .card
         .as_ref()

@@ -321,6 +321,7 @@ export default function TakeBusiness({
                       inputs={Object.fromEntries(
                         inputs.map(({ name, kind }) => [name, kind]),
                       )}
+                      shares={review.shares}
                       values={values}
                       request={inside}
                       onChange={setValues}

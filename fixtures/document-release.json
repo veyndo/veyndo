@@ -432,6 +432,29 @@
       "requiresSlot": "fixed",
       "tariff": "terms"
     },
+    "relation": {
+      "kind": "fixed",
+      "from": "fixed",
+      "to": "fixed",
+      "condition": "fixed",
+      "resourceKey": "record:resource",
+      "settlementGroup": "fixed",
+      "compensationPolicy": "fixed",
+      "offsetSecs": "fixed",
+      "temporalAnchor": "fixed",
+      "shares": [
+        {
+          "partyId": "record:partner",
+          "role": "label",
+          "shareBps": "terms"
+        }
+      ]
+    },
+    "access": {
+      "days": "terms",
+      "maxUses": "terms",
+      "afterFullRefund": "terms"
+    },
     "terms": {
       "allocationMode": "fixed",
       "fulfilmentMode": "fixed",
@@ -459,6 +482,12 @@
           "version": "fixed",
           "parameters": "@parameters"
         }
+      },
+      "relations": [
+        "@relation"
+      ],
+      "accessTerms": {
+        "*": "@access"
       },
       "compiledDigest": "fixed",
       "*": "terms"
@@ -491,12 +520,67 @@
           "parameters": "@parameters"
         }
       },
+      "relations": [
+        "@relation"
+      ],
+      "accessTerms": {
+        "*": "@access"
+      },
       "compiledDigest": "fixed"
     },
     "definition": {
       "id": "fixed",
       "version": "fixed",
       "parameters": {
+        "commitments": {
+          "valueType": "fixed",
+          "unit": "fixed",
+          "required": "fixed",
+          "default": [
+            "@line"
+          ]
+        },
+        "resourceKey": {
+          "valueType": "fixed",
+          "unit": "fixed",
+          "required": "fixed",
+          "default": "record:resource"
+        },
+        "priceProducts": {
+          "valueType": "fixed",
+          "unit": "fixed",
+          "required": "fixed",
+          "default": {
+            "*": "record:product"
+          }
+        },
+        "composedOf": {
+          "valueType": "fixed",
+          "unit": "fixed",
+          "required": "fixed",
+          "default": {
+            "*": {
+              "version": "fixed",
+              "parameters": "@parameters"
+            }
+          }
+        },
+        "relations": {
+          "valueType": "fixed",
+          "unit": "fixed",
+          "required": "fixed",
+          "default": [
+            "@relation"
+          ]
+        },
+        "accessTerms": {
+          "valueType": "fixed",
+          "unit": "fixed",
+          "required": "fixed",
+          "default": {
+            "*": "@access"
+          }
+        },
         "*": {
           "valueType": "fixed",
           "unit": "fixed",

@@ -91,6 +91,12 @@ const words = {
     "Identifiant d’un enregistrement existant dans l’espace de test",
     "ID de un registro existente en el entorno de pruebas",
   ],
+  shareHint: [
+    "Gets {share} of every payment for {model} as {role}. Name a partner of your own; the publisher does not tell theirs.",
+    "Bekommt {share} jeder Zahlung für {model} als {role}. Nenn einen eigenen Partner; der Herausgeber verrät seinen nicht.",
+    "Reçoit {share} de chaque paiement pour {model} en tant que {role}. Indiquez un partenaire à vous ; l’éditeur ne dit pas le sien.",
+    "Recibe {share} de cada pago por {model} como {role}. Indica un socio tuyo; el editor no revela el suyo.",
+  ],
   choose: ["Choose…", "Auswählen…", "Choisir…", "Elegir…"],
   arrived_app: [
     "The version is now a draft in App Studio. Review it, test it in the sandbox and release it.",
@@ -412,6 +418,7 @@ const reasons: Record<Reason, Words> = {
 /** Kinds of values that only offers have; the inputs of a shop name the others. */
 const inputs: Record<string, Words> = {
   rule: ["Rule", "Regel", "Règle", "Regla"],
+  partner: ["Partner", "Partner", "Partenaire", "Socio"],
   resource: ["Resource", "Ressource", "Ressource", "Recurso"],
 };
 const column = { "en-GB": 0, "de-DE": 1, "fr-FR": 2, "es-ES": 3 } as const;

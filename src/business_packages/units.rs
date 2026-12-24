@@ -1,6 +1,5 @@
 //! The units of a shop in the form a package has them, and the other way round. A package holds a model with all its
 //! parts and an app as its definition; every other unit is the document the release chain knows.
-use crate::modular_commerce::sharing;
 use crate::sharing::languages;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -314,7 +313,8 @@ pub(super) fn edited(product: &Value, settings: &Settings) -> Value {
     })
 }
 
-/// The units the release chain writes for one unit of a package whose inputs are filled in.
+/// The units the release chain writes for one unit of a package whose inputs are filled in. A model has units of its own,
+/// see `sharing::release_units`.
 pub(super) fn received(
     key: &str,
     kind: Kind,
@@ -329,7 +329,6 @@ pub(super) fn received(
         fields.insert(name.to_owned(), value);
     };
     match kind {
-        Kind::Model => return sharing::release_units(value),
         Kind::App => {
             return Ok(vec![(
                 key.to_owned(),

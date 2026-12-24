@@ -126,6 +126,7 @@
     "owed_flows",
     "composed_relations",
     "composed_business",
+    "composed_package",
     "identity_broker",
     "production_foundations",
     "signed_runtime",

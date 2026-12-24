@@ -11,6 +11,7 @@ import type { RequestFn } from "../../../../../../frontend/src/admin/shell/studi
 import { useRead } from "../../../../../../frontend/src/admin/shell/useRead";
 import type { Config } from "../../../../../../frontend/src/shared/api/shop-api";
 import { useSharingText } from "./sharing-i18n";
+import type { Share } from "./sharing-model";
 
 type Known = { id: string; name?: string };
 /** The part of the shop settings that holds the records of a kind. */
@@ -99,18 +100,37 @@ function Product({
 
 export default function InputValues({
   inputs,
+  shares = [],
   values,
   request,
   onChange,
 }: {
   /** What each named input stands for. */
   inputs: Record<string, string>;
+  /** What the partners among them get. */
+  shares?: Share[];
   values: Record<string, string>;
   /** Reads the sandbox the version goes to. */
   request: RequestFn;
   onChange: (values: Record<string, string>) => void;
 }) {
-  const { t, input } = useSharingText();
+  const { t, input, locale } = useSharingText();
+  const percent = new Intl.NumberFormat(locale, {
+    style: "percent",
+    maximumFractionDigits: 2,
+  });
+  /** What a partner gets, for every model that names it. */
+  const paid = (name: string) =>
+    shares
+      .filter((share) => share.input === name)
+      .map(({ model, role, shareBps }) =>
+        t("shareHint", {
+          share: percent.format(shareBps / 10000),
+          model: model.split("@")[0]!,
+          role,
+        }),
+      )
+      .join(" ");
   const settings = useRead<{ data: Config }>(request, "/api/merchant/commerce");
   return (
     <fieldset>
@@ -137,7 +157,11 @@ export default function InputValues({
             <Field
               key={name}
               label={common.label}
-              hint={WRITTEN.includes(kind) ? undefined : t("inputHint")}
+              hint={
+                WRITTEN.includes(kind)
+                  ? undefined
+                  : paid(name) || t("inputHint")
+              }
               required
             >
               <TextInput

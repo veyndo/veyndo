@@ -66,6 +66,8 @@ An export hands over what is published. A caller can name the model by its id or
 
 A [business package](business-package.md) uses the same rule. The digest of a unit covers its released document, not the row of the shop, so it differs from the digest of the same unit in a release manifest. The digest of the package is that of its `business.json`, which names the digest of every unit. It is computed in [`business_package.rs`](../crates/host/src/business_package.rs).
 
+A model and an offer of a package state a digest of their own, by the same rule and over what leaves. Where a value of the shop became an input, the name of the input stands in its place, so the digest says nothing about the value. It differs from the digest of the published model then. The other shop checks it against the files, puts its own values in the places and publishes the model under the digest of what it says now. Without such a place both are the same.
+
 ## Release manifests
 
 Every release from a private sandbox records what the live shop consists of afterwards. The record is a manifest:

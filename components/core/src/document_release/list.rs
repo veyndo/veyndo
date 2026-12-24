@@ -131,7 +131,8 @@ impl Lists {
             Node::Members(members) => Some(Place::Members(members)),
         }
     }
-    /// The entry for a member: by its name, by what the object says it is, or the one for names of any kind.
+    /// The entry for a member: by its name, by what the object says it is, or the one for names of any kind. Where names
+    /// of any kind may stand, a parameter of a part (`hire::relations`) is what the parameter itself is.
     pub(super) fn member<'a>(
         members: &'a BTreeMap<String, Node>,
         object: &Map<String, Value>,
@@ -156,9 +157,14 @@ impl Lists {
                 _ => None,
             }
         };
+        let of_a_part = || {
+            let (_, own) = name.rsplit_once("::")?;
+            members.contains_key("*").then(|| members.get(own))?
+        };
         members
             .get(name)
             .or_else(by_value)
+            .or_else(of_a_part)
             .or_else(|| members.get("*"))
     }
 }

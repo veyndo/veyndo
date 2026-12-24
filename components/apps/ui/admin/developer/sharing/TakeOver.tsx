@@ -13,7 +13,7 @@ import {
 import type { RequestFn } from "../../../../../../frontend/src/admin/shell/studio-types";
 import { useRead } from "../../../../../../frontend/src/admin/shell/useRead";
 import InputValues from "./InputValues";
-import { words, type Offer, type Taken } from "./sharing-model";
+import { words, type Offer, type Share, type Taken } from "./sharing-model";
 import { useSharingText } from "./sharing-i18n";
 
 export default function TakeOver({
@@ -37,7 +37,7 @@ export default function TakeOver({
   onBuild: (build: string) => void;
 }) {
   const { t, kind, locale } = useSharingText();
-  const read = useRead<{ offer: Offer; document: unknown }>(
+  const read = useRead<{ offer: Offer; shares: Share[]; document: unknown }>(
     request,
     `/api/shared-capabilities/${encodeURIComponent(id)}`,
   );
@@ -159,6 +159,7 @@ export default function TakeOver({
               {Object.keys(offer.inputs).length > 0 && (
                 <InputValues
                   inputs={offer.inputs}
+                  shares={read.data?.shares}
                   values={values}
                   request={inside}
                   onChange={setValues}

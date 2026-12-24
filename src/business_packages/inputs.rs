@@ -4,6 +4,8 @@
 use super::origin::Base;
 use super::review::refused;
 use super::units::{self, Locales};
+use crate::modular_commerce::relations::names_partner;
+use crate::modular_commerce::sharing::Share;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use veyndo_core::document::view;
@@ -58,18 +60,44 @@ fn counterpart<'a>(signed: &Value, there: &'a Value, pointer: &str) -> Option<&'
     Some(there)
 }
 
+/// The documents of a signed unit, each beside the one this shop has now. A model is several definitions there, which the
+/// shop published one by one.
+fn beside<'a>(
+    key: &str,
+    kind: Kind,
+    signed: &'a Value,
+    (shop, locales): (&Map<String, Value>, &Locales),
+) -> Vec<(&'a Value, Value)> {
+    if kind != Kind::Model {
+        let there = shop.get(key);
+        let there = there.map(|there| (signed, units::document(kind, there, locales)));
+        return there.into_iter().collect();
+    }
+    let definitions = signed.get("definitions").and_then(Value::as_array);
+    let definitions = definitions.into_iter().flatten();
+    definitions
+        .filter_map(|signed| {
+            let of = |name: &str| signed.get(name).and_then(Value::as_str);
+            let key = format!("model:{}@{}", of("id")?, of("version")?);
+            let there = shop.get(&key)?.get("definition")?;
+            Some((signed, there.clone()))
+        })
+        .collect()
+}
+
 /// The answers the shop gave to an earlier version, read where its signed units ask: the names in flows and rules and the
 /// values.
 fn answered(base: &Base, shop: &Map<String, Value>, locales: &Locales) -> (Texts, Texts) {
     let (mut names, mut values) = (Texts::new(), Texts::new());
-    for (key, signed) in &base.units {
-        let Some(kind) = units::kind(key).filter(|kind| *kind != Kind::Model) else {
-            continue;
-        };
-        let Some(there) = shop.get(key) else {
-            continue;
-        };
-        let there = units::document(kind, there, locales);
+    let documents = base.units.iter().flat_map(|(key, signed)| {
+        let kind = units::kind(key);
+        let found = kind.map(|kind| (kind, beside(key, kind, signed, (shop, locales))));
+        found.into_iter().flat_map(|(kind, all)| {
+            all.into_iter()
+                .map(move |(signed, there)| (kind, signed, there))
+        })
+    });
+    for (kind, signed, there) in documents {
         units::texts(signed, "", &mut |pointer, text| {
             let Some((of, name)) = input(text) else {
                 return;
@@ -175,6 +203,27 @@ impl Inputs {
         })
     }
 
+    /// Every share this shop named somebody for goes to a partner it can pay, and no two of one bill to the same.
+    pub(super) fn partners(&self, shares: &[Share]) -> Result<()> {
+        let mut paid = BTreeSet::new();
+        let named = shares.iter().filter_map(|share| {
+            let name = share.input.as_ref()?;
+            Some((&share.model, name, self.values.get(name)?))
+        });
+        for (model, name, partner) in named {
+            let why = if !names_partner(partner) {
+                "names who is paid: a partner of this shop under a reference without spaces, which is no mail address and not the shop itself"
+            } else if !paid.insert((model, partner)) {
+                "names a partner who has another share of the same bill already"
+            } else {
+                continue;
+            };
+            let detail = format!("{name} {why}");
+            return Err(refused(StatusCode::CONFLICT, "partner", name, detail));
+        }
+        Ok(())
+    }
+
     /// Puts what this shop answered in the places of the inputs.
     pub(super) fn fill(&self, kind: Kind, value: &mut Value) {
         if !names_them(kind) {
@@ -227,6 +276,55 @@ mod tests {
         assert_eq!(at("/nodes/0/config/to"), Some("input:mail:one"));
         assert_eq!(at("/nodes/1/config/to"), Some("input:mail:two"));
         assert_eq!(at("/nodes/2/config/to"), None);
+    }
+
+    #[test]
+    fn each_share_goes_to_a_partner_the_shop_can_pay_and_no_two_of_one_model_to_the_same() {
+        let locales = Locales {
+            main: "en".into(),
+            ids: BTreeMap::new(),
+        };
+        let share = |model: &str, input: &str| Share {
+            model: model.into(),
+            input: Some(input.into()),
+            role: input.into(),
+            share_bps: 500,
+        };
+        let shares = [
+            share("hire@1", "crew"),
+            share("hire@1", "carrier"),
+            share("press@1", "helper"),
+        ];
+        let asked: Texts = ["crew", "carrier", "helper"]
+            .map(|name| (name.to_owned(), "partner".to_owned()))
+            .into();
+        let refused = |named: [&str; 3]| {
+            let stated: Texts = ["crew", "carrier", "helper"]
+                .into_iter()
+                .zip(named)
+                .map(|(name, partner)| (name.to_owned(), partner.to_owned()))
+                .collect();
+            let inputs = Inputs::of(&asked, None, (&Map::new(), &locales), &stated).unwrap();
+            inputs.partners(&shares).err().map(|refused| refused.1)
+        };
+        assert_eq!(refused(["anna", "ben", "anna"]), None);
+        assert!(
+            refused(["anna", "anna", "ben"])
+                .unwrap()
+                .starts_with("carrier")
+        );
+        for nobody in [
+            "merchant",
+            "input:partner:crew",
+            "two words",
+            "anna@example.test",
+        ] {
+            let told = refused(["anna", "ben", nobody]).unwrap();
+            assert!(
+                told.starts_with("helper") && !told.contains(nobody),
+                "{told}"
+            );
+        }
     }
 
     #[test]

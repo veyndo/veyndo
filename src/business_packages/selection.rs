@@ -173,13 +173,10 @@ pub(super) async fn collect(
             .filter(|(start, _)| start.is_empty())
         {
             let (id, version) = name.split_once('@').unwrap_or((name, ""));
-            if let Some((digest, mut document)) = shared_document(&mut *tx, t, id, version)
+            if let Some((_, document)) = shared_document(&mut *tx, t, id, version)
                 .await
                 .unwrap_or(None)
             {
-                if let Some(root) = document.get_mut("root").and_then(Value::as_object_mut) {
-                    root.insert("digest".into(), digest.into());
-                }
                 reader.models.insert(key.clone(), document);
             }
         } else if key.starts_with("app:") {

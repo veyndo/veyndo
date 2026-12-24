@@ -475,8 +475,8 @@ earlier server also answers the whole list of offers of that shop with an error.
 
 Limits: a yearly simulation cannot play an offer with a choice or a later part and says so. A page of the
 storefront that asks for a quote of such an offer points to its own page, where the buyer can choose.
-A model with relations cannot leave as a [shared capability](shared-capabilities.md) or in a [business package](business-package.md) yet:
-the review names the field `relations`, and nobody can release it. Access that ends a stated time before the return never opens
+A model with relations can leave as a [shared capability](shared-capabilities.md) or in a [business package](business-package.md#what-may-leave).
+It never says who is paid: whoever takes it over names a partner of its own for each share. Access that ends a stated time before the return never opens
 when the agreed loan is shorter than that time, so state one that fits the shortest loan you accept.
 
 ### Models inside models

@@ -524,14 +524,32 @@ fn shown(review: &Value) {
             format!(", suggested {}", output::cell(Some(value)))
         });
         println!(
-            "State --input {}=… ({}{suggested})",
+            "State --input {}=… ({}{}{suggested})",
             text(&input, "name"),
-            text(&input, "kind")
+            text(&input, "kind"),
+            paid(review, text(&input, "name"))
         );
     }
     for problem in items(review, "against") {
         println!("Against it: {}", text(&problem, "detail"));
     }
+}
+
+/// What a partner the shop names is paid for, and how much of every payment.
+fn paid(review: &Value, input: &str) -> String {
+    let shares = items(review, "shares").into_iter();
+    let shares = shares.filter(|share| share["input"] == json!(input));
+    let told = shares.map(|share| {
+        let points = share["shareBps"].as_u64().unwrap_or_default();
+        format!(
+            " who gets {}.{:02} % of each payment of {} as {}",
+            points / 100,
+            points % 100,
+            text(&share, "model"),
+            text(&share, "role")
+        )
+    });
+    told.collect::<Vec<_>>().join(" and")
 }
 
 /// A permission, a price or an address in full. Only the text of a program is cut; `--json` and the file have all of it.
@@ -739,6 +757,19 @@ mod tests {
             known
         });
         assert_eq!(folders.len(), FOLDERS.len());
+    }
+
+    #[test]
+    fn a_partner_the_shop_names_is_shown_with_what_it_is_paid_for() {
+        let review = json!({"shares": [
+            {"input": "partner:service", "model": "hire@1.0.0", "role": "service", "shareBps": 1505},
+            {"input": "partner:service", "model": "press@1.0.0", "role": "service", "shareBps": 1000},
+        ]});
+        assert_eq!(
+            paid(&review, "partner:service"),
+            " who gets 15.05 % of each payment of hire@1.0.0 as service and who gets 10.00 % of each payment of press@1.0.0 as service"
+        );
+        assert_eq!(paid(&review, "pool:hall"), "");
     }
 
     #[test]
