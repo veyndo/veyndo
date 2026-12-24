@@ -6,48 +6,48 @@
         1440,
         1000
       ],
-      "sha256": "714da04aea205ab6ec88296f5d42f5fffd7a158d405d3a35d1b5b7ddc0d5dca4",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "f48a34bf496c619a21f2abcabbbf6dc29666d3b829385538feb58ba6dfee97a5",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "api-access.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "03ccabd069512171c4aaf1a40f40144391ad549eea040c6bdb84e0dfb5297cf2",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "1004530e8713f217b36b868e9edaabea01091d7aeb97b01964c7822236bc3e6e",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-canvas.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "45472b2d48b1fcd357326a2c2579d87e0d7c27980521ebb60ff87efed4c31f64",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "a104e5f2d08b91b84a2e1884fde699eb79bc0941a5e2be232576b44ac0adbac9",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-checkout-rule.gif": {
       "size": [
         1080,
         750
       ],
-      "sha256": "3424f74d3f4ba7572e992410f0fa062f5dc7d4946c62843604f27588e2771c6d",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "f9a8f8fe96450cc6db67827c1fb1ef99a86305bea34f5559a05095b9d07e6153",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-core-extension.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "d5e5b8a869cd23336482bd0242fc4b2cdfb1cce35962cf37f0cd73595bbf6fca",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "aaad788ca1ee93806f1573ec341308c8275a88b7ed6b4e317edbcb0196ed4e0a",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-creation-areas-dark.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "8e82d20528ce8900d647349afae57216a5420f4ec6c11604da17a66fabc9c930",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "959e192c6e493f8d5c7e152b99cf51aab075bf0066f355330dc4359adad68e19",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-creation-areas-phone.jpg": {
       "size": [
@@ -62,80 +62,80 @@
         1440,
         1000
       ],
-      "sha256": "a7826d4da67de4baef8c0d36ae7e21c07adb8ea6dcb0b305524dfda7873b7875",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "58a738888d21702b322cd9617405b413e0d1e356d69355284166dd7d6ceece22",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-customer-fields.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "726eaa695695583a75589030a7fc1e0abbf76840e9dc44deeeed88adf51f11c4",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "b8e4494f098ffc3cb484d73dcbdeb115b81aa1233c3ad4a745b54ea276c902ab",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-idea-agent.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "70e5ea5c0f3e317d19783985f03f78ff10dac6f90e117b7ef6c470b414240282",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "b5be0a773fb6af34a2698b4aae4dae89d29953331be18e652df6493178aca3c6",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-idea-phone.jpg": {
       "size": [
         780,
         1688
       ],
-      "sha256": "df3793d918fa65035104d9d3412f10b7c6e24d4053d7fabaec6847e82a71b4a6",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "2e847c23e7c9df045ae8aec81549a84dd43e6a30e028e4034976f846629f6fdb",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-idea.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "742a5622c86b4d456fe82730ee3889919209f4d19d941194e4b8907b927a924e",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "86a3aa89567caa9b3c999fae06357212f2ea0b257664951f0f0d9f89d6b0054f",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-kinds.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "e3d29e7efc3089b423d44ff31b1c984097dcc19e9c30e39a01f541690ff0d356",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "bb8da580ad1de83a46cfc011e19ee2b33c6ee274fd3b7955b7207196cee828d5",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-order-workflow.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "dc0fcf0cfa076759819836cc8e6324b36be25350b98fc5d2aa734f973924deff",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "eadf8e1aa7a5374aa0a4478873dbc30cfa055d6e106054fe8abf09341c36c794",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-patterns.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "df5fb79e1e99aea9fb727332d465be16283a5116bf6a83f69112096590f32c28",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "87aa1c44127fb6d958fd893c8899d71b448149b4d968bd1e5b8657df32a980f2",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-preview-record.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "bb54812d8c563c0524c52812dd8179afb4e6f52b3cc8be3968652bea244f75d9",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "0677a450b4019845cbec6093a233bb76afacbbb84dfc61b8bc96a297ad9e4777",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-preview-sequence.gif": {
       "size": [
         1080,
         750
       ],
-      "sha256": "6cf7cd48b8cab178067e3288e59e500297f4343b6d7c8439e735b96d72a0d6a0",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "52661f7216533188572f588027d1faef5bd70d17ddbcb2c4a1b79ea46d97e98e",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-release-reviews.jpg": {
       "size": [
@@ -150,184 +150,184 @@
         1440,
         1000
       ],
-      "sha256": "385b72152a2df3de4e8e0e1399d16fae4718fa5f559ccd151e07430b3d18c915",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "65ff9e98effef233115fba5ebe9c126c14f28e1e4e2460add712ad4542b65b6d",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-studio-connections.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "ab21fa0d270539417837e5279fb4c4a7ba9ecd6dd86fa184c57d8dc4d368cf17",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "b36745d4ce3ae3648657c91292c180ae078907b2e1034eb63c2febde8c29fa8d",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-studio-data-models.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "e4fe3dc47bf2811e84b8e5c4ed91a24047fbdf1020ff6fd6f1781cdeaf320991",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "2712fa754539f2e75ad2e662d19d7ec800ac4e96fd204db463b83f398371c495",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-studio-designer.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "cbcfc22cb18fbe37ed4135b00c359fb9ad114c2db5d194a44ae4d093003955bd",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "2b2234f389f1a20b31c7c4bb9b042f45fd699072132b5ae188c02c7f95d6b0e8",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-studio-settings.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "dc236e56d22d04d55a3b4e77820f1182081cd55902835ab359f07f84f283c8e4",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "235d180e6c83c2a112bf43c69dda427b2f1b0230cf6b14adb118582e0eee8a2a",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-studio-start.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "5954712e0dd798b39e34b5b7b7cc2aa507c88697325579b9bd7fadebc66fd003",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "822c4814f6fdb549ee23560804b6ec1bbacc98f668365b6be4b5ced7e247ccd0",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-studio-tour.gif": {
       "size": [
         1080,
         750
       ],
-      "sha256": "d309bfb36fa79bc88c634f9f626a4b96ded338c159b075d1ab0205a23c50e056",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "3cbea702f5efbc1bf09fa1c47ef89ba4cef342a5ad1d09aff2b2118ac1a36542",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "app-test-bench.gif": {
       "size": [
         1080,
         750
       ],
-      "sha256": "cc435bb58d036794dee57863f0f3e41d800376a3d2a246180faf383502644663",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "2f9c24d385990851afaebcc78baa644e9a7cc20cf23ae736c1552c3bc8572ba6",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "apps.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "5f4af9f8dc16c52f66da38f78527df49888f39d76b9fbc95033978363605773c",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "1644444e9aefcd3e32df4dbb37708c4674baed65c7ded310ce649e97896eaba6",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "assistant-beside-product.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "4faeb93445a13222f3843a12181984c869c9be3861ed4dde46b0b1620b8f3a65",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "dba71b301d3a58218f705fcd52f82ef7e958619f62749cf982f5667f026f4735",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "assistant-in-shop-knowledge.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "a67a459c8ce19fe6b6781b185e2ec1b48f1465c2a46aa9227f87ae3c8472f06d",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "196449bb730560b3b3fe2ba0598d227ebff29dadefdda0ade63e5b38b86e1ab3",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "assistant-phone.jpg": {
       "size": [
         780,
         1688
       ],
-      "sha256": "5b8491a69b3266006ea82d210424fccec8f4bc5e7b39605225c0a38879555dd9",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "4f0e6851bd1184188cca0b4ec9a2a7b163af4bf43b194f9feb1aca7f94a80a7d",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "assistant.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "5747d00172483ef089637f76924a2356ea7266b5104dead0a040bf5e9179651a",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "0d7d44025c478fa2fc20fab44bc387f9ae097f6185976d91776177f3ff47e0ac",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "attack-test-release.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "4dc8fe3e8768a084f53f2d2f3451bf3c6684af74c3eb1b5fa0f5464d102e4d27",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "a094200717236900498a417ed40c46419a201408936cb52151edce10d389cae2",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "attack-test.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "83da660d59bb2b3b459feb04be4daea4672c8d9275a3b1bf13ad53b2d3091cb3",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "ebaa388218e18bcb5b31690aed1ca3f0aef3edc984f629449b631e95fbbe7f11",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "billed-usage.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "096d668543a256cec38f719fa5075b1097cf0f7f24f27b96643f560a2f71ead7",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "f0d48f39bd4b959a764b5a88ab574f16292b2e973781cafe8f53ca1cf86e8535",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "business-figures.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "7080b458fbb78ce6c6019a34f0e304b852bd9ec210e3b579d3d14d0fbbe353c4",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "cd1f18b8cf9acf3f911e365cb5e2142693bb34d100b6187ecd042e23fdc670ae",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "business-models.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "5c7fac42f97ce4725a76e92b8178eac72770cd1875561c588d68d4738f16e76e",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "83e5296d73880eea2fe0a5b4449c3319bda8a56b7a1aa39f080de53b58e1af3f",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "business-new-version.jpg": {
       "size": [
         1440,
         1240
       ],
-      "sha256": "652d0d0f20cfe2e7ec0c3b2fe7569a5e50dcc9afbdfb9f0a527763f2e3668c96",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "6594dfd906382e55c1c8c19e1c1957c25ad5cf85291c15f394d1e14e47c3d9dc",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "campaign-editor.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "a0609dcf5c410530d8a439012eb4b12cca3ade0c9e192e1b3a640d4d91f050b2",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "df8bde81a8ef17752125762939079629efc5b84a23c60348100dc53e40613dce",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "catalogue-preparation.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "2cb283168cb56af497141ea1d5b66a9e7315af119954544680f4529d46dbbcb6",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "1e7eed549389cd21e4d550ca33846145ae8b96e395efa7c63f36ef55382dad5e",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "catalogue-private-product.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "02ca54096fb7ea0b6962f53956c62809ca6ea7a8908c1dc9eaafe2d7dd8c97fe",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "23bd3a423311bd9b73efc6e62a6895bcbba91989989de9cb2c2caa0e9248a977",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "catalogue-review.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "13ad3d891d0f061f4b7a3d67b43942e73c1ae09af57ba8b1feb9c2077c0f4880",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "b86394c5ed5ae3f0c4f1b89f83e9ee4377c88a7703941dc583236f49b58a91db",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "catalogue-source-phone.jpg": {
       "size": [
@@ -342,80 +342,80 @@
         1440,
         1000
       ],
-      "sha256": "d6a72111bdd7d036ead141c092633dc1f4bf87ae7bcbc69390d8270ef77965de",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "30146d1289052768bd6d507031387c183d9118882fc768913466f97b6ce61521",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "category-tree.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "57337622fd9ecfc186ae5795b20e0e3c0bd5b516fc9442fa1710fc10b2bca0b9",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "bbb900fe308bf44cd9cb96aabd0e7ed1a70ceaf5e3532e462bde25aff0110869",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "channel-currencies.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "d159c2b2af974c2c1290f4de8377091e7a70900e5e5e3ee35b7ca324e33ac315",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "66a064a00a26f66ec766e3124e47ad793fbdebbff4987ab595b4cd5d9f934958",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "channel-wizard-type.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "dbc9e0a4d38062931395eb1cf45c67be5c469b7c6b9b883e0950eeeeb9dcb65c",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "0fabad31ef810717f800e9775143595df2dfddf020c05ffa542c61ef04176521",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "channel-wizard.gif": {
       "size": [
         1080,
         750
       ],
-      "sha256": "74432119800ff850a3ffad5f41fd6d3d6fcae51f540d50aebaf794a154ef4b3f",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "fc2e44fdc55a1b29981d1a2cba269f8d25933701ce4fbd849cd46589b94d7b9c",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "checkout-complete.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "d7ed9823db431c2896488c6e2e00dd7aa3c3f39c25274c17664a95eb7a3d77cb",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "0cb31dd05cb7b3fc0db7315b252d07907c58f6188d898a6b81c14aa5779cae24",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "checkout-details.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "5e5fe00edfb0777379862d99f201f6e27ffc6d95f199e714297c61624e973e20",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "8de947710b60cbefba0753254d0647b1c1ed80898deec562c51365a46d88f716",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "checkout-phone-francs.jpg": {
       "size": [
         780,
         1688
       ],
-      "sha256": "1bfeede7a140895e3939a6f9319564ea61382c01c740f4aa97512d435d737aa3",
-      "commit": "5aebb40c243a6d0b3761ddda6bc4cc2f7c31945d"
+      "sha256": "1a877ea27879800c7631fba64a2d4080c5d103c1f5eaa7483d31a34ab8d0bfca",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "checkout-steps.gif": {
       "size": [
         1080,
         750
       ],
-      "sha256": "b4103672f59e48f692fa60b0954a66b5d5e0f9e9783810cf695d3198ad65ba1a",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "c020d1dfc2e119b4636f4e93349a2c5546b54cf6b333636d7e3bfe99a5e679d6",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "cinematic-agent-request.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "0e714e3429cb53060b1f55af03079fc3309f831a29c05f9247abe74795429615",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "890b9f71dba005aca4854554beae1fd971fe48c1e8ce90dbd38ecb8d91c31605",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "cinematic-brand-story.jpg": {
       "size": [
@@ -430,32 +430,32 @@
         1440,
         1000
       ],
-      "sha256": "d9f6954a02ad3d198621a531cdc76f3c41b7d843fab7b68d0bbd5dc0fc678b0c",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "bfc45d07dba1689d65a6f01212f6ab02b39e1fdff82c3073992d2f10ae4fe83d",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "cinematic-element-editor.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "ea979257b0f96e747a74b819e9dd888862d12fa2379a5ca2369470ae272e3a08",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "f9c01f1c5c0365108ecfd53838bc0f7af18e0c1abf83c11e09f59c226041f77f",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "cinematic-elements.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "f2b51bde7f0a41d32c089f135ec3f502bf1c7d1294353d2192e3bcb76aaa45aa",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "386f66caaf838ec35436d3279b0b2049e2592deeebb44ff998a5d3c6f3975240",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "cinematic-experiences.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "33454f60c580d861ab6520064d96da7bbf99d05aab1e929eea9de0c6fcab2fe5",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "4d7e53b2ea2d88a25ec92995013880bf9c565d2cf806eac58870abefe8d82395",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "cinematic-launch-page.jpg": {
       "size": [
@@ -470,8 +470,8 @@
         1080,
         750
       ],
-      "sha256": "bd9ce0a6408ecefe0c0790f85dd700ae57f4ef45bbdf220d4904e3e9c88b257e",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "8d1472acb4f9c77b97760bcba5347fa6adecc6c86e4943a221eb4377b0e2bc04",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "cinematic-launch-story.jpg": {
       "size": [
@@ -494,24 +494,24 @@
         1440,
         1000
       ],
-      "sha256": "4ae5da999868e079fc8285bfb5a1bea7dfebc772dd0851bb675fa14397636f12",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "fc9903d14bfce1f9f0a63175534ffb4de69ad898468ebc81915ae282d1120673",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "cinematic-seasonal-campaign.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "758004a7d68cff596f7c84c092359b7204f47fdff1514c7d8ec1b78709f6cf11",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "166b6e2c60e6bc553015a063e3e1d0b902cf55e99c44380b93decfdd61092390",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "cinematic-timeline.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "1e7c83fc37d481fe6c5798a30d4c452cde9fb96ab7fbb1d0d4ce0a58b1eda9d3",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "d276769a6083975cced7dec0fb3dcf0ea4f8ed45ab0e95b81dbc7706ffa329e7",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "collection.jpg": {
       "size": [
@@ -526,24 +526,24 @@
         780,
         1688
       ],
-      "sha256": "2cc9cdd14b6ca3d91604e50a0f34141f237d54415d6a3d79d2049ccdcd58e810",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "abdcebc73c462e15bb6d48ea6f862ba76230859365c336657d3e0d4b4811d827",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "combined-offer.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "5ef66ad0bd3aeccc52e5a2bf147505bf1e1bdcc06a6067462565e02d8c28b15e",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "a358dbc131a2e4de382993d03980d0dd009fe413b0f4545c3c945efb673b9565",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "company-details.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "d22ec33cba0349c81e527fe8ffd69c21518873a29c1b974b405a18d3a3078afa",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "ad117a6e02cb4d4a6efa7714a5916b66a57911f98a5c708977e1dbec29cacecd",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "company-new-phone.jpg": {
       "size": [
@@ -558,264 +558,264 @@
         1440,
         1000
       ],
-      "sha256": "e2340c74abed3664df9c9dd94713b4f08c886eca1e12b8cb80ff6e4c5c87981c",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "0def0fdb987ba15d3445f1bc00cec6998ae378ece30735baadec1a322a506d1c",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "company-purchasing-settings.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "f0bbd50bd2594b9489ffdd6a23d0fb21d926dc9c501091f8a9e7bdefdbfd06db",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "6e89f8138c2d629ebba40bec5fa7b542c6cffca8541e40ed2a2aa1c574e14678",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "compose-offer.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "3a9f2338dc08f99fc49f52c966380f43bcc36571ba7782ae39ebdd7f4dd06997",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "cd56654025c0fbbc38e0d0c3b3f89013d604790610ab40aa4a4b270ba5959e08",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "content-languages.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "32765fc1c60d61f26b303fe527561841a3ff23af94f23f0122aedc9f4578864f",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "86ef16d976be55ce50fa7783cbd249a94c469972c8e15dcfcaba27a670b10ac8",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "customer-detail-phone.jpg": {
       "size": [
         780,
         1688
       ],
-      "sha256": "0b1bc096a43db4d387f3bac606a48b7bafc6603a0f62c4c7dc0e5c476a7851c1",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "4ce644ccb917703dd3dcb88e5256f3aa65ba51133f053209c53da87fde0c9d2e",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "customer-detail.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "409103e1bff8eb25fea1769ec43077122aaa05ca8b1628d7ced9b0bbf19cfef6",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "342c33439187e6c42bce7098b210fd163e8bf7aee4112c91dabb3fd431e5412a",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "customer-groups.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "c4aed14bee0693c89c71f47b02c311d6576e8f2c84e215a596b7ada2dd941ce1",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "a3c32f5771ddd3c57c75551710c65457a5b3bfe1abcc486e40c97dfd0fa0ec73",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "customer-portal.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "d870f78cb2e8401e3a7997da0bb86557d3322a9e255fd95e531ba147ec2a229a",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "533b09443f6a0a47c024bdb87b66c3bdd0463e67f2fb52517bef59655842865a",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "customer-simulator.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "ca38393535a86b4474d1db44de6a502f038b73b5a257df35cb1904516a02ad93",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "84cb637b55acb212a36bf23659890df503b4aa8f93957c9f92cff98aa4f2bc8a",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "customers.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "926752318eae7ad9cc1501896e61343fc2d060d308b7a41c4e8b8adbe7f3ae3e",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "c43a025e6e7168a85b37d79c26788bd0a2cd35f4c377e3c005d94d3de59b0b30",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "delivery-countries.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "1f0ecd9e52816d09bea52027e9d73a4c8a1d31e306f6eb632078a089c150bf0d",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "3b88c3b28c76e91a5ad9965399102909f90c9e057d0594d7a4cb5771a3b00423",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "email-delivery-app.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "88bf8c2a0523936ef641cf4c4e7aa19de74edef62793ba0ff8f02de466e67493",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "f601583c7e263c6f257e2dd37ea28d45094696660a5a8f674593649dbdbf85e1",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "email-invoice-details-template.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "9a6544cb286eb33ce05e6678f3dc5806f0d6149b35a96e8745f34eff400fcc24",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "ad48ce01d6ff8f39ba9c65bf3604b311a1b7c2d603dffe686827f118c2d8e219",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "embedded-offer.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "d3946f73bf7d3ad9ffac520f03294452977cb983f88e1b97558f555a9af81c9f",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "7c3f412a50b3aff48b5be2a8b8cb8d0b1f00f8776d46656c2fbedf81e9849b1c",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "end-part-preview.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "e0184dde93ad19c04e51592a7639051bd69f087239b79b29c2fccb07a15b49cb",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "a6a2cde4ec708979bd3c46a509ff1694088847669610e4db1fd03366f2ccbe13",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "experiment-result.jpg": {
       "size": [
         880,
         616
       ],
-      "sha256": "5b1061d175809b0d1c5d894f30465c1a4062278ea7ec0dc2b0cd4fb74dc04f50",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "805e2944d9a84f4532e16fbf52c1d5ade8d68e93101d2c4ec5531ac8bd6bec4f",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "flow-branch-added.gif": {
       "size": [
         1080,
         750
       ],
-      "sha256": "754ccd0446f6d3a356c493c831b016593d364cf10b8eba7371e58ce96d4f756e",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "3460c7372dca993e19be5d812d250d81561fcab22e7165d21fa1d2d9da70079e",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "flow-canvas.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "79758c37c7d2f49a889bc2504b82a53b3b84ea54e65ac5041dfa94d49b27a642",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "c66684424824b836b505acd3d24954598a01b4fbade0bc18e97c6cf402abbaa5",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "goals.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "054bf988b306ff0df0158b5724176bd44092f24effa9b24b21f040daf8921a8f",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "0e53ad275b8bbfa13ff71e9a8a429b5adeb7d74ac889041e6f91ad0bb6ca8caf",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "grid-columns-phone.jpg": {
       "size": [
         780,
         1688
       ],
-      "sha256": "7bc7804c5789689ef0346747f6d0dc15eec6925c941993e9a6424b5d4205329d",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "bd76ce1d03abee4612297402f777b31cc3b3ae730cf0a26f2f435c11c107fff5",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "grid-columns.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "85a1acbdeaa9f21c4b5ca7a9e77aa3b569304d6526a31a78c69d30d23ebe89e7",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "44a9cdde253b75616ce425792640648c56a4728e8fecd214fce0c4d6da69633d",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "grid-orders-dark.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "70d9e25dce5ca48dff0b6bbe08a43526e25fb3144c32c5a6bef3d15b3c7fceeb",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "11c05fd63ffdc43c14e9e9f397384f6e814ab186c9ce84e4db5bfbf03f515ab6",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "grid-orders-phone.jpg": {
       "size": [
         780,
         1688
       ],
-      "sha256": "f6191492627913cb38a8cba045c73d4c27ec92a62386a6e4f49ce3f9292f63d4",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "7b15d5a361d3b5dcfdf1b2cbb3bd435612614dc104873602ba3b95fd7c4ff46e",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "grid-question.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "b1e4c5bafa2f7435a73affbfc8b181872df513344e2a843017199c7adffbbcc2",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "44fc2f82d02b024acefef4123ec419e37a74d549ff3d2ec9584f25bb31d83b87",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "import-centre.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "a816ac88f14accb6bb3b4c9ec59aae7f62c61f1ba2e568e8cf34e4de42f288f9",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "2059579a7125e4ed0b8adf3ffec8f499167cfbaa088504c5f6eb1a5c039c24de",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "knowledge-connections.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "ef5bcca80b1e477a5829002c3364f7ebecb5054fa3668eafa7c4347c6572fd35",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "f43c1338c17eafb79c49805c89e541c8ff2abb09fc6517d82a149a384d2f1932",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "knowledge-evidence.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "4be7382df5581a6a6b637f21dca4b0550608b8824a73793932392852110051d9",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "8b6d6a3a9e435a23a11e9085005997d183e3b21669fc256b945133f14cc3fe03",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "knowledge-overview.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "7785232ec4077db9881bc6f4426857edd089b5c1dcffd2bf007504fb648a7bc2",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "111f9778b41406dee6b762dc0dc8476b58e40d9c3f27ea29451e70c80e0f866f",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "knowledge-publication.gif": {
       "size": [
         1080,
         750
       ],
-      "sha256": "6307086e2a0d9bcb2615767030cd57709ae317645c52977dca64167271937cc3",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "31f2b4b309f5284ca5f7272241a1ee1b5d18c957efe7966fbd43ca80ad802d3b",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "knowledge-source-editor.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "b6d9bc539487cf28ebbaa424815a49b7d1c5e665a121080ad373bed526a986a8",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "f90f0b8afc984ee4de43b2e3022bad0420a9a54665397651af895563b2d94fe7",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "legal-and-privacy.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "e8b1969d49ac077116c3ea25b7184bb45e8486b16efea3815011ada974f32f8c",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "fc01add85025b5f1bc2420cf2c9e90f43ae24343a408e5944cab32e3f1ad5eca",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "mandates.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "f727b8f3d578e42de0d6d6759d6fcd791799d6bfecf58961839957e78a76fb09",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "e7b036a450ddadd16c8831f279bec64b1652cb6f6bf2f3f49ec24f34cd33c93f",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "merchant-reports.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "3c5a6dc72ac465fca081479c00bf04cbbeb2ea1447eddd03296d8318c8134fad",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "23b96a84d428ca7f8fe87541265ed9b49b564050690cd933347868510d85fbd9",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "offer-choice-phone.jpg": {
       "size": [
@@ -838,8 +838,8 @@
         1440,
         1000
       ],
-      "sha256": "c701ef873ace81ce035339a307103f2ced881f638ea875d37b7430c2f58b1d6e",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "28df58d1a11af4f2afaf3680e2e1a675561a8516d211f5712c2ed5fd34131114",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "offer-relations.jpg": {
       "size": [
@@ -854,16 +854,16 @@
         1440,
         1000
       ],
-      "sha256": "201fce130e49aaa86b0de149f83f6efc4aa2cff995e91a90ff225ba2c00379ff",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "6357ce479a2ea2fc16ae738b13a4106d194d715494560d91443b1dd4c490f378",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "operator-activity.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "14f6cc011f45d50a1ed80ab4af774fead603d00d16b4e5e9f82537b883fd56e3",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "7bf15ad522edf574051bbafa51bd769400a4a61684f48b1b147a631757dc4f2b",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "operator-ai-providers.jpg": {
       "size": [
@@ -878,88 +878,88 @@
         1440,
         1000
       ],
-      "sha256": "360d468819f032000f67807a062560230f9605f202f98f0d42fc12502fc442f2",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "a8d6b78b63527b9a4fe905e92adbceda60894a10acb6f271af00a5ef7807ce95",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "operator-infrastructure.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "a01d21ba6509113fb5d160953aa6909a6dad48124e864d572ef80e8e776f73a3",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "2a95f25c21c1a36935ec3ebdc2b731f6df7448357b86989640f8be653570e090",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "operator-moving-shops.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "8657f38dd900a05a60286da67be943b70450eb350bd480b8b14e2dfe1e093c41",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "836e53640a376b0992bf9e495899c3829c20fd5758c5815402458d133f5c95b8",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "operator-overview.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "bedbc90a05a17f30bd301b747e3d5f0ecfc6aac93bd9654c225caf74a52d9e93",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "97fdeeadcae52aa95c2ac039a2ecd883a1e2a1ac790cb8974b9e5e8ec4226258",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "operator-performance.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "14952ff6e616eb0990a0528222928191e34731aa3ad2be5e7e07b80dfcff392a",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "431523fe76cbedfbe3a31d2174509f70cde6927684172a8979478f85234b23c4",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "operator-purge-confirmation.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "865eb8d234c1cf9b1f2ca58c606e52dd26f3a638d85346034cdbd6b40c0c60f7",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "822456dc808b9237442b8e175eb0a250c4e6c702e5c3b47bddc0a5fd56de6775",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "operator-quality.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "dd69f065b11a345a4062b45f53c1d2e14fcefbd88abd049b4367480bfa848f08",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "1695cf28250c271aead3b60354798daa613aca6ddcc486d44e27c913951cac0f",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "operator-shop-lifecycle.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "551e3af172f677494301adf286b96973e82ec7845ab7176ebaed4b8803a43050",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "dcedc747b21632de0c14af16c0a02860c75b3042fa3c08a9bb7b537f4afac43e",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "operator-shop-limits.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "4b16a542322d955aee19ddfeddfd81b29266c8515e3cf4ed4f2b9013bb79a9d8",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "791163845c880107c9d33a6a146a2f92133029edff9977b300b2c508363141e8",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "operator-shop-status.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "80ee8d9f2f7d25bd0e6376cc662b2e79607a798847f64c99c3380295ff698827",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "41c5f14e9e2c6e1903c3a0cabfadc15ba6206798e9ddf8a7ce2396f8b1ee6071",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "order-detail.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "0bc2b25892b8643dd50ac740eb01fbf7332381e10c52b135c2d72c635ab4986b",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "7596f5f6231a262deccb94f33b36a8f7ca251aedb56b4d3621b2f2f2ec47f40a",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "order-for-customer-phone.jpg": {
       "size": [
@@ -974,88 +974,88 @@
         1440,
         1000
       ],
-      "sha256": "bfa182a710d026762dc08f935279ed83dcf4d7aa270f153ae6ca41bf10811896",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "66f75aed55753767c8a8f423a207cf18cc01dc762dff97f0117e04db85be752a",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "order-obligations.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "a10dcb7493d9f9104f8467b5ff317fd95de0ddb6a529ef4b3f7d993752754f7e",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "dc002cc0d166a9848e3483750fefbaecbd63e5752497a8b6d176feabbaa0f167",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "order-shares.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "530a5e5dd1f43bb55e132ae605cfe9cf709bf0c5888cac42b3c0e29ac2c89a6b",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "0dc59a8562cd16736443af2d9ad6c6afcc5edbd508a3c0a8a21b0c8e23531176",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "orders.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "7b8080f52b14938600ab8532196e30d0d89b125ebabc3caea1db80eadc4b47f7",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "d250da010e09bd76972f32140af7dc9f1419794068eefaf5c44a43c21846dfa1",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "partner-portal.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "2d5f2c2c6dcd5179fee200f69bf465a8e7210b19d30809efd8e9fa184e6a64d8",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "250dd5b15706c976b53859d2796ac594a7a375dc8d85c87b8d1fffce6b9dce7b",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "payment-methods.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "e37ed584ee77da5ca4f19de85da095a7194e7ef9a05c20cc5748f11be70c1cd6",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "3a812c871c6f218547b410086fa85b304559f538e0c6869afa7b23b241b0922c",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "price-autopilot.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "3358810f34b6f90720ee5ac69bcc5dcb313d3c55cbc5858b80f6e67c7810a723",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "dddbaa32fc601d1838ef137c8d8f93d5d0520cdd60a6114eeb3c2dff18b666d6",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "price-boundaries.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "f07866e31b9d639e4c93a641b3d4de5190d8df6aa6e4dde6316b82049e792146",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "81aff79907baef3f2a0f2f3743ddbc6916bf7c65c255171540bd9bb88d83845a",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "product-assignments.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "41ed7aa2a5d53f27510b8f8d647d25b25b335ff415228faafefc849420b61dc2",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "4c2619a8dcf28ff14989d4ccd26f691bfd6e31ccd6b89ef66715b76261c68d9c",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "product-cross-selling.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "38ef3d5ad9b76fdd26303465e47c9e5fc91414d3423e0b9e0120264d43e69ca2",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "c54dbdda30a28d3c3045f39918375a80057c7b26e83b8efbe173d361f3df88ed",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "product-downloads.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "4c328a18b516e221eee06d073156e21deba713db3eb2585b047319e2f63e258f",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "f4d0001d0eef3270c450ac73eef0105713df19385a3d3afaf32eceaf8d8450fc",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "product-editor-phone.jpg": {
       "size": [
@@ -1070,32 +1070,32 @@
         1440,
         1000
       ],
-      "sha256": "f248faa87185c62c122993f78aa1b0606635a590778aa2c5a33664439fa13754",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "2e28515925ca66b6fa02a608d9b826ef314531ea390b3b519a4517a071f23cfe",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "product-history.gif": {
       "size": [
         1080,
         750
       ],
-      "sha256": "b435ae97adfad00d5122d307a7b8c670ee738c9c957d17d072a5d59b9414ef12",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "83917773e020e0424ee40099edba3c57f41e7c89bbcf159703ca89d074a7792b",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "product-languages.gif": {
       "size": [
         1080,
         750
       ],
-      "sha256": "ba91ede089f38ee961f4d403fc0d561e065eac0e102505c91a812a3c1a28e6b5",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "1386758683e28d186048b9e4b989e6e963a1d1ed1b652564be95a50d91820e66",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "product-media.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "866e062b616d64cc4e152d20563ec554af64597695b74ddad49f803b803e2ec8",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "21f8568efecb1b155dfc3b820e4eea16078441465ba5317d0d3c2d4221fd7909",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "product-model-storefront.jpg": {
       "size": [
@@ -1110,16 +1110,16 @@
         1440,
         1000
       ],
-      "sha256": "89f164b08286dc72c1e7b42fdf8d73cc6445f8711816546599cbb41f3974803e",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "3ef14ceb502fcd0abc8776e8e443f39192611f0b004c933c344a0a70ca019e5f",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "product-pricing.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "830a24079f8b539d7cdfee148105fafb845052eba081885d0d09e728f3d88ca9",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "939df456eeb025ec01f7486e15edd2600b56ddae8f3297b727e136a2dd584aeb",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "product-recommendations.jpg": {
       "size": [
@@ -1134,56 +1134,56 @@
         1440,
         1000
       ],
-      "sha256": "73c9601345554181648bdc45b9d82f3b8e7314b86265f8e3fce7a68164e0b105",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "6dbf937836c45e60de111ea7e85359d066fef9d52d1c9126b95a12e9dd2dac8c",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "product-seo.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "89691b3b41e61b5acdd2796df3c9811c33cea9b9dd6550e39797f4cc0eef800f",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "6b4f6feee7989b1cbff9b4ba15c47d1b56943dd22bb255029986e3fa4825d2fc",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "product-sizes.gif": {
       "size": [
         1080,
         750
       ],
-      "sha256": "ca22959d7bfa12351a5492867825f1652a19ce1cef87ea11528321342a056088",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "75393ea91cf5cf8eae0084828cfc31dbff1c9f213893a45e454d6e868cbc524a",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "product-specifications.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "a68b109cd3f31a90d7dff63661e5a21dc19962138bf7f4615f7617960b6ab24b",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "be38eb110cde04310ab032211175e85c35325d81b627153b5ae9ed7804012874",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "product-variants.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "89b102084e1d1ef8b09ad24dcc9e6ef7a1e0b6b3a991bdbc83891837520936d8",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "6abbad33e25d809dcce50960beebeda23c05e850afc5dba80a6e826df3e2f108",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "products.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "97dd59b7519759a8df83cefc8cf61ed616701ea4c3bcfb60e35dccea695e92e7",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "30ec74ea868ea5af056bc0f9ce704d4ccc7663fad28738ef979c9a81863d83fc",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "register-order.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "a54f368e89c9e1d5ae35edd30a76df000aa083495f7ae7ba02469d4786d40a97",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "e6a044602179e56452865efe867f6d78860ae81a7ae7057c66f72f51114892e4",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "register-phone.jpg": {
       "size": [
@@ -1198,8 +1198,8 @@
         1440,
         1000
       ],
-      "sha256": "a39790c612bd512182c1cd739d71c45dfcfe8b9e57ae566b58b414b85186a74d",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "1a5e10fe1d51bb10bceab6113f1f97f999bfa06e1b1da7e8375aa5b74f4905e0",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "register-variants.jpg": {
       "size": [
@@ -1222,80 +1222,80 @@
         1440,
         1000
       ],
-      "sha256": "c3e907e4a679893e28371c2319bf85e78dd5e4dc5f69164589109c2d83a4841d",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "5200f0fcd3f1d59c6832440da1b841713331d182680427978e55fb2e08c4be23",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "release-contents.jpg": {
       "size": [
         1126,
         634
       ],
-      "sha256": "82bd34871085b702bfbb59018e45213942637ed6ba09aaf63962b8379f25c64f",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "39f1fb84418a788a01d572150584c8358c9e1375f99b4840b80efb4cce5270dd",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "release-take-back.jpg": {
       "size": [
         1440,
         1590
       ],
-      "sha256": "3a1278f8cf591b2b831693160458c43a1339fc6c343c8259d6507797cc8b065a",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "41c5d7fcdfa60ead954d88b66d4ec69da071124e9d33b84295391f0e2cd95b4c",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "release-taken-back.jpg": {
       "size": [
         1126,
         637
       ],
-      "sha256": "53ece6c39d561ba2bf730a8262f36dedf6485ccc0900f6f6d95a26557c3ee85d",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "42c86b2f3ee7e5d771fe1a712cfe94be34745a87647fa0a553a4db3f345a570b",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "rental-returns.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "4a67fa232bcb5aa9dc137919138c5454e7b41448d7d8d8a8db8535bccfa09579",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "535661d9117e3c2cf88ce9dbc9b882d41e34317505101d60c18ca0b50c96a868",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "rule-editor.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "522003577c08692cb740dbf7193d207afc82b3d0a6d1895a4d10f4390a6ba5aa",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "e6ad5706e3b4802149065dc8f716ddb6b388a6f9b45dcd0eee3bf7e375ac1d60",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "sales-channels.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "5921735b3734e634f0ec687199efd6dee648213d136fc006d18e0553eb589142",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "ea0f96a1d9bfcdd43e4e22bbba72ebc364030a6d3db4a95b16f4ad5dcc25d20c",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "saved-view-editor.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "34291f9096ec4dc3a073a28580f38825d7c6a9ba250fe7da1ad4154633547a2a",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "eb44169de3e37b751f87ec10d57960353fe1b84dd96e76705521cd13af2b177b",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "saved-view-shared.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "e8a17e2973ed3787c5b2b1923380def8a2d78240143c1b7be92b992dd27f568f",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "c2b81c279d0ae388a1568b117e505819233beb71be33057e84ba006ee2a7c71a",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "selective-release.gif": {
       "size": [
         1080,
         750
       ],
-      "sha256": "1750f3d24b99ade02b23b681843f62de789d4412ef483be9c27d1c30a9b00150",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "4d0c562d76a07c9d3449e22a31d5ec432b1e176cef4d2614c237d53b3ec466c1",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "settings-phone.jpg": {
       "size": [
@@ -1310,24 +1310,24 @@
         1440,
         1000
       ],
-      "sha256": "adf5f0247d53ed48b59e2a9e9f182450a5487fabfa92f31c1fc9ac0b3efa55f6",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "090598e12971461d24a6daa8cff2d8fe0fc7675a5156e68c0c06596f1aec8baf",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shared-capability-take-over.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "daeca759fb8c9878742f8795ef439a8dac59b647dfde979581485ede48319775",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "e452120e9ff60c354746eb8adea1062949541486b6bb4ed98bbdca4d7dd8bae7",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shipping-methods.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "c8ceb3e8fefecbf5bc32f76ac73409ecfdbd2395a5e38d037da7e25149166a98",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "4907b5c5ead2727e0b2fcfdd6b72ff69d7fec6ee8dc80bd2a775ed610086501a",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-canvas-phone.jpg": {
       "size": [
@@ -1342,152 +1342,152 @@
         1440,
         1000
       ],
-      "sha256": "252172adf817c5bbb155782250ec0cc850963d78e7985b43192ec957025fdd50",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "04c27db69474d0ec7b987baa40e9adde7f71d02f38719afd2bbbcd308aa2ada3",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-currencies.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "bc113793f774f502d96b31ab380b63e34e4a67f9f9694b38e51d60bce08747c4",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "6e861e07221df5ec30b28bfea1a4221aed12a3975e3bce8afe0be90094209883",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-designer-ab-test.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "284cd92070ac7e4ff466b9d9fc1a7472ad36c0ef8cdac0592e9f7deb47713a6c",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "787c690c0f58e7c0effeff75f6eb53ffa59ddfb93ae055f5671eb8651ec2ebdb",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-designer-agent.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "dcdfd0bb6dd217d91764405728b5b61d23122efed63c1abf8e70df7f6f5aceca",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "c60fd16ea0bd879b73b838a4f1c8890c7b50b9606757948eedf557e89bbd353d",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-designer-columns.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "62545cc3208c6241af58dba9dac1a80b75b4776c6e78ad93200de864b9d3c5f1",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "4a883c3338e0d59d0dcc68634bb2e9db7d4c1920e72102be9cbfd0eeef8ebaac",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-designer-elements.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "7253e1369d8fd7fdaf352b031c2d3dea1eaa7ded66d47094d57f6794615b56f7",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "432691aed9f0697c1468ea73d64dc4c8999684476b6cb89201f4f1138547b640",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-designer-image.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "4cf74b0b4b5a6ba26a3ce4e4f43500b66b7424b35f8ef8999e8b7644966dd054",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "3aa856857432cf2f0db4a7f7586466fcacadbf69edcc4682367771d1cce2bc38",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-designer-layers.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "ce39888c4fafc4f01d96319a85cf148922f0e2b164817f1b995f0e746cf815dd",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "a3321c63f517a69991b3843c56a5502ad1af5053f53d072ef1f038f349437cc2",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-designer-product-data.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "30a338f2afda2132786406c23f5613ba8ca7b5efdf621d5200d8a62b682e7862",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "eda471a54ce870bd3fe6433bed6a8e209f482e134294c81e976cfcef1afd4c7d",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-designer-quality.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "b03c1fd1619c9012eba4b569657e54e887bc734c10a9db7599ae12d12df5bf91",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "2aca92ae9dc0342dbdb3de33f7c5061f2b0a0432dd85864ec94090699c1373c6",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-designer-references.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "d4992ec6ffd2b67fcc9096d0c7aacbfc5ca5aac889a3f6acc9478dcdb348bacd",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "0d47a58c9f1797d391e7971057cd339c3cf61c6911cd98188541965137418691",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-designer-section.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "e5c23cf6bcf720894ba07b210d8128226c2094035b59234a7a0d0c1e09e7679c",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "3773974d908b6a0c4b6297cf9e39087d9764f7c8b87209056380ab6e573390f2",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-designer-shopper-findings.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "550ff5090453686976bacd53d67e38533966a324990aa9c07b57cfd37d5da827",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "18af3a7aaf22da8bc917b90edc6311e6a8d880a9703aefadab6bde4b2dffadec",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-designer-versions.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "4f35bcb36700479aae804d55833976b6d7ea3aa29474a65b7120ac85584cd594",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "4e30fee8621c730c619744c6a0cca8241faf3c2547ec872525d6e3069ec086f4",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-designer-viewports.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "cea4aefcf4f3db28d657507d46d20e77777132b7ef312294e2c6781f5a1a7b41",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "bbab12cf74610f51de9ed31820969713cab7c5f54eca8053b6cba33825bbeb37",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-health.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "7a907baa1255b5edb0aa945a17e0d07db93a0a279134419cc4569bb82054d3a2",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "fcbe278f48c0fd9f15dd1d37143dc19d232f84d7b6308ddc193cf47cde193b52",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-move-left-behind.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "5a0b869e106f9c62335c8a9a3769f0bb37e0fbf6f1aa2f937b5ffcee40c0ccf6",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "b53fc45c11b45cdeff99126a1ee6f83673da357e604a1852c2d156abab674730",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-move-ready.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "e563ef4bf8f4fdc980214b67afbb0e49bf34508bce8247fcdfa143d8ba724b0f",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "f11018c49cefc72ace6f99a3f8a6bee913bb1a81a213f6cb04019303bba36cfe",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-move-start.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "f40ebb61e49da7b29e374cd519440a3eec18b781819a385da344a5e22ec53c10",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "d588b980f74fe3b79c4cce38cc1c5a042bc86ae36b5902cbfb2f83a6d0669723",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-setup-phone.jpg": {
       "size": [
@@ -1502,80 +1502,80 @@
         1440,
         1000
       ],
-      "sha256": "a23c8189c24fd4063c5ba8c1f7a21e0a98573fea74df3eb407e76cbf1536963c",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "1a1d8bcd26b69e2956ed2e1391c6110f315fc3bb4f9c161a7e1feedc9c034501",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-setup-welcome.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "4d4f2b1ec23bbba2a2f05ef0c0d6ce80be94860435c8307de0d402c92aed7ab2",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "ae8a3b8482a7443942c2e2ab516cca1774b3744bda20408e2aece8731d8791ac",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-twin-import.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "42bec1258a87e6b25f6034dcc9388a051fa77974ca9e2fe38db3cba6e0c95cff",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "7243e3679df52322fbe0ca57bd727e0bc975b96c4e35a2275f1f57a9a63871ed",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-twin-no-stock.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "4cad67ada81451298d1c8cf98f6712ca9d5d67eb1c378590bcdb300c3ee6a677",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "b1dea61f5eaeb535a08d62f350c01c6caca06b565db962ea848ede844079e9c5",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "shop-twin-ready.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "791224926db09f0b7dd32802c9e2dedfe842dfe767c556ec872834a7b03d71b3",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "0fb8909837b239a07a64e64c52bb68ae98d26458af2b1aa122a6d9ea60c9c452",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "signed-offers.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "2c8b9bdd4b041c9e2b966a8246b010ea9b7404627c3eaa268042280364bd43b7",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "05305077fb660fc8da120e5dc228d71fe23202b10c06ffc6b681bff81d0f83c0",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "simulated-year-assumptions.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "e72160a07b3228f9c4f518de443b078eba215b1ea171140a2f69af25297a04f9",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "38331a4443e5507a89584476b38fb2c86a6ac021edae6c5a4e3e3d041c67a342",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "simulated-year-comparison.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "8c4e78aec63a50cf2a3138de411dfbcfda8b0ee0d1c831fa31ad0efcc751cbaf",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "e9219dbe35f709290edcc03efbe3dc7a7ee4461fa1ff35ee5198d9a2a940a249",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "simulated-year-parts.jpg": {
       "size": [
         1440,
         1560
       ],
-      "sha256": "c85954a72f701db58e61a4437391902e175a8e0dc284c7ed06061f91c6735051",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "c6ecfacd2de089e2f6652113951b87674ca29d79868950fd913f065f26871038",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "sovereign-ai.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "5eb282085ef20717ff9cb8d8da13f2585d3e9eee4883097811ee851f73bf71db",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "cabd29f67d58fb55ade39e5cfaaeb8570497ff81123c49d67fbb1f4c7e782c31",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "storefront.jpg": {
       "size": [
@@ -1598,48 +1598,48 @@
         1440,
         1000
       ],
-      "sha256": "8396cdee2b451d043f1c7f66aa963f0d18f627b2b35c439ccb72c0234699b748",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "7daef45019d5333b463ef91db6062c9f657e555a5e7c32aa147d37f7823c583a",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "tax-destination-rules.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "35b19d3c08c3665f0d3bf08f3fae32f3a11617b87c66b25b7717d65ff1b05f94",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "e86057b1011ba441e8b4a28f3564f99565f46ee473ddb0292ad75a2836c8490a",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "team-and-roles.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "1c4d7f990847ac8141d9617d05f023fbd11a0c998b8a7423c3e5f4703b5a2b1f",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "0c40d1a1cd53df91e8a5d2725279abb0b53f735d95f12b0d57963257636f6b1a",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "usage-tariff.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "2358ea0cf748541e873b0e8a14376315f80648d0af145cc72834a805c6125c14",
-      "commit": "d542b91bd276c89c1a3d9d1e1e20503fcdd4fef9"
+      "sha256": "b8bee05fc947d624906c752ba316feee2b5f3ee62065838f80f157e3a3c80f87",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "visitor-insights.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "4ce1c0c437e22533f488473a37c8089f0e9ae7dacaf4067968274cb6a6de8829",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "77787f1cc87ff867635472e8bd735a676dae9623c20f04fac982603c3690c22b",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     },
     "workspace.jpg": {
       "size": [
         1440,
         1000
       ],
-      "sha256": "07dbb2983c3469b9b6ea9bc3b549eabb2150c84b02b0921c57fab11c98d0176d",
-      "commit": "f42fe89dd4bc8c00c113abdc6d54ef1868262bf3"
+      "sha256": "93927c96ee78b6a43b75cf3f0b7ec0cce037c9c8ae2e3028d05d0495f0732de8",
+      "commit": "338e532013d85df7f61fddc74bac190d8d0920c1"
     }
   }
 }

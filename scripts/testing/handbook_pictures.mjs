@@ -42,6 +42,22 @@ async function place(work) {
 const settled = (page) =>
   page.waitForLoadState("networkidle", { timeout: 2500 }).catch(() => {});
 
+/** Until nothing in view says that it is loading. A busy computer takes longer than the page stays quiet. */
+async function loaded(page) {
+  const until = Date.now() + 20_000;
+  const waits = () =>
+    page.getByText(/^Loading\b.*…$/).evaluateAll((texts) =>
+      texts.some((text) => {
+        const { top, bottom } = text.getBoundingClientRect();
+        return text.checkVisibility() && bottom > 0 && top < innerHeight;
+      }),
+    );
+  while (await waits()) {
+    assert(Date.now() < until, "The picture would show an area that loads");
+    await page.waitForTimeout(100);
+  }
+}
+
 /** The browser of one person, signed in once and then shared by their pictures. */
 async function browserOf(key, size, signIn) {
   const name = `${key} ${size}`;
@@ -93,6 +109,7 @@ function camera(shop) {
         let frames = 0;
         const shoot = async (target, file) => {
           await settled(page);
+          await loaded(page);
           await page.evaluate(() => document.fonts.ready);
           await target.screenshot({
             path: file,
