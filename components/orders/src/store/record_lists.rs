@@ -116,7 +116,8 @@ pub async fn count_rentals(conn: &mut PgConnection, tenant: &str, f: &RecordFilt
         f.text.as_deref(),
         f.ends_from,
         f.ends_before,
-        f.risks.as_deref()
+        f.risks.as_deref(),
+        &f.found
     )
     .fetch_one(conn)
     .await?)
@@ -145,7 +146,8 @@ pub async fn rentals(
         f.is_newest_first(),
         start.as_ref().map(|start| start.place),
         start.as_ref().map(|start| start.id.as_str()),
-        f.fetch()
+        f.fetch(),
+        &f.found
     )
     .fetch_all(conn)
     .await?;
@@ -165,7 +167,8 @@ pub async fn count_entitlements(
         f.models.as_deref(),
         f.states.as_deref(),
         f.orders.as_deref(),
-        f.text.as_deref()
+        f.text.as_deref(),
+        &f.found
     )
     .fetch_one(conn)
     .await?)
@@ -191,7 +194,8 @@ pub async fn entitlements(
         f.is_newest_first(),
         start.as_ref().map(|start| start.place),
         start.as_ref().map(|start| start.id.as_str()),
-        f.fetch()
+        f.fetch(),
+        &f.found
     )
     .fetch_all(conn)
     .await?;
@@ -211,7 +215,8 @@ pub async fn count_agreements(
         f.models.as_deref(),
         f.states.as_deref(),
         f.orders.as_deref(),
-        f.text.as_deref()
+        f.text.as_deref(),
+        &f.found
     )
     .fetch_one(conn)
     .await?)
@@ -234,7 +239,8 @@ pub async fn agreements(
         f.text.as_deref(),
         start.as_ref().map(|start| start.place),
         start.as_ref().map(|start| start.id.as_str()),
-        f.fetch()
+        f.fetch(),
+        &f.found
     )
     .fetch_all(conn)
     .await?;

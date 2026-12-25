@@ -235,7 +235,7 @@ A subscription renewal is an order of its own, and it gives the access it is pai
 
 ### Holding a time
 
-`POST /store-api/commerce/capacity/reserve` holds a window for the cart whose token the request carries, and `/release` frees one of the same cart. The order of that cart takes it over. A hold ends when its line leaves the cart, when the cart ends, and after 24 hours. One cart holds up to 20 windows and 100 places, one visitor up to 60 and 300 over all carts. A visitor is the account or the address of the request; behind a proxy that `TRUSTED_PROXY_IPS` does not name, only the limit per cart applies.
+`POST /store-api/commerce/capacity/reserve` holds a window for the cart whose token the request carries, and `/release` frees one of the same cart. The order of that cart takes it over. A hold ends when its line leaves the cart, when the cart ends, and after 24 hours. The 24 hours are a limit of the kernel and not a setting of the shop. Until then Studio lists the time as **Held** with the moment it ends, afterwards as **Released**; only a time that was ordered or that you blocked yourself reads **Booked**. One cart holds up to 20 windows and 100 places, one visitor up to 60 and 300 over all carts. A visitor is the account or the address of the request; behind a proxy that `TRUSTED_PROXY_IPS` does not name, only the limit per cart applies.
 
 A merchant reserves for an order or a cart, or blocks a time for the shop. A blocked time has no end of its own. The exceptions are blocks of an earlier release: those without an ID of the shop's choice, and those made while both releases serve. They cannot be told from a visitor's hold and end 24 hours after they were made. Check them after the upgrade.
 
@@ -243,7 +243,7 @@ Times lie between the years 1970 and 9999.
 
 ## Work with the records of your business
 
-Each business view in Studio lists real records: rentals, reservations and resources, metered periods, access rights, payouts to partners and contracts. The number under a list is the exact total for the chosen filters, not the length of the page. Filter by business model, state or agreed end, or search by text. For rentals the filter **At risk** lists what is overdue, what the next booking needs and what was not collected.
+Each business view in Studio lists real records: rentals, reservations and resources, metered periods, access rights, payouts to partners and contracts. The number under a list is the exact total for the chosen filters, not the length of the page. Filter by business model, state or agreed end, or search by text. The search finds a record by its own words and by the number of its order, and by the name or e-mail address of the buyer if your role may read customers. An access right names the product it was bought with and, for the same roles, its holder. For rentals the filter **At risk** lists what is overdue, what the next booking needs and what was not collected.
 
 ![Studio of a hire business: machines, meters, traders and staff tasks in the sidebar, rentals with their due date, risk and next step in the list](assets/screens/rental-returns.jpg)
 

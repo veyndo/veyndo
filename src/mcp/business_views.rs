@@ -555,22 +555,26 @@ struct Grant {
     id: String,
     subject_id: String,
     holder_id: String,
+    title: Option<String>,
+    holder_name: Option<String>,
     state: String,
     used_count: i64,
     #[serde(deserialize_with = "lenient")]
     max_uses: Option<i64>,
 }
 
-/// The rights of each holder.
+/// The rights of each holder, under the names people know where the list has them.
 fn rights(rows: &[Grant]) -> Vec<Rights> {
-    let mut by_holder: BTreeMap<&str, Vec<Right>> = BTreeMap::new();
+    let mut by_holder: BTreeMap<(&str, &str), Vec<Right>> = BTreeMap::new();
     for row in rows {
         if row.id.is_empty() || row.subject_id.is_empty() || row.holder_id.is_empty() {
             continue;
         }
-        by_holder.entry(&row.holder_id).or_default().push(Right {
+        let holder = row.holder_name.as_deref().unwrap_or(&row.holder_id);
+        let one = by_holder.entry((&row.holder_id, holder)).or_default();
+        one.push(Right {
             id: text(&row.id, 200),
-            subject_label: text(&row.subject_id, 300),
+            subject_label: text(row.title.as_deref().unwrap_or(&row.subject_id), 300),
             state: row.state.clone(),
             used_count: row.used_count,
             max_uses: row.max_uses,
@@ -578,7 +582,7 @@ fn rights(rows: &[Grant]) -> Vec<Rights> {
     }
     by_holder
         .iter()
-        .flat_map(|(holder, rights)| {
+        .flat_map(|((_, holder), rights)| {
             rights.chunks(RIGHTS).map(|rights| Rights {
                 holder_label: text(holder, 200),
                 entitlements: rights.to_vec(),

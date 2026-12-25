@@ -1426,7 +1426,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "321dbb48f4dd43686bc0e9c6f12b73085fe1b3249d97d6a244c53081c8923db1",
+    "sourceHash": "5438035cbc8d19cd50f149540f5f60321fa17485c97f2b854b2610388196cbe1",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -1702,7 +1702,7 @@
       "PUT /store-api/account/profile",
       "POST /store-api/account/register"
     ],
-    "sourceHash": "d3aaa0cc14f0d764499e605f61e41fbb5ccc6514e8548835a0b815705665c26f",
+    "sourceHash": "92fde3da34f6932edb3384599270a05a207a73a421b3a0a63d7fe99a0359b99e",
     "studio": [
       "components/customers/ui/admin/customers/studio-extension.ts"
     ],
@@ -2049,7 +2049,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "92bed3878b9fd526b9d029f8ce7afdf9dae33048a3736e3f7ded3797d82ad03c",
+    "sourceHash": "6e7a1873e8387f85be68a5c9035e3bb266f8c6a8b1ffb81a8e9074ea3b0ce9c5",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3275,7 +3275,7 @@
       "POST /api/merchant/supply/approve",
       "POST /api/merchant/supply/proposal"
     ],
-    "sourceHash": "f985a3c4e030817119c042648d29130776da6cc0ed4e5b1238485a962650b03a",
+    "sourceHash": "5899365212c90fee3f676e472f594aafe03b673b7c5472a573d91d427f75c461",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3913,7 +3913,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "cfc93453498a647e3f5f5cfe7908ff38a1855ebd6cef0f3c4511300850d2f8f0",
+    "sourceHash": "19a9039743d66ee4f8146a016005ef7cc6ac9caff9e561ad584ce3212f83f495",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4228,7 +4228,7 @@
       "GET /store-api/payments/{id}/session",
       "POST /store-api/payments/{id}/{operation}"
     ],
-    "sourceHash": "b68cac88df8a2549227de500d5600dc52065dd278b3d0c98e1936983ac2c6eef",
+    "sourceHash": "c1cef43a6d9c210d64da59c34d991482116fa23755deab63513641cb55c466ed",
     "studio": [
       "components/payments/ui/admin/payments/studio-extension.ts"
     ],
@@ -4696,7 +4696,7 @@
       "POST /api/merchant/quote",
       "GET /store-api/currencies"
     ],
-    "sourceHash": "fef2d14d64ba3f8fc0180fd77c9a76b768dd6da265091879dd08c5af4f8dc046",
+    "sourceHash": "3dbad538f55355bc852a8e0da1f73e79ca818870f69688b7229c73f09ecfb4a8",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -4817,7 +4817,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "186df6845a264820a39d52c7ce171a3047b0271f35162893069a538bf2fe6ee4",
+    "sourceHash": "d5af68b9affe1fbbb6ba571b391c2952ae86ee1ee3dd8df2b82f886524e1f17f",
     "studio": [],
     "surfaces": [],
     "tables": [],

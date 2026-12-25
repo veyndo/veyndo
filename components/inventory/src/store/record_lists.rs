@@ -14,7 +14,11 @@ pub struct ReservationRecord {
     pub starts_at: i64,
     pub ends_at: i64,
     pub quantity: i32,
+    /// `tentative` while a cart holds the window and nobody ordered it.
     pub state: String,
+    /// Until when the cart holds it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub held_until: Option<i64>,
     pub created_at: i64,
     #[serde(skip)]
     pub model_lock: Option<String>,
@@ -48,7 +52,8 @@ pub async fn count_reservations(
         f.orders.as_deref(),
         f.text.as_deref(),
         f.ends_from,
-        f.ends_before
+        f.ends_before,
+        &f.found
     )
     .fetch_one(conn)
     .await?)
@@ -76,7 +81,8 @@ pub async fn reservations(
         f.is_newest_first(),
         start.as_ref().map(|start| start.place),
         start.as_ref().map(|start| start.id.as_str()),
-        f.fetch()
+        f.fetch(),
+        &f.found
     )
     .fetch_all(conn)
     .await?;

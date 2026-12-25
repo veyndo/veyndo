@@ -137,7 +137,8 @@
             "rentals",
             "bookings",
             "agreements",
-            "payouts"
+            "payouts",
+            "appointments"
           ]
         },
         "heading": {

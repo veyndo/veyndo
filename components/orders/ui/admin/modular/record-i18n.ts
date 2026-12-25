@@ -870,6 +870,13 @@ const words = {
   validUntil: ["Valid until", "Gültig bis", "Valable jusqu’au", "Válido hasta"],
   unlimited: ["Open-ended", "Unbefristet", "Sans limite", "Sin límite"],
   holder: ["Person", "Person", "Personne", "Persona"],
+  customer: ["Customer", "Kunde", "Client", "Cliente"],
+  heldUntil: [
+    "until {time}, in a cart",
+    "bis {time}, in einem Warenkorb",
+    "jusqu’au {time}, dans un panier",
+    "hasta el {time}, en un carrito",
+  ],
   guest: [
     "Ordered as a guest",
     "Als Gast bestellt",
@@ -1095,6 +1102,7 @@ const words = {
   duty: ["Step", "Schritt", "Étape", "Paso"],
   dutyState: ["Status", "Status", "Statut", "Estado"],
   dutyParty: ["Who", "Wer", "Qui", "Quién"],
+  takeBack: ["Take it back", "Zurücknehmen", "Reprendre", "Recibir de vuelta"],
   partnerCompany: ["A partner", "Ein Partner", "Un partenaire", "Un socio"],
   forTheShop: [
     "on behalf of your business",

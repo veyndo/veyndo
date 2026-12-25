@@ -10,7 +10,8 @@ WHERE p.tenant=$1
   AND ($2::text[] IS NULL OR coalesce(m.model_id,i.model_id,'')=ANY($2))
   AND ($3::text[] IS NULL OR (CASE WHEN p.rated THEN 'rated' ELSE 'open' END)=ANY($3))
   AND ($4::text[] IS NULL OR p.subscription_id=ANY($4) OR regexp_replace(p.subscription_id,'^(agr_|subscription:|checkout:order:)','')=ANY($4) OR s.initial_order_id=ANY($4))
-  AND ($5::text IS NULL OR strpos(lower(p.subscription_id||' '||p.period_key),lower($5))>0)
+  AND ($5::text IS NULL OR p.subscription_id=ANY($9::text[]) OR regexp_replace(p.subscription_id,'^(agr_|subscription:|checkout:order:)','')=ANY($9) OR s.initial_order_id=ANY($9)
+    OR strpos(lower(p.subscription_id||' '||p.period_key),lower($5))>0)
   AND ($6::text IS NULL OR (p.period_key,p.subscription_id)<($6,$7))
 ORDER BY p.period_key DESC, p.subscription_id DESC LIMIT $8
 )

@@ -239,6 +239,60 @@ pub async fn known(conn: &mut PgConnection, tenant: &str, ids: &[String]) -> Res
     .await?)
 }
 
+/// Orders one text finds for another list; the newest ones, when it is that short.
+const FOUND: i64 = 5000;
+
+/// The orders whose number contains the text, in any letter case; with `buyers` also those whose buyer it is a part of. The
+/// index `order_search_text` finds them, so the text it holds is written out here.
+pub async fn found_by_text(
+    conn: &mut PgConnection,
+    tenant: &str,
+    text: &str,
+    buyers: bool,
+) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT id AS "id!" FROM orders
+           WHERE tenant=$1
+             AND lower(coalesce(data->>'orderNumber','')||' '||coalesce(data->'orderCustomer'->>'email','')||' '
+                   ||coalesce(data->'orderCustomer'->>'name','')||' '||coalesce(data->'orderCustomer'->>'firstName','')||' '
+                   ||coalesce(data->'orderCustomer'->>'lastName','')||' '||coalesce(data->'billingAddress'->>'name',''))
+                 LIKE '%'||replace(replace(replace(lower($2),'\','\\'),'%','\%'),'_','\_')||'%'
+             AND ($3 OR strpos(lower(coalesce(data->>'orderNumber','')),lower($2))>0)
+           ORDER BY created_at DESC, id DESC LIMIT $4"#,
+        tenant,
+        text,
+        buyers,
+        FOUND
+    )
+    .fetch_all(conn)
+    .await?)
+}
+
+/// Who bought an order, by the account and the name the order keeps.
+pub struct BuyerName {
+    pub order: String,
+    pub account: Option<String>,
+    pub name: Option<String>,
+}
+
+pub async fn buyer_names(
+    conn: &mut PgConnection,
+    tenant: &str,
+    orders: &[String],
+) -> Result<Vec<BuyerName>> {
+    Ok(sqlx::query_as!(
+        BuyerName,
+        r#"SELECT id AS "order!", data->'orderCustomer'->>'customerId' AS account,
+                  coalesce(nullif(concat_ws(' ', data->'orderCustomer'->>'firstName', data->'orderCustomer'->>'lastName'),''),
+                    nullif(data->'orderCustomer'->>'name',''), nullif(data->'orderCustomer'->>'email','')) AS name
+           FROM orders WHERE tenant=$1 AND id=ANY($2)"#,
+        tenant,
+        orders
+    )
+    .fetch_all(conn)
+    .await?)
+}
+
 /// Orders one statement reads while names are compared.
 const NAMED: i64 = 5000;
 

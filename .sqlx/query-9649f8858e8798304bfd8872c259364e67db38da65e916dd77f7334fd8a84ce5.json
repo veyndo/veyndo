@@ -1,0 +1,31 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id AS \"id!\" FROM orders\n           WHERE tenant=$1\n             AND lower(coalesce(data->>'orderNumber','')||' '||coalesce(data->'orderCustomer'->>'email','')||' '\n                   ||coalesce(data->'orderCustomer'->>'name','')||' '||coalesce(data->'orderCustomer'->>'firstName','')||' '\n                   ||coalesce(data->'orderCustomer'->>'lastName','')||' '||coalesce(data->'billingAddress'->>'name',''))\n                 LIKE '%'||replace(replace(replace(lower($2),'\\','\\\\'),'%','\\%'),'_','\\_')||'%'\n             AND ($3 OR strpos(lower(coalesce(data->>'orderNumber','')),lower($2))>0)\n           ORDER BY created_at DESC, id DESC LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Bool",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "9649f8858e8798304bfd8872c259364e67db38da65e916dd77f7334fd8a84ce5"
+}

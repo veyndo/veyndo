@@ -84,7 +84,7 @@ export function DynamicModelWorkspace({
   changes,
   onOpen,
 }: {
-  /** The models whose offers are shown; their lines carry the name of the offer and the ID of the model when there are several. */
+  /** The models whose offers are shown; their lines carry the name of the offer when there are several, and the ID of the model where two offers have one name. */
   models: DynamicModelSummary[];
   /** Only lines with one of these promises. */
   commitments?: string[];
@@ -105,6 +105,7 @@ export function DynamicModelWorkspace({
           .map((line) => ({ model, line }))
       : [],
   );
+  const names = models.map((model) => modelName(model.id, model.title));
   const heading = m(
     models.length > 1 ? "workspaceHeadingAll" : "workspaceHeading",
   );
@@ -127,13 +128,14 @@ export function DynamicModelWorkspace({
                   {models.length > 1 && `${modelName(model.id, model.title)}: `}
                   {lineName(line, model.offerPlan?.lines ?? [])}
                 </strong>
-                {models.length > 1 &&
-                  modelName(model.id, model.title) !== model.id && (
-                    <>
-                      {" "}
-                      <code>{model.id}</code>
-                    </>
-                  )}
+                {names.filter(
+                  (name) => name === modelName(model.id, model.title),
+                ).length > 1 && (
+                  <>
+                    {" "}
+                    <code>{model.id}</code>
+                  </>
+                )}
                 <ul className="model-facts">
                   <li>
                     {m("workspaceCharge")}: <strong>{billing(line)}</strong>

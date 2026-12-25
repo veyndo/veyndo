@@ -31,10 +31,22 @@ const fleet: DynamicModelSummary = {
         resourceType: "meter",
       },
       { lineId: "care", commitment: "provide_service", charge: "recurring" },
+      {
+        lineId: "member",
+        commitment: "grant_access",
+        charge: "once",
+        resourceType: "entitlement",
+        resourceKey: "member_tier",
+      },
     ],
   },
 };
-const totals: Record<string, number> = { rentals: 30, usage: 2, agreements: 0 };
+const totals: Record<string, number> = {
+  rentals: 30,
+  usage: 2,
+  agreements: 0,
+  entitlements: 7,
+};
 
 function show(
   models: DynamicModelSummary[],
@@ -82,8 +94,12 @@ describe("DynamicModelWorkspace", () => {
       "Billing: By usage, monthly, after the period",
     );
     expect(card(care)).toHaveTextContent("Contracts: 0");
+    // What the shop named is shown; the key of an access right is internal.
+    expect(screen.getByText("Access right")).toBeInTheDocument();
+    expect(screen.queryByText(/member_tier/)).toBeNull();
     expect(request.mock.calls.map(([path]) => path).sort()).toEqual([
       "/api/merchant/commerce/records/agreements?model=energy-fleet&limit=1",
+      "/api/merchant/commerce/records/entitlements?model=energy-fleet&limit=1",
       "/api/merchant/commerce/records/rentals?model=energy-fleet&limit=1",
       "/api/merchant/commerce/records/usage?model=energy-fleet&limit=1",
     ]);
@@ -109,7 +125,12 @@ describe("DynamicModelWorkspace", () => {
 
   it("keeps the lines of the wanted promises and names the model when there are several", async () => {
     show(
-      [fleet, { ...fleet, id: "second", title: "Second fleet" }],
+      [
+        fleet,
+        { ...fleet, id: "second", title: "Second fleet" },
+        { ...fleet, id: "third", title: "Boats" },
+        { ...fleet, id: "fourth", title: "Boats" },
+      ],
       undefined,
       {
         commitments: ["meter_usage"],
@@ -119,8 +140,10 @@ describe("DynamicModelWorkspace", () => {
       await screen.findByText(`energy-fleet: ${usage}`),
     ).toBeInTheDocument();
     expect(screen.getByText(`Second fleet: ${usage}`)).toBeInTheDocument();
-    // The name of the offer keeps the ID of its model beside it; an ID that is the name is written once.
-    expect(card(`Second fleet: ${usage}`)).toHaveTextContent("second");
+    // The ID of a model stands beside its name only where two offers have the same one.
+    expect(card(`Second fleet: ${usage}`)).not.toHaveTextContent("second");
+    expect(screen.getByText("third")).toBeInTheDocument();
+    expect(screen.getByText("fourth")).toBeInTheDocument();
     expect(screen.getAllByText("energy-fleet", { exact: false })).toHaveLength(
       1,
     );

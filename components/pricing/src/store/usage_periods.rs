@@ -63,7 +63,8 @@ pub async fn count_periods(conn: &mut PgConnection, tenant: &str, f: &RecordFilt
         f.models.as_deref(),
         f.states.as_deref(),
         f.orders.as_deref(),
-        f.text.as_deref()
+        f.text.as_deref(),
+        &f.found
     )
     .fetch_one(conn)
     .await?)
@@ -86,7 +87,8 @@ pub async fn periods(
         f.text.as_deref(),
         period,
         subscription,
-        f.fetch()
+        f.fetch(),
+        &f.found
     )
     .fetch_all(conn)
     .await?;

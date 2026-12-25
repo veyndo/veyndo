@@ -21,7 +21,7 @@ WITH matching AS MATERIALIZED (
      AND ($3::text[] IS NULL OR (CASE WHEN e.state='active' AND e.valid_until<=extract(epoch FROM economic_now())::bigint
        THEN 'expired' ELSE e.state END)=ANY($3))
      AND ($4::text[] IS NULL OR e.order_id=ANY($4))
-     AND ($5::text IS NULL OR strpos(lower(e.id||' '||e.order_id||' '||e.subject_id||' '||e.holder_id),lower($5))>0))
+     AND ($5::text IS NULL OR e.order_id=ANY($12::text[]) OR strpos(lower(e.id||' '||e.order_id||' '||e.subject_id||' '||e.holder_id),lower($5))>0))
 ), listed AS (
   SELECT id, place FROM matching
   WHERE $9::bigint IS NULL OR place>$9 OR (place=$9 AND id<$10::text)

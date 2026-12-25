@@ -7,6 +7,6 @@ WHERE s.tenant=$1
   AND ($3::text[] IS NULL OR settlement_split_state(s.gross_minor,s.refunded_minor,s.shares,s.released_parties,s.owed_back)=ANY($3)
     OR ('to_recover'=ANY($3) AND jsonb_path_exists(s.owed_back, '$.* ? (@ > 0)')))
   AND ($4::text[] IS NULL OR s.order_id=ANY($4))
-  AND ($5::text IS NULL OR strpos(lower(s.order_id||' '||coalesce(
+  AND ($5::text IS NULL OR split_part(s.order_id,':usage:',1)=ANY($7::text[]) OR strpos(lower(s.order_id||' '||coalesce(
     (SELECT string_agg(h->>'partyId',' ') FROM jsonb_array_elements(s.shares) h),'')),lower($5))>0)
   AND ($6::text IS NULL OR s.shares @> jsonb_build_array(jsonb_build_object('partyId',$6::text)))

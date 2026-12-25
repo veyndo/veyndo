@@ -281,7 +281,7 @@ export function readRecords(kind: RecordKind, page: Json): RecordList {
       case "entitlements":
         return {
           id: r.id,
-          name: String(r.subjectId).split(":").at(-1) || r.subjectId,
+          name: r.title || String(r.subjectId).split(":").at(-1) || r.subjectId,
           state: r.state,
           ...order(r.orderId),
           period: { endsAt: r.validUntil ?? undefined },

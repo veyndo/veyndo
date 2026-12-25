@@ -3,7 +3,7 @@ use super::due_days::{self, DueDay};
 use super::offer_texts::Reader;
 use super::offers::{self, Offer};
 use super::partner_debts::Partners;
-use super::sold_names::SoldNames;
+use super::sold_names::{LineNames, SoldNames};
 use super::{internal, permission, published_model};
 use crate::foundation::{App, merchant};
 use crate::ports::orders_kernel::capacity;
@@ -21,12 +21,14 @@ use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::header;
 use veyndo_core::store::planning::plan_for_values;
 use veyndo_core::{Result, State, bad, economic_time, uid};
+use veyndo_customers::store::references::names;
 use veyndo_identity::permit;
 use veyndo_identity::store::shop_reads::actor_names;
 use veyndo_inventory::store::record_lists as windows;
 use veyndo_orders::store::commerce_models::list_model_definitions;
 use veyndo_orders::store::payment_ledger::order_numbers;
 use veyndo_orders::store::record_lists as orders;
+use veyndo_orders::store::references::{buyer_names, found_by_text};
 use veyndo_payments::domain::payouts::order_of_split;
 use veyndo_payments::store::split_list;
 use veyndo_pricing::store::usage_periods;
@@ -377,6 +379,7 @@ impl RecordQuery {
             states,
             orders: text(&self.order).map(|order| vec![order]),
             text: text(&self.query),
+            found: Vec::new(),
             party: None,
             ends_from,
             ends_before,
@@ -435,12 +438,26 @@ impl SplitRow {
     }
 }
 
+/// An access right under the names people know: what was bought and who may use it.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Access {
+    #[serde(flatten)]
+    record: orders::EntitlementRecord,
+    /// The product the right was bought with; none for a right somebody gave by hand.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    title: Option<String>,
+    /// The name of the holder; none where the member may not read it or nobody has the reference as an account.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    holder_name: Option<String>,
+}
+
 /// One page of any kind.
 #[derive(Serialize)]
 #[serde(untagged)]
 enum Elements {
     Rentals(Vec<Row<orders::RentalRecord>>),
-    Entitlements(Vec<Row<orders::EntitlementRecord>>),
+    Entitlements(Vec<Row<Access>>),
     Reservations(Vec<Row<windows::ReservationRecord>>),
     Pools(Vec<Row<windows::PoolRecord>>),
     Usage(Vec<Row<usage_periods::PeriodRecord>>),
@@ -464,7 +481,7 @@ impl Elements {
         }
         match self {
             Self::Rentals(rows) => each(rows, names, |r| Some(&r.order_id)),
-            Self::Entitlements(rows) => each(rows, names, |r| Some(&r.order_id)),
+            Self::Entitlements(rows) => each(rows, names, |r| Some(&r.record.order_id)),
             Self::Reservations(rows) => each(rows, names, |r| r.order_id.as_ref()),
             Self::Pools(_) => {}
             Self::Usage(rows) => each(rows, names, |r| Some(&r.subscription_id)),
@@ -490,7 +507,9 @@ impl Elements {
     fn orders(&self) -> Vec<String> {
         let mut orders: Vec<String> = match self {
             Self::Rentals(rows) => rows.iter().map(|r| r.record.order_id.clone()).collect(),
-            Self::Entitlements(rows) => rows.iter().map(|r| r.record.order_id.clone()).collect(),
+            Self::Entitlements(rows) => (rows.iter())
+                .map(|r| r.record.record.order_id.clone())
+                .collect(),
             Self::Reservations(rows) => rows
                 .iter()
                 .filter_map(|r| r.record.order_id.clone())
@@ -645,6 +664,7 @@ async fn read(
             let page = orders::entitlements(&mut *conn, tenant, filter).await?;
             let model = |r: &orders::EntitlementRecord| active.model_name(r.model_lock.as_deref());
             let (list, total, next) = rows(page, model, |r| offers::entitlement(may, r, now));
+            let list = named_access(&mut *conn, tenant, list, (h, reader)).await?;
             (Elements::Entitlements(list), total, next)
         }
         Kind::Reservations => {
@@ -708,6 +728,43 @@ async fn read(
     })
 }
 
+/// The access rights with the names of their products and holders. The name of a person is for members who may read it.
+async fn named_access(
+    conn: &mut PgConnection,
+    tenant: &str,
+    rows: Vec<Row<orders::EntitlementRecord>>,
+    (h, reader): (&RequestContext, Reader<'_>),
+) -> Result<Vec<Row<Access>>> {
+    let sold: Vec<String> = rows.iter().map(|r| r.record.order_id.clone()).collect();
+    let lines = LineNames::of_orders(&mut *conn, tenant, &sold, reader).await?;
+    let (mut accounts, mut buyers) = (HashMap::new(), HashMap::new());
+    if permit(h, "customers.pii").is_ok() {
+        let holders: Vec<String> = rows.iter().map(|r| r.record.holder_id.clone()).collect();
+        accounts.extend(names(&mut *conn, tenant, &holders).await?);
+        let bought = buyer_names(&mut *conn, tenant, &sold).await?.into_iter();
+        buyers.extend(bought.filter_map(|buyer| Some((buyer.order, buyer.name?))));
+    }
+    let name = |row: Row<orders::EntitlementRecord>| {
+        let right = row.record;
+        // Who ordered without an account holds the right through the cart; the order names the person.
+        let holder_name = if right.holder_id.starts_with("cart:") {
+            buyers.get(&right.order_id)
+        } else {
+            accounts.get(&right.holder_id)
+        };
+        Row {
+            model: row.model,
+            actions: row.actions,
+            record: Access {
+                title: lines.of_right(&right.order_id, &right.id),
+                holder_name: holder_name.cloned(),
+                record: right,
+            },
+        }
+    };
+    Ok(rows.into_iter().map(name).collect())
+}
+
 /// Whether the signed-in member holds the right of an operation. The operation checks it again when it runs.
 pub(super) fn member(h: &RequestContext) -> impl Fn(&str) -> bool + Sync + '_ {
     |operation| permission(operation).is_some_and(|right| permit(h, right).is_ok())
@@ -730,7 +787,11 @@ pub(super) async fn list_records(
     plan_for_values(&mut tx).await?;
     let active = ActiveModels::read(&mut tx, tenant, &settings.active_business_models).await?;
     let now = economic_time::now(&mut *tx, tenant).await?;
-    let filter = query.filter(kind, &active, now)?;
+    let mut filter = query.filter(kind, &active, now)?;
+    if let Some(text) = &filter.text {
+        let buyers = permit(h, "customers.pii").is_ok();
+        filter.found = found_by_text(&mut tx, tenant, text, buyers).await?;
+    }
     let reader = Reader {
         locale: header(h, "x-commerce-locale").unwrap_or_default(),
         main: &settings.main_locale,

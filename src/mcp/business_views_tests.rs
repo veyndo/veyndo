@@ -350,6 +350,14 @@ fn a_list_of_records_takes_the_part_of_its_kind() {
         shown["items"][0]["entitlements"].as_array().unwrap().len(),
         2
     );
+    let named = json!([{"id":"r","subjectId":"orders:entitlement:member_tier","holderId":"0c37","state":"active","usedCount":0,
+        "title":"Hall pass","holderName":"Rosa Keller"}]);
+    let shown = list("entitlements", named, json!([])).unwrap();
+    assert_eq!(shown["props"]["holderLabel"], "Rosa Keller");
+    assert_eq!(
+        shown["props"]["entitlements"][0]["subjectLabel"],
+        "Hall pass"
+    );
     assert!(list("agreements", json!([{"agreementId":"a"}]), json!([])).is_none());
     assert!(list("pools", json!([]), json!([])).is_none());
 }

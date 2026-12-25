@@ -10,7 +10,7 @@ SELECT count(*) AS "total!" FROM (
      AND ($2::text[] IS NULL OR m.model_id=ANY($2) OR (m.model_id IS NULL AND ''=ANY($2)))
      AND ($3::text[] IS NULL OR r.state=ANY($3))
      AND ($4::text[] IS NULL OR r.order_id=ANY($4))
-     AND ($5::text IS NULL OR strpos(lower(r.id||' '||r.order_id||' '||
+     AND ($5::text IS NULL OR r.order_id=ANY($9::text[]) OR strpos(lower(r.id||' '||r.order_id||' '||
        coalesce((SELECT a.resource_key FROM capacity_allocations a WHERE a.tenant=$1 AND a.id=r.allocation_id),r.resource_key)),lower($5))>0)
      AND ($6::bigint IS NULL OR coalesce(r.ends_at,(SELECT a.ends_at FROM capacity_allocations a WHERE a.tenant=$1 AND a.id=r.allocation_id))>=$6)
      AND ($7::bigint IS NULL OR coalesce(r.ends_at,(SELECT a.ends_at FROM capacity_allocations a WHERE a.tenant=$1 AND a.id=r.allocation_id))<$7)

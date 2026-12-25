@@ -87,12 +87,17 @@ export function useRecordColumns(tools: RecordTools): {
   });
   const rental = (row: RentalRow) =>
     `${row.resourceKey}, ${tools.number(row.orderId)}`;
-  /** The readable end of a stored reference such as `orders:entitlement:member_tier`. */
+  /** What was bought. A right somebody gave by hand has only the readable end of its reference. */
   const right = (row: EntitlementRow) =>
-    row.subjectId.split(":").at(-1) || row.subjectId;
-  // Who ordered without an account holds the access through the cart; the order names the person.
+    row.title || row.subjectId.split(":").at(-1) || row.subjectId;
+  /** Who may use it. An ID of an account says nothing to a person, so it is not shown. */
   const holder = (row: EntitlementRow) =>
-    row.holderId.startsWith("cart:") ? r("guest") : row.holderId;
+    row.holderName ||
+    (row.holderId.startsWith("cart:")
+      ? r("guest")
+      : /^[0-9a-f]{32}$/.test(row.holderId)
+        ? r("customer")
+        : row.holderId);
   const access = (row: EntitlementRow) =>
     `${row.model ? soldAs(row.model) : right(row)} (${holder(row)})`;
   const slot = (row: ReservationRow) =>
@@ -188,7 +193,7 @@ export function useRecordColumns(tools: RecordTools): {
           id: "subject",
           label: m("accessSubject"),
           render: (row) =>
-            row.model ? (
+            row.model && soldAs(row.model) !== right(row) ? (
               <span>
                 {soldAs(row.model)}
                 <small className="grid-secondary">{right(row)}</small>
@@ -244,7 +249,21 @@ export function useRecordColumns(tools: RecordTools): {
           label: m("orderColumn"),
           render: (row) => tools.order(row.orderId),
         },
-        { id: "state", label: m("status"), render: (row) => tag(row.state) },
+        {
+          id: "state",
+          label: m("status"),
+          render: (row) =>
+            row.heldUntil ? (
+              <span>
+                {tag(row.state)}
+                <small className="grid-secondary">
+                  {r("heldUntil", { time: time(row.heldUntil) })}
+                </small>
+              </span>
+            ) : (
+              tag(row.state)
+            ),
+        },
         model(),
         next(slot),
       ],

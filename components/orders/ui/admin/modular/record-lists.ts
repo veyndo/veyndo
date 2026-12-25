@@ -87,7 +87,11 @@ export type EntitlementRow = Listed & {
   id: string;
   orderId: string;
   subjectId: string;
+  /** What it was bought with; none for one somebody gave by hand. */
+  title?: string;
   holderId: string;
+  /** Who holds it; none where the member may not read it or the reference is no account. */
+  holderName?: string;
   state: string;
   usedCount: number;
   maxUses: number | null;
@@ -101,6 +105,8 @@ export type ReservationRow = Listed & {
   endsAt: number;
   quantity: number;
   state: string;
+  /** Until when a cart holds the time; nobody ordered it yet. */
+  heldUntil?: number;
 };
 export type PoolRow = Listed & {
   resourceKey: string;

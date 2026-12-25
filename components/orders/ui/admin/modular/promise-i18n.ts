@@ -107,8 +107,10 @@ export function usePromiseText() {
       ]
         .filter(Boolean)
         .join(", "),
-    /** What a line uses, with the name of the resource when the offer states one. */
+    /** What a line uses. A resource that is booked has the name the shop gave it; the key of any other is internal. */
     resource: (type: string, key?: string | null) =>
-      key ? `${named(resources, type)}: ${key}` : named(resources, type),
+      key && type === "capacity_window"
+        ? `${named(resources, type)}: ${key}`
+        : named(resources, type),
   };
 }

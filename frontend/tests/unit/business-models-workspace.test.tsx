@@ -336,7 +336,7 @@ describe("BusinessObjectsView", () => {
     }));
     const line = "Lend and take back";
     const offer = await screen.findByText(`Cranes by the day: ${line}`);
-    expect(offer.closest("li")).toHaveTextContent("crane-fleet");
+    expect(offer.closest("li")).not.toHaveTextContent("crane-fleet");
     // Without a name of its own an offer goes by the ID of its model.
     expect(screen.getByText(`tool-fleet: ${line}`)).toBeInTheDocument();
   });

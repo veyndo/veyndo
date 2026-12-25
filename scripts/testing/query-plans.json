@@ -9,75 +9,75 @@
    ],
    "reason": "Studio overview reads the incremental order totals (R2); only while order_projection_state reports a rebuild does a one-time filter switch to the live aggregation of orders (docs/read-performance.md)."
   },
-  "studio.records.entitlements:a8209210a603640d": {
+  "studio.records.entitlements:042cdadf5cb2e9d5": {
    "tables": [
     "order_entitlements"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.entitlements:ac0e19e377289787": {
+  "studio.records.entitlements:e1d92659607fe1fe": {
    "tables": [
     "order_entitlements"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.rentals.attention:420282567fb6e9e3": {
+  "studio.records.rentals.attention:32b26c9ecac6589d": {
    "tables": [
     "capacity_allocations",
     "order_rentals"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.rentals.attention:eeb3acc9cfa5d86c": {
+  "studio.records.rentals.attention:70203acd52a3cf60": {
    "tables": [
     "capacity_allocations",
     "order_rentals"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.rentals.end:420282567fb6e9e3": {
+  "studio.records.rentals.end:32b26c9ecac6589d": {
    "tables": [
     "order_rentals"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.rentals.end:eeb3acc9cfa5d86c": {
+  "studio.records.rentals.end:70203acd52a3cf60": {
    "tables": [
     "order_rentals"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.rentals.rare:420282567fb6e9e3": {
+  "studio.records.rentals.rare:70203acd52a3cf60": {
    "tables": [
     "order_rentals"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.rentals:420282567fb6e9e3": {
+  "studio.records.rentals:32b26c9ecac6589d": {
    "tables": [
     "order_rentals"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.rentals:eeb3acc9cfa5d86c": {
+  "studio.records.rentals:70203acd52a3cf60": {
    "tables": [
     "order_rentals"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.reservations:4f6dca6f303614fe": {
+  "studio.records.reservations:13aa35b7691962e5": {
    "tables": [
     "capacity_allocations"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.reservations:6046c0f78e540f3f": {
+  "studio.records.reservations:95662a8a92b39e8b": {
    "tables": [
     "capacity_allocations"
    ],
    "reason": "The list counts and orders every record of the shop that its model filter matches, and the dataset has one shop."
   },
-  "studio.records.usage:d95d222bf2c21ac9": {
+  "studio.records.usage:5be9323ed62fa4fe": {
    "tables": [
     "usage_periods"
    ],
@@ -85,7 +85,7 @@
   }
  },
  "queries": {
-  "studio.records.rentals.attention:420282567fb6e9e3": {
+  "studio.records.rentals.attention:70203acd52a3cf60": {
    "query": "WITH matching AS MATERIALIZED ( (SELECT r.id, (-?*extract(epoch FROM r.created_at))::bigint AS place FROM order_rentals r WHERE $?::boolean AND r.tenant=$? AND ($?::text[] IS NULL OR r.state=ANY($?)) AND ($?::bigint IS NULL OR (r.created_at",
    "cost": 1863194,
    "shape": [
@@ -143,7 +143,7 @@
     "Seq Scan:kernel_attestations"
    ]
   },
-  "studio.records.rentals.attention:eeb3acc9cfa5d86c": {
+  "studio.records.rentals.attention:32b26c9ecac6589d": {
    "query": "SELECT count(*) AS \"total!\" FROM ( SELECT CASE WHEN $?::text[] IS NOT NULL THEN (SELECT k.risk FROM order_rental_risk($?,r.state,r.allocation_id,CASE WHEN w.id IS NULL THEN r.resource_key ELSE w.resource_key END, CASE WHEN w.id IS NULL THEN",
    "cost": 1862052,
    "shape": [
@@ -166,9 +166,9 @@
     "Index Only Scan:capacity_allocations:capacity_allocations_open"
    ]
   },
-  "studio.records.splits:5b2b748620a20827": {
+  "studio.records.splits:96213d3fc0866607": {
    "query": "WITH matching AS MATERIALIZED ( (SELECT s.order_id, (-?*extract(epoch FROM s.created_at))::bigint AS place FROM order_settlement_splits s WHERE $?::boolean AND s.tenant=$? AND ($?::text[] IS NULL OR settlement_split_state(s.gross_minor,s.re",
-   "cost": 8205,
+   "cost": 8217,
    "shape": [
     "Nested Loop:Left",
     "Append:CTE matching",
@@ -190,7 +190,7 @@
     "Index Scan:kernel_agreements:kernel_agreements_pkey"
    ]
   },
-  "studio.records.entitlements:a8209210a603640d": {
+  "studio.records.entitlements:042cdadf5cb2e9d5": {
    "query": "WITH matching AS MATERIALIZED ( (SELECT e.id, (-?*extract(epoch FROM e.created_at))::bigint AS place FROM order_entitlements e WHERE $?::boolean AND e.tenant=$? AND ($?::text[] IS NULL OR (CASE WHEN e.state=? AND e.valid_until<=extract(epoc",
    "cost": 7839,
    "shape": [
@@ -215,9 +215,9 @@
     "Index Scan:orders:orders_tenant_id_key:SubPlan 2"
    ]
   },
-  "studio.records.reservations:4f6dca6f303614fe": {
-   "query": "WITH matching AS MATERIALIZED ( (SELECT a.id, (-?*extract(epoch FROM a.created_at))::bigint AS place FROM capacity_allocations a WHERE $?::boolean AND a.tenant=$? AND ($?::text[] IS NULL OR a.state=ANY($?)) AND ($?::bigint IS NULL OR (a.cre",
-   "cost": 7485,
+  "studio.records.reservations:13aa35b7691962e5": {
+   "query": "WITH matching AS MATERIALIZED ( (SELECT a.id, (-?*extract(epoch FROM a.created_at))::bigint AS place FROM capacity_allocations a WHERE $?::boolean AND a.tenant=$? AND ($?::text[] IS NULL OR (CASE WHEN a.state=? AND a.order_id IS NULL AND a.",
+   "cost": 7486,
    "shape": [
     "Nested Loop:Left",
     "Append:CTE matching",
@@ -229,6 +229,8 @@
     "Seq Scan:capacity_allocations",
     "Hash",
     "Index Only Scan:kernel_agreement_names:kernel_agreement_names_order",
+    "Result:InitPlan 2",
+    "Result:InitPlan 3",
     "Nested Loop:Inner",
     "Limit",
     "Sort",
@@ -239,7 +241,7 @@
     "Index Scan:kernel_agreements:kernel_agreements_pkey"
    ]
   },
-  "studio.records.splits:bab2a06769701c50": {
+  "studio.records.splits:335eb8cedcee5f0e": {
    "query": "SELECT count(*) AS \"total!\" FROM order_settlement_splits s LEFT JOIN kernel_agreement_names m ON m.tenant=$? AND m.name=split_part(s.order_id,?,?) AND m.rank<=? WHERE s.tenant=$? AND ($?::text[] IS NULL OR m.model_id=ANY($?) OR (m.model_id ",
    "cost": 6785,
    "shape": [
@@ -252,7 +254,7 @@
     "Index Only Scan:kernel_agreement_names:kernel_agreement_names_order"
    ]
   },
-  "studio.records.reservations:6046c0f78e540f3f": {
+  "studio.records.reservations:95662a8a92b39e8b": {
    "query": "SELECT count(*) AS \"total!\" FROM capacity_allocations a LEFT JOIN kernel_agreement_names m ON m.tenant=$? AND m.name=a.order_id AND m.rank<=? WHERE a.tenant=$? AND ($?::text[] IS NULL OR m.model_id=ANY($?) OR (m.model_id IS NULL AND ?=ANY($",
    "cost": 6473,
    "shape": [
@@ -263,7 +265,7 @@
     "Index Only Scan:kernel_agreement_names:kernel_agreement_names_order"
    ]
   },
-  "studio.records.entitlements:ac0e19e377289787": {
+  "studio.records.entitlements:e1d92659607fe1fe": {
    "query": "SELECT count(*) AS \"total!\" FROM order_entitlements e LEFT JOIN kernel_agreement_names m ON m.tenant=$? AND m.name=e.order_id AND m.rank<=? WHERE e.tenant=$? AND ($?::text[] IS NULL OR m.model_id=ANY($?) OR (m.model_id IS NULL AND ?=ANY($?)",
    "cost": 6381,
    "shape": [
@@ -274,7 +276,21 @@
     "Index Only Scan:kernel_agreement_names:kernel_agreement_names_order"
    ]
   },
-  "studio.records.usage:d95d222bf2c21ac9": {
+  "studio.records.splits:aa88c81eda3be17c": {
+   "query": "SELECT o.party AS \"party!\", o.currency AS \"currency!\", sum(o.minor)::bigint AS \"minor!\" FROM (SELECT d.key AS party, s.currency, d.value::bigint AS minor, row_number() OVER (PARTITION BY d.key, s.currency ORDER BY s.created_at, s.order_id) ",
+   "cost": 4564,
+   "shape": [
+    "Aggregate:Sorted",
+    "WindowAgg",
+    "Sort",
+    "Nested Loop:Inner",
+    "Bitmap Heap Scan:order_settlement_splits",
+    "Bitmap Index Scan:order_settlement_splits_owed",
+    "Memoize",
+    "Function Scan"
+   ]
+  },
+  "studio.records.usage:5be9323ed62fa4fe": {
    "query": "SELECT count(*) AS \"total!\" FROM usage_periods p LEFT JOIN kernel_agreement_names m ON m.tenant=$? AND m.name=p.subscription_id LEFT JOIN payment_subscriptions s ON s.tenant=$? AND s.id=p.subscription_id LEFT JOIN kernel_agreement_names i O",
    "cost": 4364,
    "shape": [
@@ -374,7 +390,7 @@
     "Seq Scan:semantic_products"
    ]
   },
-  "studio.records.usage:d27a5f05138b8c2c": {
+  "studio.records.usage:8a622d5dc81a6b36": {
    "query": "WITH listed AS MATERIALIZED ( SELECT p.period_key, p.subscription_id, p.rated, coalesce(m.agreement_id,i.agreement_id) AS agreement_id FROM usage_periods p LEFT JOIN kernel_agreement_names m ON m.tenant=$? AND m.name=p.subscription_id LEFT ",
    "cost": 2543,
    "shape": [
@@ -456,7 +472,7 @@
   },
   "studio.products.search:bba98f8dc3aff3ab": {
    "query": "SELECT p.id,p.name,p.category,p.description,p.price_decimal,p.tax_rate_decimal,p.stock,p.revision,p.list_price_decimal,p.regulation_price_decimal,p.reference_price,p.advanced_prices,p.min_purchase,p.purchase_steps,p.max_purchase,p.parent_id",
-   "cost": 1427,
+   "cost": 1434,
    "shape": [
     "Limit",
     "Index Scan:products:product_root_page",
@@ -467,9 +483,30 @@
     "Bitmap Index Scan:product_admin_translation_name"
    ]
   },
+  "studio.records.entitlements:6e46bc710ac885d5": {
+   "query": "SELECT DISTINCT o.id AS \"order_id!\", l->?->>? AS \"offer_id!\", l->?->>? AS \"name!\", CASE WHEN jsonb_typeof(l->?->?)=? THEN (l->?->>?)::bigint END AS offer_version FROM orders o CROSS JOIN LATERAL jsonb_array_elements( CASE WHEN jsonb_typeof(",
+   "cost": 820,
+   "shape": [
+    "Aggregate:Hashed",
+    "Nested Loop:Inner",
+    "Index Scan:orders:orders_tenant_id_key",
+    "Function Scan"
+   ]
+  },
+  "studio.products:68e2883ff37af876": {
+   "query": "SELECT p.id,p.name,p.category,p.description,p.price_decimal,p.tax_rate_decimal,p.stock,p.revision,p.list_price_decimal,p.regulation_price_decimal,p.reference_price,p.advanced_prices,p.min_purchase,p.purchase_steps,p.max_purchase,p.parent_id",
+   "cost": 657,
+   "shape": [
+    "Limit",
+    "Index Scan:products:product_root_page",
+    "Aggregate:Plain:SubPlan 1",
+    "Index Only Scan:products:product_variant_page",
+    "Index Only Scan:product_categories:product_category_scope:SubPlan 2"
+   ]
+  },
   "store.search.rare:67c77135c3d0cb7a": {
    "query": "SELECT DISTINCT ON (id) * FROM ( (SELECT p.* FROM products p WHERE p.tenant=$? AND p.parent_id IS NULL AND p.active AND ($?::text[] IS NULL OR p.id=ANY($?) OR EXISTS(SELECT ? FROM products child WHERE child.tenant=p.tenant AND child.parent_",
-   "cost": 711,
+   "cost": 570,
    "shape": [
     "Limit",
     "Unique",
@@ -515,27 +552,6 @@
     "Seq Scan:product_channel_visibility"
    ]
   },
-  "studio.products:68e2883ff37af876": {
-   "query": "SELECT p.id,p.name,p.category,p.description,p.price_decimal,p.tax_rate_decimal,p.stock,p.revision,p.list_price_decimal,p.regulation_price_decimal,p.reference_price,p.advanced_prices,p.min_purchase,p.purchase_steps,p.max_purchase,p.parent_id",
-   "cost": 650,
-   "shape": [
-    "Limit",
-    "Index Scan:products:product_root_page",
-    "Aggregate:Plain:SubPlan 1",
-    "Index Only Scan:products:product_variant_page",
-    "Index Only Scan:product_categories:product_category_scope:SubPlan 2"
-   ]
-  },
-  "studio.records.entitlements:12002b85b32b8110": {
-   "query": "SELECT DISTINCT o.id AS \"order_id!\", l->?->>? AS \"offer_id!\", l->?->>? AS \"name!\" FROM orders o CROSS JOIN LATERAL jsonb_array_elements( CASE WHEN jsonb_typeof(o.data->?->?)=? THEN o.data->?->? ELSE ?::jsonb END) l WHERE o.tenant=$? AND o.i",
-   "cost": 609,
-   "shape": [
-    "Aggregate:Hashed",
-    "Nested Loop:Inner",
-    "Index Scan:orders:orders_tenant_id_key",
-    "Function Scan"
-   ]
-  },
   "store.navigation:9aa9bbe0784404e8": {
    "query": "WITH RECURSIVE tree AS (SELECT c.*,? AS level FROM categories c WHERE c.tenant=$? AND c.id=$? AND c.data->>?=? UNION ALL SELECT c.*,p.level+? FROM categories c JOIN tree p ON c.parent_id=p.id WHERE c.tenant=$? AND c.data->>?=? AND p.level<$",
    "cost": 475,
@@ -549,6 +565,15 @@
     "CTE Scan"
    ]
   },
+  "studio.records.entitlements:1a7c986e5665b708": {
+   "query": "SELECT o.id AS \"order_id!\", l->?->>? AS \"line_id!\", l->>? AS product_id, l->>? AS \"label!\" FROM orders o CROSS JOIN LATERAL jsonb_array_elements( CASE WHEN jsonb_typeof(o.data->?->?)=? THEN o.data->?->? ELSE ?::jsonb END) l WHERE o.tenant=$",
+   "cost": 461,
+   "shape": [
+    "Nested Loop:Inner",
+    "Index Scan:orders:orders_tenant_id_key",
+    "Function Scan"
+   ]
+  },
   "studio.categories.search:b02a20c48ba7bbb6": {
    "query": "SELECT c.id AS \"id!\",c.parent_id,c.position AS \"position!\",c.revision AS \"revision!\",c.data AS \"data!\",coalesce(t.path,ARRAY[c.id]) AS \"path!\",coalesce(t.child_count,?) AS \"child_count!\",coalesce(t.active_child_count,?) AS \"active_child_cou",
    "cost": 422,
@@ -559,6 +584,13 @@
     "Bitmap Heap Scan:categories",
     "Bitmap Index Scan:category_name_search",
     "Index Scan:category_tree:category_tree_pkey"
+   ]
+  },
+  "studio.records.entitlements:074c2a2e993f5a60": {
+   "query": "SELECT id AS \"order!\", data->?->>? AS account, coalesce(nullif(concat_ws(?, data->?->>?, data->?->>?),?), nullif(data->?->>?,?), nullif(data->?->>?,?)) AS name FROM orders WHERE tenant=$? AND id=ANY($?)",
+   "cost": 276,
+   "shape": [
+    "Index Scan:orders:orders_tenant_id_key"
    ]
   },
   "studio.records.entitlements:763520d7012ecb89": {
@@ -592,7 +624,7 @@
   },
   "store.list.category:6cadd62b2379acab": {
    "query": "SELECT product_id,language_id,name,description FROM product_translations WHERE tenant=$? AND language_id=ANY($?) AND product_id=ANY($?)",
-   "cost": 199,
+   "cost": 195,
    "shape": [
     "Index Scan:product_translations:product_translations_pkey"
    ]
@@ -616,6 +648,13 @@
     "Index Only Scan:orders:order_without_email",
     "Sort",
     "Index Scan:orders:orders_tenant_id_key"
+   ]
+  },
+  "studio.records.entitlements:779e74bb2d923053": {
+   "query": "SELECT id AS \"id!\", coalesce(nullif(concat_ws(?, profile->>?, profile->>?),?), nullif(profile->>?,?), email) AS \"name!\" FROM customers WHERE tenant=$? AND id=ANY($?)",
+   "cost": 132,
+   "shape": [
+    "Index Scan:customers:customers_tenant_id"
    ]
   },
   "store.navigation.level:e75a2e07b4b38fb4": {
@@ -651,29 +690,28 @@
     "Index Scan:category_tree:category_tree_pkey"
    ]
   },
-  "studio.overview:afe97bc037ce2d2f": {
-   "query": "SELECT jsonb_build_object(?,r.source_id,?,r.target_id,?,r.data->?) AS \"pair!\" FROM knowledge_relations r JOIN products p ON p.tenant=r.tenant AND p.id=r.source_id JOIN products q ON q.tenant=r.tenant AND q.id=r.target_id WHERE r.tenant=$? A",
-   "cost": 75,
+  "studio.overview:d3e81e6e7bea5d67": {
+   "query": "SELECT jsonb_build_object(?,r.source_id,?,r.target_id,?,r.data->?,?,r.data->?) AS \"need!\" FROM knowledge_relations r JOIN products p ON p.tenant=r.tenant AND p.id=r.source_id WHERE r.tenant=$? AND r.kind=? ORDER BY r.source_id,r.target_id L",
+   "cost": 57,
    "shape": [
     "Limit",
     "Sort",
     "Nested Loop:Inner",
-    "Nested Loop:Inner",
     "Seq Scan:knowledge_relations",
-    "Memoize",
-    "Index Only Scan:products:products_pkey",
     "Memoize",
     "Index Only Scan:products:products_pkey"
    ]
   },
-  "studio.overview:d3e81e6e7bea5d67": {
-   "query": "SELECT jsonb_build_object(?,r.source_id,?,r.target_id,?,r.data->?,?,r.data->?) AS \"need!\" FROM knowledge_relations r JOIN products p ON p.tenant=r.tenant AND p.id=r.source_id WHERE r.tenant=$? AND r.kind=? ORDER BY r.source_id,r.target_id L",
-   "cost": 64,
+  "studio.overview:afe97bc037ce2d2f": {
+   "query": "SELECT jsonb_build_object(?,r.source_id,?,r.target_id,?,r.data->?) AS \"pair!\" FROM knowledge_relations r JOIN products p ON p.tenant=r.tenant AND p.id=r.source_id JOIN products q ON q.tenant=r.tenant AND q.id=r.target_id WHERE r.tenant=$? A",
+   "cost": 53,
    "shape": [
     "Limit",
     "Sort",
     "Nested Loop:Inner",
+    "Nested Loop:Inner",
     "Seq Scan:knowledge_relations",
+    "Index Only Scan:products:products_pkey",
     "Memoize",
     "Index Only Scan:products:products_pkey"
    ]
@@ -701,6 +739,22 @@
     "Nested Loop:Left",
     "Function Scan",
     "Seq Scan:exposures"
+   ]
+  },
+  "studio.records.entitlements:0cbe3889ec8b8014": {
+   "query": "SELECT DISTINCT ON (product.id) product.id, translation.name AS \"name!\" FROM products product JOIN product_translations translation ON translation.tenant = product.tenant AND translation.product_id IN (product.id, product.parent_id) JOIN la",
+   "cost": 22,
+   "shape": [
+    "Unique",
+    "Incremental Sort",
+    "Nested Loop:Inner",
+    "Nested Loop:Inner",
+    "Index Scan:products:product_option_value_roots",
+    "Bitmap Heap Scan:product_translations",
+    "BitmapOr",
+    "Bitmap Index Scan:product_translations_pkey",
+    "Bitmap Index Scan:product_translations_pkey",
+    "Index Scan:languages:languages_pkey"
    ]
   },
   "studio.overview:cc10bcad9f476a8f": {
@@ -742,58 +796,6 @@
    "shape": [
     "Limit",
     "Index Scan:orders:order_state_page"
-   ]
-  },
-  "studio.overview:024c9222605f17e9": {
-   "query": "SELECT jsonb_build_object(?,r.source_id,?,d.id,?,d.title,?,?) AS \"document!\" FROM knowledge_relations r JOIN products p ON p.tenant=r.tenant AND p.id=r.source_id JOIN knowledge_documents d ON d.tenant=r.tenant AND d.id=r.target_id AND d.vis",
-   "cost": 12,
-   "shape": [
-    "Limit",
-    "Nested Loop:Inner",
-    "Nested Loop:Inner",
-    "Index Only Scan:knowledge_relations:knowledge_relations_pkey",
-    "Seq Scan:knowledge_documents",
-    "Index Only Scan:products:products_pkey"
-   ]
-  },
-  "store.list.page:1d72fa555466cc8b": {
-   "query": "SELECT id,name,category,description,price_decimal AS \"price!: Exact\",tax_rate_decimal AS \"tax_rate!: Exact\",stock,revision,list_price_decimal AS \"list_price: Exact\",regulation_price_decimal AS \"regulation_price: Exact\",reference_price,advan",
-   "cost": 12,
-   "shape": [
-    "Limit",
-    "Merge Join:Anti",
-    "Index Scan:products:product_root_page",
-    "Sort",
-    "Seq Scan:product_channel_visibility"
-   ]
-  },
-  "store.detail:831e9291b9a78a20": {
-   "query": "SELECT id,name,category,description,price_decimal AS \"price!: Exact\",tax_rate_decimal AS \"tax_rate!: Exact\",stock,revision,list_price_decimal AS \"list_price: Exact\",regulation_price_decimal AS \"regulation_price: Exact\",reference_price,advan",
-   "cost": 10,
-   "shape": [
-    "Limit",
-    "Nested Loop:Anti",
-    "Index Scan:products:product_variant_page",
-    "Seq Scan:product_channel_visibility"
-   ]
-  },
-  "store.detail:606f11fc40dfc365": {
-   "query": "SELECT r.id,r.author,r.rating,r.title,r.content,r.verified,r.demo,(r.source_import IS NOT NULL) AS \"imported!\",r.created_at::text AS \"time!\" FROM product_reviews r WHERE r.tenant=$? AND r.approved AND r.product_id=ANY(ARRAY(SELECT p.id FROM",
-   "cost": 9,
-   "shape": [
-    "Limit",
-    "Append:InitPlan 1",
-    "Index Only Scan:products:product_variant_page",
-    "Result",
-    "Sort",
-    "Seq Scan:product_reviews"
-   ]
-  },
-  "store.detail:46d9ddccbc9d6b5d": {
-   "query": "SELECT id,name,category,description,price_decimal AS \"price!: Exact\",tax_rate_decimal AS \"tax_rate!: Exact\",stock,revision,list_price_decimal AS \"list_price: Exact\",regulation_price_decimal AS \"regulation_price: Exact\",reference_price,advan",
-   "cost": 8,
-   "shape": [
-    "Index Scan:products:products_pkey"
    ]
   }
  }

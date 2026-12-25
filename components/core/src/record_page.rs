@@ -66,6 +66,8 @@ pub struct RecordFilter {
     pub party: Option<String>,
     /// Text the names of a record contain, in any letter case.
     pub text: Option<String>,
+    /// The orders the text finds by their number or buyer; a record of one of them matches as well.
+    pub found: Vec<String>,
     /// Only records whose agreed end lies at this moment or later, in seconds since 1970.
     pub ends_from: Option<i64>,
     /// Only records whose agreed end lies before this moment, in seconds since 1970.

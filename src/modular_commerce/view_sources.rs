@@ -56,8 +56,8 @@ fn columns(kind: Kind) -> Vec<Column> {
             model(),
         ],
         Kind::Entitlements => vec![
-            column("subject", &["subjectId"]),
-            column("holder", &["holderId"]),
+            column("subject", &["title", "subjectId"]),
+            column("holder", &["holderName", "holderId"]),
             order(),
             column("uses", &["usedCount", "maxUses"]),
             column("state", &["state"]),
@@ -70,7 +70,7 @@ fn columns(kind: Kind) -> Vec<Column> {
             column("until", &["endsAt"]),
             column("quantity", &["quantity"]),
             order(),
-            column("state", &["state"]),
+            column("state", &["state", "heldUntil"]),
             model(),
         ],
         Kind::Pools => vec![

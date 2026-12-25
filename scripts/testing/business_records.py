@@ -287,6 +287,7 @@ def verify(req, sql, check):
     verify_duties(shop, orders[boats], reader, check)
     verify_agents(shop, tools, reader, check)
     verify_additions(shop, orders[tools], now, check)
+    verify_found_and_held(Shop(req, f'records-found-{tag}'), now, check)
     verify_retail(shop, tools, goods, check)
     verify_times(shop, orders[tools], now, check)
     money = Shop(req, f'records-money-{tag}')
@@ -347,6 +348,48 @@ def verify_places(shop, model, now):
                   {'risk': 'boring'}, {'direction': 'up'}):
         shop.records('rentals', expected=400, **wrong)
     shop.records('splits', expected=400, due='today')
+
+
+def verify_found_and_held(shop, now, check):
+    """The lists find a record by the number of its order and, for who may read it, by its buyer; a time in a cart is held and not booked."""
+    day = 86400
+    shop.post('/capacity/pools', {'resourceKey': 'bench', 'totalCapacity': 9, 'unit': 'place'})
+    parts = [published_sale.part(published_sale.LOAN, shop.product('Bench hire', others={'de': 'Werkbank zur Miete'}), 'bench'),
+             published_sale.part(published_sale.ACCESS, shop.product('Course videos', others={'de': 'Kursvideos'}))]
+    sold = published_sale.publish(shop.call, shop.owner, 'course', parts)
+    term = (now + 3 * day, now + 4 * day)
+    first, second = (shop.order(lambda buyer: published_sale.cart_lines(shop.call, buyer, shop.id, sold, term), f'found-order-{number}') for number in range(2))
+    numbers = shop.records('rentals')['orderNumbers']
+    blind = shop.key('orders.read')
+    for kind in ('rentals', 'reservations', 'entitlements', 'agreements'):
+        found = shop.records(kind, query=numbers[first].lower())
+        assert found['total'] == 1 and [row['orderId'] for row in found['elements']] == [first], (kind, numbers, found)
+        assert shop.records(kind, query=numbers[first], headers=blind)['total'] == 1, kind
+        assert shop.records(kind, query='record%20buy')['total'] == 2, kind
+        assert shop.records(kind, query='record%20buy', headers=blind)['total'] == 0, 'Without the right to read customers nobody finds out who bought'
+        assert shop.records(kind, query='nobody-is-called-this')['total'] == 0
+    check('Every list finds a record by the number of its order, and by its buyer only for members who may read customers')
+
+    def right(locale, headers=None):
+        [row] = shop.records('entitlements', headers={**(headers or shop.owner), 'x-commerce-locale': locale}, order=first)['elements']
+        return row.get('title'), row.get('holderName')
+    assert right('en-GB') == ('Course videos', 'Record Buyer') and right('de-DE') == ('Kursvideos', 'Record Buyer'), right('de-DE')
+    assert right('en-GB', blind) == ('Course videos', None), right('en-GB', blind)
+    check('An access right names the product it was bought with and its holder, the holder only for members who may read customers')
+
+    visitor = shop.visitor()
+    later = {'startsAt': now + 9 * day, 'endsAt': now + 10 * day}
+    held = shop.req('/store-api/commerce/capacity/reserve', {'resourceKey': 'bench', 'quantity': 1, **later}, headers=visitor)['id']
+    [row] = shop.records('reservations', query=held)['elements']
+    assert (row['state'], row['orderId']) == ('tentative', None) and 23 * 3600 < row['heldUntil'] - time.time() <= day + 60, row
+    states = {state: [one['id'] for one in shop.records('reservations', state=state)['elements']] for state in ('tentative', 'committed', 'released')}
+    assert states['tentative'] == [held] and len(states['committed']) == 2 and states['released'] == [], states
+    assert {state: shop.records('reservations', state=state, sort='start')['total'] for state in states} == {'tentative': 1, 'committed': 2, 'released': 0}
+    assert all('heldUntil' not in one for one in shop.records('reservations', state='committed')['elements'])
+    shop.req('/store-api/commerce/capacity/release', {'id': held}, headers=visitor)
+    [row] = shop.records('reservations', query=held)['elements']
+    assert row['state'] == 'released' and 'heldUntil' not in row, row
+    check('A time a cart holds is listed as held until the moment it ends, and as booked once it is ordered')
 
 
 def verify_retail(shop, model, goods, check):

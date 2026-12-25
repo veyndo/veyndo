@@ -129,6 +129,14 @@ impl LineNames {
         Self(named.collect())
     }
 
+    /// What a right of the order was bought with; none for one somebody gave by hand.
+    pub(super) fn of_right(&self, order: &str, right: &str) -> Option<String> {
+        let mut lines = self.0.iter().filter(|((sold, _), _)| sold == order);
+        lines
+            .find(|((sold, line), _)| right_of_line(sold, line) == right)
+            .map(|(_, name)| name.clone())
+    }
+
     /// What these steps of an order are about, each name once.
     pub(super) fn of_steps<'a>(&self, steps: impl Iterator<Item = &'a OrderStep>) -> Vec<String> {
         let mut told = Vec::new();

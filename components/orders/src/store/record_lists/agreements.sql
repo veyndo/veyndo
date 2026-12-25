@@ -15,6 +15,7 @@ WHERE a.tenant=$1
   AND ($2::text[] IS NULL OR a.model_id=ANY($2))
   AND ($3::text[] IS NULL OR a.status=ANY($3))
   AND ($4::text[] IS NULL OR a.agreement_id=ANY($4) OR (starts_with(a.agreement_id,'agr_') AND substr(a.agreement_id,5)=ANY($4)))
-  AND ($5::text IS NULL OR strpos(lower(a.agreement_id||' '||a.model_id),lower($5))>0)
+  AND ($5::text IS NULL OR a.agreement_id=ANY($9::text[]) OR (starts_with(a.agreement_id,'agr_') AND substr(a.agreement_id,5)=ANY($9))
+    OR strpos(lower(a.agreement_id||' '||a.model_id),lower($5))>0)
   AND ($6::bigint IS NULL OR (a.created_at,a.agreement_id)<(to_timestamp(-$6::bigint/1000000.0),$7::text))
 ORDER BY a.created_at DESC, a.agreement_id DESC LIMIT $8

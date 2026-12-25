@@ -924,8 +924,9 @@ describe("the other lists", () => {
         endsAt: 1_797_086_400,
         quantity: 1,
         state: "tentative",
+        heldUntil: Date.UTC(2099, 5, 15, 9) / 1000,
       },
-      ["crane-1", "Not ordered yet", "Held"],
+      ["crane-1", "Not ordered yet", "Held", "until Mon, 15 June 2099"],
     ],
     [
       "pools",
@@ -959,6 +960,38 @@ describe("the other lists", () => {
       },
       ["member_tier", "Ordered as a guest", "15 June 2099"],
     ],
+    [
+      // The product and the person have names; the references behind them say nothing to anybody.
+      "entitlements",
+      {
+        id: "e-3",
+        orderId: "o-r-1",
+        subjectId: "orders:entitlement:member_tier",
+        title: "Hall pass",
+        holderId: "0c37ac1f0c37ac1f0c37ac1f0c37ac1f",
+        holderName: "Rosa Keller",
+        state: "active",
+        usedCount: 0,
+        maxUses: null,
+        validUntil: null,
+      },
+      ["Hall pass", "Rosa Keller"],
+    ],
+    [
+      // Who may not read customers learns that there is one, not a number for it.
+      "entitlements",
+      {
+        id: "e-4",
+        orderId: "o-r-1",
+        subjectId: "gym",
+        holderId: "0c37ac1f0c37ac1f0c37ac1f0c37ac1f",
+        state: "active",
+        usedCount: 0,
+        maxUses: null,
+        validUntil: null,
+      },
+      ["gym", "Customer"],
+    ],
   ] as [RecordKind, object, string[]][])(
     "lists %s with the words of the shop",
     async (kind, record, words) => {
@@ -966,6 +999,7 @@ describe("the other lists", () => {
       await screen.findByText("1 of 1");
       const row = screen.getAllByRole("row")[1]!;
       for (const word of words) expect(row).toHaveTextContent(word);
+      expect(row).not.toHaveTextContent("0c37ac1f");
     },
   );
 

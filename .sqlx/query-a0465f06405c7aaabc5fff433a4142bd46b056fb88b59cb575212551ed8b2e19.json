@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- How many access rights the filter of entitlements.sql matches on all pages.\nSELECT count(*) AS \"total!\"\nFROM order_entitlements e\nLEFT JOIN kernel_agreement_names m ON m.tenant=$1 AND m.name=e.order_id AND m.rank<=1\nWHERE e.tenant=$1\n  AND ($2::text[] IS NULL OR m.model_id=ANY($2) OR (m.model_id IS NULL AND ''=ANY($2)))\n  AND ($3::text[] IS NULL OR (CASE WHEN e.state='active' AND e.valid_until<=extract(epoch FROM economic_now())::bigint\n    THEN 'expired' ELSE e.state END)=ANY($3))\n  AND ($4::text[] IS NULL OR e.order_id=ANY($4))\n  AND ($5::text IS NULL OR e.order_id=ANY($6::text[]) OR strpos(lower(e.id||' '||e.order_id||' '||e.subject_id||' '||e.holder_id),lower($5))>0)\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "total!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray",
+        "TextArray",
+        "TextArray",
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "a0465f06405c7aaabc5fff433a4142bd46b056fb88b59cb575212551ed8b2e19"
+}

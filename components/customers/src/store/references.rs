@@ -39,6 +39,26 @@ pub async fn outside_groups(tx: &mut PgConnection, t: &str, groups: &[String]) -
     .await?)
 }
 
+/// What these customers are called, by their ID: their name, or their address where they gave none.
+pub async fn names(
+    conn: &mut PgConnection,
+    t: &str,
+    ids: &[String],
+) -> Result<Vec<(String, String)>> {
+    Ok(sqlx::query!(
+        r#"SELECT id AS "id!", coalesce(nullif(concat_ws(' ', profile->>'firstName', profile->>'lastName'),''),
+                  nullif(profile->>'name',''), email) AS "name!"
+           FROM customers WHERE tenant=$1 AND id=ANY($2)"#,
+        t,
+        ids
+    )
+    .fetch_all(conn)
+    .await?
+    .into_iter()
+    .map(|r| (r.id, r.name))
+    .collect())
+}
+
 /// Customers one statement reads while names are compared.
 const NAMED: i64 = 5000;
 
