@@ -34,9 +34,9 @@ def check(text):
     checks.append(text)
     print('PASS', text)
 
-def register(label):
+def register(label, **opening):
     return request('/api/auth/register', {'name': 'Fashion test', 'email': f'{label}-{suffix}@example.test',
-        'password': 'Synthetic-fashion-2026!', 'workspaceId': f'{label}-{suffix}', 'workspaceName': 'Fashion demo'})
+        'password': 'Synthetic-fashion-2026!', 'workspaceId': f'{label}-{suffix}', 'workspaceName': 'Fashion demo', **opening})
 
 with (ROOT / 'artifacts/fashion-demo-server.log').open('w') as log:
     server = serve(env, base, log)
@@ -56,6 +56,15 @@ with (ROOT / 'artifacts/fashion-demo-server.log').open('w') as log:
             assert len(detail['variants']) == 3
             assert {p['options']['size'] for p in detail['variants']} == {'S','M','L'}
         check('All four content languages and actual purchasable size variants are provisioned')
+        # The same catalogue in a shop that was opened in German: German without a language of the reader, and complete in the others.
+        german = register('fashion-german', locale='de-DE')
+        gh = {'x-tenant': german['workspace']}
+        for asked, coat, cream in [({}, 'Harbor Wollmantel', 'Haferbeige'), ({'x-commerce-locale': 'en-GB'}, 'Harbor Wool Coat', 'Oatmeal'),
+                ({'x-commerce-locale': 'fr-FR'}, 'Manteau en laine Harbor', 'Avoine')]:
+            detail = request('/store-api/product/coat', headers={**gh, **asked})
+            assert {p['name'] for p in [detail['product'], *detail['variants']]} == {coat}, detail
+            assert request('/store-api/product/knit-s', headers={**gh, **asked})['product']['extra']['optionLabels']['color'] == cream
+        check('A shop opened in German shows the demo catalogue in German and complete in its other languages')
         nav = request('/store-api/navigation', headers={**h,'x-commerce-locale':'de-DE'})
         assert 'Jacken & Mäntel' in json.dumps(nav, ensure_ascii=False), nav
         for asset in json.loads((ROOT/'fixtures/fashion-artwork.json').read_text())['assets']:
@@ -122,6 +131,24 @@ with (ROOT / 'artifacts/fashion-demo-server.log').open('w') as log:
         assert request('/store-api/product/coat-s', headers=h)['product']['stock'] == stock-1
         assert any(o['id']==order['id'] for o in request('/api/search/order', {}, merchant)['data'])
         check('Fresh-process restart preserves edited prices, reserved stock and orders instead of reseeding them')
+        # An installation without demo data: the first product is the merchant's own, in their language.
+        stop(server)
+        server = serve({**env, 'SEED_DEMO': 'false'}, base, log)
+        bare = register('fashion-bare', locale='es-ES')
+        bh = {'x-tenant': bare['workspace']}
+        assert request('/store-api/product', {}, bh)['elements'] == []
+        empty = {'name': None, 'description': None}
+        created = request('/api/merchant/products', {'revision': 0, 'extra': {},
+            'translations': {'en': empty, 'de': empty, 'fr': empty, 'es': {'name': 'Camisa de lino', 'description': ''}},
+            'catalog': {'active': True, 'productNumber': 'LINO-1', 'parentId': None, 'options': {}, 'categoryIds': []},
+            'commerce': {'price': 49, 'taxRate': 19, 'stock': 2, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None,
+                'deliveryDays': 3, 'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}}},
+            {**bh, 'Authorization': 'Bearer ' + bare['token']})
+        for locale, root in [('es-ES', 'Catálogo'), ('en-GB', 'Catalog')]:
+            lh = {**bh, 'x-commerce-locale': locale}
+            assert [(p['id'], p['name']) for p in request('/store-api/product', {}, lh)['elements']] == [(created['id'], 'Camisa de lino')]
+            assert [c['name'] for c in request('/store-api/navigation', headers=lh)['elements']] == [root]
+        check('Without demo data a shop opened in Spanish starts empty and takes its first product in Spanish')
     finally:
         stop(server)
 print(json.dumps({'checks':len(checks),'realMoneyCharged':False,'products':12,'skus':34}))

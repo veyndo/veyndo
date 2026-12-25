@@ -1,12 +1,13 @@
 //! Settings writes: the shared basis, channel overrides and their selective release, guarded against stranding methods, groups, currencies, tax classes and languages. Cross-component checks come through the settings port.
 use crate::Settings;
-use crate::domain::defaults::decode;
+use crate::domain::defaults::{NewSettings, decode};
 use crate::domain::patch::{difference, resolve};
 use crate::domain::validation::validate;
 use crate::ports::MethodArea as Area;
 use crate::ports::{SettingsGuards, SettingsHost};
 use crate::service::read_cache::config;
 use crate::store::group_usage::guard as group_guard;
+use crate::store::provisioning;
 use crate::store::settings::{self, scoped_locked};
 use crate::store::settings_view;
 use crate::types::events::{ChannelConfigured, CommerceConfigured};
@@ -78,6 +79,25 @@ async fn guard(
         }
     }
     Ok(())
+}
+/// Stores the first settings of a new shop after the checks an ordinary save runs. The business models they name are
+/// activated, as when a merchant ticks them.
+pub async fn open(
+    guards: &dyn SettingsGuards,
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    t: &str,
+    settings: &NewSettings,
+) -> Result<()> {
+    let data = json!(settings);
+    let s = decode(data.clone())?;
+    validate(&s, &|v| guards.condition(v))?;
+    let before = Settings {
+        active_business_models: Vec::new(),
+        ..s.clone()
+    };
+    guard(guards, tx, t, &before, &s, None).await?;
+    register(tx, &s).await?;
+    provisioning::insert_settings(tx, t, data).await
 }
 /// A settings save: the complete configuration and the revisions it was edited at.
 #[derive(Deserialize, Default)]

@@ -1,7 +1,7 @@
-//! Backward-compatible enrichment of existing configuration with bundled translated method labels.
-use crate::types::settings::Settings;
-use serde::Deserialize;
-use serde_json::{Value, json};
+//! The bundled settings: what a new shop starts with, and the translated method labels existing configuration lacks.
+use crate::types::settings::{BusinessModelRef, Settings};
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value, json};
 use std::collections::HashMap;
 use veyndo_core::document::lenient;
 use veyndo_core::localized::Text;
@@ -14,12 +14,37 @@ pub fn decode(v: Value) -> Result<Settings> {
         .map_err(|_| bad("Invalid commerce configuration"))
 }
 
+const BUNDLED: &str = include_str!("../../../../fixtures/demo-settings.json");
+
+/// The settings document a new shop starts with.
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NewSettings {
+    locales: Vec<String>,
+    pub main_locale: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    active_business_models: Vec<BusinessModelRef>,
+    #[serde(flatten)]
+    rest: Map<String, Value>,
+}
+
+/// The bundled settings for a shop whose owner speaks `locale` and runs these models. The main language is the content
+/// language of new shops that `locale` speaks; without one, or in another language, the bundled one stays.
+pub fn opening(locale: Option<&str>, models: Vec<BusinessModelRef>) -> NewSettings {
+    let mut settings: NewSettings = serde_json::from_str(BUNDLED).expect("settings fixture");
+    let language = |locale: &str| locale.split('-').next().map(str::to_ascii_lowercase);
+    let asked = locale.and_then(language);
+    if let Some(own) = (settings.locales.iter()).find(|own| asked == language(own)) {
+        settings.main_locale.clone_from(own);
+    }
+    settings.active_business_models = models;
+    settings
+}
+
 pub fn enrich_defaults(mut s: Settings) -> Settings {
     static DEFAULTS: std::sync::OnceLock<Bundled> = std::sync::OnceLock::new();
-    let defaults = DEFAULTS.get_or_init(|| {
-        serde_json::from_str(include_str!("../../../../fixtures/demo-settings.json"))
-            .expect("settings fixture")
-    });
+    let defaults =
+        DEFAULTS.get_or_init(|| serde_json::from_str(BUNDLED).expect("settings fixture"));
     for v in &mut s.shipping {
         if v.translations.is_empty() {
             v.translations = builtin(&defaults.shipping, &v.id, &v.name, &s.main_locale);
@@ -83,12 +108,56 @@ fn builtin(records: &[BundledRecord], id: &str, name: &str, main: &str) -> HashM
 
 #[cfg(test)]
 mod tests {
-    use super::{decode, enrich_defaults};
+    use super::{BusinessModelRef, decode, enrich_defaults, opening};
+    use crate::domain::validation::validate;
     use crate::types::settings::Settings;
     use serde_json::{Value, json};
 
     fn fixture() -> Value {
         serde_json::from_str(include_str!("../../../../fixtures/demo-settings.json")).unwrap()
+    }
+
+    #[test]
+    fn a_new_shop_starts_in_the_language_of_its_owner() {
+        for (asked, main) in [
+            (None, "en-GB"),
+            (Some("de-DE"), "de-DE"),
+            (Some("es-ES"), "es-ES"),
+            (Some("fr-FR"), "fr-FR"),
+            // A new shop has one region of each language, and a merchant from another one still reads it.
+            (Some("de-AT"), "de-DE"),
+            (Some("de"), "de-DE"),
+            (Some("en-US"), "en-GB"),
+            (Some("it-IT"), "en-GB"),
+            (Some(""), "en-GB"),
+            (Some("deutsch"), "en-GB"),
+        ] {
+            let settings = opening(asked, vec![]);
+            assert_eq!(settings.main_locale, main, "{asked:?}");
+            let settings = decode(json!(settings)).unwrap();
+            assert_eq!(settings.main_locale, main);
+            assert_eq!(json!(settings.locales), fixture()["locales"]);
+            validate(&settings, &|_| Ok(())).unwrap();
+        }
+        // Without a language or a model the document is the bundled one, as before.
+        assert_eq!(json!(opening(None, vec![])), fixture());
+    }
+
+    #[test]
+    fn a_new_shop_runs_the_models_it_was_opened_with() {
+        let rental = BusinessModelRef {
+            id: "rental".into(),
+            version: "1.0.0".into(),
+        };
+        let settings = json!(opening(Some("de-DE"), vec![rental.clone()]));
+        assert_eq!(
+            settings["activeBusinessModels"],
+            json!([{"id":"rental","version":"1.0.0"}])
+        );
+        let settings = decode(settings).unwrap();
+        validate(&settings, &|_| Ok(())).unwrap();
+        let twice = decode(json!(opening(None, vec![rental.clone(), rental]))).unwrap();
+        assert!(validate(&twice, &|_| Ok(())).is_err());
     }
 
     #[test]

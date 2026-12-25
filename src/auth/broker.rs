@@ -1,5 +1,5 @@
 //! Optional trusted identity exchange: signatures bind route, audience, expiry and one-use nonce.
-use super::{email, hash_password, provision_shop};
+use super::{Opening, email, hash_password, provision_shop};
 use crate::catalog_model::prototype_products;
 use crate::foundation::App;
 use axum::Json;
@@ -36,6 +36,10 @@ struct ExchangeClaims {
     #[serde(deserialize_with = "lenient")]
     session_token: Option<String>,
     demo_catalog: Value,
+    /// The language of the person signing up and the business models they run. Only a new shop reads them.
+    #[serde(deserialize_with = "lenient")]
+    locale: Option<String>,
+    business_models: Value,
 }
 
 pub(crate) async fn exchange(State(a): State<App>, Json(v): Json<Value>) -> Result<Json<Value>> {
@@ -87,18 +91,16 @@ pub(crate) async fn exchange(State(a): State<App>, Json(v): Json<Value>) -> Resu
         }
     } else {
         seeded = claims.demo_catalog == true;
-        sandbox = Some(
-            provision_shop(
-                &mut tx,
-                &user,
-                shop,
-                shop_name,
-                String::new(),
-                claims.demo_catalog == true,
-                false,
-            )
-            .await?,
-        );
+        let business_models = super::provision::model_ids(&claims.business_models)?;
+        let opening = Opening {
+            slug: shop,
+            name: shop_name,
+            locale: claims.locale.as_deref(),
+            business_models: &business_models,
+            demo_catalog: seeded,
+            demo_customer: None,
+        };
+        sandbox = Some(provision_shop(&mut tx, &user, opening).await?);
     }
     tx.commit().await?;
     if let Some(sandbox) = sandbox {

@@ -1,6 +1,6 @@
 //! Create an isolated merchant workspace from synthetic template data.
 //! Registration cannot claim existing tenants or assign a global administrator.
-use super::{email, hash_password, issue_session, name, password};
+use super::{Opening, email, hash_password, issue_session, name, password};
 use crate::catalog_model::prototype_products;
 use crate::foundation::App;
 use axum::Json;
@@ -51,8 +51,15 @@ pub(crate) async fn register_user(
     {
         return Err(conflict("Email already registered; sign in instead"));
     }
-    let sandbox =
-        super::provision::provision(&mut tx, &user, slug, shop_name, demo_password).await?;
+    let opening = Opening {
+        slug,
+        name: shop_name,
+        locale: input.locale.as_deref(),
+        business_models: input.business_models.as_deref().unwrap_or_default(),
+        demo_customer: Some(demo_password),
+        ..Opening::default()
+    };
+    let sandbox = super::provision::provision(&mut tx, &user, opening).await?;
     tx.commit().await?;
     a.apps.sandboxes.insert(slug.into(), Arc::new(sandbox));
     for p in prototype_products(&a, slug).await? {

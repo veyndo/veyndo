@@ -15,7 +15,7 @@ def req(path, body=None, headers=None, method=None, expected=200):
     return data
 def check(s): checks.append(s); print('PASS',s)
 def headers(s,tenant=None):return {'Authorization':'Bearer '+s['token'],'x-tenant':tenant or s['workspace']}
-def register(label):return req('/api/auth/register',{'name':label,'email':label+'-'+suffix+'@example.test','password':password,'workspaceId':label+'-'+suffix,'workspaceName':label.title()+' Demo'})
+def register(label,expected=200,**opening):return req('/api/auth/register',{'name':label,'email':label+'-'+suffix+'@example.test','password':password,'workspaceId':label+'-'+suffix,'workspaceName':label.title()+' Demo',**opening},expected=expected)
 def invite(owner, role, label):
     i=req('/api/workspace/invitations',{'email':label+'-'+suffix+'@example.test','role':role},headers(owner))
     s=req('/api/auth/accept',{'name':label.title(),'password':password,'invitationToken':i['token']})
@@ -51,6 +51,50 @@ assert req('/api/agent/conversations',headers=oh)['conversations']==[]
 assert len(req('/api/search/product',{},oh)['elements'])==6
 assert len(req('/store-api/product/mug',headers={'x-tenant':owner['workspace']})['variants'])==4
 check('new workspace starts with isolated synthetic catalog and empty private activity')
+# A shop starts in the language its owner signs up in and with the business models they named; a caller that names neither
+# gets the shop it always got.
+def settings(h):return req('/api/merchant/commerce',headers=h)
+def names(h,locale,path='/store-api/product'):
+    if path=='/store-api/product':return {p['id']:p['name'] for p in req(path,{},{**h,'x-commerce-locale':locale})['elements']}
+    return [e['name'] for e in req(path,headers={**h,'x-commerce-locale':locale})['elements']]
+def first_product(name,number,**texts):
+    return {'revision':0,'translations':{**{l:{'name':None,'description':None} for l in ['en','de','es','fr']},'de':{'name':name,'description':''},**texts},'extra':{},'catalog':{'active':True,'productNumber':number,'parentId':None,'options':{},'categoryIds':[]},'commerce':{'price':49.9,'taxRate':19,'stock':4,'minPurchase':1,'purchaseSteps':1,'maxPurchase':None,'deliveryDays':3,'listPrice':None,'advancedPrices':[],'media':[],'properties':{}}}
+plain=settings(oh)['data']; assert plain['mainLocale']=='en-GB' and 'activeBusinessModels' not in plain
+german=register('hofladen',locale='de-DE',businessModels=['rental','booking-capacity']); gh=headers(german); public={'x-tenant':german['workspace']}
+saved=settings(gh); assert {**saved['data'],'mainLocale':'en-GB','activeBusinessModels':None}=={**plain,'activeBusinessModels':None}
+assert saved['data']['mainLocale']=='de-DE' and saved['data']['activeBusinessModels']==[{'id':'rental','version':'1.0.0'},{'id':'booking-capacity','version':'1.0.0'}],saved
+running=req('/api/merchant/commerce/models/active',headers=gh); assert [m['id'] for m in running['models']]==['rental','booking-capacity'] and running['unresolved']==[],running
+req('/api/merchant/commerce',{'revision':saved['revision'],'data':saved['data']},gh,'PUT')
+context=req('/store-api/context',headers=public); assert context['locale']==context['mainLocale']=='de-DE',context
+check('a shop opened in German runs in German with the named business models, and its settings save unchanged')
+for locale,mug,shelf,root in [('de-DE','Terra Becher','Line Regal','Katalog'),('en-GB','Everyday Cup','Line Shelf','Catalog'),('fr-FR','Tasse Terra','Étagère Line','Catalogue'),('es-ES','Taza Terra','Estante Line','Catálogo')]:
+    shown=names(public,locale); assert (shown['mug'],shown['shelf'])==(mug,shelf),shown
+    assert {v['name'] for v in req('/store-api/product/mug',headers={**public,'x-commerce-locale':locale})['variants']}=={mug}
+    assert root in names(public,locale,'/store-api/navigation')
+    studio={p['id']:p['name'] for p in req('/api/search/product',{},{**gh,'x-commerce-locale':locale})['elements']}; assert studio['mug']==mug,studio
+texts=req('/api/merchant/products/mug',headers=gh)['translations']; assert texts['de']['name']=='Terra Becher' and texts['en']=={'name':'Everyday Cup','description':'Hand-finished stoneware, dishwasher safe.'},texts
+assert {f['data']['locale'] for f in req('/api/automation',headers=gh)['flows']}=={'de-DE'}
+check('the demo catalogue, categories and flows of a German shop read in German and in every other language of the shop')
+# This is what Studio sends for the first product of a German merchant; an empty text in another language stays refused.
+item=req('/api/merchant/products',first_product('Leinenhemd','LIN-1'),gh)['id']
+req('/api/merchant/products',first_product('Leinenhose','LIN-2',en={'name':'','description':''}),gh,expected=400)
+for locale in ['de-DE','en-GB']:assert names(public,locale)[item]=='Leinenhemd'
+stage=req('/api/environments',{'name':'Entwurf'},gh)['id']; sh={**gh,'x-tenant':stage}
+assert settings(sh)['data']==saved['data'] and names(sh,'de-DE')[item]=='Leinenhemd' and names(sh,'en-GB')['mug']=='Everyday Cup'
+assert req('/api/environments/'+stage+'/diff',headers=gh)['changes']==[]
+check('a German merchant creates the first product in German only, and a sandbox of the shop has language, models and texts')
+second_shop=req('/api/workspaces',{'workspaceId':'zweiter-'+suffix,'workspaceName':'Zweiter Laden','locale':'de-DE','businessModels':['physical-goods']},gh)
+data=settings(headers(second_shop))['data']; assert data['mainLocale']=='de-DE' and [m['id'] for m in data['activeBusinessModels']]==['physical-goods'],data
+for label,opening,main in [('without',{},'en-GB'),('unknown',{'locale':'xx-XX','businessModels':[]},'en-GB'),('odd',{'locale':7,'businessModels':None},'en-GB'),('austrian',{'locale':'de-AT'},'de-DE')]:
+    made=req('/api/workspaces',{'workspaceId':label+'-'+suffix,'workspaceName':label,**opening},gh); data=settings(headers(made))['data']
+    assert data['mainLocale']==main and 'activeBusinessModels' not in data,(label,data)
+for path,body in [('/api/auth/register',{'name':'Refused','email':'refused-'+suffix+'@example.test','password':password}),('/api/workspaces',{'workspaceName':'Refused'})]:
+    wrong={**body,'workspaceId':'refused-'+suffix,'businessModels':['rental','leasing']}
+    assert req(path,wrong,gh if path=='/api/workspaces' else None,expected=400)['errors'][0]['detail']=='Unknown business-model profile leasing'
+    req(path,{**wrong,'businessModels':['rental','rental']},gh if path=='/api/workspaces' else None,expected=400)
+req('/api/workspaces',{'workspaceName':'Refused','workspaceId':'refused-'+suffix,'businessModels':'rental'},gh,expected=400)
+assert register('refused')['user']['email']=='refused-'+suffix+'@example.test'
+check('another shop takes the same fields; unknown languages change nothing, and an unknown model is named and creates neither account nor shop')
 viewer=invite(owner,'viewer','reader'); editor=invite(owner,'editor','editor'); admin=invite(owner,'admin','admin'); vh=headers(viewer); eh=headers(editor); ah=headers(admin)
 check('single-use invitations create personal reader, editor and administrator memberships')
 assert len(req('/api/search/product',{},vh)['elements'])==6

@@ -72,6 +72,26 @@ with (ROOT/'artifacts/identity-broker-server.log').open('w') as log:
         assert not call('/store-api/product',{}, {'x-tenant':other})['elements']
         assert call('/store-api/company',headers={'x-tenant':other})['data']['brandName']=='Other'
         check('New shops show their own supplied display name without inventing a legal issuer')
+        # The hosted start page says which language the merchant signs up in and what the business does.
+        for shop_id,demo,claims in [('laden-'+suffix,True,{'locale':'de-DE','businessModels':['booking-capacity','services']}),('leer-'+suffix,False,{'locale':'de-DE'}),('plain-'+suffix,True,{})]:
+            session=call(path,signed(path,shop_id,workspaceId=shop_id,workspaceName='Hofladen',demoCatalog=demo,**claims))
+            sh={'x-tenant':shop_id,'Authorization':'Bearer '+session['token']}
+            settings=call('/api/merchant/commerce',headers=sh)['data']
+            assert settings['mainLocale']==claims.get('locale','en-GB'),settings['mainLocale']
+            assert [m['id'] for m in settings.get('activeBusinessModels',[])]==claims.get('businessModels',[]),settings
+            for locale,coat,root in [('de-DE','Harbor Wollmantel','Katalog'),('en-GB','Harbor Wool Coat','Catalog')]:
+                lh={'x-tenant':shop_id,'x-commerce-locale':locale}
+                names={p['id']:p['name'] for p in call('/store-api/product',{'limit':100},lh)['elements']}
+                assert names.get('coat')==(coat if demo else None) and len(names)==(12 if demo else 0),names
+                assert root in [c['name'] for c in call('/store-api/navigation',headers=lh)['elements']]
+        laden='laden-'+suffix
+        # Later sign-ins name the same claims; the settings are the merchant's now, and the claims of a new shop are checked.
+        call(path,signed(path,laden,workspaceId=laden,workspaceName='Hofladen',locale='fr-FR',businessModels=['leasing']))
+        assert call('/store-api/context',headers={'x-tenant':laden})['mainLocale']=='de-DE'
+        for wrong in [['leasing'],'rental']:
+            refused=call(path,signed(path,'wrong-'+suffix,workspaceId='wrong-'+suffix,workspaceName='Wrong',businessModels=wrong),expected=400)
+            assert ('leasing' if wrong==['leasing'] else 'businessModels') in refused['errors'][0]['detail'],refused
+        check('Signed language and business models open a new shop with and without the demo catalogue and never touch an existing one')
         call(path,signed(path,'second-'+suffix,workspaceId=shop,workspaceName='Foreign'),expected=409)
         call(path,signed(path,subject,email='changed-'+suffix+'@example.test',workspaceId=shop,workspaceName='Test'),expected=409)
         check('Foreign shop takeover and silent identity-email relinking fail; opt-out produces an empty catalog')

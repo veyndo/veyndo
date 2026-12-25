@@ -5,16 +5,21 @@ use crate::store::shops;
 use serde_json::Value;
 use serde_json::json;
 use std::env;
+use veyndo_catalog::store::demo_template::{insert_template, translate_categories};
 use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_intelligence::knowledge;
+use veyndo_pricing::domain::context::SYSTEM_LANGUAGE;
+use veyndo_shop::domain::defaults::opening;
+use veyndo_shop::store::languages;
 
 pub(crate) fn template() -> Value {
     serde_json::from_str(include_str!("../fixtures/fashion-catalog.json"))
         .expect("valid bundled fashion catalogue")
 }
 
-pub(crate) async fn insert(tx: &mut sqlx::PgConnection, tenant: &str) -> Result<()> {
+/// Copies the demo catalogue into a new shop whose main language is `main`.
+pub(crate) async fn insert(tx: &mut sqlx::PgConnection, tenant: &str, main: &str) -> Result<()> {
     let source = match env::var("DEMO_CATALOG").as_deref() {
         Ok("legacy-furniture") => {
             serde_json::from_str(include_str!("../fixtures/demo-catalog.json")).unwrap()
@@ -22,7 +27,10 @@ pub(crate) async fn insert(tx: &mut sqlx::PgConnection, tenant: &str) -> Result<
         Ok("fashion") | Err(_) => template(),
         Ok(_) => return Err(bad("Unsupported demo catalogue")),
     };
-    veyndo_catalog::store::demo_template::insert_template(tx, tenant, source).await
+    let language = languages::id_of(tx, main)
+        .await?
+        .ok_or(bad("Unknown main language"))?;
+    insert_template(tx, tenant, source, &language).await
 }
 
 /// An opt-in built-in demo is added once; subsequent starts never replace merchant edits or orders.
@@ -31,11 +39,8 @@ pub(crate) async fn seed_builtin(a: &App) -> Result<()> {
     if !shops::create(&mut tx, "nord-atelier", "Nord Atelier").await? {
         return Ok(());
     }
-    veyndo_catalog::store::demo_template::insert_template(&mut tx, "nord-atelier", template())
-        .await?;
-    let settings: Value =
-        serde_json::from_str(include_str!("../fixtures/demo-settings.json")).unwrap();
-    shops::insert_settings(&mut tx, "nord-atelier", settings).await?;
+    insert_template(&mut tx, "nord-atelier", template(), SYSTEM_LANGUAGE).await?;
+    shops::insert_settings(&mut tx, "nord-atelier", json!(opening(None, vec![]))).await?;
     shops::seed_automation(&mut *tx, "nord-atelier").await?;
     crate::categories::seed(&mut tx, "nord-atelier").await?;
     categories(&mut tx, "nord-atelier").await?;
@@ -58,7 +63,7 @@ pub(crate) async fn seed_builtin(a: &App) -> Result<()> {
 }
 
 pub(crate) async fn categories(tx: &mut sqlx::PgConnection, tenant: &str) -> Result<()> {
-    veyndo_catalog::store::demo_template::translate_categories(tx, tenant, &template()).await
+    translate_categories(tx, tenant, &template()).await
 }
 
 #[cfg(test)]

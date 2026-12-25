@@ -39,17 +39,14 @@ pub(crate) async fn bootstrap_operator() {
             .await
             .expect("Operator account");
         let slug = format!("operator-{}", &user[..12]);
-        auth::provision_shop(
-            &mut tx,
-            &user,
-            &slug,
-            "Operator workspace",
-            String::new(),
-            false,
-            false,
-        )
-        .await
-        .expect("Operator workspace");
+        let opening = auth::Opening {
+            slug: &slug,
+            name: "Operator workspace",
+            ..auth::Opening::default()
+        };
+        auth::provision_shop(&mut tx, &user, opening)
+            .await
+            .expect("Operator workspace");
         user
     };
     platform::grant_operator(&mut tx, &user)

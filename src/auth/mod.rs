@@ -24,7 +24,7 @@ pub(crate) use permissions::*;
 mod provision;
 pub(crate) mod recovery_entry;
 mod registration;
-pub(crate) use provision::{create_workspace, provision_shop};
+pub(crate) use provision::{Opening, create_workspace, provision_shop};
 pub(crate) mod mfa;
 mod sessions;
 pub(crate) use credentials::*;

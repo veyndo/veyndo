@@ -60,9 +60,13 @@ pub(super) async fn create(
         actor.to_string()
     };
     let mut tx = a.db.begin().await?;
-    let sandbox =
-        crate::auth::provision_shop(&mut tx, &owner, id, name.trim(), String::new(), seed, false)
-            .await?;
+    let opening = crate::auth::Opening {
+        slug: id,
+        name: name.trim(),
+        demo_catalog: seed,
+        ..crate::auth::Opening::default()
+    };
+    let sandbox = crate::auth::provision_shop(&mut tx, &owner, opening).await?;
     crate::store::platform::audit_shop_created(
         &mut tx,
         actor,

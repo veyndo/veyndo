@@ -15,6 +15,12 @@ pub struct Register {
     pub workspace_id: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub workspace_name: Option<String>,
+    /// The language the owner signs up in; the shop starts in it where new shops have it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub locale: Option<String>,
+    /// Built-in business models the shop starts with, by id.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub business_models: Option<Vec<String>>,
 }
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -46,6 +52,12 @@ mod tests {
             )
             .is_ok()
         );
+        let opening = serde_json::from_str::<Register>(
+            r#"{"email":"a@b.c","name":"A","password":"long password","workspaceId":"example","locale":"de-DE","businessModels":["rental"]}"#,
+        )
+        .unwrap();
+        assert_eq!(opening.locale.as_deref(), Some("de-DE"));
+        assert_eq!(opening.business_models, Some(vec!["rental".to_owned()]));
         assert!(
             serde_json::from_str::<Integration>(
                 r#"{"name":"key","permissions":"owner","expiresInDays":1}"#
