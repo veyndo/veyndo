@@ -155,7 +155,7 @@
       ],
       "implementation": [
         "src/pricing.rs",
-        "src/commerce/delivery.rs"
+        "components/checkout/src/service/delivery.rs"
       ],
       "gates": [
         [
