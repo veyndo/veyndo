@@ -2248,8 +2248,8 @@
     },
     "components/catalog/src/store/demo_template.rs": {
       "status": "unproved",
-      "sha256": "2ccdcdc4040126b0106df7f07084ae7bd75a47ca2d0f7de90b056dbb6f87d9b2",
-      "review": "Release merge of batches I and J: typed event modules, exact catalog store, forward migrations, provisioning and UX fixes reviewed; no adapter claimed as proved"
+      "sha256": "87f661d61dc14a731a6d90372ded0985e4ffa160947b0d839ed5051cd6078b9c",
+      "review": "Agent review (not a human one): a new shop starts in the language of its owner and with the built-in models named at sign-up; opening settings, texts of the demo template and provisioning arguments; no price, amount, stock or proved rule changed"
     },
     "components/catalog/src/store/exact.rs": {
       "status": "unproved",
@@ -3683,8 +3683,8 @@
     },
     "components/identity/src/types/envelopes.rs": {
       "status": "unproved",
-      "sha256": "4deaaca4a8e15dc82abf7ed7f723cafc2cab9dbe6315b74dbe4cab73a11c371b",
-      "review": "Sessions, invitations, MFA, integration keys and broker assertions moved into the identity component without behaviour change"
+      "sha256": "d48bdc8fdbaf3d6b73797fcac4bf225362cab9e761a2cb582dc6f0a23feba789",
+      "review": "Agent review (not a human one): a new shop starts in the language of its owner and with the built-in models named at sign-up; opening settings, texts of the demo template and provisioning arguments; no price, amount, stock or proved rule changed"
     },
     "components/identity/src/types/events.rs": {
       "status": "unproved",
@@ -6353,8 +6353,8 @@
     },
     "components/shop/src/domain/defaults.rs": {
       "status": "unproved",
-      "sha256": "fbea8ffa33f4708de1c1ff48b43c351e08ab3689c924799ecc14e05a58ade520",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "232dbe6097d246a2a3cf5aea2b5c4bf6539a31521b536f394724ac37a2e2e3b4",
+      "review": "Agent review (not a human one): a new shop starts in the language of its owner and with the built-in models named at sign-up; opening settings, texts of the demo template and provisioning arguments; no price, amount, stock or proved rule changed"
     },
     "components/shop/src/domain/language_selection.rs": {
       "status": "unproved",
@@ -6483,8 +6483,8 @@
     },
     "components/shop/src/service/settings_writes.rs": {
       "status": "unproved",
-      "sha256": "15f6948773e6eb303edb23e42f71459854cd640316102f4f845026ef1babd2c5",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "83f27d1b44dddf76be6344d958e098a5b1398bd5e4ba33c6d0bf70b1181776f1",
+      "review": "Agent review (not a human one): a new shop starts in the language of its owner and with the built-in models named at sign-up; opening settings, texts of the demo template and provisioning arguments; no price, amount, stock or proved rule changed"
     },
     "components/shop/src/service.rs": {
       "status": "unproved",
@@ -10388,8 +10388,8 @@
     },
     "src/auth/broker.rs": {
       "status": "unproved",
-      "sha256": "d17ccaea2b9e03dc4d2198d40005361f9d0d0b5e144fcfda90ac39233e88e1ef",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "4d6b4d97296233b12ea6858205d0b9724be62044c6d6b7ef93bb9b071f813ca3",
+      "review": "Agent review (not a human one): a new shop starts in the language of its owner and with the built-in models named at sign-up; opening settings, texts of the demo template and provisioning arguments; no price, amount, stock or proved rule changed"
     },
     "src/auth/broker_credentials.rs": {
       "status": "unproved",
@@ -10468,8 +10468,8 @@
     },
     "src/auth/mod.rs": {
       "status": "unproved",
-      "sha256": "5ea0e58aa95dfe7667544aef8115f037d4b4f885e98045a1860283e100922454",
-      "review": "Batch A: customer accounts, account orders, sign-in throttle, handoff and roles move into customers, orders and identity"
+      "sha256": "95fce4b6ce273be34d04885bd8ba14d5bb222cc433302e0707ce3806ea6b40e3",
+      "review": "Agent review (not a human one): a new shop starts in the language of its owner and with the built-in models named at sign-up; opening settings, texts of the demo template and provisioning arguments; no price, amount, stock or proved rule changed"
     },
     "src/auth/permissions.rs": {
       "status": "unproved",
@@ -10478,8 +10478,8 @@
     },
     "src/auth/provision.rs": {
       "status": "unproved",
-      "sha256": "5411083a423bfe0ffb521995912dbdfd9fa1c5b1e653a3383a2fb92b754dee15",
-      "review": "Phase 4 Glass platform, portable handover, and production hardening"
+      "sha256": "1524e9dba2c0fdfc5570a324cdc3e965358afce0a6f1557a8322b4d11030386a",
+      "review": "Agent review (not a human one): a new shop starts in the language of its owner and with the built-in models named at sign-up; opening settings, texts of the demo template and provisioning arguments; no price, amount, stock or proved rule changed"
     },
     "src/auth/recovery_entry.rs": {
       "status": "unproved",
@@ -10488,8 +10488,8 @@
     },
     "src/auth/registration.rs": {
       "status": "unproved",
-      "sha256": "48049679502284a76169dc5ae0cbc0b30c56a9af8af3b043f808a026862d8e36",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "24160059ea866b5cbc7bb32dd0feaf9ff8fa934618e2948c3bf8f9041746ff48",
+      "review": "Agent review (not a human one): a new shop starts in the language of its owner and with the built-in models named at sign-up; opening settings, texts of the demo template and provisioning arguments; no price, amount, stock or proved rule changed"
     },
     "src/auth/roles.rs": {
       "status": "unproved",
@@ -11103,8 +11103,8 @@
     },
     "src/demo_catalog.rs": {
       "status": "unproved",
-      "sha256": "c250d5edf655644fa71138cad4547376ba915e01d98ca103dca3ce9d6c7ae6e4",
-      "review": "Localized variant option value names: new pure catalog module option_values (validation, per-locale resolution into extra.optionLabels, display); hydration, cart line labels, product detail variant label and storefront search read it; numbering, pricing and stock unchanged"
+      "sha256": "6dc97bfa52930de96131e667b2e31867f39193b7a4d7768d7f6b69aa724c97d8",
+      "review": "Agent review (not a human one): a new shop starts in the language of its owner and with the built-in models named at sign-up; opening settings, texts of the demo template and provisioning arguments; no price, amount, stock or proved rule changed"
     },
     "src/developer/agent_connection.rs": {
       "status": "unproved",
@@ -12113,8 +12113,8 @@
     },
     "src/platform/bootstrap.rs": {
       "status": "unproved",
-      "sha256": "c344b3736795f74da56ab9b118a55f5101ef06a4d66763e711f1c65de2592db5",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "9ea0ba4a4be6930a51bdfcb4e59f4908a7ac0b078f5d06bfe1e251163e42f037",
+      "review": "Agent review (not a human one): a new shop starts in the language of its owner and with the built-in models named at sign-up; opening settings, texts of the demo template and provisioning arguments; no price, amount, stock or proved rule changed"
     },
     "src/platform/cache.rs": {
       "status": "unproved",
@@ -12158,8 +12158,8 @@
     },
     "src/platform/provision.rs": {
       "status": "unproved",
-      "sha256": "4e0e0981c49e572927d4e1c3efe4d3e090490949441bd76d0eaf6c44b3ddc44a",
-      "review": "Phase 8 (2026-11-25): added reservation_admissible (bound in inventory InventoryLines::new) and order_transition_admissible (bound in orders order_workflow::admitted_edge), sequence theorems for order runs, payment ledger, refunds, captures and revisions, the domain proof inventory and the formal_differential suite. Also records the Batch H restructuring hashes of this branch (store/ports moves by the component sessions); no other extracted policy or binding call changed."
+      "sha256": "dcee60c08e790e3020f98128683567405de23f36a260b143c663c5546a4f8f8a",
+      "review": "Agent review (not a human one): a new shop starts in the language of its owner and with the built-in models named at sign-up; opening settings, texts of the demo template and provisioning arguments; no price, amount, stock or proved rule changed"
     },
     "src/platform/quality.rs": {
       "status": "unproved",
@@ -13686,8 +13686,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "f3275401875948506acdf276172b5eb1aeaec66c0c281402d9a0dbab8e6fef8a",
-      "review": "Agent review: the plan a buyer agreed to is recorded with the payment and starts the subscription; what is locked on the live page stays when another page goes online. Both were reviewed by a second agent; no human review yet. No proved rule changed."
+      "sha256": "e3f0bec2e039fe052b65c92df25f2fef224031c41145d61e7af39bef8f461eff",
+      "review": "Agent review (not a human one): a new shop starts in the language of its owner and with the built-in models named at sign-up; opening settings, texts of the demo template and provisioning arguments; no price, amount, stock or proved rule changed"
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",

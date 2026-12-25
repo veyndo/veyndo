@@ -1119,7 +1119,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "035c06614db7b1cf6bfdcadea5b25aefb29ff41e9c1068483ba3c1ea671e667f",
+    "sourceHash": "3af11d3d68d597441f915525543d682f56fc45fff3213fb9a7662c201a99c30e",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -2049,7 +2049,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "e98979881b941241ad02fde685d1b5d02159cbd39506e5c678bc77ce8492f06e",
+    "sourceHash": "b19a7917aa00ae4fdd16ad3af22bd492bce19d69211a7148e8a968c8aaa0ba86",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -2203,7 +2203,7 @@
       "GET /api/workspace/roles/{id}/dependencies",
       "POST /api/workspaces"
     ],
-    "sourceHash": "8a5067133a4ff361200c3f5943c525eea522ed1fe3c22c564e76433714ae770c",
+    "sourceHash": "f8af86bfff635dff980192b70779d2cecbc1665f812beb1b24e09e866eac1881",
     "studio": [
       "components/identity/ui/admin/mandates/studio-extension.ts",
       "components/identity/ui/admin/team/studio-extension.ts"
@@ -5079,7 +5079,7 @@
       "GET /store-api/privacy/consent",
       "PUT /store-api/privacy/consent"
     ],
-    "sourceHash": "836cd69e83e5dba414922029db1e29682d12a16a62bfaf5baab703b4eec4311b",
+    "sourceHash": "323e23ca1080a6c5f2f87880adb488b1f43e3dcdbb10f1d1432d2068c94664f9",
     "studio": [
       "components/shop/ui/admin/settings/studio-extension.ts"
     ],

@@ -2680,7 +2680,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/shop/src/domain/checkout_selection.rs](../components/shop/src/domain/checkout_selection.rs) | Recover a quote after configuration changes without losing items or silently committing new choices. |
 | [components/shop/src/domain/configuration_selection.rs](../components/shop/src/domain/configuration_selection.rs) | Reusable input-only selections: their wire form and bounds before current packages resolve them. |
 | [components/shop/src/domain/customer_groups.rs](../components/shop/src/domain/customer_groups.rs) | Tenant-owned translated customer groups preserve exact rule IDs and select an explicit existing price/tax presentation basis. |
-| [components/shop/src/domain/defaults.rs](../components/shop/src/domain/defaults.rs) | Backward-compatible enrichment of existing configuration with bundled translated method labels. |
+| [components/shop/src/domain/defaults.rs](../components/shop/src/domain/defaults.rs) | The bundled settings: what a new shop starts with, and the translated method labels existing configuration lacks. |
 | [components/shop/src/domain/language_selection.rs](../components/shop/src/domain/language_selection.rs) | Which language a request reads in and the fallback chain of its translations; the shop main language always closes the chain. |
 | [components/shop/src/domain/legal_product.rs](../components/shop/src/domain/legal_product.rs) | Explicit product safety/sector facts, with market-language fallback; no inference of certifications. |
 | [components/shop/src/domain/method_text.rs](../components/shop/src/domain/method_text.rs) | Shared translated names and descriptions with field-wise shop-main-language inheritance. |
