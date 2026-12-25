@@ -702,6 +702,44 @@ describe("modular commerce UI surfaces", () => {
   });
 });
 
+it("puts the found product into the cart when the offer names it by number", () => {
+  const model = {
+    id: "weekend",
+    title: "Weekend",
+    source: "custom",
+    parameters: {
+      composedOf: {},
+      priceProducts: { mixer: "RW-MIX-DAY" },
+    },
+    offerPlan: {
+      profileId: "weekend",
+      profileVersion: "1.0.0",
+      authority: "declared_model" as const,
+      requiresCatalogProduct: false,
+      lines: [
+        {
+          lineId: "mixer",
+          resourceType: "service_milestone" as const,
+          charge: "once" as const,
+          commitment: "provide_service" as const,
+        },
+      ],
+    },
+  };
+  const products = [
+    { id: "p-1", product_number: "RW-MIX-DAY", name: "Mixer", price: 48 },
+  ];
+  const built = buildOfferCartItems(
+    model as never,
+    "demo",
+    (line) => resolveLineProduct(model as never, line, products, "")?.id,
+    undefined,
+    "",
+    null,
+  );
+  expect(built.items.map((item) => item.referencedId)).toEqual(["p-1"]);
+});
+
 it("pins the reviewed offer and never shares an allocation between different pools", () => {
   const model = {
     id: "fleet",

@@ -434,7 +434,8 @@ export function buildOfferCartItems(
   const items: OfferCartItemPayload[] = [];
   for (const line of takenLines(model, taken)) {
     const needsCatalog = line.resourceType === "catalog_product";
-    const sku = priceProduct(model, line) ?? productOf(line);
+    // An offer may name its product by number; the cart takes the ID of the product the page found.
+    const sku = productOf(line) ?? priceProduct(model, line);
     if ((needsCatalog || model.parameters?.composedOf) && !sku) {
       return { items: [], blockedReason: "catalogProductRequired" };
     }
