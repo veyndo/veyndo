@@ -2203,7 +2203,7 @@
       "GET /api/workspace/roles/{id}/dependencies",
       "POST /api/workspaces"
     ],
-    "sourceHash": "f8af86bfff635dff980192b70779d2cecbc1665f812beb1b24e09e866eac1881",
+    "sourceHash": "75247680ddf5fa4d146ebecbdf26764a2c74773d697e98608b3ba8bdba5d3a9c",
     "studio": [
       "components/identity/ui/admin/mandates/studio-extension.ts",
       "components/identity/ui/admin/team/studio-extension.ts"
