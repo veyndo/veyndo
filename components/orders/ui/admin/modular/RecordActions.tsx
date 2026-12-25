@@ -16,6 +16,7 @@ import {
 } from "../../../../../frontend/src/kit/api";
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
+import { meterUnitName } from "../../../../../frontend/src/shared/i18n/meter-units-i18n";
 import EndPartPreview, { END_PART } from "./EndPartPreview";
 import PartnerCompanies from "./PartnerCompanies";
 import SetOffPreview, { setsOff } from "./SetOffPreview";
@@ -221,7 +222,14 @@ function StepDialog({
   onStale: () => void;
 }) {
   const { r, stepName, stepEffect } = useRecordText();
-  const [entered, setEntered] = useState<Entered>(() => presets(offer));
+  const { locale } = useLocale();
+  const [entered, setEntered] = useState<Entered>(() => {
+    const preset = presets(offer);
+    // The server names a unit nobody stated in English; it is read and stored in the language of the member.
+    return typeof preset.unit === "string"
+      ? { ...preset, unit: meterUnitName(1, preset.unit, locale) }
+      : preset;
+  });
   const [problems, setProblems] = useState<Record<string, EntryProblem>>({});
   const [failure, setFailure] = useState<Failure>();
   const [busy, setBusy] = useState(false);

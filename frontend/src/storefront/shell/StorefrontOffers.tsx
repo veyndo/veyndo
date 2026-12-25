@@ -132,6 +132,7 @@ export default function StorefrontOffers({
         cart?.customerId,
       ])}
       tenant={shopTenant}
+      locale={getContentLocale()}
       request={request}
       buyer={customerCredential(shopTenant) ? "customer" : "guest"}
       addToCart={addToCart}

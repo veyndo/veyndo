@@ -220,7 +220,14 @@ function Shop(props: { onMerchant: () => void }) {
                     ) : (
                       <ShopSite fallback={<StorefrontHome />} />
                     )}
-                    {!checkoutParent() && <StorefrontFooter name={c.brand} />}
+                    {!checkoutParent() && (
+                      <StorefrontFooter
+                        name={c.brand}
+                        testPayment={c.cart?.availablePaymentMethods.some(
+                          (method) => method.mode === "simulated",
+                        )}
+                      />
+                    )}
                     {account && !channelPreview() && (
                       <CustomerAccount
                         initialPage={account}

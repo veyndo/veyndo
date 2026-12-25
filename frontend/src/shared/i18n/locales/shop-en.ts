@@ -178,8 +178,8 @@ export const en: Record<Key, string> = {
   buy: "Place demo order",
   processing: "Processing …",
   orderPlaced: "Order saved",
-  simulation:
-    "Prototype. Demo card is simulated; other methods use their configured payment provider. Stock and orders are saved.",
+  runsOn: "Runs on Veyndo",
+  simulation: "This shop offers a test payment. No real money moves with it.",
   placed: "Order placed",
   captured: "Payment confirmed",
   partially_refunded: "Partially refunded",

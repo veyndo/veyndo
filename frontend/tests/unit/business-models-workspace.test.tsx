@@ -341,6 +341,27 @@ describe("BusinessObjectsView", () => {
     expect(screen.getByText(`tool-fleet: ${line}`)).toBeInTheDocument();
   });
 
+  it("counts the shop's own offers and leaves out a switched-on model nobody can buy", async () => {
+    const own = model("crane-fleet", "1.0.0", "loan_and_return");
+    const builtin = model("rental", "1.0.0", "loan_and_return");
+    const request = show("reservations", (path) => ({
+      models:
+        path === "/store-api/commerce/models"
+          ? [
+              { ...own, title: "Cranes by the day" },
+              { ...builtin, buyable: false },
+            ]
+          : path === "/api/merchant/commerce/models/active"
+            ? [builtin]
+            : [],
+    }));
+    expect(await screen.findAllByText(/Lend and take back/)).toHaveLength(1);
+    const counted = request.mock.calls
+      .map(([path]) => new URLSearchParams(path.split("?")[1]).get("model"))
+      .filter(Boolean);
+    expect([...new Set(counted)]).toEqual(["crane-fleet"]);
+  });
+
   it("names a failure to load the models with a retry and keeps the records", async () => {
     let allowed = false;
     show("reservations", () => (allowed ? models : refused()));

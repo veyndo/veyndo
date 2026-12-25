@@ -133,7 +133,7 @@ await step("publishes a rental offer in Studio", async () => {
   const composer = merchant.getByRole("region", {
     name: "Geschäftsmodelle kombinieren",
   });
-  const offer = /^Miete & Überlassung/;
+  const offer = /^Verleih & Rückgabe/;
   await composer.getByRole("checkbox", { name: offer }).check();
   const part = (group) =>
     composer.getByRole("group", { name: group }).getByLabel(offer);

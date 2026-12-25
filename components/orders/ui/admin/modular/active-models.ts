@@ -14,9 +14,31 @@ export function useActiveModels(request: RequestFn) {
     request,
     "/store-api/commerce/models",
   );
+  const listed = sold.data?.models ?? [];
   const models = (read.data?.models ?? []).map((model) => ({
     ...model,
-    title: sold.data?.models?.find(({ id }) => id === model.id)?.title,
+    title: listed.find(({ id }) => id === model.id)?.title,
   }));
-  return { ...read, models };
+  // A built-in model is switched on for the pages it brings; without a product of its own nobody buys it.
+  const unsold = new Set(
+    listed
+      .filter(
+        ({ source, buyable }) => source === "builtin" && buyable === false,
+      )
+      .map(({ id }) => id),
+  );
+  /** What the shop sells: its own offers, also while one of them lacks something, and the built-in models customers can buy. */
+  const offers = [
+    ...models.filter(({ id }) => !unsold.has(id)),
+    ...listed.filter(
+      ({ id, source }) =>
+        source === "custom" && !models.some((model) => model.id === id),
+    ),
+  ];
+  // Until the shop's offers are read nobody knows which built-in model is one.
+  return {
+    ...read,
+    models,
+    offers: sold.data || sold.status === "error" ? offers : [],
+  };
 }

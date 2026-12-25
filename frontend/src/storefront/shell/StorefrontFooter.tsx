@@ -4,7 +4,14 @@ import { useLegalText } from "../../shared/i18n/legal-i18n";
 import { useCompanyText } from "../../shared/i18n/company-i18n";
 import { useShopText } from "../../shared/i18n/shop-i18n";
 import { BRAND } from "../../shared/ui/Brand";
-export default function StorefrontFooter({ name }: { name: string }) {
+export default function StorefrontFooter({
+  name,
+  testPayment = false,
+}: {
+  name: string;
+  /** The shop takes a payment that moves no money; the merchant switches it off among the payment methods. */
+  testPayment?: boolean;
+}) {
   const { co } = useCompanyText(),
     { l } = useLegalText(),
     { s } = useShopText();
@@ -18,8 +25,8 @@ export default function StorefrontFooter({ name }: { name: string }) {
       <a href="#withdrawal">{l("withdrawHere")}</a>
       <a href="#privacy-rights">{l("rights")}</a>
       <button onClick={openConsent}>{l("consent")}</button>
-      <p>{s("simulation")}</p>
-      <a href={BRAND.repository}>GitHub ↗</a>
+      {testPayment && <p>{s("simulation")}</p>}
+      <a href={BRAND.repository}>{s("runsOn")} ↗</a>
     </footer>
   );
 }

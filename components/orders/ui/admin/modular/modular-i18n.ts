@@ -1,4 +1,5 @@
 /** Localized operator vocabulary for the Modular Commerce Admin workspace (EN/DE/FR/ES). */
+import { businessModelName } from "../../../../../frontend/src/shared/i18n/business-model-names";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 
 const text = {
@@ -212,11 +213,17 @@ const text = {
     fr: "Ce que contient cette offre",
     es: "Qué incluye esta oferta",
   },
+  workspaceHeadingAll: {
+    en: "What your offers contain",
+    de: "Was in deinen Angeboten steckt",
+    fr: "Ce que contiennent vos offres",
+    es: "Qué incluyen tus ofertas",
+  },
   workspaceHint: {
-    en: "Everything your customers get with it, and how many entries your shop has for it.",
-    de: "Alles, was deine Kunden damit bekommen, und wie viele Einträge es dazu gibt.",
-    fr: "Tout ce que vos clients reçoivent avec elle, et le nombre d’entrées correspondantes.",
-    es: "Todo lo que reciben tus clientes con ella y cuántos registros hay.",
+    en: "What your customers get with each offer, and how many entries your shop has for it.",
+    de: "Was deine Kunden mit jedem Angebot bekommen, und wie viele Einträge es dazu gibt.",
+    fr: "Ce que vos clients reçoivent avec chaque offre, et le nombre d’entrées correspondantes.",
+    es: "Lo que reciben tus clientes con cada oferta y cuántos registros hay.",
   },
   workspaceEmpty: {
     en: "There is no published offer here yet.",
@@ -696,86 +703,6 @@ const text = {
       es: "Cancelado",
     },
   },
-  profiles: {
-    "dtc-retail": {
-      en: "Own-brand retail",
-      de: "Handel mit eigener Marke",
-      fr: "Vente directe de sa marque",
-      es: "Venta directa de marca propia",
-    },
-    "physical-goods": {
-      en: "Physical goods",
-      de: "Warenverkauf",
-      fr: "Biens physiques",
-      es: "Bienes físicos",
-    },
-    "digital-access": {
-      en: "Digital access & entitlements",
-      de: "Digitale Leistung & Rechte",
-      fr: "Accès numériques",
-      es: "Acceso digital",
-    },
-    rental: {
-      en: "Rental & handover",
-      de: "Miete & Überlassung",
-      fr: "Location et remise",
-      es: "Alquiler y entrega",
-    },
-    subscription: {
-      en: "Subscription cycles",
-      de: "Abonnement",
-      fr: "Abonnement",
-      es: "Suscripción",
-    },
-    "usage-billing": {
-      en: "Metered usage billing",
-      de: "Verbrauchsabrechnung",
-      fr: "Facturation à l’usage",
-      es: "Facturación por consumo",
-    },
-    "combined-messdienst": {
-      en: "Combined business model (device, installation, usage and access)",
-      de: "Kombiniertes Geschäftsmodell (Gerät, Einbau, Verbrauch und Zugang)",
-      fr: "Modèle combiné (appareil, installation, consommation et accès)",
-      es: "Modelo combinado (equipo, instalación, consumo y acceso)",
-    },
-    "booking-capacity": {
-      en: "Booking & time-slot capacity",
-      de: "Termin- & Kapazitätsbuchung",
-      fr: "Réservation de capacité",
-      es: "Reserva de capacidad",
-    },
-    services: {
-      en: "Services & SLA",
-      de: "Dienstleistungen",
-      fr: "Services",
-      es: "Servicios",
-    },
-    "membership-access": {
-      en: "Membership access",
-      de: "Mitgliedschaft",
-      fr: "Adhésion",
-      es: "Membresía",
-    },
-    "b2b-contract": {
-      en: "B2B contract",
-      de: "B2B-Rahmenvertrag",
-      fr: "Contrat B2B",
-      es: "Contrato B2B",
-    },
-    "negotiated-deal": {
-      en: "Negotiated deal / Quote",
-      de: "Verhandeltes Angebot",
-      fr: "Devis négocié",
-      es: "Acuerdo negociado",
-    },
-    marketplace: {
-      en: "Multi-party marketplace",
-      de: "Marktplatz (Splits & Payouts)",
-      fr: "Place de marché",
-      es: "Mercado multiparte",
-    },
-  },
   channels: {
     agent: { en: "Agent", de: "Agent", fr: "Agent", es: "Agente" },
     storefront: {
@@ -789,10 +716,9 @@ const text = {
   },
 } as const;
 
-type Nested = "profiles" | "channels" | "views" | "viewHints" | "states";
+type Nested = "channels" | "views" | "viewHints" | "states";
 export type ModularWord = Exclude<keyof typeof text, Nested>;
 export type BusinessViewId = keyof typeof text.views;
-export type ProfileOptionId = keyof typeof text.profiles;
 export type ChannelOptionId = keyof typeof text.channels;
 
 export function useModularText() {
@@ -805,9 +731,7 @@ export function useModularText() {
         ? "es"
         : "en";
   const modelName = (id: string, title?: string) =>
-    id in text.profiles
-      ? text.profiles[id as ProfileOptionId][lang]
-      : title || id;
+    businessModelName(id, locale) ?? (title || id);
   return {
     m: (key: ModularWord, values: Record<string, string> = {}) =>
       Object.entries(values).reduce<string>(
@@ -825,7 +749,6 @@ export function useModularText() {
       state in text.states
         ? text.states[state as keyof typeof text.states][lang]
         : state,
-    profileName: (id: ProfileOptionId) => text.profiles[id][lang],
     /** A bundled model by its translated name; a shop's own model by the title it was published with. */
     modelName,
     /** A part of a composition; a part of an offer inside of it is called by both names. */

@@ -177,8 +177,9 @@ export const es: Record<Key, string> = {
   buy: "Realizar pedido de demostración",
   processing: "Procesando …",
   orderPlaced: "Pedido guardado",
+  runsOn: "Funciona con Veyndo",
   simulation:
-    "Prototipo. La tarjeta de demostración es simulada; los demás métodos usan su proveedor configurado. Se guardan existencias y pedidos.",
+    "Esta tienda ofrece un pago de prueba. Con él no se mueve dinero real.",
   placed: "Pedido realizado",
   captured: "Pago confirmado",
   partially_refunded: "Reembolso parcial",

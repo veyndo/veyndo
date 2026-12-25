@@ -1520,10 +1520,10 @@ it("puts the published tariff into the cart line and into words", () => {
       storefrontText(locale),
     ).replaceAll("\u00a0", " ");
   expect(text("en-GB")).toBe(
-    "€29.00 per bill, 1,000 reading included. After that, €0.02 per reading.",
+    "€29.00 per bill, 1,000 readings included. After that, €0.02 per reading.",
   );
   expect(text("de-DE", { capMinor: 9900, taxBasis: "net" })).toBe(
-    "29,00 € je Abrechnung, 1.000 reading inklusive. Danach 0,02 € je reading. Höchstens 99,00 € je Abrechnung. Dazu kommt die Steuer.",
+    "29,00 € je Abrechnung, 1.000 Messwerte inklusive. Danach 0,02 € je Messwert. Höchstens 99,00 € je Abrechnung. Dazu kommt die Steuer.",
   );
   expect(text("en-GB", { currency: "JPY" })).toContain("JP¥2,900 per bill");
 });

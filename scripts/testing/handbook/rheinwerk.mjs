@@ -238,7 +238,7 @@ export default async function take({ base, shop, studio, storefront }) {
           .getByRole("table", { name: "Parts of the offer" })
           .getByRole("row")
           .filter({ hasText: "Wood chipper, one day" });
-        await part.getByRole("button", { name: /^End this/ }).click();
+        await part.getByRole("button", { name: /^Take out of the order/ }).click();
         await page
           .getByRole("dialog")
           .getByText(/^You owe the customer/)

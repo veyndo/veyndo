@@ -618,6 +618,7 @@ export default function SiteRenderer({
     <OfferSession
       scope={JSON.stringify(["preview", scope.shop, channel, language])}
       tenant={scope.shop ?? ""}
+      locale={language}
       request={request}
       buyer="preview"
     >

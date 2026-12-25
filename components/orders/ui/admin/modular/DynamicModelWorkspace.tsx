@@ -105,12 +105,11 @@ export function DynamicModelWorkspace({
           .map((line) => ({ model, line }))
       : [],
   );
+  const heading = m(
+    models.length > 1 ? "workspaceHeadingAll" : "workspaceHeading",
+  );
   return (
-    <Card
-      level={2}
-      title={m("workspaceHeading")}
-      aria-label={m("workspaceHeading")}
-    >
+    <Card level={2} title={heading} aria-label={heading}>
       <p>{m("workspaceHint")}</p>
       {lines.length === 0 ? (
         <p>{m("workspaceEmpty")}</p>

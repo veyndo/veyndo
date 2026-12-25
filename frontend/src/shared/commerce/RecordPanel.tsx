@@ -16,6 +16,7 @@ import {
   type RecordModel,
 } from "./offer-session";
 import type { ModelSummary } from "./offer-model";
+import { businessModelName } from "../i18n/business-model-names";
 
 /** An amount of a record in the currency's main unit; without a currency there is nothing to show. */
 const amountOf = (
@@ -45,7 +46,10 @@ export function recordRows(
   /** The offer a record belongs to, as the shop called it when it was sold. */
   const offer = (model: RecordModel) =>
     model
-      ? model.title || models.find((m) => m.id === model.id)?.title || model.id
+      ? model.title ||
+        models.find((m) => m.id === model.id)?.title ||
+        businessModelName(model.id, locale) ||
+        model.id
       : undefined;
   const order = (id: string) => ({
     orderId: id,

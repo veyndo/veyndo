@@ -29,11 +29,7 @@ import {
   TrustedHostShell,
   type StudioProposal,
 } from "../../../../../frontend/src/shared/glass";
-import {
-  useModularText,
-  type ChannelOptionId,
-  type ProfileOptionId,
-} from "./modular-i18n";
+import { useModularText, type ChannelOptionId } from "./modular-i18n";
 import {
   DynamicModelWorkspace,
   type DynamicModelSummary,
@@ -72,9 +68,10 @@ import {
   planReasons,
   type PlanReason,
 } from "./PlanReasons";
+import type { BuiltinModelId } from "../../../../../frontend/src/shared/i18n/business-model-names";
 import "./modular.css";
 
-const PROFILES: ProfileOptionId[] = [
+const PROFILES: BuiltinModelId[] = [
   "physical-goods",
   "digital-access",
   "rental",
@@ -165,7 +162,7 @@ export default function ModularCommerceManager({
   /** Opens the list of a kind of record, for one model when it is named. */
   onOpenRecords?: (kind: RecordKind, model?: string) => void;
 }) {
-  const { m, profileName, channelName, partName } = useModularText();
+  const { m, channelName, partName } = useModularText();
   const { t, refusal } = useRelationText();
   const { o } = useOfferText();
   const { r } = useRecordText();
@@ -446,7 +443,7 @@ export default function ModularCommerceManager({
             >
               {PROFILES.map((id) => (
                 <option key={id} value={id}>
-                  {profileName(id)}
+                  {modelName(id)}
                 </option>
               ))}
               {Array.from(
@@ -455,7 +452,7 @@ export default function ModularCommerceManager({
                   ...(overview?.models ?? []).map((m) => m.modelId),
                 ]),
               )
-                .filter((id) => !PROFILES.includes(id as ProfileOptionId))
+                .filter((id) => !PROFILES.includes(id as BuiltinModelId))
                 .map((id) => (
                   <option key={id} value={id}>
                     {modelName(id)}

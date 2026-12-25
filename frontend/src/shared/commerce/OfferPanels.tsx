@@ -14,6 +14,7 @@ import {
   usageMeter,
 } from "../../kit/storefront";
 import { Button, Field, Notice, TextInput } from "../../kit/ui";
+import { meterUnitName } from "../i18n/meter-units-i18n";
 import {
   offerLines,
   parseCustomTimeWindow,
@@ -68,7 +69,10 @@ export function tariffText(
   const amount = (minor: number) =>
     money(locale, currency, minor / 10 ** digits);
   const every = perPeriodText(t, period);
-  const unit = tariff.unit || t("unit");
+  const named = (count: number) =>
+    meterUnitName(count, tariff.unit || "unit", locale);
+  const unit = named(1);
+  const several = named(tariff.includedUnits ?? 0);
   const price = amount(tariff.minorPerUnit);
   const included = new Intl.NumberFormat(locale).format(
     tariff.includedUnits ?? 0,
@@ -78,8 +82,8 @@ export function tariffText(
     ...(tariff.includedUnits
       ? [
           base
-            ? t("usageTariff", { base, included, unit })
-            : t("usageIncluded", { included, unit, period: every }),
+            ? t("usageTariff", { base, included, unit: several })
+            : t("usageIncluded", { included, unit: several, period: every }),
           tariff.minorPerUnit ? t("usageThen", { price, unit }) : "",
         ]
       : [
@@ -694,7 +698,11 @@ export function UsagePanel({
             locale={locale}
             title={title}
             periodKey={u.periodKey}
-            unit={u.unit ?? terms?.unit ?? ""}
+            unit={meterUnitName(
+              u.consumed,
+              u.unit ?? terms?.unit ?? "",
+              locale,
+            )}
             consumed={u.consumed}
             included={u.included ?? terms?.included}
             ratedCharge={
@@ -731,7 +739,10 @@ export function UsagePanel({
       ) : (
         terms && (
           <p>
-            {t("includedQuota", { included: terms.included, unit: terms.unit })}
+            {t("includedQuota", {
+              included: terms.included,
+              unit: meterUnitName(terms.included, terms.unit, locale),
+            })}
           </p>
         )
       )}

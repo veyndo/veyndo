@@ -177,8 +177,9 @@ export const de = {
   buy: "Demobestellung abschicken",
   processing: "Wird verarbeitet …",
   orderPlaced: "Bestellung gespeichert",
+  runsOn: "Läuft mit Veyndo",
   simulation:
-    "Prototyp. Die Demo-Karte ist simuliert; andere Zahlungsarten nutzen ihren konfigurierten Anbieter. Bestand und Bestellungen werden gespeichert.",
+    "Dieser Shop bietet eine Testzahlung an. Damit fließt kein echtes Geld.",
   placed: "Bestellung aufgegeben",
   captured: "Zahlung bestätigt",
   partially_refunded: "Teilweise erstattet",

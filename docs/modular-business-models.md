@@ -506,7 +506,7 @@ order needs one part of each choice. The agreement of such an order holds the pa
 withdrawal and lost dispute lowers them in proportion. Nobody divides such an order by hand, and no share is paid out while a
 promised refund is still open. The shop keeps what the shares leave.
 
-**One part less.** In the list of what an order still owes, **End this** withdraws one part of a composition. A preview first
+**One part less.** In the list of what an order still owes, **Take out of the order** withdraws one part of a composition. A preview first
 shows which parts end with it and which stay, whether their price goes back, the refund, what each partner has less then, and whether goods
 have to come back; confirming does exactly that. A partner who was paid already owes its part of the refund back.
 The shares of the partners follow the refund once it is booked. A time the part had booked is free at once, also while the part
@@ -577,10 +577,10 @@ with it is refused with `409` until the plan is gone.
 
 An offer that states only `depends_on` and `parallel`, or nothing, renews with any kind of part. If one of its parts lends,
 books time or bills use, a period follows the lines of the order instead of the parts. The order of the parts then does not
-hold there, and **End this** is refused for that period (`409`).
+hold there, and **Take out of the order** is refused for that period (`409`).
 
 A part that ends in one period ends there only: its money goes back from that period, and the next period charges it
-again. The preview of **End this** says so (`renews: true`) as long as the subscription goes on. Cancel the subscription
+again. The preview of **Take out of the order** says so (`renews: true`) as long as the subscription goes on. Cancel the subscription
 if nothing more is to be charged.
 
 A model that was published before a rule existed stays readable, its offer stays on sale and its agreements keep their terms.

@@ -49,8 +49,13 @@ export default function BusinessObjectsView({
   }>();
   // A step in one list can move another: a slot reserved from a resource is a new reservation.
   const [changes, setChanges] = useState(0);
-  const { models } = active;
-  const promised = models.some((model) =>
+  const { offers } = active;
+  // The lists filter by every model that has records: the ones the shop runs, and its own offers beside them.
+  const models = [
+    ...active.models,
+    ...offers.filter(({ id }) => !active.models.some((one) => one.id === id)),
+  ];
+  const promised = offers.some((model) =>
     model.offerPlan?.lines?.some((line) =>
       views[view].commitments.includes(line.commitment),
     ),
@@ -99,7 +104,7 @@ export default function BusinessObjectsView({
         ))}
         {promised && (
           <DynamicModelWorkspace
-            models={models}
+            models={offers}
             commitments={views[view].commitments}
             request={request}
             changes={changes}

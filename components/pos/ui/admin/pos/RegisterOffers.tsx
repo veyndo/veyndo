@@ -73,6 +73,7 @@ export function CounterOffers({
         id,
       ])}
       tenant={workspace}
+      locale={locale}
       request={read}
       buyer="counter"
       addToCart={r.sell}

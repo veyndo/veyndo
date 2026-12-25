@@ -123,7 +123,16 @@ function stored(shop, statement) {
   const [command, ...options] = database;
   return execFileSync(
     command,
-    [...options, "-XqAt", "-F", "\t", "-v", "ON_ERROR_STOP=1", "-v", `shop=${shop.id}`],
+    [
+      ...options,
+      "-XqAt",
+      "-F",
+      "\t",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-v",
+      `shop=${shop.id}`,
+    ],
     { input: statement, encoding: "utf8" },
   )
     .split("\n")
@@ -1977,7 +1986,9 @@ await journey("shared-capability", "de-DE", async (page) => {
       .getByRole("button", { name: "Zeigen, was den Shop verlassen würde" })
       .click();
   };
-  const offer = page.getByRole("button", { name: "Den anderen Shops anbieten" });
+  const offer = page.getByRole("button", {
+    name: "Den anderen Shops anbieten",
+  });
   // The first version holds a credential: it is named with its place and has no way out.
   await chooseVersion("1.0.0");
   const secret = page.getByRole("group", {
@@ -1993,7 +2004,10 @@ await journey("shared-capability", "de-DE", async (page) => {
   const leaving = page.getByLabel(/^Felder, die den Shop verlassen \(\d+\)$/);
   await leaving.locator('[data-leaving="/card/publisher"]').waitFor();
   await page.waitForFunction(
-    () => !document.querySelector('[role="group"][aria-label="Sieht wie ein Zugangsgeheimnis aus"]'),
+    () =>
+      !document.querySelector(
+        '[role="group"][aria-label="Sieht wie ein Zugangsgeheimnis aus"]',
+      ),
   );
   assert.match(
     await leaving.locator('[data-leaving="/entities/0/label"]').innerText(),
@@ -2010,7 +2024,9 @@ await journey("shared-capability", "de-DE", async (page) => {
     page
       .locator(".vy-card")
       .filter({
-        has: page.getByRole("heading", { name: "Prüfungen vor der Veröffentlichung" }),
+        has: page.getByRole("heading", {
+          name: "Prüfungen vor der Veröffentlichung",
+        }),
       })
       .last(),
   );
@@ -2104,7 +2120,10 @@ await journey("shared-capability", "de-DE", async (page) => {
     assert.deepEqual(gone.shared, []);
   } catch (error) {
     await other
-      .screenshot({ path: path.join(screens, "shared-capability-other.png"), fullPage: true })
+      .screenshot({
+        path: path.join(screens, "shared-capability-other.png"),
+        fullPage: true,
+      })
       .catch(() => {});
     throw error;
   } finally {
@@ -2473,7 +2492,9 @@ async function expectNavigation(page, areas, message) {
   const shown = await eventually(
     page,
     () => readNavigation(page),
-    (shown) => shown.length > 0 && shown.some(([area]) => label(area) === "meine ansichten"),
+    (shown) =>
+      shown.length > 0 &&
+      shown.some(([area]) => label(area) === "meine ansichten"),
     `${message}: no navigation`,
   );
   assert.deepEqual(plain(shown), plain(expected), message);
@@ -2741,21 +2762,24 @@ await journey("saved-view", "de-DE", async (watcher) => {
     ).elements[0];
   const views = (page) => page.getByRole("group", { name: "Meine Ansichten" });
   const table = (page, name) => page.getByRole("region", { name, exact: true });
-  const headings = (page) =>
-    page.getByRole("columnheader").allTextContents();
+  const headings = (page) => page.getByRole("columnheader").allTextContents();
   const title = "Heutige Mieten mit Risiko";
   let id;
 
   await asMember("views", "owner", async (page) => {
     await openArea(page, shop, "savedViews");
-    await page.getByLabel("Beschreibe, was du sehen willst").fill(shop.sentence);
+    await page
+      .getByLabel("Beschreibe, was du sehen willst")
+      .fill(shop.sentence);
     await capture(page, "saved-view-sentence");
     await page
       .getByRole("button", { name: "Assistenten um einen Entwurf bitten" })
       .click();
     await page.getByRole("button", { name: "Senden" }).click();
     const draft = table(page, `Entwurf einer Ansicht: ${title}`);
-    await draft.getByText(/^Schritte neben jedem Eintrag: Übergeben, /).waitFor();
+    await draft
+      .getByText(/^Schritte neben jedem Eintrag: Übergeben, /)
+      .waitFor();
     await draft.scrollIntoViewIfNeeded();
     await capture(page, "saved-view-draft");
     // The answer alone saves nothing.
@@ -2893,14 +2917,18 @@ await journey("mandate-editor", "de-DE", async (watcher) => {
       .getByRole("combobox", { name: /^Wer/ })
       .selectOption({ label: "Journey billing" });
     await page.getByRole("textbox", { name: "Grenze insgesamt" }).fill("100");
-    await page.getByRole("checkbox", { name: "Eine Verbrauchsperiode abrechnen" }).check();
+    await page
+      .getByRole("checkbox", { name: "Eine Verbrauchsperiode abrechnen" })
+      .check();
     await capture(page, "mandate-form");
     await page.getByRole("button", { name: "Mandat prüfen" }).click();
     await term(page, "Grenze insgesamt").getByText("100,00 €").waitFor();
     assert.equal(await stored("billing"), undefined, "The check saves nothing");
     await dialog(page).getByRole("button", { name: "Speichern" }).click();
     await page.getByRole("heading", { name: "Journey billing" }).waitFor();
-    await page.getByText("0,00 € von 100,00 € genutzt, 100,00 € frei").waitFor();
+    await page
+      .getByText("0,00 € von 100,00 € genutzt, 100,00 € frei")
+      .waitFor();
     await page.getByText("Noch wurde nichts ausgegeben.").waitFor();
   });
   // Two bills of 60 EUR do not fit under 100 EUR.
@@ -2909,7 +2937,9 @@ await journey("mandate-editor", "de-DE", async (watcher) => {
 
   await asMember("mandates", "owner", async (page) => {
     await openArea(page, shop, "mandates");
-    await page.getByText("60,00 € von 100,00 € genutzt, 40,00 € frei").waitFor();
+    await page
+      .getByText("60,00 € von 100,00 € genutzt, 40,00 € frei")
+      .waitFor();
     await capture(page, "mandates");
     await page.getByRole("button", { name: "Journey billing" }).click();
     const uses = page.getByRole("region", { name: "Wofür es genutzt wurde" });
@@ -2922,7 +2952,9 @@ await journey("mandate-editor", "de-DE", async (watcher) => {
     await limit.getByText("100,00 €").waitFor();
     await limit.getByText("150,00 €").waitFor();
     await dialog(page)
-      .getByText("Bisher genutzt: 60,00 €. Nach der Änderung sind 90,00 € frei.")
+      .getByText(
+        "Bisher genutzt: 60,00 €. Nach der Änderung sind 90,00 € frei.",
+      )
       .waitFor();
     await dialog(page)
       .getByText("Damit kann Journey billing mehr ausgeben als bisher.")
@@ -2935,7 +2967,9 @@ await journey("mandate-editor", "de-DE", async (watcher) => {
     await capture(page, "mandate-review");
     assert.equal((await stored("billing")).budgetCeilingMinor, 10000);
     await dialog(page).getByRole("button", { name: "Speichern" }).click();
-    await page.getByText("60,00 € von 150,00 € genutzt, 90,00 € frei").waitFor();
+    await page
+      .getByText("60,00 € von 150,00 € genutzt, 90,00 € frei")
+      .waitFor();
   });
   assert.equal(await bill("2026-11"), 200);
   assert.equal((await stored("billing")).leftMinor, 3000);
@@ -2943,7 +2977,9 @@ await journey("mandate-editor", "de-DE", async (watcher) => {
   // The colleague in the office may administer mandates, their own only downwards.
   await asMember("mandates", "office", async (page) => {
     await openArea(page, shop, "mandates&view=m-office");
-    await page.getByText(/^Deine eigenen Rechte beruhen auf diesem Mandat/).waitFor();
+    await page
+      .getByText(/^Deine eigenen Rechte beruhen auf diesem Mandat/)
+      .waitFor();
     const save = async (limit) => {
       await page.getByRole("textbox", { name: "Grenze insgesamt" }).fill(limit);
       await page.getByRole("button", { name: "Änderung prüfen" }).click();
@@ -2952,7 +2988,9 @@ await journey("mandate-editor", "de-DE", async (watcher) => {
     await page.getByRole("button", { name: "Ändern" }).click();
     await save("500");
     await page
-      .getByText("Damit hättest du mehr Rechte als bisher. Eine andere Person muss das speichern.")
+      .getByText(
+        "Damit hättest du mehr Rechte als bisher. Eine andere Person muss das speichern.",
+      )
       .waitFor();
     await capture(page, "mandate-own");
     assert.equal((await stored("office")).budgetCeilingMinor, 5000);
@@ -2966,7 +3004,8 @@ await journey("mandate-editor", "de-DE", async (watcher) => {
 // currency of the shop in the form of the usage line, published, agreed and billed period by period.
 await journey("usage-tariff", "de-DE", async (page) => {
   const shop = shops["usage"];
-  const post = (route, data) => api(page, shop, route, { method: "POST", data });
+  const post = (route, data) =>
+    api(page, shop, route, { method: "POST", data });
   const model = "strom-haushalt";
   await signIn(page, shop, "modularCommerce");
   const compose = page.getByRole("region", {
@@ -2989,8 +3028,14 @@ await journey("usage-tariff", "de-DE", async (page) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   const groups = await compose.locator(".model-fields").evaluateAll((all) =>
     all.map((group) => {
-      const tops = [...group.querySelectorAll("input, select")].map((e) => e.getBoundingClientRect().top);
-      return tops.filter((top) => tops.some((other) => Math.abs(top - other) > 1.5 && Math.abs(top - other) < 40)).length;
+      const tops = [...group.querySelectorAll("input, select")].map(
+        (e) => e.getBoundingClientRect().top,
+      );
+      return tops.filter((top) =>
+        tops.some(
+          (other) => Math.abs(top - other) > 1.5 && Math.abs(top - other) < 40,
+        ),
+      ).length;
     }),
   );
   assert.ok(groups.length > 1);
@@ -3004,7 +3049,9 @@ await journey("usage-tariff", "de-DE", async (page) => {
       response.url().endsWith("/models/compile") &&
       !JSON.parse(response.request().postData()).previewOnly,
   );
-  await compose.getByRole("button", { name: "Gemeinsames Angebot veröffentlichen" }).click();
+  await compose
+    .getByRole("button", { name: "Gemeinsames Angebot veröffentlichen" })
+    .click();
   const published = await (await publishing).json();
 
   // The customer's agreement on the published version, and what the meter of the flat reports for three months.
@@ -3045,7 +3092,9 @@ await journey("usage-tariff", "de-DE", async (page) => {
       .click();
     await row(month).getByText(amount, { exact: true }).waitFor();
     assert.equal(
-      await row(month).getByRole("button", { name: /^Zeitraum/ }).count(),
+      await row(month)
+        .getByRole("button", { name: /^Zeitraum/ })
+        .count(),
       0,
       "A billed period is closed",
     );
@@ -3163,9 +3212,7 @@ await journey("business-records", "de-DE", async (watcher) => {
     await capture(page, "business-record-step");
     assert.equal((await rental()).state, "handed_over");
     await dialog.getByRole("button", { name: "Bestätigen" }).click();
-    await page
-      .getByText(`Erledigt: Zurücknehmen (${machine})`)
-      .waitFor();
+    await page.getByText(`Erledigt: Zurücknehmen (${machine})`).waitFor();
     await rentals
       .getByRole("row")
       .filter({ hasText: "Bagger 7" })
@@ -3181,9 +3228,7 @@ await journey("business-records", "de-DE", async (watcher) => {
       .getByRole("button", { name: `Bestellung ${number} öffnen` })
       .click();
     await loan.getByText("Bagger 7 · Zurückgegeben").waitFor();
-    await loan
-      .getByRole("button", { name: "Abschließen: Bagger 7" })
-      .click();
+    await loan.getByRole("button", { name: "Abschließen: Bagger 7" }).click();
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Bestätigen" })
@@ -3319,7 +3364,10 @@ await journey("offer-sections", "de-DE", async (page) => {
   const add = offer.getByRole("button", { name: "In den Warenkorb" });
   await add.click();
   // Nothing is sold without the reservation the offer needs.
-  await offer.getByRole("status").filter({ hasText: "Bitte wähle zuerst eine Zeit" }).waitFor();
+  await offer
+    .getByRole("status")
+    .filter({ hasText: "Bitte wähle zuerst eine Zeit" })
+    .waitFor();
   await offer.getByLabel("Start").fill("2027-03-01T09:00");
   await offer.getByLabel("Ende").fill("2027-03-01T17:00");
   await offer.getByText("3 von 3 frei").waitFor();
@@ -3473,7 +3521,12 @@ await journey("flow-on-open-obligation", "de-DE", async (page) => {
     .fill("Zustellung im Blick behalten");
   await capture(page, "flow-open-obligation");
   await page.getByRole("button", { name: "Konfiguration speichern" }).click();
-  const saved = await eventually(page, stored, Boolean, "The flow was never saved");
+  const saved = await eventually(
+    page,
+    stored,
+    Boolean,
+    "The flow was never saved",
+  );
   assert.equal(saved.data.event, "obligation.satisfied");
   assert.deepEqual(saved.data.condition, {
     type: "contextField",
@@ -3504,7 +3557,8 @@ await journey("flow-on-open-obligation", "de-DE", async (page) => {
   await move("delivery", "delivered");
   await eventually(
     page,
-    () => api(page, shop, `/api/merchant/commerce/orders/${order.id}/obligations`),
+    () =>
+      api(page, shop, `/api/merchant/commerce/orders/${order.id}/obligations`),
     (owed) => owed.obligations.every((one) => one.state === "satisfied"),
     "The delivery stayed open",
   );
@@ -3589,16 +3643,32 @@ await journey("offer-values", "de-DE", async (page) => {
   const price = priceOf(shop, ["bag", "coat", "shirt"]);
   await offer.getByText(price).first().waitFor();
   // A visitor reads that rights and usage need an account, not that there are none.
-  assert.equal(await offer.getByRole("status").filter({ hasText: /[Mm]elde dich an/ }).count(), 2);
+  assert.equal(
+    await offer
+      .getByRole("status")
+      .filter({ hasText: /[Mm]elde dich an/ })
+      .count(),
+    2,
+  );
 
   await page.getByRole("button", { name: "Mein Konto" }).click();
   await page.getByRole("textbox", { name: "E-Mail" }).fill(shop.customer.email);
-  await page.getByLabel("Passwort", { exact: true }).fill(shop.customer.password);
+  await page
+    .getByLabel("Passwort", { exact: true })
+    .fill(shop.customer.password);
   await page.locator("form").getByRole("button", { name: "Anmelden" }).click();
-  await page.getByRole("heading", { name: /Record/ }).first().waitFor();
+  await page
+    .getByRole("heading", { name: /Record/ })
+    .first()
+    .waitFor();
 
   offer = await open();
-  const window = await chooseWindow(page, offer, "2027-04-05T09:00", "2027-04-05T17:00");
+  const window = await chooseWindow(
+    page,
+    offer,
+    "2027-04-05T09:00",
+    "2027-04-05T17:00",
+  );
   await offer.getByText(freeRooms(shop, window)).waitFor();
   await offer.getByRole("button", { name: "Diese Zeit reservieren" }).click();
   await offer.getByText(/ist für dich reserviert/).waitFor();
@@ -3606,21 +3676,38 @@ await journey("offer-values", "de-DE", async (page) => {
   await offer.getByRole("button", { name: "In den Warenkorb" }).click();
   const checkout = page.getByRole("dialog", { name: "Zur Kasse" });
   await checkout.getByRole("button", { name: "Bestellung prüfen" }).click();
-  await checkout.getByRole("button", { name: /^Zahlungspflichtig bestellen/ }).click();
-  await page.getByRole("heading", { name: "Vorfreude steht dir gut." }).waitFor();
+  await checkout
+    .getByRole("button", { name: /^Zahlungspflichtig bestellen/ })
+    .click();
+  await page
+    .getByRole("heading", { name: "Vorfreude steht dir gut." })
+    .waitFor();
   const [[order]] = stored(shop, "SELECT id FROM orders WHERE tenant=:'shop';");
   assert.deepEqual(
-    stored(shop, `SELECT order_id, starts_at, ends_at FROM capacity_allocations WHERE tenant=:'shop';`),
+    stored(
+      shop,
+      `SELECT order_id, starts_at, ends_at FROM capacity_allocations WHERE tenant=:'shop';`,
+    ),
     [[order, String(window.start), String(window.end)]],
     "The order claims the reserved window",
   );
 
   // The meter of the ordered power reports twice; the shop counts both readings.
   const month = new Date().toISOString().slice(0, 7);
-  for (const [reading, quantity] of [["first", 90], ["second", 47]])
+  for (const [reading, quantity] of [
+    ["first", 90],
+    ["second", 47],
+  ])
     await api(page, shop, "/api/merchant/commerce/metering/record", {
       method: "POST",
-      data: { subscriptionId: order, periodKey: month, meterUnit: "kWh", externalEventId: reading, source: "journey", quantity },
+      data: {
+        subscriptionId: order,
+        periodKey: month,
+        meterUnit: "kWh",
+        externalEventId: reading,
+        source: "journey",
+        quantity,
+      },
     });
   offer = await open();
   const [[units, unit]] = stored(
@@ -3649,7 +3736,11 @@ await journey("offer-values", "de-DE", async (page) => {
   );
   assert.equal(rights.length, 1, JSON.stringify(rights));
   const right = offer.getByRole("listitem").filter({ hasText: rights[0][0] });
-  await right.getByText({ pending: "Ausstehend", active: "Aktiv" }[rights[0][1]], { exact: true }).waitFor();
+  await right
+    .getByText({ pending: "Ausstehend", active: "Aktiv" }[rights[0][1]], {
+      exact: true,
+    })
+    .waitFor();
 });
 
 // 29. An offer embedded in a page of another origin: the visitor reserves and fills the cart there, and buys in the
@@ -3664,8 +3755,16 @@ await journey("embedded-offer", "de-DE", async (page) => {
   await page.goto(shop.page);
   assert.notEqual(new URL(page.url()).origin, new URL(base).origin);
   const element = page.locator("veyndo-commerce-flow");
-  await element.getByText(priceOf(shop, ["bag", "coat"])).first().waitFor();
-  const window = await chooseWindow(page, element, "2027-05-03T10:00", "2027-05-03T12:00");
+  await element
+    .getByText(priceOf(shop, ["bag", "coat"]))
+    .first()
+    .waitFor();
+  const window = await chooseWindow(
+    page,
+    element,
+    "2027-05-03T10:00",
+    "2027-05-03T12:00",
+  );
   await element.getByText(freeRooms(shop, window)).waitFor();
   await element.getByRole("button", { name: "Diese Zeit reservieren" }).click();
   await element.getByText(/ist für dich reserviert/).waitFor();
@@ -3679,20 +3778,35 @@ await journey("embedded-offer", "de-DE", async (page) => {
   const checkout = page.getByRole("dialog", { name: "Zur Kasse" });
   await guestDetails(checkout, "magazine-reader@example.test");
   await checkout.getByRole("button", { name: "Bestellung prüfen" }).click();
-  await checkout.getByRole("button", { name: /^Zahlungspflichtig bestellen/ }).click();
-  await page.getByRole("heading", { name: "Vorfreude steht dir gut." }).waitFor();
-  const [[order, lines]] = stored(shop, "SELECT id, jsonb_array_length(data->'lineItems') FROM orders WHERE tenant=:'shop';");
+  await checkout
+    .getByRole("button", { name: /^Zahlungspflichtig bestellen/ })
+    .click();
+  await page
+    .getByRole("heading", { name: "Vorfreude steht dir gut." })
+    .waitFor();
+  const [[order, lines]] = stored(
+    shop,
+    "SELECT id, jsonb_array_length(data->'lineItems') FROM orders WHERE tenant=:'shop';",
+  );
   assert.equal(lines, "2");
   assert.deepEqual(
-    stored(shop, "SELECT order_id, starts_at, ends_at FROM capacity_allocations WHERE tenant=:'shop';"),
+    stored(
+      shop,
+      "SELECT order_id, starts_at, ends_at FROM capacity_allocations WHERE tenant=:'shop';",
+    ),
     [[order, String(window.start), String(window.end)]],
     "The order claims the window reserved on the other website",
   );
   // Each embedded offer keeps a cart of its own, so an offer that is ordered on its own never meets the items of another one.
   await page.goto(`${shop.page}both`);
   const offers = page.locator("veyndo-commerce-flow");
-  for (const [i, day] of ["05", "06"].entries()) await takeOffer(page, offers.nth(i), day);
-  for (const i of [0, 1]) await offers.nth(i).getByRole("button", { name: /Zur Kasse/ }).waitFor();
+  for (const [i, day] of ["05", "06"].entries())
+    await takeOffer(page, offers.nth(i), day);
+  for (const i of [0, 1])
+    await offers
+      .nth(i)
+      .getByRole("button", { name: /Zur Kasse/ })
+      .waitFor();
   assert.equal(await page.getByText("wird einzeln bestellt").count(), 0);
   assert.deepEqual(
     stored(
@@ -3714,22 +3828,36 @@ async function openAccount(page, shop, customer) {
   await page.getByLabel("Passwort", { exact: true }).fill(customer.password);
   await page.locator("form").getByRole("button", { name: "Anmelden" }).click();
   const account = page.getByRole("dialog", { name: "Mein Konto" });
-  await account.getByRole("heading", { name: /Record/ }).first().waitFor();
+  await account
+    .getByRole("heading", { name: /Record/ })
+    .first()
+    .waitFor();
   return account;
 }
 /** Reserves a time of the offer and puts the whole offer in the cart, as every surface lets its buyer do. */
 async function takeOffer(page, offer, day) {
-  const window = await chooseWindow(page, offer, `2027-06-${day}T09:00`, `2027-06-${day}T17:00`);
+  const window = await chooseWindow(
+    page,
+    offer,
+    `2027-06-${day}T09:00`,
+    `2027-06-${day}T17:00`,
+  );
   await offer.getByRole("button", { name: "Diese Zeit reservieren" }).click();
   await offer.getByText(/ist für dich reserviert/).waitFor();
-  await offer.getByRole("button", { name: "In den Warenkorb", exact: true }).click();
+  await offer
+    .getByRole("button", { name: "In den Warenkorb", exact: true })
+    .click();
   return window;
 }
 async function placeOrder(page) {
   const checkout = page.getByRole("dialog", { name: "Zur Kasse" });
   await checkout.getByRole("button", { name: "Bestellung prüfen" }).click();
-  await checkout.getByRole("button", { name: /^Zahlungspflichtig bestellen/ }).click();
-  await page.getByRole("heading", { name: "Vorfreude steht dir gut." }).waitFor();
+  await checkout
+    .getByRole("button", { name: /^Zahlungspflichtig bestellen/ })
+    .click();
+  await page
+    .getByRole("heading", { name: "Vorfreude steht dir gut." })
+    .waitFor();
 }
 /** Runs `steps` for another person in a browser of their own. */
 async function apart(steps) {
@@ -3740,7 +3868,10 @@ async function apart(steps) {
     await steps(page);
   } catch (error) {
     await page
-      .screenshot({ path: path.join(screens, "one-business-person.png"), fullPage: true })
+      .screenshot({
+        path: path.join(screens, "one-business-person.png"),
+        fullPage: true,
+      })
       .catch(() => {});
     throw error;
   } finally {
@@ -3760,7 +3891,14 @@ await journey("one-business", "de-DE", async (page) => {
       "SELECT o.id, o.data->>'channel', k.model_lock_id FROM orders o JOIN kernel_agreements k ON k.tenant=o.tenant AND k.idempotency_key IN ('checkout:order:'||o.id, o.id) WHERE o.tenant=:'shop' ORDER BY o.created_at, k.id;",
     );
   const bought = async (count, how) =>
-    (await eventually(page, orders, (rows) => rows.length >= count, `${how} created no agreement`)).at(-1)[0];
+    (
+      await eventually(
+        page,
+        orders,
+        (rows) => rows.length >= count,
+        `${how} created no agreement`,
+      )
+    ).at(-1)[0];
 
   // Everybody reads the name the shop gave the offer, wherever it is sold and in every record of it.
   const day = "Ein Tag in unserer Werkstatt";
@@ -3772,17 +3910,31 @@ await journey("one-business", "de-DE", async (page) => {
   const booking = page.getByRole("region", { name: "Angebote", exact: true });
   await booking.getByText(day).first().waitFor();
   await takeOffer(page, booking, "01");
-  await page.getByRole("dialog", { name: "Zur Kasse" }).getByText(`${day} – Werkzeugkoffer`).first().waitFor();
+  await page
+    .getByRole("dialog", { name: "Zur Kasse" })
+    .getByText(`${day} – Werkzeugkoffer`)
+    .first()
+    .waitFor();
   await placeOrder(page);
   await bought(1, "The shop");
   await page.goto("about:blank");
   await page.goto(`${base}/?shop=${shop.id}`);
   await page.getByRole("button", { name: "Mein Konto" }).click();
   account = page.getByRole("dialog", { name: "Mein Konto" });
-  await account.getByRole("region", { name: "Mieten und Rückgaben" }).getByText("Hebebühne").waitFor();
-  await account.getByRole("region", { name: "Verträge" }).getByText(day).first().waitFor();
+  await account
+    .getByRole("region", { name: "Mieten und Rückgaben" })
+    .getByText("Hebebühne")
+    .waitFor();
+  await account
+    .getByRole("region", { name: "Verträge" })
+    .getByText(day)
+    .first()
+    .waitFor();
   // Nobody shared a payment with this person, so there is no partner portal.
-  assert.equal(await account.getByRole("button", { name: "Partnerportal" }).count(), 0);
+  assert.equal(
+    await account.getByRole("button", { name: "Partnerportal" }).count(),
+    0,
+  );
 
   // The counter sells the same offer with a time of its own.
   await apart(async (counter) => {
@@ -3791,7 +3943,9 @@ await journey("one-business", "de-DE", async (page) => {
     await sold.getByText(day).first().waitFor();
     await takeOffer(counter, sold, "02");
     await counter.getByText("Teil eines Angebots").first().waitFor();
-    await counter.getByRole("textbox", { name: "Erhaltenes Bargeld" }).fill("500");
+    await counter
+      .getByRole("textbox", { name: "Erhaltenes Bargeld" })
+      .fill("500");
     await counter.getByRole("button", { name: "Verkauf abschließen" }).click();
     await counter.getByRole("heading", { name: "Verkauf erfasst" }).waitFor();
   });
@@ -3802,8 +3956,12 @@ await journey("one-business", "de-DE", async (page) => {
   await apart(async (buyer) => {
     const own = await openAccount(buyer, shop, people.buyer);
     await own.getByRole("button", { name: "Firmeneinkauf" }).click();
-    await own.getByRole("button", { name: "Diese Einkaufsabteilung verwenden" }).click();
-    const offers = own.getByRole("region", { name: "Angebote für deine Firma" });
+    await own
+      .getByRole("button", { name: "Diese Einkaufsabteilung verwenden" })
+      .click();
+    const offers = own.getByRole("region", {
+      name: "Angebote für deine Firma",
+    });
     await offers.getByText(day).first().waitFor();
     await takeOffer(buyer, offers, "03");
     await placeOrder(buyer);
@@ -3813,7 +3971,10 @@ await journey("one-business", "de-DE", async (page) => {
     await buyer.getByRole("button", { name: "Mein Konto" }).click();
     const again = buyer.getByRole("dialog", { name: "Mein Konto" });
     await again.getByRole("button", { name: "Firmeneinkauf" }).click();
-    await again.getByRole("region", { name: "Mieten und Rückgaben" }).getByText("Hebebühne").waitFor();
+    await again
+      .getByRole("region", { name: "Mieten und Rückgaben" })
+      .getByText("Hebebühne")
+      .waitFor();
   });
 
   // A reader of another website buys it there.
@@ -3825,7 +3986,10 @@ await journey("one-business", "de-DE", async (page) => {
     await element.getByRole("button", { name: /Zur Kasse/ }).click();
     await reader.waitForURL((url) => url.origin === new URL(base).origin);
     await declineOptionalTracking(reader);
-    await guestDetails(reader.getByRole("dialog", { name: "Zur Kasse" }), "workshop-reader@example.test");
+    await guestDetails(
+      reader.getByRole("dialog", { name: "Zur Kasse" }),
+      "workshop-reader@example.test",
+    );
     await placeOrder(reader);
   });
   await bought(4, "The other website");
@@ -3838,14 +4002,23 @@ await journey("one-business", "de-DE", async (page) => {
     ["werkstatt-tag@1.0.0"],
     JSON.stringify(made),
   );
-  assert.equal(new Set(made.map(([, , lock]) => lock)).size, 1, "All four agree to the same version");
+  assert.equal(
+    new Set(made.map(([, , lock]) => lock)).size,
+    1,
+    "All four agree to the same version",
+  );
   assert.equal(made.filter(([, channel]) => channel === "pos").length, 1);
 
-  const [[number]] = stored(shop, `SELECT data->>'orderNumber' FROM orders WHERE tenant=:'shop' AND id='${companyOrder}';`);
+  const [[number]] = stored(
+    shop,
+    `SELECT data->>'orderNumber' FROM orders WHERE tenant=:'shop' AND id='${companyOrder}';`,
+  );
   // The merchant divides the payment of the company's order; the partner is chosen from the companies of the shop.
   await apart(async (merchant) => {
     await signIn(merchant, shop);
-    await merchant.goto(`${base}/?shop=${shop.id}&studio=modularCommerce&view=reservations#merchant`);
+    await merchant.goto(
+      `${base}/?shop=${shop.id}&studio=modularCommerce&view=reservations#merchant`,
+    );
     await merchant
       .getByRole("region", { name: "Übergaben und Rückgaben", exact: true })
       .getByRole("button", { name: `Bestellung ${number} öffnen` })
@@ -3858,12 +4031,19 @@ await journey("one-business", "de-DE", async (page) => {
       .click();
     const form = merchant.getByRole("dialog", { name: /^Betrag aufteilen:/ });
     // The companies of the shop are offered as partners, so that the share reaches a portal.
-    await form.locator("datalist option[value=hofladen]").waitFor({ state: "attached" });
+    await form
+      .locator("datalist option[value=hofladen]")
+      .waitFor({ state: "attached" });
     await form.getByLabel("Partner").fill("hofladen");
     await form.getByLabel(/^Betrag/).fill("75,00");
-    await form.getByRole("button", { name: "Weiteren Anteil hinzufügen" }).click();
+    await form
+      .getByRole("button", { name: "Weiteren Anteil hinzufügen" })
+      .click();
     await form.getByLabel("Partner").nth(1).fill("marktplatz");
-    await form.getByLabel(/^Betrag/).nth(1).fill("25,00");
+    await form
+      .getByLabel(/^Betrag/)
+      .nth(1)
+      .fill("25,00");
     await form.getByRole("button", { name: "Bestätigen" }).click();
     await form.waitFor({ state: "hidden" });
   });
@@ -3875,7 +4055,11 @@ await journey("one-business", "de-DE", async (page) => {
     await payouts.getByText(new RegExp(number)).waitFor();
     await payouts.getByText(day).first().waitFor();
     assert.equal(await payouts.getByRole("listitem").count(), 1);
-    await own.getByRole("region", { name: "Angebote, an denen du beteiligt bist" }).getByText("Werkzeugkoffer").first().waitFor();
+    await own
+      .getByRole("region", { name: "Angebote, an denen du beteiligt bist" })
+      .getByText("Werkzeugkoffer")
+      .first()
+      .waitFor();
     // The partner is not told who bought, what was rented or what the others ordered.
     const text = await own.textContent();
     for (const [id] of made) assert.ok(!text.includes(id));
@@ -3884,8 +4068,17 @@ await journey("one-business", "de-DE", async (page) => {
   await apart(async (stranger) => {
     const own = await openAccount(stranger, shop, people.stranger);
     await own.getByRole("button", { name: "Partnerportal" }).click();
-    await own.getByRole("region", { name: "Auszahlungen" }).getByRole("status").waitFor();
-    assert.equal(await own.getByRole("region", { name: "Auszahlungen" }).getByRole("listitem").count(), 0);
+    await own
+      .getByRole("region", { name: "Auszahlungen" })
+      .getByRole("status")
+      .waitFor();
+    assert.equal(
+      await own
+        .getByRole("region", { name: "Auszahlungen" })
+        .getByRole("listitem")
+        .count(),
+      0,
+    );
     await own.getByRole("button", { name: "Firmeneinkauf" }).click();
     const rentals = own.getByRole("region", { name: "Mieten und Rückgaben" });
     await rentals.getByText("Hier ist noch nichts.").waitFor();
@@ -3908,10 +4101,25 @@ await journey("one-business", "de-DE", async (page) => {
       store(`/store-api/account/commerce?company=${company}`, undefined, {
         "x-customer-token": session.customerToken,
       });
-    const answers = { own: await of("fremd"), other: await of("acme"), partner: await of("hofladen") };
+    const answers = {
+      own: await of("fremd"),
+      other: await of("acme"),
+      partner: await of("hofladen"),
+    };
     assert.equal(answers.own[0], 200);
-    assert.deepEqual([answers.own[1].rentals, answers.own[1].agreements, answers.own[1].shares], [[], [], []]);
-    assert.deepEqual([answers.other[0], answers.partner[0]], [403, 403], JSON.stringify(answers));
+    assert.deepEqual(
+      [
+        answers.own[1].rentals,
+        answers.own[1].agreements,
+        answers.own[1].shares,
+      ],
+      [[], [], []],
+    );
+    assert.deepEqual(
+      [answers.other[0], answers.partner[0]],
+      [403, 403],
+      JSON.stringify(answers),
+    );
   });
 });
 
@@ -3934,35 +4142,78 @@ await journey("second-order", "de-DE", async (page) => {
   await page.goto(`${base}/?shop=${shop.id}#marketplace`);
   const market = page.getByRole("region", { name: "Marktplatz" });
   await market.getByText("Kurstag").first().waitFor();
-  await market.getByRole("button", { name: "In den Warenkorb", exact: true }).click();
-  const question = page.getByRole("dialog", { name: "Das braucht eine eigene Bestellung" });
-  await question.getByRole("button", { name: "Zweite Bestellung beginnen" }).click();
+  await market
+    .getByRole("button", { name: "In den Warenkorb", exact: true })
+    .click();
+  const question = page.getByRole("dialog", {
+    name: "Das braucht eine eigene Bestellung",
+  });
+  await question
+    .getByRole("button", { name: "Zweite Bestellung beginnen" })
+    .click();
   const waiting = "Du hast noch einen Warenkorb: 1 Artikel · 249,00 €";
   await checkout.getByText("Kurstag – Kursbuch").first().waitFor();
   await checkout.getByText(waiting).waitFor();
   const guest = carts();
-  assert.deepEqual(guest.map(([owner, lines]) => [owner, lines]), [["-", "1"], ["-", "3"]]);
+  assert.deepEqual(
+    guest.map(([owner, lines]) => [owner, lines]),
+    [
+      ["-", "1"],
+      ["-", "3"],
+    ],
+  );
 
   // The account takes both carts, and the one that waits is still offered after the page was loaded again.
   const account = await openAccount(page, shop, shop.shopper);
   const own = carts();
-  assert.deepEqual(own.map(([owner, lines]) => [owner, lines]), [[shop.shopper.id, "1"], [shop.shopper.id, "3"]]);
-  assert.ok(own.every(([, , token]) => !guest.some(([, , before]) => before === token)), "Every cart got another token");
+  assert.deepEqual(
+    own.map(([owner, lines]) => [owner, lines]),
+    [
+      [shop.shopper.id, "1"],
+      [shop.shopper.id, "3"],
+    ],
+  );
+  assert.ok(
+    own.every(([, , token]) => !guest.some(([, , before]) => before === token)),
+    "Every cart got another token",
+  );
   await account.getByRole("button", { name: "Schließen" }).first().click();
-  await page.getByRole("button", { name: /^Warenkorb/ }).first().click();
+  await page
+    .getByRole("button", { name: /^Warenkorb/ })
+    .first()
+    .click();
   await checkout.getByText(waiting).waitFor();
-  await checkout.getByRole("button", { name: "Mit diesem Warenkorb weitermachen" }).click();
+  await checkout
+    .getByRole("button", { name: "Mit diesem Warenkorb weitermachen" })
+    .click();
   await checkout.getByText(/Du hast noch einen Warenkorb: 3 Artikel/).waitFor();
   await checkout.getByText("249,00 €").first().waitFor();
 
   await page.goto("about:blank");
   await page.goto(`${base}/?shop=${shop.id}`);
   await page.getByRole("button", { name: "Mein Konto" }).click();
-  await page.getByRole("dialog", { name: "Mein Konto" }).getByRole("button", { name: "Abmelden" }).click();
-  const left = await eventually(page, carts, (rows) => rows.every(([owner]) => owner === "-"), "A cart still leads to the customer");
-  assert.ok(left.every(([, , token]) => !own.some(([, , before]) => before === token)), "No cart opens under its earlier token");
-  await page.getByRole("dialog", { name: "Mein Konto" }).getByRole("button", { name: "Anmelden" }).first().waitFor();
-  const kept = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.endsWith(":waiting")));
+  await page
+    .getByRole("dialog", { name: "Mein Konto" })
+    .getByRole("button", { name: "Abmelden" })
+    .click();
+  const left = await eventually(
+    page,
+    carts,
+    (rows) => rows.every(([owner]) => owner === "-"),
+    "A cart still leads to the customer",
+  );
+  assert.ok(
+    left.every(([, , token]) => !own.some(([, , before]) => before === token)),
+    "No cart opens under its earlier token",
+  );
+  await page
+    .getByRole("dialog", { name: "Mein Konto" })
+    .getByRole("button", { name: "Anmelden" })
+    .first()
+    .waitFor();
+  const kept = await page.evaluate(() =>
+    Object.keys(localStorage).filter((key) => key.endsWith(":waiting")),
+  );
   assert.deepEqual(kept, []);
 });
 
@@ -3971,45 +4222,116 @@ const hireWords = {
   "de-DE": {
     signIn: ["E-Mail", /^Passwort/, "Anmelden", "Abmelden"],
     privacy: ["Datenschutzauswahl", "Optionales ablehnen"],
-    models: [/^Miete & Überlassung/, /^Digitale Leistung/, /^Termin/, /^Zubehörkiste/, /^Begleiteter Start/, /^Dienstleistungen/],
+    models: [
+      /^Verleih & Rückgabe/,
+      /^Digitale Leistung/,
+      /^Termin/,
+      /^Zubehörkiste/,
+      /^Begleiteter Start/,
+      /^Dienstleistungen/,
+    ],
     compose: "Geschäftsmodelle kombinieren",
     products: "Produkt, das den Preis bestimmt (ID oder Nummer)",
     pools: "Kapazitätspool",
-    editor: ["Wie die Teile zusammengehören", "Beziehung hinzufügen", "Beziehung", "Erster Teil", "Zweiter Teil"],
-    fields: { condition: "Bedingung", compensationPolicy: "Was dann geschieht", temporalAnchor: "Zeitpunkt", resourceKey: "Gemeinsame Buchung von" },
-    judged: ["Wird in diesem Shop ausgeführt", "Nicht möglich"],
-    impossible: "Nur eine kostenlose Leistung oder ein kostenloser Zugang kann später kommen, und nur nach etwas, das Digitale Leistung & Rechte festhält",
-    sentences: [
-      "Digitale Leistung & Rechte beginnt, wenn Miete & Überlassung beginnt",
-      "Digitale Leistung & Rechte endet mit Miete & Überlassung",
-      "Miete & Überlassung und Termin- & Kapazitätsbuchung nutzen dieselbe Buchung von excavator",
-      "Der Kunde nimmt entweder Zubehörkiste oder Begleiteter Start",
-      "Dienstleistungen kommt hinzu, wenn Miete & Überlassung beschädigt ist",
+    editor: [
+      "Wie die Teile zusammengehören",
+      "Beziehung hinzufügen",
+      "Beziehung",
+      "Erster Teil",
+      "Zweiter Teil",
     ],
-    publish: ["Modell-ID", "Erstellen und prüfen", "Gemeinsames Angebot veröffentlichen"],
-    buy: ["Angebote", "Start", "Ende", "Diese Zeit reservieren", /ist für dich reserviert/, "Wähle eines", "In den Warenkorb"],
-    order: ["Zur Kasse", "Bestellung prüfen", /^Zahlungspflichtig bestellen/, "Vorfreude steht dir gut."],
+    fields: {
+      condition: "Bedingung",
+      compensationPolicy: "Was dann geschieht",
+      temporalAnchor: "Zeitpunkt",
+      resourceKey: "Gemeinsame Buchung von",
+    },
+    judged: ["Wird in diesem Shop ausgeführt", "Nicht möglich"],
+    impossible:
+      "Nur eine kostenlose Leistung oder ein kostenloser Zugang kann später kommen, und nur nach etwas, das Digitale Leistung & Rechte festhält",
+    sentences: [
+      "Digitale Leistung & Rechte beginnt, wenn Verleih & Rückgabe beginnt",
+      "Digitale Leistung & Rechte endet mit Verleih & Rückgabe",
+      "Verleih & Rückgabe und Termin- & Kapazitätsbuchung nutzen dieselbe Buchung von excavator",
+      "Der Kunde nimmt entweder Zubehörkiste oder Begleiteter Start",
+      "Dienstleistungen kommt hinzu, wenn Verleih & Rückgabe beschädigt ist",
+    ],
+    publish: [
+      "Modell-ID",
+      "Erstellen und prüfen",
+      "Gemeinsames Angebot veröffentlichen",
+    ],
+    buy: [
+      "Angebote",
+      "Start",
+      "Ende",
+      "Diese Zeit reservieren",
+      /ist für dich reserviert/,
+      "Wähle eines",
+      "In den Warenkorb",
+    ],
+    order: [
+      "Zur Kasse",
+      "Bestellung prüfen",
+      /^Zahlungspflichtig bestellen/,
+      "Vorfreude steht dir gut.",
+    ],
     account: "Mein Konto",
     inspection: "Dienstleistungen",
     waits: "Beginnt, wenn du Bagger bekommst",
     over: /^Beendet am .* zusammen mit Bagger$/,
     owed: ["Was noch offen ist", "Teile des Angebots", "Bestätigen"],
-    steps: { handover: "Übergeben", damage: "Schaden erfassen", end: "Beenden" },
-    states: { running: "Läuft", ended: "Beendet", waiting: "Noch nicht begonnen", withdrawn: "Zurückgenommen" },
-    goes: (part, amount) => `${part} wird zurückgenommen; der Preis beträgt ${amount}.`,
-    owes: (amount) => `Du schuldest dem Kunden ${amount}. Erstatte den Betrag in der Zahlung der Bestellung.`,
+    steps: {
+      handover: "Übergeben",
+      damage: "Schaden erfassen",
+      end: "Aus der Bestellung nehmen",
+    },
+    states: {
+      running: "Läuft",
+      ended: "Beendet",
+      waiting: "Noch nicht begonnen",
+      withdrawn: "Zurückgenommen",
+    },
+    goes: (part, amount) =>
+      `${part} wird zurückgenommen; der Preis beträgt ${amount}.`,
+    owes: (amount) =>
+      `Du schuldest dem Kunden ${amount}. Erstatte den Betrag in der Zahlung der Bestellung.`,
   },
   "es-ES": {
-    signIn: ["Correo electrónico", /^Contraseña/, "Iniciar sesión", "Cerrar sesión"],
+    signIn: [
+      "Correo electrónico",
+      /^Contraseña/,
+      "Iniciar sesión",
+      "Cerrar sesión",
+    ],
     privacy: ["Opciones de privacidad", "Rechazar opcionales"],
-    models: [/^Alquiler y entrega/, /^Acceso digital/, /^Reserva de capacidad/, /^Caja de accesorios/, /^Inicio con ayuda/, /^Servicios/],
+    models: [
+      /^Alquiler y entrega/,
+      /^Acceso digital/,
+      /^Reserva de capacidad/,
+      /^Caja de accesorios/,
+      /^Inicio con ayuda/,
+      /^Servicios/,
+    ],
     compose: "Combinar modelos de negocio",
     products: "Producto que fija el precio (ID o número)",
     pools: "Grupo de capacidad",
-    editor: ["Cómo se relacionan las partes", "Añadir una relación", "Relación", "Primera parte", "Segunda parte"],
-    fields: { condition: "Condición", compensationPolicy: "Qué ocurre entonces", temporalAnchor: "Momento", resourceKey: "Reserva común de" },
+    editor: [
+      "Cómo se relacionan las partes",
+      "Añadir una relación",
+      "Relación",
+      "Primera parte",
+      "Segunda parte",
+    ],
+    fields: {
+      condition: "Condición",
+      compensationPolicy: "Qué ocurre entonces",
+      temporalAnchor: "Momento",
+      resourceKey: "Reserva común de",
+    },
     judged: ["Esta tienda lo aplica", "No es posible"],
-    impossible: "Solo un servicio o un acceso gratuitos pueden añadirse después, y solo tras algo que Acceso digital registra",
+    impossible:
+      "Solo un servicio o un acceso gratuitos pueden añadirse después, y solo tras algo que Acceso digital registra",
     sentences: [
       "Acceso digital empieza cuando empieza Alquiler y entrega",
       "Acceso digital termina con Alquiler y entrega",
@@ -4017,26 +4339,64 @@ const hireWords = {
       "El cliente elige Caja de accesorios o Inicio con ayuda",
       "Servicios se añade cuando Alquiler y entrega está dañado",
     ],
-    publish: ["ID del modelo", "Generar y revisar", "Publicar oferta combinada"],
-    buy: ["Ofertas", "Inicio", "Fin", "Reservar este horario", /queda reservado para ti/, "Elige una", "Añadir al carrito"],
-    order: ["Finalizar compra", "Revisar pedido", /^Pedido con obligación de pago/, "Algo bonito te espera."],
+    publish: [
+      "ID del modelo",
+      "Generar y revisar",
+      "Publicar oferta combinada",
+    ],
+    buy: [
+      "Ofertas",
+      "Inicio",
+      "Fin",
+      "Reservar este horario",
+      /queda reservado para ti/,
+      "Elige una",
+      "Añadir al carrito",
+    ],
+    order: [
+      "Finalizar compra",
+      "Revisar pedido",
+      /^Pedido con obligación de pago/,
+      "Algo bonito te espera.",
+    ],
     account: "Mi cuenta",
     inspection: "Servicios",
     waits: "Empieza cuando recibes Excavadora",
     over: /^Finalizó el .* junto con Excavadora$/,
     owed: ["Lo que falta por hacer", "Partes de la oferta", "Confirmar"],
     steps: { handover: "Entregar", damage: "Registrar daño", end: "Finalizar" },
-    states: { running: "En curso", ended: "Finalizado", waiting: "Sin empezar", withdrawn: "Retirado" },
+    states: {
+      running: "En curso",
+      ended: "Finalizado",
+      waiting: "Sin empezar",
+      withdrawn: "Retirado",
+    },
     goes: (part, amount) => `${part} se retira; su precio es de ${amount}.`,
-    owes: (amount) => `Debes ${amount} al cliente. Reembólsalo en el pago del pedido.`,
+    owes: (amount) =>
+      `Debes ${amount} al cliente. Reembólsalo en el pago del pedido.`,
   },
 };
 
 /** The relations the merchant states for the hire: a kind, its two parts and what the kind asks for. */
 const hireRelations = [
-  ["temporal_coupling", "rental", "digital-access", { temporalAnchor: "after_start" }],
-  ["compensates_with", "rental", "digital-access", { compensationPolicy: "terminate" }],
-  ["shared_resource", "rental", "booking-capacity", { resourceKey: "excavator" }],
+  [
+    "temporal_coupling",
+    "rental",
+    "digital-access",
+    { temporalAnchor: "after_start" },
+  ],
+  [
+    "compensates_with",
+    "rental",
+    "digital-access",
+    { compensationPolicy: "terminate" },
+  ],
+  [
+    "shared_resource",
+    "rental",
+    "booking-capacity",
+    { resourceKey: "excavator" },
+  ],
   ["alternative", "kit", "guided-start", {}],
   ["conditional", "digital-access", "services", { condition: "damaged" }],
 ];
@@ -4049,14 +4409,33 @@ const hireRelations = [
 async function composedHire(page, shop, locale) {
   const w = hireWords[locale];
   const [machine, manual, briefing, kit, start] = shop.names;
-  const money = (amount) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }).format(amount);
+  const money = (amount) =>
+    new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: "EUR",
+    }).format(amount);
   const records = async (kind, order) =>
-    (await api(page, shop, `/api/merchant/commerce/records/${kind}?order=${order}`)).elements;
-  const press = (part, name, exact = true) => part.getByRole("button", { name, exact }).click();
+    (
+      await api(
+        page,
+        shop,
+        `/api/merchant/commerce/records/${kind}?order=${order}`,
+      )
+    ).elements;
+  const press = (part, name, exact = true) =>
+    part.getByRole("button", { name, exact }).click();
   const enter = async (one, person) => {
     await one.getByRole("textbox", { name: w.signIn[0] }).fill(person.email);
-    await one.getByRole("textbox", { name: w.signIn[1] }).or(one.getByLabel(w.signIn[1])).first().fill(person.password);
-    await one.locator("form").getByRole("button", { name: w.signIn[2], exact: true }).last().click();
+    await one
+      .getByRole("textbox", { name: w.signIn[1] })
+      .or(one.getByLabel(w.signIn[1]))
+      .first()
+      .fill(person.password);
+    await one
+      .locator("form")
+      .getByRole("button", { name: w.signIn[2], exact: true })
+      .last()
+      .click();
   };
   const visit = async (one, address) => {
     await one.goto("about:blank");
@@ -4067,40 +4446,70 @@ async function composedHire(page, shop, locale) {
   await enter(page, shop);
   await page.getByRole("button", { name: w.signIn[3] }).waitFor();
   const compose = page.getByRole("region", { name: w.compose });
-  for (const model of w.models) await compose.getByRole("checkbox", { name: model }).check();
-  const products = compose.getByRole("group", { name: w.products }).getByRole("textbox");
-  for (const [at, product] of shop.products.entries()) await products.nth(at).fill(product);
-  const pools = compose.getByRole("group", { name: w.pools }).getByRole("textbox");
+  for (const model of w.models)
+    await compose.getByRole("checkbox", { name: model }).check();
+  const products = compose
+    .getByRole("group", { name: w.products })
+    .getByRole("textbox");
+  for (const [at, product] of shop.products.entries())
+    await products.nth(at).fill(product);
+  const pools = compose
+    .getByRole("group", { name: w.pools })
+    .getByRole("textbox");
   for (const at of [0, 1]) await pools.nth(at).fill("excavator");
   const [heading, add, kindField, first, second] = w.editor;
   const editor = compose.getByRole("group", { name: heading });
   const rows = editor.locator(":scope > * > fieldset");
-  const choose = (row, label, value) => row.getByLabel(label, { exact: true }).selectOption(value);
+  const choose = (row, label, value) =>
+    row.getByLabel(label, { exact: true }).selectOption(value);
   for (const [at, [kind, from, to, more]] of hireRelations.entries()) {
     await press(editor, add);
     const row = rows.nth(at);
     await choose(row, kindField, kind);
     await choose(row, first, from);
     await choose(row, second, to);
-    for (const [field, value] of Object.entries(more)) await choose(row, w.fields[field], value);
+    for (const [field, value] of Object.entries(more))
+      await choose(row, w.fields[field], value);
   }
   // Access cannot come back damaged: the shop says so beside that sentence, and every other one is carried out.
   const [carried, refused] = w.judged;
   const last = rows.nth(hireRelations.length - 1);
   await last.getByText(refused, { exact: true }).waitFor();
   await last.getByText(w.impossible).waitFor();
-  assert.equal(await editor.getByText(carried, { exact: true }).count(), hireRelations.length - 1);
-  await page.screenshot({ path: path.join(screens, `relations-${locale}.png`), fullPage: true });
+  assert.equal(
+    await editor.getByText(carried, { exact: true }).count(),
+    hireRelations.length - 1,
+  );
+  await page.screenshot({
+    path: path.join(screens, `relations-${locale}.png`),
+    fullPage: true,
+  });
   await choose(last, first, "rental");
-  await editor.getByText(carried, { exact: true }).nth(hireRelations.length - 1).waitFor();
-  assert.deepEqual(await rows.locator(":scope > legend").allTextContents(), w.sentences);
+  await editor
+    .getByText(carried, { exact: true })
+    .nth(hireRelations.length - 1)
+    .waitFor();
+  assert.deepEqual(
+    await rows.locator(":scope > legend").allTextContents(),
+    w.sentences,
+  );
   await compose.getByLabel(w.publish[0]).fill("machine-hire");
   await press(compose, w.publish[1]);
   await press(compose, w.publish[2]);
   const published = async () =>
-    (await api(page, shop, "/store-api/commerce/models")).models.find(({ id }) => id === "machine-hire")?.offerPlan;
-  const plan = await eventually(page, published, (one) => !!one, "The offer was never published");
-  assert.deepEqual([plan.choices, plan.later], [[["guided-start", "kit"]], ["services"]]);
+    (await api(page, shop, "/store-api/commerce/models")).models.find(
+      ({ id }) => id === "machine-hire",
+    )?.offerPlan;
+  const plan = await eventually(
+    page,
+    published,
+    (one) => !!one,
+    "The offer was never published",
+  );
+  assert.deepEqual(
+    [plan.choices, plan.later],
+    [[["guided-start", "kit"]], ["services"]],
+  );
 
   // The buyer: one choice, one time for the machine and the briefing on it, one payment.
   const buy = async (buyer, choice, days) => {
@@ -4110,30 +4519,56 @@ async function composedHire(page, shop, locale) {
     await parts.getByRole("radio", { name: new RegExp(`^${choice}`) }).check();
     const apartBy = await parts.locator("label").evaluateAll((labels) =>
       labels.map(({ children: [button, words] }) => {
-        const [one, other] = [button, words].map((part) => part.getBoundingClientRect());
+        const [one, other] = [button, words].map((part) =>
+          part.getBoundingClientRect(),
+        );
         return Math.abs(one.top + one.bottom - other.top - other.bottom) / 2;
       }),
     );
-    assert.ok(apartBy.length === 2 && apartBy.every((pixels) => pixels <= 2), `Each part stands beside its button: ${apartBy}`);
-    assert.equal(await offer.getByLabel(w.buy[1], { exact: true }).count(), 1, "Machine and briefing have one time");
-    await offer.getByLabel(w.buy[1], { exact: true }).fill(`2027-06-${days[0]}T09:00`);
-    await offer.getByLabel(w.buy[2], { exact: true }).fill(`2027-06-${days[1]}T17:00`);
+    assert.ok(
+      apartBy.length === 2 && apartBy.every((pixels) => pixels <= 2),
+      `Each part stands beside its button: ${apartBy}`,
+    );
+    assert.equal(
+      await offer.getByLabel(w.buy[1], { exact: true }).count(),
+      1,
+      "Machine and briefing have one time",
+    );
+    await offer
+      .getByLabel(w.buy[1], { exact: true })
+      .fill(`2027-06-${days[0]}T09:00`);
+    await offer
+      .getByLabel(w.buy[2], { exact: true })
+      .fill(`2027-06-${days[1]}T17:00`);
     await press(offer, w.buy[3]);
     await offer.getByText(w.buy[4]).waitFor();
     await press(offer, w.buy[6]);
     const checkout = buyer.getByRole("dialog", { name: w.order[0] });
-    for (const part of [machine, manual, briefing, choice]) await checkout.getByText(part).first().waitFor();
-    assert.equal(await checkout.getByText(choice === kit ? start : kit).count(), 0, "The other choice is not in the cart");
+    for (const part of [machine, manual, briefing, choice])
+      await checkout.getByText(part).first().waitFor();
+    assert.equal(
+      await checkout.getByText(choice === kit ? start : kit).count(),
+      0,
+      "The other choice is not in the cart",
+    );
     await press(checkout, w.order[1]);
     await press(checkout, w.order[2], false);
     await buyer.getByRole("heading", { name: w.order[3] }).waitFor();
-    const [[order, total]] = stored(shop, "SELECT id, data->>'amountTotal' FROM orders WHERE tenant=:'shop' ORDER BY created_at DESC LIMIT 1;");
+    const [[order, total]] = stored(
+      shop,
+      "SELECT id, data->>'amountTotal' FROM orders WHERE tenant=:'shop' ORDER BY created_at DESC LIMIT 1;",
+    );
     assert.equal(Number(total), 195);
     // The payment provider reports the money.
     const { revision } = await api(page, shop, `/api/merchant/orders/${order}`);
     await api(page, shop, `/api/merchant/orders/${order}/transition`, {
       method: "POST",
-      data: { kind: "payment", state: "paid", revision, requestKey: crypto.randomUUID() },
+      data: {
+        kind: "payment",
+        state: "paid",
+        revision,
+        requestKey: crypto.randomUUID(),
+      },
     });
     return order;
   };
@@ -4149,71 +4584,142 @@ async function composedHire(page, shop, locale) {
     await press(banner, w.privacy[1]);
     await press(buyer, w.account, false);
     await enter(buyer, shop.customer);
-    await rights(buyer).getByRole("heading", { name: /Record/ }).first().waitFor();
+    await rights(buyer)
+      .getByRole("heading", { name: /Record/ })
+      .first()
+      .waitFor();
     const order = await buy(buyer, start, ["01", "03"]);
-    assert.equal((await records("reservations", order)).length, 1, "One booking");
-    assert.deepEqual((await records("entitlements", order)).map(({ state }) => state), ["pending"]);
+    assert.equal(
+      (await records("reservations", order)).length,
+      1,
+      "One booking",
+    );
+    assert.deepEqual(
+      (await records("entitlements", order)).map(({ state }) => state),
+      ["pending"],
+    );
     await (await account(buyer)).getByText(w.waits).waitFor();
 
     // The merchant hands the machine over; access is open, for the buyer too.
     await visit(page, `&studio=orders&entity=${order}#merchant`);
     const owed = page.getByRole("region", { name: w.owed[0] });
-    const part = (name) => owed.getByRole("table", { name: w.owed[1] }).getByRole("row").filter({ has: page.getByRole("cell", { name, exact: true }) });
+    const part = (name) =>
+      owed
+        .getByRole("table", { name: w.owed[1] })
+        .getByRole("row")
+        .filter({ has: page.getByRole("cell", { name, exact: true }) });
     const step = async (name) => {
-      await owed.getByRole("button", { name: new RegExp(`^${name}`) }).first().click();
+      await owed
+        .getByRole("button", { name: new RegExp(`^${name}`) })
+        .first()
+        .click();
       await press(page.getByRole("dialog"), w.owed[2]);
       await page.getByRole("dialog").waitFor({ state: "hidden" });
     };
     await step(w.steps.handover);
     await part(manual).getByText(w.states.running, { exact: true }).waitFor();
-    assert.deepEqual((await records("entitlements", order)).map(({ state }) => state), ["active"]);
+    assert.deepEqual(
+      (await records("entitlements", order)).map(({ state }) => state),
+      ["active"],
+    );
     const open = await account(buyer);
     await open.getByText(manual).first().waitFor();
     assert.equal(await open.getByText(w.waits).count(), 0);
-    await buyer.screenshot({ path: path.join(screens, `access-open-${locale}.png`) });
+    await buyer.screenshot({
+      path: path.join(screens, `access-open-${locale}.png`),
+    });
 
     // It comes back damaged: access has ended with it, and the inspection stands in the order.
     await step(w.steps.damage);
     await part(manual).getByText(w.states.ended, { exact: true }).waitFor();
-    assert.deepEqual((await records("entitlements", order)).map(({ state }) => state), ["revoked"]);
-    const { obligations } = await api(page, shop, `/api/merchant/commerce/orders/${order}/obligations`);
-    const inspection = obligations.filter(({ nodeKey }) => nodeKey.startsWith("services:"));
-    assert.deepEqual(inspection.map(({ state }) => state), ["ready"], JSON.stringify(obligations));
-    await part(w.inspection).getByText(w.states.waiting, { exact: true }).waitFor();
-    await page.screenshot({ path: path.join(screens, `damaged-${locale}.png`), fullPage: true });
+    assert.deepEqual(
+      (await records("entitlements", order)).map(({ state }) => state),
+      ["revoked"],
+    );
+    const { obligations } = await api(
+      page,
+      shop,
+      `/api/merchant/commerce/orders/${order}/obligations`,
+    );
+    const inspection = obligations.filter(({ nodeKey }) =>
+      nodeKey.startsWith("services:"),
+    );
+    assert.deepEqual(
+      inspection.map(({ state }) => state),
+      ["ready"],
+      JSON.stringify(obligations),
+    );
+    await part(w.inspection)
+      .getByText(w.states.waiting, { exact: true })
+      .waitFor();
+    await page.screenshot({
+      path: path.join(screens, `damaged-${locale}.png`),
+      fullPage: true,
+    });
     await (await account(buyer)).getByText(w.over).waitFor();
-    await buyer.screenshot({ path: path.join(screens, `access-over-${locale}.png`) });
+    await buyer.screenshot({
+      path: path.join(screens, `access-over-${locale}.png`),
+    });
 
     // A second order with the other choice: ending its machine shows what goes and what is owed before anything happens.
     const other = await buy(buyer, kit, ["10", "12"]);
     await visit(page, `&studio=orders&entity=${other}#merchant`);
-    await part(machine).getByRole("button", { name: new RegExp(`^${w.steps.end}`) }).click();
+    await part(machine)
+      .getByRole("button", { name: new RegExp(`^${w.steps.end}`) })
+      .click();
     const dialog = page.getByRole("dialog");
     await dialog.getByText(w.goes(machine, money(150))).waitFor();
     await dialog.getByText(w.goes(manual, money(10))).waitFor();
-    await page.screenshot({ path: path.join(screens, `end-part-${locale}.png`) });
-    const before = await api(page, shop, `/api/merchant/commerce/orders/${other}/obligations`);
-    assert.ok(before.parts.every(({ state }) => state === "waiting"), JSON.stringify(before.parts));
+    await page.screenshot({
+      path: path.join(screens, `end-part-${locale}.png`),
+    });
+    const before = await api(
+      page,
+      shop,
+      `/api/merchant/commerce/orders/${other}/obligations`,
+    );
+    assert.ok(
+      before.parts.every(({ state }) => state === "waiting"),
+      JSON.stringify(before.parts),
+    );
     const shown = await dialog.innerText();
     await press(dialog, w.owed[2]);
-    await part(machine).getByText(w.states.withdrawn, { exact: true }).waitFor();
+    await part(machine)
+      .getByText(w.states.withdrawn, { exact: true })
+      .waitFor();
     await part(manual).getByText(w.states.withdrawn, { exact: true }).waitFor();
-    const [[back]] = stored(shop, `SELECT data->'returns'->0->>'refundMinor' FROM orders WHERE tenant=:'shop' AND id='${other}';`);
-    assert.ok(shown.includes(w.owes(money(Number(back) / 100))), `${back}: ${shown}`);
-    assert.deepEqual((await records("entitlements", other)).map(({ state }) => state), ["revoked"]);
+    const [[back]] = stored(
+      shop,
+      `SELECT data->'returns'->0->>'refundMinor' FROM orders WHERE tenant=:'shop' AND id='${other}';`,
+    );
+    assert.ok(
+      shown.includes(w.owes(money(Number(back) / 100))),
+      `${back}: ${shown}`,
+    );
+    assert.deepEqual(
+      (await records("entitlements", other)).map(({ state }) => state),
+      ["revoked"],
+    );
   });
 }
-await journey("composed-hire", "de-DE", (page) => composedHire(page, shops.hire, "de-DE"));
-await journey("composed-hire-spanish", "es-ES", (page) => composedHire(page, shops.alquiler, "es-ES"));
+await journey("composed-hire", "de-DE", (page) =>
+  composedHire(page, shops.hire, "de-DE"),
+);
+await journey("composed-hire-spanish", "es-ES", (page) =>
+  composedHire(page, shops.alquiler, "es-ES"),
+);
 
-const axeSource = process.env.AXE_PATH && readFileSync(process.env.AXE_PATH, "utf8");
+const axeSource =
+  process.env.AXE_PATH && readFileSync(process.env.AXE_PATH, "utf8");
 /** What a phone does not show, what axe refuses and what the keyboard cannot reach in `part` of the page. */
 async function surfaceProblems(page, part) {
   const problems = await part.evaluate((root) => {
     const found = [];
     const width = document.documentElement.clientWidth;
     if (document.scrollingElement.scrollWidth > width)
-      found.push(`the page is ${document.scrollingElement.scrollWidth} wide on a screen of ${width}`);
+      found.push(
+        `the page is ${document.scrollingElement.scrollWidth} wide on a screen of ${width}`,
+      );
     const name = (element) =>
       `${element.tagName.toLowerCase()}.${[...element.classList].join(".")} "${(element.textContent ?? "").trim().slice(0, 40)}"`;
     const sideways = (element) =>
@@ -4221,14 +4727,23 @@ async function surfaceProblems(page, part) {
       element.scrollWidth > element.clientWidth + 1;
     const beyond = (element) => {
       const box = element.getBoundingClientRect();
-      return box.width > 1 && box.height > 1 && (box.right > width + 1 || box.left < -1);
+      return (
+        box.width > 1 &&
+        box.height > 1 &&
+        (box.right > width + 1 || box.left < -1)
+      );
     };
     // The innermost element names the cause.
     const visit = (element) => {
       if (!element.checkVisibility()) return false;
-      if (sideways(element)) return found.push(`scrolls sideways: ${name(element)}`) > 0;
+      if (sideways(element))
+        return found.push(`scrolls sideways: ${name(element)}`) > 0;
       const inside = [...element.children].map(visit).some(Boolean);
-      return inside || (beyond(element) && found.push(`beyond the screen: ${name(element)}`) > 0);
+      return (
+        inside ||
+        (beyond(element) &&
+          found.push(`beyond the screen: ${name(element)}`) > 0)
+      );
     };
     visit(root);
     return found.slice(0, 12);
@@ -4237,34 +4752,52 @@ async function surfaceProblems(page, part) {
   problems.push(
     ...(await part.evaluate(async (root) => {
       const shadow = root.getRootNode();
-      const result = await window.axe.run(shadow === document ? root : shadow.host, { resultTypes: ["violations"] });
+      const result = await window.axe.run(
+        shadow === document ? root : shadow.host,
+        { resultTypes: ["violations"] },
+      );
       return result.violations.map(
         (rule) =>
-          `axe ${rule.id} (${rule.impact}): ${rule.nodes.slice(0, 3).map((node) => node.target.join(" ")).join(" | ")}`,
+          `axe ${rule.id} (${rule.impact}): ${rule.nodes
+            .slice(0, 3)
+            .map((node) => node.target.join(" "))
+            .join(" | ")}`,
       );
     })),
   );
   // Tab visits every control of the part and shows where it is.
   const controls = await part.evaluate((root) => {
     const seen = new Set();
-    const list = [...root.querySelectorAll("a[href],button,input,select,textarea,summary,[tabindex='0']")].filter(
-      (element) => {
-        if (!element.checkVisibility() || element.disabled || element.tabIndex < 0) return false;
-        // One stop per group of choices.
-        if (element.type !== "radio") return true;
-        return !seen.has(element.name) && seen.add(element.name);
-      },
-    );
+    const list = [
+      ...root.querySelectorAll(
+        "a[href],button,input,select,textarea,summary,[tabindex='0']",
+      ),
+    ].filter((element) => {
+      if (
+        !element.checkVisibility() ||
+        element.disabled ||
+        element.tabIndex < 0
+      )
+        return false;
+      // One stop per group of choices.
+      if (element.type !== "radio") return true;
+      return !seen.has(element.name) && seen.add(element.name);
+    });
     window.awaited = new Set(list);
     window.unmarked = [];
     window.arrived = (event) => {
       const element = event.composedPath()[0];
       if (!window.awaited.delete(element)) {
         if (element.type === "radio")
-          for (const one of window.awaited) if (one.name === element.name) window.awaited.delete(one);
+          for (const one of window.awaited)
+            if (one.name === element.name) window.awaited.delete(one);
       }
       const style = getComputedStyle(element);
-      if (root.contains(element) && style.outlineStyle === "none" && style.boxShadow === "none")
+      if (
+        root.contains(element) &&
+        style.outlineStyle === "none" &&
+        style.boxShadow === "none"
+      )
         window.unmarked.push(element.outerHTML.slice(0, 120));
     };
     document.addEventListener("focusin", window.arrived, true);
@@ -4281,7 +4814,9 @@ async function surfaceProblems(page, part) {
       document.removeEventListener("focusin", window.arrived, true);
       root.removeAttribute("tabindex");
       return [
-        ...[...window.awaited].map((element) => `Tab never reaches ${element.outerHTML.slice(0, 120)}`),
+        ...[...window.awaited].map(
+          (element) => `Tab never reaches ${element.outerHTML.slice(0, 120)}`,
+        ),
         ...window.unmarked.map((element) => `shows no focus: ${element}`),
       ];
     })),
@@ -4291,7 +4826,12 @@ async function surfaceProblems(page, part) {
 /** Moves on with Tab until `target` has the focus. */
 async function tabTo(page, target, label) {
   for (let step = 0; step < 120; step++) {
-    if (await target.evaluate((element) => element.getRootNode().activeElement === element).catch(() => false)) return;
+    if (
+      await target
+        .evaluate((element) => element.getRootNode().activeElement === element)
+        .catch(() => false)
+    )
+      return;
     await page.keyboard.press("Tab");
   }
   throw new Error(`Tab never reaches ${label}`);
@@ -4303,17 +4843,40 @@ await journey("portal-surfaces", "de-DE", async (shopper) => {
   const shop = shops.surfaces;
   const phone = { width: 375, height: 812 };
   const words = {
-    "en-GB": { account: "My account", company: "Company purchasing", partner: "Partner portal", embed: "en" },
-    "de-DE": { account: "Mein Konto", company: "Firmeneinkauf", partner: "Partnerportal", embed: "de" },
-    "es-ES": { account: "Mi cuenta", company: "Compras de empresa", partner: "Portal de socios", embed: "es" },
-    "fr-FR": { account: "Mon compte", company: "Achats d’entreprise", partner: "Portail partenaire", embed: "fr" },
+    "en-GB": {
+      account: "My account",
+      company: "Company purchasing",
+      partner: "Partner portal",
+      embed: "en",
+    },
+    "de-DE": {
+      account: "Mein Konto",
+      company: "Firmeneinkauf",
+      partner: "Partnerportal",
+      embed: "de",
+    },
+    "es-ES": {
+      account: "Mi cuenta",
+      company: "Compras de empresa",
+      partner: "Portal de socios",
+      embed: "es",
+    },
+    "fr-FR": {
+      account: "Mon compte",
+      company: "Achats d’entreprise",
+      partner: "Portail partenaire",
+      embed: "fr",
+    },
   };
   const problems = [];
   const check = async (page, surface, locale, part) => {
     // Colours are judged as they stay, not while something fades in.
     await page.emulateMedia({ reducedMotion: "reduce" });
-    for (const problem of await surfaceProblems(page, part)) problems.push(`${surface} ${locale}: ${problem}`);
-    await page.screenshot({ path: path.join(screens, `surface-${surface}-${locale}.png`) });
+    for (const problem of await surfaceProblems(page, part))
+      problems.push(`${surface} ${locale}: ${problem}`);
+    await page.screenshot({
+      path: path.join(screens, `surface-${surface}-${locale}.png`),
+    });
   };
   const person = shop.people.buyer;
   await openAccount(shopper, shop, person);
@@ -4332,7 +4895,9 @@ await journey("portal-surfaces", "de-DE", async (shopper) => {
     }
     await visit(shopper, `language=${locale}`);
     await shopper.locator(".shop-menu-button").click();
-    await shopper.getByRole("button", { name: word.account, exact: true }).click();
+    await shopper
+      .getByRole("button", { name: word.account, exact: true })
+      .click();
     const account = shopper.getByRole("dialog");
     await account.locator(".vy-sf-entitlements").first().waitFor();
     await check(shopper, "account", locale, account);
@@ -4349,7 +4914,12 @@ await journey("portal-surfaces", "de-DE", async (shopper) => {
       await reader.goto(shop.pages[word.embed]);
       const element = reader.locator("veyndo-commerce-flow");
       await element.locator("input[type=datetime-local]").first().waitFor();
-      await check(reader, "embed", locale, element.locator(".vy-sf-offer-flow").first());
+      await check(
+        reader,
+        "embed",
+        locale,
+        element.locator(".vy-sf-offer-flow").first(),
+      );
     }
   });
   await apart(async (staff) => {
@@ -4360,7 +4930,10 @@ await journey("portal-surfaces", "de-DE", async (shopper) => {
       const register = staff.locator(".pos-register");
       await register.locator("input[type=datetime-local]").first().waitFor();
       await check(staff, "counter", locale, register);
-      await visit(staff, `language=${locale}&studio=modularCommerce&view=staff#merchant`);
+      await visit(
+        staff,
+        `language=${locale}&studio=modularCommerce&view=staff#merchant`,
+      );
       const tasks = staff.getByRole("main");
       await tasks.locator("tbody tr").first().waitFor();
       await check(staff, "staff", locale, tasks);
@@ -4369,13 +4942,19 @@ await journey("portal-surfaces", "de-DE", async (shopper) => {
   assert.deepEqual(problems, [], problems.join("\n"));
 
   // The keyboard alone: hold a time, take the offer and order it.
-  const orders = () => Number(stored(shop, "SELECT count(*) FROM orders WHERE tenant=:'shop';")[0][0]);
+  const orders = () =>
+    Number(
+      stored(shop, "SELECT count(*) FROM orders WHERE tenant=:'shop';")[0][0],
+    );
   const press = async (page, target, label) => {
     await tabTo(page, target, label);
     await page.keyboard.press("Enter");
   };
   const takeByKeyboard = async (page, offer, day) => {
-    for (const [label, hour] of [["Start", "09"], ["Ende", "11"]]) {
+    for (const [label, hour] of [
+      ["Start", "09"],
+      ["Ende", "11"],
+    ]) {
       const field = offer.getByLabel(label);
       await tabTo(page, field, label);
       // Day and month are the same number and the hour is a morning one: their order and the clock follow the browser.
@@ -4384,17 +4963,39 @@ await journey("portal-surfaces", "de-DE", async (shopper) => {
       await page.keyboard.type(`${hour}00a`);
       assert.equal(await field.inputValue(), `2027-${day}-${day}T${hour}:00`);
     }
-    await press(page, offer.getByRole("button", { name: "Diese Zeit reservieren" }), "reserving");
+    await press(
+      page,
+      offer.getByRole("button", { name: "Diese Zeit reservieren" }),
+      "reserving",
+    );
     await offer.getByText(/ist für dich reserviert/).waitFor();
-    await press(page, offer.getByRole("button", { name: "In den Warenkorb", exact: true }), "taking the offer");
+    await press(
+      page,
+      offer.getByRole("button", { name: "In den Warenkorb", exact: true }),
+      "taking the offer",
+    );
   };
   const before = orders();
   await visit(shopper, "language=de-DE#booking");
-  await takeByKeyboard(shopper, shopper.getByRole("region", { name: "Angebote", exact: true }), "07");
+  await takeByKeyboard(
+    shopper,
+    shopper.getByRole("region", { name: "Angebote", exact: true }),
+    "07",
+  );
   const checkout = shopper.getByRole("dialog", { name: "Zur Kasse" });
-  await press(shopper, checkout.getByRole("button", { name: "Bestellung prüfen" }), "the review");
-  await press(shopper, checkout.getByRole("button", { name: /^Zahlungspflichtig bestellen/ }), "ordering");
-  await shopper.getByRole("heading", { name: "Vorfreude steht dir gut." }).waitFor();
+  await press(
+    shopper,
+    checkout.getByRole("button", { name: "Bestellung prüfen" }),
+    "the review",
+  );
+  await press(
+    shopper,
+    checkout.getByRole("button", { name: /^Zahlungspflichtig bestellen/ }),
+    "ordering",
+  );
+  await shopper
+    .getByRole("heading", { name: "Vorfreude steht dir gut." })
+    .waitFor();
   assert.equal(orders(), before + 1);
   await apart(async (staff) => {
     await signIn(staff, shop);
@@ -4406,7 +5007,11 @@ await journey("portal-surfaces", "de-DE", async (shopper) => {
     await staff.getByText("Teil eines Angebots").first().waitFor();
     await tabTo(staff, cash, "the cash received");
     await staff.keyboard.type("500");
-    await press(staff, staff.getByRole("button", { name: "Verkauf abschließen" }), "completing the sale");
+    await press(
+      staff,
+      staff.getByRole("button", { name: "Verkauf abschließen" }),
+      "completing the sale",
+    );
     await staff.getByRole("heading", { name: "Verkauf erfasst" }).waitFor();
   });
   assert.equal(orders(), before + 2);
@@ -4424,9 +5029,12 @@ await journey("surface-design", "de-DE", async (page) => {
   const design = async (name) => {
     await page.goto("about:blank");
     await openArea(page, shop, "design");
-    const scene = page.getByRole("article").filter({ has: page.getByRole("heading", { name, exact: true }) });
+    const scene = page
+      .getByRole("article")
+      .filter({ has: page.getByRole("heading", { name, exact: true }) });
     await page.locator(".visual-canvas-scene").first().waitFor();
-    while (!(await scene.count())) await page.locator(".visual-canvas-paging button").last().click();
+    while (!(await scene.count()))
+      await page.locator(".visual-canvas-paging button").last().click();
     await scene.getByText(`„${name}“ gestalten`).click();
     return page.locator(".designer-layout iframe").contentFrame();
   };
@@ -4447,15 +5055,23 @@ await journey("surface-design", "de-DE", async (page) => {
   }
 
   // The person puts a heading of their own under the payouts.
-  const staged = (route, data) => api(page, shop, route, { method: "POST", data }, shop.stage);
+  const staged = (route, data) =>
+    api(page, shop, route, { method: "POST", data }, shop.stage);
   const portal = async () =>
-    (await staged("/api/apps/site_builder/actions/editor_pages", {})).elements.find(
-      ({ slug }) => slug === "layout-partner",
-    );
+    (
+      await staged("/api/apps/site_builder/actions/editor_pages", {})
+    ).elements.find(({ slug }) => slug === "layout-partner");
   const headings = (document) =>
-    document.content.blocks.map(({ id, kind, text }) => (kind === "native" ? id : text["de-DE"]));
+    document.content.blocks.map(({ id, kind, text }) =>
+      kind === "native" ? id : text["de-DE"],
+    );
   const reads = (expected) =>
-    eventually(page, portal, (saved) => saved && headings(saved).join() === expected.join(), `never saved: ${expected}`);
+    eventually(
+      page,
+      portal,
+      (saved) => saved && headings(saved).join() === expected.join(),
+      `never saved: ${expected}`,
+    );
   await design("Partnerportal");
   await page.getByRole("button", { name: "Einführung überspringen" }).click();
   await page.getByRole("tab", { name: "Bausteine" }).click();
@@ -4465,7 +5081,11 @@ await journey("surface-design", "de-DE", async (page) => {
   await title.fill("Fragen zur Auszahlung");
   const started = await reads(["payouts", "Fragen zur Auszahlung"]);
   // An AI answers with a design of the whole page; before anybody reads it, the person words the heading anew.
-  const news = { id: "news", kind: "text", text: { "en-GB": "New payout day", "de-DE": "Neuer Zahltag" } };
+  const news = {
+    id: "news",
+    kind: "text",
+    text: { "en-GB": "New payout day", "de-DE": "Neuer Zahltag" },
+  };
   const proposed = await staged("/api/merchant/site/propose", {
     id: started.id,
     revision: started.revision,
@@ -4478,21 +5098,38 @@ await journey("surface-design", "de-DE", async (page) => {
   });
   await title.fill("Ruf uns an: 040 123");
   await reads(["payouts", "Ruf uns an: 040 123"]);
-  const done = await staged("/api/merchant/site/apply", { taskId: proposed.variants[0].taskId, approve: true });
+  const done = await staged("/api/merchant/site/apply", {
+    taskId: proposed.variants[0].taskId,
+    approve: true,
+  });
   assert.deepEqual(done.merged[0].conflicts, []);
-  const merged = await reads(["Neuer Zahltag", "Ruf uns an: 040 123", "payouts"]);
+  const merged = await reads([
+    "Neuer Zahltag",
+    "Ruf uns an: 040 123",
+    "payouts",
+  ]);
   assert.equal(merged.theme.accent, "#224466");
   const canvas = await design("Partnerportal");
-  for (const text of ["Neuer Zahltag", "Ruf uns an: 040 123", surfaces.Partnerportal[0]])
+  for (const text of [
+    "Neuer Zahltag",
+    "Ruf uns an: 040 123",
+    surfaces.Partnerportal[0],
+  ])
     await canvas.getByText(text).first().waitFor();
   await page.screenshot({ path: path.join(screens, "design-merged.png") });
 
-  const { changes } = await api(page, shop, `/api/environments/${shop.stage}/diff`);
+  const { changes } = await api(
+    page,
+    shop,
+    `/api/environments/${shop.stage}/diff`,
+  );
   await api(page, shop, `/api/environments/${shop.stage}/release`, {
     method: "POST",
     data: {
       approve: true,
-      selections: changes.filter(({ key }) => key.includes("site_builder")).map(({ key, digest }) => ({ key, digest })),
+      selections: changes
+        .filter(({ key }) => key.includes("site_builder"))
+        .map(({ key, digest }) => ({ key, digest })),
     },
   });
   await apart(async (partner) => {
@@ -4500,11 +5137,18 @@ await journey("surface-design", "de-DE", async (page) => {
     const account = partner.getByRole("dialog");
     await account.getByRole("button", { name: "Partnerportal" }).click();
     await account.getByText("75,00 €").first().waitFor();
-    const shown = await account.locator("[data-block-id]").evaluateAll((all) => all.map((one) => one.dataset.blockId));
-    assert.deepEqual(shown, merged.content.blocks.map(({ id }) => id));
+    const shown = await account
+      .locator("[data-block-id]")
+      .evaluateAll((all) => all.map((one) => one.dataset.blockId));
+    assert.deepEqual(
+      shown,
+      merged.content.blocks.map(({ id }) => id),
+    );
     for (const text of ["Neuer Zahltag", "Ruf uns an: 040 123"])
       await account.getByRole("heading", { name: text }).waitFor();
-    await partner.screenshot({ path: path.join(screens, "designed-partner-portal.png") });
+    await partner.screenshot({
+      path: path.join(screens, "designed-partner-portal.png"),
+    });
   });
 });
 
@@ -4539,29 +5183,48 @@ await journey("interface-patterns", "de-DE", async (page) => {
     }),
   );
   const free = days.map((day) => freeRooms(shop, day));
-  assert.ok(new Set(free).size > 1, "The fixture books a room in this fortnight");
+  assert.ok(
+    new Set(free).size > 1,
+    "The fixture books a room in this fortnight",
+  );
   // Tomorrow has two bookings, one after the other: they take one room, not two.
   assert.equal(free[1], "2 von 3 frei");
   await pattern("availability_calendar").getByText(free[0]).first().waitFor();
   assert.deepEqual(
-    (await pattern("availability_calendar").innerText()).match(/\d+ von \d+ frei/g),
+    (await pattern("availability_calendar").innerText()).match(
+      /\d+ von \d+ frei/g,
+    ),
     free,
   );
   assert.equal(
     await pattern("resource_planner").getByRole("listitem").count(),
-    stored(shop, "SELECT id FROM capacity_allocations WHERE tenant=:'shop' AND state<>'released';").length,
+    stored(
+      shop,
+      "SELECT id FROM capacity_allocations WHERE tenant=:'shop' AND state<>'released';",
+    ).length,
   );
   const [[units, unit, billed]] = stored(
     shop,
     `SELECT sum(m.quantity), m.meter_unit, max(r.total_minor) FROM usage_measurements m
       JOIN usage_period_ratings r USING (tenant, subscription_id, period_key) WHERE m.tenant=:'shop' GROUP BY m.meter_unit;`,
   );
-  await pattern("usage_meter").getByText(`${units} ${unit}`, { exact: true }).waitFor();
-  await pattern("usage_meter").getByText(euro(billed / 100), { exact: true }).waitFor();
-  await pattern("quote_review").getByText("Es wurde noch kein Angebot angefragt.").waitFor();
+  await pattern("usage_meter")
+    .getByText(`${units} ${unit}`, { exact: true })
+    .waitFor();
+  await pattern("usage_meter")
+    .getByText(euro(billed / 100), { exact: true })
+    .waitFor();
+  await pattern("quote_review")
+    .getByText("Es wurde noch kein Angebot angefragt.")
+    .waitFor();
   // A quote carries the published price and the tax it contains.
-  await pattern("alternative_picker").getByRole("button", { name: "Angebot anfragen" }).click();
-  await pattern("quote_review").getByText(priceOf(shop, ["bag", "coat", "shirt"])).first().waitFor();
+  await pattern("alternative_picker")
+    .getByRole("button", { name: "Angebot anfragen" })
+    .click();
+  await pattern("quote_review")
+    .getByText(priceOf(shop, ["bag", "coat", "shirt"]))
+    .first()
+    .waitFor();
   // The agreement about electricity was quoted as well, for an offer of its own.
   const quotes = stored(
     shop,
@@ -4572,7 +5235,12 @@ await journey("interface-patterns", "de-DE", async (page) => {
   assert.equal(euro(quoted / 100), priceOf(shop, ["bag", "coat", "shirt"]));
   assert.equal(Number(tax), Math.round((quoted * 19) / 119));
   // Every kind of task the server plans for this business has a view.
-  assert.equal(await surface.getByText(/^Für diese Aufgabenarten gibt es keine Ansicht/).count(), 0);
+  assert.equal(
+    await surface
+      .getByText(/^Für diese Aufgabenarten gibt es keine Ansicht/)
+      .count(),
+    0,
+  );
 });
 
 // Deployed read-mostly: storefront browsing up to the checkout review; nothing is ordered.

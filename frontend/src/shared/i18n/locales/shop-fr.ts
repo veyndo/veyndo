@@ -177,8 +177,9 @@ export const fr: Record<Key, string> = {
   buy: "Passer une commande de démonstration",
   processing: "Traitement …",
   orderPlaced: "Commande enregistrée",
+  runsOn: "Propulsé par Veyndo",
   simulation:
-    "Prototype. La carte de démonstration est simulée ; les autres moyens utilisent leur prestataire configuré. Stocks et commandes sont enregistrés.",
+    "Cette boutique propose un paiement de test. Aucun argent réel n’est débité.",
   placed: "Commande passée",
   captured: "Paiement confirmé",
   partially_refunded: "Partiellement remboursé",

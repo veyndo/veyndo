@@ -391,7 +391,9 @@ describe("what an order still owes", () => {
       return body.preview ? new Promise((done) => (answer = done)) : {};
     });
     fireEvent.click(
-      await screen.findByRole("button", { name: "End this: Digger" }),
+      await screen.findByRole("button", {
+        name: "Take out of the order: Digger",
+      }),
     );
     const confirm = screen.getByRole("button", { name: "Confirm" });
     expect(confirm).toBeDisabled();
@@ -499,7 +501,7 @@ describe("what an order still owes", () => {
         );
         fireEvent.click(
           await screen.findByRole("button", {
-            name: /^(End this|Beenden|Arrêter|Finalizar)\s?: Digger/,
+            name: /^(Take out of the order|Aus der Bestellung nehmen|Retirer de la commande|Quitar del pedido)\s?: Digger/,
           }),
         );
         expect(
@@ -523,7 +525,9 @@ describe("what an order still owes", () => {
         : composed(),
     );
     fireEvent.click(
-      await screen.findByRole("button", { name: "End this: Digger" }),
+      await screen.findByRole("button", {
+        name: "Take out of the order: Digger",
+      }),
     );
     expect(
       await screen.findByText("The customer still has it. Take it back first."),

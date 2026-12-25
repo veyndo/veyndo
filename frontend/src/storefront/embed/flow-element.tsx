@@ -47,6 +47,7 @@ function EmbeddedFlow({
     <OfferSession
       scope={JSON.stringify([origin, tenant, channel, locale])}
       tenant={tenant}
+      locale={locale}
       request={shop.request}
       buyer="guest"
       addToCart={async (items) => setCart(await shop.add(items))}

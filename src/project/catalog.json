@@ -3913,7 +3913,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "40793223b51df1f0c3d921e45bd7cecf2355298da8e2ff2f8ce54189f27417a2",
+    "sourceHash": "8de74ecf82d40fa1844f440b3a3d1047c5566158496797a15716afdb9ad056cc",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4535,7 +4535,7 @@
       "GET /api/pos/channels",
       "POST /api/pos/{channel}/{operation}"
     ],
-    "sourceHash": "008ab977bfd9c6c826498852bf3034469915e994f816e7471c230b4d602c82c8",
+    "sourceHash": "bc3a79e4d5c25bd7d90c55c7d2f237be2df371a72308c7c2749d6b509a61bcf2",
     "studio": [
       "components/pos/ui/admin/pos/studio-extension.ts"
     ],

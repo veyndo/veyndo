@@ -113,7 +113,12 @@ const steps = {
     "Enregistrer un remboursement",
     "Registrar reembolso",
   ],
-  endPart: ["End this", "Beenden", "Arrêter", "Finalizar"],
+  endPart: [
+    "Take out of the order",
+    "Aus der Bestellung nehmen",
+    "Retirer de la commande",
+    "Quitar del pedido",
+  ],
   settle: [
     "Mark as done",
     "Als erledigt bestätigen",
@@ -269,10 +274,10 @@ const effects = {
     "Registra el dinero devuelto de esta factura, una vez por justificante. Las partes de los socios bajan en proporción.",
   ],
   endPart: [
-    "Takes it out of the order for good, with everything the offer ties to it.",
-    "Nimmt es endgültig aus der Bestellung, mit allem, was im Angebot daran hängt.",
-    "Le retire définitivement de la commande, avec tout ce que l’offre y rattache.",
-    "Lo saca del pedido para siempre, con todo lo que la oferta une a ello.",
+    "Takes it out of the order for good, with everything the offer ties to it. The buyer gets its price back, or no longer owes it.",
+    "Nimmt es endgültig aus der Bestellung, mit allem, was im Angebot daran hängt. Der Käufer bekommt den Preis dafür zurück oder muss ihn nicht mehr zahlen.",
+    "Le retire définitivement de la commande, avec tout ce que l’offre y rattache. Le client récupère son prix ou ne le doit plus.",
+    "Lo saca del pedido para siempre, con todo lo que la oferta une a ello. El comprador recupera su precio o ya no lo debe.",
   ],
   settle: [
     "You confirm that this is done. It is written down and cannot be undone.",
