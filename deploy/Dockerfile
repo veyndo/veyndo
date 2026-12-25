@@ -35,11 +35,14 @@ COPY reference/app-manifests/ reference/app-manifests/
 ARG NF_GIT_SHA=
 ARG VEYNDO_BUILD_COMMIT=${NF_GIT_SHA}
 ENV VEYNDO_BUILD_COMMIT=${VEYNDO_BUILD_COMMIT}
-RUN cargo build --release --locked --bin veyndo
+# One unit gives the smallest server and compiles its last crate on a single core; a builder with a time limit passes more.
+ARG CODEGEN_UNITS=1
+# Only the finished server stays in the layer: saving the gigabytes of the target folder can take longer than a builder allows.
+RUN CARGO_PROFILE_RELEASE_CODEGEN_UNITS=${CODEGEN_UNITS} cargo build --release --locked --bin veyndo && mv target/release/veyndo /usr/local/bin/veyndo && rm -rf target
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/* && useradd -u 10001 -m commerce
 WORKDIR /app
-COPY --from=rust /build/target/release/veyndo /app/veyndo
+COPY --from=rust /usr/local/bin/veyndo /app/veyndo
 COPY --from=frontend /build/frontend/dist /app/frontend/dist
 COPY frontend/public /app/frontend/public
 COPY LICENSE THIRD_PARTY.md /app/
