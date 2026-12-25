@@ -1,4 +1,4 @@
-/** What a buyer agrees to for one line beside its price, in the words of the offer page: the booked time, how often the price is due and what usage costs. Basket, check-out, confirmation and order pages all read it here; the order mail has the same words from `extensions/apps/email/src/offer-words.json`, which a test keeps equal. */
+/** What a buyer agrees to for one line beside its price, in the words of the offer page: the booked time, how often the price is due and what usage costs. Basket, check-out, confirmation and order pages all read it here; the order mail has the same words from `components/pricing/src/service/agreed-words.json`, which a test keeps equal. */
 import {
   everyPeriodText,
   money,

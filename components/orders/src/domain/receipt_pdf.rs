@@ -8,19 +8,7 @@ pub fn render(lines: &[String]) -> Vec<u8> {
     ];
     let wrapped = lines
         .iter()
-        .flat_map(|s| {
-            s.split('\n').flat_map(|line| {
-                let chars = line.chars().collect::<Vec<_>>();
-                if chars.is_empty() {
-                    vec![String::new()]
-                } else {
-                    chars
-                        .chunks(90)
-                        .map(|c| c.iter().collect::<String>())
-                        .collect()
-                }
-            })
-        })
+        .flat_map(|s| s.split('\n').flat_map(wrapped))
         .collect::<Vec<_>>();
     let chunks = wrapped.chunks(42).collect::<Vec<_>>();
     let mut pages = vec![];
@@ -123,6 +111,23 @@ startxref
     pdf
 }
 
+/// A line in rows of at most 90 characters, broken between words and kept in its indentation; a longer word is cut.
+fn wrapped(line: &str) -> Vec<String> {
+    const WIDTH: usize = 90;
+    let indent: String = line.chars().take_while(|ch| *ch == ' ').take(8).collect();
+    let mut rows = Vec::new();
+    let mut rest: Vec<char> = line.chars().collect();
+    while rest.len() > WIDTH {
+        let space = rest[..=WIDTH].iter().rposition(|ch| *ch == ' ');
+        let end = space.filter(|at| *at > indent.len()).unwrap_or(WIDTH);
+        rows.push(rest[..end].iter().collect());
+        let next = rest[end..].iter().skip_while(|ch| **ch == ' ');
+        rest = indent.chars().chain(next.copied()).collect();
+    }
+    rows.push(rest.into_iter().collect());
+    rows
+}
+
 // PDF WinAnsi uses Windows-1252, not Unicode code points, in the 0x80–0x9f range.
 // Undefined controls and characters outside this font's repertoire stay explicit fallbacks.
 fn winansi(ch: char) -> u8 {
@@ -130,6 +135,8 @@ fn winansi(ch: char) -> u8 {
     match ch {
         '\u{20}'..='\u{7e}' | '\u{a0}'..='\u{ff}' => ch as u8,
         '\0' => b'?',
+        // French groups its digits with a narrow no-break space.
+        '\u{202f}' => 0xa0,
         _ => SPECIAL
             .chars()
             .position(|value| value == ch)
@@ -144,6 +151,31 @@ mod tests {
         let pdf = super::render(&[original.into()]);
         let text = pdf_extract::extract_text_from_mem(&pdf).unwrap();
         assert!(text.contains(original), "Extracted receipt: {text:?}");
+    }
+
+    #[test]
+    fn a_long_line_breaks_between_its_words() {
+        let tariff = "  39,00 € im Monat, 200 Espressi inklusive. Danach 0,19 € je Espresso. Nie mehr als 1.234,00 € im Monat.";
+        let rows = super::wrapped(tariff);
+        assert_eq!(rows.len(), 2);
+        assert!(
+            rows.iter()
+                .all(|row| row.starts_with("  ") && row.chars().count() <= 90)
+        );
+        let words = |text: &str| {
+            text.split_whitespace()
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(words(&rows.join(" ")), words(tariff));
+        assert_eq!(super::wrapped(""), [""]);
+        assert_eq!(super::wrapped(&"x".repeat(200)).len(), 3);
+        let french = super::render(&["12\u{202f}500 kWh".into()]);
+        let text = pdf_extract::extract_text_from_mem(&french).unwrap();
+        assert!(
+            text.contains("12\u{a0}500 kWh") || text.contains("12 500 kWh"),
+            "{text:?}"
+        );
     }
 
     #[test]

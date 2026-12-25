@@ -16,8 +16,8 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | inventory | 10 | 1 | 9 |
 | checkout | 34 | 3 | 31 |
 | payments | 162 | 3 | 159 |
-| orders | 183 | 5 | 178 |
-| **all** | **514** | **21** | **493** |
+| orders | 184 | 5 | 179 |
+| **all** | **515** | **21** | **494** |
 
 ## Functions that bind proved rules
 
@@ -115,13 +115,13 @@ Text, labels, locale or formatting; no commerce invariant to prove.
 - `components/payments/src/domain/payouts.rs`: `field`, `order_of_split`
 - `components/pricing/src/domain/validation.rs`: `ValidationError::fmt`
 
-### rendering (12)
+### rendering (13)
 
 Renders documents (receipt text or PDF); output layout, not a decision rule.
 
 - `components/orders/src/domain/logo_image.rs`: `normalize`
 - `components/orders/src/domain/receipt_instructions.rs`: `lines`
-- `components/orders/src/domain/receipt_pdf.rs`: `render`, `winansi`
+- `components/orders/src/domain/receipt_pdf.rs`: `render`, `winansi`, `wrapped`
 - `components/orders/src/domain/receipt_terms.rs`: `line`
 - `components/orders/src/domain/receipt_text.rs`: `lines`, `pos_message`, `positions`, `seller_details`, `text`, `totals`
 - `components/payments/src/domain/payouts.rs`: `csv`

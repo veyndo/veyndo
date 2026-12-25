@@ -2,6 +2,7 @@
 use serde::Deserialize;
 use serde_json::{Map, Value};
 use veyndo_core::document::{lenient, lenient_list};
+use veyndo_pricing::service::agreed_words::Agreed;
 
 /// The stored order document as the read projections and documents read it.
 #[derive(Deserialize, Default)]
@@ -35,6 +36,8 @@ pub struct StoredQuote {
     pub line_items: Value,
     /// The payment term agreed with the order, copied verbatim into the read fields.
     pub payment_terms: Value,
+    /// The time zone the buyer ordered in, when their client stated it.
+    pub time_zone: Value,
     #[serde(deserialize_with = "lenient")]
     pub currency_context: CurrencyContext,
     #[serde(deserialize_with = "lenient")]
@@ -128,6 +131,9 @@ pub struct Line {
     pub quantity: Value,
     #[serde(deserialize_with = "lenient")]
     pub price: LinePrice,
+    /// What was agreed beside the price, for a line that is part of an offer.
+    #[serde(deserialize_with = "lenient")]
+    pub offer: Agreed,
 }
 
 /// The price of one line with its taxes.

@@ -466,7 +466,9 @@ flowchart LR
 ```
 
 Receipt creation remains a merchant operation; shoppers download documents already
-issued by the shop. Tracking links are supplied by merchants as `trackingUrl` alongside
+issued by the shop. An invoice names for each part of an offer the booked time and the price rule in the
+words of the order page, and a delivery note the time; a part billed by use says so instead of a zero amount.
+Tracking links are supplied by merchants as `trackingUrl` alongside
 `trackingCode` in delivery transitions, through the existing revision/idempotency/event
 path. URLs must be HTTPS without embedded credentials, backslashes or control lines;
 no carrier is guessed from a tracking number. The storefront defensively checks them

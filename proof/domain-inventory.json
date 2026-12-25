@@ -636,6 +636,10 @@
       "status": "unproved",
       "reason": "rendering"
     },
+    "components/orders/src/domain/receipt_pdf.rs::wrapped": {
+      "status": "unproved",
+      "reason": "rendering"
+    },
     "components/orders/src/domain/receipt_terms.rs::line": {
       "status": "unproved",
       "reason": "rendering"

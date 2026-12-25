@@ -4,6 +4,7 @@ use crate::types::order_document::{
 };
 use serde_json::Value;
 use veyndo_core::document::view;
+use veyndo_pricing::service::agreed_words::Speech;
 fn text(v: &Value) -> String {
     v.as_str().unwrap_or("").into()
 }
@@ -60,12 +61,15 @@ fn seller_details(seller: &Seller, index: usize) -> Vec<String> {
     }
     lines
 }
-/// The positions of the document; a delivery note lists only what its delivery carries.
+/// The positions of the document with the booked time and the price rule of each; a delivery note lists only what its
+/// delivery carries, and no prices.
 fn positions(
     s: &ReceiptSnapshot,
     (items, scoped): (&[Line], bool),
     (sign, decimals, currency): (f64, usize, &str),
 ) -> Vec<String> {
+    let speech = Speech::of(s.locale.as_str().unwrap_or("en"));
+    let zone = (s.order.cart.time_zone.as_str()).and_then(|zone| zone.parse().ok());
     let mut lines = vec![];
     for item in items {
         let quantity = if s.kind == "delivery_note" && scoped {
@@ -87,12 +91,17 @@ fn positions(
             text(&item.label),
             text(&item.referenced_id)
         ));
-        if s.kind != "delivery_note" {
-            lines.push(format!(
-                "  {:.decimals$} {currency}",
-                sign * item.price.total_price.as_f64().unwrap_or(0.)
-            ));
+        let indented = |text: String| format!("  {text}");
+        if s.kind == "delivery_note" {
+            let time = (item.offer.time.as_ref()).and_then(|time| speech.time(time, zone));
+            lines.extend(time.map(indented));
+            continue;
         }
+        let total = item.price.total_price.as_f64().unwrap_or(0.);
+        let price = (speech.counted(&item.offer, total))
+            .unwrap_or_else(|| format!("{:.decimals$} {currency}", sign * total));
+        lines.push(indented(price));
+        lines.extend(speech.notes(&item.offer, zone).into_iter().map(indented));
     }
     lines
 }
@@ -555,6 +564,62 @@ mod tests {
         for kind in ["cancellation", "delivery_note"] {
             assert!(!printed(kind).iter().any(|line| line.starts_with("Zahlbar")));
         }
+    }
+
+    #[test]
+    fn a_receipt_names_the_booked_time_and_the_price_rule_of_each_line() {
+        let mut order = order();
+        // Wednesday, 30 December 2026, eight in the morning in Berlin, for twelve hours.
+        let time = json!({"startsAt":1_798_614_000,"endsAt":1_798_657_200,"reserved":true});
+        order["cart"]["timeZone"] = json!("Europe/Berlin");
+        order["cart"]["lineItems"] = json!([
+            {"id":"room","referencedId":"room","label":"Studio","quantity":1,"price":{"totalPrice":680.0},"offer":{"charge":"once","time":time}},
+            {"id":"power","referencedId":"power","label":"Strom","quantity":1,"price":{"totalPrice":0.0},"offer":{"charge":"usage","tariff":{"unit":"kWh","currency":"EUR","minorPerUnit":42}}},
+            {"id":"key","referencedId":"key","label":"Fach","quantity":1,"price":{"totalPrice":9.0},"offer":{"charge":"recurring","period":"month"}},
+            {"id":"mug","referencedId":"mug","label":"Tasse","quantity":1,"price":{"totalPrice":0.0}}]);
+        let printed = |kind: &str, locale: &str| {
+            let lines = lines(&json!({"kind":kind,"locale":locale,"order":order}));
+            let first = lines
+                .iter()
+                .position(|line| line.contains("[room]"))
+                .unwrap();
+            lines[first..]
+                .iter()
+                .map(|line| line.replace('\u{a0}', " "))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            printed("invoice", "de")[..10],
+            [
+                "1 x Studio [room]",
+                "  680.00 EUR",
+                "  Mittwoch, 30. Dezember 2026, 8 bis 20 Uhr",
+                "1 x Strom [power]",
+                "  nach Verbrauch",
+                "  0,42 € je kWh",
+                "1 x Fach [key]",
+                "  9.00 EUR",
+                "  jeden Monat",
+                "1 x Tasse [mug]",
+            ]
+        );
+        assert_eq!(printed("invoice", "de")[10], "  0.00 EUR");
+        assert!(
+            printed("cancellation", "en")
+                .contains(&"  Wednesday 30 December 2026, 8am to 8pm".into())
+        );
+        // What is handed over is needed at its time; prices stay on the invoice.
+        assert_eq!(
+            printed("delivery_note", "en"),
+            [
+                "1 x Studio [room]",
+                "  Wednesday 30 December 2026, 8am to 8pm",
+                "1 x Strom [power]",
+                "1 x Fach [key]",
+                "1 x Tasse [mug]",
+                "Thanks",
+            ]
+        );
     }
 
     #[test]

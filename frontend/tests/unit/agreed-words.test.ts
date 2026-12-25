@@ -1,4 +1,4 @@
-/** The order mail says what was agreed in the words of the storefront. The mail app cannot read them here, so it keeps a written copy; this test writes it with `WRITE_OFFER_WORDS=1` and fails when a word changed. */
+/** Mails and printed documents say what was agreed in the words of the storefront. The server cannot read them here, so it keeps a written copy; this test writes it with `WRITE_AGREED_WORDS=1` and fails when a word changed. */
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
@@ -124,10 +124,13 @@ const tariffs: { tariff: UsageTariff; period?: string }[] = [
   { tariff: { unit: "día", baseMinor: 100_000, minorPerUnit: 0 } },
 ];
 
-it("is what the order mail says as well", () => {
-  const folder = resolve(import.meta.dirname, "../../../extensions/apps/email");
+it("is what mails and documents say as well", () => {
+  const folder = resolve(
+    import.meta.dirname,
+    "../../../components/pricing/src/service",
+  );
   const written = {
-    "offer-words.json": {
+    "agreed-words.json": {
       languages: Object.fromEntries(
         languages.map((language) => [language, words(language)]),
       ),
@@ -137,7 +140,7 @@ it("is what the order mail says as well", () => {
         ),
       ),
     },
-    "offer-words.fixture.json": tariffs.map(({ tariff, period }) => ({
+    "agreed-words.fixture.json": tariffs.map(({ tariff, period }) => ({
       tariff,
       period,
       said: Object.fromEntries(
@@ -154,8 +157,8 @@ it("is what the order mail says as well", () => {
     })),
   };
   for (const [name, content] of Object.entries(written)) {
-    const path = resolve(folder, "src", name);
-    if (process.env.WRITE_OFFER_WORDS)
+    const path = resolve(folder, name);
+    if (process.env.WRITE_AGREED_WORDS)
       writeFileSync(path, `${JSON.stringify(content, null, 2)}\n`);
     expect(JSON.parse(readFileSync(path, "utf8"))).toEqual(
       JSON.parse(JSON.stringify(content)),

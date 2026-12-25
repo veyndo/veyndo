@@ -134,6 +134,56 @@ fn order_mail_lists_what_was_agreed_and_an_old_saved_template_does_too() {
     assert_eq!(mail(&s).text, "Bestellung RAC-7");
 }
 #[test]
+fn a_guest_without_a_name_is_greeted_without_a_hole() {
+    let mut s = config::Settings::default();
+    let mail = |customer: Value, locale: &str, s: &config::Settings| {
+        let mut customer = customer;
+        customer["email"] = json!("guest@example.test");
+        let event = json!({"order":{"orderNumber":"RAC-8","currencyId":"EUR","orderCustomer":customer,"cart":{"price":{"totalPrice":1}}}});
+        templates::order(&json!({"event":event,"locale":locale}), s).unwrap()
+    };
+    for (locale, greeting) in [
+        ("en", "Hello"),
+        ("de", "Hallo"),
+        ("fr", "Bonjour"),
+        ("es", "Hola"),
+    ] {
+        let first = |customer: Value| {
+            let mail = mail(customer, locale, &s);
+            mail.text.lines().next().unwrap().to_owned()
+        };
+        for nobody in [
+            json!({}),
+            json!({"firstName":""}),
+            json!({"firstName":" ","name":""}),
+        ] {
+            assert_eq!(first(nobody), format!("{greeting},"));
+        }
+        assert_eq!(
+            first(json!({"firstName":"Ada","name":"Ada L"})),
+            format!("{greeting} Ada,")
+        );
+        assert_eq!(
+            first(json!({"firstName":"","name":"Ada L"})),
+            format!("{greeting} Ada L,")
+        );
+    }
+    let own = config::Template {
+        subject: Some("{firstName}, danke für {orderNumber}".into()),
+        text: Some("{firstName}, danke.\nBis bald!".into()),
+        html: Some("<p>Moin {firstName}!</p>".into()),
+    };
+    s.templates.insert("de".into(), own);
+    let nobody = mail(json!({}), "de", &s);
+    assert_eq!(nobody.subject, "danke für RAC-8");
+    assert_eq!(nobody.text, "danke.\nBis bald!");
+    assert_eq!(nobody.html, "<p>Moin!</p>");
+    assert_eq!(
+        mail(json!({"firstName":"Ada"}), "de", &s).subject,
+        "Ada, danke für RAC-8"
+    );
+}
+#[test]
 fn consumer_receipts_preserve_declaration_and_do_not_claim_resolution() {
     let s = config::Settings::default();
     for locale in ["en", "de", "fr", "es"] {

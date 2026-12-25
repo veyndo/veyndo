@@ -170,13 +170,20 @@ fn render_order(
     if !default("text").is_empty() && whole == without_items(&default("text")) {
         template["text"] = json!(default("text"));
     }
-    let mut vars = json!({"orderNumber":o.get("orderNumber").unwrap_or(&event["orderId"]),"firstName":c["firstName"].as_str().or(c["name"].as_str()).unwrap_or(""),"totalPrice":if locale=="en" {price}else{price.replace('.',",")},"currency":currency,"paymentInstructions":payment_templates::block(event,locale)?});
+    let named = |field: &str| {
+        c[field]
+            .as_str()
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+    };
+    let called = named("firstName").or(named("name")).unwrap_or("");
+    let mut vars = json!({"orderNumber":o.get("orderNumber").unwrap_or(&event["orderId"]),"firstName":called,"totalPrice":if locale=="en" {price}else{price.replace('.',",")},"currency":currency,"paymentInstructions":payment_templates::block(event,locale)?});
     // A long order lists fewer lines rather than sending no mail.
     let mut mail = Err(Error::Invalid("Mail body exceeds limit or is empty"));
     for limit in [8000, 2000, 0] {
         let items = order_lines::told(&o["cart"], locale, limit);
         let body = |field: &str| {
-            let body = text(&template, field);
+            let body = greeting(&text(&template, field), called);
             if items.is_empty() {
                 without_items(&body)
             } else {
@@ -186,7 +193,7 @@ fn render_order(
         let (plain, html) = (body("text"), body("html"));
         vars["items"] = json!(items);
         mail = envelope(
-            &json!({"to":c["email"],"subject":render(&text(&template,"subject"),&vars,false)?,"text":render(&plain,&vars,false)?,"html":render(&html,&vars,true)?}),
+            &json!({"to":c["email"],"subject":render(&greeting(&text(&template,"subject"),called),&vars,false)?,"text":render(&plain,&vars,false)?,"html":render(&html,&vars,true)?}),
             s,
         );
         if mail.is_ok() {
@@ -194,6 +201,16 @@ fn render_order(
         }
     }
     mail
+}
+/// A template as it greets this buyer. For one whose name nobody knows, the place of the name closes: "Hello," instead of
+/// "Hello ,", and a line that begins with the name begins behind it.
+fn greeting(template: &str, called: &str) -> String {
+    if !called.is_empty() {
+        return template.to_owned();
+    }
+    let place =
+        regex::Regex::new(r"(?m)^\{firstName\}[,!:]?[ \u{a0}]*|[ \u{a0}]*\{firstName\}").unwrap();
+    place.replace_all(template, "").into_owned()
 }
 /// A template without its paragraph of order lines.
 fn without_items(template: &str) -> String {

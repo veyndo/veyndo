@@ -13,6 +13,7 @@ veyndo-identity = { path = "../identity", optional = true }
 axum = { workspace = true, optional = true }
 sqlx = { workspace = true, optional = true }
 chrono = { workspace = true, optional = true }
+chrono-tz = { workspace = true, optional = true }
 regex = { workspace = true, optional = true }
 reqwest = { workspace = true, optional = true }
 tokio = { workspace = true, optional = true }
@@ -23,4 +24,4 @@ proptest.workspace = true
 [features]
 # Without `service` the crate is the pure domain only, for consumers such as independent apps.
 default = ["service"]
-service = ["dep:veyndo-core", "dep:veyndo-identity", "dep:axum", "dep:sqlx", "dep:chrono", "dep:regex", "dep:reqwest", "dep:tokio"]
+service = ["dep:veyndo-core", "dep:veyndo-identity", "dep:axum", "dep:sqlx", "dep:chrono", "dep:chrono-tz", "dep:regex", "dep:reqwest", "dep:tokio"]

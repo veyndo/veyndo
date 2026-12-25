@@ -1375,7 +1375,7 @@
     "operations": {},
     "ports": [],
     "routes": [],
-    "sourceHash": "7c07f93a6b2e2461a84100b20c1faf3a8026ca74914a364441cb02095cc58c49",
+    "sourceHash": "08d1735be7130f8f724bc1c3da1edfd2ed2c3502cf05a719c440194a7da16e5b",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3913,7 +3913,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "6d2c9a37c327ea75417910755b6b6b6cd8d4dca5692c60c364bbc7f99a099e20",
+    "sourceHash": "08133ab0b65139fa1ee189306c73c90572b1c6a78530ada49975adb92af45f6e",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4696,7 +4696,7 @@
       "POST /api/merchant/quote",
       "GET /store-api/currencies"
     ],
-    "sourceHash": "3dbad538f55355bc852a8e0da1f73e79ca818870f69688b7229c73f09ecfb4a8",
+    "sourceHash": "ef8c8e3fa2059a5bb7d5de5b7aaaa438dfc458457ef15cceedd6268a4f58e2d7",
     "studio": [],
     "surfaces": [],
     "tables": [
