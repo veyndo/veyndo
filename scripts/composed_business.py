@@ -186,8 +186,8 @@ def reviewed(shop, sold):
 
 
 def compile_of(shop, sold):
-    """The parameters of the published model."""
-    listed = request('/store-api/commerce/models', headers=shop.public)['models']
+    """The parameters of the published model as the team reads them, with the shares of the partners."""
+    listed = request('/store-api/commerce/models', headers=shop.auth)['models']
     return next(model for model in listed if model['id'] == sold['modelId'])['parameters']
 
 

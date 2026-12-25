@@ -333,6 +333,9 @@ def one_bill(shop):
     joined = [bill(LOAN, ACCESS, [SHARE]), bill(ACCESS, SERVICE)]
     compose(shop, 'outside', parts, joined[:1], 400, previewOnly=True)
     sold = publish(request, shop.auth, 'service-hire', parts, relations=joined)
+    visitor, team = ([row for row in request('/store-api/commerce/models', headers=headers)['models'] if row['id'] == 'service-hire'][0] for headers in (shop.public, shop.auth))
+    assert PARTNER in json.dumps(visitor) and 'shareBps' not in json.dumps(visitor) and '"shareBps": 1500' in json.dumps(team), visitor
+    check('Everybody reads which partner takes part in an offer, and only the team reads the share of the partner')
     window = slot(2)
     order = order_of(shop, sold, 'shared', window, paid=False)
     assert split_of(shop, order) is None

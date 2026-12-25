@@ -1,5 +1,10 @@
 # Changelog
 
+## What a partner earns is not public · 25 December 2026
+
+- `GET /store-api/commerce/models` answers every visitor. It also contained the share of each partner of an offer. The share `shareBps` is
+  now part of the answer only for team members with the right `settings.read`; everybody else reads which partner takes part.
+
 ## A new shop in the language of its owner · 25 December 2026
 
 - A new shop starts in the language its owner signs up in. Until now every shop started in English, so a German merchant could not save

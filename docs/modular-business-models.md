@@ -414,7 +414,7 @@ Agreements of earlier releases can name their buyer in words. After the start an
 
 ## Read and publish models over the API
 
-Read `GET /store-api/commerce/models` first. Use the returned profile versions in `POST /api/merchant/commerce/models/compile` or `commerce.models.compile` with `settings.write`. For example, when both sources are at version 1.0.0, preview with the following body.
+Read `GET /store-api/commerce/models` first. Send a merchant token with `settings.read`: without it the answer leaves out `shareBps`, what a partner earns, and names only the partner. Use the returned profile versions in `POST /api/merchant/commerce/models/compile` or `commerce.models.compile` with `settings.write`. For example, when both sources are at version 1.0.0, preview with the following body.
 
 ```json
 {

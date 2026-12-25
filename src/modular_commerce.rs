@@ -2363,9 +2363,23 @@ fn custom_model_summary_json(
 async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {
     let t = tenant(&h)?;
     let (locale, _) = language_context(&a, &h).await?;
-    Ok(Json(
-        json!({ "models": models_on_sale(&a, &t, &locale).await? }),
-    ))
+    let mut models = models_on_sale(&a, &t, &locale).await?;
+    if veyndo_identity::merchant(&h).is_err() || !crate::auth::allowed(&h, "settings.read") {
+        models.iter_mut().for_each(without_shares);
+    }
+    Ok(Json(json!({ "models": models })))
+}
+
+/// Visitors read which partners take part in an offer. How much a partner earns stays between the shop and that partner.
+fn without_shares(value: &mut Value) {
+    match value {
+        Value::Object(fields) => {
+            fields.remove("shareBps");
+            fields.values_mut().for_each(without_shares);
+        }
+        Value::Array(items) => items.iter_mut().for_each(without_shares),
+        _ => {}
+    }
 }
 
 /// The business models a shop sells, each in the version on sale, as every visitor reads them in this language.
@@ -4671,6 +4685,22 @@ mod strangler_tests {
             "loan_and_return"
         );
         assert_eq!(summary["offerPlan"]["lines"][0]["period"], "month");
+    }
+
+    #[test]
+    fn visitors_read_the_partners_of_an_offer_but_not_what_they_earn() {
+        use serde_json::json;
+        let share = json!([{"partyId": "crew", "role": "service", "shareBps": 1500}]);
+        let mut model = json!({"id": "hire", "parameters": {
+            "relations": [{"kind": "settles_with", "shares": share}],
+            "bindings": {"": {"relations": [{"kind": "settles_with", "shares": share}]}}}});
+        super::without_shares(&mut model);
+        let left = json!([{"partyId": "crew", "role": "service"}]);
+        assert_eq!(model["parameters"]["relations"][0]["shares"], left);
+        assert_eq!(
+            model["parameters"]["bindings"][""]["relations"][0]["shares"],
+            left
+        );
     }
 
     #[test]
