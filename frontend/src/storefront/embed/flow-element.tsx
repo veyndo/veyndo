@@ -54,7 +54,7 @@ function EmbeddedFlow({
       accountHref={shop.offerPage}
     >
       {/* The parts of the offer are headings of the third level, whatever the website around them starts with. */}
-      <h2 className="vy-visually-hidden">{t("offerBundle")}</h2>
+      <h2 className="vy-visually-hidden">{t("offer")}</h2>
       <OfferFlow profile={profile} locale={locale} />
       {cart && (
         <Summary

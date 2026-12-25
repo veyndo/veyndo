@@ -7,6 +7,7 @@ import {
   Spinner,
   Stack,
 } from "../../../../../frontend/src/kit/ui";
+import { periodText } from "../../../../../frontend/src/kit/storefront";
 import { useState } from "react";
 import { useStudio } from "../../../../../frontend/src/admin/shell/StudioContext";
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
@@ -97,7 +98,7 @@ export default function OrderObligationsPanel({
   const { request } = useStudio();
   const { r, dutyName, dutyState, partState, partyName } = useRecordText();
   const { m, stateName, modelName, partName: named } = useModularText();
-  const { date } = useLocale();
+  const { date, locale } = useLocale();
   const [done, setDone] = useState("");
   const read = useRead<OrderObligations>(
     request,
@@ -113,9 +114,25 @@ export default function OrderObligationsPanel({
   const parts = owed?.parts ?? [];
   const afterPayout = owed?.afterPayout ?? [];
   const partner = usePartyName(request, afterPayout.length > 0);
+  const sold = owed?.model?.title;
   const partName = (id: string) => {
-    const part = parts.find((one) => one.part === id);
-    return part?.title ?? named(id);
+    const title = parts.find((one) => one.part === id)?.title;
+    if (!title) return named(id);
+    // Every part belongs to the offer of this order, so its name is not repeated in front of each.
+    return sold && title.startsWith(`${sold} – `)
+      ? title.slice(sold.length + 3)
+      : title;
+  };
+  /** What a step is about: the parts as the buyer read them, and the thing of the shop where no part names it. */
+  const about = (step: Obligation) => {
+    const named = parts
+      .filter((one) => one.lines.includes(step.nodeKey))
+      .map((one) => partName(one.part));
+    const thing = step.record?.name;
+    return thing &&
+      !named.some((name) => name.toLowerCase().includes(thing.toLowerCase()))
+      ? [...named, thing]
+      : named;
   };
   const steps = (offers: Offer[], name: string) => (
     <RecordActions
@@ -139,10 +156,7 @@ export default function OrderObligationsPanel({
           {(step.record || parts.length > 0) && (
             <small className="grid-secondary">
               {[
-                ...parts
-                  .filter((one) => one.lines.includes(step.nodeKey))
-                  .map((one) => partName(one.part)),
-                step.record?.name,
+                ...about(step),
                 step.record?.state && stateName(step.record.state),
               ]
                 .filter(Boolean)
@@ -177,7 +191,7 @@ export default function OrderObligationsPanel({
         </td>
         <td data-label={r("actions")}>
           {step.actions.length
-            ? steps(step.actions, step.record?.name ?? dutyName(step.type))
+            ? steps(step.actions, about(step).at(-1) ?? dutyName(step.type))
             : step.state === "ready" && onOrderPage.includes(step.type)
               ? r("elsewhere")
               : r("noStep")}
@@ -317,7 +331,9 @@ export default function OrderObligationsPanel({
                         <strong>{partner(share.partyId)}</strong>
                         {share.periodKey && (
                           <small className="grid-secondary">
-                            {r("useOf", { period: share.periodKey })}
+                            {r("useOf", {
+                              period: periodText(locale, share.periodKey),
+                            })}
                           </small>
                         )}
                       </span>

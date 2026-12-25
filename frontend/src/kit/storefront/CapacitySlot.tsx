@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { Button } from "../ui";
 import { definePart, locale, modelId } from "./contract";
-import { storefrontText, windowText } from "./storefront-i18n";
+import { freeText, storefrontText, windowText } from "./storefront-i18n";
 
 const slotSchema = z.object({
   id: z.string().min(1).max(200),
@@ -54,7 +54,7 @@ export const capacitySlot = definePart({
     return (
       <section className="vy-sf-slots" aria-label={title}>
         <div className="vy-sf-slots-head">
-          <span className="vy-sf-kicker">{resourceKey}</span>
+          {onSelect && <span className="vy-sf-kicker">{t("chooseTime")}</span>}
           <h3>{title}</h3>
         </div>
         <div className="vy-sf-slot-grid" role="list">
@@ -72,12 +72,7 @@ export const capacitySlot = definePart({
                     : t("rightNow"))}
               </strong>
               {slot.remaining !== undefined && slot.total !== undefined && (
-                <small>
-                  {t("slotsRemaining", {
-                    remaining: slot.remaining,
-                    total: slot.total,
-                  })}
-                </small>
+                <small>{freeText(t, slot.remaining, slot.total)}</small>
               )}
               {slot.held !== undefined && (
                 <small>{t("slotHeld", { count: slot.held })}</small>

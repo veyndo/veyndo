@@ -710,8 +710,26 @@
   margin: 0;
 }
 .vy-sf-bundle-head > strong {
-  grid-row: 2;
   grid-column: 2;
+}
+.vy-sf-bundle-line small {
+  flex-basis: 100%;
+  color: var(--vy-color-muted);
+  font-size: var(--vy-font-size-sm);
+}
+/* The name of an offer above its times. */
+.vy-sf-offer-head > * {
+  margin: 0;
+}
+.vy-sf-offer-head > p {
+  margin-top: var(--vy-space-2);
+}
+/* What to do stands above the name of the time, how many are free beside it. */
+.vy-sf-slots-head > .vy-sf-kicker {
+  flex-basis: 100%;
+}
+.vy-sf-slots-head > h3 {
+  margin: 0;
 }
 .vy-sf-entitlement-row > div {
   display: flex;
@@ -746,6 +764,11 @@
 .vy-sf-offer-flow {
   display: grid;
   gap: var(--vy-space-4);
+}
+/* The last card of an offers page keeps its distance from the foot of the shop. */
+main.vy-sf-directory,
+main .vy-sf-directory {
+  padding-bottom: var(--vy-space-6);
 }
 .vy-sf-slot-fields {
   display: flex;

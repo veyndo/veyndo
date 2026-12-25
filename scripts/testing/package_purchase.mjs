@@ -45,7 +45,7 @@ try {
   const offer = page.locator("main article");
   await offer.getByLabel("Start").fill(`${given.day}T09:00`);
   await offer.getByLabel("Ende").fill(`${given.day}T17:00`);
-  await offer.getByRole("button", { name: "Zeitfenster reservieren" }).click();
+  await offer.getByRole("button", { name: "Diese Zeit reservieren" }).click();
   await offer.getByText(/ist für dich reserviert/).waitFor();
   await screen("offer");
   await offer.getByRole("button", { name: "In den Warenkorb" }).click();

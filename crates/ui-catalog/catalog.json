@@ -2175,6 +2175,11 @@
                   "type": "string",
                   "enum": ["once", "recurring", "metered", "usage", "milestone"]
                 },
+                "period": {
+                  "type": "string",
+                  "enum": ["day", "week", "month", "quarter", "year"]
+                },
+                "note": { "type": "string", "minLength": 1, "maxLength": 400 },
                 "price": { "type": "number" },
                 "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
               },

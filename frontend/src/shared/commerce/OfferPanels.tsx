@@ -2,10 +2,14 @@
 import { useId, useState, type ReactNode } from "react";
 import {
   capacitySlot,
+  chargePeriod,
+  commitmentText,
+  dateText,
   entitlementList,
-  momentText,
+  freeText,
   money,
   offerBundle,
+  perPeriodText,
   storefrontText,
   usageMeter,
 } from "../../kit/storefront";
@@ -17,6 +21,7 @@ import {
   productIsChoice,
   readMetering,
   unknownCommitments,
+  type BookedTime,
   type CommitmentSpec,
   type DeclaredSlot,
   type OfferBuildResult,
@@ -47,8 +52,13 @@ const reason = (error: unknown) =>
 /** The readable end of a stored subject reference such as `orders:entitlement:member_tier`. */
 const subjectName = (subject: string) => subject.split(":").at(-1) || subject;
 
-/** What usage costs, as the shopper agrees to it with the order. */
-export function tariffText(tariff: UsageTariff, locale: string, t: Text) {
+/** What usage costs, as the shopper agrees to it with the order. `period` is the interval the shop bills by; without one the shop closes its bills by hand, and the sentence names no interval. */
+export function tariffText(
+  tariff: UsageTariff,
+  locale: string,
+  t: Text,
+  period?: string,
+) {
   const currency = tariff.currency ?? "EUR";
   const digits =
     new Intl.NumberFormat(locale, {
@@ -57,43 +67,79 @@ export function tariffText(tariff: UsageTariff, locale: string, t: Text) {
     }).resolvedOptions().maximumFractionDigits ?? 2;
   const amount = (minor: number) =>
     money(locale, currency, minor / 10 ** digits);
-  return [
-    t("usageTariff", {
-      base: amount(tariff.baseMinor ?? 0),
-      included: tariff.includedUnits ?? 0,
-      price: amount(tariff.minorPerUnit),
-      unit: tariff.unit ?? "",
-    }),
+  const every = perPeriodText(t, period);
+  const unit = tariff.unit || t("unit");
+  const price = amount(tariff.minorPerUnit);
+  const included = new Intl.NumberFormat(locale).format(
+    tariff.includedUnits ?? 0,
+  );
+  const base = tariff.baseMinor ? `${amount(tariff.baseMinor)} ${every}` : "";
+  const sentences = [
+    ...(tariff.includedUnits
+      ? [
+          base
+            ? t("usageTariff", { base, included, unit })
+            : t("usageIncluded", { included, unit, period: every }),
+          tariff.minorPerUnit ? t("usageThen", { price, unit }) : "",
+        ]
+      : [
+          !base
+            ? t("usageOnly", { price, unit })
+            : tariff.minorPerUnit
+              ? t("usagePlus", { base, price, unit })
+              : `${base}.`,
+        ]),
     tariff.capMinor === undefined
       ? ""
-      : t("usageCap", { cap: amount(tariff.capMinor) }),
+      : t("usageCap", { cap: `${amount(tariff.capMinor)} ${every}` }),
     tariff.taxBasis === "net" ? t("plusTax") : "",
-  ]
-    .filter(Boolean)
-    .join(", ");
+  ].filter(Boolean);
+  // A price on its own is a note, not a sentence.
+  return sentences.length > 1
+    ? sentences.join(" ")
+    : sentences.join("").replace(/\.$/, "");
 }
 
+/** What a buyer calls a line: its product, else the kind of thing it is. */
 function lineLabel(offer: Offer, line: CommitmentSpec, t: Text): string {
   const product = offer.productOf(line)?.name;
+  if (product) return product;
   switch (line.resourceType) {
-    case "capacity_window": {
-      const slot = offer.slotOf(line);
-      const name = product ?? t("reserveSlot");
-      return slot ? `${name} (${slot.label})` : name;
-    }
+    case "capacity_window":
+      return t("bookingKind");
     case "catalog_product":
-      return product ?? t("physicalKind");
+      return t("productName");
     case "entitlement":
-      return product ?? t("digitalKind");
+      return t("digitalKind");
     case "meter":
-      return product ?? t("usageMeter");
+      return t("usageMeter");
     case "service_milestone":
-      return product ?? t("serviceKind");
+      return t("serviceName");
     case "agreement":
-      return product ?? t("quoteKind");
+      return t("quoteKind");
     default:
-      return product ?? line.resourceKey ?? line.lineId;
+      return line.resourceKey ?? line.lineId;
   }
+}
+
+/** The names of the times of an offer: what is booked together, by its products. Two times that would read alike say what they are booked for. */
+export function timeNames(offer: Offer, locale: string): string[] {
+  const t = storefrontText(locale);
+  const list = (names: string[]) =>
+    new Intl.ListFormat(locale).format([...new Set(names)]);
+  const linesOf = (time: BookedTime) =>
+    offer.lines.filter((line) => time.lines.includes(line.lineId));
+  const names = offer.times.map((time) =>
+    list(linesOf(time).flatMap((line) => offer.productOf(line)?.name ?? [])),
+  );
+  return offer.times.map((time, index) => {
+    const name = names[index];
+    if (name && names.indexOf(name) === names.lastIndexOf(name)) return name;
+    const kinds = linesOf(time).map((line) =>
+      commitmentText(t, line.commitment),
+    );
+    return list(kinds) || t("bookingKind");
+  });
 }
 
 /** The part of an offer the shopper takes instead of the others of its group. */
@@ -187,15 +233,21 @@ export function Unmatched({
   );
 }
 
-/** One published offer: its product choice, lines, known prices and the purchase of the whole offer. */
+/** One published offer: its product choice, lines, known prices and the purchase of the whole offer. The times to book stand between the choice and the price, as a buyer decides. */
 export function OfferPanel({
   offer,
   locale,
   onProduct,
+  onAdded,
+  children,
 }: {
   offer: Offer;
   locale: string;
   onProduct: (id: string) => void;
+  /** Runs once the offer is in the cart, together with its times. */
+  onAdded?: () => void;
+  /** The times of the offer. */
+  children?: ReactNode;
 }) {
   const t = storefrontText(locale);
   const [notice, setNotice] = useState<PanelNotice>();
@@ -227,22 +279,27 @@ export function OfferPanel({
   const product = chosen && offer.productOf(chosen);
   const currency = priced.find((p) => p?.currency)?.currency ?? "EUR";
   const known = priced.filter((p) => p !== undefined);
+  const title = product?.name ?? (model.title || model.id);
+  const description = model.description || undefined;
   const props = offerBundle.parse({
     locale,
     bundleId: product?.id ?? model.id,
-    title: product?.name ?? (model.title || model.id),
-    description: model.description || undefined,
+    // With a time to choose, the offer is named above it.
+    title: children ? t("offerIncludes") : title,
+    description: children ? undefined : description,
     currency,
     totalPrice: known.length
       ? known.reduce((sum, p) => sum + p.price, 0)
       : undefined,
     lines: lines.map((line, i) => ({
       id: line.lineId,
-      label: line.tariff
-        ? `${lineLabel(offer, line, t)}: ${tariffText(line.tariff, locale, t)}`
-        : lineLabel(offer, line, t),
+      label: lineLabel(offer, line, t),
       commitment: line.commitment,
       charge: line.charge,
+      period: chargePeriod(line.period),
+      note: line.tariff
+        ? tariffText(line.tariff, locale, t, line.period)
+        : offer.slotOf(line)?.label,
       price: priced[i]?.price,
       currency: priced[i]?.currency ?? currency,
     })),
@@ -251,6 +308,12 @@ export function OfferPanel({
   const later = offer.later.map((line) => lineLabel(offer, line, t));
   return (
     <>
+      {children && (
+        <header className="vy-sf-offer-head">
+          <h3>{title}</h3>
+          {description && <p>{description}</p>}
+        </header>
+      )}
       <PartChoice offer={offer} locale={locale} t={t} />
       {offer.choosesProduct && offer.products.length > 1 && (
         <label className="vy-sf-flow-picker">
@@ -268,6 +331,7 @@ export function OfferPanel({
           </select>
         </label>
       )}
+      {children}
       {offer.missingProduct ? (
         <Unmatched
           shopper={t("catalogProductRequired")}
@@ -290,7 +354,11 @@ export function OfferPanel({
                   if (busy) return;
                   setBusy(true);
                   void addOffer(offer, t)
-                    .then(setNotice)
+                    .then((outcome) => {
+                      setNotice(outcome);
+                      if (outcome?.tone === "neutral" && !outcome.blocked)
+                        onAdded?.();
+                    })
                     .finally(() => setBusy(false));
                 }
               : undefined
@@ -313,6 +381,7 @@ export function CapacityPanel({
   resource,
   time = resource,
   slots,
+  preset = slots[0]?.id,
   locale,
   title,
 }: {
@@ -320,13 +389,16 @@ export function CapacityPanel({
   /** The booked time where an offer has several of this pool. */
   time?: string;
   slots: DeclaredSlot[];
+  /** The declared window that counts while the shopper chose none. */
+  preset?: string;
   locale: string;
   title?: string;
 }) {
   const t = storefrontText(locale);
   const { windows, chooseWindow } = useOfferShop();
   const capacity = useCapacity(resource, time);
-  const [notice, setNotice] = useState<PanelNotice>();
+  const [failed, setFailed] = useState<DeclaredSlot>();
+  const [invalid, setInvalid] = useState(false);
   const [busy, setBusy] = useState(false);
   const [custom, setCustom] = useState({ start: "", end: "" });
   if (capacity.loading) return <Loading t={t} />;
@@ -339,32 +411,41 @@ export function CapacityPanel({
       />
     );
   const chosen = windows.get(time);
+  /** The time this shopper holds; it is taken for everybody else. */
+  const held = chosen?.id ? chosen.slot : undefined;
   const heading = title || t("reserveSlot");
+  const total = capacity.pool.totalCapacity;
+  const isHeld = (slot: DeclaredSlot) => held?.id === slot.id;
+  const isTaken = (slot: DeclaredSlot) =>
+    !isHeld(slot) && capacity.remaining(slot) <= 0;
   const reserve = capacity.reserve;
   const hold = reserve
     ? async (slot: DeclaredSlot) => {
         if (busy) return;
         setBusy(true);
+        setFailed(undefined);
         try {
           await reserve(slot);
-          setNotice({
-            tone: "neutral",
-            text: t("slotReservedStatus", { slot: slot.label }),
-          });
         } catch {
-          setNotice({
-            tone: "danger",
-            text: t("slotReserveFailed", { slot: slot.label }),
-          });
+          setFailed(slot);
         } finally {
           setBusy(false);
         }
       }
     : undefined;
-  const status = notice && <Notice tone={notice.tone}>{notice.text}</Notice>;
+  const problem = invalid
+    ? t("customSlotInvalid")
+    : failed &&
+      (isTaken(failed)
+        ? t("slotTaken")
+        : t("slotReserveFailed", { slot: failed.label }));
+  const status = problem ? (
+    <Notice tone="danger">{problem}</Notice>
+  ) : (
+    held && <Notice>{t("slotReservedStatus", { slot: held.label })}</Notice>
+  );
   if (slots.length) {
     const SlotPart = capacitySlot.Component;
-    const total = capacity.pool.totalCapacity;
     return (
       <>
         <SlotPart
@@ -374,9 +455,9 @@ export function CapacityPanel({
           slots={slots.slice(0, 24).map((slot) => ({
             id: slot.id,
             label: slot.label,
-            remaining: capacity.remaining(slot),
+            remaining: isHeld(slot) ? undefined : capacity.remaining(slot),
             total,
-            selected: (chosen?.slot.id ?? slots[0].id) === slot.id,
+            selected: (chosen?.slot.id ?? preset) === slot.id,
           }))}
           onSelect={
             hold &&
@@ -392,6 +473,8 @@ export function CapacityPanel({
   }
   const enter = (next: typeof custom) => {
     setCustom(next);
+    setFailed(undefined);
+    setInvalid(false);
     // A window the shopper typed counts for the offer even before it is reserved.
     const slot = parseCustomTimeWindow(next.start, next.end, locale);
     chooseWindow(time, slot ? { slot } : undefined);
@@ -403,14 +486,10 @@ export function CapacityPanel({
       className="vy-sf-slots vy-sf-slot-form modular-custom-slot"
     >
       <div className="vy-sf-slots-head">
+        <span className="vy-sf-kicker">{t("chooseTime")}</span>
         <h3>{heading}</h3>
-        {slot && (
-          <small>
-            {t("slotsRemaining", {
-              remaining: capacity.remaining(slot),
-              total: capacity.pool.totalCapacity,
-            })}
-          </small>
+        {slot && !isHeld(slot) && !isTaken(slot) && (
+          <small>{freeText(t, capacity.remaining(slot), total)}</small>
         )}
       </div>
       <div className="vy-sf-slot-fields">
@@ -436,15 +515,15 @@ export function CapacityPanel({
             tone="secondary"
             disabled={busy}
             onClick={() => {
+              setInvalid(!slot);
               if (slot) void hold(slot);
-              else setNotice({ tone: "danger", text: t("customSlotInvalid") });
             }}
           >
-            {t("customSlotReserve")}
+            {t("reserveSlot")}
           </Button>
         )}
       </div>
-      {status}
+      {status || (slot && isTaken(slot) && <Notice>{t("slotTaken")}</Notice>)}
     </section>
   );
 }
@@ -482,7 +561,7 @@ function standing(
   locale: string,
   t: Text,
 ): { state: "ended" | BuyerEntitlement["state"]; note?: string } {
-  const day = (seconds: number) => momentText(locale, seconds);
+  const day = (seconds: number) => dateText(locale, seconds);
   const { state, endedAt, endedWith: part, validFrom } = right;
   if (state === "revoked" && endedAt)
     return part
@@ -511,9 +590,12 @@ function standing(
 export function EntitlementPanel({
   locale,
   holderLabel,
+  optional = false,
 }: {
   locale: string;
   holderLabel?: string;
+  /** Beside an offer: a visitor who has none yet sees nothing about an account. */
+  optional?: boolean;
 }) {
   const t = storefrontText(locale);
   const { buyer, data, loading, error } = useBuyerCommerce();
@@ -535,6 +617,7 @@ export function EntitlementPanel({
       />
     );
   }
+  if (optional && buyer === "guest") return null;
   const granted =
     buyer === "preview"
       ? [
@@ -578,17 +661,20 @@ export function UsagePanel({
   locale,
   modelId = "",
   periodKey = "",
+  optional = false,
 }: {
   locale: string;
   modelId?: string;
   periodKey?: string;
+  /** Beside an offer: a visitor without an account sees nothing about their usage. */
+  optional?: boolean;
 }) {
   const t = storefrontText(locale);
   const { buyer, data, loading, error } = useBuyerCommerce();
   const { models } = useOfferModels();
   const model = models?.find((m) => m.id === modelId);
   const terms = readMetering(model);
-  const tariff = offerLines(model).find((line) => line.tariff)?.tariff;
+  const metered = offerLines(model).find((line) => line.tariff);
   const title = model?.title || t("usageMeter");
   const own = (data?.usage ?? []).filter(
     (u) => !terms || !u.unit || u.unit === terms.unit,
@@ -622,6 +708,7 @@ export function UsagePanel({
       </>
     );
   }
+  if (optional && buyer === "guest") return null;
   return (
     <BuyerSection label={t("usageMeter")} heading={title}>
       {buyer === "customer" && loading ? (
@@ -639,8 +726,8 @@ export function UsagePanel({
           )}
         </p>
       )}
-      {tariff ? (
-        <p>{tariffText(tariff, locale, t)}</p>
+      {metered?.tariff ? (
+        <p>{tariffText(metered.tariff, locale, t, metered.period)}</p>
       ) : (
         terms && (
           <p>

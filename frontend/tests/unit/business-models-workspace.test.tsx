@@ -235,11 +235,14 @@ describe("BusinessObjectsView", () => {
       .map((heading) => heading.textContent);
 
   it.each([
-    ["reservations", ["Machines", "Reservations", "Handovers and returns"]],
-    ["metering", ["Metered periods"]],
-    ["access", ["Access rights"]],
+    [
+      "reservations",
+      ["To lend and to book", "Reservations", "Handovers and returns"],
+    ],
+    ["metering", ["Usage and bills"]],
+    ["access", ["Who has access"]],
     ["agreements", ["Contracts"]],
-    ["settlements", ["Traders and payouts"]],
+    ["settlements", ["Partners and payouts"]],
   ] as [RecordsViewId, string[]][])(
     "lists the records of the %s view",
     async (view, expected) => {
@@ -257,13 +260,11 @@ describe("BusinessObjectsView", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Machines & reservations",
+        name: "Lent & reserved",
       }),
     ).toBeInTheDocument();
-    expect(
-      await screen.findByText(/Lend the item and take it back/),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/Measure and bill the usage/)).toBeNull();
+    expect(await screen.findByText(/Lend and take back/)).toBeInTheDocument();
+    expect(screen.queryByText(/Enter and bill the usage/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Open the list" }));
     await waitFor(() =>
       expect(request).toHaveBeenCalledWith(
@@ -287,7 +288,7 @@ describe("BusinessObjectsView", () => {
           ? [{ ...lent[0], title: "Cranes by the day" }]
           : lent,
     }));
-    const line = "Lend the item and take it back";
+    const line = "Lend and take back";
     const offer = await screen.findByText(`Cranes by the day: ${line}`);
     expect(offer.closest("li")).toHaveTextContent("crane-fleet");
     // Without a name of its own an offer goes by the ID of its model.
@@ -305,9 +306,7 @@ describe("BusinessObjectsView", () => {
     await waitFor(() => expect(screen.getAllByText("0 of 0")).toHaveLength(3));
     allowed = true;
     fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
-    expect(
-      await screen.findByText(/Lend the item and take it back/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Lend and take back/)).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
@@ -350,7 +349,7 @@ describe("ModularCommerceManager", () => {
       screen.queryByRole("region", { name: "Records of your shop" }),
     ).toBeNull();
     const workspace = screen.getByRole("region", {
-      name: "What the model promises",
+      name: "What is in this offer",
     });
     expect(await within(workspace).findByText("12")).toBeInTheDocument();
     expect(screen.getByText("1 published")).toBeInTheDocument();
@@ -373,11 +372,13 @@ describe("ModularCommerceManager", () => {
         .getAllByRole("listitem")
         .find((item) => item.textContent!.startsWith(heading))!;
     expect(row("Handovers and returns")).toHaveTextContent("30");
-    expect(row("Access rights")).toHaveTextContent("0");
-    expect(row("Traders and payouts")).toHaveTextContent(
+    expect(row("Who has access")).toHaveTextContent("0");
+    expect(row("Partners and payouts")).toHaveTextContent(
       "Not visible to your role",
     );
-    expect(within(row("Traders and payouts")).queryByRole("button")).toBeNull();
+    expect(
+      within(row("Partners and payouts")).queryByRole("button"),
+    ).toBeNull();
     fireEvent.click(
       screen.getByRole("button", {
         name: "Open the list: Handovers and returns",
@@ -386,7 +387,7 @@ describe("ModularCommerceManager", () => {
     expect(onOpenRecords).toHaveBeenLastCalledWith("rentals");
     fireEvent.click(
       within(
-        screen.getByRole("region", { name: "What the model promises" }),
+        screen.getByRole("region", { name: "What is in this offer" }),
       ).getByRole("button"),
     );
     expect(onOpenRecords).toHaveBeenLastCalledWith("rentals", "rental");

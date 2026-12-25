@@ -125,10 +125,11 @@ describe("modular commerce UI surfaces", () => {
       </div>,
     );
 
-    expect(screen.getByText("Kombiniertes Angebot")).toBeTruthy();
+    // An offer says what it is by its name and its parts, not by a heading of its kind.
+    expect(screen.queryByText("Kombiniertes Angebot")).toBeNull();
     expect(screen.getByText("2 von 4 frei")).toBeTruthy();
     expect(screen.getByText("1 von 5 genutzt")).toBeTruthy();
-    expect(screen.getByText("Freikontingent: 20 m3")).toBeTruthy();
+    expect(screen.getByText("20 m3 inklusive")).toBeTruthy();
 
     fireEvent.click(screen.getByText("In den Warenkorb"));
     expect(onAddToCart).toHaveBeenCalledWith({
@@ -245,7 +246,7 @@ describe("modular commerce UI surfaces", () => {
     expect(
       screen.getByRole("button", { name: "Search products" }),
     ).toBeTruthy();
-    expect(screen.getByText("Deine Schritte")).toBeTruthy();
+    expect(screen.getByText("So geht es weiter")).toBeTruthy();
     // An operation without a name for shoppers keeps its own.
     fireEvent.click(screen.getByText("commerce.metering.rate"));
     expect(onSelectAction).toHaveBeenCalled();
@@ -389,7 +390,7 @@ describe("modular commerce UI surfaces", () => {
 
     const rentalModel = {
       id: "rental",
-      title: "Rental",
+      title: "On loan",
       source: "builtin",
       parameters: { resourceKey: "bike-pool" },
       offerPlan: {
@@ -577,19 +578,20 @@ describe("modular commerce UI surfaces", () => {
   });
 
   it("parses custom storefront time windows and unblocks rental offers without pre-baked slots", () => {
-    expect(parseCustomTimeWindow("", "2026-12-22T12:00")).toBeNull();
+    expect(parseCustomTimeWindow("", "2026-12-22T12:00", "en-GB")).toBeNull();
     expect(
-      parseCustomTimeWindow("2026-12-22T14:00", "2026-12-22T12:00"),
+      parseCustomTimeWindow("2026-12-22T14:00", "2026-12-22T12:00", "en-GB"),
     ).toBeNull();
     const slot = parseCustomTimeWindow(
       "2026-12-22T10:00Z",
       "2026-12-22T14:00Z",
+      "en-GB",
     );
     expect(slot).not.toBeNull();
     const rentalBuilt = buildOfferCartItems(
       {
         id: "rental",
-        title: "Rental",
+        title: "On loan",
         source: "builtin",
         capabilities: ["inventory.reservations"],
         parameters: {
@@ -833,7 +835,7 @@ it("reviews generated surfaces before publishing a version and switching Studio 
   fireEvent.click(screen.getByRole("checkbox", { name: /fleet-b/ }));
   fireEvent.change(
     within(screen.getByRole("group", { name: "Capacity pool" })).getByLabelText(
-      "fleet-a · Reserve and provide the slot",
+      "fleet-a · Keep the booked time",
     ),
     {
       target: { value: "pool-a" },
@@ -907,13 +909,13 @@ const meteredShop = (baseCurrency: string) =>
 async function chooseMetered() {
   fireEvent.click(
     await screen.findByRole("checkbox", {
-      name: /Measure and bill the usage · Perform the service$/,
+      name: /Enter and bill the usage · Do the work$/,
     }),
   );
   // Only the line that charges for usage takes a tariff.
   const tariff = screen.getByRole("group", { name: /^Usage tariff/ });
   expect(tariff).toHaveAccessibleName(
-    "Usage tariff · Metered usage billing · Measure and bill the usage",
+    "Usage tariff · Metered usage billing · Enter and bill the usage",
   );
   await waitFor(() => expect(tariff).toBeEnabled());
   return within(tariff);
@@ -1093,7 +1095,7 @@ it("states which part of a composition starts after another and drops it with th
   fireEvent.click(goods);
   // One part alone belongs to nothing.
   expect(screen.queryByRole("button", { name: "Add a relation" })).toBeNull();
-  fireEvent.click(screen.getByRole("checkbox", { name: /Grant access/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /Give access/ }));
   fireEvent.click(screen.getByRole("button", { name: "Add a relation" }));
   expect(
     screen.getByRole("group", {
@@ -1518,10 +1520,10 @@ it("puts the published tariff into the cart line and into words", () => {
       storefrontText(locale),
     ).replaceAll("\u00a0", " ");
   expect(text("en-GB")).toBe(
-    "€29.00 per period with 1000 reading included, then €0.02 per reading",
+    "€29.00 per bill, 1,000 reading included. After that, €0.02 per reading.",
   );
   expect(text("de-DE", { capMinor: 9900, taxBasis: "net" })).toBe(
-    "29,00 € je Zeitraum inklusive 1000 reading, danach 0,02 € je reading, höchstens 99,00 € je Zeitraum, zuzüglich Steuer",
+    "29,00 € je Abrechnung, 1.000 reading inklusive. Danach 0,02 € je reading. Höchstens 99,00 € je Abrechnung. Dazu kommt die Steuer.",
   );
-  expect(text("en-GB", { currency: "JPY" })).toContain("JP¥2,900 per period");
+  expect(text("en-GB", { currency: "JPY" })).toContain("JP¥2,900 per bill");
 });

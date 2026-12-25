@@ -1,6 +1,6 @@
 /** Storefront and operational interface strings: de. */
 export const de = {
-  businessAccount: "Geschäftskonto · B2B",
+  businessAccount: "Dein Firmenkonto",
   shopSlugExample: "mein-shop",
   brand: "Marke",
   camel: "Camel",
@@ -73,7 +73,7 @@ export const de = {
   comparison: "Vergleichen",
   discovery: "Entdecken",
   collection: "Kollektion",
-  business: "Geschäftskonto",
+  business: "Firmenkonto",
   studio: "Veyndo Studio",
   bag: "Warenkorb",
   hero: "Gute Dinge. Für deinen Alltag.",
@@ -226,7 +226,7 @@ export const de = {
   reviewHint:
     "Nur veröffentlichte Bewertungen zählen für die Produktbewertung.",
   loginHint:
-    "Demo-Geschäftskonto: Example Studio. Mengenpreise und Rechnungskauf freigeschaltet.",
+    "Demo-Firmenkonto: Example Studio. Mengenpreise und Rechnungskauf freigeschaltet.",
   max: "Maximalmenge",
   soldHint: "Wähle eine andere Variante.",
   loading: "Wird geladen …",

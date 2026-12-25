@@ -123,10 +123,10 @@ await step("creates a shop in Studio", async () => {
 
 await step("publishes a rental offer in Studio", async () => {
   await openArea("modularCommerce&view=reservations");
-  await merchant.getByRole("button", { name: "Ressource anlegen" }).click();
-  const resource = merchant.getByRole("dialog", { name: "Ressource anlegen" });
-  await resource.getByLabel(/^Ressource/).fill(pool);
-  await resource.getByLabel(/^Kapazität/).fill("2");
+  await merchant.getByRole("button", { name: "Neues anlegen" }).click();
+  const resource = merchant.getByRole("dialog", { name: "Neues anlegen" });
+  await resource.getByLabel(/^Gegenstand oder Raum/).fill(pool);
+  await resource.getByLabel(/^Wie viele gleichzeitig/).fill("2");
   await resource.getByRole("button", { name: "Bestätigen" }).click();
   await resource.waitFor({ state: "hidden" });
   await openArea("modularCommerce");

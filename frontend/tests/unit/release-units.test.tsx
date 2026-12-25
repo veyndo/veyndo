@@ -185,7 +185,7 @@ describe("release review of a business model", () => {
     ).toBeEnabled();
     const row = (field: string) => screen.getByText(field).closest("div")!;
     expect(
-      row("Measure and bill the usage · Price per further unit"),
+      row("Enter and bill the usage · Price per further unit"),
     ).toHaveTextContent("€0.02 €0.05");
     expect(row("Active business models · fleet · Version")).toHaveTextContent(
       "1.0.0 2.0.0",

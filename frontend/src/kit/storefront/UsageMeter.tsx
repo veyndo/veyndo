@@ -1,7 +1,7 @@
 /** Metered usage part: shows verified consumption, free quota allowance and server-rated charges. */
 import { z } from "zod";
 import { amount, currency, definePart, locale, modelId } from "./contract";
-import { money, storefrontText } from "./storefront-i18n";
+import { money, periodText, storefrontText } from "./storefront-i18n";
 
 export const usageMeter = definePart({
   id: "usage-meter",
@@ -45,7 +45,7 @@ export const usageMeter = definePart({
         aria-label={`${t("usageMeter")}: ${title}`}
       >
         <span className="vy-sf-kicker">
-          {t("usageMeter")} · {t("period")}: {periodKey}
+          {t("usageMeter")} · {periodText(language, periodKey)}
         </span>
         <div className="vy-sf-meter-row">
           <div>

@@ -72,10 +72,10 @@ const words = {
     "Ver todos los pedidos",
   ],
   emptyOrders: [
-    "Your next favourite piece starts here.",
-    "Dein nächstes Lieblingsstück wartet schon.",
-    "Votre prochaine pièce préférée vous attend.",
-    "Tu próxima prenda favorita te espera.",
+    "No orders yet.",
+    "Noch keine Bestellungen.",
+    "Aucune commande pour le moment.",
+    "Todavía no hay pedidos.",
   ],
   emptyOrdersHint: [
     "Your purchases will appear here once you place an order while signed in.",
@@ -178,13 +178,17 @@ const words = {
     "Livraison sous {days} jours",
     "Entrega en {days} días",
   ],
-  offerBundle: [
-    "Combined offer",
-    "Kombiniertes Angebot",
-    "Offre combinée",
-    "Oferta combinada",
-  ],
   offerQuote: ["Your quote", "Dein Angebot", "Votre devis", "Tu presupuesto"],
+  offer: ["Offer", "Angebot", "Offre", "Oferta"],
+  offers: ["Offers", "Angebote", "Offres", "Ofertas"],
+  offerIncludes: [
+    "What’s included",
+    "Das ist dabei",
+    "Ce qui est compris",
+    "Qué incluye",
+  ],
+  priceIncluded: ["included", "inklusive", "inclus", "incluido"],
+  priceByUsage: ["by usage", "nach Verbrauch", "selon l’usage", "según el uso"],
   offerAgreement: ["Agreed", "Vereinbart", "Convenu", "Acordado"],
   validUntil: [
     "Valid until {time}",
@@ -199,31 +203,46 @@ const words = {
     "{count} réservé(s)",
     "{count} reservado(s)",
   ],
-  oneTime: ["One-time", "Einmalig", "Unique", "Único"],
-  recurring: ["Recurring", "Wiederkehrend", "Récurrent", "Recurrente"],
-  rentalKind: ["Rental", "Miete", "Location", "Alquiler"],
-  bookingKind: ["Booking", "Buchung", "Réservation", "Reserva"],
-  meteredKind: ["Metered usage", "Nach Verbrauch", "À l’usage", "Por consumo"],
-  physicalKind: ["Physical", "Physisch", "Physique", "Físico"],
-  digitalKind: ["Digital", "Digital", "Numérique", "Digital"],
-  reserveSlot: [
-    "Reserve slot",
-    "Zeitfenster reservieren",
-    "Réserver le créneau",
-    "Reservar franja",
+  oneTime: ["Once", "Einmalig", "Une fois", "Una vez"],
+  recurring: ["Regularly", "Regelmäßig", "Régulièrement", "Con regularidad"],
+  everyDay: ["every day", "jeden Tag", "chaque jour", "cada día"],
+  everyWeek: ["every week", "jede Woche", "chaque semaine", "cada semana"],
+  everyMonth: ["every month", "jeden Monat", "chaque mois", "cada mes"],
+  everyQuarter: [
+    "every quarter",
+    "jedes Quartal",
+    "chaque trimestre",
+    "cada trimestre",
   ],
+  everyYear: ["every year", "jedes Jahr", "chaque année", "cada año"],
+  rentalKind: ["On loan", "Geliehen", "En prêt", "En préstamo"],
+  hiredKind: ["On hire", "Gemietet", "En location", "En alquiler"],
+  bookingKind: ["Booked time", "Termin", "Sur réservation", "Con reserva"],
+  meteredKind: ["By usage", "Nach Verbrauch", "Selon l’usage", "Según el uso"],
+  physicalKind: ["Yours to keep", "Gehört dir", "À vous", "Te lo quedas"],
+  digitalKind: ["Access", "Zugang", "Accès", "Acceso"],
+  reserveSlot: [
+    "Reserve this time",
+    "Diese Zeit reservieren",
+    "Réserver ce créneau",
+    "Reservar este horario",
+  ],
+  slotTaken: [
+    "Nothing is free at this time. Please choose another one.",
+    "Da ist schon alles belegt. Wähle bitte eine andere Zeit.",
+    "Plus rien n’est libre à ce moment-là. Choisissez un autre créneau.",
+    "A esa hora ya no queda nada libre. Elige otro horario.",
+  ],
+  slotFull: ["Fully booked", "Ausgebucht", "Complet", "Completo"],
+  unit: ["unit", "Einheit", "unité", "unidad"],
+  slotFree: ["Free", "Frei", "Libre", "Libre"],
   slotsRemaining: [
     "{remaining} of {total} free",
     "{remaining} von {total} frei",
     "{remaining} sur {total} libres",
     "{remaining} de {total} libres",
   ],
-  entitlements: [
-    "Access & entitlements",
-    "Rechte & Zugänge",
-    "Accès et droits",
-    "Accesos y derechos",
-  ],
+  entitlements: ["Your access", "Deine Zugänge", "Vos accès", "Tus accesos"],
   redeemAccess: ["Redeem", "Einlösen", "Utiliser", "Canjear"],
   usesRemaining: [
     "{used} of {max} used",
@@ -231,31 +250,61 @@ const words = {
     "{used} sur {max} utilisés",
     "{used} de {max} usados",
   ],
-  usageMeter: [
-    "Metered consumption",
-    "Verbrauchsabrechnung",
-    "Consommation mesurée",
-    "Consumo medido",
-  ],
+  usageMeter: ["Usage", "Verbrauch", "Consommation", "Consumo"],
   includedQuota: [
-    "Included allowance: {included} {unit}",
-    "Freikontingent: {included} {unit}",
-    "Quota inclus : {included} {unit}",
-    "Cuota incluida: {included} {unit}",
+    "{included} {unit} included",
+    "{included} {unit} inklusive",
+    "{included} {unit} inclus",
+    "{included} {unit} incluidos",
   ],
   usageTariff: [
-    "{base} per period with {included} {unit} included, then {price} per {unit}",
-    "{base} je Zeitraum inklusive {included} {unit}, danach {price} je {unit}",
-    "{base} par période avec {included} {unit} inclus, puis {price} par {unit}",
-    "{base} por periodo con {included} {unit} incluidos, después {price} por {unit}",
+    "{base}, {included} {unit} included.",
+    "{base}, {included} {unit} inklusive.",
+    "{base}, {included} {unit} inclus.",
+    "{base}, {included} {unit} incluidos.",
+  ],
+  usageIncluded: [
+    "{included} {unit} included {period}.",
+    "{included} {unit} {period} inklusive.",
+    "{included} {unit} inclus {period}.",
+    "{included} {unit} incluidos {period}.",
+  ],
+  usageThen: [
+    "After that, {price} per {unit}.",
+    "Danach {price} je {unit}.",
+    "Ensuite, {price} par {unit}.",
+    "Después, {price} por {unit}.",
+  ],
+  usagePlus: [
+    "{base} plus {price} per {unit}.",
+    "{base} plus {price} je {unit}.",
+    "{base}, plus {price} par {unit}.",
+    "{base} más {price} por {unit}.",
+  ],
+  usageOnly: [
+    "{price} per {unit}.",
+    "{price} je {unit}.",
+    "{price} par {unit}.",
+    "{price} por {unit}.",
   ],
   usageCap: [
-    "at most {cap} per period",
-    "höchstens {cap} je Zeitraum",
-    "au plus {cap} par période",
-    "como máximo {cap} por periodo",
+    "No more than {cap}.",
+    "Höchstens {cap}.",
+    "{cap} au maximum.",
+    "Como máximo, {cap}.",
   ],
-  plusTax: ["plus tax", "zuzüglich Steuer", "hors taxe", "más impuestos"],
+  perDay: ["a day", "am Tag", "par jour", "al día"],
+  perWeek: ["a week", "in der Woche", "par semaine", "a la semana"],
+  perMonth: ["a month", "im Monat", "par mois", "al mes"],
+  perQuarter: ["a quarter", "im Quartal", "par trimestre", "al trimestre"],
+  perYear: ["a year", "im Jahr", "par an", "al año"],
+  perBill: ["per bill", "je Abrechnung", "par facture", "por factura"],
+  plusTax: [
+    "Tax is added.",
+    "Dazu kommt die Steuer.",
+    "Taxes en sus.",
+    "Impuestos no incluidos.",
+  ],
   period: ["Period", "Zeitraum", "Période", "Periodo"],
   activeState: ["Active", "Aktiv", "Actif", "Activo"],
   suspendedState: ["Suspended", "Pausiert", "Suspendu", "Suspendido"],
@@ -294,10 +343,10 @@ const words = {
     "Finalizó el {date} junto con {part}",
   ],
   commerceFlowTitle: [
-    "Your steps",
-    "Deine Schritte",
-    "Vos étapes",
-    "Tus pasos",
+    "What happens next",
+    "So geht es weiter",
+    "La suite",
+    "Cómo sigue",
   ],
   stepDiscovery: [
     "Find the right product",
@@ -366,16 +415,10 @@ const words = {
     "Pedir un presupuesto",
   ],
   actionCommit: [
-    "Accept the agreement",
-    "Vereinbarung annehmen",
-    "Accepter l’accord",
-    "Aceptar el acuerdo",
-  ],
-  productsFound: [
-    "Products for sale in this shop: {count}",
-    "Produkte in diesem Shop: {count}",
-    "Produits en vente dans cette boutique : {count}",
-    "Productos a la venta en esta tienda: {count}",
+    "Accept the quote",
+    "Angebot annehmen",
+    "Accepter le devis",
+    "Aceptar el presupuesto",
   ],
   continueInShop: [
     "“{action}” needs your account with this shop. Continue there:",
@@ -402,10 +445,10 @@ const words = {
     "Esta oferta no se puede mostrar: falta «{name}» o no es válido.",
   ],
   taskActions: [
-    "Allowed actions",
-    "Zulässige Aktionen",
-    "Actions autorisées",
-    "Acciones permitidas",
+    "What you can do",
+    "Was du tun kannst",
+    "Ce que vous pouvez faire",
+    "Lo que puedes hacer",
   ],
   stepState: [
     "State: {state}",
@@ -414,28 +457,22 @@ const words = {
     "Estado: {state}",
   ],
   loadFlowFailed: [
-    "Unable to load commerce flow",
-    "Geschäftsablauf konnte nicht geladen werden",
-    "Impossible de charger le parcours",
-    "No se pudo cargar el flujo comercial",
-  ],
-  businessModels: [
-    "Business models",
-    "Geschäftsmodelle",
-    "Modèles économiques",
-    "Modelos de negocio",
+    "The next steps cannot be shown right now.",
+    "Die nächsten Schritte können gerade nicht gezeigt werden.",
+    "Les prochaines étapes ne peuvent pas être affichées pour le moment.",
+    "Ahora mismo no se pueden mostrar los siguientes pasos.",
   ],
   slotReservedStatus: [
     "{slot} is reserved for you.",
     "{slot} ist für dich reserviert.",
-    "{slot} est réservé pour vous.",
+    "C’est réservé pour vous : {slot}.",
     "{slot} queda reservado para ti.",
   ],
   slotReserveFailed: [
-    "{slot} could not be reserved. Please choose another time.",
-    "{slot} konnte nicht reserviert werden. Bitte wähle eine andere Zeit.",
-    "{slot} n’a pas pu être réservé. Veuillez choisir un autre créneau.",
-    "No se pudo reservar {slot}. Elige otra franja.",
+    "{slot} could not be reserved. Please try again.",
+    "{slot} konnte nicht reserviert werden. Bitte versuche es noch einmal.",
+    "Impossible de réserver ce créneau : {slot}. Veuillez réessayer.",
+    "No se pudo reservar {slot}. Inténtalo de nuevo.",
   ],
   capacityUnavailable: [
     "Nothing can be booked here at the moment.",
@@ -463,28 +500,28 @@ const words = {
   ],
   yourAccount: ["Your account", "Dein Konto", "Votre compte", "Tu cuenta"],
   entitlementsEmpty: [
-    "You have no access rights yet.",
-    "Du hast noch keine Zugangsrechte.",
-    "Vous n’avez pas encore de droits d’accès.",
-    "Todavía no tienes derechos de acceso.",
+    "You do not have access to anything yet.",
+    "Du hast noch keine Zugänge.",
+    "Vous n’avez encore aucun accès.",
+    "Todavía no tienes accesos.",
   ],
   entitlementsSignIn: [
-    "Sign in to see your access rights.",
-    "Melde dich an, um deine Zugangsrechte zu sehen.",
-    "Connectez-vous pour voir vos droits d’accès.",
-    "Inicia sesión para ver tus derechos de acceso.",
+    "Sign in to see what you have access to.",
+    "Melde dich an, um deine Zugänge zu sehen.",
+    "Connectez-vous pour voir vos accès.",
+    "Inicia sesión para ver tus accesos.",
   ],
   entitlementsPreview: [
-    "Signed-in customers see their own access rights here.",
-    "Angemeldete Kundinnen und Kunden sehen hier ihre eigenen Zugangsrechte.",
-    "Les clients connectés voient ici leurs propres droits d’accès.",
-    "Los clientes con sesión iniciada ven aquí sus propios derechos de acceso.",
+    "Signed-in customers see here what they have access to.",
+    "Angemeldete Kundinnen und Kunden sehen hier ihre Zugänge.",
+    "Les clients connectés voient ici leurs accès.",
+    "Los clientes con sesión iniciada ven aquí sus accesos.",
   ],
   entitlementsGranted: [
-    "Published offers grant: {subjects}",
-    "Veröffentlichte Angebote gewähren: {subjects}",
-    "Les offres publiées accordent : {subjects}",
-    "Las ofertas publicadas conceden: {subjects}",
+    "Your offers give access to: {subjects}",
+    "Deine Angebote geben Zugang zu: {subjects}",
+    "Vos offres donnent accès à : {subjects}",
+    "Tus ofertas dan acceso a: {subjects}",
   ],
   usageEmpty: [
     "No consumption has been recorded for you yet.",
@@ -523,23 +560,34 @@ const words = {
     "{title} está en tu carrito.",
   ],
   actionDone: [
-    "“{action}” was carried out.",
-    "„{action}“ wurde ausgeführt.",
-    "« {action} » a été exécuté.",
-    "«{action}» se ha ejecutado.",
+    "Done: {action}.",
+    "Erledigt: {action}.",
+    "C’est fait : {action}.",
+    "Hecho: {action}.",
   ],
-  actionReceipt: ["Receipt", "Beleg", "Reçu", "Comprobante"],
   quoteReady: [
-    "Your quote is {total}. Choose “{action}” again to accept it.",
-    "Dein Angebot beträgt {total}. Wähle „{action}“ erneut, um es anzunehmen.",
-    "Votre devis s’élève à {total}. Choisissez à nouveau « {action} » pour l’accepter.",
-    "Tu presupuesto es de {total}. Elige «{action}» de nuevo para aceptarlo.",
+    "Your price is {total}. If you are happy with it, choose “{action}”.",
+    "Dein Preis: {total}. Wenn du einverstanden bist, wähle „{action}“.",
+    "Votre prix : {total}. S’il vous convient, choisissez « {action} ».",
+    "Tu precio es de {total}. Si estás de acuerdo, elige «{action}».",
+  ],
+  quotePrice: [
+    "Your price is {total}.",
+    "Dein Preis: {total}.",
+    "Votre prix : {total}.",
+    "Tu precio es de {total}.",
+  ],
+  quoteAccepted: [
+    "Thank you, the quote is accepted.",
+    "Danke, das Angebot ist angenommen.",
+    "Merci, le devis est accepté.",
+    "Gracias, el presupuesto está aceptado.",
   ],
   actionRefused: [
-    "“{action}” was not carried out: {reason}",
-    "„{action}“ wurde nicht ausgeführt: {reason}",
-    "« {action} » n’a pas été exécuté : {reason}",
-    "«{action}» no se ha ejecutado: {reason}",
+    "“{action}” did not work: {reason}",
+    "„{action}“ hat nicht geklappt: {reason}",
+    "« {action} » n’a pas abouti : {reason}",
+    "«{action}» no ha funcionado: {reason}",
   ],
   actionNotHere: [
     "“{action}” is not available here.",
@@ -547,20 +595,43 @@ const words = {
     "« {action} » n’est pas disponible ici.",
     "«{action}» no está disponible aquí.",
   ],
-  serviceKind: ["Service", "Dienstleistung", "Service", "Servicio"],
-  splitKind: [
-    "Multi-party split",
-    "Erlösaufteilung",
-    "Répartition multipartite",
-    "Reparto multiparte",
+  serviceKind: [
+    "Done for you",
+    "Machen wir für dich",
+    "On s’en occupe",
+    "Lo hacemos por ti",
   ],
-  quoteKind: ["Quote", "Angebot", "Devis", "Presupuesto"],
-  milestoneCharge: ["Milestone", "Meilenstein", "Jalon", "Hito"],
+  splitKind: [
+    "Shared with partners",
+    "Mit Partnern geteilt",
+    "Partagé avec des partenaires",
+    "Compartido con socios",
+  ],
+  quoteKind: [
+    "Agreed individually",
+    "Persönlich vereinbart",
+    "Convenu avec vous",
+    "Acordado contigo",
+  ],
+  milestoneCharge: [
+    "Once it is done",
+    "Nach der Abnahme",
+    "Une fois terminé",
+    "Al terminar",
+  ],
+  productName: ["Product", "Produkt", "Produit", "Producto"],
+  serviceName: ["Service", "Leistung", "Prestation", "Servicio"],
+  chooseTime: [
+    "Choose a time",
+    "Zeit wählen",
+    "Choisir un créneau",
+    "Elegir horario",
+  ],
   undeclaredOffer: [
-    "This model has no complete offer plan declared yet.",
-    "Für dieses Modell ist noch kein vollständiger Angebotsplan deklariert.",
-    "Ce modèle n’a pas encore de plan d’offre complet déclaré.",
-    "Este modelo aún no tiene un plan de oferta completo declarado.",
+    "This offer is not ready yet.",
+    "Dieses Angebot ist noch nicht fertig.",
+    "Cette offre n’est pas encore prête.",
+    "Esta oferta todavía no está lista.",
   ],
   commitmentUnknown: [
     "This offer promises something this page cannot show ({commitment}), so it is not sold here.",
@@ -593,12 +664,17 @@ const words = {
     "La tienda no publica ninguna oferta {model}.",
   ],
   choiceRequired: [
-    "Choose one of the parts before adding this offer.",
-    "Bitte wähle zuerst einen der Teile, bevor du dieses Angebot hinzufügst.",
-    "Choisis une des parties avant d’ajouter cette offre.",
-    "Elige una de las partes antes de añadir esta oferta.",
+    "Please choose one of the options first.",
+    "Bitte wähle zuerst eine der Möglichkeiten.",
+    "Choisissez d’abord une des options.",
+    "Elige primero una de las opciones.",
   ],
-  chooseOne: ["Choose one", "Wähle eines", "Choisis une option", "Elige una"],
+  chooseOne: [
+    "Choose one",
+    "Wähle eines",
+    "Choisissez une option",
+    "Elige una",
+  ],
   partPrice: [
     "{part} for {price}",
     "{part} für {price}",
@@ -606,36 +682,31 @@ const words = {
     "{part} por {price}",
   ],
   comesLater: [
-    "The shop adds this later without a charge, if it is needed: {parts}",
-    "Das ergänzt der Shop später ohne Berechnung, falls es nötig wird: {parts}",
-    "La boutique ajoute ceci plus tard sans frais, si nécessaire : {parts}",
-    "La tienda añade esto más tarde sin cargo, si hace falta: {parts}",
+    "If you need it, we add this later at no extra cost: {parts}",
+    "Wenn du es brauchst, kommt das später kostenlos dazu: {parts}",
+    "Si nécessaire, nous ajoutons ceci plus tard sans frais : {parts}",
+    "Si hace falta, lo añadimos más tarde sin coste: {parts}",
   ],
   slotRequiredForCart: [
-    "Select a time window before adding this offer.",
-    "Bitte wähle zuerst ein Zeitfenster, bevor du dieses Angebot hinzufügst.",
-    "Sélectionne un créneau avant d’ajouter cette offre.",
-    "Selecciona una franja antes de añadir esta oferta.",
+    "Please choose a time first.",
+    "Bitte wähle zuerst eine Zeit.",
+    "Choisissez d’abord un créneau.",
+    "Elige primero un horario.",
   ],
   catalogProductRequired: [
-    "A catalog product is required for this offer.",
-    "Für dieses Angebot wird ein Katalogprodukt benötigt.",
-    "Un produit du catalogue est requis pour cette offre.",
-    "Se requiere un producto del catálogo para esta oferta.",
+    "This offer cannot be bought right now because a product is missing.",
+    "Dieses Angebot kannst du gerade nicht kaufen, weil ein Produkt fehlt.",
+    "Cette offre ne peut pas être achetée pour le moment : il manque un produit.",
+    "Ahora mismo no puedes comprar esta oferta porque falta un producto.",
   ],
-  catalogProductSelect: [
-    "Catalog product",
-    "Katalogprodukt",
-    "Produit du catalogue",
-    "Producto del catálogo",
-  ],
+  catalogProductSelect: ["Product", "Produkt", "Produit", "Producto"],
   chooseProduct: [
     "Choose a product",
     "Produkt wählen",
     "Choisir un produit",
     "Elige un producto",
   ],
-  booking: ["Booking", "Buchen", "Réserver", "Reservar"],
+  booking: ["Book a time", "Buchen", "Réserver", "Reservar"],
   marketplace: ["Marketplace", "Marktplatz", "Place de marché", "Mercado"],
   offersNone: [
     "There is no offer here at the moment.",
@@ -664,7 +735,7 @@ const words = {
     "Pedido {number}",
   ],
   recordCount: [
-    "{count} units",
+    "{count} pieces",
     "{count} Stück",
     "{count} unités",
     "{count} unidades",
@@ -676,16 +747,28 @@ const words = {
     "Devolver el {time}",
   ],
   recordSince: [
-    "Since {time}",
-    "Seit {time}",
-    "Depuis le {time}",
-    "Desde el {time}",
+    "Since {date}",
+    "Seit {date}",
+    "Depuis le {date}",
+    "Desde el {date}",
+  ],
+  recordOrdered: [
+    "Order {number}, {date}",
+    "Bestellung {number} vom {date}",
+    "Commande {number} du {date}",
+    "Pedido {number} del {date}",
+  ],
+  recordPartOf: [
+    "Part of “{offer}”",
+    "Gehört zu „{offer}“",
+    "Fait partie de « {offer} »",
+    "Parte de «{offer}»",
   ],
   recordOpen: [
-    "Open promises: {count}",
-    "Offene Zusagen: {count}",
-    "Engagements en cours : {count}",
-    "Compromisos pendientes: {count}",
+    "{count} still to do",
+    "Noch {count} offen",
+    "Encore {count} à faire",
+    "{count} por hacer",
   ],
   recordLate: ["Overdue", "Überfällig", "En retard", "Con retraso"],
   recordDeposit: ["Deposit", "Kaution", "Caution", "Fianza"],
@@ -743,7 +826,7 @@ const words = {
     "Tu acceso de empresa no permite ver los pagos.",
   ],
   stateReserved: ["Reserved", "Reserviert", "Réservé", "Reservado"],
-  stateHandedOver: ["Handed over", "Ausgegeben", "Remis", "Entregado"],
+  stateHandedOver: ["Handed over", "Übergeben", "Remis", "Entregado"],
   stateReturned: ["Returned", "Zurückgegeben", "Rendu", "Devuelto"],
   stateDamaged: [
     "Returned damaged",
@@ -774,31 +857,66 @@ const words = {
     "Pagado, reembolso pendiente",
   ],
   roleExecutor: [
-    "Sells or delivers",
-    "Verkauft oder liefert",
-    "Vend ou livre",
-    "Vende o entrega",
+    "for the sale",
+    "für den Verkauf",
+    "pour la vente",
+    "por la venta",
   ],
   roleService: [
-    "Performs a service",
-    "Erbringt eine Leistung",
-    "Réalise une prestation",
-    "Presta un servicio",
+    "for the work",
+    "für die Arbeit",
+    "pour le travail",
+    "por el trabajo",
   ],
-  rolePlatform: ["Marketplace", "Marktplatz", "Place de marché", "Mercado"],
+  rolePlatform: [
+    "for the shop",
+    "für den Shop",
+    "pour la boutique",
+    "para la tienda",
+  ],
   customSlotStart: ["Start", "Start", "Début", "Inicio"],
   customSlotEnd: ["End", "Ende", "Fin", "Fin"],
-  customSlotReserve: [
-    "Reserve window",
-    "Zeitfenster reservieren",
-    "Réserver le créneau",
-    "Reservar franja",
-  ],
   customSlotInvalid: [
-    "Choose a valid start and end time where end is after start.",
-    "Wähle einen gültigen Start- und Endzeitpunkt (Ende nach Start).",
-    "Choisis un début et une fin valides (la fin après le début).",
-    "Elige un inicio y fin válidos (fin después de inicio).",
+    "Enter a start and an end. The end has to be later than the start.",
+    "Gib Start und Ende an. Das Ende muss nach dem Start liegen.",
+    "Indiquez un début et une fin. La fin doit venir après le début.",
+    "Indica el inicio y el fin. El fin tiene que ser posterior al inicio.",
+  ],
+  timeOnDay: [
+    "{day}, {from} to {to}",
+    "{day}, {from} bis {to} Uhr",
+    "{day}, de {from} à {to}",
+    "{day}, de {from} a {to}",
+  ],
+  timeAcross: [
+    "{day}, {from} to {end}, {to}",
+    "{day}, {from} Uhr bis {end}, {to} Uhr",
+    "du {day}, {from} au {end}, {to}",
+    "del {day}, {from} al {end}, {to}",
+  ],
+  timeDays: [
+    "{day} to {end}",
+    "{day} bis {end}",
+    "du {day} au {end}",
+    "del {day} al {end}",
+  ],
+  timeMoment: [
+    "{day}, {from}",
+    "{day}, {from} Uhr",
+    "{day}, {from}",
+    "{day}, {from}",
+  ],
+  timeWeek: [
+    "week {week}, {year}",
+    "Woche {week}, {year}",
+    "semaine {week}, {year}",
+    "semana {week}, {year}",
+  ],
+  timeQuarter: [
+    "quarter {quarter}, {year}",
+    "{quarter}. Quartal {year}",
+    "trimestre {quarter}, {year}",
+    "trimestre {quarter}, {year}",
   ],
 } as const;
 export type StorefrontWord = keyof typeof words;
@@ -925,6 +1043,42 @@ const chargeWords = {
 /** How an offer line is charged, in the reader's language. */
 export const chargeText = (t: StorefrontText, kind: keyof typeof chargeWords) =>
   t(chargeWords[kind]);
+/** The intervals a shop charges by; an offer states one only where the shop keeps to it by itself. */
+export const chargePeriods = [
+  "day",
+  "week",
+  "month",
+  "quarter",
+  "year",
+] as const;
+type ChargePeriod = (typeof chargePeriods)[number];
+const everyWords = {
+  day: "everyDay",
+  week: "everyWeek",
+  month: "everyMonth",
+  quarter: "everyQuarter",
+  year: "everyYear",
+} as const satisfies Record<ChargePeriod, StorefrontWord>;
+const perWords = {
+  day: "perDay",
+  week: "perWeek",
+  month: "perMonth",
+  quarter: "perQuarter",
+  year: "perYear",
+} as const satisfies Record<ChargePeriod, StorefrontWord>;
+/** The stated interval of a line, if it is one the shop charges by. */
+export const chargePeriod = (period?: string) =>
+  chargePeriods.find((one) => one === period);
+/** What an amount is charged for: "a month", or each bill where the shop closes the periods by hand. */
+export const perPeriodText = (t: StorefrontText, period?: string) => {
+  const known = chargePeriod(period);
+  return t(known ? perWords[known] : "perBill");
+};
+/** How often a line is charged again: "every month". */
+export const everyPeriodText = (t: StorefrontText, period?: string) => {
+  const known = chargePeriod(period);
+  return t(known ? everyWords[known] : "recurring");
+};
 const stepWords = {
   discovery: "stepDiscovery",
   allocation: "stepAllocation",
@@ -972,18 +1126,155 @@ export const percentText = (locale: string, percent: number) =>
     style: "percent",
     maximumFractionDigits: 2,
   }).format(percent / 100);
-/** A moment in seconds since 1970, in the reader's language and time. */
-export const momentText = (locale: string, seconds: number) =>
+/** How a time is written: the reader's own time zone and the present, unless a caller names others. */
+type TimeOptions = { timeZone?: string; now?: number };
+/** Day and clock of a moment as the time zone shows them. */
+function clockOf(seconds: number, timeZone?: string) {
+  const part = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      hourCycle: "h23",
+    })
+      .formatToParts(seconds * 1000)
+      .map(({ type, value }) => [type, Number(value)]),
+  );
+  return {
+    year: part.year!,
+    date: `${part.year}-${part.month}-${part.day}`,
+    hour: part.hour!,
+    minute: part.minute!,
+  };
+}
+/** The time of day as people write it; the sentence around it adds a word such as "Uhr". */
+function clockText(locale: string, { hour, minute }: ClockTime) {
+  const minutes = String(minute).padStart(2, "0");
+  switch (index(locale)) {
+    case 1:
+      return minute ? `${hour}:${minutes}` : `${hour}`;
+    case 2:
+      return minute ? `${hour} h ${minutes}` : `${hour} h`;
+    case 3:
+      return `${hour}:${minutes}`;
+    default:
+      return `${hour % 12 || 12}${minute ? `:${minutes}` : ""}${hour < 12 ? "am" : "pm"}`;
+  }
+}
+type ClockTime = Pick<ReturnType<typeof clockOf>, "hour" | "minute">;
+const HALF_YEAR = 183 * 86400;
+const FOUR_WEEKS = 28 * 86400;
+/** Whether a day needs its year: not in this year and not within the next or last half year. */
+const needsYear = (seconds: number, { timeZone, now }: TimeOptions) => {
+  const today = now ?? Date.now() / 1000;
+  return (
+    Math.abs(seconds - today) > HALF_YEAR &&
+    clockOf(seconds, timeZone).year !== clockOf(today, timeZone).year
+  );
+};
+const weekdayText = (
+  locale: string,
+  seconds: number,
+  year: boolean,
+  timeZone?: string,
+) =>
   new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
+    timeZone,
+    weekday: "short",
+    day: "numeric",
+    month: "long",
+    ...(year && { year: "numeric" }),
   }).format(seconds * 1000);
-/** The window from one moment to another, in the reader's language and time. */
-export const windowText = (locale: string, start: number, end: number) =>
-  new Intl.DateTimeFormat(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).formatRange(start * 1000, end * 1000);
+/** How many places of a time are free; one that has a single place is free or taken. */
+export const freeText = (
+  t: StorefrontText,
+  remaining: number,
+  total: number,
+) =>
+  remaining <= 0
+    ? t("slotFull")
+    : total === 1
+      ? t("slotFree")
+      : t("slotsRemaining", { remaining, total });
+/** The day of a moment with its year, such as "2 March 2027". */
+export const dateText = (
+  locale: string,
+  seconds: number,
+  { timeZone }: TimeOptions = {},
+) =>
+  new Intl.DateTimeFormat(locale, { timeZone, dateStyle: "long" }).format(
+    seconds * 1000,
+  );
+/** A moment in seconds since 1970, in the reader's language and time. */
+export function momentText(
+  locale: string,
+  seconds: number,
+  options: TimeOptions = {},
+) {
+  const { timeZone } = options;
+  return storefrontText(locale)("timeMoment", {
+    day: weekdayText(locale, seconds, needsYear(seconds, options), timeZone),
+    from: clockText(locale, clockOf(seconds, timeZone)),
+  });
+}
+/**
+ * The window from one moment to another, in the reader's language and time: day and hours, or only the two days when
+ * it lasts four weeks or more and ends at the hour it began.
+ */
+export function windowText(
+  locale: string,
+  start: number,
+  end: number,
+  options: TimeOptions = {},
+) {
+  const { timeZone } = options;
+  const t = storefrontText(locale);
+  const [first, last] = [clockOf(start, timeZone), clockOf(end, timeZone)];
+  if (
+    end - start >= FOUR_WEEKS &&
+    first.hour === last.hour &&
+    first.minute === last.minute
+  )
+    return t("timeDays", {
+      day: dateText(locale, start, options),
+      end: dateText(locale, end, options),
+    });
+  const year = needsYear(start, options) || first.year !== last.year;
+  const hours = {
+    from: clockText(locale, first),
+    to: clockText(locale, last),
+  };
+  if (first.date === last.date)
+    return t("timeOnDay", {
+      day: weekdayText(locale, start, year, timeZone),
+      ...hours,
+    });
+  return t("timeAcross", {
+    // The year of the end counts for both days when it is the same one.
+    day: weekdayText(locale, start, year && first.year !== last.year, timeZone),
+    end: weekdayText(locale, end, year, timeZone),
+    ...hours,
+  });
+}
+/** A billing period such as `2026-12`, `2026-W51`, `2026-Q4` or `2026`, as people name it; any other key is shown unchanged. */
+export function periodText(locale: string, key: string) {
+  const own = key.split(":").at(-1)!;
+  const [, year, quarter, week, month, date] =
+    /^(\d{4})-(?:Q([1-4])|W(\d{2})|(\d{2})(?:-(\d{2}))?)$/.exec(own) ?? [];
+  if (!year) return /^\d{4}$/.test(own) ? own : key;
+  const t = storefrontText(locale);
+  if (quarter) return t("timeQuarter", { quarter, year });
+  if (week) return t("timeWeek", { week: Number(week), year });
+  return new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: "long",
+    ...(date && { day: "numeric" }),
+    timeZone: "UTC",
+  }).format(Date.UTC(Number(year), Number(month) - 1, Number(date ?? 1)));
+}
 /** A calendar day such as `2026-11-29`, formatted for `locale`; other values are shown unchanged. */
 export const day = (locale: string, value: string) => {
   const parsed = /^\d{4}-\d{2}-\d{2}$/.test(value)

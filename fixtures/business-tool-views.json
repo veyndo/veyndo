@@ -45,10 +45,9 @@
       }
     },
     "shows": [
-      "Kombiniertes Angebot",
       "machine-hire",
       "Bagger 7",
-      "Miete · Einmalig"
+      "Geliehen"
     ],
     "button": "In den Warenkorb"
   },
@@ -273,7 +272,7 @@
         "currency": "EUR"
       }
     },
-    "shows": ["Z 4712", "150 kWh", "7,50 €", "2026-12"]
+    "shows": ["Z 4712", "150 kWh", "7,50 €", "Dezember 2026"]
   },
   {
     "tool": "commerce.tasks.plan",
@@ -450,7 +449,7 @@
         "more": true
       }
     },
-    "shows": ["machine-hire 1.0.0", "Offene Zusagen: 2", "M-10007"]
+    "shows": ["machine-hire 1.0.0", "Noch 2 offen", "M-10007"]
   },
   {
     "tool": "commerce.records.list",

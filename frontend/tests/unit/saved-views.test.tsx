@@ -207,8 +207,8 @@ describe("saved views", () => {
       await screen.findByRole("heading", { name: "Due today" }),
     ).toBeInTheDocument();
     expect(await columns()).toEqual([
-      "At risk because",
-      "Machine",
+      "To watch",
+      "What",
       "Due back",
       "Next steps",
     ]);
@@ -220,9 +220,7 @@ describe("saved views", () => {
         /^\/api\/studio\/views\/returns\?limit=30&zone=/.test(path),
       ),
     ).toBe(true);
-    fireEvent.click(
-      screen.getByRole("button", { name: /^Take back undamaged/ }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: /^Take back/ }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
@@ -251,7 +249,7 @@ describe("saved views", () => {
         ],
       }),
     });
-    expect(await columns()).toEqual(["Machine"]);
+    expect(await columns()).toEqual(["What"]);
     const notice = screen
       .getByText("Parts of this view are missing")
       .closest("div")!;
@@ -259,9 +257,9 @@ describe("saved views", () => {
       .getAllByRole("listitem")
       .map((one) => one.textContent?.trim());
     expect(reasons).toEqual([
-      "Step Take back undamaged: left out, because your role does not have the right “Manage orders and fulfillment”.",
+      "Step Take back: left out, because your role does not have the right “Manage orders and fulfillment”.",
       "Column visit (care): left out, because the app care is removed or switched off, or its version no longer has this field.",
-      "Filter Business model: “crane-hire” is no longer an active business model. Its entries are still shown.",
+      "Filter Offer: “crane-hire” is no longer an active offer. Its entries are still shown.",
       "Filter Status: “waiting” is not applied, because this shop does not have it any more. Without this filter the list shows more entries than before.",
       "Column Deposit: left out, because this shop does not have it any more.",
     ]);
@@ -327,7 +325,7 @@ describe("saved views", () => {
     expect(await screen.findByLabelText("Name")).toHaveValue("Heute gefährdet");
     fireEvent.click(await screen.findByLabelText("Not collected"));
     fireEvent.click(
-      screen.getByRole("button", { name: "Move “Machine” to the left" }),
+      screen.getByRole("button", { name: "Move “What” to the left" }),
     );
     fireEvent.click(screen.getByLabelText("Report damage"));
     expect(
@@ -443,11 +441,9 @@ describe("saved views", () => {
       name: "Draft of a view: Due today",
     });
     expect(card).toHaveTextContent(
-      "At risk: Overdue, Needed for the next booking",
+      "To watch: Overdue, Needed for the next booking",
     );
-    expect(card).toHaveTextContent(
-      "Columns: At risk because, Machine, Due back",
-    );
+    expect(card).toHaveTextContent("Columns: To watch, What, Due back");
     fireEvent.click(
       within(card).getByRole("button", { name: "Check and save the view" }),
     );

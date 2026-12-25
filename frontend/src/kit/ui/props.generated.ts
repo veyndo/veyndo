@@ -352,6 +352,8 @@ export type OfferBundleDocumentProps = {
       | "split_settlement"
       | "quote_agreement";
     charge?: "once" | "recurring" | "metered" | "usage" | "milestone";
+    period?: "day" | "week" | "month" | "quarter" | "year";
+    note?: string;
     price?: number;
     currency?: string;
   }[];

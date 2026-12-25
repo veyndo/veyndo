@@ -104,19 +104,19 @@ describe("what an order still owes", () => {
     expect(request).toHaveBeenCalledWith(
       "/api/merchant/commerce/orders/o-1/obligations",
     );
-    const back = line("Bring back the rental item");
+    const back = line("Bring it back");
     expect(back).toHaveTextContent("Due now");
     expect(back).toHaveTextContent("Customer");
     expect(back).toHaveTextContent("crane-1 · Handed over");
     expect(back).not.toHaveTextContent("No date");
     expect(back).toHaveTextContent(/Overdue; the shop noted it on 12 Dec/);
     expect(within(back).getByRole("button")).toHaveAccessibleName(
-      "Take back undamaged: crane-1",
+      "Take back: crane-1",
     );
     const deposit = line("Settle the deposit");
     expect(deposit).toHaveTextContent("Waiting");
-    expect(deposit).toHaveTextContent("Waits for: Bring back the rental item");
-    expect(deposit).toHaveTextContent("Your shop");
+    expect(deposit).toHaveTextContent("Waits for: Bring it back");
+    expect(deposit).toHaveTextContent("Your business");
     expect(deposit).toHaveTextContent("No date");
     expect(deposit).not.toHaveTextContent("Overdue");
     expect(within(deposit).queryByRole("button")).toBeNull();
@@ -173,9 +173,7 @@ describe("what an order still owes", () => {
           })
         : owed();
     });
-    fireEvent.click(
-      await screen.findByRole("button", { name: /^Take back undamaged/ }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: /^Take back:/ }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(
       await screen.findByText("Everything agreed for this order is done."),
@@ -236,7 +234,7 @@ describe("what an order still owes", () => {
       }),
     );
     expect(
-      await screen.findByRole("button", { name: /^Add a rental/ }),
+      await screen.findByRole("button", { name: /^Lend something/ }),
     ).toBeInTheDocument();
     expect(
       screen.getByText("Payouts to partners are not visible to your role."),
@@ -249,12 +247,12 @@ describe("what an order still owes", () => {
     arguments: { orderId: "o-1", part: "machine", revision: 4 },
     fields: [],
   };
-  const composed = () =>
+  const composed = (machine = "Digger") =>
     owed({
       parts: [
         {
           part: "machine",
-          title: "Digger",
+          title: machine,
           lines: ["back", "deposit"],
           state: "running",
           since: "2026-12-10T08:00:00Z",
@@ -345,9 +343,23 @@ describe("what an order still owes", () => {
     );
     // What was already taken out cannot be taken out again.
     expect(within(parts).getAllByRole("button")).toHaveLength(1);
-    expect(line("Bring back the rental item")).toHaveTextContent(
+    // The part says what was sold, the record which thing of the shop is meant.
+    expect(line("Bring it back")).toHaveTextContent(
       "Digger · crane-1 · Handed over",
     );
+  });
+
+  it("names a thing once where the part already carries its name", async () => {
+    show(() => composed("Crane-1 for a day"));
+    await screen.findByRole("table", { name: "Parts of the offer" });
+    const step = line("Bring it back");
+    expect(step).toHaveTextContent("Crane-1 for a day · Handed over");
+    expect(step).not.toHaveTextContent("crane-1 ·");
+    expect(
+      within(step).getByRole("button", {
+        name: "Take back: Crane-1 for a day",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("ends a part only after its consequences could be read", async () => {
@@ -359,7 +371,7 @@ describe("what an order still owes", () => {
       return body.preview ? new Promise((done) => (answer = done)) : {};
     });
     fireEvent.click(
-      await screen.findByRole("button", { name: "End this part: Digger" }),
+      await screen.findByRole("button", { name: "End this: Digger" }),
     );
     const confirm = screen.getByRole("button", { name: "Confirm" });
     expect(confirm).toBeDisabled();
@@ -465,7 +477,11 @@ describe("what an order still owes", () => {
               }
             : composed(),
         );
-        fireEvent.click(await screen.findByRole("button", { name: /Digger/ }));
+        fireEvent.click(
+          await screen.findByRole("button", {
+            name: /^(End this|Beenden|Arrêter|Finalizar)\s?: Digger/,
+          }),
+        );
         expect(
           await screen.findByText((text) => text.includes(says)),
         ).toBeInTheDocument();
@@ -487,12 +503,10 @@ describe("what an order still owes", () => {
         : composed(),
     );
     fireEvent.click(
-      await screen.findByRole("button", { name: "End this part: Digger" }),
+      await screen.findByRole("button", { name: "End this: Digger" }),
     );
     expect(
-      await screen.findByText(
-        "The customer still has what this part lent. Take it back first.",
-      ),
+      await screen.findByText("The customer still has it. Take it back first."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
   });

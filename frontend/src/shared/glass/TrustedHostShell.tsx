@@ -472,6 +472,45 @@ export function TrustedHostShell({
     { id: "expressive", label: t("directionExpressiveLabel") },
   ];
 
+  const frame = activeFrameUrl && (
+    <section aria-label={t("isolatedPreviewHeading")}>
+      {mode === "merchant" && (
+        <h3 className="vy-glass-section-heading">
+          {t("isolatedPreviewHeading")}
+        </h3>
+      )}
+      <iframe
+        ref={iframeRef}
+        title={t("iframeTitle")}
+        sandbox="allow-scripts allow-forms"
+        src={activeFrameUrl}
+        data-testid="isolated-glass-iframe"
+        onLoad={() => {
+          if (acceptsProposals) {
+            iframeRef.current?.contentWindow?.postMessage(
+              { type: "veyndo.studio.host", mode: "merchant" },
+              "*",
+            );
+          }
+          if (reloadPayload && iframeRef.current?.contentWindow) {
+            iframeRef.current.contentWindow.postMessage(reloadPayload, "*");
+          }
+        }}
+        className="vy-glass-frame"
+      />
+      {serverSnapshot !== null && (
+        <details className="vy-glass-disclosure" open>
+          <summary>{t("rawReceiptLabel")}</summary>
+          <pre data-testid="trusted-reloaded-receipt">
+            {JSON.stringify(serverSnapshot, null, 2)}
+          </pre>
+        </details>
+      )}
+    </section>
+  );
+  // A visitor of the shop sees the page that is online and nothing of how it is made.
+  if (mode !== "merchant") return frame;
+
   return (
     <Card data-testid="trusted-host-shell">
       <Stack gap="3">
@@ -655,43 +694,7 @@ export function TrustedHostShell({
           </div>
         )}
 
-        {activeFrameUrl && (
-          <section aria-label={t("isolatedPreviewHeading")}>
-            <h3 className="vy-glass-section-heading">
-              {t("isolatedPreviewHeading")}
-            </h3>
-            <iframe
-              ref={iframeRef}
-              title={t("iframeTitle")}
-              sandbox="allow-scripts allow-forms"
-              src={activeFrameUrl}
-              data-testid="isolated-glass-iframe"
-              onLoad={() => {
-                if (acceptsProposals) {
-                  iframeRef.current?.contentWindow?.postMessage(
-                    { type: "veyndo.studio.host", mode: "merchant" },
-                    "*",
-                  );
-                }
-                if (reloadPayload && iframeRef.current?.contentWindow) {
-                  iframeRef.current.contentWindow.postMessage(
-                    reloadPayload,
-                    "*",
-                  );
-                }
-              }}
-              className="vy-glass-frame"
-            />
-            {serverSnapshot !== null && (
-              <details className="vy-glass-disclosure" open>
-                <summary>{t("rawReceiptLabel")}</summary>
-                <pre data-testid="trusted-reloaded-receipt">
-                  {JSON.stringify(serverSnapshot, null, 2)}
-                </pre>
-              </details>
-            )}
-          </section>
-        )}
+        {frame}
       </Stack>
     </Card>
   );

@@ -2623,7 +2623,7 @@ await journey("nav-retail", "de-DE", async () => {
     });
 });
 const machines = {
-  entry: "Maschinen & Reservierungen",
+  entry: "Verliehen & reserviert",
   view: "reservations",
   list: "Reservierungen",
   record: "Bagger 7",
@@ -2639,9 +2639,9 @@ await businessNavigation(
   machines,
 );
 const meters = {
-  entry: "Zähler & Verbrauch",
+  entry: "Verbrauch & Rechnungen",
   view: "metering",
-  list: "Messperioden",
+  list: "Verbrauch und Rechnungen",
   record: "zähler-4711",
   // Amounts need the payments right, the usage itself does not.
   check: async (row, role) => {
@@ -2663,9 +2663,9 @@ await businessNavigation(
   meters,
 );
 const traders = {
-  entry: "Händler & Auszahlungen",
+  entry: "Partner & Auszahlungen",
   view: "settlements",
-  list: "Händler und Auszahlungen",
+  list: "Partner und Auszahlungen",
   record: "hofladen-nord",
   check: (row) => row.getByText(/^90,00\s€$/).waitFor(),
 };
@@ -2771,9 +2771,9 @@ await journey("saved-view", "de-DE", async (watcher) => {
     const columns = page.getByRole("region", { name: "Spalten" });
     for (const _ of Array(5))
       await columns
-        .getByRole("button", { name: /^„Gefährdet, weil“ nach links/ })
+        .getByRole("button", { name: /^„Zu beachten“ nach links/ })
         .click();
-    await columns.getByLabel("Geschäftsmodell").uncheck();
+    await columns.getByLabel("Angebot").uncheck();
     await page
       .getByLabel("Wer sie sieht")
       .selectOption({ label: "Geteilt mit: Sachbearbeitung" });
@@ -2793,8 +2793,8 @@ await journey("saved-view", "de-DE", async (watcher) => {
     const row = list.getByRole("row").filter({ hasText: "Bagger 7" });
     await row.getByText("Überfällig").waitFor();
     assert.deepEqual((await headings(page)).slice(0, 2), [
-      "Gefährdet, weil",
-      "Maschine",
+      "Zu beachten",
+      "Was",
     ]);
     await capture(page, "saved-view");
     assert.ok(
@@ -2810,10 +2810,10 @@ await journey("saved-view", "de-DE", async (watcher) => {
     const list = table(page, title);
     await list.getByRole("row").filter({ hasText: "Bagger 7" }).waitFor();
     await page.getByText("Teile dieser Ansicht fehlen").waitFor();
-    await page.getByText(/^Schritt Unbeschädigt zurücknehmen: /).waitFor();
+    await page.getByText(/^Schritt Zurücknehmen: /).waitFor();
     assert.ok(!(await headings(page)).includes("Nächste Schritte"));
     assert.equal(
-      await list.getByRole("button", { name: /^Unbeschädigt/ }).count(),
+      await list.getByRole("button", { name: /^Zurücknehmen/ }).count(),
       0,
     );
     await capture(page, "saved-view-lost");
@@ -2841,13 +2841,13 @@ await journey("saved-view", "de-DE", async (watcher) => {
     await list
       .getByRole("row")
       .filter({ hasText: "Bagger 7" })
-      .getByRole("button", { name: /^Unbeschädigt zurücknehmen/ })
+      .getByRole("button", { name: /^Zurücknehmen/ })
       .click();
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Bestätigen" })
       .click();
-    await page.getByText(/^Erledigt: Unbeschädigt zurücknehmen/).waitFor();
+    await page.getByText(/^Erledigt: Zurücknehmen/).waitFor();
     // What was taken back is no longer at risk, so it leaves the view.
     await eventually(
       page,
@@ -3016,11 +3016,11 @@ await journey("usage-tariff", "de-DE", async (page) => {
     openObligations: 1,
   });
   const months = [
-    ["2026-09", 80, "5,00 €"],
-    ["2026-10", 160, "23,00 €"],
-    ["2026-11", 900, "40,00 €"],
+    ["2026-09", "September 2026", 80, "5,00 €"],
+    ["2026-10", "Oktober 2026", 160, "23,00 €"],
+    ["2026-11", "November 2026", 900, "40,00 €"],
   ];
-  for (const [periodKey, quantity] of months)
+  for (const [periodKey, , quantity] of months)
     await post("/api/merchant/commerce/metering/record", {
       subscriptionId: "Wohnung 12",
       periodKey,
@@ -3031,9 +3031,9 @@ await journey("usage-tariff", "de-DE", async (page) => {
     });
 
   await openArea(page, shop, "modularCommerce&view=metering");
-  const list = page.getByRole("region", { name: "Messperioden" });
+  const list = page.getByRole("region", { name: "Verbrauch und Rechnungen" });
   const row = (month) => list.getByRole("row").filter({ hasText: month });
-  for (const [month, units, amount] of months) {
+  for (const [, month, units, amount] of months) {
     await row(month).getByText(`${units} kWh`, { exact: true }).waitFor();
     await row(month).getByText("Noch nicht abgerechnet").waitFor();
     await row(month)
@@ -3091,7 +3091,7 @@ await journey("business-records", "de-DE", async (watcher) => {
     .orderNumbers[shop.order];
   const list = (page, name) => page.getByRole("region", { name, exact: true });
   const machine = `Bagger 7, ${number}`;
-  const takeBack = `Unbeschädigt zurücknehmen: ${machine}`;
+  const takeBack = `Zurücknehmen: ${machine}`;
 
   await asMember("records", "clerk", async (page) => {
     // A member who may only read sees the same machine and no step, and no figure about payouts.
@@ -3145,12 +3145,12 @@ await journey("business-records", "de-DE", async (watcher) => {
     const owed = list(page, "Was noch offen ist");
     const loan = owed
       .getByRole("row")
-      .filter({ hasText: "Mietsache überlassen und zurücknehmen" });
+      .filter({ hasText: "Verleihen und zurücknehmen" });
     await loan.getByText("Jetzt fällig").waitFor();
-    await loan.getByText("Dein Shop", { exact: true }).waitFor();
+    await loan.getByText("Dein Unternehmen", { exact: true }).waitFor();
     await loan.getByText("Bagger 7 · Übergeben").waitFor();
     await loan
-      .getByRole("button", { name: "Unbeschädigt zurücknehmen: Bagger 7" })
+      .getByRole("button", { name: "Zurücknehmen: Bagger 7" })
       .waitFor();
     await capture(page, "business-order-owed");
 
@@ -3164,7 +3164,7 @@ await journey("business-records", "de-DE", async (watcher) => {
     assert.equal((await rental()).state, "handed_over");
     await dialog.getByRole("button", { name: "Bestätigen" }).click();
     await page
-      .getByText(`Erledigt: Unbeschädigt zurücknehmen (${machine})`)
+      .getByText(`Erledigt: Zurücknehmen (${machine})`)
       .waitFor();
     await rentals
       .getByRole("row")
@@ -3182,7 +3182,7 @@ await journey("business-records", "de-DE", async (watcher) => {
       .click();
     await loan.getByText("Bagger 7 · Zurückgegeben").waitFor();
     await loan
-      .getByRole("button", { name: "Miete abschließen: Bagger 7" })
+      .getByRole("button", { name: "Abschließen: Bagger 7" })
       .click();
     await page
       .getByRole("dialog")
@@ -3195,8 +3195,8 @@ await journey("business-records", "de-DE", async (watcher) => {
       .waitFor();
     assert.equal((await rental()).state, "closed");
 
-    await studioNavigation(page, "Händler & Auszahlungen").click();
-    const payouts = list(page, "Händler und Auszahlungen");
+    await studioNavigation(page, "Partner & Auszahlungen").click();
+    const payouts = list(page, "Partner und Auszahlungen");
     await payouts
       .getByRole("button", { name: "Auszahlung freigeben: hofladen-nord" })
       .click();
@@ -3224,7 +3224,7 @@ await journey("business-records", "de-DE", async (watcher) => {
     await payouts
       .getByRole("listitem")
       .filter({ hasText: "marktplatz" })
-      .getByText("Bleibt beim Shop")
+      .getByText("Bleibt bei dir")
       .waitFor();
     assert.equal(
       await payouts
@@ -3264,7 +3264,7 @@ await journey("offer-sections", "de-DE", async (page) => {
   await canvas.getByText("Everyday Ledertasche").waitFor();
   await canvas.getByText("418,00 €").waitFor();
   await canvas
-    .getByText("Veröffentlichte Angebote gewähren: member_tier")
+    .getByText("Deine Angebote geben Zugang zu: member_tier")
     .waitFor();
   assert.equal(
     await canvas.getByRole("button", { name: "In den Warenkorb" }).count(),
@@ -3319,13 +3319,12 @@ await journey("offer-sections", "de-DE", async (page) => {
   const add = offer.getByRole("button", { name: "In den Warenkorb" });
   await add.click();
   // Nothing is sold without the reservation the offer needs.
-  await offer.getByRole("status").filter({ hasText: "Zeitfenster" }).waitFor();
+  await offer.getByRole("status").filter({ hasText: "Bitte wähle zuerst eine Zeit" }).waitFor();
   await offer.getByLabel("Start").fill("2027-03-01T09:00");
   await offer.getByLabel("Ende").fill("2027-03-01T17:00");
   await offer.getByText("3 von 3 frei").waitFor();
-  await offer.getByRole("button", { name: "Zeitfenster reservieren" }).click();
+  await offer.getByRole("button", { name: "Diese Zeit reservieren" }).click();
   await offer.getByText(/ist für dich reserviert/).waitFor();
-  await offer.getByText("2 von 3 frei").waitFor();
   const { allocations } = await api(
     page,
     shop,
@@ -3405,17 +3404,18 @@ await journey("offer-sections", "de-DE", async (page) => {
   );
   assert.deepEqual(kept.agreement, agreed.agreement);
 
-  // Only the products price this offer, so the server offers no quote on it; the screen says so and never that it was carried out.
+  // Only the products price this offer, so the server makes no quote for it: the page sells it and offers no step that would be refused.
   await page.goto("about:blank");
   await page.goto(`${base}/?shop=${shop.id}#commerce-flow/studio-day`);
   await page
-    .getByRole("button", { name: "Angebot anfordern" })
-    .first()
-    .click();
-  await page
-    .getByText("„Angebot anfordern“ ist hier nicht verfügbar.")
+    .getByRole("main")
+    .getByRole("button", { name: "In den Warenkorb" })
     .waitFor();
-  assert.equal(await page.getByText(/“ wurde ausgeführt/).count(), 0);
+  await page.waitForLoadState("networkidle");
+  assert.equal(
+    await page.getByRole("button", { name: "Angebot anfordern" }).count(),
+    0,
+  );
 });
 
 // 27. A flow built in the Flow Builder: it starts with a fulfilled obligation and asks which one is still open; an
@@ -3600,10 +3600,9 @@ await journey("offer-values", "de-DE", async (page) => {
   offer = await open();
   const window = await chooseWindow(page, offer, "2027-04-05T09:00", "2027-04-05T17:00");
   await offer.getByText(freeRooms(shop, window)).waitFor();
-  await offer.getByRole("button", { name: "Zeitfenster reservieren" }).click();
+  await offer.getByRole("button", { name: "Diese Zeit reservieren" }).click();
   await offer.getByText(/ist für dich reserviert/).waitFor();
   assert.equal(freeRooms(shop, window), "2 von 3 frei");
-  await offer.getByText(freeRooms(shop, window)).waitFor();
   await offer.getByRole("button", { name: "In den Warenkorb" }).click();
   const checkout = page.getByRole("dialog", { name: "Zur Kasse" });
   await checkout.getByRole("button", { name: "Bestellung prüfen" }).click();
@@ -3668,7 +3667,7 @@ await journey("embedded-offer", "de-DE", async (page) => {
   await element.getByText(priceOf(shop, ["bag", "coat"])).first().waitFor();
   const window = await chooseWindow(page, element, "2027-05-03T10:00", "2027-05-03T12:00");
   await element.getByText(freeRooms(shop, window)).waitFor();
-  await element.getByRole("button", { name: "Zeitfenster reservieren" }).click();
+  await element.getByRole("button", { name: "Diese Zeit reservieren" }).click();
   await element.getByText(/ist für dich reserviert/).waitFor();
   assert.equal(freeRooms(shop, window), "2 von 3 frei");
   await element
@@ -3721,7 +3720,7 @@ async function openAccount(page, shop, customer) {
 /** Reserves a time of the offer and puts the whole offer in the cart, as every surface lets its buyer do. */
 async function takeOffer(page, offer, day) {
   const window = await chooseWindow(page, offer, `2027-06-${day}T09:00`, `2027-06-${day}T17:00`);
-  await offer.getByRole("button", { name: "Zeitfenster reservieren" }).click();
+  await offer.getByRole("button", { name: "Diese Zeit reservieren" }).click();
   await offer.getByText(/ist für dich reserviert/).waitFor();
   await offer.getByRole("button", { name: "In den Warenkorb", exact: true }).click();
   return window;
@@ -3770,7 +3769,7 @@ await journey("one-business", "de-DE", async (page) => {
   await page.goto("about:blank");
   await page.goto(`${base}/?shop=${shop.id}#booking`);
   await page.getByRole("link", { name: "Marktplatz" }).waitFor();
-  const booking = page.getByRole("region", { name: "Buchen" });
+  const booking = page.getByRole("region", { name: "Angebote", exact: true });
   await booking.getByText(day).first().waitFor();
   await takeOffer(page, booking, "01");
   await page.getByRole("dialog", { name: "Zur Kasse" }).getByText(`${day} – Werkzeugkoffer`).first().waitFor();
@@ -3781,7 +3780,7 @@ await journey("one-business", "de-DE", async (page) => {
   await page.getByRole("button", { name: "Mein Konto" }).click();
   account = page.getByRole("dialog", { name: "Mein Konto" });
   await account.getByRole("region", { name: "Mieten und Rückgaben" }).getByText("Hebebühne").waitFor();
-  await account.getByRole("region", { name: "Verträge" }).getByText(`${day} 1.0.0`).first().waitFor();
+  await account.getByRole("region", { name: "Verträge" }).getByText(day).first().waitFor();
   // Nobody shared a payment with this person, so there is no partner portal.
   assert.equal(await account.getByRole("button", { name: "Partnerportal" }).count(), 0);
 
@@ -3874,9 +3873,9 @@ await journey("one-business", "de-DE", async (page) => {
     const payouts = own.getByRole("region", { name: "Auszahlungen" });
     await payouts.getByText(`Dein Anteil: ${euro(75)}`).waitFor();
     await payouts.getByText(new RegExp(number)).waitFor();
-    await payouts.getByText(`${day} 1.0.0`).first().waitFor();
+    await payouts.getByText(day).first().waitFor();
     assert.equal(await payouts.getByRole("listitem").count(), 1);
-    await own.getByRole("region", { name: "Angebote, an denen ihr beteiligt seid" }).getByText("Werkzeugkoffer").first().waitFor();
+    await own.getByRole("region", { name: "Angebote, an denen du beteiligt bist" }).getByText("Werkzeugkoffer").first().waitFor();
     // The partner is not told who bought, what was rented or what the others ordered.
     const text = await own.textContent();
     for (const [id] of made) assert.ok(!text.includes(id));
@@ -3988,14 +3987,14 @@ const hireWords = {
       "Dienstleistungen kommt hinzu, wenn Miete & Überlassung beschädigt ist",
     ],
     publish: ["Modell-ID", "Erstellen und prüfen", "Gemeinsames Angebot veröffentlichen"],
-    buy: ["Buchen", "Start", "Ende", "Zeitfenster reservieren", /ist für dich reserviert/, "Wähle eines", "In den Warenkorb"],
+    buy: ["Angebote", "Start", "Ende", "Diese Zeit reservieren", /ist für dich reserviert/, "Wähle eines", "In den Warenkorb"],
     order: ["Zur Kasse", "Bestellung prüfen", /^Zahlungspflichtig bestellen/, "Vorfreude steht dir gut."],
     account: "Mein Konto",
     inspection: "Dienstleistungen",
     waits: "Beginnt, wenn du Bagger bekommst",
     over: /^Beendet am .* zusammen mit Bagger$/,
     owed: ["Was noch offen ist", "Teile des Angebots", "Bestätigen"],
-    steps: { handover: "Übergeben", damage: "Schaden erfassen", end: "Diesen Teil beenden" },
+    steps: { handover: "Übergeben", damage: "Schaden erfassen", end: "Beenden" },
     states: { running: "Läuft", ended: "Beendet", waiting: "Noch nicht begonnen", withdrawn: "Zurückgenommen" },
     goes: (part, amount) => `${part} wird zurückgenommen; der Preis beträgt ${amount}.`,
     owes: (amount) => `Du schuldest dem Kunden ${amount}. Erstatte den Betrag in der Zahlung der Bestellung.`,
@@ -4019,14 +4018,14 @@ const hireWords = {
       "Servicios se añade cuando Alquiler y entrega está dañado",
     ],
     publish: ["ID del modelo", "Generar y revisar", "Publicar oferta combinada"],
-    buy: ["Reservar", "Inicio", "Fin", "Reservar franja", /queda reservado para ti/, "Elige una", "Añadir al carrito"],
+    buy: ["Ofertas", "Inicio", "Fin", "Reservar este horario", /queda reservado para ti/, "Elige una", "Añadir al carrito"],
     order: ["Finalizar compra", "Revisar pedido", /^Pedido con obligación de pago/, "Algo bonito te espera."],
     account: "Mi cuenta",
     inspection: "Servicios",
     waits: "Empieza cuando recibes Excavadora",
     over: /^Finalizó el .* junto con Excavadora$/,
-    owed: ["Lo que queda pendiente", "Partes de la oferta", "Confirmar"],
-    steps: { handover: "Entregar", damage: "Registrar daño", end: "Finalizar esta parte" },
+    owed: ["Lo que falta por hacer", "Partes de la oferta", "Confirmar"],
+    steps: { handover: "Entregar", damage: "Registrar daño", end: "Finalizar" },
     states: { running: "En curso", ended: "Finalizado", waiting: "Sin empezar", withdrawn: "Retirado" },
     goes: (part, amount) => `${part} se retira; su precio es de ${amount}.`,
     owes: (amount) => `Debes ${amount} al cliente. Reembólsalo en el pago del pedido.`,
@@ -4385,13 +4384,13 @@ await journey("portal-surfaces", "de-DE", async (shopper) => {
       await page.keyboard.type(`${hour}00a`);
       assert.equal(await field.inputValue(), `2027-${day}-${day}T${hour}:00`);
     }
-    await press(page, offer.getByRole("button", { name: "Zeitfenster reservieren" }), "reserving");
+    await press(page, offer.getByRole("button", { name: "Diese Zeit reservieren" }), "reserving");
     await offer.getByText(/ist für dich reserviert/).waitFor();
     await press(page, offer.getByRole("button", { name: "In den Warenkorb", exact: true }), "taking the offer");
   };
   const before = orders();
   await visit(shopper, "language=de-DE#booking");
-  await takeByKeyboard(shopper, shopper.getByRole("region", { name: "Buchen" }), "07");
+  await takeByKeyboard(shopper, shopper.getByRole("region", { name: "Angebote", exact: true }), "07");
   const checkout = shopper.getByRole("dialog", { name: "Zur Kasse" });
   await press(shopper, checkout.getByRole("button", { name: "Bestellung prüfen" }), "the review");
   await press(shopper, checkout.getByRole("button", { name: /^Zahlungspflichtig bestellen/ }), "ordering");

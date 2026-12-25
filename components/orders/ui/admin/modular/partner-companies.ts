@@ -23,11 +23,16 @@ export function usePartnerCompanies(request: RequestFn, enabled = true) {
   }));
 }
 
+/** How the ledger names the shop itself. */
+const SHOP = "merchant";
+
 /** Names the party of a share. The companies are read only where shares are shown. */
 export function usePartyName(request: RequestFn, enabled: boolean) {
   const companies = usePartnerCompanies(request, enabled);
   const studio = useContext(StudioContext);
   return (id: string) =>
     companies.find((company) => company.id === id)?.name ??
-    (studio?.workspace === id ? studio.workspaceName : id);
+    (id === SHOP || studio?.workspace === id
+      ? studio?.workspaceName || id
+      : id);
 }

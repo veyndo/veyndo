@@ -1,4 +1,6 @@
 /** Compiled offers as every storefront surface reads them: line products, capacity windows, usage terms and exact cart payloads, without filling in a missing term or product. */
+import { windowText } from "../../kit/storefront";
+
 /** Every kind of commitment a surface can show and sell. */
 export const COMMITMENT_KINDS = [
   "deliver",
@@ -150,6 +152,23 @@ export const offerLines = (
   model: ModelSummary | undefined,
 ): CommitmentSpec[] =>
   model?.offerPlan?.authority === "declared_model" ? model.offerPlan.lines : [];
+
+/** The companies that earn a share of an offer: named by a line of its own, or by the rule that shares the price of its parts. */
+export function offerPartners(model: ModelSummary): Set<string> {
+  const relations = model.parameters?.relations;
+  const shares = (Array.isArray(relations) ? relations : []).flatMap(
+    (relation: { shares?: { partyId?: string }[] } | null) =>
+      relation?.shares ?? [],
+  );
+  return new Set(
+    [
+      ...shares.map((share) => share.partyId),
+      ...offerLines(model)
+        .filter((line) => line.commitment === "split_settlement")
+        .map((line) => line.resourceKey),
+    ].filter((partner) => partner !== undefined),
+  );
+}
 
 /** Whether a line belongs to a part of a composition. */
 export const isIn = (line: CommitmentSpec, part: string) =>
@@ -337,10 +356,11 @@ export function bookedTimes(
   }));
 }
 
+/** The time between two values of a date field, named in the reader's language; none while one is missing or the end comes first. */
 export function parseCustomTimeWindow(
   startValue: string,
   endValue: string,
-  locale?: string,
+  locale: string,
 ): DeclaredSlot | null {
   if (!startValue || !endValue) return null;
   const startMs = Date.parse(startValue);
@@ -356,10 +376,7 @@ export function parseCustomTimeWindow(
   const endsAt = Math.floor(endMs / 1000);
   return {
     id: `custom-${startsAt}-${endsAt}`,
-    label: new Intl.DateTimeFormat(locale, {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).formatRange(startMs, endMs),
+    label: windowText(locale, startsAt, endsAt),
     startsAt,
     endsAt,
   };

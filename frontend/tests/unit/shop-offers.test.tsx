@@ -103,7 +103,7 @@ describe("offers of the shop", () => {
       "studio-day 1.0.0On sale€42.02Name, price and terms: version 2 of 2",
     );
     expect(entry).toHaveTextContent(
-      "Grant access: Open bench, one month PASS-1 · 30 days of access · 5 uses · stays after a full refund",
+      "Give access: Open bench, one month PASS-1 · 30 days of access · 5 uses · stays after a full refund",
     );
     // A product the catalogue does not name keeps its number alone.
     expect(entry).toHaveTextContent(/: ROOM-1(?! ROOM)/);
@@ -115,7 +115,7 @@ describe("offers of the shop", () => {
     );
     const publish = screen.getByRole("button", { name: "Publish version 3" });
     expect(publish).toBeDisabled();
-    const access = screen.getByRole("group", { name: "Grant access" });
+    const access = screen.getByRole("group", { name: "Give access" });
     const pass = within(access).getByLabelText(/^Product that sets/);
     expect(pass).toHaveAccessibleDescription("Open bench, one month");
     fireEvent.change(pass, { target: { value: "PASS-2" } });

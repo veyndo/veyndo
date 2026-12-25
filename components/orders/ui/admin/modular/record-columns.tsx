@@ -1,6 +1,10 @@
 /** What each kind of business record shows of a row, shared by the record lists and saved views. */
 import type { ReactNode } from "react";
 import { formatMinorUnits } from "../../../../../frontend/src/kit/api";
+import {
+  momentText,
+  periodText,
+} from "../../../../../frontend/src/kit/storefront";
 import { Stack } from "../../../../../frontend/src/kit/ui";
 import type { GridColumn } from "../../../../../frontend/src/shared/grid/types";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
@@ -54,12 +58,12 @@ export function useRecordColumns(tools: RecordTools): {
 } {
   const { m, stateName, modelName } = useModularText();
   const { r, roleName, riskName } = useRecordText();
-  const { locale, date, number } = useLocale();
+  const { locale, number } = useLocale();
   const metered = useMeteredAmount();
   const units = (count: number, unit: string | null | undefined) =>
     unit ? metered(count, unit) : number(count);
-  const time = (seconds: number) =>
-    date(new Date(seconds * 1000).toISOString());
+  // A membership or a hire can end in another year; the text names the year whenever it could be mistaken.
+  const time = (seconds: number) => momentText(locale, seconds);
   const money = (minor: number, currency: string | null) =>
     currency ? formatMinorUnits(minor, currency, locale) : number(minor);
   const tag = (state: string) => (
@@ -83,16 +87,32 @@ export function useRecordColumns(tools: RecordTools): {
   });
   const rental = (row: RentalRow) =>
     `${row.resourceKey}, ${tools.number(row.orderId)}`;
-  const access = (row: EntitlementRow) => `${row.subjectId} (${row.holderId})`;
+  /** The readable end of a stored reference such as `orders:entitlement:member_tier`. */
+  const right = (row: EntitlementRow) =>
+    row.subjectId.split(":").at(-1) || row.subjectId;
+  // Who ordered without an account holds the access through the cart; the order names the person.
+  const holder = (row: EntitlementRow) =>
+    row.holderId.startsWith("cart:") ? r("guest") : row.holderId;
+  const access = (row: EntitlementRow) =>
+    `${row.model ? soldAs(row.model) : right(row)} (${holder(row)})`;
   const slot = (row: ReservationRow) =>
     `${row.resourceKey}, ${time(row.startsAt)}`;
   const pool = (row: PoolRow) => row.resourceKey;
   // A period belongs to a meter of its own or to the order that sold the metered service.
   const period = (row: UsageRow) =>
-    `${tools.number(row.subscriptionId)}, ${row.periodKey}`;
+    `${tools.number(row.subscriptionId)}, ${periodText(locale, row.periodKey)}`;
   const split = (row: SplitRow) =>
-    [tools.number(row.orderId), row.periodKey].filter(Boolean).join(", ");
+    [
+      tools.number(row.orderId),
+      row.periodKey && periodText(locale, row.periodKey),
+    ]
+      .filter(Boolean)
+      .join(", ");
   const contract = (row: AgreementRow) => row.agreementId;
+  const agreed = (row: AgreementRow) =>
+    [row.model && soldAs(row.model), row.orderId && tools.number(row.orderId)]
+      .filter(Boolean)
+      .join(", ") || row.agreementId;
   return {
     rentals: {
       key: (row) => row.id,
@@ -167,9 +187,17 @@ export function useRecordColumns(tools: RecordTools): {
         {
           id: "subject",
           label: m("accessSubject"),
-          render: (row) => row.subjectId,
+          render: (row) =>
+            row.model ? (
+              <span>
+                {soldAs(row.model)}
+                <small className="grid-secondary">{right(row)}</small>
+              </span>
+            ) : (
+              right(row)
+            ),
         },
-        { id: "holder", label: r("holder"), render: (row) => row.holderId },
+        { id: "holder", label: r("holder"), render: holder },
         {
           id: "order",
           label: m("orderColumn"),
@@ -243,7 +271,11 @@ export function useRecordColumns(tools: RecordTools): {
           label: m("meter"),
           render: (row) => tools.order(row.subscriptionId),
         },
-        { id: "period", label: m("period"), render: (row) => row.periodKey },
+        {
+          id: "period",
+          label: m("period"),
+          render: (row) => periodText(locale, row.periodKey),
+        },
         {
           id: "consumption",
           label: m("consumption"),
@@ -327,7 +359,7 @@ export function useRecordColumns(tools: RecordTools): {
               {tools.order(row.orderId)}
               {row.periodKey && (
                 <small className="grid-secondary">
-                  {r("useOf", { period: row.periodKey })}
+                  {r("useOf", { period: periodText(locale, row.periodKey) })}
                 </small>
               )}
             </span>
@@ -349,9 +381,12 @@ export function useRecordColumns(tools: RecordTools): {
                 >
                   <span>
                     <strong>{tools.party(share.partyId)}</strong>
-                    <small className="grid-secondary">
-                      {roleName(share.role)}
-                    </small>
+                    {/* What the business itself keeps needs no reason. */}
+                    {share.state !== "own" && (
+                      <small className="grid-secondary">
+                        {roleName(share.role)}
+                      </small>
+                    )}
                   </span>
                   <span>
                     {money(share.shareMinor, row.currency)}
@@ -407,9 +442,14 @@ export function useRecordColumns(tools: RecordTools): {
     },
     agreements: {
       key: contract,
-      name: contract,
+      name: agreed,
       columns: [
-        { id: "contract", label: m("contract"), render: contract },
+        {
+          id: "contract",
+          label: m("contract"),
+          hidden: true,
+          render: contract,
+        },
         {
           id: "order",
           label: m("orderColumn"),
@@ -430,7 +470,7 @@ export function useRecordColumns(tools: RecordTools): {
           render: (row) => number(row.openObligations),
         },
         { id: "state", label: m("status"), render: (row) => tag(row.status) },
-        next(contract),
+        next(agreed),
       ],
     },
   };

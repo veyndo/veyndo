@@ -1,7 +1,7 @@
 /** Storefront and operational interface strings: es. */
 import type { Key } from "./shop-de";
 export const es: Record<Key, string> = {
-  businessAccount: "Cuenta empresarial · B2B",
+  businessAccount: "Tu cuenta de empresa",
   shopSlugExample: "mi-tienda",
   brand: "Marca",
   camel: "Camel",
@@ -75,7 +75,7 @@ export const es: Record<Key, string> = {
   comparison: "Comparar",
   discovery: "Descubrir",
   collection: "Colección",
-  business: "Cuenta profesional",
+  business: "Cuenta de empresa",
   bag: "Carrito",
   hero: "Buenos objetos. Para tu día a día.",
   intro: "Diseño cuidado. Descubre con calma los objetos que encajan contigo.",

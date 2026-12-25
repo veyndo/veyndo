@@ -55,7 +55,7 @@ tries it in a sandbox and releases it. [Business packages](business-package.md).
 ### A sidebar that follows your business
 
 With an active model, Studio starts with **Your business**: its records, tasks and the areas
-the model needs, such as **Machines & reservations**, **Meters & usage** or **Traders & payouts**.
+the model needs, such as **Lent & reserved**, **Usage & bills** or **Partners & payouts**.
 Your own saved views stand right below. Every other area stays in its usual group, and each
 member sees only what their role opens. [Studio interface](studio-interface.md).
 
@@ -64,7 +64,7 @@ member sees only what their role opens. [Studio interface](studio-interface.md).
 Rentals, reservations, metered periods, access rights, payouts and contracts are lists with
 filters, an exact total and the steps you can take on each record. The server names the steps;
 a step asks for confirmation and runs only on the revision you saw. The order page shows
-**What is still owed**. [Work with the records](modular-business-models.md#work-with-the-records-of-your-business).
+**Still to do**. [Work with the records](modular-business-models.md#work-with-the-records-of-your-business).
 
 ### Mandates and budgets
 

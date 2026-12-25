@@ -29,7 +29,7 @@ view. A later change happens in the same editor.
 | Orders | state, payment, delivery, day placed, channel, app fields |
 | Customers | group, account or guest, active, app fields |
 | Products | category, active, low stock, search, app fields |
-| Rentals (**Handovers and returns**) | model, state, day due, at risk (overdue, needed for the next booking, not collected) |
+| Rentals (**Handovers and returns**) | model, state, day due, to watch (overdue, needed for the next booking, not collected) |
 | Reservations | model, state, day due |
 | Access rights, resource pools, metered periods, partner shares, agreements | model, state |
 

@@ -71,11 +71,11 @@ The Studio sidebar then starts with the entries of your business and names the o
 | Commitment in an active model | Entries at the top of Studio |
 | --- | --- |
 | Goods are delivered | Products, orders, customers, import centre, sales channels |
-| A device is lent or a time slot is reserved | **Machines & reservations**, **Staff tasks**, orders, customers |
-| Usage is metered | **Meters & usage**, customers, payments |
+| A device is lent or a time slot is reserved | **Lent & reserved**, **Staff tasks**, orders, customers |
+| Usage is metered | **Usage & bills**, customers, payments |
 | Access is granted | **Access & memberships**, **Staff tasks**, customers, payments |
 | A service or an individual contract | **Contracts & services**, **Staff tasks** (a service), orders, customers |
-| Several parties share a payment | **Traders & payouts**, orders, payments |
+| Several parties share a payment | **Partners & payouts**, orders, payments |
 
 Several models combine. Each member sees only the entries their role opens, and every other area stays in its usual group. Without an active model the sidebar keeps its default order.
 
@@ -91,7 +91,7 @@ in the language of the reader; one without a name appears under the ID of its mo
 | Surface | What it shows | When it appears |
 | --- | --- | --- |
 | Shop, embedded offer | The offer with its price, free times and steps | A model is published |
-| Booking | Offers that book a time | An offer books one |
+| Page **Offers** for a time to book | Offers that book a time | An offer books one. The menu names it **Book a time** beside **Offers** when others need no time |
 | Marketplace | Offers whose payment is divided among partners | An offer divides its payment |
 | Customer account | The person's rentals with due date and deposit, bookings, access rights, usage and contracts | The person has such records, or an offer promises them |
 | Company portal | The offers to buy for the unit and the records of the company's orders | The person belongs to a company |
@@ -101,7 +101,13 @@ in the language of the reader; one without a name appears under the ID of its mo
 
 ![One offer with a course room, a tool case, partner delivery, a scissor lift for a day and metered power, each with its price; the course room is reserved from 09:00 to 17:00](assets/screens/combined-offer.jpg)
 
-*One offer on the **Booking** page: a room for a day, goods, delivery by a partner, a rented lift and metered power, each with its price. The chosen time is held for the customer. [The same offer on a phone](assets/screens/combined-offer-phone.jpg).*
+*One offer on the page **Offers**: a room for a day, goods, delivery by a partner, a rented lift and metered power, each with its price. The chosen time is held for the customer. [The same offer on a phone](assets/screens/combined-offer-phone.jpg).*
+
+A customer reads an offer in the order of the decision: its name and what it is about, each time to choose with the parts it
+is for, then **What’s included** with the price of every part, and the button last. A time says how many places are free, that
+nothing is free then, or that it is reserved for the customer. A price by usage is a sentence such as “€39.00 a month, 200 Espresso included. After that, €0.19 per
+Espresso.”; it names the interval only when the shop closes its bills by it, and “per bill” otherwise. A visitor who is not
+signed in sees nothing about an account here. A step to ask for a quote appears only when the shop makes one for this offer.
 
 The customer finds an order of this offer in the [customer account](assets/screens/customer-portal.jpg). The partner finds its share in the
 [partner portal](assets/screens/partner-portal.jpg). An offer can also stand [in another website](assets/screens/embedded-offer.jpg).
@@ -187,17 +193,17 @@ Each business view in Studio lists real records: rentals, reservations and resou
 
 ![Studio of a hire business: machines, meters, traders and staff tasks in the sidebar, rentals with their due date, risk and next step in the list](assets/screens/rental-returns.jpg)
 
-*A hire business under **Machines & reservations**. The mini excavator is overdue, and its next booking starts the next morning.*
+*A hire business under **Lent & reserved**. The mini excavator is overdue, and its next booking starts the next morning.*
 
-Next to a record you find the steps you can take on it now, for example **Hand over**, **Take back undamaged** or **Release payout**. The server names these steps from the state of the record and the rights of your role. If you may only read, you see the record without steps. A step asks for confirmation, names the record, and runs with the revision you saw. When somebody else was faster, nothing is recorded and you can load the current record.
+Next to a record you find the steps you can take on it now, for example **Hand over**, **Take back** or **Release payout**. The server names these steps from the state of the record and the rights of your role. If you may only read, you see the record without steps. A step asks for confirmation, names the record, and runs with the revision you saw. When somebody else was faster, nothing is recorded and you can load the current record.
 
-A share is released only while the server finds a connected payment provider that can pay partners. Without one, **Traders & payouts** [says that payouts are blocked](assets/screens/order-shares.jpg). The value `providerVerified` in a request has no effect. Releasing or refunding a share records it in the ledger; it does not start a transfer at the provider. A partner gets what refunds left of all shares it has in the order, with one payout. An order is divided once: the same division sent again changes nothing, another one is refused with `409`. If the model states the shares, the shop divides the order itself once it is paid in full, and refuses a division by hand. The obligation to pay out ends with the payouts; `agreements/settle` and an attestation refuse it while a share waits.
+A share is released only while the server finds a connected payment provider that can pay partners. Without one, **Partners & payouts** [says that payouts are blocked](assets/screens/order-shares.jpg). The value `providerVerified` in a request has no effect. Releasing or refunding a share records it in the ledger; it does not start a transfer at the provider. A partner gets what refunds left of all shares it has in the order, with one payout. An order is divided once: the same division sent again changes nothing, another one is refused with `409`. If the model states the shares, the shop divides the order itself once it is paid in full, and refuses a division by hand. The obligation to pay out ends with the payouts; `agreements/settle` and an attestation refuse it while a share waits.
 
-A share with the role `platform` is what the shop keeps. It is paid out to nobody: the list says **Stays with the shop** and offers no step, a release of it answers `409`, and a split is settled once everybody else is paid. A refund that comes after a payout does not undo it. The split then stands under **Paid out, refund to recover** (`to_recover`) and names at each share what the partner has to pay back (`owedBackMinor`), the amount the ledger holds against that partner. A split that an earlier release refunded says so without the amount. The money itself moves outside Veyndo; [two steps record it](#money-a-partner-owes-back).
+A share with the role `platform` is what the shop keeps. It is paid out to nobody: the list names your business and says **Stays with you** and offers no step, a release of it answers `409`, and a split is settled once everybody else is paid. A refund that comes after a payout does not undo it. The split then stands under **Paid out, refund to recover** (`to_recover`) and names at each share what the partner has to pay back (`owedBackMinor`), the amount the ledger holds against that partner. A split that an earlier release refunded says so without the amount. The money itself moves outside Veyndo; [two steps record it](#money-a-partner-owes-back).
 
-The order page shows **What is still owed**: each agreed step with its state, who owes it, when it is due and what you can do next. If the steps cannot be loaded, Studio says so instead of showing an empty list.
+The order page shows **Still to do**: each agreed step with its state, who owes it, when it is due and what you can do next. If the steps cannot be loaded, Studio says so instead of showing an empty list.
 
-![An order with the list of what is still owed: delivery, room, loan, division of the amount and metered usage, with status, due date and next steps](assets/screens/order-obligations.jpg)
+![An order with the list of what is still to do: delivery, room, loan, division of the amount and metered usage, with status, due date and next steps](assets/screens/order-obligations.jpg)
 
 *An order with five open steps: goods, a room, a loan, the division of the amount and metered usage.*
 
@@ -217,7 +223,7 @@ A record whose order names no business model belongs to the only active model th
 
 A refund after a payout leaves the partner with money of the shop. Two steps settle it. Both need the right of a payout (`payments.manage`), and the server offers them only where somebody owes something.
 
-**Record repayment.** At the split under **Traders & payouts**, or on the order page under **Partners after the payout**, enter what the partner paid back and, if you like, a reference such as the line of the bank statement. The amount is at most what is still owed. A part leaves the rest owed; once nothing is owed any more, the split is settled. The share names everything that came back and lists the ten latest amounts, each with its date, its reference and the person who recorded it.
+**Record repayment.** At the split under **Partners & payouts**, or on the order page under **Partners after the payout**, enter what the partner paid back and, if you like, a reference such as the line of the bank statement. The amount is at most what is still owed. A part leaves the rest owed; once nothing is owed any more, the split is settled. The share names everything that came back and lists the ten latest amounts, each with its date, its reference and the person who recorded it.
 
 **Pay out and set off.** When a share of the same partner in the same currency waits, you can deduct what the partner owes from it. The dialog first names the share, every order the deduction belongs to and what is left to pay. The oldest debt is settled first, and at most 50 at once. The books keep the full share as paid out and the set-off as money that came back; the share never becomes smaller. **Release payout** without a set-off stays possible and leaves the debt as it is.
 
@@ -276,7 +282,7 @@ withdrawn as a whole, or a withdrawn part, owes no base fee for the period in wh
 always billed.
 
 A bill of metered use is no part of the price of the order. Record what was paid for it, or paid back, under the period in
-**Meters & usage** or with `POST /api/merchant/commerce/usage/payments` (`commerce.usage.payment.record`): order, period, amount in
+**Usage & bills** or with `POST /api/merchant/commerce/usage/payments` (`commerce.usage.payment.record`): order, period, amount in
 minor units, direction and the number of the receipt. A receipt counts once; the payments of a period cannot exceed its bill, and a refund cannot exceed
 the payments. If the model divides the money among partners, their share of a period is written once its bill is paid in
 full and follows every refund.
@@ -475,7 +481,7 @@ order needs one part of each choice. The agreement of such an order holds the pa
 withdrawal and lost dispute lowers them in proportion. Nobody divides such an order by hand, and no share is paid out while a
 promised refund is still open. The shop keeps what the shares leave.
 
-**One part less.** In the list of what an order still owes, **End this part** withdraws one part of a composition. A preview first
+**One part less.** In the list of what an order still owes, **End this** withdraws one part of a composition. A preview first
 shows which parts end with it and which stay, whether their price goes back, the refund, what each partner has less then, and whether goods
 have to come back; confirming does exactly that. A partner who was paid already owes its part of the refund back.
 The shares of the partners follow the refund once it is booked. A time the part had booked is free at once, also while the part
@@ -546,10 +552,10 @@ with it is refused with `409` until the plan is gone.
 
 An offer that states only `depends_on` and `parallel`, or nothing, renews with any kind of part. If one of its parts lends,
 books time or bills use, a period follows the lines of the order instead of the parts. The order of the parts then does not
-hold there, and **End this part** is refused for that period (`409`).
+hold there, and **End this** is refused for that period (`409`).
 
 A part that ends in one period ends there only: its money goes back from that period, and the next period charges it
-again. The preview of **End this part** says so (`renews: true`) as long as the subscription goes on. Cancel the subscription
+again. The preview of **End this** says so (`renews: true`) as long as the subscription goes on. Cancel the subscription
 if nothing more is to be charged.
 
 A model that was published before a rule existed stays readable, its offer stays on sale and its agreements keep their terms.

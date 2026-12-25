@@ -227,7 +227,7 @@ describe("part components", () => {
     expect(dot("Nebula")).toBeNull();
   });
 
-  it("names a booked time as a booking and says the same word once", () => {
+  it("says of a part only what its buyer cannot see from its name", () => {
     const line = (
       id: string,
       commitment: "reserve_window" | "loan_and_return" | "meter_usage",
@@ -239,10 +239,10 @@ describe("part components", () => {
       line("power", "meter_usage", "metered"),
     ];
     for (const [locale, badges] of [
-      ["en-GB", ["Booking · One-time", "Rental · One-time", "Metered usage"]],
-      ["de-DE", ["Buchung · Einmalig", "Miete · Einmalig", "Nach Verbrauch"]],
-      ["fr-FR", ["Réservation · Unique", "Location · Unique", "À l’usage"]],
-      ["es-ES", ["Reserva · Único", "Alquiler · Único", "Por consumo"]],
+      ["en-GB", ["Booked time", "On hire"]],
+      ["de-DE", ["Termin", "Gemietet"]],
+      ["fr-FR", ["Sur réservation", "En location"]],
+      ["es-ES", ["Con reserva", "En alquiler"]],
     ] as const) {
       const { container, unmount } = render(
         <offerBundle.Component
@@ -259,6 +259,23 @@ describe("part components", () => {
       ).toEqual(badges);
       unmount();
     }
+    // The name says already that the machine is borrowed.
+    const { container } = render(
+      <offerBundle.Component
+        locale="de-DE"
+        bundleId="office"
+        title="Kaffee fürs Büro"
+        lines={[
+          line("Espressomaschine, geliehen", "loan_and_return", "once"),
+          line("Mühle", "loan_and_return", "once"),
+        ]}
+      />,
+    );
+    expect(
+      [...container.querySelectorAll(".vy-sf-badge")].map(
+        (badge) => badge.textContent,
+      ),
+    ).toEqual(["Gemietet"]);
   });
 
   it("disables buying when sold out", () => {

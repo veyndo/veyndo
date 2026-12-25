@@ -388,7 +388,7 @@ const checks = {
       }));
       assert.ok(
         beyond.scrolls <= 0 && beyond.outside <= 0,
-        `What is still owed is wider than its card: ${JSON.stringify(beyond)}`,
+        `What is still to do is wider than its card: ${JSON.stringify(beyond)}`,
       );
       assert.deepEqual(await brokenWords(table.locator("button, td")), []);
     },

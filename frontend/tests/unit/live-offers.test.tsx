@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ModularStorefrontPage from "../../src/storefront/shell/ModularStorefrontPage";
@@ -15,6 +16,7 @@ import {
   type BuyerCommerce,
 } from "../../src/shared/commerce/offer-session";
 import { summarizeOffer } from "../../src/shared/commerce/offer-summary";
+import { OfferFlow } from "../../src/shared/commerce/offer-flow";
 import { EntitlementPanel } from "../../src/shared/commerce/OfferPanels";
 import { resetFallbackQueryCache } from "../../src/kit/query/hooks";
 import { SitePart } from "../../../extensions/apps/site-builder/site-parts";
@@ -337,7 +339,7 @@ function hub(profile: string, operation = "", addToCart = vi.fn()) {
   );
   return addToCart;
 }
-/** Clicks the one declared action of the page. */
+/** Clicks the one step of a quote the page offers. */
 const runAction = async () =>
   fireEvent.click(
     (await screen.findByRole("article")).querySelector("button")!,
@@ -357,20 +359,16 @@ const entry = (verb: string, more: Record<string, unknown> = {}) => ({
   ...more,
 });
 
-describe("business-model page", () => {
+describe("offers page", () => {
   it("never sells another article for a declared one the shop does not carry", async () => {
     const add = hub("retail", "cart.offer");
     expect(
-      await screen.findByText("A catalog product is required for this offer."),
+      await screen.findByText(
+        "This offer cannot be bought right now because a product is missing.",
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText("Everyday bag")).toBeNull();
     expect(screen.queryByRole("button", { name: "Add to cart" })).toBeNull();
-    await runAction();
-    await waitFor(() =>
-      expect(
-        screen.getAllByText("A catalog product is required for this offer."),
-      ).toHaveLength(2),
-    );
     expect(add).not.toHaveBeenCalled();
     // It looked for the article itself before giving up.
     expect(sent("/store-api/product")).toEqual([
@@ -408,21 +406,19 @@ describe("business-model page", () => {
       expect(
         [kit, lesson].some((one) => (one as HTMLInputElement).checked),
       ).toBe(false);
-      expect(screen.getByText(/The shop adds this later/)).toHaveTextContent(
+      expect(screen.getByText(/we add this later/)).toHaveTextContent(
         "Service",
       );
       const bundle = () =>
         screen.getByRole("region", { name: `Offer ${sold}` });
       expect(bundle()).toHaveTextContent("€10.00");
       fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
-      await screen.findByText(
-        "Choose one of the parts before adding this offer.",
-      );
+      await screen.findByText("Please choose one of the options first.");
       expect(add).not.toHaveBeenCalled();
       fireEvent.click(lesson);
       expect(bundle()).toHaveTextContent("€50.00");
       expect(
-        screen.queryByText("Choose one of the parts before adding this offer."),
+        screen.queryByText("Please choose one of the options first."),
       ).toBeNull();
       fireEvent.click(kit);
       expect(bundle()).toHaveTextContent("€25.00");
@@ -465,24 +461,18 @@ describe("business-model page", () => {
 
   it("books only the declared pool and calls a missing one unavailable", async () => {
     shop.pools = { "other-pool": 5 };
-    hub("fleet", "commerce.eis.reserve_allocation");
+    hub("fleet");
     await screen.findByText("Nothing can be booked here at the moment.");
-    await runAction();
-    await waitFor(() =>
-      expect(
-        screen.getAllByText("Nothing can be booked here at the moment."),
-      ).toHaveLength(2),
-    );
     expect(screen.queryByText("Monday 09:00")).toBeNull();
     expect(sent("/store-api/commerce/capacity/reserve")).toEqual([]);
     expect(sent("/store-api/commerce/capacity/other-pool")).toEqual([]);
   });
 
-  it("reserves the shown window for the action and puts exactly it in the cart", async () => {
+  it("reserves the shown time and puts exactly it in the cart", async () => {
     shop.products = [truck];
-    const add = hub("fleet", "commerce.eis.reserve_allocation");
+    const add = hub("fleet");
     expect(await screen.findByText("2 of 3 free")).toBeInTheDocument();
-    await runAction();
+    fireEvent.click(screen.getByRole("button", { name: "Reserve this time" }));
     await screen.findByText("Monday 09:00 is reserved for you.");
     expect(sent("/store-api/commerce/capacity/reserve")).toEqual([
       { resourceKey: "truck-pool", startsAt: 100, endsAt: 200, quantity: 1 },
@@ -519,14 +509,16 @@ describe("business-model page", () => {
         item.offer.subject.id,
         item.offer.term.startEpochSecs,
       ]);
-    const book = async (time: string) =>
+    const book = async (time: string, part: string) =>
       fireEvent.click(
-        (await screen.findByText(time))
+        within(await screen.findByRole("region", { name: part }))
+          .getByText(time)
           .closest(".vy-sf-slot-card")!
           .querySelector("button")!,
       );
     const together = hub("briefed");
-    await book("Monday 14:00");
+    // One booking is one time, named by everything it stands for.
+    await book("Monday 14:00", "Digger and Briefing");
     await screen.findByText("Monday 14:00 is reserved for you.");
     fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
     await waitFor(() => expect(together).toHaveBeenCalled());
@@ -538,13 +530,12 @@ describe("business-model page", () => {
     cleanup();
 
     const apart = hub("booked-twice");
-    await book("Monday 09:00");
+    await book("Monday 09:00", "Digger");
     await screen.findByText("Monday 09:00 is reserved for you.");
     fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
-    await screen.findByText("Select a time window before adding this offer.");
+    await screen.findByText("Please choose a time first.");
     expect(apart).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Briefing" }));
-    await book("Monday 14:00");
+    await book("Monday 14:00", "Briefing");
     await screen.findByText("Monday 14:00 is reserved for you.");
     fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
     await waitFor(() => expect(apart).toHaveBeenCalled());
@@ -557,7 +548,9 @@ describe("business-model page", () => {
   it("offers no purchase while no product prices the booked time", async () => {
     hub("yard");
     expect(
-      await screen.findByText("A catalog product is required for this offer."),
+      await screen.findByText(
+        "This offer cannot be bought right now because a product is missing.",
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add to cart" })).toBeNull();
     expect(sent("/store-api/product")).toEqual([
@@ -568,9 +561,9 @@ describe("business-model page", () => {
 
   it("drops the call for a time as soon as the time is reserved", async () => {
     shop.products = [truck];
-    const add = hub("yard", "commerce.eis.reserve_allocation");
+    const add = hub("yard");
     fireEvent.click(await screen.findByRole("button", { name: "Add to cart" }));
-    const missing = "Select a time window before adding this offer.";
+    const missing = "Please choose a time first.";
     await screen.findByText(missing);
     expect(add).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("Start"), {
@@ -579,8 +572,10 @@ describe("business-model page", () => {
     fireEvent.change(screen.getByLabelText("End"), {
       target: { value: "2027-03-01T17:00" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Reserve window" }));
-    await screen.findByText(/1 Mar 2027.* is reserved for you\./);
+    fireEvent.click(screen.getByRole("button", { name: "Reserve this time" }));
+    await screen.findByText(
+      /^Mon,? 1 March( 2027)?, 9am to 5pm is reserved for you\.$/,
+    );
     expect(screen.queryByText(missing)).toBeNull();
   });
 
@@ -594,7 +589,9 @@ describe("business-model page", () => {
       fireEvent.change(screen.getByLabelText("End"), {
         target: { value: end },
       });
-      fireEvent.click(screen.getByRole("button", { name: "Reserve window" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Reserve this time" }),
+      );
     };
     await pick("2027-03-01T17:00");
     await screen.findByText(/is reserved for you\./);
@@ -618,7 +615,7 @@ describe("business-model page", () => {
     ]);
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Reserve window" }),
+        screen.getByRole("button", { name: "Reserve this time" }),
       ).toBeEnabled(),
     );
     fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
@@ -629,31 +626,12 @@ describe("business-model page", () => {
     );
   });
 
-  it("puts the whole offer in the cart for the step that orders it", async () => {
-    shop.products = [product("p-9", "SKU-9", "Field recorder", 25)];
-    const add = hub("retail", "cart.create");
-    await screen.findByText("Order");
-    fireEvent.click(
-      screen.getByRole("button", { name: "Put this offer in the cart" }),
-    );
-    await screen.findByText("Offer retail is in your cart.");
-    expect(add.mock.calls).toMatchObject([[[{ referencedId: "p-9" }]]]);
-  });
-
-  it("searches the catalogue for the step that finds a product and says how many there are", async () => {
-    shop.products = [product("p-9", "SKU-9", "Field recorder", 25)];
-    hub("retail", "catalog.search");
-    await runAction();
-    await screen.findByText("Products for sale in this shop: 1");
-    expect(sent("/store-api/product")).toContainEqual({ limit: 50 });
-  });
-
   it("clears the last result while the next action still runs", async () => {
     let answer = (_: unknown) => {};
     shop.space = [entry("request_quote")];
     hub("retail", "commerce.eis.request_quote");
     await runAction();
-    const refused = /was not carried out: Nothing may be executed here/;
+    const refused = /did not work: Nothing may be executed here/;
     await screen.findByText(refused);
     shop.execute = () => new Promise((resolve) => (answer = resolve));
     await runAction();
@@ -662,10 +640,10 @@ describe("business-model page", () => {
     );
     expect(screen.queryByText(refused)).toBeNull();
     answer({ events: ["quote.issued"], affectedIds: ["q-1"], result: {} });
-    await screen.findByText(/was carried out\. Receipt: quote\.issued · q-1/);
+    await screen.findByText("Done: Ask for a quote.");
   });
 
-  it("quotes a binding action first and shows the receipt of what the server then did", async () => {
+  it("quotes a binding action first and then says that it is accepted", async () => {
     shop.space = [
       // Another offer's quote is not this offer's quote.
       entry("request_quote", {
@@ -687,12 +665,10 @@ describe("business-model page", () => {
     hub("retail", "commerce.eis.commit_agreement");
     await runAction();
     await screen.findByText(
-      "Your quote is €169.00. Choose “Accept the agreement” again to accept it.",
+      "Your price is €169.00. If you are happy with it, choose “Accept the quote”.",
     );
     await runAction();
-    await screen.findByText(
-      "“Accept the agreement” was carried out. Receipt: agreement.committed · agr-7",
-    );
+    await screen.findByText("Thank you, the quote is accepted.");
     expect(sent("/store-api/commerce/eis/execute")).toMatchObject([
       { verb: "request_quote", args: { modelId: "retail" } },
       {
@@ -720,13 +696,13 @@ describe("business-model page", () => {
     };
     hub("retail", "commerce.eis.commit_agreement");
     await runAction();
-    await screen.findByText(/Your quote is €169\.00/);
+    await screen.findByText(/Your price is €169\.00/);
     await runAction();
     await waitFor(() => expect(asked).toBe(2));
-    await screen.findByText(/Your quote is €169\.00/);
+    await screen.findByText(/Your price is €169\.00/);
     await runAction();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "“Accept the agreement” was not carried out: The data has changed.",
+      "“Accept the quote” did not work: The data has changed.",
     );
     expect(
       sent("/store-api/commerce/eis/execute").map(
@@ -756,14 +732,14 @@ describe("business-model page", () => {
     };
     hub("retail", "commerce.eis.commit_agreement");
     await runAction();
-    await screen.findByText(/Your quote is €169\.00/);
+    await screen.findByText(/Your price is €169\.00/);
     await runAction();
     await waitFor(() => expect(asked).toBe(2));
-    await screen.findByText(/Your quote is €169\.00/);
+    await screen.findByText(/Your price is €169\.00/);
     await runAction();
     expect(await screen.findByRole("alert")).toHaveTextContent("Not now");
     await runAction();
-    await screen.findByText(/Receipt: agreement\.committed · agr-7/);
+    await screen.findByText("Thank you, the quote is accepted.");
     expect(
       sent("/store-api/commerce/eis/execute").map(
         (call) => (call as { args: { quoteId?: string } }).args.quoteId,
@@ -771,35 +747,95 @@ describe("business-model page", () => {
     ).toEqual([undefined, "q-1", undefined, "q-2", "q-2"]);
   });
 
-  it("shows why the shop refused an action", async () => {
+  it("asks for a quote only where the shop makes one, and says why it failed", async () => {
+    shop.products = [product("p-9", "SKU-9", "Field recorder", 25)];
     shop.space = [
       entry("request_quote", { executable: false, denialReason: "No price" }),
     ];
     hub("retail", "commerce.eis.request_quote");
-    await runAction();
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "“Ask for a quote” was not carried out: No price",
+    await waitFor(() =>
+      expect(sent("/store-api/commerce/eis/action-space")).toHaveLength(1),
     );
-    expect(sent("/store-api/commerce/eis/execute")).toEqual([]);
+    await screen.findByRole("button", { name: "Add to cart" });
+    expect(screen.queryByRole("article")).toBeNull();
     cleanup();
+    resetFallbackQueryCache();
     shop.space = [entry("request_quote")];
     hub("retail", "commerce.eis.request_quote");
     await runAction();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "was not carried out: Nothing may be executed here",
+      "“Ask for a quote” did not work: Nothing may be executed here",
     );
   });
 
-  it.each(["orders.fulfil", "commerce.eis.grant_entitlement"])(
-    "never reports %s as done",
-    async (operation) => {
-      hub("retail", operation);
-      await runAction();
-      await screen.findByText(`“${operation}” is not available here.`);
-      expect(screen.queryByText(/was carried out/)).toBeNull();
-      expect(sent("/store-api/commerce/eis/execute")).toEqual([]);
-    },
-  );
+  it.each([
+    "catalog.search",
+    "cart.create",
+    "commerce.eis.reserve_allocation",
+    "orders.fulfil",
+    "commerce.eis.grant_entitlement",
+  ])("does not repeat or invent %s as a step of its own", async (operation) => {
+    shop.products = [product("p-9", "SKU-9", "Field recorder", 25)];
+    shop.space = [entry("request_quote")];
+    hub("retail", operation);
+    await screen.findByRole("button", { name: "Add to cart" });
+    await waitFor(() =>
+      expect(sent("/store-api/commerce/tasks/retail")).toHaveLength(1),
+    );
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(sent("/store-api/commerce/eis/action-space")).toEqual([]);
+  });
+
+  it("puts the time before what is included and the button that orders it", async () => {
+    shop.products = [truck];
+    hub("yard");
+    const cart = await screen.findByRole("button", { name: "Add to cart" });
+    const start = screen.getByLabelText("Start");
+    const included = screen.getByRole("region", { name: "What’s included" });
+    const before = (one: Element, other: Element) =>
+      !!(one.compareDocumentPosition(other) & 4);
+    expect(before(screen.getByText("Offer yard"), start)).toBe(true);
+    expect(before(start, included)).toBe(true);
+    expect(before(included.querySelector("ul")!, cart)).toBe(true);
+  });
+
+  it("says that a time is taken, and counts the own time as free", async () => {
+    shop.products = [truck];
+    shop.pools = { "truck-pool": 1 };
+    hub("yard");
+    const type = async (label: string, seconds: number) => {
+      const at = new Date(seconds * 1000);
+      const local = new Date(at.getTime() - at.getTimezoneOffset() * 60_000);
+      fireEvent.change(await screen.findByLabelText(label), {
+        target: { value: local.toISOString().slice(0, 16) },
+      });
+    };
+    await type("Start", 60);
+    await type("End", 180);
+    const taken = "Nothing is free at this time. Please choose another one.";
+    expect(await screen.findByText(taken)).toBeInTheDocument();
+    await type("Start", 240);
+    await type("End", 600);
+    expect(screen.queryByText(taken)).toBeNull();
+    expect(screen.getByText("Free")).toBeInTheDocument();
+  });
+
+  it("shows a visitor nothing about an account beside an offer", async () => {
+    render(
+      <OfferSession
+        scope="guest"
+        tenant="demo"
+        request={request}
+        buyer="guest"
+        addToCart={vi.fn()}
+        holds={holds}
+      >
+        <OfferFlow profile="energy" locale="en-GB" />
+      </OfferSession>,
+    );
+    await screen.findByText(/cannot be bought right now/);
+    expect(screen.queryByText(/Sign in/)).toBeNull();
+  });
 });
 
 const place = (id: string, config: Record<string, unknown>): Block => ({
@@ -848,7 +884,7 @@ describe("placed offer sections", () => {
     expect(await screen.findByText("member_tier")).toBeInTheDocument();
     expect(screen.getByText("2 of 5 used")).toBeInTheDocument();
     // The latest recorded month, not a fixed one, with the rated amount.
-    expect(screen.getByText(/2026-11/)).toBeInTheDocument();
+    expect(screen.getByText(/November 2026/)).toBeInTheDocument();
     expect(screen.getByText(/42/)).toBeInTheDocument();
     expect(screen.getByText(/€12\.80/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Reserve|Select/ }));
@@ -904,7 +940,7 @@ describe("placed offer sections", () => {
 
   it("ask guests to sign in and never request records for them", async () => {
     published(sections.slice(2), "guest");
-    await screen.findByText("Sign in to see your access rights.");
+    await screen.findByText("Sign in to see what you have access to.");
     await screen.findByText("Sign in to see your consumption.");
     expect(sent("/store-api/account/commerce")).toEqual([]);
   });
@@ -919,10 +955,8 @@ describe("placed offer sections", () => {
     expect(screen.queryByRole("button", { name: "Add to cart" })).toBeNull();
     cleanup();
     hub("future", "cart.offer", add);
-    await runAction();
-    await waitFor(() =>
-      expect(screen.getAllByText(/\(barter_goods\)/)).toHaveLength(2),
-    );
+    await screen.findByText(/\(barter_goods\)/);
+    expect(screen.queryByRole("button", { name: "Add to cart" })).toBeNull();
     expect(add).not.toHaveBeenCalled();
   });
 
@@ -948,7 +982,7 @@ describe("placed offer sections", () => {
       />,
     );
     for (const text of [
-      "A catalog product is required for this offer. The shop has no product with the ID or number SKU-9.",
+      "This offer cannot be bought right now because a product is missing. The shop has no product with the ID or number SKU-9.",
       "This offer is currently unavailable. The shop publishes no offer withdrawn.",
       "This offer is currently unavailable. The shop has no product with the ID or number gone.",
       "Nothing can be booked here at the moment. The shop has no capacity under the key no-such-pool.",
@@ -998,7 +1032,7 @@ describe("placed offer sections", () => {
     expect((await screen.findAllByText("€25.00")).length).toBeGreaterThan(0);
     await screen.findByText("2 of 3 free");
     await screen.findByText(
-      "Signed-in customers see their own access rights here.",
+      "Signed-in customers see here what they have access to.",
     );
     await screen.findByText(
       "Signed-in customers see their own consumption here.",

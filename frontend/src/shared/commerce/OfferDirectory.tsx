@@ -35,7 +35,14 @@ export default function OfferDirectory({
   return (
     <section className="vy-sf-directory" aria-label={heading}>
       <div className="vy-sf-flow-head">
-        <h2>{heading}</h2>
+        {/* On a page of its own a single offer is named by its own title. */}
+        <h2
+          className={
+            onChoose && offers.length === 1 ? "vy-visually-hidden" : undefined
+          }
+        >
+          {heading}
+        </h2>
         {offers.length > 1 && (
           <div className="vy-sf-flow-actions">
             {offers.map((offer) => (

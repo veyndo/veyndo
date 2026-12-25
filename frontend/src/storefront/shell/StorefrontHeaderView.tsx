@@ -160,19 +160,21 @@ export default function StorefrontHeaderView({
             <button disabled={!onAccount} onClick={chosen(onAccount)}>
               {w("account")}
             </button>
-            <button disabled={!onMerchant} onClick={chosen(onMerchant)}>
-              {s("studio")} ↗
-            </button>
+            {onMerchant && (
+              <button onClick={chosen(onMerchant)}>{s("studio")} ↗</button>
+            )}
           </nav>
           {children && <div className="shop-nav-settings">{children}</div>}
-          <button
-            className="shop-text-button"
-            aria-pressed={adaptation}
-            disabled={!onConsent}
-            onClick={chosen(onConsent)}
-          >
-            {w(adaptation ? "adaptationOn" : "adaptationOff")}
-          </button>
+          {/* Says that the order of the page is the visitor's own and leads to the choice; the footer always does. */}
+          {adaptation && (
+            <button
+              className="shop-text-button"
+              disabled={!onConsent}
+              onClick={chosen(onConsent)}
+            >
+              {w("adaptationOn")}
+            </button>
+          )}
         </div>
       </div>
       <button

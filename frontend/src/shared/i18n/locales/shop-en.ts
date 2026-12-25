@@ -1,7 +1,7 @@
 /** Storefront and operational interface strings: en. */
 import type { Key } from "./shop-de";
 export const en: Record<Key, string> = {
-  businessAccount: "Business account · B2B",
+  businessAccount: "Your business account",
   shopSlugExample: "my-shop",
   brand: "Brand",
   camel: "Camel",

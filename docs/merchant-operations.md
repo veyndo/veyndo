@@ -261,7 +261,7 @@ flow effects and generated documents. An order has one payment and an immutable 
 one currency; [multiple currencies](currencies.md)
 are selected by shop/channel context and retained by orders, payments and invoices.
 The payment can be [captured and refunded in parts](payments.md#capture-and-refund). An order also shows
-**What is still owed** by each side, from its
+**Still to do**, step by step for each side, from its
 [agreement](modular-business-models.md#agreements-and-their-terms).
 
 Order detail returns `workflow.actions` with translated labels, eligibility and

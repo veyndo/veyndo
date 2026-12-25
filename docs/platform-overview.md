@@ -158,7 +158,7 @@ für die widerrufenen Teile bezahlt wurde, sobald die Ware zurück ist oder ihr 
 ## 4. Studio und die Portale
 
 Mit einem aktiven Geschäftsmodell beginnt die Seitenleiste von Studio mit **Dein Geschäft**:
-zum Beispiel „Maschinen & Reservierungen“, „Zähler & Verbrauch“ oder „Händler & Auszahlungen“.
+zum Beispiel „Verliehen & reserviert“, „Verbrauch & Rechnungen“ oder „Partner & Auszahlungen“.
 Darunter stehen **Meine Ansichten**. Eine Ansicht lässt sich in einem Satz beschreiben, etwa „jeden
 Morgen: Mieten, die heute zurückkommen und gefährdet sind“, und zeigt bei jedem Öffnen den
 aktuellen Stand mit den eigenen Rechten. Jeder sieht nur, was seine Rolle erlaubt.

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Button } from "../ui";
 import { amount, currency, definePart, locale } from "./contract";
 import {
+  dateText,
   momentText,
   money,
   recordAmountText,
@@ -47,7 +48,7 @@ const record = z.object({
   orderState: z.string().max(100).optional(),
   /** The order to open, where the reader may open it. */
   orderId: z.string().min(1).max(200).optional(),
-  /** The version of the business model the record was made with. */
+  /** The offer the record belongs to, by the name the shop sold it under. */
   model: z.string().max(300).optional(),
   amounts: z
     .array(
@@ -125,15 +126,19 @@ export const recordList = definePart({
                   : item.startsAt !== undefined
                     ? momentText(language, item.startsAt)
                     : "",
-              item.since !== undefined
-                ? t("recordSince", { time: momentText(language, item.since) })
-                : "",
-              item.open ? t("recordOpen", { count: item.open }) : "",
               item.orderNumber
-                ? t("recordOrder", { number: item.orderNumber })
-                : "",
+                ? item.since !== undefined
+                  ? t("recordOrdered", {
+                      number: item.orderNumber,
+                      date: dateText(language, item.since),
+                    })
+                  : t("recordOrder", { number: item.orderNumber })
+                : item.since !== undefined
+                  ? t("recordSince", { date: dateText(language, item.since) })
+                  : "",
+              item.open ? t("recordOpen", { count: item.open }) : "",
               item.orderState ?? "",
-              item.model ?? "",
+              item.model ? t("recordPartOf", { offer: item.model }) : "",
             ].filter(Boolean);
             return (
               <li

@@ -127,7 +127,7 @@ describe("record lists", () => {
   it("filters by model and state on the server", async () => {
     const request = show("rentals", () => page("rentals", []));
     await filters();
-    fireEvent.change(screen.getByLabelText("Business model"), {
+    fireEvent.change(screen.getByLabelText("Offer"), {
       target: { value: "own-model" },
     });
     await waitFor(() =>
@@ -199,7 +199,7 @@ describe("record lists", () => {
           .getAllByRole("button")
           .map((button) => button.getAttribute("aria-label")),
       ),
-    ).toEqual(["Take back undamaged: crane-1, 10021"]);
+    ).toEqual(["Take back: crane-1, 10021"]);
     // An order the answer does not name is no link.
     expect(screen.getByText("o-r-2").closest("button")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Open order 10021" }));
@@ -227,14 +227,14 @@ describe("a step on a record", () => {
         rental("r-2"),
       ]);
     });
-    const dialog = await open("Take back undamaged: crane-1, 10021");
+    const dialog = await open("Take back: crane-1, 10021");
     expect(within(dialog).getByRole("heading")).toHaveTextContent(
-      "Take back undamaged: crane-1, 10021",
+      "Take back: crane-1, 10021",
     );
     expect(lists(request)).toHaveLength(request.mock.calls.length);
     fireEvent.click(button("Confirm"));
     expect(
-      await screen.findByText("Done: Take back undamaged (crane-1, 10021)"),
+      await screen.findByText("Done: Take back (crane-1, 10021)"),
     ).toBeInTheDocument();
     expect(request).toHaveBeenCalledWith(
       "/api/merchant/commerce/rentals/transition",
@@ -244,7 +244,7 @@ describe("a step on a record", () => {
     await waitFor(() =>
       expect(
         screen.queryByRole("button", {
-          name: "Take back undamaged: crane-1, 10021",
+          name: "Take back: crane-1, 10021",
         }),
       ).toBeNull(),
     );
@@ -254,7 +254,7 @@ describe("a step on a record", () => {
     const request = show("rentals", () =>
       page("rentals", [rental("r-1", [handBack])]),
     );
-    await open("Take back undamaged: crane-1, 10021");
+    await open("Take back: crane-1, 10021");
     fireEvent.click(button("Cancel"));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(lists(request)).toHaveLength(request.mock.calls.length);
@@ -337,7 +337,7 @@ describe("a step on a record", () => {
           ? fail(status, "What the server said")
           : page("rentals", [rental("r-1", [handBack])]),
       );
-      await open("Take back undamaged: crane-1, 10021");
+      await open("Take back: crane-1, 10021");
       fireEvent.click(button("Confirm"));
       const alert = await screen.findByRole("alert");
       expect(alert).toHaveTextContent(title);
@@ -550,9 +550,9 @@ describe("payouts", () => {
     const parts = await screen.findAllByRole("listitem");
     expect(parts.map((part) => part.textContent)).toEqual([
       expect.stringMatching(/Released$/),
-      expect.stringMatching(/Stays with the shop$/),
+      expect.stringMatching(/Stays with you$/),
       expect.stringMatching(/Open$/),
-      expect.stringMatching(/Stays with the shop$/),
+      expect.stringMatching(/Stays with you$/),
       expect.stringMatching(
         /Paid out, refund to recover.*€75\.00 to be paid back$/,
       ),
@@ -830,7 +830,9 @@ describe("the other lists", () => {
     // The unit follows its number and agrees with it.
     expect(screen.getAllByText("31 hours")).toHaveLength(2);
     expect(
-      screen.getByRole("button", { name: /^Bill the period.*10044, 2026-12$/ }),
+      screen.getByRole("button", {
+        name: /^Bill the period.*10044, December 2026$/,
+      }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/8798cac518564c24/)).toBeNull();
     // Only a list with shares asks for the companies.
@@ -885,9 +887,9 @@ describe("the other lists", () => {
     );
     const cell = await screen.findByText("Needed for the next booking");
     expect(cell.parentElement).toHaveTextContent(/Next booking: /);
-    expect(screen.getByText("As agreed")).toBeInTheDocument();
+    expect(screen.getByText("Nothing")).toBeInTheDocument();
     await filters();
-    fireEvent.change(screen.getByLabelText("At risk"), {
+    fireEvent.change(screen.getByLabelText("To watch"), {
       target: { value: "overdue" },
     });
     await waitFor(() =>
@@ -940,7 +942,22 @@ describe("the other lists", () => {
         openObligations: 2,
         status: "open",
       },
-      ["agr-1", "10021", "2", "Open"],
+      ["10021", "2", "Open"],
+    ],
+    [
+      // A right is named by its readable end, a guest as one, and a date in another year with its year.
+      "entitlements",
+      {
+        id: "e-2",
+        orderId: "o-r-1",
+        subjectId: "orders:entitlement:member_tier",
+        holderId: "cart:7ab48c",
+        state: "active",
+        usedCount: 0,
+        maxUses: null,
+        validUntil: Date.UTC(2099, 5, 15) / 1000,
+      },
+      ["member_tier", "Ordered as a guest", "15 June 2099"],
     ],
   ] as [RecordKind, object, string[]][])(
     "lists %s with the words of the shop",

@@ -1,9 +1,9 @@
-/** The booking page and the marketplace of the shop: the published offers with a time to book, or carried out with partners, in the page document the shop designed for them. */
+/** The booking page and the marketplace of the shop: the published offers with a time to book, or carried out with partners, in the page document the shop designed for them. The menu names them beside the page of all offers. */
 import CommerceLayout from "../../../../extensions/apps/site-builder/storefront/CommerceLayout";
 import { storefrontText } from "../../kit/storefront";
 import OfferDirectory from "../../shared/commerce/OfferDirectory";
 import { useOfferModels } from "../../shared/commerce/offer-session";
-import { surfaceOffers } from "../../shared/commerce/surfaces";
+import { publishedOffers, surfaceOffers } from "../../shared/commerce/surfaces";
 import { useStorefront } from "./StorefrontContext";
 
 export const offerPages = ["booking", "marketplace"] as const;
@@ -42,7 +42,7 @@ export default function OfferSurfacePage({
               surface={page}
               locale={locale}
               products={products}
-              heading={t(page)}
+              heading={t(page === "booking" ? "offers" : page)}
               chosen={offer}
               onChoose={(id) => {
                 location.hash = `#${page}/${encodeURIComponent(id)}`;
@@ -55,15 +55,23 @@ export default function OfferSurfacePage({
   );
 }
 
-/** Links to the offer pages the published offers have a use for. */
+/** Links to the pages the published offers have a use for: all of them, and the ones to book where that is not the same list. */
 export function OfferPageLinks({ locale }: { locale: string }) {
   const t = storefrontText(locale);
   const { models = [] } = useOfferModels();
-  return offerPages
-    .filter((page) => surfaceOffers(page, models).length > 0)
-    .map((page) => (
-      <a key={page} href={`#${page}`}>
-        {t(page)}
-      </a>
-    ));
+  const all = publishedOffers(models).length;
+  const pages = offerPages.filter((page) => {
+    const offers = surfaceOffers(page, models).length;
+    return offers > 0 && (page !== "booking" || offers < all);
+  });
+  return (
+    <>
+      {all > 0 && <a href="#commerce-flow">{t("offers")}</a>}
+      {pages.map((page) => (
+        <a key={page} href={`#${page}`}>
+          {t(page)}
+        </a>
+      ))}
+    </>
+  );
 }

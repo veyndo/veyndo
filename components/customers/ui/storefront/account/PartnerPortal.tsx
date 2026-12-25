@@ -4,14 +4,17 @@ import CommerceLayout from "../../../../../extensions/apps/site-builder/storefro
 import type { CompanyContext } from "../../../../../frontend/src/shared/b2b/types";
 import { OfferPanel } from "../../../../../frontend/src/shared/commerce/OfferPanels";
 import { RecordPanel } from "../../../../../frontend/src/shared/commerce/RecordPanel";
-import { offerLines } from "../../../../../frontend/src/shared/commerce/offer-model";
+import {
+  offerPartners,
+  unknownCommitments,
+} from "../../../../../frontend/src/shared/commerce/offer-model";
 import {
   RecordReader,
   useBuyerCommerce,
   useOffer,
   useOfferModels,
 } from "../../../../../frontend/src/shared/commerce/offer-session";
-import { surfaceOffers } from "../../../../../frontend/src/shared/commerce/surfaces";
+import { publishedOffers } from "../../../../../frontend/src/shared/commerce/surfaces";
 import { useB2BText } from "../../../../../frontend/src/shared/i18n/b2b-i18n";
 import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
@@ -34,14 +37,10 @@ function PartnerOffers({ company }: { company: string }) {
   const { models = [] } = useOfferModels();
   const { data } = useBuyerCommerce();
   const earned = new Set(data?.shares?.map((share) => share.model?.id));
-  const offers = surfaceOffers("partner", models).filter(
+  const offers = publishedOffers(models).filter(
     (model) =>
-      earned.has(model.id) ||
-      offerLines(model).some(
-        (line) =>
-          line.commitment === "split_settlement" &&
-          line.resourceKey === company,
-      ),
+      !unknownCommitments(model).length &&
+      (earned.has(model.id) || offerPartners(model).has(company)),
   );
   return (
     <section className="vy-sf-directory" aria-label={b("partnerOffers")}>

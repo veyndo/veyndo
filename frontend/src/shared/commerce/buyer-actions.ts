@@ -3,8 +3,10 @@ import { useState } from "react";
 import {
   createHeadlessEisBridge,
   formatMinorUnits,
+  type HeadlessActionSpace,
   type HeadlessOperationReceipt,
 } from "../../kit/api";
+import type { RequestFn } from "../api/types";
 import type { ModelSummary } from "./offer-model";
 import { useOfferShop } from "./offer-session";
 
@@ -22,6 +24,21 @@ const buyerVerbs: ReadonlySet<string> = new Set([
 export function buyerVerb(operation: string): string | undefined {
   const verb = operation.replace(/^(commerce\.)?eis\./, "");
   return buyerVerbs.has(verb) ? verb : undefined;
+}
+
+/** What the shop admits as the request for a quote of one offer, if this shopper may ask for one. */
+function quoteOf(space: HeadlessActionSpace, modelId: string) {
+  return [...space.actions, ...space.blockedActions].find(
+    (entry) =>
+      entry.verb === "request_quote" &&
+      entry.actionId.startsWith("request_quote:") &&
+      entry.modelLockId?.startsWith(`${modelId}@`),
+  );
+}
+/** Whether the shop makes this shopper a quote of the offer. */
+export async function quotable(request: RequestFn, modelId: string) {
+  const bridge = createHeadlessEisBridge(request, "/store-api/commerce/eis");
+  return !!quoteOf(await bridge.inspectActionSpace(), modelId)?.executable;
 }
 
 type Quote = {
@@ -67,14 +84,12 @@ export function useBuyerActions(
       wanted === "commit_agreement" && !accepted ? "request_quote" : wanted;
     try {
       const space = await bridge.inspectActionSpace();
-      const entry = [...space.actions, ...space.blockedActions].find(
-        (e) =>
-          e.verb === verb &&
-          (verb === "request_quote"
-            ? e.actionId.startsWith("request_quote:") &&
-              e.modelLockId?.startsWith(`${model.id}@`)
-            : true),
-      );
+      const entry =
+        verb === "request_quote"
+          ? quoteOf(space, model.id)
+          : [...space.actions, ...space.blockedActions].find(
+              (e) => e.verb === verb,
+            );
       if (!entry) return { kind: "unavailable" };
       if (!entry.executable)
         return { kind: "refused", reason: entry.denialReason ?? "" };

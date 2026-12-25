@@ -317,10 +317,10 @@ const reasons = {
     "ningún modelo de negocio activo añade registros aquí. Los existentes se siguen mostrando.",
   ],
   modelFilter: [
-    "“{about}” is no longer an active business model. Its entries are still shown.",
-    "„{about}“ ist kein aktives Geschäftsmodell mehr. Seine Einträge werden weiter gezeigt.",
-    "« {about} » n’est plus un modèle économique actif. Ses entrées restent affichées.",
-    "«{about}» ya no es un modelo de negocio activo. Sus registros se siguen mostrando.",
+    "“{about}” is no longer an active offer. Its entries are still shown.",
+    "„{about}“ ist kein aktives Angebot mehr. Seine Einträge werden weiter gezeigt.",
+    "« {about} » n’est plus une offre active. Ses entrées restent affichées.",
+    "«{about}» ya no es una oferta activa. Sus registros se siguen mostrando.",
   ],
   keptWord: [
     "“{about}” is no longer offered. Entries that carry it are still shown.",

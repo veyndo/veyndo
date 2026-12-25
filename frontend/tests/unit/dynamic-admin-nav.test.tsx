@@ -208,19 +208,19 @@ describe("StudioSidebar", () => {
       "Sales channels",
     ]);
     expect(first(owner, ["loan_and_return"])).toEqual([
-      "Machines & reservations",
+      "Lent & reserved",
       "Staff tasks",
       "Orders",
       "Customers",
     ]);
     expect(first(owner, ["meter_usage"])).toEqual([
-      "Meters & usage",
+      "Usage & bills",
       "Customers",
       "Payments",
     ]);
     expect(first(owner, ["split_settlement", "deliver"])).toEqual([
       "Products",
-      "Traders & payouts",
+      "Partners & payouts",
       "Orders",
       "Customers",
       "Payments",
@@ -229,8 +229,8 @@ describe("StudioSidebar", () => {
     ]);
     const hybrid = [
       "Products",
-      "Machines & reservations",
-      "Meters & usage",
+      "Lent & reserved",
+      "Usage & bills",
       "Staff tasks",
       "Orders",
       "Customers",
@@ -248,11 +248,11 @@ describe("StudioSidebar", () => {
 
   it("leaves out what the member's rights do not open", () => {
     expect(first(viewer, ["meter_usage"])).toEqual([
-      "Meters & usage",
+      "Usage & bills",
       "Payments",
     ]);
     expect(first(withoutPayments, ["meter_usage"])).toEqual([
-      "Meters & usage",
+      "Usage & bills",
       "Customers",
     ]);
     expect(first(withoutPayments, ["deliver", "split_settlement"])).toEqual([
@@ -285,10 +285,8 @@ describe("StudioSidebar", () => {
       [...container.querySelectorAll('[aria-current="page"]')].map(
         (entry) => entry.textContent,
       );
-    expect(current()).toEqual(["Machines & reservations"]);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Machines & reservations" }),
-    );
+    expect(current()).toEqual(["Lent & reserved"]);
+    fireEvent.click(screen.getByRole("button", { name: "Lent & reserved" }));
     expect(selectTab).toHaveBeenLastCalledWith(
       "modularCommerce",
       "reservations",

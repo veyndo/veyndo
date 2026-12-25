@@ -1,5 +1,6 @@
 /** What the shop keeps for the reader after the purchase: rentals with returns and deposits, booked times, contracts and, for a partner company, its payouts. Account, portals and placed site sections render exactly this. */
 import {
+  periodText,
   recordKindText,
   recordList,
   storefrontText,
@@ -15,11 +16,6 @@ import {
   type RecordModel,
 } from "./offer-session";
 import type { ModelSummary } from "./offer-model";
-
-const inLanguage = (
-  labels: Record<string, string> | undefined,
-  locale: string,
-) => labels?.[locale] ?? labels?.[locale.split("-")[0]] ?? labels?.en;
 
 /** An amount of a record in the currency's main unit; without a currency there is nothing to show. */
 const amountOf = (
@@ -46,9 +42,10 @@ export function recordRows(
   locale: string,
   now = data.now ?? Date.now() / 1000,
 ): RecordListRow[] {
-  const version = (model: RecordModel) =>
+  /** The offer a record belongs to, as the shop called it when it was sold. */
+  const offer = (model: RecordModel) =>
     model
-      ? `${model.title || models.find((m) => m.id === model.id)?.title || model.id} ${model.version}`
+      ? model.title || models.find((m) => m.id === model.id)?.title || model.id
       : undefined;
   const order = (id: string) => ({
     orderId: id,
@@ -65,7 +62,7 @@ export function recordRows(
           late: out && r.dueAt !== null && r.dueAt < now,
           startsAt: out ? undefined : (r.startsAt ?? undefined),
           endsAt: r.dueAt ?? undefined,
-          model: version(r.model),
+          model: offer(r.model),
           amounts: [
             ...amountOf("deposit", r.depositMinor, r.currency, r.currencyScale),
             ...amountOf(
@@ -86,36 +83,43 @@ export function recordRows(
         startsAt: b.startsAt,
         endsAt: b.endsAt,
         count: b.quantity,
-        model: version(b.model),
+        model: offer(b.model),
         ...order(b.orderId),
       }));
     case "agreements":
       return data.agreements.map((a) => ({
         id: a.id,
-        title: version(a.model) ?? data.orderNumbers[a.orderId] ?? a.id,
+        title: offer(a.model) ?? data.orderNumbers[a.orderId] ?? a.id,
         state: a.status as RecordListRow["state"],
         since: a.createdAt,
         open: a.openObligations,
         ...order(a.orderId),
       }));
     case "payouts":
-      return (data.shares ?? []).flatMap((s, index) => {
+      return (data.shares ?? []).flatMap((s, index, all) => {
         const { state, currency, currencyScale: scale } = s;
         // The share the shop keeps is no payout.
         if (state === "own") return [];
         return {
           id: `${s.orderNumber}:${s.role}:${index}`,
-          title: [version(s.model) ?? s.orderNumber, s.periodKey]
+          title: [
+            offer(s.model) ?? s.orderNumber,
+            s.periodKey && periodText(locale, s.periodKey),
+          ]
             .filter(Boolean)
             .join(", "),
           state,
           since: s.orderedAt,
-          role: s.role,
-          orderNumber: s.orderNumber || undefined,
-          orderState: s.orderState
-            ? (inLanguage(data.orderStateLabels[s.orderState], locale) ??
-              s.orderState)
+          // Who has one share of an order knows what it is for.
+          role: all.some(
+            (one) =>
+              one !== s &&
+              one.orderNumber === s.orderNumber &&
+              one.role !== s.role,
+          )
+            ? s.role
             : undefined,
+          orderNumber: s.orderNumber || undefined,
           amounts: [
             ...amountOf("share", s.shareMinor, currency, scale),
             ...amountOf("refunded", s.refundedMinor, currency, scale),

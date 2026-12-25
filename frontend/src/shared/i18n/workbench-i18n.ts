@@ -617,16 +617,10 @@ export const workbenchWords = {
     "Tamaño máximo: 2 MiB",
   ],
   adaptationOn: [
-    "Personalization on",
-    "Personalisierung an",
-    "Personnalisation activée",
-    "Personalización activada",
-  ],
-  adaptationOff: [
-    "Personalization off",
-    "Personalisierung aus",
-    "Personnalisation désactivée",
-    "Personalización desactivada",
+    "Sorted for you",
+    "Für dich sortiert",
+    "Trié pour vous",
+    "Ordenado para ti",
   ],
   documentRelations: [
     "Product knowledge sources",

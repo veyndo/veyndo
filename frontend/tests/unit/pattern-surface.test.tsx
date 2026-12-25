@@ -118,7 +118,7 @@ const hour = (offset: number, hours: number) =>
 /** What each pattern shows of the fixture shop. The record makes a pattern without an expected value a type error. */
 const EXPECTED: Record<UniversalPatternId, string[]> = {
   search_bar: ["2 of 2 offers"],
-  facet_filter: ["Rental (1)", "Metered usage (1)"],
+  facet_filter: ["On loan (1)", "By usage (1)"],
   card_grid: ["Excavator hire€169.00", "Excavator 7", "Power by the hour"],
   comparison_table: ["Excavator hire", "€169.00", "No price"],
   alternative_picker: ["Excavator hire€169.00", "Request a quote"],
@@ -152,7 +152,7 @@ const EXPECTED: Record<UniversalPatternId, string[]> = {
   kanban_board: ["Ready (1)", "Waiting (1)", "Finished (1)"],
   lifecycle_timeline: ["Hold the deposit · Deposit held"],
   resource_planner: ["Bagger 7", `2 × ${at(hour(1, 8))}`, "Booked · 10042"],
-  kpi_stat_strip: ["Agreements12", "Rentals4", "Usage periods9"],
+  kpi_stat_strip: ["Agreements12", "Lent4", "Usage9"],
   trend_chart: ["2026-1160 kWh", "2026-12150 kWh"],
   variance_report: ["100 kWh150 kWh+50 kWh€7.50", "60 kWh-40 kWh–"],
   approval_queue: ["€1,200.00 · Make the agreement · q-9", "buyer-agent"],
@@ -336,10 +336,10 @@ describe("controls of the interface patterns", () => {
   it("search and filter leave the matching offers", async () => {
     show(["search_bar", "facet_filter", "card_grid"]);
     await shows("search_bar", "2 of 2 offers");
-    tick("facet_filter", "Metered usage (1)");
+    tick("facet_filter", "By usage (1)");
     await shows("search_bar", "1 of 2 offers");
     expect(card("card_grid").textContent).not.toContain("Excavator hire");
-    tick("facet_filter", "Metered usage (1)");
+    tick("facet_filter", "By usage (1)");
     fireEvent.change(within(card("search_bar")).getByRole("searchbox"), {
       target: { value: "excavator 7" },
     });

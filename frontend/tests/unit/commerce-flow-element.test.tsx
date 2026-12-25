@@ -212,11 +212,11 @@ describe("<veyndo-commerce-flow>", () => {
     element.addEventListener("veyndo:checkout", (event) =>
       heard((event as CustomEvent).detail),
     );
-    fireEvent.click(await view.findByRole("button", { name: "Reserve slot" }));
-    await view.findByText("Monday is reserved for you.");
     fireEvent.click(
-      view.getByRole("button", { name: "Put this offer in the cart" }),
+      await view.findByRole("button", { name: "Reserve this time" }),
     );
+    await view.findByText("Monday is reserved for you.");
+    fireEvent.click(view.getByRole("button", { name: "Add to cart" }));
     const summary = await view.findByRole("region", { name: "Your order" });
     expect(summary).toHaveTextContent("Studio room");
     expect(summary).toHaveTextContent("€418.00");
@@ -260,7 +260,7 @@ describe("<veyndo-commerce-flow>", () => {
     const view = within(element);
     const reserve = async (times: number) => {
       fireEvent.click(
-        await view.findByRole("button", { name: "Reserve slot" }),
+        await view.findByRole("button", { name: "Reserve this time" }),
       );
       await waitFor(() =>
         expect(sent("/store-api/commerce/capacity/reserve")).toHaveLength(
@@ -284,7 +284,7 @@ describe("<veyndo-commerce-flow>", () => {
     element.addEventListener("veyndo:checkout", (e) => e.preventDefault());
     fireEvent.click(
       await within(element).findByRole("button", {
-        name: "Put this offer in the cart",
+        name: "Add to cart",
       }),
     );
     fireEvent.click(
@@ -302,6 +302,8 @@ describe("<veyndo-commerce-flow>", () => {
   });
 
   it("leads a step that needs an account to the shop instead of trying it", async () => {
+    // Without its product the offer has no price here; asking for one takes an account.
+    answers["/store-api/product"] = { elements: [] };
     const element = embed({ ...offer, channel: "partner" });
     fireEvent.click(
       await within(element).findByRole("button", { name: "Ask for a quote" }),
@@ -314,7 +316,7 @@ describe("<veyndo-commerce-flow>", () => {
       `${SHOP}/?shop=demo&channel=partner#commerce-flow/studio-day`,
     );
     expect(calls.some((c) => c.url.includes("/eis/"))).toBe(false);
-    expect(element.textContent).not.toMatch(/was carried out/);
+    expect(element.textContent).not.toMatch(/Done:/);
   });
 
   it("says that the shop did not answer, sells no unknown offer and keeps a refused checkout open", async () => {
@@ -334,7 +336,7 @@ describe("<veyndo-commerce-flow>", () => {
     element = embed(offer);
     fireEvent.click(
       await within(element).findByRole("button", {
-        name: "Put this offer in the cart",
+        name: "Add to cart",
       }),
     );
     fireEvent.click(
@@ -351,7 +353,7 @@ describe("<veyndo-commerce-flow>", () => {
     const element = embed({ ...offer, locale: "de" });
     fireEvent.click(
       await within(element).findByRole("button", {
-        name: "Dieses Angebot in den Warenkorb legen",
+        name: "In den Warenkorb",
       }),
     );
     fireEvent.click(

@@ -59,9 +59,9 @@ function show(
   return request;
 }
 const [loan, usage, care] = [
-  "Lend the item and take it back",
-  "Measure and bill the usage",
-  "Perform the service",
+  "Lend and take back",
+  "Enter and bill the usage",
+  "Do the work",
 ];
 const card = (line: string) =>
   screen
@@ -75,7 +75,9 @@ describe("DynamicModelWorkspace", () => {
     expect(await screen.findByText("30")).toBeInTheDocument();
     expect(card(loan)).toHaveTextContent("30");
     expect(card(loan)).toHaveTextContent("Billing: Once");
-    expect(card(loan)).toHaveTextContent("Resource: Booked time: crane-alpha");
+    expect(card(loan)).toHaveTextContent(
+      "What it is about: Booked time: crane-alpha",
+    );
     expect(card(usage)).toHaveTextContent(
       "Billing: By usage, monthly, after the period",
     );
@@ -144,7 +146,7 @@ describe("DynamicModelWorkspace", () => {
   it("says that a model without a declared offer has none", () => {
     show([{ id: "draft", offerPlan: { authority: "undeclared", lines: [] } }]);
     expect(
-      screen.getByText("This model has no published offer yet."),
+      screen.getByText("There is no published offer here yet."),
     ).toBeInTheDocument();
   });
 });

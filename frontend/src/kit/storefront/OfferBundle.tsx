@@ -1,4 +1,4 @@
-/** Composable offer bundle part: displays combined physical, digital, rental, subscription or metered lines cleanly. */
+/** Offer bundle part: what an offer includes, in the words of a buyer, with the price of every line and of the whole. */
 import { z } from "zod";
 import { Button } from "../ui";
 import {
@@ -10,8 +10,8 @@ import {
   productId,
 } from "./contract";
 import {
-  chargeText,
-  commitmentText,
+  chargePeriods,
+  everyPeriodText,
   momentText,
   money,
   storefrontText,
@@ -37,11 +37,58 @@ const offerLine = z.object({
   charge: z
     .enum(["once", "recurring", "metered", "usage", "milestone"])
     .optional(),
+  /** The interval a line is charged by; left out where nobody agreed one. */
+  period: z.enum(chargePeriods).optional(),
+  /** One sentence below the line, such as its booked time or what usage costs. */
+  note: z.string().min(1).max(400).optional(),
   /** Left out when the price is not known; it is never shown as zero. */
   price: amount.optional(),
   /** The currency of the price; a price without one is not shown. */
   currency: currency.optional(),
 });
+type Line = z.infer<typeof offerLine>;
+const used = ({ commitment, charge }: Line) =>
+  charge === "usage" ||
+  charge === "metered" ||
+  commitment === "meter_usage" ||
+  commitment === "process_usage";
+
+/** The one or two words that tell a buyer more than the name of the line does; most lines need none. */
+function hint(line: Line, lines: Line[], t: ReturnType<typeof storefrontText>) {
+  const label = line.label.toLowerCase();
+  // "Espresso machine, on loan" needs nobody to repeat that it is on loan.
+  const unsaid = (word: string, ...same: string[]) =>
+    [word, ...same].some((one) => label.includes(one.toLowerCase()))
+      ? ""
+      : word;
+  const kind = () => {
+    switch (line.commitment) {
+      case "loan_and_return":
+        return line.price
+          ? unsaid(t("hiredKind"), t("rentalKind"))
+          : unsaid(t("rentalKind"), t("hiredKind"));
+      case "deliver":
+        // Beside something borrowed it matters what the buyer keeps.
+        return lines.some((one) => one.commitment === "loan_and_return")
+          ? t("physicalKind")
+          : "";
+      case "reserve_window":
+        return line.note ? "" : t("bookingKind");
+      case "provide_service":
+        return t("serviceKind");
+      case "quote_agreement":
+        return t("quoteKind");
+      default:
+        return "";
+    }
+  };
+  return [
+    kind(),
+    line.charge === "recurring" ? everyPeriodText(t, line.period) : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 export const offerBundle = definePart({
   id: "offer-bundle",
@@ -83,20 +130,27 @@ export const offerBundle = definePart({
     onOpen,
   }) {
     const t = storefrontText(language);
+    const priceOf = (line: Line) =>
+      used(line) && !line.price
+        ? t("priceByUsage")
+        : line.price === undefined || !line.currency
+          ? ""
+          : line.price === 0 && lines.length > 1
+            ? t("priceIncluded")
+            : money(language, line.currency, line.price);
+    // An offer that costs nothing but its usage has no price of its own.
+    const priced =
+      totalPrice !== undefined && (totalPrice || !lines.some(used));
     return (
       <section className="vy-sf-bundle" aria-label={title}>
         <div className="vy-sf-bundle-head">
-          <span className="vy-sf-kicker">
-            {t(
-              stage === "quote"
-                ? "offerQuote"
-                : stage === "agreement"
-                  ? "offerAgreement"
-                  : "offerBundle",
-            )}
-          </span>
+          {stage && (
+            <span className="vy-sf-kicker">
+              {t(stage === "quote" ? "offerQuote" : "offerAgreement")}
+            </span>
+          )}
           <h3>{title}</h3>
-          {totalPrice !== undefined && curr && (
+          {priced && curr && (
             <strong>{money(language, curr, totalPrice)}</strong>
           )}
           {validUntil !== undefined && (
@@ -107,39 +161,30 @@ export const offerBundle = definePart({
         </div>
         {description && <p>{description}</p>}
         <ul className="vy-sf-bundle-lines">
-          {lines.map((line) => (
-            <li key={line.id} className="vy-sf-bundle-line">
-              <div>
-                {onOpen ? (
-                  <button
-                    type="button"
-                    className="vy-sf-line-link"
-                    onClick={() => onOpen({ kind: "line", id: line.id })}
-                  >
-                    {line.label}
-                  </button>
-                ) : (
-                  <span>{line.label}</span>
-                )}
-                {(line.commitment || line.charge) && (
-                  <span className="vy-sf-badge">
-                    {/* What is promised and how it is charged; one word when both say the same. */}
-                    {[
-                      ...new Set(
-                        [
-                          line.commitment && commitmentText(t, line.commitment),
-                          line.charge && chargeText(t, line.charge),
-                        ].filter(Boolean),
-                      ),
-                    ].join(" · ")}
-                  </span>
-                )}
-              </div>
-              {line.price !== undefined && line.currency && (
-                <strong>{money(language, line.currency, line.price)}</strong>
-              )}
-            </li>
-          ))}
+          {lines.map((line) => {
+            const about = hint(line, lines, t);
+            const price = priceOf(line);
+            return (
+              <li key={line.id} className="vy-sf-bundle-line">
+                <div>
+                  {onOpen ? (
+                    <button
+                      type="button"
+                      className="vy-sf-line-link"
+                      onClick={() => onOpen({ kind: "line", id: line.id })}
+                    >
+                      {line.label}
+                    </button>
+                  ) : (
+                    <span>{line.label}</span>
+                  )}
+                  {about && <span className="vy-sf-badge">{about}</span>}
+                  {line.note && <small>{line.note}</small>}
+                </div>
+                {price && <strong>{price}</strong>}
+              </li>
+            );
+          })}
         </ul>
         {onAddToCart && (
           <Button

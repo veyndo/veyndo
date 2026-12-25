@@ -354,7 +354,7 @@ for (const [part, size] of [
     }
     await page.locator(".shop-currency-picker select").waitFor();
     await page
-      .getByRole("link", { name: "Book", exact: false })
+      .getByRole("link", { name: "Offers", exact: true })
       .first()
       .waitFor();
     assert.deepEqual(
@@ -712,15 +712,16 @@ for (const [part, size] of [
     await offer.waitFor();
     await offer.scrollIntoViewIfNeeded();
     const badges = await offer.locator(".vy-sf-badge").allInnerTexts();
-    assert.ok(
-      badges.some((text) => /^Booking · One-time$/.test(text)),
-      badges.join(" | "),
+    // A part says what it means for the buyer, and nothing where its name or its price already does.
+    assert.deepEqual(badges.sort(), ["Booked time", "On hire"]);
+    await offer
+      .getByText("20 kWh included per bill. After that, €0.38 per kWh.")
+      .waitFor();
+    const [time] = await boxes(page.locator("main input[type=datetime-local]"));
+    const [order] = await boxes(
+      offer.getByRole("button", { name: "Add to cart" }),
     );
-    assert.ok(
-      badges.some((text) => /^Rental · One-time$/.test(text)),
-      badges.join(" | "),
-    );
-    assert.ok(badges.includes("Metered usage"), badges.join(" | "));
+    assert.ok(time.bottom < order.y, "The time stands before the button");
     const [list] = await boxes(offer.locator(".vy-sf-bundle-lines"));
     const prices = await boxes(offer.locator(".vy-sf-bundle-line > strong"));
     assert.equal(prices.length, 3);

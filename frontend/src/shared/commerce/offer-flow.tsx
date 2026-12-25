@@ -1,26 +1,23 @@
-/** One published offer as a shopper uses it: its live sections, the steps its model declares and what each of them does. The storefront page and the embeddable element render exactly this. */
+/** One published offer as a shopper uses it: what it is, its times, what it includes with its price, and the quote a shopper may ask for. The storefront page and the embeddable element render exactly this. */
 import { useState } from "react";
 import {
   actionText,
   CommerceFlow,
-  commitmentText,
   storefrontText,
   type StorefrontTaskBundle,
 } from "../../kit/storefront";
 import { useQuery } from "../../kit/query";
-import { Button, Notice } from "../../kit/ui";
-import { buyerVerb, useBuyerActions } from "./buyer-actions";
-import type { BookedTime } from "./offer-model";
+import { Notice } from "../../kit/ui";
+import { buyerVerb, quotable, useBuyerActions } from "./buyer-actions";
 import {
-  addOffer,
   CapacityPanel,
   EntitlementPanel,
   OfferPanel,
+  timeNames,
   UsagePanel,
   type PanelNotice,
 } from "./OfferPanels";
 import {
-  useCapacity,
   useOffer,
   useOfferShop,
   type Offer,
@@ -28,24 +25,44 @@ import {
 } from "./offer-session";
 
 const CHOICES = 50;
-/** The operations that put the whole offer in the cart; the order itself is placed in the checkout. */
-const buys = new Set(["cart.create", "cart.offer", "checkout.complete"]);
-const reserves = (operation: string) =>
-  operation === "commerce.capacity.reserve" ||
-  buyerVerb(operation) === "reserve_allocation";
+/** The steps a price of one's own needs. Everything else an offer declares, such as finding a product, booking and ordering, is on the page itself. */
+const quotes = (operation: string) =>
+  ["request_quote", "commit_agreement"].includes(buyerVerb(operation) ?? "");
 
-/** The steps the shop resolves for the offer. */
-export function useOfferSteps(profile: string) {
-  const { scope, request } = useOfferShop();
-  const query = useQuery<StorefrontTaskBundle>(
-    ["offers", scope, "steps", profile],
+/** The declared steps that lead to a price of one's own, each once. */
+export function quoteSteps(bundle?: StorefrontTaskBundle) {
+  const seen = new Set<string>();
+  const blocks = (bundle?.blocks ?? []).filter(({ operation }) => {
+    if (!quotes(operation) || seen.has(operation)) return false;
+    seen.add(operation);
+    return true;
+  });
+  return bundle && blocks.length ? { ...bundle, blocks } : undefined;
+}
+
+/** The quote steps of an offer where the shop really takes them: a shopper is not shown a step that ends in a refusal. */
+function useQuoteSteps(offer: Offer, enabled: boolean) {
+  const { scope, request, accountHref } = useOfferShop();
+  // On another origin nobody is signed in: the steps lead to the shop, and only an offer without a price needs them.
+  const wanted =
+    enabled &&
+    offer.status === "ready" &&
+    (!accountHref || offer.missingProduct);
+  const steps = useQuery<StorefrontTaskBundle>(
+    ["offers", scope, "steps", offer.modelId],
     async () =>
       (await request(
-        `/store-api/commerce/tasks/${encodeURIComponent(profile)}`,
+        `/store-api/commerce/tasks/${encodeURIComponent(offer.modelId)}`,
       )) as StorefrontTaskBundle,
-    { enabled: !!profile, staleMs: 15_000 },
+    { enabled: wanted, staleMs: 15_000 },
   );
-  return { bundle: query.data, failed: query.status === "error" };
+  const bundle = wanted ? quoteSteps(steps.data) : undefined;
+  const admitted = useQuery<boolean>(
+    ["offers", scope, "quotes", offer.modelId],
+    () => quotable(request, offer.modelId),
+    { enabled: !!bundle && !accountHref, staleMs: 15_000 },
+  );
+  return accountHref || admitted.data ? bundle : undefined;
 }
 
 /** The state of one offer on a page and `run`, which does what a declared action really does here and says what came of it. */
@@ -57,64 +74,31 @@ export function useOfferFlow(
   const t = storefrontText(locale);
   const { scope, request, accountHref } = useOfferShop();
   const [productId, setProductId] = useState("");
-  const [picked, setPicked] = useState("");
   const [notice, setNotice] = useState<PanelNotice>();
   const [busy, setBusy] = useState(false);
-  const search = async () =>
-    (await request("/store-api/product", { limit: CHOICES })) as {
-      elements?: OfferProduct[];
-      total?: number;
-    };
   const known = useOffer(profile, pageProducts, productId);
   // A page without a product list still lets the shopper choose where the offer leaves the product open.
-  const choices = useQuery(["offers", scope, "choices"], search, {
-    enabled: known.choosesProduct && !pageProducts.length,
-    staleMs: 15_000,
-  });
+  const choices = useQuery(
+    ["offers", scope, "choices"],
+    async () =>
+      (await request("/store-api/product", { limit: CHOICES })) as {
+        elements?: OfferProduct[];
+      },
+    {
+      enabled: known.choosesProduct && !pageProducts.length,
+      staleMs: 15_000,
+    },
+  );
   const offer = useOffer(
     profile,
     pageProducts.length ? pageProducts : (choices.data?.elements ?? []),
     productId,
   );
-  const { model, times } = offer;
-  const time = times.find(({ key }) => key === picked) ?? times[0];
-  const capacity = useCapacity(time?.resource ?? "", time?.key);
-  const runBuyerAction = useBuyerActions(model, locale);
+  const runBuyerAction = useBuyerActions(offer.model, locale);
 
   async function act(operation: string): Promise<PanelNotice | undefined> {
     const action = actionText(t, operation);
-    if (reserves(operation)) {
-      const slot = time && offer.windowOf(time.key)?.slot;
-      if (!time || !capacity.pool || !capacity.reserve)
-        return { tone: "neutral", text: t("capacityUnavailable") };
-      if (!slot) return { tone: "neutral", text: t("slotRequiredForCart") };
-      try {
-        await capacity.reserve(slot);
-        return {
-          tone: "neutral",
-          text: t("slotReservedStatus", { slot: slot.label }),
-        };
-      } catch {
-        return {
-          tone: "danger",
-          text: t("slotReserveFailed", { slot: slot.label }),
-        };
-      }
-    }
-    if (buys.has(operation)) return addOffer(offer, t);
-    if (operation === "catalog.search")
-      try {
-        const found = await search();
-        return {
-          tone: "neutral",
-          text: t("productsFound", {
-            count: found.total ?? found.elements?.length ?? 0,
-          }),
-        };
-      } catch {
-        return { tone: "danger", text: t("liveDataFailed") };
-      }
-    if (buyerVerb(operation) && accountHref)
+    if (accountHref)
       return {
         tone: "neutral",
         text: t("continueInShop", { action }),
@@ -128,25 +112,20 @@ export function useOfferFlow(
         tone: "danger",
         text: t("actionRefused", { action, reason: outcome.reason }),
       };
-    if (outcome.kind === "quoted")
-      return {
-        tone: "neutral",
-        text: t("quoteReady", { action, total: outcome.total }),
-      };
-    const { receipt } = outcome;
-    const proof = [...receipt.events, ...receipt.affectedIds, outcome.total]
-      .filter(Boolean)
-      .join(" · ");
-    return {
-      tone: "neutral",
-      text: `${t("actionDone", { action })} ${t("actionReceipt")}: ${proof || receipt.idempotencyKey}`,
-    };
+    const { total = "" } = outcome;
+    const text =
+      outcome.kind === "quoted"
+        ? t("quoteReady", { action, total })
+        : total
+          ? t("quotePrice", { total })
+          : buyerVerb(operation) === "commit_agreement"
+            ? t("quoteAccepted")
+            : t("actionDone", { action });
+    return { tone: "neutral", text };
   }
 
   return {
     offer,
-    time,
-    pickTime: setPicked,
     setProductId,
     notice,
     busy,
@@ -164,36 +143,7 @@ export function useOfferFlow(
   };
 }
 
-/** The names of booked times. Two times of one pool are told apart by the products they are sold as, or by what is booked. */
-function timeNames(
-  offer: Offer,
-  t: ReturnType<typeof storefrontText>,
-): string[] {
-  const { times } = offer;
-  const linesOf = (time: BookedTime) =>
-    offer.lines.filter((line) => time.lines.includes(line.lineId));
-  const products = times.map((time) =>
-    linesOf(time)
-      .flatMap((line) => offer.productOf(line)?.name ?? [])
-      .join(", "),
-  );
-  return times.map((time, index) => {
-    const others = times.flatMap((one, at) =>
-      at !== index && one.resource === time.resource ? [at] : [],
-    );
-    if (!others.length) return time.resource;
-    const own = products[index]!;
-    return own && others.every((at) => products[at] !== own)
-      ? own
-      : linesOf(time)
-          .map((line) =>
-            commitmentText(t, line.commitment as "loan_and_return"),
-          )
-          .join(", ");
-  });
-}
-
-/** Everything a shopper sees and does with one published offer. */
+/** Everything a shopper sees and does with one published offer, in the order of a purchase: the time, what is included and its price, the cart. */
 export function OfferFlow({
   profile,
   products = [],
@@ -204,50 +154,46 @@ export function OfferFlow({
   products?: OfferProduct[];
   locale: string;
 }) {
-  const t = storefrontText(locale);
   const flow = useOfferFlow(profile, products, locale);
   // At the counter somebody else buys: the offer and its time are sold there, the buyer's own records and steps are not.
   const own = useOfferShop().buyer !== "counter";
-  const steps = useOfferSteps(
-    own && flow.offer.status === "ready" ? profile : "",
-  );
-  const { offer, time, notice } = flow;
+  /** Counts the purchases, so that the next one starts without the times of the last. */
+  const [sold, setSold] = useState(0);
+  const { offer, notice } = flow;
+  const steps = useQuoteSteps(offer, own);
+  const names = timeNames(offer, locale);
   const has = (commitment: string) =>
     offer.lines.some((line) => line.commitment === commitment);
   return (
     <div className="vy-sf-offer-flow">
-      <OfferPanel offer={offer} locale={locale} onProduct={flow.setProductId} />
-      {offer.times.length > 1 && (
-        <section aria-label={t("reserveSlot")}>
-          {offer.times.map(({ key }, index) => (
-            <Button
-              type="button"
-              key={key}
-              tone={time?.key === key ? "primary" : "secondary"}
-              onClick={() => flow.pickTime(key)}
-            >
-              {timeNames(offer, t)[index]}{" "}
-              {offer.windowOf(key)?.id && offer.windowOf(key)?.slot.label}
-            </Button>
+      <OfferPanel
+        offer={offer}
+        locale={locale}
+        onProduct={flow.setProductId}
+        onAdded={() => setSold((before) => before + 1)}
+      >
+        {offer.times.length > 0 &&
+          offer.times.map((time, index) => (
+            <CapacityPanel
+              key={`${time.key}:${sold}`}
+              resource={time.resource}
+              time={time.key}
+              slots={offer.slots}
+              preset={offer.windowOf(time.key)?.slot.id ?? ""}
+              locale={locale}
+              title={names[index]}
+            />
           ))}
-        </section>
+      </OfferPanel>
+      {own && has("grant_access") && (
+        <EntitlementPanel locale={locale} optional />
       )}
-      {time && (
-        <CapacityPanel
-          key={time.key}
-          resource={time.resource}
-          time={time.key}
-          slots={offer.slots}
-          locale={locale}
-        />
-      )}
-      {own && has("grant_access") && <EntitlementPanel locale={locale} />}
       {own && has("meter_usage") && (
-        <UsagePanel locale={locale} modelId={profile} />
+        <UsagePanel locale={locale} modelId={profile} optional />
       )}
-      {own && offer.status === "ready" && (
+      {steps && (
         <CommerceFlow
-          {...steps}
+          bundle={steps}
           busy={flow.busy}
           locale={locale}
           onSelectAction={(_step, action) => flow.run(action.operation)}

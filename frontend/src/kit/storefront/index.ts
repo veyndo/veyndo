@@ -24,6 +24,12 @@ export {
   recordKindText,
   money,
   momentText,
+  dateText,
+  windowText,
+  freeText,
+  periodText,
+  chargePeriod,
+  perPeriodText,
   day,
 } from "./storefront-i18n";
 export {

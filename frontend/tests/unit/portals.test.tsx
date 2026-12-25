@@ -286,13 +286,13 @@ describe("which surface a business uses", () => {
 });
 
 describe("records", () => {
-  it("names an overdue return, its deposit and the published version", () => {
+  it("names an overdue return, its deposit and the offer without its version", () => {
     const [row] = recordRows("rentals", records, models, "en-GB", 300);
     expect(row).toMatchObject({
       late: true,
       endsAt: 200,
       orderNumber: "10001",
-      model: "Lift by the day 1.0.0",
+      model: "Lift by the day",
       amounts: [{ kind: "deposit", amount: 250, currency: "EUR" }],
     });
     expect(row!.startsAt).toBeUndefined();
@@ -321,10 +321,10 @@ describe("records", () => {
       models,
       "en-GB",
     );
-    expect(row!.model).toBe("Lift for a weekend 1.0.0");
+    expect(row!.model).toBe("Lift for a weekend");
   });
 
-  it("states a share with what refunds took back and what the shop calls the order", () => {
+  it("states a share with what refunds took back", () => {
     const rows = recordRows(
       "payouts",
       {
@@ -372,7 +372,8 @@ describe("records", () => {
       { kind: "paid_back", amount: 10 },
       { kind: "set_off", amount: 5 },
     ]);
-    expect(rows[0]!.orderState).toBe("Neu");
+    // A partner reads its money, not how the shop files the order.
+    expect(rows[0]!.orderState).toBeUndefined();
     // The share of a bill of metered use names the time it is for.
     const [use] = recordRows(
       "payouts",
@@ -380,7 +381,7 @@ describe("records", () => {
       models,
       "de-DE",
     );
-    expect(use!.title).toBe(`${rows[0]!.title}, 2027-03`);
+    expect(use!.title).toBe(`${rows[0]!.title}, März 2027`);
     expect(rows[2]!.amounts).toMatchObject([
       { kind: "share", amount: 70 },
       { kind: "refunded", amount: 10 },
@@ -425,7 +426,7 @@ describe("page documents", () => {
       rentals.compareDocumentPosition(screen.getByText("Orders of the shop")),
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     // The document decides; the starting sections are not added to it.
-    expect(screen.queryByText("Access rights")).toBeNull();
+    expect(screen.queryByText("Your access")).toBeNull();
   });
 });
 
@@ -561,7 +562,7 @@ describe("partner portal", () => {
       "10001",
     );
     const offers = screen.getByRole("region", {
-      name: "Offers you take part in",
+      name: "Offers you have a share in",
     });
     await within(offers).findAllByText(/Product BAG/);
     expect(offers).toHaveTextContent("Bag by a partner");
@@ -627,23 +628,30 @@ describe("counter", () => {
   it("holds a time per booking for the open sale and adds the whole offer", async () => {
     models = [rental];
     const { sell, command } = counter();
-    const book = async (from: string, to: string) => {
-      fireEvent.change(await screen.findByLabelText("Start"), {
+    // Every booking has its own time on the page, one below the other.
+    const book = async (
+      index: number,
+      from: string,
+      to: string,
+      says: RegExp,
+    ) => {
+      fireEvent.change((await screen.findAllByLabelText("Start"))[index]!, {
         target: { value: `2027-03-01T${from}` },
       });
-      fireEvent.change(screen.getByLabelText("End"), {
+      fireEvent.change(screen.getAllByLabelText("End")[index]!, {
         target: { value: `2027-03-01T${to}` },
       });
-      fireEvent.click(screen.getByRole("button", { name: "Reserve window" }));
-      await screen.findByText(new RegExp(`${from}.*is reserved for you\\.`));
+      fireEvent.click(
+        screen.getAllByRole("button", { name: "Reserve this time" })[index]!,
+      );
+      await screen.findByText(says);
     };
-    await book("09:00", "17:00");
+    await book(0, "09:00", "17:00", /9am to 5pm is reserved for you\.$/);
     // The appointment and the loan are two bookings; one reservation does not stand for both.
     fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
-    await screen.findByText("Select a time window before adding this offer.");
+    await screen.findByText("Please choose a time first.");
     expect(sell).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Rental" }));
-    await book("18:00", "19:00");
+    await book(1, "18:00", "19:00", /6pm to 7pm is reserved for you\.$/);
     expect(sent("/api/merchant/commerce/capacity/reserve")).toMatchObject([
       { resourceKey: "lift", quantity: 1, cartId: "cart-1" },
       { resourceKey: "lift", quantity: 1, cartId: "cart-1" },
@@ -679,7 +687,7 @@ describe("counter", () => {
   it("asks the shop's own routes outside the register's channel, which serves only cashiers", async () => {
     models = [rental];
     counter();
-    await screen.findByLabelText("Start");
+    await screen.findAllByLabelText("Start");
     const shopper = request.mock.calls.filter(([path]) =>
       String(path).startsWith("/store-api/"),
     );
@@ -761,7 +769,7 @@ describe("staff tasks", () => {
   it("says that a shop which only delivers has no such task", async () => {
     show([line("deliver", "BAG")]);
     expect(
-      await screen.findByText(/nothing to hand over, let in or perform/),
+      await screen.findByText(/nothing to hand over, nobody to let in/),
     ).toBeInTheDocument();
     expect(headings()).toEqual([]);
   });

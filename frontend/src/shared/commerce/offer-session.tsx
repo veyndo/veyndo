@@ -26,6 +26,7 @@ import {
   resolveLineProduct,
   sellableLines,
   takenLines,
+  type Booking,
   type CatalogProductOption,
   type CommitmentSpec,
   type DeclaredSlot,
@@ -192,7 +193,7 @@ type OfferShop = {
   windows: ReadonlyMap<string, ChosenWindow>;
   chooseWindow: (time: string, window: ChosenWindow | undefined) => void;
   /** Reservations no cart line stands for yet, by booked time. */
-  reserved: Map<string, string>;
+  reserved: Map<string, Booking>;
   /** The parts taken where an offer leaves a choice, by offer. */
   taken: ReadonlyMap<string, ReadonlySet<string>>;
   /** Takes one part of a group in place of the one taken before. */
@@ -220,7 +221,7 @@ export function OfferSession({
 > & {
   children: ReactNode;
 }) {
-  const reserved = useRef(new Map<string, string>()).current;
+  const reserved = useRef(new Map<string, Booking>()).current;
   const [chosen, setChosen] = useState<
     ReadonlyMap<string, ReadonlyMap<string, ChosenWindow>>
   >(new Map());
@@ -422,8 +423,12 @@ export function useOffer(
   const slots = readSlots(model);
   const productOf = (line: CommitmentSpec) =>
     resolveLineProduct(model, line, products, productId);
+  // Several times, or a reviewed composition, need their own reservation each.
+  const reservesEach = times.length > 1 || !!model?.parameters?.composedOf;
+  /** The chosen time; the first declared one stands for it only where the offer is sold with it. */
   const windowOf = (time: string): ChosenWindow | undefined =>
-    shop.windows.get(time) ?? (slots[0] && { slot: slots[0] });
+    shop.windows.get(time) ??
+    (reservesEach ? undefined : slots[0] && { slot: slots[0] });
   // Every line is sold at the price of a product; the shop cannot sell an offer that lacks one.
   const missingProduct = lines.some((line) => !productOf(line));
   const build = (): OfferBuildResult => {
@@ -437,8 +442,7 @@ export function useOffer(
       first?.slot,
       first?.id ?? "",
       statedMetering(model),
-      // Several times, or a reviewed composition, need their own reservation each.
-      times.length > 1 || model?.parameters?.composedOf
+      reservesEach
         ? new Map(
             times.flatMap(({ key, lines }) => {
               const window = shop.windows.get(key);
@@ -533,22 +537,34 @@ export function useCapacity(resource: string, time = resource) {
     { enabled: !!resource },
   );
   const total = query.data?.pool?.totalCapacity ?? 0;
+  const own = `${tenant}:${time}`;
+  /** What others hold: the shopper gives the own time back before taking another one. */
+  const taken = () => {
+    const all = query.data?.allocations ?? [];
+    const mine = reserved.get(own)?.slot;
+    const at = mine
+      ? all.findIndex(
+          (one) => one.startsAt === mine.startsAt && one.endsAt === mine.endsAt,
+        )
+      : -1;
+    return all.map((one, index) =>
+      index === at ? { ...one, quantity: one.quantity - 1 } : one,
+    );
+  };
   return {
     error: query.status === "error",
     loading: !!resource && !query.data && query.status !== "error",
     pool: query.data?.pool ?? null,
-    remaining: (period: Period) =>
-      freeUnits(total, query.data?.allocations ?? [], period),
+    remaining: (period: Period) => freeUnits(total, taken(), period),
     /** Reserves one unit for the cart in place of the time chosen before; the server decides and refuses a full window. */
     reserve: holds
       ? async (slot: DeclaredSlot) => {
-          const own = `${tenant}:${time}`;
           const before = reserved.get(own);
           try {
             if (before) {
               reserved.delete(own);
               chooseWindow(time, { slot });
-              await holds.release(before);
+              await holds.release(before.id);
             }
             const held = await holds.reserve({
               resourceKey: resource,
@@ -556,7 +572,7 @@ export function useCapacity(resource: string, time = resource) {
               endsAt: slot.endsAt,
               quantity: 1,
             });
-            reserved.set(own, held.id);
+            reserved.set(own, { slot, id: held.id });
             chooseWindow(time, { slot, id: held.id });
           } finally {
             cache.invalidate(key);

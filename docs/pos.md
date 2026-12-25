@@ -133,7 +133,7 @@ products. Choose the time where the offer books one, check the price and select 
 cart**. The register holds that time for the open sale and adds every line of the offer
 together, in the prices of this sale. The completed sale is one order with one agreement of
 the version on sale, the same as in the storefront. A rental appears under
-**Machines & reservations**, and an access right starts with the payment.
+**Lent & reserved**, and an access right starts with the payment.
 
 An offer is sold whole: the server refuses to complete a sale that contains only some of its lines.
 An offer that combines several models is a sale of its own; sell other goods in the next sale. The

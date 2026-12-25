@@ -76,7 +76,7 @@ it("lists every open obligation in words and keeps the order from being complete
   ]);
   expect(screen.getByRole("button", { name: /Complete/ })).toBeDisabled();
   expect(
-    screen.getByText("This order still has open obligations."),
+    screen.getByText("Something is still to be done for this order."),
   ).toBeInTheDocument();
 });
 
@@ -140,31 +140,15 @@ it("explains a completion the server refuses with the steps of the reloaded orde
   fireEvent.click(await screen.findByRole("button", { name: /Complete/ }));
   expect(await screen.findByRole("list", { name: "Still open" })).toBeVisible();
   expect(screen.getByRole("alert")).toHaveTextContent(
-    "This order still has open obligations.",
+    "Something is still to be done for this order.",
   );
 });
 
 it.each([
-  [
-    "en-GB",
-    "Confirm: Perform the service",
-    "Confirm: Hand over the rental item",
-  ],
-  [
-    "de-DE",
-    "Bestätigen: Leistung erbringen",
-    "Bestätigen: Mietgegenstand übergeben",
-  ],
-  [
-    "fr-FR",
-    "Confirmer: Réaliser la prestation",
-    "Confirmer: Remettre l’objet loué",
-  ],
-  [
-    "es-ES",
-    "Confirmar: Prestar el servicio",
-    "Confirmar: Entregar el artículo de alquiler",
-  ],
+  ["en-GB", "Confirm: Do the work", "Confirm: Hand over"],
+  ["de-DE", "Bestätigen: Arbeit erledigen", "Bestätigen: Übergeben"],
+  ["fr-FR", "Confirmer: Faire le travail", "Confirmer: Remettre"],
+  ["es-ES", "Confirmar: Hacer el trabajo", "Confirmar: Entregar"],
 ])(
   "confirms the steps nothing else records in %s",
   async (locale, service, rental) => {

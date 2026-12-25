@@ -2,6 +2,7 @@
 import { returnToCollection } from "../../../../components/catalog/ui/storefront/catalog/product-url";
 import { commercePage } from "../../../../extensions/apps/site-builder/commerce-layout";
 import { usePublishedSite } from "../../../../extensions/apps/site-builder/storefront/PublishedSite";
+import { browserSessionCandidate } from "../../shared/api/browser-session";
 import { openConsent } from "../../shared/legal/consent-store";
 import { StorefrontAppNavigation } from "../../shared/apps/AppSurfaces";
 import StorefrontHeaderView from "./StorefrontHeaderView";
@@ -12,13 +13,11 @@ import "../../shared/styles/apps.css";
 import "../../shared/styles/workbench.css";
 import "../styles/shop.css";
 
-import { storefrontText } from "../../kit/storefront";
 import { useLocale } from "../../shared/i18n/i18n";
 import { OfferPageLinks } from "./OfferSurfacePage";
 import { useStorefront } from "./StorefrontContext";
 export default function StorefrontHeader() {
   const { locale } = useLocale();
-  const sft = storefrontText(locale);
   const {
     company,
     salesChannel,
@@ -50,13 +49,13 @@ export default function StorefrontHeader() {
       collectionLayout={!!commercePage(pages, salesChannel, "category")}
       navigation={
         <>
-          <a href="#commerce-flow">{sft("businessModels")}</a>
           <OfferPageLinks locale={locale} />
           <StorefrontAppNavigation />
         </>
       }
       onAccount={() => setAccount("overview")}
-      onMerchant={onMerchant}
+      // The way back for somebody of the team; a buyer has nothing to do there.
+      onMerchant={browserSessionCandidate() ? onMerchant : undefined}
       onConsent={openConsent}
       onBag={openBag}
       query={query}

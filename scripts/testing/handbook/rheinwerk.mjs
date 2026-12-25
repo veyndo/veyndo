@@ -41,7 +41,10 @@ export default async function take({ base, shop, studio, storefront }) {
     );
     await offer.getByLabel("Start").first().fill(`${day}T${from}`);
     await offer.getByLabel("End").first().fill(`${day}T${until}`);
-    await offer.getByRole("button", { name: "Reserve window" }).first().click();
+    await offer
+      .getByRole("button", { name: "Reserve this time" })
+      .first()
+      .click();
     const held = offer.getByText(/is reserved for you/).first();
     await held.waitFor();
     return held;
@@ -220,7 +223,7 @@ export default async function take({ base, shop, studio, storefront }) {
       "order-obligations",
       "orders",
       async (page) => {
-        const owed = region(page, "What is still owed");
+        const owed = region(page, "Still to do");
         await owed.getByRole("row").nth(1).waitFor();
         await top(owed);
       },
@@ -230,12 +233,12 @@ export default async function take({ base, shop, studio, storefront }) {
       "end-part-preview",
       "orders",
       async (page) => {
-        const owed = region(page, "What is still owed");
+        const owed = region(page, "Still to do");
         const part = owed
           .getByRole("table", { name: "Parts of the offer" })
           .getByRole("row")
           .filter({ hasText: "Wood chipper, one day" });
-        await part.getByRole("button", { name: /^End this part/ }).click();
+        await part.getByRole("button", { name: /^End this/ }).click();
         await page
           .getByRole("dialog")
           .getByText(/^You owe the customer/)
@@ -382,7 +385,7 @@ export default async function take({ base, shop, studio, storefront }) {
       "/#booking/workshop-day",
       async (page) => {
         await reserve(page.getByRole("main"), 14, "09:00", "17:00");
-        await page.getByText("Combined offer").evaluate((node) => {
+        await page.getByText("What’s included").evaluate((node) => {
           node.scrollIntoView({ block: "start" });
           scrollBy({ top: -90, behavior: "instant" });
         });
