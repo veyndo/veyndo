@@ -523,10 +523,10 @@ def one_address(day):
     assert order['billingAddress']['country'] == 'AT' and order['shippingAddress'] is None and order['shippingAddressId'] is None, order
     passed('when nothing travels the address of the invoice counts for tax, methods and order; the delivery address waits for goods')
     next_week = tuple(moment + 7 * 86_400 for moment in window)
-    shown_prices(signed_in, lambda guest: studio(day, guest, next_week), book, mug, vienna)
+    shown_prices(signed_in, lambda guest: studio(day, guest, next_week), book, mug, vienna, window)
 
 
-def shown_prices(signed_in, booked, book, mug, vienna):
+def shown_prices(signed_in, booked, book, mug, vienna, window):
     """The listing and the product page name the price the cart charges for a product, and the one it has in the other kind of purchase."""
     def shown(buyer, *ids):
         """What each product costs beside the cart, in an offer of which nothing travels and in one with a delivery."""
@@ -554,6 +554,15 @@ def shown_prices(signed_in, booked, book, mug, vienna):
     second = call('/store-api/checkout/cart', {'session': 'second'}, buyer.headers)
     buyer.headers['sw-context-token'] = second['token']
     assert charged(buyer.put(*booked(buyer))) == {part: 25.0 for part in parts}, buyer.cart['price']
+    # A download in an offer travels no more than the room it comes with. The shop says so before anything is in the cart.
+    room, script = product('A room for a talk'), product('The talk to read', digital=True)
+    talk = published_sale.publish(call, AH, 'talk-day', [published_sale.part(SLOT, room, 'set'), published_sale.part(GOODS, script)])
+    [download] = [line['lineId'] for line in talk['offerPlan']['lines'] if line['commitment'] == 'deliver']
+    buyer = signed_in(vienna, lambda guest: studio(talk, guest, tuple(moment + 14 * 86_400 for moment in window)))
+    said = {model['id']: model.get('digitalLines') for model in buyer('/store-api/commerce/models', method='GET')['models']}
+    assert said['talk-day'] == [download] and said['filming-day'] is None and said['filming-camera'] is None, said
+    assert buyer.cart['requiresShipping'] is False and charged(buyer) == {room: 25.0, script: 25.0}, buyer.cart['price']
+    assert shown(buyer, room) == [(25.21, 25.0, None)], shown(buyer, room)
     # Whoever has one country reads one price.
     assert shown(signed_in(ADDRESS, lambda _: [goods(book)]), *parts, book, mug) == [(25.0, None, None)] * (len(parts) + 2)
     passed('the listing and the product page name the price the cart will charge, for a purchase of which nothing travels too')

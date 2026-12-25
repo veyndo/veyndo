@@ -4,8 +4,9 @@ use super::sale::{self, OnSale};
 use crate::foundation::App;
 use serde::Serialize;
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use veyndo_catalog::store::{catalog_reads, references};
+use veyndo_checkout::domain::quote_view::digital;
 use veyndo_core::Result;
 use veyndo_core::request_context::RequestContext;
 use veyndo_host::profile::CommitmentSpec;
@@ -34,6 +35,8 @@ pub(super) struct Missing {
 struct Stock {
     /// The names under which offers find a product: its ID or its number.
     products: BTreeSet<String>,
+    /// Those of them that are downloads.
+    digital: BTreeSet<String>,
     /// Whether there is any product to choose.
     goods: bool,
     places: BTreeSet<String>,
@@ -41,6 +44,9 @@ struct Stock {
 
 impl Stock {
     async fn read(a: &App, h: &RequestContext, tenant: &str, offers: &[&OnSale]) -> Result<Self> {
+        if offers.is_empty() {
+            return Ok(Self::default());
+        }
         let lines = || offers.iter().flat_map(|offer| parts(offer));
         let named: BTreeSet<String> = lines()
             .filter_map(|(offer, line)| offer.price_product(line))
@@ -60,16 +66,24 @@ impl Stock {
         let ids: Vec<String> = known.values().cloned().collect();
         let seen = catalog_reads::by_ids(&a.core, tenant, &ids).await?;
         let seen = filter_channel(&a.core, h, seen).await?;
-        let seen: BTreeSet<&str> = seen.iter().map(|product| product.id.as_str()).collect();
-        Ok(Self {
-            products: known
-                .into_iter()
-                .filter(|(_, id)| seen.contains(id.as_str()))
-                .map(|(name, _)| name)
-                .collect(),
+        let seen: BTreeMap<&str, bool> = (seen.iter())
+            .map(|product| (product.id.as_str(), digital(&product.extra)))
+            .collect();
+        let mut stock = Self {
             goods,
             places: places.into_iter().collect(),
-        })
+            ..Self::default()
+        };
+        for (name, id) in known {
+            let Some(is_digital) = seen.get(id.as_str()) else {
+                continue;
+            };
+            if *is_digital {
+                stock.digital.insert(name.clone());
+            }
+            stock.products.insert(name);
+        }
+        Ok(stock)
     }
 }
 
@@ -114,6 +128,16 @@ fn missing(offer: &OnSale, stock: &Stock) -> Vec<Missing> {
         .collect()
 }
 
+/// The lines that sell a download, by their IDs: nothing of them travels, whatever the offer calls them. A page tells the price
+/// of an offer by it before anything is in the cart.
+fn digital_lines(offer: &OnSale, stock: &Stock) -> Vec<String> {
+    let is_digital = |line: &CommitmentSpec| {
+        (offer.price_product(line)).is_some_and(|name| stock.digital.contains(&name))
+    };
+    let lines = parts(offer).filter(|(_, line)| is_digital(line));
+    lines.map(|(_, line)| line.line_id.clone()).collect()
+}
+
 /// Whether a purchase is left when nobody can take the parts that lack something: whatever everybody takes is there, and one
 /// part of each choice.
 pub(super) fn buyable(offer: &OnSale, missing: &[Missing]) -> bool {
@@ -133,14 +157,12 @@ pub(super) async fn lacking(
     tenant: &str,
     offers: &[&OnSale],
 ) -> Result<Vec<Vec<Missing>>> {
-    if offers.is_empty() {
-        return Ok(Vec::new());
-    }
     let stock = Stock::read(a, h, tenant, offers).await?;
     Ok(offers.iter().map(|offer| missing(offer, &stock)).collect())
 }
 
-/// Says of each listed model whether this customer can buy it now. A model the shop does not run is no offer.
+/// Says of each listed model whether this customer can buy it now, and which of its lines are downloads. A model the shop does
+/// not run is no offer.
 /// `explain` adds what is missing, for the merchant.
 pub(super) async fn mark(
     a: &App,
@@ -158,16 +180,20 @@ pub(super) async fn mark(
         }
     }
     let known: Vec<&OnSale> = offers.iter().map(|(_, offer)| offer).collect();
-    let mut lacking = lacking(a, h, tenant, &known).await?.into_iter();
+    let stock = Stock::read(a, h, tenant, &known).await?;
     for model in models.iter_mut().filter_map(Value::as_object_mut) {
         model.insert("buyable".into(), json!(false));
     }
     for (index, offer) in &offers {
-        let missing = lacking.next().unwrap_or_default();
+        let missing = missing(offer, &stock);
         let Some(model) = models[*index].as_object_mut() else {
             continue;
         };
         model.insert("buyable".into(), json!(buyable(offer, &missing)));
+        let digital = digital_lines(offer, &stock);
+        if !digital.is_empty() {
+            model.insert("digitalLines".into(), json!(digital));
+        }
         if explain {
             model.insert("missing".into(), json!(missing));
         }
@@ -185,6 +211,7 @@ mod tests {
             products: set(products),
             goods: !products.is_empty(),
             places: set(places),
+            ..Stock::default()
         }
     }
 
@@ -255,6 +282,14 @@ mod tests {
                     {"kind": "conditional", "from": "machine", "to": "course", "condition": "damaged"}],
             },
         }))
+    }
+
+    #[test]
+    fn an_offer_names_its_downloads_and_leaves_out_what_comes_later() {
+        let mut shop = stock(&["m", "v", "s"], &["machine"]);
+        assert_eq!(digital_lines(&choice(), &shop), [""; 0]);
+        shop.digital = ["v", "course"].map(str::to_owned).into();
+        assert_eq!(digital_lines(&choice(), &shop), ["visor:box"]);
     }
 
     #[test]

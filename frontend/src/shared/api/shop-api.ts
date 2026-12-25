@@ -14,7 +14,7 @@ import {
 import { browserCredential } from "./browser-session";
 import type { ConfigurationSnapshot } from "./configuration-types";
 import type { DeliveryDate } from "../commerce/arrivals";
-import type { UsageTariff } from "../commerce/offer-model";
+import type { PriceElsewhere, UsageTariff } from "../commerce/offer-model";
 export type CurrencyDefinition = {
   code: string;
   scale: number;
@@ -40,7 +40,13 @@ export type CurrencyContext = {
   rateSource: string;
   rateDate: string | null;
 };
-export type Product = {
+/** What a product costs in the other kind of purchase, where the shopper's two addresses make that another price. */
+type ElsewherePrice = {
+  price: number;
+  tax_rate: number;
+  calculated_price: Price;
+};
+export type Product = PriceElsewhere<ElsewherePrice> & {
   id: string;
   product_number?: string;
   parent_id?: string;
@@ -50,12 +56,6 @@ export type Product = {
   price: number;
   currency?: string;
   calculated_price?: Price;
-  /** Its price in an offer of which nothing travels, where the shopper's two addresses make that another one. */
-  withoutDelivery?: {
-    price: number;
-    tax_rate: number;
-    calculated_price: Price;
-  };
   tax_rate: number;
   stock: number;
   revision: number;

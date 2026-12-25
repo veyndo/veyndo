@@ -10,6 +10,7 @@ import {
   type AnyPart,
 } from "../../../frontend/src/kit/storefront";
 import { productURL } from "../../../components/catalog/ui/storefront/catalog/product-url";
+import { useShownPrice } from "../../../frontend/src/shared/commerce/offer-session";
 import { mediaImage } from "../../../frontend/src/shared/media/product-media";
 import type { Block, PartRef } from "./model";
 import type { SiteProduct } from "./Renderer";
@@ -104,6 +105,7 @@ export function SitePart({
   onAdd?: (id: string, quantity?: number) => void;
   onProduct?: (id: string) => void;
 }) {
+  const shownPrice = useShownPrice();
   if (block.part && isCinematic(block.part.id))
     return (
       <CinematicElement
@@ -143,7 +145,7 @@ export function SitePart({
       name: p.name,
       url: productURL(p),
       image: mediaImage(p.media) || undefined,
-      price: p.price,
+      price: shownPrice(p).unitPrice,
       currency: p.currency ?? "EUR",
       stock: p.stock ?? 0,
       description: p.description || undefined,

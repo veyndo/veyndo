@@ -29,8 +29,14 @@ import { observeScenes } from "./cinematic/scenes";
 import {
   OfferSession,
   useHasOfferSession,
+  useShownPrice,
 } from "../../../frontend/src/shared/commerce/offer-session";
-export type SiteProduct = {
+export type SiteProduct = Partial<
+  Pick<
+    Product,
+    "product_number" | "calculated_price" | "withoutDelivery" | "withDelivery"
+  >
+> & {
   id: string;
   name: string;
   price: number;
@@ -164,11 +170,12 @@ export default function SiteRenderer({
           },
         }
       : {};
+  const shownPrice = useShownPrice();
   const money = (p: SiteProduct) =>
     new Intl.NumberFormat(language, {
       style: "currency",
       currency: p.currency ?? "EUR",
-    }).format(p.price);
+    }).format(shownPrice(p).unitPrice);
   const sheet = (
     <article
       ref={root}

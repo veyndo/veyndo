@@ -44,8 +44,10 @@ and a download by the billing address as long as nothing in the cart travels. An
 kind of purchase. For a buyer whose two addresses are taxed differently the server states that price as well, as
 `withoutDelivery` (goods in an offer of which nothing travels) or `withDelivery` (a download in one with goods), each with
 `price`, `tax_rate` and `calculated_price`. The offer page takes the one that fits the parts of the purchase and the cart it
-joins; an offer of several parts is ordered on its own, so goods in the open cart do not change its price. No request can
-ask for a price: the cart and the order are priced by their own lines.
+joins; an offer of several parts is ordered on its own, so goods in the open cart do not change its price. A product sold in an
+offer only has the same price wherever the shop names it: on cards, on its page, in a comparison, in recommendations and in the
+sections of the page builder. As long as the offer leaves a choice in which nothing travels, that purchase is the one priced.
+No request can ask for a price: the cart and the order are priced by their own lines.
 
 Goods of one order that are needed at different times are separate deliveries with one shipping method. The delivery note of
 each lists the lines it was packed for.

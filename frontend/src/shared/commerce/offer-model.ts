@@ -75,6 +75,8 @@ export type ModelSummary = {
   published?: boolean;
   /** Whether the reader can buy it now: its products are for sale and its times have a place. Only the server knows; one of the release before says nothing. */
   buyable?: boolean;
+  /** The lines that sell a download, by their ID. Only the server knows the products without asking for them; one of the release before says nothing. */
+  digitalLines?: string[];
   capabilities?: string[];
   commitments?: CommitmentSpec[];
   parameters?: Record<string, unknown>;
@@ -223,21 +225,51 @@ export const pricedFor = <T extends PriceElsewhere<object>>(
   ...(travels ? product.withDelivery : product.withoutDelivery),
 });
 
-/** Whether something travels in the purchase of these lines; the server decides it in the same way for a cart (`travels` in domain/travel.rs). `goods` says whether something in the open cart does: an offer joins that cart, unless it has several parts and therefore an order of its own. */
-export const purchaseTravels = (
+/** Whether something travels in every purchase with these parts; the server decides it in the same way for a cart (`travels` in domain/travel.rs). A choice the shopper has not made can leave a purchase in which nothing does. `goods` says whether something in the open cart travels: an offer joins that cart, unless it has several parts and therefore an order of its own. */
+export function purchaseTravels(
   model: ModelSummary | undefined,
-  lines: CommitmentSpec[],
+  taken: ReadonlySet<string>,
   goods = false,
   productOf: (line: CommitmentSpec) => CatalogProductOption | undefined = () =>
     undefined,
-) =>
-  (goods && !model?.parameters?.composedOf) ||
-  lines.some(
-    (line) =>
-      (line.commitment === "deliver" ||
-        line.commitment === "loan_and_return") &&
-      !productOf(line)?.extra?.digital,
+) {
+  if (goods && !model?.parameters?.composedOf) return true;
+  const travels = (lines: CommitmentSpec[]) =>
+    lines.some(
+      (line) =>
+        (line.commitment === "deliver" ||
+          line.commitment === "loan_and_return") &&
+        !model?.digitalLines?.includes(line.lineId) &&
+        !productOf(line)?.extra?.digital,
+    );
+  const partTravels = (part: string) =>
+    travels(sellableLines(model).filter((line) => isIn(line, part)));
+  return (
+    travels(takenLines(model, taken)) ||
+    offerChoices(model).some(
+      (group) =>
+        !group.some((part) => taken.has(part)) && group.every(partTravels),
+    )
   );
+}
+
+/** The product at the price it has in this offer. Of several purchases it can be part of, one in which nothing travels decides, as on the page of the offer before a choice is made. */
+export function pricedInOffer<
+  T extends CatalogProductOption & PriceElsewhere<object>,
+>(model: ModelSummary, product: T, goods?: boolean): T {
+  const sold = (line: CommitmentSpec) =>
+    resolveLineProduct(model, line, [product], product.id);
+  const parts = offerChoices(model).flat();
+  const purchases = sellableLines(model)
+    .filter(sold)
+    .map((line) => new Set(parts.filter((part) => isIn(line, part))));
+  // A page that does not know the number by which the offer names the product judges the offer as it opens.
+  if (!purchases.length) purchases.push(new Set());
+  return pricedFor(
+    product,
+    purchases.every((taken) => purchaseTravels(model, taken, goods, sold)),
+  );
+}
 
 /** The commitments of an offer that no surface knows; such an offer is neither shown as another kind nor sold. */
 export const unknownCommitments = (model: ModelSummary | undefined) => [

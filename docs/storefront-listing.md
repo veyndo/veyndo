@@ -98,6 +98,10 @@ selected (disjunctive facets), so a shopper sees how many products another brand
 Each product carries the price the cart of the reader will charge for it. `withoutDelivery` or `withDelivery` is added for a
 buyer whose two addresses are taxed differently ([What is delivered, and when](checkout.md#what-is-delivered-and-when)).
 
+Known limit: `minPrice` and `maxPrice`, the sorts `price-asc` and `price-desc` and the `price` facet work with the price as it
+is stored, not with the tax of the buyer's country. Where that tax differs, a product close to a bound can show a price just
+outside it, two products with different tax rates can stand in the wrong order, and the facet counts by the stored prices.
+
 Cursors stay opaque: ID order keeps the product ID; the keyset sorts encode their key and the
 product ID; relevance pages by offset up to 10,000 products.
 

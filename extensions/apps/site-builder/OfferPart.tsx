@@ -15,6 +15,7 @@ import {
 import {
   useOffer,
   useOfferModels,
+  useShownPrice,
 } from "../../../frontend/src/shared/commerce/offer-session";
 import {
   CapacityPanel,
@@ -61,6 +62,7 @@ function PlacedProduct({
   onAdd?: (id: string, quantity?: number) => void;
 }) {
   const t = storefrontText(language);
+  const shownPrice = useShownPrice();
   const p = products.find((product) => product.id === productId);
   if (!p)
     return (
@@ -70,6 +72,7 @@ function PlacedProduct({
       />
     );
   const currency = p.currency ?? "EUR";
+  const price = shownPrice(p).unitPrice;
   const Part = offerBundle.Component;
   return (
     <Part
@@ -77,14 +80,14 @@ function PlacedProduct({
       bundleId={p.id}
       title={p.name}
       currency={currency}
-      totalPrice={p.price}
+      totalPrice={price}
       lines={[
         {
           id: p.id,
           label: p.name,
           commitment: "deliver",
           charge: "once",
-          price: p.price,
+          price,
           currency,
         },
       ]}

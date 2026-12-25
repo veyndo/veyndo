@@ -168,7 +168,7 @@ Customers see an offer only while they can buy it. The server decides this once,
 
 A built-in model you tick under **Active business models** names no product of yours, so customers see nothing of it at first. Studio writes below the model what is still missing. To sell it, put an offer together with your own products. The model you ticked still sorts the navigation of Studio and keeps the sections of the customer account.
 
-An offer of your own under **Offers** names the missing product or place in the same way, for example after you switched a product off. `GET /store-api/commerce/models` answers with `buyable` for every model. With `settings.read` it adds `missing`: the line, whether it `lacks` a `product` or a `place`, and the name of it. `GET /api/merchant/commerce/offers` returns both fields for each offer.
+An offer of your own under **Offers** names the missing product or place in the same way, for example after you switched a product off. `GET /store-api/commerce/models` answers with `buyable` for every model, and with `digitalLines` (line IDs) for one that sells downloads: nothing of those lines is delivered. With `settings.read` it adds `missing`: the line, whether it `lacks` a `product` or a `place`, and the name of it. `GET /api/merchant/commerce/offers` returns both fields for each offer.
 
 ### A product that needs a time
 

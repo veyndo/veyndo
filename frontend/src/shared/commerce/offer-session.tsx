@@ -22,6 +22,7 @@ import {
   offerLines,
   pricedBy,
   pricedFor,
+  pricedInOffer,
   purchaseTravels,
   productIsChoice,
   statedMetering,
@@ -391,16 +392,30 @@ export function useOfferModels(enabled = true) {
   return { models: query.data?.models, error: query.status === "error" };
 }
 
-/** How the shop sells a product it does not sell on its own, and whether anything travels in that purchase. A page without live offers around it, such as a preview in Studio, is told nothing. */
+/** How the shop sells a product it does not sell on its own. A page without live offers around it, such as a preview in Studio, is told nothing. */
 export function useSoldInOffer() {
+  const { data } = useListing(useContext(Shop), true);
+  return (product: string) => data?.inOffers.find(({ id }) => id === product);
+}
+
+/** What a page knows of a product it names a price for. */
+type ShownProduct = Parameters<typeof pricedInOffer>[1] & {
+  calculated_price?: { unitPrice: number };
+};
+
+/** Names a product at the price the cart will charge for it: beside what the cart holds or, where the shop sells it in an offer only, in the purchase of that offer. Every place that shows a price before the cart asks here. */
+export function useShownPrice() {
   const shop = useContext(Shop);
   const { data } = useListing(shop, true);
-  return (product: string) => {
-    const sold = data?.inOffers.find(({ id }) => id === product);
+  const soldInOffer = useSoldInOffer();
+  return <T extends ShownProduct>(product: T): T & { unitPrice: number } => {
+    const sold = soldInOffer(product.id);
     const model = data?.models.find(({ id }) => id === sold?.model);
-    const travels =
-      !model || purchaseTravels(model, sellableLines(model), shop?.goods);
-    return sold && { ...sold, travels };
+    const shown = model ? pricedInOffer(model, product, shop?.goods) : product;
+    return {
+      ...shown,
+      unitPrice: shown.calculated_price?.unitPrice ?? shown.price,
+    };
   };
 }
 
@@ -485,15 +500,15 @@ export function useOffer(
   const slots = readSlots(model);
   const sold = (line: CommitmentSpec) =>
     resolveLineProduct(model, line, products, productId);
-  /** The product of a line at the price it has in a purchase of these lines. */
-  const pricedIn = (bought: CommitmentSpec[]) => {
-    const travels = purchaseTravels(model, bought, shop.goods, sold);
+  /** The product of a line at the price it has in a purchase with these parts. */
+  const pricedWith = (parts: ReadonlySet<string>) => {
+    const travels = purchaseTravels(model, parts, shop.goods, sold);
     return (line: CommitmentSpec) => {
       const product = sold(line);
       return product && pricedFor(product, travels);
     };
   };
-  const productOf = pricedIn(lines);
+  const productOf = pricedWith(taken);
   // Several times, or a reviewed composition, need their own reservation each.
   const reservesEach = times.length > 1 || !!model?.parameters?.composedOf;
   /** The chosen time; the first declared one stands for it only where the offer is sold with it. */
@@ -544,22 +559,20 @@ export function useOffer(
     /** What the buyer gets with the purchase: every line outside the choices and those of the parts taken. */
     lines,
     /** The parts of which the buyer takes one, each with its lines. */
-    choices: offerChoices(model).map((group) => {
-      const others = lines.filter(
-        (line) => !group.some((part) => isIn(line, part)),
-      );
-      return group.map((part) => {
-        const own = offerLines(model).filter((line) => isIn(line, part));
-        return {
-          part,
-          lines: own,
-          /** The products of the part at the price they have once it is taken. */
-          productOf: pricedIn([...others, ...own]),
-          taken: taken.has(part),
-          take: () => shop.takePart(modelId, group, part),
-        };
-      });
-    }),
+    choices: offerChoices(model).map((group) =>
+      group.map((part) => ({
+        part,
+        lines: offerLines(model).filter((line) => isIn(line, part)),
+        /** The products of the part at the price they have once it is taken. */
+        productOf: pricedWith(
+          new Set(
+            [...taken].filter((one) => !group.includes(one)).concat(part),
+          ),
+        ),
+        taken: taken.has(part),
+        take: () => shop.takePart(modelId, group, part),
+      })),
+    ),
     /** What the shop adds by itself after the purchase. */
     later: laterLines(model),
     products,

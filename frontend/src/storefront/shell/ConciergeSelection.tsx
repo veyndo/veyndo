@@ -1,6 +1,7 @@
 /** Editable suggestions reuse native cards; variants and app inputs stay on the native detail page. */
 import { useId, useState } from "react";
 import type { Product } from "../../shared/api/shop-api";
+import { useShownPrice } from "../../shared/commerce/offer-session";
 import { useExperienceUIText } from "../../shared/i18n/experience-ui-i18n";
 import { useShopText } from "../../shared/i18n/shop-i18n";
 import Icon from "../../shared/ui/Icon";
@@ -32,6 +33,7 @@ export default function ConciergeSelection({
 }) {
   const { u } = useExperienceUIText();
   const { s } = useShopText();
+  const shownPrice = useShownPrice();
   const [compare, setCompare] = useState(compareInitially);
   const comparisonId = useId();
   const selected = [...new Set(ids)]
@@ -95,9 +97,7 @@ export default function ConciergeSelection({
                   <th scope="row">{u("comparisonPrice")}</th>
                   {comparable.map((p) => (
                     <td key={p.id}>
-                      <strong>
-                        {money(p.calculated_price?.unitPrice ?? p.price)}
-                      </strong>
+                      <strong>{money(shownPrice(p).unitPrice)}</strong>
                       <small>{s(business ? "net" : "gross")}</small>
                     </td>
                   ))}
