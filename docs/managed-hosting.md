@@ -36,11 +36,11 @@ Run them in that order after the first build. Two more jobs belong to load tests
 [runs the load harness](benchmarks.md). The template has no connector service, page builder
 or page verifier, so staging covers neither app deliveries nor a new generated page.
 
-Secrets never appear in the template:
-`argumentOverrides` generate the login passwords, `PLATFORM_SECRET_KEY` and
-`FACT_SIGNING_SEED` with `fn.randomSecret`, and the group `staging-shared` carries them.
-Core needs exactly 64 hexadecimal characters for the last two. Northflank does not say whether the
-length of a random secret counts characters or bytes, so the group takes the first 64.
+Secrets never appear in the template: the secret groups `staging-shared` and `staging-dataset`
+generate the login passwords, `PLATFORM_SECRET_KEY` and `FACT_SIGNING_SEED` with
+`fn.randomSecret`. Northflank evaluates the function once inside a group, keeps the value on later
+runs and counts its length in characters; Core needs exactly 64 hexadecimal characters for the last
+two. Do not generate them in `argumentOverrides`: Northflank does not evaluate the function there.
 The owner URI and admin login are linked only into the restricted group `staging-owner`
 (the setup jobs and `staging-dataset`), never into Core. Core composes its connection URLs from these values
 with Northflank runtime `${VAR}` references; the template writes those references through
