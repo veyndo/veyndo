@@ -22,9 +22,12 @@ import {
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import { useCatalogText } from "../../../../../frontend/src/shared/i18n/catalog-i18n";
 import {
+  draftForShop,
+  homeKey,
   hydrateDraft,
   productSavePayload,
   newDraft,
+  translationKeys,
   type Category,
   type ProductDraft,
 } from "./catalog-model";
@@ -93,32 +96,8 @@ export default function ProductEditor({
         .current("/api/merchant/commerce")
         .then((v) => {
           if (active && v.data?.locales) {
-            const configure = (old: ProductDraft): ProductDraft => ({
-              ...old,
-              extra: {
-                ...old.extra,
-                priceCurrency: v.data.currencies?.baseCurrency ?? "EUR",
-              },
-              mainLocale: v.data.mainLocale,
-              availableLocales: v.data.locales,
-              translations: Object.fromEntries(
-                v.data.locales.map((l: string) => {
-                  const base = l.split("-")[0],
-                    key =
-                      v.data.locales.filter(
-                        (x: string) => x.split("-")[0] === base,
-                      ).length === 1
-                        ? base
-                        : l;
-                  return [
-                    key,
-                    old.translations[key] ?? { name: null, description: null },
-                  ];
-                }),
-              ),
-            });
-            setDraft(configure);
-            setBaseline(JSON.stringify(configure(d)));
+            setDraft((written) => draftForShop(written, v.data));
+            setBaseline(JSON.stringify(draftForShop(d, v.data)));
           }
         })
         .catch(() => {});
@@ -163,9 +142,6 @@ export default function ProductEditor({
       return;
     }
     // The server requires the main-language name; say so instead of a generic 400.
-    const mainKey =
-      languageKeys[enabledLocales.indexOf(draft.mainLocale ?? "en-GB")] ??
-      languageKeys[0];
     if (!draft.translations[mainKey]?.name?.trim()) {
       setLang(mainKey);
       setError(e("mainNameRequired"));
@@ -208,25 +184,21 @@ export default function ProductEditor({
     "fr-FR",
     "es-ES",
   ];
-  const languageKeys = enabledLocales.map((l) =>
-    enabledLocales.filter((v) => v.split("-")[0] === l.split("-")[0]).length ===
-    1
-      ? l.split("-")[0]
-      : l,
-  );
-  const safeLang = languageKeys.includes(lang) ? lang : languageKeys[0];
+  const languageKeys = translationKeys(enabledLocales);
+  const mainKey =
+    languageKeys[enabledLocales.indexOf(draft.mainLocale ?? "en-GB")] ??
+    languageKeys[0];
+  // A language the shop does not have shows the field its text moved to.
+  const safeLang = homeKey(lang, languageKeys, mainKey);
   useEffect(() => {
-    if (!languageKeys.includes(lang)) setLang(languageKeys[0]);
-  }, [languageKeys.join(","), lang]);
+    if (safeLang !== lang) setLang(safeLang);
+  }, [safeLang, lang]);
   if (loading) return <p role="status">{c("loading")}</p>;
   return (
     <ContentLanguage
       locales={languageKeys}
       regions={enabledLocales}
-      mainLocale={
-        languageKeys[enabledLocales.indexOf(draft.mainLocale ?? "en-GB")] ??
-        languageKeys[0]
-      }
+      mainLocale={mainKey}
       language={safeLang}
       onLanguageChange={(language) =>
         editorPending ? setError(c("unsaved")) : setLang(language)
