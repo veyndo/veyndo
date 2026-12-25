@@ -99,10 +99,10 @@ const rows = {
     "Le voyant compare la part de 5xx (orange au-delà de {errorWarn}, rouge au-delà de {errorBreach}) et le temps moyen jusqu’aux en-têtes de réponse (orange au-delà de {latencyWarn} ms, rouge au-delà de {latencyBreach} ms) des appels HTTP enregistrés. En dessous de {minCalls} appels, pas de voyant. C’est un indicateur, pas une mesure de percentiles.",
   ],
   trafficScope: [
-    "Requests are HTTP calls per UTC hour, including tests and merchant reads, not visitors.",
-    "Anfragen sind HTTP-Aufrufe pro UTC-Stunde, einschließlich Tests und Händlerlesungen, keine Besucher.",
-    "Las solicitudes son llamadas HTTP por hora UTC, incluidas pruebas y lecturas del comercio, no visitantes.",
-    "Les requêtes sont des appels HTTP par heure UTC, tests et lectures marchand compris, pas des visiteurs.",
+    "Requests are HTTP calls, including tests and merchant reads, not visitors. Hours and days are in UTC.",
+    "Anfragen sind HTTP-Aufrufe, auch von Tests und Händlern, keine Besucher. Stunden und Tage zählen in UTC.",
+    "Las solicitudes son llamadas HTTP, incluidas pruebas y lecturas del comercio, no visitantes. Las horas y los días son UTC.",
+    "Les requêtes sont des appels HTTP, tests et lectures marchand compris, pas des visiteurs. Les heures et les jours sont en UTC.",
   ],
   shopsCut: [
     "Only the first {count} shops are included.",
@@ -710,7 +710,7 @@ const rows = {
   confirm: ["Confirm", "Bestätigen", "Confirmar", "Confirmer"],
   cancel: ["Cancel", "Abbrechen", "Cancelar", "Annuler"],
   // Audit protocol
-  protocol: ["Protocol", "Protokoll", "Registro", "Journal"],
+  protocol: ["Action", "Aktion", "Acción", "Action"],
   allActions: [
     "All actions",
     "Alle Aktionen",

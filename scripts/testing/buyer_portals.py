@@ -146,6 +146,14 @@ def appointments(shop, check, buyer, colleague, partner, now):
     assert needed(partner, 'hof') == told, partner.reads('hof')
     german = [(*one[:3], ['Wallbox einbauen'], 'Laden zu Hause') for one in told]
     assert needed(partner, 'hof', 'de-DE') == german and needed(partner, 'hof', 'fr-FR') == told, partner.reads('hof', locale='de-DE')
+    # A room and a lift hired with it take the same hours. The partner comes once, for the room.
+    shop.post('/capacity/pools', {'resourceKey': 'hall', 'totalCapacity': 9, 'unit': 'slot'})
+    both = [published_sale.part(published_sale.SLOT, shop.product('The hall'), 'hall'), published_sale.part(published_sale.LOAN, shop.product('A lift for the hall'), 'lift')]
+    day = published_sale.publish(shop.call, shop.owner, 'hall-day', both, relations=[{**paid_together, 'to': published_sale.LOAN}])
+    order = buyer.buys(day, times[0])
+    number = buyer.reads()['orderNumbers'][order]
+    called = [(one['startsAt'], one['endsAt'], one['work']) for one in partner.reads('hof')['appointments'] if one['orderNumber'] == number]
+    assert called == [(*times[0], ['The hall'])], called
     said = json.dumps(partner.reads('hof')['appointments'])
     assert not any(secret in said for secret in (soon, late, buyer.email, buyer.id, 'acme', 'The bay')), said
     assert needed(colleague, 'acme') == [], 'A company without a share of the order is not called'
