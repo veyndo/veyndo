@@ -16,11 +16,13 @@ pub struct NewProduct<'a> {
     pub product_number: Option<&'a str>,
 }
 
-/// Copies the live catalogue (products, translations, assets, categories) into the sandbox.
+/// Copies the live catalogue (products, translations, assets, page images, categories) into the sandbox.
+/// A page image keeps its identity and digest, so the sandbox draws the pages it copied and the release finds no difference.
 pub async fn copy_catalog(c: &mut sqlx::PgConnection, t: &str, id: &str) -> Result<()> {
     sqlx::query!("INSERT INTO products SELECT (jsonb_populate_record(NULL::products,to_jsonb(p)||jsonb_build_object('tenant',$2::text))).* FROM products p WHERE tenant=$1", t, id).execute(&mut *c).await?;
     sqlx::query!("INSERT INTO product_translations SELECT $2,product_id,language_id,name,description FROM product_translations WHERE tenant=$1", t, id).execute(&mut *c).await?;
     sqlx::query!("INSERT INTO product_assets SELECT (jsonb_populate_record(NULL::product_assets,to_jsonb(a)||jsonb_build_object('tenant',$2::text))).* FROM product_assets a WHERE tenant=$1", t, id).execute(&mut *c).await?;
+    sqlx::query!("INSERT INTO page_media(tenant,id,filename,mime,content,digest,created_by,created_at) SELECT $2,id,filename,mime,content,digest,created_by,created_at FROM page_media WHERE tenant=$1", t, id).execute(&mut *c).await?;
     sqlx::query!("INSERT INTO categories SELECT $2,id,parent_id,position,data,revision FROM categories WHERE tenant=$1", t, id).execute(&mut *c).await?;
     sqlx::query!("INSERT INTO product_categories SELECT $2,product_id,category_id FROM product_categories WHERE tenant=$1", t, id).execute(&mut *c).await?;
     Ok(())

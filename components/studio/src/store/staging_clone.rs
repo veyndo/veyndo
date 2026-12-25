@@ -41,7 +41,7 @@ pub async fn insert_environment(
     veyndo_core::store::environments_write::register(tx, id, live, name, baseline).await
 }
 
-/// Copies the live catalogue (products, translations, assets, categories) into the sandbox.
+/// Copies the live catalogue (products, translations, assets, page images, categories) into the sandbox.
 pub async fn copy_catalog(tx: &mut Tx<'_>, t: &str, id: &str) -> Result<()> {
     veyndo_catalog::store::staging::copy_catalog(tx, t, id).await
 }

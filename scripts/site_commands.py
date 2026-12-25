@@ -381,6 +381,10 @@ try:
     call('/api/environments/' + stage + '/release', {'approve': True, 'selections': pick('appdata:site_builder:pages:home')}, live, 409)
     call('/api/environments/' + stage + '/release', {'approve': True, 'selections': pick('appdata:site_builder:pages:home', 'sitemedia:' + image['id'])}, live)
     assert fetch(image['url'] + '?shop=' + owner['workspace']) == (200, webp), 'released images load publicly'
+    # The next sandbox starts with the shop's page images, so its designer draws them and nothing counts as changed.
+    later = call('/api/environments', {'name': 'Later'}, live)['id']
+    assert fetch(image['url'], headers(owner, later)) == (200, webp), 'a new sandbox shows the images of its pages'
+    assert not call('/api/environments/' + later + '/diff', h=live)['changes']
     print('PASS page media: sniffed image types, private sandbox delivery, tenant isolation, released only together with its page')
 
     # 14. Named versions: a label keeps a version, is bounded and shows in the history.

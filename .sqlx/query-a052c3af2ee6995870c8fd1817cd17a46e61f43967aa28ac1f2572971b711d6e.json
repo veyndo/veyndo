@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO page_media(tenant,id,filename,mime,content,digest,created_by,created_at) SELECT $2,id,filename,mime,content,digest,created_by,created_at FROM page_media WHERE tenant=$1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a052c3af2ee6995870c8fd1817cd17a46e61f43967aa28ac1f2572971b711d6e"
+}

@@ -86,6 +86,12 @@ export default function StorefrontCanvas({
     const canvas = host.current?.closest<HTMLElement>(".designer-canvas");
     if (canvas) canvas.scrollTop = 0;
   }, [pageKey, workspace, channel]);
+  const identity = company.logoUrl
+    ? {
+        ...company,
+        logoUrl: media.resolve?.(company.logoUrl) ?? company.logoUrl,
+      }
+    : company;
   const { width } = screens[device];
   const keyListener = useRef(onKey);
   keyListener.current = onKey;
@@ -275,7 +281,7 @@ export default function StorefrontCanvas({
                       event.stopPropagation();
                     }}
                   >
-                    <PreviewHeader displayName={name} company={company} />
+                    <PreviewHeader displayName={name} company={identity} />
                     {children || (
                       <NativeHomePreview
                         products={products}

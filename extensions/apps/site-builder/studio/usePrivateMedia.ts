@@ -1,10 +1,14 @@
-/** Sandbox page images are private: an <img> cannot carry the Studio credential, so the designer loads each one with an authenticated request and draws a blob copy. */
+/** Page images and the company logo of a sandbox are private: an <img> cannot carry the Studio credential, so the designer loads each one with an authenticated request and draws a blob copy. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   browserCredential,
   browserRequest,
 } from "../../../../frontend/src/shared/api/browser-session";
-import { pageMediaPrefix, type MediaSource } from "../site-media";
+import {
+  companyLogoPrefix,
+  pageMediaPrefix,
+  type MediaSource,
+} from "../site-media";
 
 /** A transparent pixel while an image loads, so no broken-image icon flashes. */
 const loading =
@@ -28,7 +32,8 @@ export default function usePrivateMedia(shop: string): MediaSource {
     let active = true;
     for (const url of wanted) {
       if (copies[url]) continue;
-      const path = url.split("?")[0];
+      // A page image belongs to the shop the request names; a logo's address carries shop and channel.
+      const path = url.startsWith(companyLogoPrefix) ? url : url.split("?")[0];
       void fetch(
         path,
         browserRequest(path, {
@@ -53,7 +58,11 @@ export default function usePrivateMedia(shop: string): MediaSource {
     () => ({
       shop,
       resolve: (url: string) => {
-        if (!url.startsWith(pageMediaPrefix)) return undefined;
+        if (
+          !url.startsWith(pageMediaPrefix) &&
+          !url.startsWith(companyLogoPrefix)
+        )
+          return undefined;
         if (copies[url]) return copies[url];
         if (!asked.current.has(url)) {
           asked.current.add(url);

@@ -2,6 +2,8 @@
 import { createContext, useContext } from "react";
 
 export const pageMediaPrefix = "/store-api/site-media/";
+/** The company logo's public address; it names its shop and channel itself. */
+export const companyLogoPrefix = "/store-api/company-logo/";
 /** Where page images load from: the shop for public `?shop=` addresses, or a resolver for private (sandbox) images. */
 export type MediaSource = {
   shop?: string;

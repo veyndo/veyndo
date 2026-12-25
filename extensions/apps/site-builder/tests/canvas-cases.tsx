@@ -66,3 +66,40 @@ it("renders native products in a static frame and emits only a local edit select
     locale: "de-DE",
   });
 });
+it("loads the logo of a private sandbox with the Studio login", async () => {
+  const logo = "/store-api/company-logo/l1?shop=stage-1&channel=default";
+  const asked = vi
+    .fn()
+    .mockResolvedValue(new Response(new Blob(["logo"]), { status: 200 }));
+  vi.stubGlobal("fetch", asked);
+  const copy = vi
+    .spyOn(URL, "createObjectURL")
+    .mockReturnValue("blob:private-logo");
+  render(
+    <Canvas
+      request={vi
+        .fn()
+        .mockResolvedValue({ data: { brandName: "Own brand", logoUrl: logo } })}
+      workspace="stage-1"
+      channel="default"
+      language="de-DE"
+      device="desktop"
+      products={[]}
+      onHome={vi.fn()}
+    />,
+  );
+  const frame = screen.getByTitle("Vorschau") as HTMLIFrameElement;
+  fireEvent.load(frame);
+  const doc = within(frame.contentDocument!.body);
+  await waitFor(() =>
+    expect(doc.getByRole("img", { name: "Own brand" })).toHaveAttribute(
+      "src",
+      "blob:private-logo",
+    ),
+  );
+  // Without the login the server refuses the picture of a sandbox; shop and channel stay in the address.
+  const [address, options] = asked.mock.calls.find(([url]) => url === logo)!;
+  expect(address).toBe(logo);
+  expect(new Headers(options.headers).get("x-tenant")).toBe("stage-1");
+  copy.mockRestore();
+});
