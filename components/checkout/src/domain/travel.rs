@@ -30,25 +30,51 @@ pub fn requires_shipping(items: &[Item], products: &[Product]) -> bool {
     items.is_empty() || items.iter().any(|item| travels(item, products))
 }
 
-/// The selection a cart is priced, taxed, paid and ordered by. When nothing travels, the buyer confirms the address of the
-/// invoice only, so it takes the place of an address for a delivery: that one stays stored for goods that may follow, and
-/// decides nothing until then. The selection counts as it was made at a till, where the buyer stands in the shop, while one of
-/// the two addresses is missing, and when the shop does not sell to the country of the invoice.
-pub fn counted(cart: &Cart, products: &[Product], countries: &[String]) -> CheckoutSelection {
+/// The selection by the address of the invoice. It decides alone over a purchase of which nothing travels, because it is the
+/// one address the buyer then confirms; it takes the place of an address for a delivery, and who has none gets none. None
+/// where the selection counts as it was made: at a till, where the buyer stands in the shop, before the buyer named an address
+/// for the invoice, and when the shop does not sell to its country.
+pub fn undelivered(cart: &Cart, countries: &[String]) -> Option<CheckoutSelection> {
     let mut chosen = selection(cart);
-    if cart.pos_actor.is_none()
-        && chosen.address.is_some()
-        && !requires_shipping(&cart.items, products)
-        && let Some(invoiced) = chosen.billing_address.clone()
-        && countries.contains(&invoiced.country)
-    {
-        chosen.country.clone_from(&invoiced.country);
+    let invoiced = chosen.billing_address.clone()?;
+    if cart.pos_actor.is_some() || !countries.contains(&invoiced.country) {
+        return None;
+    }
+    chosen.country.clone_from(&invoiced.country);
+    if chosen.address.is_some() {
         chosen
             .shipping_address_id
             .clone_from(&chosen.billing_address_id);
         chosen.address = Some(invoiced);
     }
-    chosen
+    Some(chosen)
+}
+
+/// The selection by the address of the invoice for a cart it decides alone over.
+fn decided(cart: &Cart, products: &[Product], countries: &[String]) -> Option<CheckoutSelection> {
+    let travels = requires_shipping(&cart.items, products);
+    (!travels).then(|| undelivered(cart, countries)).flatten()
+}
+
+/// The selection a cart is priced, paid and ordered by: when nothing travels, the one by the address of the invoice. An address
+/// for a delivery that was chosen before waits for goods that may follow, until the buyer saves the checkout; then the address
+/// that counts takes its place in the cart. The address book keeps both.
+pub fn counted(cart: &Cart, products: &[Product], countries: &[String]) -> CheckoutSelection {
+    decided(cart, products, countries).unwrap_or_else(|| selection(cart))
+}
+
+/// Where a purchase of which nothing travels is taxed: at the address of the invoice even if the buyer has none for a delivery,
+/// because a region or a postal code can have a rate of its own.
+pub fn invoiced(mut undelivered: CheckoutSelection) -> CheckoutSelection {
+    if undelivered.address.is_none() {
+        undelivered.address.clone_from(&undelivered.billing_address);
+    }
+    undelivered
+}
+
+/// Where a cart is taxed, by the selection that counts for it.
+pub fn taxed(cart: &Cart, products: &[Product], countries: &[String]) -> CheckoutSelection {
+    decided(cart, products, countries).map_or_else(|| selection(cart), invoiced)
 }
 
 /// The goods of a cart by the time they are promised for: first what leaves as soon as it can, then by booked start.
@@ -158,15 +184,56 @@ mod tests {
         assert_eq!(counts(&[sold("mug")], false, &home, &vienna), delivery);
         assert_eq!(counts(&[], false, &home, &vienna), delivery);
         assert_eq!(counts(&room, true, &home, &vienna), delivery);
-        // Without an invoice address the shop can sell to, the choice stays; without a delivery address the country does.
+        // Without an invoice address the shop can sell to, the choice stays.
         assert_eq!(counts(&room, false, &Value::Null, &vienna), delivery);
         assert_eq!(
             counts(&room, false, &address("Main Street 1", "US"), &vienna),
             delivery
         );
+        let nowhere = &Value::Null;
+        assert_eq!(counts(&room, false, nowhere, nowhere).0, "AT");
+        // The country of the invoice counts without a delivery address too, and the order gets none.
         assert_eq!(
-            counts(&room, false, &home, &Value::Null),
+            counts(&room, false, &home, nowhere),
+            said("DE", None, "away")
+        );
+        assert_eq!(
+            counts(&[sold("mug")], false, &home, nowhere),
             said("AT", None, "away")
+        );
+        assert_eq!(
+            counts(&room, true, &home, nowhere),
+            said("AT", None, "away")
+        );
+    }
+
+    #[test]
+    fn a_region_taxes_what_does_not_travel_by_the_address_of_the_invoice() {
+        let cart = |items: Vec<Item>, delivery: Value| -> Cart {
+            serde_json::from_value(json!({"items":items,"group":"consumer","session":"s","checkout":{"country":"DE",
+                "shippingMethodId":"pickup","address":delivery,"billingAddress":{"name":"Ada","street":"Main 1",
+                "postalCode":"10001","city":"NY","country":"US","countryStateId":"US-NY"}}}))
+            .unwrap()
+        };
+        let at = |cart: Cart| {
+            let place = taxed(&cart, &[], &["DE", "US"].map(String::from));
+            let region = place.address.map(|address| address.country_state_id);
+            (place.country, region)
+        };
+        let room = || vec![line("room", "day", "reserve_window", Some(MORNING))];
+        let berlin =
+            json!({"name":"Ada","street":"Weg 1","postalCode":"1","city":"B","country":"DE"});
+        let york = ("US".into(), Some("US-NY".into()));
+        assert_eq!(at(cart(room(), Value::Null)), york);
+        assert_eq!(at(cart(room(), berlin.clone())), york);
+        // Goods are taxed where they go, and by the country alone while nobody said where.
+        assert_eq!(
+            at(cart(vec![sold("mug")], berlin)),
+            ("DE".into(), Some(String::new()))
+        );
+        assert_eq!(
+            at(cart(vec![sold("mug")], Value::Null)),
+            ("DE".into(), None)
         );
     }
 

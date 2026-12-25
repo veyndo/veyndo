@@ -3,7 +3,7 @@ use crate::domain::cart_quote::quote_with;
 use crate::domain::quote_view::{OrderRef, digital, quote_view};
 use crate::domain::session_payment::{has_saved_funding, provider, test_environment};
 use crate::domain::tax_lines::tax_products;
-use crate::domain::travel::{counted, requires_shipping};
+use crate::domain::travel::{counted, requires_shipping, taxed};
 use crate::http::buyer_identity::browser_checkout_transport;
 use crate::ports::{Quotes, offer_terms};
 use crate::service::delivery::{dates_conn, enrich};
@@ -88,7 +88,8 @@ pub async fn project(
     preview.data.checkout = Some(selected.clone());
     let taxes = tax_settings_for_cart(&mut *a.db.begin().await?, &preview, &ps, &config).await?;
     let today = economic_time::now(&a.db, &c.tenant).await?.date_naive();
-    let ps = tax_products(&ps, &selected, &taxes, today)?;
+    let place = taxed(&preview.data, &ps, &config.countries);
+    let ps = tax_products(&ps, &place, &taxes, today)?;
     let terms = offer_terms(&mut *a.db.begin().await?, c, &config.main_locale).await?;
     let base = enrich(
         quote_with(&preview, &ps, &config, &terms)?,

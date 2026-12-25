@@ -4545,6 +4545,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/coverage_report.py](../scripts/testing/coverage_report.py) | Publish separate all-source coverage totals, untested files and enforce reviewed minimums. |
 | [scripts/testing/database.py](../scripts/testing/database.py) | PostgreSQL client commands and scratch databases for the suites, through the selected container or explicitly native tools. |
 | [scripts/testing/delegated_provider.py](../scripts/testing/delegated_provider.py) | Neutral contract-fixture behaviour for agent-supplied delegated credentials (`input.delegatedCredential`). |
+| [scripts/testing/digital_download.py](../scripts/testing/digital_download.py) | Publishes the file that comes with a digital article, as a merchant uploads it. |
 | [scripts/testing/distribution_inventory_test.py](../scripts/testing/distribution_inventory_test.py) | Check that release evidence stays attached to the exact package bytes and reports gaps explicitly. |
 | [scripts/testing/distribution_release_test.py](../scripts/testing/distribution_release_test.py) | Negative controls for a release: an unallowed licence, a removed notice, an image behind a sign-in and a fixed address of ours each stop it. |
 | [scripts/testing/documentation_hygiene.py](../scripts/testing/documentation_hygiene.py) | Keep release notes out of the README, status canonical, and scoped instructions bounded; negative controls reject former regressions. |

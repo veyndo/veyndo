@@ -293,6 +293,13 @@ describe("One address when nothing travels", () => {
     const half = { ...vienna, street: "" };
     expect(await submitted(booked({ address: half }))).toMatchObject(invoiced);
   });
+  it("counts with it for a buyer without an address for deliveries, who gets none", async () => {
+    const without = { address: null, shippingAddressId: null };
+    const sent = await submitted(booked(without));
+    expect(sent).toMatchObject({ ...invoiced, ...without });
+    expect(screen.getByRole("radio", { name: /Card/ })).toBeChecked();
+    expect(screen.queryByRole("radio", { name: /EPS/ })).toBeNull();
+  });
   it("keeps the choice where goods travel, no invoice address is known or the shop does not sell there", async () => {
     const chosen = { country: "AT", address: vienna };
     const goods = { ...booked(), requiresShipping: true };

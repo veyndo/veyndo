@@ -6,7 +6,7 @@ use super::{Locked, Priced};
 use crate::domain::cart_quote::quote_with;
 use crate::domain::quote_view::quote_view;
 use crate::domain::tax_lines::tax_products;
-use crate::domain::travel::{counted, requires_shipping};
+use crate::domain::travel::{counted, requires_shipping, taxed};
 use crate::ports::procurement;
 use crate::ports::{LockedQuote, Purchase};
 use crate::ports::{Pricing, without_promotions};
@@ -162,7 +162,8 @@ pub(super) async fn run<'a, P: Purchase>(
     }
     let taxes = tax_settings_for_cart(tx, c, &ps, &config).await?;
     let today = economic_time::now(&mut **tx, &c.tenant).await?.date_naive();
-    let priced = tax_products(&ps, &selected, &taxes, today)?;
+    let place = taxed(&c.data, &ps, &config.countries);
+    let priced = tax_products(&ps, &place, &taxes, today)?;
     let terms = offer_terms(tx, c, &config.main_locale).await?;
     let base = enrich(
         quote_with(c, &priced, &config, &terms)?,

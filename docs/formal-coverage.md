@@ -14,10 +14,10 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | core | 0 | 0 | 0 |
 | pricing | 126 | 9 | 117 |
 | inventory | 10 | 1 | 9 |
-| checkout | 36 | 3 | 33 |
+| checkout | 40 | 3 | 37 |
 | payments | 162 | 3 | 159 |
 | orders | 198 | 5 | 193 |
-| **all** | **532** | **21** | **511** |
+| **all** | **536** | **21** | **515** |
 
 ## Functions that bind proved rules
 
@@ -150,7 +150,7 @@ Validates identifiers, URLs, names or other strings and collections; outside the
 - `components/pricing/src/domain/offer.rs`: `ChargeKind::validate`, `CommitmentKind::validate`, `OfferLineRef::validate`, `SubjectRef::validate`, `TermWindow::validate`
 - `components/pricing/src/domain/provenance.rs`: `PriceExplanation::validate`
 
-### decision-outside-subset (170)
+### decision-outside-subset (174)
 
 A pure decision over strings, enums or collections that the bool/u64 extractor cannot express; reviewed and unit tested, not extracted.
 
@@ -158,7 +158,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/checkout/src/domain/cart_quote.rs`: `normalized_quantity`
 - `components/checkout/src/domain/session_payment.rs`: `attempt`, `has_saved_funding`, `provider`, `test_environment`
 - `components/checkout/src/domain/session_review.rs`: `Review::admit_cart`, `Review::check_prepared_payment`, `Review::check_quote`, `Review::check_replay`, `receipt`
-- `components/checkout/src/domain/travel.rs`: `counted`, `journeys`, `requires_shipping`, `travels`
+- `components/checkout/src/domain/travel.rs`: `counted`, `decided`, `invoiced`, `journeys`, `requires_shipping`, `taxed`, `travels`, `undelivered`
 - `components/inventory/src/domain/allocations.rs`: `CapacityPool::available_for`, `CapacityPool::reserve`, `CapacityPool::transition`
 - `components/inventory/src/domain/reorder.rs`: `admit`, `within_ceiling`
 - `components/orders/src/domain/access_unlock.rs`: `ended`, `unlocks`

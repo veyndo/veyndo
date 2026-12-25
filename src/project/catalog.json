@@ -1348,7 +1348,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "8453f8e4d5a6073d2106e4b5bb1cdd5b3ce56f4eaf9ce41e40488e5d68eb9533",
+    "sourceHash": "954f6e1a281aacfdb653082ebe41fa1379503cc57b0433283d4a5f1dadd54918",
     "studio": [],
     "surfaces": [
       "storefront"

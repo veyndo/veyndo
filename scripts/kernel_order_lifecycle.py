@@ -19,7 +19,7 @@ import urllib.error
 import urllib.request
 import uuid
 
-from testing import kernel_ledger, published_sale
+from testing import digital_download, kernel_ledger, published_sale
 from testing.app_approval import consent
 from testing.checkout_paypal_fixture import paypal_fixture
 from testing.held_lock import Held, is_free
@@ -1700,23 +1700,13 @@ def other_sources():
     passed('a POS sale, an external order and a historical import carry an agreement that shows what already happened')
 
 
-def attached(sku, text):
-    """Publishes a file that comes with a digital article."""
-    boundary, title = 'lifecycle-' + key(), json.dumps(dict.fromkeys(('en', 'de', 'fr', 'es'), 'Guide'))
-    field = lambda name, value, more='': f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"{more}\r\n\r\n{value}\r\n'
-    body = field('title', title) + field('kind', 'download') + field('file', text, '; filename="guide.txt"\r\nContent-Type: text/plain') + f'--{boundary}--\r\n'
-    asset = call(f'/api/merchant/products/{sku}/assets', raw=body.encode(), h={**AH, 'Content-Type': 'multipart/form-data; boundary=' + boundary})
-    call('/api/merchant/assets/' + asset['id'], {'public': True, 'digest': asset['digest']}, AH, 'PUT')
-    return asset['id']
-
-
 def digital(provider):
     """A digital article is in no parcel: its download ends with the contract."""
     sku = product('Lifecycle guide')
     article = call('/api/merchant/products/' + sku, h=AH)
     article['extra'] = {'seo': {}, 'specifications': {}, 'crossSelling': [], 'shippingFree': False, **article['extra'], 'digital': True}
     call('/api/merchant/products/' + sku, article, AH, 'PUT')
-    guide = attached(sku, json.dumps('guide'))
+    guide = digital_download.publish(BASE, AH, sku, json.dumps('guide'))
     order = paid(provider, [sku])
     download = lambda expected=200: call(f'/store-api/orders/{order.id}/downloads/{guide}', h=order.h, expected=expected)
     assert download() == 'guide'

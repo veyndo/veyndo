@@ -460,11 +460,16 @@ def one_address(day):
     counts = lambda cart: (cart['checkout']['country'], cart['checkout']['address']['street'], cart['price']['totalPrice'], cart['selectionNeedsConfirmation'])
     home, elsewhere = ('DE', ADDRESS['street']), ('AT', vienna['street'])
 
-    def signed_in(delivery, items):
-        """A guest with a full cart signs in to an account whose deliveries go to another country."""
+    def signed_in(delivery, items, invoice=ADDRESS):
+        """A guest with a full cart signs in to an account whose deliveries go to another country, or that has no address for them."""
         account, guest = Customer('de-DE'), Buyer()
-        for address, use in ((ADDRESS, 'defaultBilling'), (delivery, 'defaultShipping')):
-            call('/store-api/account/addresses', {'address': address, use: True}, account.account)
+        saves = '/store-api/account/addresses'
+        for address, use in ((invoice, 'defaultBilling'), (delivery or ADDRESS, 'defaultShipping')):
+            call(saves, {'address': address, use: True}, account.account)
+        if not delivery:
+            saved = call(saves, headers=account.account)
+            entry = next(entry for entry in saved['elements'] if entry['id'] == saved['defaultShippingAddressId'])
+            call(f'{saves}/{entry["id"]}', {'revision': entry['revision']}, account.account, method='DELETE')
         guest.put(*items(guest))
         guest.cart = guest('/store-api/account/login', {'email': account.email, 'password': PASSWORD})
         guest.headers.update({'sw-context-token': guest.cart['token'], 'x-customer-token': guest.cart['customerToken']})
@@ -504,8 +509,18 @@ def one_address(day):
                                          'checkout': {**alone.cart['checkout'], 'address': None, 'billingAddress': None, **said}}, method='PUT')
     only = say(country='AT', address=vienna)
     assert counts(only)[:2] == elsewhere and only['checkout']['billingAddress'] == only['checkout']['address'], only
-    assert say(country='AT', billingAddress=ADDRESS)['checkout']['country'] == 'AT'
     assert counts(say(country='AT', address=vienna, billingAddress=abroad))[:2] == elsewhere
+    assert say(country='AT')['price']['totalPrice'] == 25.21
+    # The invoice decides without a delivery address too, over the choice of a country; the order then has no delivery address.
+    invoiced = say(country='AT', billingAddress=ADDRESS, customerEmail=alone.email)
+    assert invoiced['checkout']['country'] == 'DE' and invoiced['price']['totalPrice'] == 25.0, invoiced
+    assert invoiced['checkout']['address'] is None and not invoiced['selectionNeedsConfirmation'], invoiced
+    buyer = signed_in(None, booked, invoice=vienna)
+    assert buyer.cart['checkout']['country'] == 'AT' and buyer.cart['price']['totalPrice'] == 50.42, buyer.cart
+    buyer.headers.update({'x-commerce-cart-revision': str(buyer.cart['revision']), 'x-commerce-total-minor': buyer.cart['price']['totalMinor']})
+    status, order = buyer.order()
+    assert status == 200 and order['cart']['price']['totalPrice'] == 50.42 and order['cart']['checkout']['country'] == 'AT', order
+    assert order['billingAddress']['country'] == 'AT' and order['shippingAddress'] is None and order['shippingAddressId'] is None, order
     passed('when nothing travels the address of the invoice counts for tax, methods and order; the delivery address waits for goods')
 
 

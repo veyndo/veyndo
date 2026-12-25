@@ -25,10 +25,12 @@ and the answers to agents. Goods and hired things travel. Booked times, access, 
 
 - **Nothing travels:** the cart has no `deliveries`, offers no shipping method and charges no shipping. The checkout
   asks only for the billing address and the payment. That address then decides alone over country, tax, total and
-  payment methods, in the cart as in the order: the server puts it in the place of a delivery address the buyer saved
-  or chose before. The saved one stays in the account. A cart that took it over at the sign-in uses it again as soon as
-  goods are added, unless the buyer has saved the checkout since.
-  Without a complete billing address, or with one in a country the shop does not sell to, the selection stays as it was sent.
+  payment methods, in the cart as in the order. It does so without a delivery address too; such an order has none.
+  Where the buyer saved or chose a delivery address before, the server puts the billing address in its place. The
+  address book keeps both. A cart that took the delivery address over at the sign-in uses it again as soon as goods
+  are added, unless the buyer has saved the checkout since.
+  Without a billing address, or with one in a country the shop does not sell to, the selection stays as it was sent:
+  a country alone is a choice.
 - **Something is hired or belongs to a booked time:** it is needed when that time begins. Its delivery states
   `deliveryDate` with `basis: "booked-start"`, the exact moment in `startsAt` and the day of it. The cart states the
   day in UTC, the order in the time zone the client sent as `X-Commerce-Time-Zone`.

@@ -125,6 +125,11 @@ sends `x-veyndo-ucp-ap2-version: 2026-08-25`. Then:
    currency, then forwards it to the provider, which verifies it per AP2.
 4. The checkout mandate's `jti` (or digest) is accepted once per shop.
 
+`billing_address` becomes the billing address of the cart. When nothing in it travels, that address decides over the tax
+([What is delivered, and when](checkout.md#what-is-delivered-and-when)), so a card from another country can change the
+total after it was signed. A higher total is refused with `credential_amount_exceeded`; the agent reads the checkout again,
+which now states the new total, and has that one approved. A lower total is charged as it is.
+
 Refusals use the extension's codes: `mandate_required`, `agent_missing_key`,
 `mandate_invalid_signature`, `mandate_expired`, `mandate_scope_mismatch`,
 `merchant_authorization_invalid`, `merchant_authorization_missing`, plus

@@ -147,6 +147,14 @@
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
+    "components/checkout/src/domain/travel.rs::decided": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/checkout/src/domain/travel.rs::invoiced": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
     "components/checkout/src/domain/travel.rs::journeys": {
       "status": "unproved",
       "reason": "decision-outside-subset"
@@ -155,7 +163,15 @@
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
+    "components/checkout/src/domain/travel.rs::taxed": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
     "components/checkout/src/domain/travel.rs::travels": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/checkout/src/domain/travel.rs::undelivered": {
       "status": "unproved",
       "reason": "decision-outside-subset"
     },

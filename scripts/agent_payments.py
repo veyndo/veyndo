@@ -5,7 +5,7 @@ Shared Payment Token, an AP2-mandated UCP purchase, a Visa TAP-signed agent, and
 Synthetic keys and tokens only; the fixture provider moves no money."""
 from testing.app_approval import consent
 from testing.database import psql
-from testing import delegated_provider
+from testing import delegated_provider, digital_download
 from testing.runtime import await_ready, free_port
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 from cryptography.hazmat.primitives import serialization
@@ -344,6 +344,45 @@ try:
     assert evidence['state'] == 'consumed' and evidence['mandate'].startswith('mandate-') and evidence['agent'] == 'visa_tap:tap-agent-1'
     assert evidence['mandates']['signer'] == 'ap2-platform-1' and evidence['mandates']['paymentMandate'].startswith('sha256:')
     print('PASS AP2-mandated UCP purchase: altered amount, wrong seller, expired and underpaying mandates refused; the verified mandate is stored with the attempt')
+
+    # A download goes nowhere, so the address of the card decides its tax. The agent pays no more than was agreed: it is
+    # refused, reads the checkout with the new total and has that one approved. It pays less without being asked.
+    amount = lambda checkout: next(t['amount'] for t in checkout['totals'] if t['type'] == 'total')
+
+    def offered():
+        """A checkout of one new download, with the headers and the completion of a card from a given country."""
+        sku = str(uuid.uuid4())
+        call('/api/merchant/products', {
+            'id': sku, 'revision': 0,
+            'catalog': {'active': True, 'parentId': None, 'productNumber': 'AP2-' + sku[:8], 'options': {}, 'categoryIds': []},
+            'commerce': {'price': 119, 'taxRate': 19, 'stock': 5, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None, 'deliveryDays': 1,
+                         'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
+            'extra': {'digital': True}, 'translations': {'en': {'name': 'A download', 'description': 'A download'}}}, ah)
+        digital_download.publish(base, ah, sku, 'A text to read')
+        checkout = call('/ucp/v1/checkout-sessions', {'line_items': [{'item': {'id': sku}, 'quantity': 1}],
+                                                      'buyer': {'email': 'ap2-buyer@example.test'}}, ucp)
+        headers = {**ucp, 'sw-context-token': checkout.pop('context_token')}
+
+        def pay(checkout, country, expected=200):
+            card = {**instrument, 'credential': {'type': 'ap2_payment_mandate', 'token': payment_mandate(amount(checkout))},
+                    'billing_address': {**NATIVE_ADDRESS, 'country': country}}
+            return call(f'/ucp/v1/checkout-sessions/{checkout["id"]}/complete',
+                        {'ap2': {'checkout_mandate': checkout_mandate(checkout)}, 'payment': {'instruments': [card]}},
+                        {**headers, 'Idempotency-Key': uuid.uuid4().hex}, expected=expected)
+        return checkout, headers, pay
+
+    def charged(paid):
+        assert paid['status'] == 'completed', paid
+        wait_payment(paid['order']['id'], 'captured')
+        return int(next(c for c in calls if c.get('orderId') == paid['order']['id'] and c['operation'] == 'create')['amountMinor'])
+    for card, total in (('AT', 12000), ('DE', 11900)):
+        checkout, headers, pay = offered()
+        exceeded = pay(checkout, 'AT', 402)
+        assert 'credential_amount_exceeded' in json.dumps(exceeded), exceeded
+        agreed = call(f'/ucp/v1/checkout-sessions/{checkout["id"]}', h=headers)
+        assert (amount(checkout), amount(agreed)) == (11900, 12000), agreed['totals']
+        assert charged(pay(agreed, card)) == total
+    print('PASS a download is taxed by the address of the card, and the agent is asked again before it pays more than it agreed to')
 
     overview = call('/api/agent-payments', h=ah)
     assert any(x['orderId'] == ucp_order and x['mandates'] for x in overview['payments'])
