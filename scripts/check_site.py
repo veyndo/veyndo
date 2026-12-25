@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Check the generated documentation's links and discovery metadata."""
+import html
 import json
 import hashlib
 import re
 from html.parser import HTMLParser
 from pathlib import Path
-from site_markdown import sources, destination
+from tempfile import TemporaryDirectory
+from site_markdown import sources, destination, render
 from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
 
@@ -36,7 +38,39 @@ class Page(HTMLParser):
             self.canonical = attrs['href']
 
 
+def fences(text):
+    """Language and first line of every fenced code block of a Markdown source."""
+    lines, found, mark = text.splitlines(), [], None
+    for line, following in zip(lines, lines[1:] + ['']):
+        fence = re.match(r'(`{3,}|~{3,})([\w#.+-]*)', line)
+        if mark is None and fence:
+            mark = fence[1]
+            if fence[2]:
+                found.append((fence[2], '' if following.startswith(mark) else following))
+        elif mark is not None and line.strip() == mark:
+            mark = None
+    return found
+
+
+def published_fences(page):
+    """The same of a rendered page."""
+    return [(language, html.unescape(code).split('\n')[0])
+            for language, code in re.findall(r'<pre><code class="language-([^"]+)">(.*?)</code></pre>', page, re.S)]
+
+
+def check_fences():
+    """The renderer keeps every line of a code block and reads only the first word behind the fence."""
+    with TemporaryDirectory() as folder:
+        sample = Path(folder) / 'sample.md'
+        sample.write_text('# Sample\n\n```sh\nfirst\nsecond\n```\n\n```rust,ignore\nfirst\nsecond\n```\n')
+        content = render(sample, None, set())[1]
+    for language in ('sh', 'rust'):
+        assert f'<pre><code class="language-{language}">first\nsecond\n</code></pre>' in content, (
+            language, 'A code block lost a line or its language')
+
+
 def check():
+    check_fences()
     from build_site import component_catalog, stylesheet
     styles = stylesheet()
     assert (SITE / 'style.css').read_text() == styles, 'Marketing stylesheet bundle drift'
@@ -98,6 +132,9 @@ def check():
     expected = {source.as_posix(): destination(source).as_posix() for source in sources()}
     assert {row['source']: row['url'] for row in manifest} == expected, 'Markdown publication inventory drift'
     assert all(url in pages for url in expected.values()), 'Missing rendered Markdown'
+    for source, url in expected.items():
+        assert fences((ROOT / source).read_text()) == published_fences((SITE / url).read_text()), (
+            source, 'A code block of the page starts with another line than its source')
     search = json.loads((SITE / 'docs/search.json').read_text())
     assert {row['source']: row['url'] for row in search} == expected, 'Search inventory drift'
     assert all(row['text'] for row in search), 'Empty searchable document'
