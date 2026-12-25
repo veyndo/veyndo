@@ -29,9 +29,9 @@ view. A later change happens in the same editor.
 | Orders | state, payment, delivery, day placed, channel, app fields |
 | Customers | group, account or guest, active, app fields |
 | Products | category, active, low stock, search, app fields |
-| Rentals (**Handovers and returns**) | model, state, day due, to watch (overdue, needed for the next booking, not collected) |
-| Reservations | model, state, day due |
-| Access rights, resource pools, metered periods, partner shares, agreements | model, state |
+| Rentals (**Handovers and returns**) | offer (business model), state, day due, to watch (overdue, needed for the next booking, not collected) |
+| Reservations | offer (business model), state, day due |
+| Access rights, resource pools, metered periods, partner shares, agreements | offer (business model), state |
 
 Orders and customers have no free-text filter: a view would keep the name of a person
 after the shop erased that person's data. A row of these three native lists opens the

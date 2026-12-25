@@ -50,7 +50,7 @@ in flows** under **Events & Flow Builder** if you do not need it.
 
 ![Connections of the Returns workspace: placed in the order, with the permission orders.read](../assets/screens/app-studio-connections.jpg)
 
-*The surface under **Connections → Menus & surfaces**: its place in the order, the permission to open it and the two actions it may call.*
+*The surface under **Connections → Menus & surfaces**: its place in the order and the permission to open it. The two actions it may call follow below.*
 
 ## 3. Exercise the installed app
 

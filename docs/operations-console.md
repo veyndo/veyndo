@@ -24,7 +24,7 @@ sample were moved back in time, so that the tables cover several days.
 
 ![Platform view with every live shop, its status, size, requests and response time](assets/screens/operator-shop-status.jpg)
 
-*Shops within the objectives, slower ones marked as degraded, and shops with fewer than 20 requests, which get no judgement.*
+*Shops within the objectives, and shops with fewer than 20 requests, which get no judgement. No shop is degraded here.*
 
 `GET /api/platform/operations?hours=&sort=&light=&limit=` lists every live shop with products,
 categories, orders, measured calls, server error share (5xx) and mean/max server time for the
@@ -140,7 +140,7 @@ such as the owner of a created shop, stays in the database. An action without a 
 
 ![Activity log with the actions of operators and owners, the shop concerned and the recorded reasons](assets/screens/operator-activity.jpg)
 
-*The Activity view with moves, status changes, cache purges, quotas and a rate plan.*
+*The Activity view with moves, changed AI providers, status changes and a cache purge.*
 
 ## Merchant shop health
 

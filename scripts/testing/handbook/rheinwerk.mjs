@@ -238,7 +238,9 @@ export default async function take({ base, shop, studio, storefront }) {
           .getByRole("table", { name: "Parts of the offer" })
           .getByRole("row")
           .filter({ hasText: "Wood chipper, one day" });
-        await part.getByRole("button", { name: /^Take out of the order/ }).click();
+        await part
+          .getByRole("button", { name: /^Take out of the order/ })
+          .click();
         await page
           .getByRole("dialog")
           .getByText(/^You owe the customer/)
@@ -379,16 +381,31 @@ export default async function take({ base, shop, studio, storefront }) {
     }),
     storefront("combined-offer", "/#booking/workshop-day", async (page) => {
       await reserve(page.getByRole("main"), 13, "09:00", "17:00");
+      // From the title of the page on; then the button is in view as well.
+      await page
+        .getByRole("main")
+        .getByRole("heading", { name: "Offers", exact: true })
+        .evaluate((node) =>
+          scrollBy({
+            top: node.getBoundingClientRect().top - 24,
+            behavior: "instant",
+          }),
+        );
     }),
     storefront(
       "combined-offer-phone",
       "/#booking/workshop-day",
       async (page) => {
         await reserve(page.getByRole("main"), 14, "09:00", "17:00");
-        await page.getByText("What’s included").evaluate((node) => {
-          node.scrollIntoView({ block: "start" });
-          scrollBy({ top: -90, behavior: "instant" });
-        });
+        await page
+          .getByRole("main")
+          .getByRole("button", { name: "Add to cart" })
+          .evaluate((node) =>
+            scrollBy({
+              top: node.getBoundingClientRect().bottom + 28 - innerHeight,
+              behavior: "instant",
+            }),
+          );
       },
       { size: "phone" },
     ),
@@ -400,12 +417,16 @@ export default async function take({ base, shop, studio, storefront }) {
       "offer-choice-phone",
       "/#booking/garden-day",
       async (page) => {
-        await (
-          await choice(page, 12)
-        ).evaluate((node) => {
-          node.scrollIntoView({ block: "start" });
-          scrollBy({ top: -70, behavior: "instant" });
-        });
+        await choice(page, 12);
+        await page
+          .getByRole("main")
+          .getByRole("heading", { name: "Garden day" })
+          .evaluate((node) =>
+            scrollBy({
+              top: node.getBoundingClientRect().top - 70,
+              behavior: "instant",
+            }),
+          );
       },
       { size: "phone" },
     ),

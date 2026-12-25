@@ -128,7 +128,8 @@ or about the other parts of the order. The person needs the right to see the pay
 
 A model says who gets a share, not who does which step. Veyndo therefore takes the first of these that an order has: work done
 for the customer, a booked time, a rental, a delivery. Studio names the partner at the same steps. The role `platform` is the
-shop itself and is needed nowhere. An order without a booked time has no appointment.
+shop itself and is needed nowhere. An order without a booked time has no appointment. In an order with a room and a hired
+lift the time of the room counts, not the hours the lift is out. Two times for the same work at the same hours are listed once.
 
 ## What a shop sells
 
@@ -243,9 +244,9 @@ Times lie between the years 1970 and 9999.
 
 ## Work with the records of your business
 
-Each business view in Studio lists real records: rentals, reservations and resources, metered periods, access rights, payouts to partners and contracts. The number under a list is the exact total for the chosen filters, not the length of the page. Filter by business model, state or agreed end, or search by text. The search finds a record by its own words and by the number of its order, and by the name or e-mail address of the buyer if your role may read customers. An access right names the product it was bought with and, for the same roles, its holder. For rentals the filter **At risk** lists what is overdue, what the next booking needs and what was not collected.
+Each business view in Studio lists real records: rentals, reservations and resources, metered periods, access rights, payouts to partners and contracts. The number under a list is the exact total for the chosen filters, not the length of the page. Filter by business model, state or agreed end, or search by text. The search finds a record by its own words and by the number of its order, and by the name or e-mail address of the buyer if your role may read customers. An access right names the product it was bought with and, for the same roles, its holder. For rentals the filter **To watch** lists what is overdue, what the next booking needs and what was not collected.
 
-![Studio of a hire business: machines, meters, traders and staff tasks in the sidebar, rentals with their due date, risk and next step in the list](assets/screens/rental-returns.jpg)
+![Studio of a hire business: what is lent and reserved, usage and bills, partners and payouts, and staff tasks in the sidebar, rentals with their due date, what to watch and next step in the list](assets/screens/rental-returns.jpg)
 
 *A hire business under **Lent & reserved**. The mini excavator is overdue, and its next booking starts the next morning.*
 

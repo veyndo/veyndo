@@ -19,9 +19,9 @@ The sidebar shows only what your role may open. From top to bottom it contains:
 | B2B, Marketplaces and apps | Appear once B2B, the marketplace app or an app with its own Studio page is active. |
 | Conversations | Your latest conversations with the assistant. |
 
-![Studio of a hire business: machines, meters, traders and staff tasks in the sidebar, rentals with their due date, risk and next step in the list](assets/screens/rental-returns.jpg)
+![Studio of a hire business: what is lent and reserved, usage and bills, partners and payouts, and staff tasks in the sidebar, rentals with their due date, what to watch and next step in the list](assets/screens/rental-returns.jpg)
 
-*The sidebar of a hire business starts with its products, machines, meters, traders and staff tasks. **My views** and **Intelligence** follow.*
+*The sidebar of a hire business starts with **Products**, **Lent & reserved**, **Usage & bills**, **Partners & payouts** and **Staff tasks**. **My views** and **Intelligence** follow.*
 
 An area that a business model puts under **Your business** is not listed a second time in its
 usual group. Studio opens with the first entry of that group. Which models are active is chosen

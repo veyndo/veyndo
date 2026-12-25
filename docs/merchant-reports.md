@@ -40,8 +40,9 @@ opens the matching list in **Your business**.
 | Usage not billed yet | Units of open billing periods, per unit of measure |
 | Active access rights | Tickets, licences and memberships that are valid now |
 | Payouts due to partners | Open shares of partners per currency, without the share of the shop itself, and whether a payout provider is connected |
+| Money partners owe back | What partners owe you per currency because a refund came after their payout, less what they paid back |
 
-![Overview with three figures of the business models: returns due, usage not billed yet and payouts due](assets/screens/business-figures.jpg)
+![Overview with four figures of the business models: returns due, usage not billed yet, payouts due to partners and money partners owe back](assets/screens/business-figures.jpg)
 
 *A hire business with three returns due, two of them overdue, usage in three open billing periods and two open shares of partners.*
 

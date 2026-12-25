@@ -122,7 +122,7 @@ When goods come back, open the order of the sale and choose **Goods came back**:
 of them go into the stock and whether you paid the money back from the drawer. See
 [goods that come back](merchant-operations.md#goods-that-come-back-without-a-withdrawal).
 
-![The order of a register sale in Studio with status, item, paid cash payment and collection](assets/screens/register-order.jpg)
+![The order of a register sale in Studio with status, item, paid cash payment and the goods handed over at the register](assets/screens/register-order.jpg)
 
 *A register sale in Studio: completed, paid in cash and handed over, without a customer.*
 

@@ -144,13 +144,13 @@ Submitted reviews start pending. Studio exposes publication/hiding controls; pub
 
 ### One-page checkout
 
-The bag opens one checkout containing guest/sign-in/account entry, contact, separate billing/delivery addresses, optional company details, shipping choices, payment choices, coupon entry and the order summary. Product images, quantities, discounts, shipping, tax and total come from the server quote. Changing address or methods invalidates a previous review; input drafts remain available.
+The cart opens one checkout containing guest/sign-in/account entry, contact, separate billing/delivery addresses, optional company details, shipping choices, payment choices, coupon entry and the order summary. Product images, quantities, discounts, shipping, tax and total come from the server quote. Changing address or methods invalidates a previous review; input drafts remain available.
 
 **Review order** confirms the authoritative quote. **Order with obligation to pay** is a separate explicit action bound to its revision and amount. Concurrent retries use a stable idempotency key and return the original order; they cannot quietly charge a changed total. Checkout locks the selected inventory and stores immutable product, customer, address and method snapshots.
 
 ![Three steps of the checkout: contact details, review with the total, and the saved order](assets/screens/checkout-steps.gif)
 
-*Enter the address, review the total, place the order. The last step shows the order number, both addresses and the simulated payment.*
+*Enter the address, review the total, place the order. The last step shows the order number, the billing address, the simulated payment and the day the coat is ready for pickup.*
 
 Demo payment simulates authorization. Bank transfer and invoice use manual states and can carry [payment terms](checkout.md#payment-terms) of 1 to 365 days. The native **PayPal Orders v2** adapter supports configured Sandbox/Live accounts, provider approval, durable capture/refund attempts and webhook verification. A verified approval queues capture automatically; a browser return alone is not proof of payment. Pending or uncertain outcomes require reconciliation, not a repeated purchase. The [Stripe app](stripe.md) adds cards, wallets and local methods; the private Shopware Payments connector is a separate requirement. [Checkout behavior and payment boundaries](checkout.md).
 

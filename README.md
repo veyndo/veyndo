@@ -27,7 +27,7 @@ Veyndo is a commerce platform for businesses that do more than sell goods from s
 
 <table>
 <tr>
-<td width="50%"><a href="docs/studio-interface.md"><img src="docs/assets/screens/rental-returns.jpg" alt="Studio of a hire business: machines, meters, traders and staff tasks in the sidebar, rentals with their due date, risk and next step in the list"></a><br><em>Studio follows the business: machines, meters and traders instead of a fixed menu.</em></td>
+<td width="50%"><a href="docs/studio-interface.md"><img src="docs/assets/screens/rental-returns.jpg" alt="Studio of a hire business: what is lent and reserved, usage and bills, partners and payouts, and staff tasks in the sidebar, rentals with their due date, what to watch and next step in the list"></a><br><em>Studio follows the business: what is lent, what was used and what partners get, instead of a fixed menu.</em></td>
 <td width="50%"><a href="docs/visual-workspace-canvas.md"><img src="docs/assets/screens/shop-canvas.jpg" alt="Shop design in a private sandbox with home page, product page, category and lookbook side by side"></a><br><em>The pages of a shop side by side on one canvas, in a private sandbox.</em></td>
 </tr>
 </table>

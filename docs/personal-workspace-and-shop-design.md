@@ -479,9 +479,9 @@ checkout continue through their existing owners.
 The page editor contains no payment code. The simulated order below
 does not certify real provider settlement.
 
-![Confirmation of a saved order with order number, item, total, addresses and simulated payment](assets/screens/checkout-complete.jpg)
+![Confirmation of a saved order with order number, item, total, billing address and simulated payment](assets/screens/checkout-complete.jpg)
 
-*The saved order with its number, item, addresses and the simulated payment.*
+*The saved order with its number, item, billing address and the simulated payment.*
 
 ## Native contracts and ownership
 
