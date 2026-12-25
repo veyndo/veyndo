@@ -66,6 +66,9 @@ pub struct Extra {
     pub shipping_free: bool,
     #[serde(default)]
     pub digital: bool,
+    /// Whether customers can buy the product without an offer; nothing while the offers that use its price decide.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sold_alone: Option<bool>,
     #[serde(default)]
     pub rich_description: Value,
     #[serde(default)]

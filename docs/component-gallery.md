@@ -691,6 +691,14 @@ a.vy-button {
   align-items: end;
   gap: var(--vy-space-3);
 }
+.vy-sf-instead {
+  display: grid;
+  justify-items: start;
+  gap: var(--vy-space-3);
+}
+.vy-sf-instead p {
+  margin: 0;
+}
 .vy-sf-buy label {
   display: grid;
   gap: var(--vy-space-1);
@@ -2536,6 +2544,7 @@ A product tile with image, name, price, tax note and stock from the shop.
 | --- | --- | --- | --- |
 | `product` (host data) | object | yes |  |
 | `priceKind` | "gross" \| "net" | no | `"gross"` |
+| `action` | string | no |  |
 
 - Accessibility: role `article`; The name links to the product page; prices come only from the host.
 
@@ -2581,6 +2590,7 @@ The purchase area of a product: variants, price, stock and add to cart.
 | `delivery` (host data) | object | no |  |
 | `quantity` | number | no |  |
 | `disabled` | boolean | no | `false` |
+| `offer` | object | no |  |
 
 - Event `addToCart`: The buyer asked to add the product.
 - Event `select`: The buyer chose a variant option.

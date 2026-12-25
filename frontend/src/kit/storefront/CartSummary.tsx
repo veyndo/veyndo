@@ -25,6 +25,8 @@ export const cartSummary = definePart({
           minPurchase: count.default(1),
           purchaseSteps: count.default(1),
           maxPurchase: count.optional(),
+          /** The line can be taken out but keeps its quantity, because a time is reserved for it. */
+          fixed: z.boolean().optional(),
         }),
       )
       .max(200),
@@ -88,39 +90,48 @@ export const cartSummary = definePart({
               <strong>{m(line.total)}</strong>
               {change && (
                 <>
-                  <div className="vy-sf-stepper">
-                    <button
-                      type="button"
-                      disabled={props.busy || line.quantity <= line.minPurchase}
-                      aria-label={`${t("quantity")} − ${line.label}`}
-                      onClick={() =>
-                        change({
-                          lineId: line.id,
-                          quantity: line.quantity - line.purchaseSteps,
-                        })
-                      }
-                    >
-                      −
-                    </button>
-                    <span>{line.quantity}</span>
-                    <button
-                      type="button"
-                      disabled={
-                        props.busy ||
-                        (line.maxPurchase !== undefined &&
-                          line.quantity + line.purchaseSteps > line.maxPurchase)
-                      }
-                      aria-label={`${t("quantity")} + ${line.label}`}
-                      onClick={() =>
-                        change({
-                          lineId: line.id,
-                          quantity: line.quantity + line.purchaseSteps,
-                        })
-                      }
-                    >
-                      +
-                    </button>
-                  </div>
+                  {line.fixed ? (
+                    <small>
+                      {t("quantity")}: {line.quantity}
+                    </small>
+                  ) : (
+                    <div className="vy-sf-stepper">
+                      <button
+                        type="button"
+                        disabled={
+                          props.busy || line.quantity <= line.minPurchase
+                        }
+                        aria-label={`${t("quantity")} − ${line.label}`}
+                        onClick={() =>
+                          change({
+                            lineId: line.id,
+                            quantity: line.quantity - line.purchaseSteps,
+                          })
+                        }
+                      >
+                        −
+                      </button>
+                      <span>{line.quantity}</span>
+                      <button
+                        type="button"
+                        disabled={
+                          props.busy ||
+                          (line.maxPurchase !== undefined &&
+                            line.quantity + line.purchaseSteps >
+                              line.maxPurchase)
+                        }
+                        aria-label={`${t("quantity")} + ${line.label}`}
+                        onClick={() =>
+                          change({
+                            lineId: line.id,
+                            quantity: line.quantity + line.purchaseSteps,
+                          })
+                        }
+                      >
+                        +
+                      </button>
+                    </div>
+                  )}
                   <button
                     type="button"
                     className="vy-sf-text-button"

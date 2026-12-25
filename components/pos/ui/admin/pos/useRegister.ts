@@ -7,6 +7,7 @@ import type { PosCart, PosOrder, PosProduct } from "./pos-model";
 import {
   sentLine,
   withProduct,
+  keepsQuantity,
   withQuantity,
 } from "../../../../../frontend/src/shared/commerce/cart-offers";
 import type { OfferCartItemPayload } from "../../../../../frontend/src/shared/commerce/offer-model";
@@ -134,10 +135,13 @@ export function useRegister(
       await replace(withProduct(lines, p.id, more));
       return p.name;
     });
+  /** Whether a line can be taken out only, because a time is reserved for its quantity. */
+  const keeps = (line: PosCart["lineItems"][number]) =>
+    keepsQuantity(cart?.lineItems ?? [], line);
   const quantity = (line: PosCart["lineItems"][number], delta: number) =>
     run(() => {
       const next =
-        delta < 0 && line.quantity <= (line.minPurchase ?? 1)
+        delta < 0 && (keeps(line) || line.quantity <= (line.minPurchase ?? 1))
           ? 0
           : line.quantity + delta * (line.purchaseSteps ?? 1);
       return replace(
@@ -263,6 +267,7 @@ export function useRegister(
     add,
     sell,
     quantity,
+    keeps,
     select,
     adjust,
     complete,

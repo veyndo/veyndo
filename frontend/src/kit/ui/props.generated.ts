@@ -195,6 +195,7 @@ export type ProductCardDocumentProps = {
     stock?: number;
   };
   priceKind?: "gross" | "net";
+  action?: string;
 };
 
 /** The purchase area of a product: variants, price, stock and add to cart. */
@@ -253,6 +254,10 @@ export type ProductSummaryDocumentProps = {
   };
   quantity?: number;
   disabled?: boolean;
+  offer?: {
+    url?: string;
+    timed: boolean;
+  };
 };
 
 /** Priced cart lines, discounts, taxes and totals as the server calculated them. */
@@ -269,6 +274,7 @@ export type CartSummaryDocumentProps = {
     minPurchase?: number;
     purchaseSteps?: number;
     maxPurchase?: number;
+    fixed?: boolean;
   }[];
   subtotal?: number;
   discounts?: {

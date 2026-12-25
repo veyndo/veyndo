@@ -346,6 +346,8 @@ export default function OffersPanel({
                         )}
                     </strong>
                     {line.productName && ` ${line.product}`}
+                    {typeof line.soldAlone === "boolean" &&
+                      ` · ${o(line.soldAlone ? "alsoAlone" : "onlyInTime")}`}
                     {line.accessTerms.days !== null &&
                       ` · ${o("daysOfAccess", { days: line.accessTerms.days })}`}
                     {line.accessTerms.maxUses !== null &&

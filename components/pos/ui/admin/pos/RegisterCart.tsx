@@ -74,7 +74,7 @@ export default function RegisterCart({
                   </button>
                   <span>{i.quantity}</span>
                   <button
-                    disabled={r.busy}
+                    disabled={r.busy || r.keeps(i)}
                     aria-label={`${t("add")}: ${i.label}`}
                     onClick={() => void r.quantity(i, 1)}
                   >

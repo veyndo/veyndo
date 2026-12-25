@@ -1,9 +1,13 @@
 /** Storefront adapter of the kit product card: maps a shop product to the part contract, keeps native URLs and texts. */
 import { mediaImage } from "../../shared/media/product-media";
-import { productURL } from "../../../../components/catalog/ui/storefront/catalog/product-url";
+import {
+  offerURL,
+  productURL,
+} from "../../../../components/catalog/ui/storefront/catalog/product-url";
+import { useSoldInOffer } from "../../shared/commerce/offer-session";
 import { useShopText } from "../../shared/i18n/shop-i18n";
 import type { Product } from "../../shared/api/shop-api";
-import { productCard } from "../../kit/storefront";
+import { productCard, storefrontText } from "../../kit/storefront";
 export type TileProduct = Pick<Product, "id" | "name" | "price" | "media"> &
   Partial<
     Pick<
@@ -29,21 +33,29 @@ export default function ProductTile({
 }) {
   const shop = useShopText();
   const category = p.category ? shop.s(p.category) : undefined;
+  const language = locale ?? shop.locale;
+  const sold = useSoldInOffer()(p.id);
   return (
     <div className="shop-tile" data-vy-reveal onMouseEnter={onViewed}>
       <Card
-        locale={locale ?? shop.locale}
+        locale={language}
+        action={
+          sold?.model
+            ? storefrontText(language)(sold.timed ? "chooseTime" : "openOffer")
+            : undefined
+        }
         priceKind={business ? "net" : "gross"}
         product={{
           id: p.id,
           name: p.name,
-          url: productURL(p),
+          url: sold?.model ? offerURL(sold.model) : productURL(p),
           image: mediaImage(p.media) || undefined,
           description: p.description || undefined,
           category: category || undefined,
           price: p.calculated_price?.unitPrice ?? p.price,
           currency: currency ?? shop.currency,
-          stock: p.stock ?? 0,
+          // How many of it are free is a question of the time.
+          stock: sold ? undefined : (p.stock ?? 0),
         }}
       />
     </div>

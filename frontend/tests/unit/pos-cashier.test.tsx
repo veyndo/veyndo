@@ -49,6 +49,7 @@ function register() {
     },
     order: { id: "order" },
     busy: false,
+    keeps: () => false,
     error: "",
     adjust: vi.fn(async () => {}),
     command: vi.fn(async () => ({ elements: [] })),

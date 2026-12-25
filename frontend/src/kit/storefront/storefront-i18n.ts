@@ -486,6 +486,24 @@ const words = {
     "Ces informations ne peuvent pas être chargées pour le moment.",
     "Ahora mismo no se puede cargar esta información.",
   ],
+  soldForTime: [
+    "This is booked for a time. You choose it in the offer.",
+    "Dafür wählst du im Angebot eine Zeit.",
+    "Cet article se réserve pour un créneau, à choisir dans l’offre.",
+    "Se reserva para un horario que eliges en la oferta.",
+  ],
+  soldInOffer: [
+    "This is only sold as part of an offer.",
+    "Das gibt es nur zusammen mit einem Angebot.",
+    "Cet article n’est vendu que dans une offre.",
+    "Solo se vende dentro de una oferta.",
+  ],
+  openOffer: [
+    "View the offer",
+    "Angebot ansehen",
+    "Voir l’offre",
+    "Ver la oferta",
+  ],
   offerUnavailable: [
     "This offer is currently unavailable.",
     "Dieses Angebot ist zurzeit nicht verfügbar.",

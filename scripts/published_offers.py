@@ -32,6 +32,9 @@ ROOM, TOKEN = 'studio-room', 'synthetic-kernel-access-token-' + SUFFIX
 CHANGED = 'This offer has changed since it was put in the cart; take it out and add it again'
 DIFFERS = 'This item differs from the published offer; take it out of the cart and add the offer again'
 WITHDRAWN = 'This offer is no longer sold; take it out of the cart'
+TIMED = 'This product is sold for a time; choose the time in its offer'
+IN_OFFER = 'This product is not sold on its own; choose it in its offer'
+RESERVED = 'The time is reserved for the quantity in the cart; take the offer out and reserve the time for another quantity'
 UNCOVERED = 'Nothing covers this record yet: place the order or bind an agreement with this reference first'
 INCOMPLETE = 'Some records of this shop have no agreement yet; take them over first'
 FULL = 'Insufficient capacity for requested time window'
@@ -93,7 +96,7 @@ def passed(text):
     print('PASS', text, flush=True)
 
 
-def product(label, stock=50, price=25.0, number=None, headers=AH, german=None):
+def product(label, stock=50, price=25.0, number=None, headers=AH, german=None, alone=None):
     sku = str(uuid.uuid4())
     texts = {'en': label, **({'de': german} if german else {})}
     call('/api/merchant/products', {
@@ -101,7 +104,7 @@ def product(label, stock=50, price=25.0, number=None, headers=AH, german=None):
         'catalog': {'active': True, 'parentId': None, 'productNumber': number or 'PUB-' + sku[:8], 'options': {}, 'categoryIds': []},
         'commerce': {'price': price, 'taxRate': 19, 'stock': stock, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None,
                      'deliveryDays': 2, 'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
-        'extra': {}, 'translations': {locale: {'name': name, 'description': name} for locale, name in texts.items()}}, headers)
+        'extra': {} if alone is None else {'soldAlone': alone}, 'translations': {locale: {'name': name, 'description': name} for locale, name in texts.items()}}, headers)
     return sku
 
 
@@ -221,6 +224,93 @@ def only_what_can_be_bought():
     active('DRILL-DAY', 'true')
     assert said('drill-day') == (True, True, [])
     passed('customers read which offers they can buy; the merchant reads the product or the place that is missing')
+
+
+def only_with_a_time():
+    """Nobody buys the price of a time as an article: every way into the cart and the order refuse it, and the shop leads to the offer."""
+    in_offers = lambda: {one['id']: (one['model'], one['timed']) for one in call('/store-api/commerce/models', headers={'x-tenant': SHOP})['inOffers']}
+    told_owner = lambda sku: next(({key: one[key] for key in ('offers', 'timed', 'soldAlone')} for one in call(COMMERCE + 'offers', headers=AH)['products'] if one['id'] == sku), None)
+    day, lens, lamp = product('A camera by the day'), product('Its lens'), product('Never in an offer')
+    ways = composed_cart.Ways(answer, SHOP, AH)
+    early = Buyer().put(goods(day))
+    assert day not in in_offers() and told_owner(day) is None
+    hire = published_sale.publish(call, AH, 'camera-hire', [published_sale.part(LOAN, day, 'camera'), published_sale.part(GOODS, lens)])
+    assert in_offers()[day] == (None, True), 'without a camera to lend no offer can be bought'
+    call(COMMERCE + 'capacity/pools', {'resourceKey': 'camera', 'totalCapacity': 2, 'unit': 'camera'}, AH)
+    found = in_offers()
+    assert found[day] == ('camera-hire', True) and lens not in found and lamp not in found, found
+    assert told_owner(day) == {'offers': [hire['id']], 'timed': True, 'soldAlone': False}, told_owner(day)
+    [offer] = [one for one in call(COMMERCE + 'offers', headers=AH)['offers'] if one['modelId'] == 'camera-hire']
+    assert {line['product']: line['soldAlone'] for line in offer['lines']} == {day: False, lens: None}, offer['lines']
+    refusals = {}
+    for name in (*ways.STATING, *ways.NAMING):
+        buyer = Buyer().put(goods(lamp))
+        refusals[name] = getattr(ways, name)(buyer.headers, [goods(day)])
+        assert contents(ways.cart(buyer.headers)) == [(lamp, None, 1)], name
+        assert getattr(ways, name)(buyer.headers, [goods(lens)]) == (200, None), name
+    till = composed_cart.Register(answer, AH)
+    refusals['register'] = till.change('add', [goods(day)])
+    # What a cart held before the shop lent the product stays in it until the order; there it can only be taken out.
+    status, told = early.ready().order()
+    refusals['order'] = status, told['errors'][0]['detail']
+    assert set(refusals.values()) == {(409, TIMED)}, refusals
+    early('/store-api/checkout/cart', {'revision': early('/store-api/checkout/cart')['revision'], 'items': []}, method='PUT')
+    # With a time the same product is sold.
+    window = (60_000, 61_000)
+    renter = Buyer()
+    renter.put(*studio(hire, renter, window)).bought()
+    passed(f'the price of a time is no article: {len(refusals)} ways to buy it without one are refused in the same words, and the shop names the offer')
+
+    # The merchant decides: this one is also sold, that one never on its own.
+    both, never = product('Lent and sold', alone=True), product('Only in the set', alone=False)
+    published_sale.publish(call, AH, 'both-hire', [published_sale.part(LOAN, both, 'camera'), published_sale.part(GOODS, never)])
+    found = in_offers()
+    assert both not in found and found[never] == ('both-hire', False), found
+    assert ways.store_add(Buyer().headers, [goods(both)]) == (200, None)
+    assert ways.store_add(Buyer().headers, [goods(never)]) == (409, IN_OFFER)
+    # An offer that delivers the product says as well that it is sold.
+    published_sale.publish(call, AH, 'camera-sale', [published_sale.part(GOODS, day), published_sale.part(ACCESS, product('Camera course'))])
+    assert day not in in_offers() and told_owner(day)['soldAlone'] is True
+    assert ways.store_add(Buyer().headers, [goods(day)]) == (200, None)
+    passed('a product is lent and sold when the merchant says so or an offer delivers it, and one kept for its offer is refused on its own')
+
+
+def keeps_its_quantity():
+    """A reserved time is held for a quantity: a line with one is taken out, never changed, whichever way the edit comes."""
+    shed, pass_ = product('A shed by the day'), product('Its key')
+    call(COMMERCE + 'capacity/pools', {'resourceKey': 'shed', 'totalCapacity': 5, 'unit': 'shed'}, AH)
+    sold = published_sale.publish(call, AH, 'shed-day', [published_sale.part(LOAN, shed, 'shed'), published_sale.part(ACCESS, pass_)])
+    ways, buyer = composed_cart.Ways(answer, SHOP, AH), Buyer()
+    window = (62_000, 63_000)
+    buyer.put(*studio(sold, buyer, window, quantity=2))
+    [booked] = [line for line in buyer.cart['lineItems'] if line['id'] == shed]
+    assert booked['offer']['time'] == {'startsAt': window[0], 'endsAt': window[1], 'reserved': True}, booked['offer']
+    [key] = [line for line in buyer.cart['lineItems'] if line['id'] == pass_]
+    assert 'time' not in key['offer'], key['offer']
+    before = contents(buyer.cart)
+
+    def whole(quantity):
+        cart = ways.cart(buyer.headers)
+        return composed_cart.told(*answer(CART, {'revision': cart['revision'], 'items': [{**line, 'quantity': quantity} for line in held(cart)]}, buyer.headers, 'PUT'))
+
+    for quantity in (1, 3):
+        assert whole(quantity) == (409, RESERVED), quantity
+        # Agents name every line of the cart with the quantity they want.
+        lines = [{'item': {'id': sku}, 'quantity': quantity} for sku in (shed, pass_)]
+        told = composed_cart.told(*answer('/ucp/v1/checkout-sessions/' + ways.cart(buyer.headers)['id'],
+                                          {'buyer': {'email': 'buyer@example.test'}, 'line_items': lines}, buyer.headers, 'PUT'))
+        assert told == (409, RESERVED), (quantity, told)
+        assert contents(ways.cart(buyer.headers)) == before, quantity
+    assert whole(2) == (200, None)
+    # A reservation for another quantity than the lines state is refused as they come in, not only by the order.
+    other = Buyer()
+    lines = studio(sold, other, (63_000, 64_000), quantity=2)
+    assert ways.store_add(other.headers, [{**line, 'quantity': 1} for line in lines]) == (409, RESERVED)
+    assert ways.store_add(other.headers, lines) == (200, None)
+    other('/store-api/checkout/cart', {'revision': ways.cart(other.headers)['revision'], 'items': []}, method='PUT')
+    buyer.cart = ways.cart(buyer.headers)
+    buyer.bought()
+    passed('a reserved time keeps its quantity: more or less is refused at once with the way out, and the line can be taken out')
 
 
 def studio(sold, buyer, window, version=1, quantity=1):
@@ -973,6 +1063,8 @@ def verify():
     access(SOLD)
     several_units()
     on_its_own()
+    only_with_a_time()
+    keeps_its_quantity()
     named_by_protocols(SOLD)
     forgotten = left_alone()
     quotes(versions(SOLD))

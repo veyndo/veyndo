@@ -36,6 +36,9 @@ export function routeProductId(url: URL): string {
 export function collectionURL(): string {
   return `/${location.search}#`;
 }
+/** The page of the shop that sells this business model. */
+export const offerURL = (model: string) =>
+  `${collectionURL()}commerce-flow/${encodeURIComponent(model)}`;
 /** Leave shared checkout for the actual hosted shop, or retain local SPA navigation. */
 export function returnToCollection(): void {
   const path = collectionURL();

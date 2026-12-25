@@ -67,6 +67,8 @@ export type ModelSummary = {
   version?: string;
   /** What the shop calls its offer in the reader's language, else the name of the model. */
   title: string;
+  /** The title is a name the shop gave the offer. */
+  named?: boolean;
   description?: string | null;
   source: string;
   /** The shop published or switched on this model; the other built-in ones are only a choice it has. */

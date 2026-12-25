@@ -1119,7 +1119,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "83ee2302289c4bd74ac61d37bc4d6c0ae979ec82742edf504abf684efda766f1",
+    "sourceHash": "b7a5a5f6957570d581e7967c34f72b23d826b2250966d946d068d286ffd6f125",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -1348,7 +1348,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "c1c4a1d69ed40474a98be3e4613f2c4d7adb1297081f8d4a8c69be814f309e94",
+    "sourceHash": "13ea344a25cc7a051481209bb885a7637390577f4a720cdc01cb5bad9defd6ed",
     "studio": [],
     "surfaces": [
       "storefront"
@@ -2049,7 +2049,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "0088947c1e7ab232a1e5115caddaaeb92f321b66fd446588020ed052338ffef1",
+    "sourceHash": "0bfb9e500883c9f77b7c60df9fdd9a0a20d36e950d049fa914f6e3a584a9f3c1",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3275,7 +3275,7 @@
       "POST /api/merchant/supply/approve",
       "POST /api/merchant/supply/proposal"
     ],
-    "sourceHash": "919ec66ed32b3dcd182934b2d9169d7b29c8385ae22bbfe905a9e1e05872a73c",
+    "sourceHash": "e7a7d01e909b91fdc550920d7b668b5c9c235fdddbff719f37730c128592bd4f",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3913,7 +3913,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "ad74e119bdee52aea41568a9544cc2edcd20b4b9041d3a4c6e686d2bfc739b5b",
+    "sourceHash": "5ec5308e664e077d504d4115816304cf19b7491e243281805169131ac9327335",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4535,7 +4535,7 @@
       "GET /api/pos/channels",
       "POST /api/pos/{channel}/{operation}"
     ],
-    "sourceHash": "023c34666f42a0cbae238670dfec63d40f994047b5af7d96c3bf5b47d0ebb045",
+    "sourceHash": "008ab977bfd9c6c826498852bf3034469915e994f816e7471c230b4d602c82c8",
     "studio": [
       "components/pos/ui/admin/pos/studio-extension.ts"
     ],

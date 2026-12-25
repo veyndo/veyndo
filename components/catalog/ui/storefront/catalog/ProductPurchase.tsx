@@ -1,5 +1,6 @@
 /** Product page purchase area: adapts the product detail to the kit product-summary part and keeps variant navigation, app slots and cart rules. */
-import { productURL } from "./product-url";
+import { offerURL, productURL } from "./product-url";
+import { useSoldInOffer } from "../../../../../frontend/src/shared/commerce/offer-session";
 import { optionLabel } from "../../../../../frontend/src/shared/content/option-labels";
 import {
   brandKicker,
@@ -111,12 +112,19 @@ export default function ProductPurchase({
         groups.every((g) => g === group || v.options[g] === p.options[g]),
     );
   const listPrice = tier.price.listPrice?.price;
+  const sold = useSoldInOffer()(p.id);
   return (
     <div className="pdp-purchase">
       <Summary
         locale={locale}
         priceKind={data.taxStatus === "net" ? "net" : "gross"}
-        shippingExtra
+        shippingExtra={!sold}
+        offer={
+          sold && {
+            timed: sold.timed,
+            url: sold.model ? offerURL(sold.model) : undefined,
+          }
+        }
         product={{
           id: p.id,
           name: p.name,

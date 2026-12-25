@@ -1,7 +1,7 @@
 /** Product summary part: the purchase area of a product page with price, variants, quantity prices, delivery and add-to-cart. */
 import { useState } from "react";
 import { z } from "zod";
-import { Button } from "../ui";
+import { Button, LinkButton } from "../ui";
 import {
   amount,
   currency,
@@ -20,6 +20,29 @@ import { swatchColour } from "./swatch-colours";
 
 const label = z.string().max(200);
 const count = z.number().int().min(1).max(100000);
+
+/** In place of the buy form for a product that is sold in an offer only. */
+function OfferInstead({
+  offer,
+  language,
+}: {
+  offer: { url?: string; timed: boolean };
+  language: string;
+}) {
+  const t = storefrontText(language);
+  return (
+    <div className="vy-sf-instead">
+      <p>{t(offer.timed ? "soldForTime" : "soldInOffer")}</p>
+      {offer.url ? (
+        <LinkButton tone="primary" href={offer.url}>
+          {t(offer.timed ? "chooseTime" : "openOffer")}
+        </LinkButton>
+      ) : (
+        <p role="status">{t("offerUnavailable")}</p>
+      )}
+    </div>
+  );
+}
 
 export const productSummary = definePart({
   id: "product-summary",
@@ -102,6 +125,8 @@ export const productSummary = definePart({
     /** A host-controlled quantity; without it the part keeps its own. */
     quantity: count.optional(),
     disabled: z.boolean().default(false),
+    /** The shop sells the product in an offer only: where to choose it, or no address while nobody can buy such an offer. */
+    offer: z.object({ url: url.optional(), timed: z.boolean() }).optional(),
   }),
   config: z.object({ productId }),
   Component: function ProductSummary(props) {
@@ -223,58 +248,66 @@ export const productSummary = definePart({
               {t(props.moreVariants === "loading" ? "loading" : "moreVariants")}
             </button>
           )}
-          <p
-            className="vy-sf-availability"
-            data-empty={p.stock === 0 || undefined}
-          >
-            <i aria-hidden="true" />
-            {p.stock ? `${p.stock} ${t("available")}` : t("soldOut")}
-            {p.deliveryDays !== undefined &&
-              p.deliveryDays > 0 &&
-              p.stock > 0 &&
-              ` · ${t("delivery", { days: p.deliveryDays })}`}
-            {p.sku && <span>SKU {p.sku}</span>}
-          </p>
-          {!p.stock && props.groups.length > 0 && (
-            <small className="vy-sf-reference">{t("soldHint")}</small>
+          {props.offer ? (
+            <OfferInstead offer={props.offer} language={language} />
+          ) : (
+            <>
+              <p
+                className="vy-sf-availability"
+                data-empty={p.stock === 0 || undefined}
+              >
+                <i aria-hidden="true" />
+                {p.stock ? `${p.stock} ${t("available")}` : t("soldOut")}
+                {p.deliveryDays !== undefined &&
+                  p.deliveryDays > 0 &&
+                  p.stock > 0 &&
+                  ` · ${t("delivery", { days: p.deliveryDays })}`}
+                {p.sku && <span>SKU {p.sku}</span>}
+              </p>
+              {!p.stock && props.groups.length > 0 && (
+                <small className="vy-sf-reference">{t("soldHint")}</small>
+              )}
+              {props.slot?.("beforeBuy")}
+              <form
+                className="vy-sf-buy"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void add();
+                }}
+              >
+                <label>
+                  <span>{t("quantity")}</span>
+                  <input
+                    type="number"
+                    min={p.minPurchase}
+                    max={Math.min(p.maxPurchase ?? 100000, p.stock || 100000)}
+                    step={p.purchaseSteps}
+                    value={quantity}
+                    disabled={props.disabled}
+                    onChange={(event) =>
+                      setQuantity(Number(event.target.value))
+                    }
+                    onBlur={() => setQuantity(quantity, true)}
+                  />
+                </label>
+                <Button
+                  type="submit"
+                  tone="primary"
+                  disabled={props.disabled || p.stock < p.minPurchase}
+                  busy={adding}
+                >
+                  {t("addToCart")}
+                </Button>
+              </form>
+              {props.showRules && (
+                <small className="vy-sf-rules">
+                  {t("min")}: {p.minPurchase} · {t("steps")}: {p.purchaseSteps}
+                  {p.maxPurchase ? ` · ${t("max")}: ${p.maxPurchase}` : ""}
+                </small>
+              )}
+            </>
           )}
-          {props.slot?.("beforeBuy")}
-          <form
-            className="vy-sf-buy"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void add();
-            }}
-          >
-            <label>
-              <span>{t("quantity")}</span>
-              <input
-                type="number"
-                min={p.minPurchase}
-                max={Math.min(p.maxPurchase ?? 100000, p.stock || 100000)}
-                step={p.purchaseSteps}
-                value={quantity}
-                disabled={props.disabled}
-                onChange={(event) => setQuantity(Number(event.target.value))}
-                onBlur={() => setQuantity(quantity, true)}
-              />
-            </label>
-            <Button
-              type="submit"
-              tone="primary"
-              disabled={props.disabled || p.stock < p.minPurchase}
-              busy={adding}
-            >
-              {t("addToCart")}
-            </Button>
-          </form>
-          {props.showRules && (
-            <small className="vy-sf-rules">
-              {t("min")}: {p.minPurchase} · {t("steps")}: {p.purchaseSteps}
-              {p.maxPurchase ? ` · ${t("max")}: ${p.maxPurchase}` : ""}
-            </small>
-          )}
-          {props.tiers.length > 1 && (
+          {!props.offer && props.tiers.length > 1 && (
             <div className="vy-sf-tiers">
               <h3>{t("tiers")}</h3>
               <table>
@@ -310,7 +343,7 @@ export const productSummary = definePart({
               </table>
             </div>
           )}
-          {props.delivery && (
+          {!props.offer && props.delivery && (
             <div className="vy-sf-delivery-note">
               <svg
                 width="22"

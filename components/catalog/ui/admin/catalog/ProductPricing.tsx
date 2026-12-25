@@ -9,6 +9,7 @@ import TaxClassSelect from "./TaxClassSelect";
 import ProductCurrencyPrices from "./ProductCurrencyPrices";
 import ReferencePriceFields from "./ReferencePriceFields";
 import ProductPriceTiers from "./ProductPriceTiers";
+import ProductOffers from "./ProductOffers";
 import { useProductPricingText } from "./product-pricing-i18n";
 import "./product-pricing.css";
 
@@ -72,6 +73,7 @@ export default function ProductPricing({
           />
         </div>
       </fieldset>
+      <ProductOffers request={request} draft={d} onChange={onChange} />
       <fieldset className="product-pricing-section">
         <legend>{p("availability")}</legend>
         <p>{p("availabilityHint")}</p>

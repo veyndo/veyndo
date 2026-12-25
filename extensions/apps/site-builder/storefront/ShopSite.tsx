@@ -3,7 +3,11 @@ import { contentText } from "../../../../frontend/src/shared/i18n/content-langua
 import { useEffect, type ReactNode } from "react";
 import { useAppRegistry } from "../../../../frontend/src/shared/apps/AppSurfaces";
 import { useStorefront } from "../../../../frontend/src/storefront/shell/StorefrontContext";
-import { productURL } from "../../../../components/catalog/ui/storefront/catalog/product-url";
+import {
+  offerURL,
+  productURL,
+} from "../../../../components/catalog/ui/storefront/catalog/product-url";
+import { useSoldInOffer } from "../../../../frontend/src/shared/commerce/offer-session";
 import { effectivePages, inheritedTheme, explicitTheme } from "../model";
 import SiteRenderer, { isGlobal } from "../Renderer";
 import { useEditorText } from "../studio/editor-i18n";
@@ -29,6 +33,7 @@ export default function ShopSite({ fallback }: { fallback: ReactNode }) {
     c = useStorefront(),
     t = useEditorText(),
     language = getContentLocale();
+  const soldInOffer = useSoldInOffer();
   const { pages, loaded, error, available } = usePublishedSite();
   const visible = effectivePages(pages, c.salesChannel),
     slug = c.appPath.startsWith("#page/")
@@ -138,7 +143,9 @@ export default function ShopSite({ fallback }: { fallback: ReactNode }) {
           }}
           onAdd={(id, quantity = 1) => {
             const p = selection.products.find((p) => p.id === id);
-            if (p) void c.add(p.id, quantity);
+            const sold = soldInOffer(id);
+            if (sold?.model) location.href = offerURL(sold.model);
+            else if (p) void c.add(p.id, quantity);
           }}
         />
       </main>

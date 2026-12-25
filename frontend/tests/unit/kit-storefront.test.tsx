@@ -313,6 +313,26 @@ describe("part components", () => {
     expect(screen.queryByRole("button", { name: "Ir a la caja" })).toBeNull();
   });
 
+  it("takes out a line with a fixed quantity and never changes it", () => {
+    const P = cartSummary.Component;
+    const parsed = cartSummary.parse({
+      locale: "de-DE",
+      currency: "EUR",
+      lines: [
+        { id: "l1", label: "Raum", quantity: 2, total: 80, fixed: true },
+        { id: "l2", label: "Socken", quantity: 1, total: 5 },
+      ],
+      total: 85,
+    });
+    if (!parsed.ok) throw Error(parsed.issues.join());
+    const onQuantity = vi.fn();
+    render(<P {...parsed.props} onQuantity={onQuantity} />);
+    expect(screen.getByRole("button", { name: /\+ Socken/ })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Raum/ })).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: "Entfernen" })[0]);
+    expect(onQuantity).toHaveBeenCalledWith({ lineId: "l1", quantity: 0 });
+  });
+
   it("changes quantities within the purchase rules and shows host additions", () => {
     const P = cartSummary.Component;
     const parsed = cartSummary.parse({

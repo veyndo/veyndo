@@ -20,6 +20,8 @@ export type OfferLine = {
   product: string | null;
   /** What the catalogue calls that product in the language of Studio. */
   productName?: string | null;
+  /** For the price of a time: whether customers can also buy the product without one. */
+  soldAlone?: boolean | null;
   accessTerms: AccessTerms;
 };
 export type ShopOffer = {

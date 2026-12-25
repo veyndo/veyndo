@@ -28,12 +28,14 @@ export const productCard = definePart({
       stock: z.number().int().min(0).optional(),
     }),
     priceKind: z.enum(["gross", "net"]).default("gross"),
+    /** The words of the link when the address leads to an offer instead of the product. */
+    action: z.string().min(1).max(60).optional(),
   }),
   config: z.object({
     productId,
     priceKind: z.enum(["gross", "net"]).default("gross"),
   }),
-  Component: function ProductCard({ locale, product: p, priceKind }) {
+  Component: function ProductCard({ locale, product: p, priceKind, action }) {
     const t = storefrontText(locale);
     const stock =
       p.stock === undefined
@@ -84,7 +86,7 @@ export const productCard = definePart({
           </p>
         </div>
         <a className="vy-sf-card-link" href={p.url}>
-          {t("details")}
+          {action ?? t("details")}
           <span aria-hidden="true">→</span>
         </a>
       </article>

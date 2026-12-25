@@ -1,4 +1,5 @@
 /** Small POS view models and exact decimal input conversion; server quotes own all calculations. */
+import type { CartOffer } from "../../../../../frontend/src/shared/api/shop-api";
 export type PosCart = {
   customerId?: string;
   customerEmail?: string;
@@ -27,7 +28,7 @@ export type PosCart = {
     purchaseSteps?: number;
     price: { totalPrice: number };
     /** The published offer the line is part of. */
-    offer?: { lineId: string; offerId: string; offerVersion: number };
+    offer?: CartOffer;
   }[];
   price: {
     totalPrice: number;

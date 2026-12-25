@@ -78,6 +78,25 @@ pub async fn any_active(tx: &mut PgConnection, tenant: &str) -> Result<bool> {
     .await?)
 }
 
+/// What the merchant said of these products: whether they are sold on their own. A product nobody decided on is left out.
+pub async fn sold_alone(
+    tx: &mut PgConnection,
+    tenant: &str,
+    ids: &[String],
+) -> Result<BTreeMap<String, bool>> {
+    Ok(sqlx::query!(
+        r#"SELECT id, (extra->>'soldAlone')::boolean AS "alone!" FROM products
+           WHERE tenant=$1 AND id=ANY($2) AND extra->>'soldAlone' IN ('true','false')"#,
+        tenant,
+        ids
+    )
+    .fetch_all(tx)
+    .await?
+    .into_iter()
+    .map(|row| (row.id, row.alone))
+    .collect())
+}
+
 /// What these products are called for a reader, by their ID: the first name along the reader's chain of languages, which ends
 /// with the main language of the shop, else the name the product itself carries.
 pub async fn names(

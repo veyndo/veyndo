@@ -8,7 +8,10 @@ import { useState } from "react";
 import { cartSummary, day } from "../../../../../frontend/src/kit/storefront";
 import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
 import { getContentLocale } from "../../../../../frontend/src/shared/api/shop-api";
-import { lineKey } from "../../../../../frontend/src/shared/commerce/cart-offers";
+import {
+  keepsQuantity,
+  lineKey,
+} from "../../../../../frontend/src/shared/commerce/cart-offers";
 const Summary = cartSummary.Component;
 import ConfigurationSummary from "../../../../../frontend/src/shared/apps/ConfigurationSummary";
 import { configurationSnapshots } from "../../../../../frontend/src/shared/api/configuration-types";
@@ -94,6 +97,7 @@ export default function CheckoutSummary({
           minPurchase: item.minPurchase,
           purchaseSteps: item.purchaseSteps,
           maxPurchase: item.maxPurchase ?? undefined,
+          fixed: keepsQuantity(cart.lineItems, item),
         }))}
         // Line totals and positionPrice already include the discounts; the
         // subtotal is shown before them so subtotal − discounts adds up.

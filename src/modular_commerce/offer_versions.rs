@@ -2,6 +2,7 @@
 //!
 //! The kernel keeps every version. A quote and an agreement stay on the version they were made on; the cart, the storefront
 //! and an agreement a merchant binds use the one that is on sale. HTTP, MCP and Studio call the same functions.
+use super::by_offer::{self, Use};
 use super::offer_texts::{self, Reader, TRANSLATIONS, Texts};
 use super::sale::{self, AccessTerms, OnSale};
 use super::sellable::{self, Missing};
@@ -145,6 +146,8 @@ pub(super) async fn on_sale_only(
                     let stated = model.as_object_mut()?;
                     if let Some(name) = texts.name {
                         stated.insert("title".into(), json!(name));
+                        // A built-in model without one is called by the vocabulary of the page that shows it.
+                        stated.insert("named".into(), json!(true));
                     }
                     stated.insert("description".into(), json!(texts.description));
                     offer.offer_version
@@ -169,11 +172,11 @@ async fn sold_products(
     conn: &mut PgConnection,
     tenant: &str,
     chain: &[String],
-    offers: &[(OnSale, &[OfferVersion])],
+    offers: &[&OnSale],
 ) -> Result<BTreeMap<String, String>> {
     let named: BTreeSet<String> = offers
         .iter()
-        .flat_map(|(offer, _)| {
+        .flat_map(|offer| {
             offer
                 .lines
                 .iter()
@@ -194,9 +197,12 @@ fn summary(
     offer: &OnSale,
     versions: &[OfferVersion],
     shop: &Shop<'_>,
-    products: &BTreeMap<String, String>,
+    (products, used): (&BTreeMap<String, String>, &BTreeMap<String, Use>),
     missing: &[Missing],
 ) -> Value {
+    // A product the offers of the shop do not know is none the merchant decided on.
+    let alone =
+        |name: &String| (used.values()).any(|used| used.names.contains(name) && used.alone());
     let active = &shop.settings.active_business_models;
     let texts = offer_texts::shown(
         offer.parameters(),
@@ -234,6 +240,7 @@ fn summary(
                 "charge": line.charge,
                 "resourceType": line.resource_type,
                 "productName": product.as_ref().and_then(|id| products.get(id)),
+                "soldAlone": product.as_ref().filter(|_| line.commitment != "deliver" && sale::books_time(line)).map(alone),
                 "product": product,
                 "accessTerms": offer.access(line).unwrap_or_default().spelled_out(),
                 "comesLater": offer.comes_later(&line.line_id),
@@ -268,26 +275,40 @@ async fn newest(
     }
 }
 
+/// The offers the shop published, each as its newest version sells it, on sale or not, and with all its versions.
+pub(super) async fn every_offer(
+    conn: &mut PgConnection,
+    tenant: &str,
+    (defs, active): (&[StoredModelDefinition], &[BusinessModelRef]),
+) -> Result<Vec<(OnSale, Vec<OfferVersion>)>> {
+    let sales = Sales::read(&mut *conn, tenant, defs, active).await?;
+    let names: Vec<String> = shop_offers(defs, &sales)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
+    let mut published = versions(&mut *conn, tenant, &names).await?;
+    let mut offers = Vec::new();
+    for id in &names {
+        let versions = published.remove(id).unwrap_or_default();
+        if let Some(offer) = newest(&mut *conn, tenant, (defs, active), id, &versions).await? {
+            offers.push((offer, versions));
+        }
+    }
+    Ok(offers)
+}
+
 pub(super) async fn list(a: &App, h: &RequestContext, tenant: &str) -> Result<Value> {
     let (settings, _) = shop_settings(&a.core, tenant).await?;
     let (locale, chain) = language_context(a, h).await?;
     let active = &settings.active_business_models;
     let mut tx = a.core.db.begin().await?;
     let defs = list_model_definitions(&mut tx, tenant).await?;
-    let sales = Sales::read(&mut tx, tenant, &defs, active).await?;
-    let offers = shop_offers(&defs, &sales);
-    let names: Vec<String> = offers.iter().map(|(id, _)| id.clone()).collect();
-    let published = versions(&mut tx, tenant, &names).await?;
-    let mut shown = Vec::new();
-    for (id, _) in &offers {
-        let versions = published.get(id).map_or(&[][..], Vec::as_slice);
-        if let Some(offer) = newest(&mut tx, tenant, (&defs, active), id, versions).await? {
-            shown.push((offer, versions));
-        }
-    }
-    let products = sold_products(&mut tx, tenant, &chain, &shown).await?;
-    tx.commit().await?;
+    let shown = every_offer(&mut tx, tenant, (&defs, active)).await?;
     let offers: Vec<&OnSale> = shown.iter().map(|(offer, _)| offer).collect();
+    let products = sold_products(&mut tx, tenant, &chain, &offers).await?;
+    let used = by_offer::offers(&mut tx, tenant, (&defs, active)).await?;
+    let used = by_offer::products(&mut tx, tenant, &used).await?;
+    tx.commit().await?;
     let lacking = sellable::lacking(a, h, tenant, &offers).await?;
     let shop = Shop {
         settings: &settings,
@@ -295,7 +316,13 @@ pub(super) async fn list(a: &App, h: &RequestContext, tenant: &str) -> Result<Va
         chain: &chain,
     };
     Ok(json!({
-        "offers": shown.iter().zip(&lacking).map(|((offer, versions), missing)| summary(offer, versions, &shop, &products, missing)).collect::<Vec<_>>(),
+        "offers": shown.iter().zip(&lacking).map(|((offer, versions), missing)| summary(offer, versions, &shop, (&products, &used), missing)).collect::<Vec<_>>(),
+        "products": used.iter().map(|(id, used)| json!({
+            "id": id,
+            "offers": used.offers,
+            "timed": used.timed(),
+            "soldAlone": used.alone(),
+        })).collect::<Vec<_>>(),
         "mainLocale": settings.main_locale,
         "locales": settings.locales,
     }))
@@ -526,12 +553,12 @@ async fn finish(
     let offer = newest(&mut tx, tenant, (defs, active), id, &versions)
         .await?
         .ok_or_else(|| internal("a changed offer sells nothing"))?;
-    let shown = [(offer, versions.as_slice())];
-    let products = sold_products(&mut tx, tenant, shop.chain, &shown).await?;
+    let products = sold_products(&mut tx, tenant, shop.chain, &[&offer]).await?;
+    let used = by_offer::offers(&mut tx, tenant, (defs, active)).await?;
+    let used = by_offer::products(&mut tx, tenant, &used).await?;
     tx.commit().await?;
-    let [(offer, versions)] = &shown;
-    let lacking = sellable::lacking(a, h, tenant, &[offer]).await?.concat();
-    Ok(json!({"offer": summary(offer, versions, shop, &products, &lacking)}))
+    let lacking = sellable::lacking(a, h, tenant, &[&offer]).await?.concat();
+    Ok(json!({"offer": summary(&offer, &versions, shop, (&products, &used), &lacking)}))
 }
 
 pub(super) async fn list_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {

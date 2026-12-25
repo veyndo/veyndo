@@ -44,6 +44,11 @@ pub(super) fn newest(defs: &[order_store::StoredModelDefinition], model: &str) -
         .map(|version| version.to_string())
 }
 
+/// Whether the shop published a model of this name itself.
+pub(super) fn is_own(defs: &[order_store::StoredModelDefinition], model: &str) -> bool {
+    defs.iter().any(|def| def.model_id == model)
+}
+
 /// What decides the version on sale.
 #[derive(Debug, Default)]
 pub(super) struct Sales {

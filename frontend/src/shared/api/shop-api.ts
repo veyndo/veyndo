@@ -168,6 +168,15 @@ export type Order = {
     deliveryDate: { earliest: string; latest: string };
   }[];
 };
+/** The part of a published offer a cart line stands for. */
+export type CartOffer = {
+  lineId: string;
+  offerId: string;
+  offerVersion: number;
+  name?: string;
+  /** The time it is booked for, in seconds; `reserved` once the shop holds a place for it. */
+  time?: { startsAt: number; endsAt: number; reserved: boolean };
+};
 export type Cart = {
   checkoutService?: {
     legalPolicyVersion: string;
@@ -220,7 +229,7 @@ export type Cart = {
     maxPurchase?: number;
     price: Price;
     /** The published offer the line is part of. */
-    offer?: { lineId: string; offerId: string; offerVersion: number };
+    offer?: CartOffer;
     appConfigurations?: ConfigurationSnapshot[];
     configuration?: ConfigurationSnapshot;
   }[];

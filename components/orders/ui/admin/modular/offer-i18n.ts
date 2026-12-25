@@ -17,6 +17,18 @@ const words = {
     "La boutique n’a encore publié aucune offre.",
     "La tienda aún no ha publicado ninguna oferta propia.",
   ],
+  onlyInTime: [
+    "bought with a time only",
+    "nur mit einer Zeit zu kaufen",
+    "acheté uniquement avec un créneau",
+    "se compra solo con un horario",
+  ],
+  alsoAlone: [
+    "also sold on its own",
+    "auch einzeln zu kaufen",
+    "aussi vendu seul",
+    "también se vende por separado",
+  ],
   notForSale: [
     "Customers do not see this yet. Still missing:",
     "Kunden sehen das noch nicht. Es fehlt noch:",

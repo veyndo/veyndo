@@ -86,6 +86,7 @@ use veyndo_shop::types::settings::BusinessModelRef;
 mod access_window;
 mod authority;
 mod buyer_records;
+mod by_offer;
 mod checkout;
 pub(crate) mod due;
 mod due_days;
@@ -2371,7 +2372,8 @@ async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Resu
     if !merchant {
         models.iter_mut().for_each(without_shares);
     }
-    Ok(Json(json!({ "models": models })))
+    let in_offers = by_offer::told(&a, &t, &models).await?;
+    Ok(Json(json!({ "models": models, "inOffers": in_offers })))
 }
 
 /// Visitors read which partners take part in an offer. How much a partner earns stays between the shop and that partner.

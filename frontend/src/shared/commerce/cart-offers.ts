@@ -1,5 +1,10 @@
 /** The lines of a cart: which one is meant when it holds a product by itself and as a part of an offer, and which ones change together. */
-type Part = { lineId: string; offerId: string; offerVersion: number };
+type Part = {
+  lineId: string;
+  offerId: string;
+  offerVersion: number;
+  time?: { reserved: boolean };
+};
 type CartLine = { id: string; quantity: number; offer?: Part };
 
 /** Names one line of a cart. A product stands there once by itself and once for each part of an offer that is sold as it. */
@@ -25,6 +30,17 @@ export function withProduct(
   else sent.push({ id, quantity });
   return sent;
 }
+
+/** Whether a line keeps its quantity, because the shop holds a place for a part of its offer. It can be taken out; another quantity needs another reservation. */
+export const keepsQuantity = (
+  lines: readonly { offer?: Pick<Part, "offerId" | "time"> }[],
+  { offer }: { offer?: Pick<Part, "offerId"> },
+) =>
+  !!offer &&
+  lines.some(
+    (line) =>
+      line.offer?.offerId === offer.offerId && line.offer.time?.reserved,
+  );
 
 /** The parts of an offer are sold together: a changed quantity moves every cart line of that offer, and none of them stays alone. */
 export const withQuantity = <

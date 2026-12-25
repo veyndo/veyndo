@@ -4,6 +4,7 @@
 //! statements below count a window without an order until its `expires_at`.
 use serde::{Deserialize, Serialize};
 use sqlx::PgConnection;
+use std::collections::BTreeMap;
 use veyndo_core::{Result, bad, conflict};
 
 /// One stored capacity pool row.
@@ -567,6 +568,24 @@ pub async fn without_window(
     )
     .fetch_all(tx)
     .await?)
+}
+
+/// How many units each of these windows takes, by window ID. One that is given back takes none and is left out.
+pub async fn held_units(
+    tx: &mut PgConnection,
+    tenant: &str,
+    ids: &[String],
+) -> Result<BTreeMap<String, i32>> {
+    Ok(sqlx::query!(
+        "SELECT id, quantity FROM capacity_allocations WHERE tenant=$1 AND id=ANY($2) AND state<>'released'",
+        tenant,
+        ids
+    )
+    .fetch_all(tx)
+    .await?
+    .into_iter()
+    .map(|row| (row.id, row.quantity))
+    .collect())
 }
 
 /// Which of the named resources have a pool.

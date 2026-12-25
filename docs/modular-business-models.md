@@ -159,6 +159,18 @@ A built-in model you tick under **Active business models** names no product of y
 
 An offer of your own under **Offers** names the missing product or place in the same way, for example after you switched a product off. `GET /store-api/commerce/models` answers with `buyable` for every model. With `settings.read` it adds `missing`: the line, whether it `lacks` a `product` or a `place`, and the name of it. `GET /api/merchant/commerce/offers` returns both fields for each offer.
 
+### A product that needs a time
+
+An offer that lends or books takes its price from a product. That price is the price of a time, so nobody buys such a product without one. Its card in the collection and its product page lead to the offer, and a cart or an order that names the product by itself is refused with `409` and the sentence to choose the time in its offer. This holds for every way into a cart, the point of sale included.
+
+The offers of the shop decide it:
+
+- A product at whose price an offer lends or books, and which no offer delivers, is sold with a time only.
+- If an offer delivers the same product as goods, it is also sold on its own.
+- Every other product is sold as before, also one that prices an access right, a service or a usage tariff.
+
+You have the last word. **Products → a product → Selling price & tax → In offers** names the offers that use its price, with the choice **Also sell it on its own, without an offer**. Tick it if you lend and sell the same thing at the same price. Untick it to keep any other product for its offer. If you lend and sell at different prices, use two products. In the API the choice is `extra.soldAlone` of the product (`true`, `false` or absent while the offers decide), `GET /api/merchant/commerce/offers` lists the `products` the offers use, and `GET /store-api/commerce/models` names in `inOffers` the products sold in an offer only.
+
 ### The name of an offer
 
 An offer has a name and a short description in each content language of the shop. Write them when you compose a model or later under **Offers** in Studio; in the API and for agents they are `translations`: `{"de-DE": {"name": "Werkstatttag", "description": "Ein Tag an der Werkbank"}}`. A language that states nothing uses the text of the main language, and an empty description stays empty. A name in another language needs one in the main language as well. The texts of an offer are public and stay in its history, so keep data about people out of them. A text with an e-mail address and one that is only a telephone number are refused.

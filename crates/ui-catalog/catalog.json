@@ -1486,7 +1486,8 @@
             "default": "gross",
             "type": "string",
             "enum": ["gross", "net"]
-          }
+          },
+          "action": { "type": "string", "minLength": 1, "maxLength": 60 }
         },
         "required": ["product"],
         "additionalProperties": false
@@ -1499,7 +1500,7 @@
         "name": "content",
         "notes": "The name links to the product page; prices come only from the host."
       },
-      "openUi": { "arguments": ["product", "priceKind"] },
+      "openUi": { "arguments": ["product", "priceKind", "action"] },
       "examples": [
         {
           "id": "card",
@@ -1670,7 +1671,19 @@
             "required": ["minDays", "maxDays", "method", "country"]
           },
           "quantity": { "type": "integer", "minimum": 1, "maximum": 100000 },
-          "disabled": { "default": false, "type": "boolean" }
+          "disabled": { "default": false, "type": "boolean" },
+          "offer": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "maxLength": 2000,
+                "pattern": "^(\\/([^/]|$)|https:\\/\\/)"
+              },
+              "timed": { "type": "boolean" }
+            },
+            "required": ["timed"]
+          }
         },
         "required": ["product"],
         "additionalProperties": false
@@ -1736,6 +1749,7 @@
           "delivery",
           "quantity",
           "disabled",
+          "offer",
           "action"
         ]
       },
@@ -1793,7 +1807,8 @@
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 100000
-                }
+                },
+                "fixed": { "type": "boolean" }
               },
               "required": ["id", "label", "quantity", "total"]
             }

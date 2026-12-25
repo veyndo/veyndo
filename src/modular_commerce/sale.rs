@@ -4,6 +4,7 @@
 //! time and the length of an access right come from the published version. A line that says anything else is refused with a
 //! sentence the buyer can act on; `frontend/src/shared/i18n/offer-errors-i18n.ts` holds its translations.
 use super::access_window;
+use super::by_offer;
 use super::offer_texts::TRANSLATIONS;
 use super::relations;
 use super::sold::{self, Sales};
@@ -20,7 +21,7 @@ use veyndo_core::document::{lenient, view};
 use veyndo_core::{Error, Result, State, bad, conflict, economic_time};
 use veyndo_host::model_relations::{Composition, OpenParts};
 use veyndo_host::profile::CommitmentSpec;
-use veyndo_inventory::store::allocations::AllocationRow;
+use veyndo_inventory::store::allocations::{AllocationRow, held_units};
 use veyndo_kernel::binding::{ModelLock, OfferVersion};
 use veyndo_kernel::eis::PRICE_KEYS;
 use veyndo_kernel::store::PgKernelStore;
@@ -45,6 +46,7 @@ const PRODUCT: &str = "The product of this item does not belong to the published
 const NO_TIME: &str = "This offer needs a time; choose one before adding it to the cart";
 const RESERVE: &str = "Reserve the time of this offer before ordering it";
 const TIME: &str = "The time of this offer differs from the reserved one; reserve the time again";
+const RESERVED: &str = "The time is reserved for the quantity in the cart; take the offer out and reserve the time for another quantity";
 const SET_TIME: &str = "The shop sets how long this part of the offer runs; take the offer out of the cart and add it again";
 const WHOLE: &str = "This offer is sold as a whole; add all of its parts in the same quantity";
 const ONE_OF: &str = "Choose one of the parts; the cart holds two of them";
@@ -768,11 +770,15 @@ pub(super) async fn renewing(
 /// Read what the lines of an order buy. The settings stay locked, so a release waits for the order or the order sees what the
 /// release put on sale.
 pub(super) async fn order(conn: &mut PgConnection, tenant: &str, items: &[Item]) -> Result<Sold> {
-    if items.iter().all(|item| item.offer.is_none()) {
-        return Ok(Sold::default());
-    }
     let settings = settings::shared(&mut *conn, tenant).await?;
-    read(conn, tenant, &settings.active_business_models, items).await
+    let active = &settings.active_business_models;
+    let sold = if items.iter().all(|item| item.offer.is_none()) {
+        Sold::default()
+    } else {
+        read(&mut *conn, tenant, active, items).await?
+    };
+    by_offer::admit(conn, tenant, active, &sold.articles(items)).await?;
+    Ok(sold)
 }
 
 /// Read what the lines of a cart buy and refuse every line that differs from its published offer.
@@ -862,29 +868,77 @@ async fn read(
 }
 
 /// Check the cart an edit results in, as soon as the edit adds a line or more of one: every offer line as the shop sells it
-/// now, and a composition on its own, whichever of them came first. An edit that only takes something out passes, also after
-/// an offer changed. The order checks every line again, with the prices and the held windows.
+/// now, a composition on its own, whichever of them came first, and no product by itself that the shop sells in an offer
+/// only. A reserved time keeps the quantity it is reserved for, so a line with one can be taken out and not changed. An edit
+/// that only takes something out passes, also after an offer changed. The order checks every line again, with the prices and
+/// the held windows.
 pub(crate) async fn check(a: &State, tenant: &str, stored: &[Item], items: &[Item]) -> Result<()> {
-    if !extends(stored, items) || items.iter().all(|line| line.offer.is_none()) {
+    let added: Vec<&Item> = items.iter().filter(|line| extends(stored, line)).collect();
+    let booked = booked(stored, items);
+    if added.is_empty() && booked.is_empty() {
         return Ok(());
     }
     let (settings, _) = shop_settings(a, tenant).await?;
+    let active = &settings.active_business_models;
     let mut tx = a.db.begin().await?;
-    let sold = read(&mut tx, tenant, &settings.active_business_models, items).await?;
-    sold.composition(items)?;
+    let ids: Vec<String> = booked.iter().map(|(id, _)| (*id).to_owned()).collect();
+    let held = held_units(&mut tx, tenant, &ids).await?;
+    if (booked.iter()).any(|(id, wanted)| held.get(*id).is_some_and(|units| units != wanted)) {
+        return Err(conflict(RESERVED));
+    }
+    if added.is_empty() {
+        return Ok(());
+    }
+    let sold = if items.iter().all(|line| line.offer.is_none()) {
+        Sold::default()
+    } else {
+        let sold = read(&mut tx, tenant, active, items).await?;
+        sold.composition(items)?;
+        sold
+    };
+    // What the cart held before the rule stays until the order; the buyer can still change the rest of the cart.
+    let mut articles = sold.articles(items);
+    articles.retain(|id| added.iter().any(|line| line.id == *id));
+    by_offer::admit(&mut tx, tenant, active, &articles).await?;
     Ok(tx.commit().await?)
 }
 
-/// Whether `items` hold something the cart did not hold before, or more of it.
-fn extends(stored: &[Item], items: &[Item]) -> bool {
-    items.iter().any(|line| {
-        !stored.iter().any(|item| {
-            item.id == line.id && item.offer == line.offer && item.quantity >= line.quantity
+/// The reserved times of the lines an edit adds or changes, each with the quantity the line then has.
+fn booked<'a>(stored: &[Item], items: &'a [Item]) -> Vec<(&'a str, i32)> {
+    let held = |line: &Item| {
+        stored.iter().any(|item| {
+            item.id == line.id && item.offer == line.offer && item.quantity == line.quantity
         })
+    };
+    (items.iter().filter(|line| !held(line)))
+        .filter_map(|line| {
+            let time = line.offer.as_ref()?.subject.id.strip_prefix("alloc:")?;
+            Some((time, i32::try_from(line.quantity).unwrap_or(i32::MAX)))
+        })
+        .collect()
+}
+
+/// Whether a line is something the cart did not hold before, or more of it.
+fn extends(stored: &[Item], line: &Item) -> bool {
+    !stored.iter().any(|item| {
+        item.id == line.id && item.offer == line.offer && item.quantity >= line.quantity
     })
 }
 
 impl Sold {
+    /// The products the lines buy as goods of the buyer's choice, by themselves or as the free part of an offer.
+    fn articles(&self, items: &[Item]) -> Vec<String> {
+        let chosen = |index: usize| {
+            (self.parts.iter())
+                .find(|part| part.index == index)
+                .is_none_or(|part| self.offers[part.offer].price_product(&part.spec).is_none())
+        };
+        (items.iter().enumerate())
+            .filter(|(index, _)| chosen(*index))
+            .map(|(_, item)| item.id.clone())
+            .collect()
+    }
+
     /// The composition an order buys. It is ordered on its own, because the order follows its lock.
     pub(super) fn composition(&self, items: &[Item]) -> Result<Option<(&OnSale, &ModelLock)>> {
         let Some((offer, lock)) = self

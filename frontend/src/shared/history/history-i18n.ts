@@ -521,6 +521,12 @@ const fields = {
     "Producto digital",
     "Produit numérique",
   ],
+  soldAlone: [
+    "Also sold on its own",
+    "Auch einzeln verkauft",
+    "También se vende por separado",
+    "Aussi vendu seul",
+  ],
   discount: ["Discount (%)", "Rabatt (%)", "Descuento (%)", "Remise (%)"],
   documents: ["Legal texts", "Rechtstexte", "Textos legales", "Textes légaux"],
   edi: ["EDI", "EDI", "EDI", "EDI"],

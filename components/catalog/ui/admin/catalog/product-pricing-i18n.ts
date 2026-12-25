@@ -13,6 +13,25 @@ const words = {
     "Prix brut de base en {currency}. Les règles fiscales et les paramètres de devise déterminent le prix à la commande.",
     "Precio bruto base en {currency}. Las reglas fiscales y la configuración de divisas determinan el precio al pagar.",
   ],
+  offers: ["In offers", "In Angeboten", "Dans des offres", "En ofertas"],
+  offersUse: [
+    "These offers use the price of this product: {offers}.",
+    "Diese Angebote rechnen mit dem Preis dieses Produkts: {offers}.",
+    "Ces offres utilisent le prix de ce produit : {offers}.",
+    "Estas ofertas usan el precio de este producto: {offers}.",
+  ],
+  offersTimed: [
+    "It is lent or booked for a time there. Customers choose the time in the offer and cannot buy the product without one.",
+    "Dort wird es verliehen oder für eine Zeit gebucht. Kunden wählen die Zeit im Angebot und können das Produkt nicht ohne Zeit kaufen.",
+    "Il y est prêté ou réservé pour un créneau. Les clients choisissent ce créneau dans l’offre et ne peuvent pas acheter le produit sans lui.",
+    "Allí se presta o se reserva para un horario. Los clientes eligen el horario en la oferta y no pueden comprar el producto sin él.",
+  ],
+  soldAlone: [
+    "Also sell it on its own, without an offer",
+    "Auch einzeln verkaufen, ohne Angebot",
+    "Le vendre aussi seul, sans offre",
+    "Venderlo también por separado, sin oferta",
+  ],
   availability: [
     "Stock & delivery",
     "Bestand & Lieferung",

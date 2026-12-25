@@ -67,6 +67,25 @@ export const offerErrors: Record<string, readonly string[]> = {
       "L’accès compris dans cette offre se terminerait avant de commencer, quelle que soit la durée choisie. La boutique doit d’abord modifier l’offre.",
       "El acceso incluido en esta oferta terminaría antes de empezar, elijas el tiempo que elijas. La tienda tiene que cambiar antes la oferta.",
     ],
+  "This product is sold for a time; choose the time in its offer": [
+    "This product is booked for a time. Open its offer and choose the time there.",
+    "Dieses Produkt wird für eine Zeit gebucht. Öffne das Angebot und wähle dort die Zeit.",
+    "Ce produit se réserve pour un créneau. Ouvrez son offre et choisissez-y le créneau.",
+    "Este producto se reserva para un horario. Abre su oferta y elige allí el horario.",
+  ],
+  "This product is not sold on its own; choose it in its offer": [
+    "This product is not sold on its own. Open its offer and choose it there.",
+    "Dieses Produkt gibt es nicht einzeln. Öffne das Angebot und wähle es dort.",
+    "Ce produit n’est pas vendu seul. Ouvrez son offre et choisissez-le.",
+    "Este producto no se vende por separado. Abre su oferta y elígelo allí.",
+  ],
+  "The time is reserved for the quantity in the cart; take the offer out and reserve the time for another quantity":
+    [
+      "The time is reserved for this quantity. For another quantity, remove the offer from the cart and reserve again.",
+      "Die Zeit ist für diese Menge reserviert. Nimm das Angebot für eine andere Menge aus dem Warenkorb und reserviere neu.",
+      "Le créneau est réservé pour cette quantité. Pour une autre quantité, retirez l’offre du panier et réservez à nouveau.",
+      "El horario está reservado para esta cantidad. Para otra cantidad, quita la oferta del carrito y reserva de nuevo.",
+    ],
   "This shop does not sell this offer": [
     "This shop does not sell this offer. Remove it from the cart.",
     "Dieser Shop verkauft dieses Angebot nicht. Entferne es aus dem Warenkorb.",

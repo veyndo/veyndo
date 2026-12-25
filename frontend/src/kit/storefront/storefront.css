@@ -126,6 +126,14 @@
   align-items: end;
   gap: var(--vy-space-3);
 }
+.vy-sf-instead {
+  display: grid;
+  justify-items: start;
+  gap: var(--vy-space-3);
+}
+.vy-sf-instead p {
+  margin: 0;
+}
 .vy-sf-buy label {
   display: grid;
   gap: var(--vy-space-1);

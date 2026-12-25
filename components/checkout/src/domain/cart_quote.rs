@@ -47,6 +47,18 @@ struct OfferPart<'a> {
     offer_version: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     name: Option<&'a String>,
+    /// The time the part is booked for.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    time: Option<BookedTime>,
+}
+
+/// A booked time, and whether the shop holds a place for it. A line whose place is held keeps the quantity it is held for.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct BookedTime {
+    starts_at: i64,
+    ends_at: i64,
+    reserved: bool,
 }
 
 impl<'a> OfferPart<'a> {
@@ -56,6 +68,14 @@ impl<'a> OfferPart<'a> {
             offer_id: &offer.offer_id,
             offer_version: offer.offer_version,
             name,
+            time: (offer
+                .term
+                .filter(|_| offer.commitment.requires_term_window()))
+            .map(|term| BookedTime {
+                starts_at: term.start_epoch_secs,
+                ends_at: term.end_epoch_secs,
+                reserved: offer.subject.id.starts_with("alloc:"),
+            }),
         }
     }
 }

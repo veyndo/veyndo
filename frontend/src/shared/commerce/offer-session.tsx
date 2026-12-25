@@ -10,6 +10,7 @@ import {
 } from "react";
 import { withQuery } from "../../kit/api";
 import { useQuery, useQueryCache } from "../../kit/query";
+import { listedName } from "../i18n/business-model-names";
 import type { RequestFn } from "../api/types";
 import { freeUnits, type Allocation, type Period } from "./capacity";
 import {
@@ -175,6 +176,8 @@ type OfferShop = {
   /** Separates cached answers of shops, channels, currencies and customers. */
   scope: string;
   tenant: string;
+  /** The language of the reader; a built-in model without a name of the shop's own is called by it. */
+  locale?: string;
   request: RequestFn;
   /** `preview` only reads: a designer neither reserves nor buys, and has no records of its own. `counter` sells to somebody else, so it has none either. */
   buyer: "customer" | "guest" | "counter" | "preview";
@@ -326,20 +329,45 @@ export function useOfferShop(): OfferShop {
   return shop;
 }
 
+/** A product the shop sells in an offer only, for example because an offer lends it by the day, with the model to buy it in. None is named while nobody can buy such an offer. */
+export type SoldInOffer = {
+  id: string;
+  model: string | null;
+  timed: boolean;
+};
+type Listing = { models: ModelSummary[]; inOffers: SoldInOffer[] };
+
+function useListing(shop: OfferShop | null, enabled: boolean) {
+  const list = <Item,>(value: unknown) =>
+    Array.isArray(value) ? (value as Item[]) : [];
+  return useQuery<Listing>(
+    ["offers", shop?.scope ?? "", "models"],
+    async () => {
+      const answer = (await shop!.request(
+        "/store-api/commerce/models",
+      )) as Partial<Listing> | null;
+      const { locale } = shop!;
+      return {
+        models: list<ModelSummary>(answer?.models).map((model) =>
+          locale ? { ...model, title: listedName(model, locale) } : model,
+        ),
+        inOffers: list<SoldInOffer>(answer?.inOffers),
+      };
+    },
+    { staleMs: 15_000, enabled: enabled && !!shop },
+  );
+}
+
 /** The published offers of the shop. */
 export function useOfferModels(enabled = true) {
-  const { scope, request } = useOfferShop();
-  const query = useQuery<ModelSummary[]>(
-    ["offers", scope, "models"],
-    async () => {
-      const answer = (await request("/store-api/commerce/models")) as {
-        models?: ModelSummary[];
-      } | null;
-      return Array.isArray(answer?.models) ? answer.models : [];
-    },
-    { staleMs: 15_000, enabled },
-  );
-  return { models: query.data, error: query.status === "error" };
+  const query = useListing(useOfferShop(), enabled);
+  return { models: query.data?.models, error: query.status === "error" };
+}
+
+/** How the shop sells a product it does not sell on its own. A page without live offers around it, such as a preview in Studio, is told nothing. */
+export function useSoldInOffer() {
+  const { data } = useListing(useContext(Shop), true);
+  return (product: string) => data?.inOffers.find(({ id }) => id === product);
 }
 
 /** Products the lines name but the page has not loaded: by ID first, then by exact product number. */
