@@ -5,3 +5,4 @@ pub mod checkout_options;
 pub mod delivery;
 pub mod language;
 pub mod purchase;
+pub mod shown_prices;

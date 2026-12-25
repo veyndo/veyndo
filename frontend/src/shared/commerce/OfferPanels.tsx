@@ -108,8 +108,8 @@ function PartChoice({
   return offer.choices.map((group, i) => (
     <fieldset key={i} className="vy-sf-flow-step">
       <legend>{t("chooseOne")}</legend>
-      {group.map(({ part, lines, taken, take }) => {
-        const products = lines.map((line) => offer.productOf(line));
+      {group.map(({ part, lines, productOf, taken, take }) => {
+        const products = lines.map(productOf);
         const known = products.filter((product) => product !== undefined);
         const label = lines.map((line) => lineLabel(offer, line, t)).join(", ");
         const price = money(

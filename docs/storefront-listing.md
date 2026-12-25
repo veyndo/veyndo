@@ -95,6 +95,9 @@ counts per 1-2-5 bucket; `available` count), `searchMode` (`exact`, `relevance` 
 `listingSource: "projection"`. A value of a selected group is counted as if that group were not
 selected (disjunctive facets), so a shopper sees how many products another brand would add.
 
+Each product carries the price the cart of the reader will charge for it. `withoutDelivery` or `withDelivery` is added for a
+buyer whose two addresses are taxed differently ([What is delivered, and when](checkout.md#what-is-delivered-and-when)).
+
 Cursors stay opaque: ID order keeps the product ID; the keyset sorts encode their key and the
 product ID; relevance pages by offset up to 10,000 products.
 

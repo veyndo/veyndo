@@ -111,8 +111,11 @@ export default function ProductPurchase({
         v.options[group] === option &&
         groups.every((g) => g === group || v.options[g] === p.options[g]),
     );
-  const listPrice = tier.price.listPrice?.price;
   const sold = useSoldInOffer()(p.id);
+  const price =
+    (sold?.travels === false && p.withoutDelivery?.calculated_price) ||
+    tier.price;
+  const listPrice = price.listPrice?.price;
   return (
     <div className="pdp-purchase">
       <Summary
@@ -129,11 +132,9 @@ export default function ProductPurchase({
           id: p.id,
           name: p.name,
           description: p.description || undefined,
-          price: tier.price.unitPrice,
+          price: price.unitPrice,
           listPrice:
-            listPrice && listPrice > tier.price.unitPrice
-              ? listPrice
-              : undefined,
+            listPrice && listPrice > price.unitPrice ? listPrice : undefined,
           currency: currency ?? shopCurrency,
           stock: p.stock,
           minPurchase: p.min_purchase,
@@ -145,10 +146,10 @@ export default function ProductPurchase({
             average: data.reviews.average,
             count: data.reviews.count,
           },
-          reference: tier.price.referencePrice
+          reference: price.referencePrice
             ? {
-                price: tier.price.referencePrice.price,
-                unit: `${tier.price.referencePrice.reference_unit} ${tier.price.referencePrice.unit_name}`,
+                price: price.referencePrice.price,
+                unit: `${price.referencePrice.reference_unit} ${price.referencePrice.unit_name}`,
               }
             : undefined,
         }}

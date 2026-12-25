@@ -5,12 +5,8 @@ mod customer_groups;
 pub(crate) use customer_groups::*;
 mod configuration;
 pub(crate) use configuration::*;
-mod tax;
-pub(crate) use tax::*;
 mod catalog;
 pub(crate) use catalog::*;
-mod delivery;
-pub(crate) use delivery::*;
 mod context_routes;
 pub(crate) use context_routes::*;
 mod detail;
@@ -24,9 +20,6 @@ pub(crate) use fulfillment::*;
 mod delivery_split;
 pub(crate) use delivery_split::split_delivery;
 
-mod selection;
-pub(crate) use selection::*;
-
 pub(crate) mod catalog_intake;
 
 #[cfg(feature = "b2b")]
@@ -39,8 +32,6 @@ pub(crate) use product_admin::*;
 
 mod geography;
 pub(crate) use geography::country_catalogue;
-mod tax_context;
-pub(crate) use tax_context::*;
 
 mod content_text;
 pub(crate) use content_text::translated_string;

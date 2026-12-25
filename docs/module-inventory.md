@@ -227,7 +227,6 @@ This lists every checked-in source module in these roots, including files with n
 | [src/commerce/content_text.rs](../src/commerce/content_text.rs) | Translated names are checked against the enabled content languages of the shop; the fallback rules are owned by the catalog component. |
 | [src/commerce/context_routes.rs](../src/commerce/context_routes.rs) | Method discovery and checkout context changes are owned by the checkout component; the server supplies its ports. |
 | [src/commerce/customer_groups.rs](../src/commerce/customer_groups.rs) | Tenant-owned translated customer groups preserve exact rule IDs and select an explicit existing price/tax presentation basis. |
-| [src/commerce/delivery.rs](../src/commerce/delivery.rs) | Shipping costs, proportional taxes and calendar delivery windows. |
 | [src/commerce/delivery_split.rs](../src/commerce/delivery_split.rs) | Partial-package allocation is owned by the orders component. |
 | [src/commerce/detail.rs](../src/commerce/detail.rs) | Product detail is owned by the checkout component, which prices the tiers with the native quote. |
 | [src/commerce/external_orders.rs](../src/commerce/external_orders.rs) | External order intake is owned by the apps component; the core exchange of an admitted app calls it. |
@@ -239,13 +238,10 @@ This lists every checked-in source module in these roots, including files with n
 | [src/commerce/mod.rs](../src/commerce/mod.rs) | Native catalogue and checkout domains; pricing ports remain in the library. |
 | [src/commerce/order_machine.rs](../src/commerce/order_machine.rs) | The order state machine is owned by the orders component. |
 | [src/commerce/product_admin.rs](../src/commerce/product_admin.rs) | The merchant product list and staged catalogue imports live in the studio component; the server registers them with product creation. |
-| [src/commerce/selection.rs](../src/commerce/selection.rs) | Recover a quote after configuration changes without losing items or silently committing new choices. |
 | [src/commerce/settings_guards.rs](../src/commerce/settings_guards.rs) | The server side of the settings port: rule conditions, payment capture configuration, the marketing configuration lock, published business models and app lifecycle locales. |
 | [src/commerce/settings_patch.rs](../src/commerce/settings_patch.rs) | Sparse settings overrides are owned by the shop component. |
 | [src/commerce/settings_scope.rs](../src/commerce/settings_scope.rs) | Scoped checkout configuration: basis row lock orders all override writes and authoritative checkout reads. |
 | [src/commerce/supply_proposal.rs](../src/commerce/supply_proposal.rs) | Reorder proposal routes; the intelligence component owns the supplier offers, the ceiling check and the checkout handover. |
-| [src/commerce/tax.rs](../src/commerce/tax.rs) | Destination tax-class resolution and net-preserving price conversion. |
-| [src/commerce/tax_context.rs](../src/commerce/tax_context.rs) | Tax conditions consume private authoritative pre-tax cart facts without a recursive quote. |
 | [src/commerce/test_stock.rs](../src/commerce/test_stock.rs) | Entry point for scenarios; test stock is owned by the inventory component. |
 | [src/commerce/types.rs](../src/commerce/types.rs) | Checkout selection and configuration data contracts are owned by the shop component. |
 | [src/concierge.rs](../src/concierge.rs) | Read-only storefront shopping advisor. |
@@ -1481,6 +1477,7 @@ This lists every checked-in source module in these roots, including files with n
 | [components/checkout/src/service/purchase/lock.rs](../components/checkout/src/service/purchase/lock.rs) | Ordered lock and replay admission: idempotency key, merchant channel policy, cart, company unit, reviewed session and the purchase fingerprint. |
 | [components/checkout/src/service/purchase/price.rs](../components/checkout/src/service/purchase/price.rs) | The authoritative quote: an unlocked product snapshot with its content clocks and channel admission, a fail-fast stock check, locked settings, contract prices, taxes, promotions, app hooks and the cashier discount; the product locks come last, in `commit`. |
 | [components/checkout/src/service/purchase.rs](../components/checkout/src/service/purchase.rs) | The purchase transaction: native preparation, ordered locks with replay admission, the authoritative quote, and one atomic order commit whose product stock locks come last; no external provider call. |
+| [components/checkout/src/service/shown_prices.rs](../components/checkout/src/service/shown_prices.rs) | The price a page shows for a product is the one the cart of its reader will charge. That depends on what the cart holds: |
 | [components/checkout/src/service.rs](../components/checkout/src/service.rs) | service of this component. |
 | [components/checkout/src/store/admin_order.rs](../components/checkout/src/store/admin_order.rs) | Locked checkout guards of an order a merchant places: channel policy, the selected customer and the channel's product selection. |
 | [components/checkout/src/store/app_carts.rs](../components/checkout/src/store/app_carts.rs) | Cart writes of the app platform: a configuration change at its revision and the completed cart behind an imported order. |

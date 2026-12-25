@@ -12,7 +12,12 @@ export type TileProduct = Pick<Product, "id" | "name" | "price" | "media"> &
   Partial<
     Pick<
       Product,
-      "description" | "stock" | "category" | "calculated_price" | "extra"
+      | "description"
+      | "stock"
+      | "category"
+      | "calculated_price"
+      | "withoutDelivery"
+      | "extra"
     >
   >;
 const Card = productCard.Component;
@@ -35,6 +40,7 @@ export default function ProductTile({
   const category = p.category ? shop.s(p.category) : undefined;
   const language = locale ?? shop.locale;
   const sold = useSoldInOffer()(p.id);
+  const priced = sold?.travels === false ? { ...p, ...p.withoutDelivery } : p;
   return (
     <div className="shop-tile" data-vy-reveal onMouseEnter={onViewed}>
       <Card
@@ -52,7 +58,7 @@ export default function ProductTile({
           image: mediaImage(p.media) || undefined,
           description: p.description || undefined,
           category: category || undefined,
-          price: p.calculated_price?.unitPrice ?? p.price,
+          price: priced.calculated_price?.unitPrice ?? priced.price,
           currency: currency ?? shop.currency,
           // How many of it are free is a question of the time.
           stock: sold ? undefined : (p.stock ?? 0),

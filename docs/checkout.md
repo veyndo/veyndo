@@ -39,6 +39,14 @@ and the answers to agents. Goods and hired things travel. Booked times, access, 
   method can still be chosen. What the buyer collects is ready when the time begins.
 - **All other goods:** `basis: "calendar-days"`, counted from the day of the order.
 
+Pages name the price the cart will charge. The product list and the product page price goods by the place the cart goes to,
+and a download by the billing address as long as nothing in the cart travels. An offer can sell the same product in the other
+kind of purchase. For a buyer whose two addresses are taxed differently the server states that price as well, as
+`withoutDelivery` (goods in an offer of which nothing travels) or `withDelivery` (a download in one with goods), each with
+`price`, `tax_rate` and `calculated_price`. The offer page takes the one that fits the parts of the purchase and the cart it
+joins; an offer of several parts is ordered on its own, so goods in the open cart do not change its price. No request can
+ask for a price: the cart and the order are priced by their own lines.
+
 Goods of one order that are needed at different times are separate deliveries with one shipping method. The delivery note of
 each lists the lines it was packed for.
 

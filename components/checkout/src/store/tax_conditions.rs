@@ -1,18 +1,12 @@
 //! Tax rules with conditions read private pre-tax cart facts; the quote they are measured on carries no taxes of its own conditions.
 use crate::domain::cart_quote::quote;
+use crate::domain::tax_lines::conditional;
 use crate::ports::policy;
 use serde_json::json;
 use veyndo_core::Result;
 use veyndo_pricing::catalog::Product;
 use veyndo_shop::Settings;
 use veyndo_shop::types::cart::StoredCart;
-
-/// Whether any tax rule of the settings has a condition.
-pub fn conditional(s: &Settings) -> bool {
-    s.taxes
-        .iter()
-        .any(|t| t.rules.iter().any(|r| r.condition.is_some()))
-}
 
 /// The settings with every tax rule whose condition fails removed, and the remaining conditions settled.
 pub async fn tax_settings_for_cart(

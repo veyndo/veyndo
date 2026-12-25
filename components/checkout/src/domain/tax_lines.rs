@@ -11,6 +11,38 @@ use veyndo_pricing::service::conversion::exact_amount;
 use veyndo_shop::domain::tax_rules::destination_rate;
 use veyndo_shop::types::settings::{CheckoutSelection, Settings};
 
+/// Whether any tax rule of the settings has a condition.
+pub fn conditional(s: &Settings) -> bool {
+    s.taxes
+        .iter()
+        .any(|t| t.rules.iter().any(|r| r.condition.is_some()))
+}
+
+/// Whether every tax class has one rate for both places, so that a price is the same for both. Conditions are settled on a cart,
+/// so they can tell two places apart that the rates do not.
+pub fn taxed_alike(
+    a: &CheckoutSelection,
+    b: &CheckoutSelection,
+    s: &Settings,
+    today: NaiveDate,
+) -> Result<bool> {
+    let place = |c: &CheckoutSelection| {
+        let region = c.address.as_ref();
+        let region = region.map(|at| (at.country_state_id.clone(), at.postal_code.clone()));
+        (c.country.clone(), region)
+    };
+    if place(a) == place(b) {
+        return Ok(true);
+    }
+    let today = today.to_string();
+    for tax in &s.taxes {
+        if destination_rate(tax, a, &today)? != destination_rate(tax, b, &today)? {
+            return Ok(false);
+        }
+    }
+    Ok(!conditional(s))
+}
+
 /// Products at the tax rates of the destination on the day `today` of the shop.
 pub fn tax_products(
     ps: &[Product],
@@ -183,6 +215,35 @@ mod tests {
         assert_eq!(rate("2030-07-01"), d("16"));
         assert_eq!(rate("2030-12-31"), d("16"));
         assert_eq!(rate("2031-01-01"), d("19"));
+    }
+
+    #[test]
+    fn two_places_are_taxed_alike_unless_a_rate_or_a_condition_tells_them_apart() {
+        let mut s: Settings =
+            serde_json::from_str(include_str!("../../../../fixtures/demo-settings.json")).unwrap();
+        let at = |country: &str, postal: &str| {
+            let mut c = selection(country);
+            c.address = serde_json::from_value(json!({"name":"Ada","street":"Weg 1","postalCode":postal,"city":"C","country":country})).unwrap();
+            c
+        };
+        let alike = |s: &Settings, a: &CheckoutSelection, b: &CheckoutSelection| {
+            super::taxed_alike(a, b, s, day("2030-01-01")).unwrap()
+        };
+        let berlin = at("DE", "10115");
+        assert!(alike(&s, &berlin, &at("DE", "80331")));
+        assert!(alike(&s, &berlin, &selection("DE")));
+        assert!(!alike(&s, &berlin, &at("AT", "1010")));
+        let standard = s.taxes.iter_mut().find(|t| t.id == "standard").unwrap();
+        standard.rules = serde_json::from_value(json!([
+            {"id":"island","country":"DE","rate":0.0,"postalPrefixes":["27498"]}
+        ]))
+        .unwrap();
+        assert!(!alike(&s, &berlin, &at("DE", "27498")));
+        assert!(alike(&s, &berlin, &at("DE", "80331")));
+        // What a condition says about another place is known with the cart only.
+        s.taxes[0].rules[0].condition = Some(json!({"field":"goodsCount"}));
+        assert!(!alike(&s, &berlin, &at("DE", "80331")));
+        assert!(alike(&s, &berlin, &berlin.clone()));
     }
 
     #[test]

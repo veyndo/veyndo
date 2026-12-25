@@ -10951,11 +10951,6 @@
       "sha256": "22815183e419e5ef5edc9e9a27b5444abba4551dc99a23f7ca36167cb7c51911",
       "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
     },
-    "src/commerce/delivery.rs": {
-      "status": "unproved",
-      "sha256": "493dd388cadd80dd6145d97699d7fef656993d4bc871065a595a73017d855118",
-      "review": "Cart projection and product detail move into checkout behind a quote port"
-    },
     "src/commerce/delivery_split.rs": {
       "status": "unproved",
       "sha256": "701ffd72909bdba4869a9e066b2d584b216a4900cc50b6712a7d5ffe31471ede",
@@ -11011,11 +11006,6 @@
       "sha256": "31c4a27705e6dd2caac80de24887005ed5d5722d2e89e621a230d66ca0dde070",
       "review": "Batch R2/R3 release: read replica and projections, public response cache, listing projection, staged imports and compact history, short purchase transaction and outbox lanes, connection budget and rate limits (owner-approved 2026-12-01)"
     },
-    "src/commerce/selection.rs": {
-      "status": "unproved",
-      "sha256": "43d5bd721fc073e9578498fabf567bf02294826e67e4c04fe76954873b829e45",
-      "review": "Order list criteria, company model and receipts moved into components; kernel call sites unchanged"
-    },
     "src/commerce/settings_guards.rs": {
       "status": "unproved",
       "sha256": "e99943623b7b9c805110ee1922ff8cd3e983e4bc84f68153083db9fbd62423ff",
@@ -11034,16 +11024,6 @@
     "src/commerce/supply_proposal.rs": {
       "status": "unproved",
       "sha256": "9b61c2b79ef726ce2ad42b7f75468bc3ef3779180c607f53dc568e8876ff957f",
-      "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
-    },
-    "src/commerce/tax.rs": {
-      "status": "unproved",
-      "sha256": "a76dd2d11ed4aaf8f853cac78bf21d95841f2987bba599937f00ba03d48d85b5",
-      "review": "Identity credentials, B2B and POS contracts and checkout tax lines moved into components; kernel call sites unchanged"
-    },
-    "src/commerce/tax_context.rs": {
-      "status": "unproved",
-      "sha256": "fd3de31716e4c89876ecc003841123aef200c3daf3b0da0c812a00f5379836a2",
       "review": "F15: crate-root re-exports of server modules removed; imports name the owning module"
     },
     "src/commerce/test_stock.rs": {

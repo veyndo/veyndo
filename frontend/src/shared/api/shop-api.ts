@@ -50,6 +50,12 @@ export type Product = {
   price: number;
   currency?: string;
   calculated_price?: Price;
+  /** Its price in an offer of which nothing travels, where the shopper's two addresses make that another one. */
+  withoutDelivery?: {
+    price: number;
+    tax_rate: number;
+    calculated_price: Price;
+  };
   tax_rate: number;
   stock: number;
   revision: number;

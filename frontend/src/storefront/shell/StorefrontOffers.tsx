@@ -10,6 +10,7 @@ import {
   shopApi,
   type Cart,
 } from "../../shared/api/shop-api";
+import { somethingTravels } from "../../shared/commerce/arrivals";
 import type { OfferCartItemPayload } from "../../shared/commerce/offer-model";
 import {
   OfferSession,
@@ -21,6 +22,14 @@ import { useStorefront } from "./StorefrontContext";
 
 type Window = Parameters<CapacityHolds["reserve"]>[0];
 const HOLD = "alloc:";
+
+/** Where the prices of a shop are taxed: where the cart goes and where its invoice goes. */
+const taxedAt = ({ checkout }: Cart) => [
+  checkout.country,
+  ...[checkout.address, checkout.billingAddress].map(
+    (at) => at && [at.country, at.countryStateId, at.postalCode],
+  ),
+];
 
 export default function StorefrontOffers({
   children,
@@ -127,6 +136,7 @@ export default function StorefrontOffers({
         salesChannel,
         getContentLocale(),
         cart?.price.currency,
+        cart && taxedAt(cart),
         // Signing in, out or as somebody else never shows the previous customer's records.
         customerSessionGeneration(shopTenant),
         cart?.customerId,
@@ -136,6 +146,11 @@ export default function StorefrontOffers({
       request={request}
       buyer={customerCredential(shopTenant) ? "customer" : "guest"}
       addToCart={addToCart}
+      goods={
+        cart?.status === "open" &&
+        cart.lineItems.length > 0 &&
+        somethingTravels(cart)
+      }
       holds={holds}
       guestRights={guestRights}
     >

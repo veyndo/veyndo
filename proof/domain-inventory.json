@@ -138,10 +138,18 @@
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
+    "components/checkout/src/domain/tax_lines.rs::conditional": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
     "components/checkout/src/domain/tax_lines.rs::tax_products": {
       "status": "unproved",
       "reason": "money-representation",
       "note": "The net-preserving rate factor (100 + rate) / (100 + product rate) is exact; a converted snapshot price is kept at fifteen significant digits so its binary64 number reads back as that decimal."
+    },
+    "components/checkout/src/domain/tax_lines.rs::taxed_alike": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
     },
     "components/checkout/src/domain/travel.rs::counted": {
       "status": "unproved",

@@ -522,6 +522,41 @@ def one_address(day):
     assert status == 200 and order['cart']['price']['totalPrice'] == 50.42 and order['cart']['checkout']['country'] == 'AT', order
     assert order['billingAddress']['country'] == 'AT' and order['shippingAddress'] is None and order['shippingAddressId'] is None, order
     passed('when nothing travels the address of the invoice counts for tax, methods and order; the delivery address waits for goods')
+    next_week = tuple(moment + 7 * 86_400 for moment in window)
+    shown_prices(signed_in, lambda guest: studio(day, guest, next_week), book, mug, vienna)
+
+
+def shown_prices(signed_in, booked, book, mug, vienna):
+    """The listing and the product page name the price the cart charges for a product, and the one it has in the other kind of purchase."""
+    def shown(buyer, *ids):
+        """What each product costs beside the cart, in an offer of which nothing travels and in one with a delivery."""
+        listed = {p['id']: p for p in buyer('/store-api/product', {'ids': list(ids)})['elements']}
+        unit = lambda p: p and p['calculated_price']['unitPrice']
+        prices = lambda p: (unit(p), unit(p.get('withoutDelivery')), unit(p.get('withDelivery')))
+        for one in ids:
+            page = buyer(f'/store-api/product/{one}', method='GET')
+            assert page['calculatedPrices'][0]['price']['unitPrice'] == unit(listed[one]) == round(listed[one]['price'], 2), page['calculatedPrices']
+            assert prices({**page['product'], 'calculated_price': listed[one]['calculated_price']}) == prices(listed[one]), (page['product'], listed[one])
+            assert page['variants'][0].get('withoutDelivery') == page['product'].get('withoutDelivery'), page['variants']
+        return [prices(listed[one]) for one in ids]
+
+    charged = lambda buyer: {line['referencedId']: line['price']['unitPrice'] for line in buyer.cart['lineItems'] if line['price']['unitPrice']}
+    buyer = signed_in(vienna, booked)
+    parts = list(charged(buyer))
+    assert charged(buyer) == {part: 25.0 for part in parts}, buyer.cart['price']
+    assert shown(buyer, *parts) == [(25.21, 25.0, None)] * len(parts), shown(buyer, *parts)
+    # A download is sold by the address of the invoice as long as it stands alone; goods are not.
+    buyer = signed_in(vienna, lambda _: [goods(book)])
+    assert charged(buyer) == {book: 25.0} and shown(buyer, book, mug) == [(25.0, None, 25.21), (25.21, 25.0, None)], shown(buyer, book, mug)
+    # Once goods are in the cart it charges everything where they go. An offer that is ordered on its own keeps its price.
+    assert charged(buyer.put(goods(mug))) == {book: 25.21, mug: 25.21}, buyer.cart['price']
+    assert shown(buyer, *parts, book, mug) == [(25.21, 25.0, None)] * (len(parts) + 2), shown(buyer, *parts, book, mug)
+    second = call('/store-api/checkout/cart', {'session': 'second'}, buyer.headers)
+    buyer.headers['sw-context-token'] = second['token']
+    assert charged(buyer.put(*booked(buyer))) == {part: 25.0 for part in parts}, buyer.cart['price']
+    # Whoever has one country reads one price.
+    assert shown(signed_in(ADDRESS, lambda _: [goods(book)]), *parts, book, mug) == [(25.0, None, None)] * (len(parts) + 2)
+    passed('the listing and the product page name the price the cart will charge, for a purchase of which nothing travels too')
 
 
 def earlier_orders(buyer, order, machine, window):

@@ -36,8 +36,12 @@ beforeEach(resetFallbackQueryCache);
 afterEach(cleanup);
 
 /** The shop answers what `inOffers` says; a server of the release before leaves it out. */
-function shop(children: React.ReactNode, inOffers?: object[]) {
-  const request = vi.fn(async () => ({ models: [], inOffers }));
+function shop(
+  children: React.ReactNode,
+  inOffers?: object[],
+  models: object[] = [],
+) {
+  const request = vi.fn(async () => ({ models, inOffers }));
   render(
     <OfferSession scope="demo" tenant="demo" request={request} buyer="guest">
       {children}
@@ -45,11 +49,11 @@ function shop(children: React.ReactNode, inOffers?: object[]) {
   );
   return request;
 }
-const purchase = () => (
+const purchase = (product = camera) => (
   <ProductPurchase
     {...({
       s: (key: string) => key,
-      p: camera,
+      p: product,
       data: {
         reviews: { average: 0, count: 0 },
         variants: [],
@@ -91,6 +95,42 @@ it("leads from the card and the page of a product to the offer that lends it", a
     screen.getByText("Dafür wählst du im Angebot eine Zeit."),
   ).toBeInTheDocument();
 });
+
+it.each([
+  ["reserve_window", "29,00"],
+  ["loan_and_return", "39,00"],
+])(
+  "names the price the cart charges in an offer with %s",
+  async (commitment, price) => {
+    const priced = {
+      ...camera,
+      withoutDelivery: {
+        price: 29,
+        tax_rate: 19,
+        calculated_price: { unitPrice: 29, totalPrice: 29 },
+      },
+    };
+    shop(
+      <>
+        <ProductTile product={priced} locale="de-DE" currency="EUR" />
+        {purchase(priced)}
+      </>,
+      [{ id: camera.id, model: "hire", timed: true }],
+      [
+        {
+          id: "hire",
+          title: "Hire",
+          offerPlan: {
+            authority: "declared_model",
+            lines: [{ lineId: "camera", commitment }],
+          },
+        },
+      ],
+    );
+    await screen.findAllByRole("link", { name: /Zeit wählen/ });
+    expect(screen.getAllByText(new RegExp(price))).toHaveLength(2);
+  },
+);
 
 it("says that nobody can buy the product while its offer is not for sale", async () => {
   shop(purchase(), [{ id: camera.id, model: null, timed: true }]);

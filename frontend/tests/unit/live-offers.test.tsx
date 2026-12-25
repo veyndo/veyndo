@@ -1,5 +1,6 @@
 /** Live offers on the business-model page, on placed site sections and in the designer preview: real records, exact products and pools, honest action results. */
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -19,6 +20,7 @@ import { summarizeOffer } from "../../src/shared/commerce/offer-summary";
 import { OfferFlow } from "../../src/shared/commerce/offer-flow";
 import { EntitlementPanel } from "../../src/shared/commerce/OfferPanels";
 import { resetFallbackQueryCache } from "../../src/kit/query/hooks";
+import { AppSurfaceProvider } from "../../src/shared/apps/AppSurfaces";
 import { SitePart } from "../../../extensions/apps/site-builder/site-parts";
 import Renderer from "../../../extensions/apps/site-builder/Renderer";
 import {
@@ -93,6 +95,31 @@ const chosen = {
     later: ["check"],
   },
 };
+/** An hour with a kit, which travels, or with a lesson, which does not. */
+const visit = model("visit", [
+  {
+    lineId: "talk:hour",
+    commitment: "provide_service",
+    resourceType: "service_milestone",
+    resourceKey: "SKU-GUIDE",
+  },
+  ...starter.offerPlan.lines.slice(1, 3),
+]);
+Object.assign(visit.offerPlan, { choices: [["kit", "lesson"]] });
+/** The same offer made of several parts, which is ordered on its own. */
+const visitDay = {
+  ...visit,
+  id: "visit-day",
+  title: "Offer visit-day",
+  parameters: {
+    composedOf: { talk: {}, kit: {}, lesson: {} },
+    priceProducts: {
+      "talk:hour": "p-guide",
+      "kit:goods": "p-kit",
+      "lesson:hour": "p-hour",
+    },
+  },
+};
 /** The same offer as one part of another one: its lines and parts carry the name of that part. */
 const inside = (name: string) => `course:${name}`;
 const chosenInside = {
@@ -152,6 +179,8 @@ const models = [
     // The shop repriced this offer twice; the cart has to name the version on sale.
     offer: { id: "offer:fleet", version: 3 },
   },
+  visit,
+  visitDay,
   model("yard", [
     {
       lineId: "space",
@@ -319,7 +348,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function hub(profile: string, operation = "", addToCart = vi.fn()) {
+function hub(
+  profile: string,
+  operation = "",
+  addToCart = vi.fn(),
+  goods = false,
+) {
   shop.steps = operation ? [operation] : [];
   render(
     <StorefrontContext.Provider
@@ -331,6 +365,7 @@ function hub(profile: string, operation = "", addToCart = vi.fn()) {
         request={request}
         buyer="customer"
         addToCart={addToCart}
+        goods={goods}
         holds={holds}
       >
         <ModularStorefrontPage initialProfile={profile} locale="en-GB" />
@@ -435,6 +470,59 @@ describe("offers page", () => {
       ]);
     },
   );
+
+  describe("for a shopper whose two addresses are taxed differently", () => {
+    const priced = (...[id, sku, name, price]: Parameters<typeof product>) => ({
+      ...product(id, sku, name, price * 1.2),
+      withoutDelivery: { price, tax_rate: 0 },
+    });
+    /** Opens the offer, takes the part and reads what the whole purchase costs. */
+    const total = async (sold: string, part: string, goods = false) => {
+      cleanup();
+      hub(sold, "", vi.fn(), goods);
+      fireEvent.click(await screen.findByRole("radio", { name: part }));
+      return screen.getByRole("region", { name: `Offer ${sold}` });
+    };
+    beforeEach(() => {
+      shop.products = [
+        priced("p-guide", "SKU-GUIDE", "Talk", 10),
+        priced("p-kit", "SKU-KIT", "Kit", 20),
+        priced("p-hour", "SKU-HOUR", "Lesson", 40),
+      ];
+    });
+
+    it("names the price without a delivery where nothing of the purchase travels", async () => {
+      expect(await total("visit", "Lesson for €40.00")).toHaveTextContent(
+        "€50.00",
+      );
+      expect(await total("visit", "Kit for €24.00")).toHaveTextContent(
+        "€36.00",
+      );
+    });
+
+    it("prices an offer with the goods of the cart it joins, and one of several parts by itself", async () => {
+      expect(await total("visit", "Lesson for €48.00", true)).toHaveTextContent(
+        "€60.00",
+      );
+      expect(
+        await total("visit-day", "Lesson for €40.00", true),
+      ).toHaveTextContent("€50.00");
+    });
+
+    it("prices a download with the goods it is sold with", async () => {
+      shop.products[1] = {
+        ...product("p-kit", "SKU-KIT", "Kit", 20),
+        extra: { digital: true },
+        withDelivery: { price: 24, tax_rate: 0 },
+      } as never;
+      expect(await total("visit", "Kit for €20.00")).toHaveTextContent(
+        "€30.00",
+      );
+      expect(await total("visit", "Kit for €24.00", true)).toHaveTextContent(
+        "€36.00",
+      );
+    });
+  });
 
   it("names the smallest price of an offer with a choice in lists", () => {
     const listed = models.find((one) => one.id === "starter")!;
@@ -1045,6 +1133,11 @@ describe("placed offer sections", () => {
   });
 });
 
+const open = {
+  price: { currency: "EUR" },
+  checkout: { country: "DE" },
+  lineItems: [] as object[],
+};
 it("shows a guest the rights bought with the open cart, proven by its token", async () => {
   const asked = vi.fn(async (path: string, init?: RequestInit) => {
     const proof = new Headers(init?.headers).get("sw-context-token");
@@ -1082,7 +1175,7 @@ it("shows a guest the rights bought with the open cart, proven by its token", as
           openBag: vi.fn(),
           separate: { add: (first: () => Promise<unknown>) => first() },
           save: vi.fn(),
-          cart: { id, token: "cart-proof", price: { currency: "EUR" } },
+          cart: { ...open, id, token: "cart-proof" },
         } as never
       }
     >
@@ -1127,6 +1220,7 @@ it.each([
             products: [],
             separate: { add: (first: () => Promise<unknown>) => first() },
             cart: {
+              ...open,
               id: "cart-1",
               token: "cart-proof",
               price: { currency: "EUR" },
@@ -1145,3 +1239,45 @@ it.each([
     expect(screen.queryByText(/Sign in to see/)).toBeNull();
   },
 );
+
+it("reads the prices again once the invoice goes to another country", async () => {
+  shop.products = [product("p-9", "SKU-9", "Field recorder", 25)];
+  const page = (billing: string, revision: number) => (
+    <StorefrontContext.Provider
+      value={
+        {
+          shopTenant: "demo",
+          salesChannel: "default",
+          products: [],
+          separate: { add: vi.fn() },
+          cart: {
+            ...open,
+            id: "cart-1",
+            token: "cart-proof",
+            revision,
+            checkout: {
+              country: "AT",
+              address: { country: "AT" },
+              billingAddress: { country: billing },
+            },
+          },
+        } as never
+      }
+    >
+      <AppSurfaceProvider request={request} scopeKey="demo" public>
+        <StorefrontOffers>
+          <ModularStorefrontPage initialProfile="retail" locale="en-GB" />
+        </StorefrontOffers>
+      </AppSurfaceProvider>
+    </StorefrontContext.Provider>
+  );
+  const reads = () => sent("/store-api/product").length;
+  const view = render(page("AT", 1));
+  await screen.findByRole("button", { name: "Add to cart" });
+  const before = reads();
+  view.rerender(page("AT", 2));
+  await act(async () => {});
+  expect(reads()).toBe(before);
+  view.rerender(page("DE", 3));
+  await waitFor(() => expect(reads()).toBeGreaterThan(before));
+});

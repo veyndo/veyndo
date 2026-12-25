@@ -5,13 +5,14 @@ use crate::foundation::App;
 use crate::localization::language_context;
 use crate::{categories, commerce, currencies, marketing};
 use axum::Json;
-use axum::extract::State;
+use axum::extract::{FromRef, State};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use serde_json::json;
 use std::collections::HashMap;
 use veyndo_catalog::types::catalog_page::CatalogCriteria;
 use veyndo_checkout::domain::cart_quote::quote;
+use veyndo_checkout::service::shown_prices::{Reader, shown_prices};
 use veyndo_core::Result;
 use veyndo_core::bad;
 use veyndo_core::document::{lenient, merge, view};
@@ -177,23 +178,13 @@ pub(crate) async fn catalog_view(
     let listing = page.listing.take();
     let ps = &page.products;
     let mut data = vec![];
-    let selected = c
-        .as_ref()
-        .map(|c| commerce::selection(&c.data))
-        .unwrap_or_else(commerce::CheckoutSelection::defaults);
-    let selected = commerce::resolve_selection(
-        selected,
-        c.as_ref()
-            .map(|c| c.data.group.as_str())
-            .unwrap_or("consumer"),
-        &settings,
-    );
-    let taxes = commerce::tax_settings_for_header(&a, c.as_ref(), &chain, &settings).await?;
-    let today = veyndo_core::economic_time::now(&a.db, &t)
-        .await?
-        .date_naive();
-    let priced = commerce::tax_products(ps, &selected, &taxes, today)?;
-    for p in &priced {
+    let reader = Reader {
+        tenant: &t,
+        chain: &chain,
+        cart: c.as_ref(),
+    };
+    let shown = shown_prices(&FromRef::from_ref(&a), reader, ps, &settings).await?;
+    for p in &shown.products {
         let mut preview = if let Some(c) = &c {
             c.clone()
         } else {
@@ -255,6 +246,7 @@ pub(crate) async fn catalog_view(
                     .unwrap_or_default(),
             },
         )?;
+        merge(&mut v, shown.elsewhere(&p.id, currency)?)?;
         data.push(v);
     }
     Ok(CatalogPage {

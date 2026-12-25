@@ -1119,7 +1119,7 @@
       "POST /store-api/product/{id}/reviews",
       "GET /store-api/site-media/{id}"
     ],
-    "sourceHash": "b7a5a5f6957570d581e7967c34f72b23d826b2250966d946d068d286ffd6f125",
+    "sourceHash": "4cfbd58ed1a51f432bf1df61229e6192f3597758eea6661c8e0d37e3cc1e8e0d",
     "studio": [
       "components/catalog/ui/admin/catalog/studio-extension.ts"
     ],
@@ -1348,7 +1348,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "954f6e1a281aacfdb653082ebe41fa1379503cc57b0433283d4a5f1dadd54918",
+    "sourceHash": "bf9597878f0114a6d84dff0bc6be7a4228f30b35985c826a9bda4cedee26e3c4",
     "studio": [],
     "surfaces": [
       "storefront"
@@ -2049,7 +2049,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "6be48c56a11b06f5d8729a3fcbfaedf7d034237d088d2d30661077dedeb558d5",
+    "sourceHash": "dbb9b8ef93dc79a685946946ed6162375fab2fd102adf9516b680e9424abf4a1",
     "studio": [],
     "surfaces": [],
     "tables": [

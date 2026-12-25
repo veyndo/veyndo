@@ -149,7 +149,8 @@ export type CatalogProductOption = {
   price: number;
   /** Percent of tax the price of a shopper without an account contains. */
   tax_rate?: number;
-};
+  extra?: { digital?: boolean };
+} & PriceElsewhere<{ price: number; tax_rate: number }>;
 
 /** The complete lines of a published offer; an undeclared plan has none. */
 export const offerLines = (
@@ -206,6 +207,37 @@ export function takenLines(
     (line) => !left.some((part) => isIn(line, part)),
   );
 }
+
+/** What a product costs in the other kind of purchase, where the shopper's two addresses make that another price: goods in one of which nothing travels, a download in one with a delivery. */
+export type PriceElsewhere<Price> = {
+  withoutDelivery?: Price;
+  withDelivery?: Price;
+};
+
+/** The product at the price it has in a purchase with or without a delivery. */
+export const pricedFor = <T extends PriceElsewhere<object>>(
+  product: T,
+  travels: boolean,
+): T => ({
+  ...product,
+  ...(travels ? product.withDelivery : product.withoutDelivery),
+});
+
+/** Whether something travels in the purchase of these lines; the server decides it in the same way for a cart (`travels` in domain/travel.rs). `goods` says whether something in the open cart does: an offer joins that cart, unless it has several parts and therefore an order of its own. */
+export const purchaseTravels = (
+  model: ModelSummary | undefined,
+  lines: CommitmentSpec[],
+  goods = false,
+  productOf: (line: CommitmentSpec) => CatalogProductOption | undefined = () =>
+    undefined,
+) =>
+  (goods && !model?.parameters?.composedOf) ||
+  lines.some(
+    (line) =>
+      (line.commitment === "deliver" ||
+        line.commitment === "loan_and_return") &&
+      !productOf(line)?.extra?.digital,
+  );
 
 /** The commitments of an offer that no surface knows; such an offer is neither shown as another kind nor sold. */
 export const unknownCommitments = (model: ModelSummary | undefined) => [

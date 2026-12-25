@@ -17,8 +17,8 @@ than the check verifies. **It is not a claim that the shop is free of errors:**
 | Rule files | 8 | 0.3 % | The files that contain the proved rules |
 | Reviewed callers | 86 | 3.6 % | Files that call a proved rule; a person reviewed how the rule is fed, the surrounding code is not proved |
 | Comparison drivers | 9 | 0.4 % | Test programs that compare the compiled Rust rules with the Lean versions |
-| **Unproved files** | 2294 | 95.7 % | Everything else: database access, HTTP, providers, the user interface server |
-| All Rust source files | 2397 | 100 % | |
+| **Unproved files** | 2290 | 95.7 % | Everything else: database access, HTTP, providers, the user interface server |
+| All Rust source files | 2393 | 100 % | |
 
 A proved rule looks like this one, which caps a discount at the amount it is
 taken from:
@@ -47,9 +47,9 @@ rounding still has to be argued by tests rather than by the type.
 | Checkout, delivery and orders | 48 | 7 | 41 | 5 |
 | Promotions | 1 | 0 | 1 | 1 |
 | Payments and refunds | 54 | 3 | 51 | 2 |
-| Currencies and taxes | 16 | 1 | 15 | 4 |
+| Currencies and taxes | 14 | 1 | 13 | 4 |
 | Stock | 5 | 1 | 4 | 0 |
-| **Money path in total** | **155** | **21** | **134** | **16** |
+| **Money path in total** | **153** | **21** | **132** | **16** |
 
 The money path is also checked by tests that are not shown here: the
 property tests and the registered HTTP and PostgreSQL suites.
