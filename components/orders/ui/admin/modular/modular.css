@@ -41,17 +41,6 @@
   list-style: none;
   color: var(--vy-color-muted);
 }
-.model-lacks {
-  display: grid;
-  gap: var(--vy-space-1);
-  width: 100%;
-}
-.model-lacks > * {
-  margin: 0;
-}
-.model-lacks > ul {
-  padding-inline-start: var(--vy-space-5);
-}
 .model-facts strong {
   color: var(--vy-color-text);
   font-weight: 600;

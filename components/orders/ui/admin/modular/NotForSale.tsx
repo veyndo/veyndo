@@ -1,4 +1,5 @@
 /** What keeps customers from buying an offer, as the server says it: a product that sets a price, or a place that can be booked. */
+import { Stack } from "../../../../../frontend/src/kit/ui";
 import { useModularText } from "./modular-i18n";
 import { useOfferText } from "./offer-i18n";
 import { usePromiseText } from "./promise-i18n";
@@ -47,14 +48,16 @@ export default function NotForSale({
       : o("lacksPrice", { line: name });
   });
   return (
-    <div className="model-lacks">
-      <p>{o("notForSale")}</p>
-      <ul>
+    <Stack gap="1">
+      <span>{o("notForSale")}</span>
+      <Stack as="ul" style={{ margin: 0 }}>
         {[...new Set(said)].map((one) => (
           <li key={one}>{one}</li>
         ))}
-      </ul>
-      {!own && <p>{o("notForSaleModel", { heading: m("composeTitle") })}</p>}
-    </div>
+      </Stack>
+      {!own && (
+        <span>{o("notForSaleModel", { heading: m("composeTitle") })}</span>
+      )}
+    </Stack>
   );
 }
