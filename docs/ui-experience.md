@@ -1,8 +1,8 @@
-# Shop by intent: the storefront and Studio experience
+# Ask Veyndo: help on your website and in Studio
 
-A shopper describes what they are looking for and gets a selection of real
-products. A merchant asks for help next to the screen they are working on.
-Both use the shop's current data, and neither changes anything until a person
+A customer describes what they are looking for and gets a selection of real
+products. You and your team ask for help next to the screen you are working on.
+Both use the current data of your business, and neither changes anything until a person
 submits or approves it.
 
 ## Try it

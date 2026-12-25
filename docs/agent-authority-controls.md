@@ -1,6 +1,6 @@
-# Delegate an agent, keep control of the shop
+# What an agent may see, do and spend
 
-An agent receives its own revocable credential, a small set of read permissions
+An agent that works for you receives its own revocable credential, a small set of read permissions
 and an explicit model allowance. It can inspect authorized information and prepare
 a proposal. A person still approves business changes through the native operation.
 

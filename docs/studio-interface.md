@@ -51,7 +51,7 @@ customers and companies. The server checks shop, identity and rights again for e
 | Navigation and settings vocabulary | `frontend/src/shared/i18n/studio-ui-i18n.ts`, in English, German, French and Spanish |
 | Buttons, dialogs, tables and other building blocks | [Design system](design-system.md) |
 
-Settings are described in [set up the shop](admin-workflows.md#find-the-right-setting), checkout
+Settings are described in [find the right setting](admin-workflows.md#find-the-right-setting), checkout
 settings per channel in [settings and media](settings-media.md), countries and taxes in
 [international commerce](international-commerce.md) and the app library in the
 [app library guide](app-library.md).

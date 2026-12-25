@@ -1,8 +1,8 @@
-# Set up the shop, create customers and place reviewed Admin orders
+# Settings, customers and orders you enter yourself
 
-Veyndo Studio groups settings in the order a merchant normally sets up a shop.
-The same Rust owners remain authoritative; the navigation does not create another
-settings store or another checkout. Interface copy ships in EN/DE/FR/ES. Content
+Studio groups the settings in the order you normally need them. Your team can also add
+customers there and place orders for them. Settings and orders use the same Rust owners
+and the same checkout as everywhere else. Interface copy ships in EN/DE/FR/ES. Content
 translations continue to use one selected language and main-language inheritance.
 
 ## Find the right setting

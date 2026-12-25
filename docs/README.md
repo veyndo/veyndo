@@ -19,8 +19,8 @@ explains how the handbook is built and which pages are generated.
 | One complete round: change, review, publish | [First tour](first-tour.md) |
 | Build and release a first app | [Build your first app](build-your-first-app.md) |
 | Every feature in one place | [Feature guide](features.md) |
-| Overview in German | [Platform overview (Deutsch)](platform-overview.md) |
-| Films and tours | [Video tours](video-tours.md) |
+| Overview in German | [Veyndo im Überblick](platform-overview.md) |
+| Films and tours | [Product films](video-tours.md) |
 
 ## Architecture and verification
 
@@ -33,7 +33,7 @@ explains how the handbook is built and which pages are generated.
 | Digests of models, plans, handover bundles, apps and releases | [Digests](model-digests.md) |
 | Decisions and why they were made | [One kernel](adr/0001-atomic-economy-microkernel.md), [reserved authority and pinned terms](adr/0002-reserved-authority-and-pinned-terms.md), [due work and shop inputs](adr/0003-due-work-and-shop-inputs.md), [economic time](adr/0004-economic-time.md), [relations between parts](adr/0005-relations-between-parts.md) |
 | Origin and licence of every bundled part | [Distribution review](distribution-review.md) |
-| Using one component from your own system; repositories | [One shop, composable parts](one-shop-components.md), [component repositories](commerce-components.md) |
+| Using one component from your own system; repositories | [Use all of Veyndo or just one part](one-shop-components.md), [component repositories](commerce-components.md) |
 | Standalone component mirrors | [Component mirrors](component-mirrors.md) |
 | OpenAPI contracts and generated TypeScript, Python and Rust clients | [Contracts and SDKs](sdks.md) |
 | The versioned API under `/v1`: paths, pagination, errors, idempotency, ETags, deprecation | [API style guide](api-style.md), [API v1 reference](reference/api-v1.md) |
@@ -47,7 +47,7 @@ explains how the handbook is built and which pages are generated.
 | Every source file (generated) | [Source inventory](module-inventory.md) |
 | What is planned and what is formally accepted | [Masterplan V5 (German)](plans/agent-commerce/MASTERPLAN.md), [checklist](plans/agent-commerce/CHECKLIST.md), [component architecture plan](plans/2026-11-19-component-architecture.md) |
 
-## Agents buy
+## Where customers buy
 
 | Topic | Owner page |
 | --- | --- |
@@ -68,7 +68,7 @@ explains how the handbook is built and which pages are generated.
 | B2B negotiation over UCP | [B2B and UCP](b2b-ucp-negotiation.md) |
 | External access decisions | [Connected commerce access](integrations/connected-commerce-access.md) |
 
-## Agents work
+## Let AI help
 
 | Topic | Owner page |
 | --- | --- |
@@ -76,13 +76,13 @@ explains how the handbook is built and which pages are generated.
 | Agent rights, budgets and the stop switch | [Agent authority controls](agent-authority-controls.md), [agent workshop](agent-workshop.md) |
 | Shop intelligence, experiments, autopilot | [Knowledge workspace](knowledge-workspace.md), [how the intelligence layer works](cognitive-commerce.md) |
 | Visitor behaviour | [Behaviour intelligence](behavior-intelligence.md) |
-| Testing with fictional customers; shop twin | [Customer scenarios](customer-scenarios.md), [shop twin](shop-twin.md) |
+| Testing with fictional customers in a private copy | [Customer scenarios](customer-scenarios.md), [test your shop in a private copy](shop-twin.md) |
 | Rules and flows; comparing a rule with history | [Rules and flows](automation.md), [rule history comparison](rule-history-comparison.md) |
 | Reports, grids, canvas, workspace design | [Merchant reports](merchant-reports.md), [agentic grids](agentic-grids.md), [visual canvas](visual-workspace-canvas.md), [personal workspace](personal-workspace-and-shop-design.md), [saved views](saved-views.md), [cinematic experiences](cinematic-experiences.md) |
 | Importing an existing shop | [Bring an existing shop](agentic-migration.md), [catalogue from the assistant](merchant-catalogue-setup.md) |
 | Sovereign AI mode | [Sovereign AI](sovereign-ai.md) |
 
-## Build apps
+## Build and connect
 
 | Topic | Owner page |
 | --- | --- |
@@ -99,7 +99,7 @@ explains how the handbook is built and which pages are generated.
 | Product editing API and integration keys | [Studio API and channels](studio-api-and-channels.md) |
 | Where to contribute | [Early contributors](early-contributors.md) |
 
-## Run the shop
+## Day to day
 
 | Topic | Owner page |
 | --- | --- |
@@ -118,7 +118,7 @@ explains how the handbook is built and which pages are generated.
 | European privacy and consumer rights | [European operation](european-operation.md) |
 | Demo catalogues | [Fashion demo](fashion-demo.md), [playground](playground.md) |
 
-## Stay in control
+## Your own server, rights and security
 
 | Topic | Owner page |
 | --- | --- |

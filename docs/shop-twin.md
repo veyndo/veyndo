@@ -1,7 +1,7 @@
-# Test a twin of your existing shop
+# Test your shop in a private copy
 
-A shop twin is a private copy that behaves like your shop: same catalog, prices,
-rules, taxes, shipping and checkout. Fictional customers and scripted attackers
+The copy behaves like your shop: same catalog, prices, rules, taxes, shipping and
+checkout. Studio calls it a **shop twin**. Fictional customers and scripted attackers
 buy in the copy. Your live shop, its stock and its customers are not involved,
 and you do not have to migrate anything first.
 

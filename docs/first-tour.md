@@ -79,7 +79,7 @@ That is the full round: a real order, a private change, a selected release.
 | [Set up your business](shop-setup.md) | Six review areas in Studio with a saved return point | No |
 | [Ask the agent for a proposal](connectors.md) | Request a bounded product change and inspect its fields before approval | Yes |
 | [Test with fictional customers](customer-scenarios.md) | Give customers a goal in the sandbox, change one setting, run them again and compare | Yes |
-| [Shop by intent](ui-experience.md#standard-storefront-and-customer-account) | Ask for a gift or comparison as a shopper and edit the selection | Yes |
+| [Ask Veyndo on the website](ui-experience.md#standard-storefront-and-customer-account) | Ask for a gift or comparison as a shopper and edit the selection | Yes |
 | [Build an app](app-studio.md) | Describe an app with its own data and views | No |
 
 A configured model or a generated summary does not prove that an action

@@ -1,4 +1,4 @@
-# Use Veyndo Commerce as a hosted API
+# Use Veyndo as a hosted API
 
 Build your own storefront, merchant tool or agent against
 `https://api.veyndo.ai`. Its root and `/.well-known/veyndo` return the API

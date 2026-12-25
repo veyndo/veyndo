@@ -1,8 +1,9 @@
 # Veyndo
 
-> A source-available commerce prototype in Rust. A shop publishes a business model (sale, rental,
-> subscription, access, time slots, usage, partner shares), and storefront, portals, back office, API and AI agents work from it.
-> Merchants approve what their agents do or set the limits for it. Runs on your own server, also without a model provider.
+> The software a business is put together with: selling, lending, bookings, memberships, billing by use and sharing income
+> with partners, combined as the business needs them. Website, booking, contracts and invoices come with it; portals, back office,
+> API and AI agents work from the same description. People approve what their agents do or set the limits for it.
+> A working prototype in Rust, source-available, that runs on your own server, also without a model provider. Payments are simulated.
 
 ## Start
 - [Start here](https://www.veyndo.ai/docs/start-here.html): The idea, what you can do and what is not ready.
@@ -11,6 +12,7 @@
 - [Architecture](https://www.veyndo.ai/docs/architecture.html): From an idea to a running business, the economic kernel, 22 components, data and tests.
 - [Status](https://www.veyndo.ai/docs/status.html): What was tested, what is open and the known limits by area.
 - [Release notes](https://www.veyndo.ai/docs/current-release.html): What changed, breaking changes for API clients and what operators must know.
+- [Run it on your own server](https://www.veyndo.ai/docs/deployment.html): The Docker Compose package, the operator account and what is not there yet.
 - [Local quickstart](https://www.veyndo.ai/docs/quickstart.html)
 - [First tour](https://www.veyndo.ai/docs/first-tour.html): One order, one private change and one release on your own machine.
 - [Build your first app in 10 minutes](https://www.veyndo.ai/docs/build-your-first-app.html): Account, private sandbox, template, deploy and Studio.
@@ -18,7 +20,7 @@
 - [App and storefront templates](https://github.com/veyndo/veyndo/tree/main/templates): product-badge, order-tags, shopper-guide and storefront-starter, each with tests and a private-sandbox deploy.
 - [Local MCP bridge](https://www.veyndo.ai/docs/connectors.html#claude-desktop--local-mcp-clients)
 - [Measured local performance](https://www.veyndo.ai/docs/benchmarks.html)
-- [German overview](https://www.veyndo.ai/docs/platform-overview.html): Architecture, apps and agents in German.
+- [German overview](https://www.veyndo.ai/docs/platform-overview.html): What Veyndo is, how to begin, then architecture, apps and agents, in German.
 
 ## Run a business
 - [Mandates, budgets and approvals](https://www.veyndo.ai/docs/kernel-authority.html): What a person or an agent may bind, and who has to approve.

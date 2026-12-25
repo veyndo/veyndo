@@ -1,7 +1,7 @@
-# Your workspace. Your shop. One controlled change path.
+# Your own workspace and the design of your website
 
-Studio has a personal entry, **My workspace**, and a visual editor for the
-standard storefront, **Shop design**. Both use the shop's own identities, operations, app records,
+Studio has a page of your own, **My workspace**, and a visual editor for your
+website, **Shop design**. Both use the shop's own identities, operations, app records,
 proposal tasks, history, sandbox review and checkout. Storyfront Experiences have
 their own editor.
 

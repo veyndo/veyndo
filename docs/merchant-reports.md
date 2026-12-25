@@ -1,6 +1,7 @@
-# Your shop, in numbers
+# Your business in numbers
 
-In **Shop today**, build a reporting overview for the questions you ask most often.
+How much came in, what is due back, what is not billed yet? In **Shop today** you build an
+overview for the questions you ask most often.
 Use the same reports in each area of **My workspace**, alongside your pinned views,
 work cards and agent suggestions.
 

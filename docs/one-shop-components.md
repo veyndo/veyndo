@@ -1,7 +1,7 @@
-# One shop, composable parts
+# Use all of Veyndo or just one part
 
-Run Veyndo as a complete shop, or use a component with a system you already
-run. A storefront, a register and an agent can all work with the same
+Run your whole business on Veyndo, or use one component with a system you already
+run. A website, a register and an agent can all work with the same
 products and orders. Commerce Core owns the current price, stock and order.
 The JavaScript SDK gives your interface typed access to the shop and its
 services. HTTP and MCP are also available to other languages and tools.

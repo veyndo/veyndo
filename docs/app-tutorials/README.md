@@ -1,4 +1,4 @@
-# Build five apps with Veyndo Commerce
+# Build five apps with Veyndo
 
 These workshops use App Studio: one visual designer,
 one Manifest, the same API/MCP gateway and the same steps from private sandbox to live shop.

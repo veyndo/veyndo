@@ -1,10 +1,18 @@
-# Vercel frontend + self-hosted Rust / PostgreSQL
+# Run Veyndo on your own server
 
-**Deployment choices:** this page describes the optional Vercel frontend and
-self-hosted backend package. The active hosted system uses Northflank, documented
-in [managed hosting](managed-hosting.md). The live checks recorded there do not cover this
-alternative Vercel topology or real payment settlement.
-GitHub Pages hosts documentation, not the Rust commerce service.
+Veyndo comes as a Docker Compose package: the server with website and Studio, the
+connector service, the page builder, PostgreSQL and Qdrant on one Linux host of yours.
+[Prepare the host](#prepare-the-private-host-configuration), then
+[start it and create your operator account](#start-the-backend-and-your-operator-account).
+If you only want to look around, take the [first tour](first-tour.md) on your own machine.
+
+Veyndo is a prototype. Do not run real money or real customer data on it
+([status](status.md)). There is no automatic backup.
+
+**Other ways to run it:** the frontend can also stand
+[on Vercel](#deploy-the-frontend-on-vercel) in front of your server. The hosted system uses
+Northflank, documented in [managed hosting](managed-hosting.md). The live checks recorded
+there do not cover the Vercel setup or real payment settlement.
 
 ## Prepare the private host configuration
 

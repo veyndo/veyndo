@@ -1,12 +1,16 @@
 # Start here: your business as software you own
 
-Veyndo is a commerce platform for a business that does more than sell goods from
-stock. You choose what your business promises: sell, lend, grant access, book a
-time, bill by use, share payments with partners. From that one description come the shop, your
-team's tools, the portals and the tasks an AI agent may do.
+Veyndo is the software you put your business together with. You sell, lend, take
+bookings, give access, bill by use or share the income with partners, and you combine
+what your business needs. The website, the booking, the contracts and the invoices come
+with it.
 
-One Rust core decides the price, the stock, the rights and the order, whoever asks: a
-person in the shop, a colleague in Studio, your own code or an agent. That is the whole idea.
+You describe your business once. The website, your team's tools, the portals for customers
+and partners and the tasks an AI agent may do all work from that description. One Rust core
+decides the price, the stock, the rights and the order, whoever asks: a customer on the
+website, a colleague in Studio, your own code or an agent. That is the whole idea.
+
+*Auf Deutsch: [Veyndo im Überblick](platform-overview.md).*
 
 [![A need becomes a business model, pages and apps, goes live from a sandbox, is recorded as agreements and is measured](assets/architecture/business.svg)](assets/architecture/business.svg)
 
@@ -23,7 +27,7 @@ person in the shop, a colleague in Studio, your own code or an agent. That is th
 | | What happens | Read |
 | --- | --- | --- |
 | **Describe** | Combine business models into one offer, publish it as a version and change it later without touching running agreements. | [Modular business models](modular-business-models.md) |
-| **Sell** | Shop, company portal and counter sell the same offer through the same checkout, and shopping agents buy through it. Partners see their shares and payouts in a portal of their own. | [What a shop sells](modular-business-models.md#what-a-shop-sells), [let an agent buy](agent-purchase.md) |
+| **Sell** | Website, company portal and counter sell the same offer through the same checkout, and shopping agents buy through it. Partners see their shares and payouts in a portal of their own. | [What a shop sells](modular-business-models.md#what-a-shop-sells), [let an agent buy](agent-purchase.md) |
 | **Run** | Studio shows the areas and steps your business has and your role allows. | [Studio interface](studio-interface.md) |
 | **Ask** | State a need in a sentence. You get one reasoned answer: use, combine, install, take over, build or refuse. | [The AI workspace](agentic-workspace.md) |
 | **Build** | Describe an app or a checkout rule. You and a coding agent work on the same versioned definition. | [App Studio](app-studio.md) |
@@ -52,7 +56,7 @@ allowed to do something, or that stock can be sold.
 
 | You want to | Start with | Time |
 | --- | --- | --- |
-| Click through a complete shop | [First tour](first-tour.md) | 10 minutes |
+| Click through a complete round | [First tour](first-tour.md) | 10 minutes |
 | Run it from source | [Local quickstart](quickstart.md) | 15 minutes with Docker |
 | Describe your own business | [Modular business models](modular-business-models.md) | 20 minutes |
 | See an agent shop | [Let an agent buy from your shop](agent-purchase.md) | 5 minutes |
@@ -78,14 +82,14 @@ The [roadmap](roadmap.md) lists 13 stages that work locally, each with a dated r
 
 ## How this handbook is organised
 
-1. **Start here.** The idea and your first complete round.
-2. **Agents buy.** Shopping channels, intent shopping, checkout and UCP.
-3. **Agents work.** The merchant workspace, knowledge, approvals and limits.
-4. **Build.** Your first app, the SDK, the components and the app platform.
-5. **API reference.** Every route and MCP tool, with Try-it panels.
-6. **Run the shop.** Catalog, orders, payments, countries and channels.
-7. **Stay in control.** Rights, sandboxes, releases and hosting.
-8. **Why you can trust it.** Architecture, tests, proofs and measurements.
+1. **Start here.** The idea, your first complete round and your first offer.
+2. **Day to day.** Products, orders, payments, shipping, countries and the screens your team works in.
+3. **Where customers buy.** Your website, a frontend of your own and assistants such as ChatGPT.
+4. **Let AI help.** The AI workspace, knowledge, private copies, approvals and limits.
+5. **Build and connect.** Your first app, the SDK, the command line and services beside Veyndo.
+6. **API reference.** Every route and MCP tool, with Try-it panels.
+7. **On your own server.** Installation, operation, moving and what protects your data.
+8. **How it is built and tested.** Architecture, tests, proofs, measurements, licence and releases.
 
 Each chapter starts with the guide most people need first. Dated acceptance
 records and module notes stay searchable in the complete reference.

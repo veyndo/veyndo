@@ -1,54 +1,60 @@
-# Veyndo: Architektur, Apps und KI im Zusammenhang
+# Veyndo im Überblick
 
 <!-- veyndo-language: de -->
 
-Diese Seite erklärt auf Deutsch, was Veyndo umfasst und wie die Teile zusammenarbeiten.
-Sie ist ein Überblick; die Einzelheiten stehen in den verlinkten englischen Anleitungen.
+Veyndo ist die Software, aus der du dein Unternehmen zusammenbaust. Du verkaufst,
+verleihst, vergibst Termine, gibst Zugänge, rechnest nach Verbrauch ab oder teilst
+Einnahmen mit Partnern, und du kombinierst, was zu dir passt. Website, Buchung, Verträge
+und Rechnungen sind dabei.
 
-Auf der [Projektseite](https://veyndo.github.io/veyndo/#platform) lässt sich zwischen Verkauf und Vermietung wechseln. Bei der Miete bindet die Storefront den gewählten Zeitraum an die Übergabe. Die Vorschau zeigt echte React-Komponenten mit Beispieldaten. Im [Modellbaukasten](https://veyndo.github.io/veyndo/?models=1712#prototype) lassen sich zwölf Profile kombinieren. Ein [Rust-Test](evidence/architecture-v4/p2-model-composition.md) kompiliert alle 4.095 möglichen Auswahlen und prüft den Lebenszyklus aller 286 Paare und Dreiergruppen. Er führt nicht jede Kombination mit echten Anbietern aus.
+Ein Beispiel: Ein Betrieb verkauft Maschinen, verleiht sie, rechnet Betriebsstunden ab und
+teilt die Zahlung mit einem Servicepartner. Hier ist das ein einziges Angebot aus vier
+Teilen. Website, Kasse, Firmenportal und KI-Agenten lesen dasselbe Angebot. Aus jeder
+Bestellung wird eine Vereinbarung mit festen Bedingungen.
 
-**Wie weit ist das?** Was unten beschrieben ist, steckt im Quellcode und läuft in einer
-eigenen Installation. Abgenommen ist davon noch nichts: Die
-[Checkliste](plans/agent-commerce/CHECKLIST.md) zählt 0 von 7 Phasen und 0 von
-28 Arbeitspaketen. Der gehostete Pilot betreibt ein früheres Release. Die
-[Statusseite](status.md) sagt, was geprüft ist, der Abschnitt [Was noch offen ist](#was-noch-offen-ist), was fehlt.
+**Wie weit ist das?** Veyndo ist ein Prototyp, der läuft. Zahlungen sind simuliert. Nimm noch
+kein echtes Geld und keine echten Kundendaten dafür. Förmlich abgenommen ist noch nichts: Die
+[Checkliste](plans/agent-commerce/CHECKLIST.md) zählt 0 von 7 Phasen und
+0 von 28 Arbeitspaketen. Der gehostete Pilot betreibt ein früheres Release. Die
+[Statusseite](status.md) sagt, was geprüft ist, der Abschnitt
+[Was noch offen ist](#was-noch-offen-ist), was fehlt.
 
-Veyndo ist ein Shop für Menschen und Agenten. Ein Kunde klickt sich durch die
-Storefront oder lässt einen Assistenten suchen, vergleichen und bestellen. Ein
-Händler bearbeitet ein Produkt in Studio oder lässt einen Agenten die Änderung
-vorbereiten. Eine Entwicklerin baut eine App von Hand oder beschreibt sie einem
-Coding-Agenten. In allen Fällen entscheidet derselbe Rust-Kern über Preis,
-Bestand, Rechte und Bestellung.
+## So fängst du an
 
-| Agenten … | Was passiert | Einstieg |
+1. [Starte Veyndo auf deinem Rechner](first-tour.md). Du brauchst Git, Docker mit Compose und
+   OpenSSL, den Rest holt ein Skript. Alle Daten sind erfunden.
+2. Lege im Studio dein Geschäft an und wähle unter **Aktive Geschäftsmodelle**, womit du
+   arbeitest. [So geht das](modular-business-models.md#choose-the-models-your-shop-runs)
+3. Stell unter **Geschäftsmodelle kombinieren** dein erstes Angebot zusammen und veröffentliche es.
+   [So geht das](modular-business-models.md#publish-one-offer-from-several-models-in-studio)
+4. Bestell es selbst auf deiner Website. Im Studio siehst du danach, was noch offen ist.
+5. Ändere etwas in einer Sandbox, also in einer Testkopie, und stell nur diese eine Änderung online.
+
+Das Studio gibt es auf Deutsch. Die verlinkten Anleitungen sind auf Englisch.
+
+## Was du damit machst
+
+| Du willst … | Was passiert | Anleitung |
 | --- | --- | --- |
-| **kaufen** | Ein Einkaufsagent liest den Katalog, erhält ein verbindliches Angebot und bestellt über denselben Checkout wie die Storefront. | [Einen Agenten einkaufen lassen](agent-purchase.md) |
-| **arbeiten** | Ein Händleragent stellt eine Arbeitsansicht zusammen, bereitet Änderungen privat vor und führt nur freigegebene Schritte aus. | [KI-Arbeitsbereich](agentic-workspace.md) |
-| **bauen** | Du beschreibst eine App. Studio und Coding-Agenten teilen eine versionierte Definition mit eigenen Daten, Ansichten und Aktionen. | [App Studio](app-studio.md) |
+| **etwas anbieten** | Du kombinierst Verkauf, Miete, Termin, Zugang und Verbrauch zu einem Angebot. Änderst du es später, behalten laufende Verträge ihre Bedingungen. | [Geschäftsmodelle](modular-business-models.md) |
+| **verkaufen** | Website, Firmenportal und Kasse verkaufen dasselbe Angebot. Auch ein Einkaufsagent kann für einen Kunden suchen, vergleichen und bestellen. | [Checkout](checkout.md), [Einen Agenten einkaufen lassen](agent-purchase.md) |
+| **den Tag erledigen** | Das Studio zeigt, was ansteht: übergeben, zurücknehmen, abrechnen, auszahlen. | [Studio](studio-interface.md) |
+| **die KI mitarbeiten lassen** | Du sagst „Bereite die Kollektion für Frankreich vor“. Sie bereitet Produkte, Übersetzungen, Kategorien und eine Seite in einer Testkopie vor. Du gibst frei. | [KI-Arbeitsbereich](agentic-workspace.md) |
+| **etwas dazubauen** | Du beschreibst eine App mit eigenen Daten, Ansichten und Aktionen, allein oder mit einem Coding-Agenten. | [App Studio](app-studio.md) |
+| **es selbst betreiben** | Veyndo läuft auf deinem eigenen Server, und ein laufendes Geschäft kann umziehen. | [Auf dem eigenen Server](deployment.md), [Umziehen](managed-hosting.md#moving-a-running-shop-to-another-installation) |
 
-Die [Startseite des Handbuchs](start-here.md) führt auf Englisch in fünf Minuten durch die Idee.
+In allen Fällen entscheidet derselbe Rust-Kern über Preis, Bestand, Rechte und Bestellung.
 Alle Funktionen in einer Liste stehen im [Funktionsüberblick](features.md).
 
-## So liest du diese Seite
+## Und wie funktioniert das?
 
-- **Abschnitte 1 und 2** erklären den Aufbau, den Shop und den Kauf.
+Ab hier geht es ins Innere. Du musst das nicht lesen, um anzufangen.
+
+- **Abschnitte 1 und 2** erklären den Aufbau, das Geschäft und den Kauf.
 - **Abschnitte 3 und 4** zeigen, wie ein Geschäftsmodell läuft und wo man es bedient.
 - **Abschnitte 5 bis 7** beschreiben Apps, ihre Daten und den Weg in den Live-Shop.
 - **Abschnitte 8 und 9** zeigen, wie KI, Agenten und Automatisierung eingebunden sind.
 - **Abschnitte 10 bis 12** behandeln Kanäle, Betrieb, offene Punkte und einzelne Bausteine.
-
-## Die Idee an einem Beispiel
-
-Veyndo verbindet einen Shop, eine Händlerverwaltung, erweiterbare Apps und Agenten
-auf einem gemeinsamen Commerce-Kern. Ein Ziel wie „Bereite die Kollektion für
-Frankreich vor“ kann dadurch Produkte, Übersetzungen, Kategorien und eine
-Landingpage zusammenführen. Preise, Bestand und Bestellungen bleiben bei den
-zuständigen Geschäftsoperationen.
-
-Ein zweites Beispiel: Ein Betrieb verkauft Maschinen, verleiht sie, rechnet Betriebsstunden
-ab und teilt die Zahlung mit einem Servicepartner. Das ist ein Angebot aus vier Zusagen. Shop,
-Kasse, Firmenportal und Agenten lesen dasselbe Angebot, und jede Bestellung wird zu einer
-Vereinbarung mit festen Bedingungen.
 
 ## 1. Der Aufbau
 
@@ -135,21 +141,22 @@ eine Bestellung. [Ablauf und Schnittstellen](checkout-component.md#a-purchase-wi
 
 ## 3. Geschäftsmodelle
 
-Ein Geschäftsmodell verbindet Zusagen: Ware liefern, ein Gerät verleihen, eine Zeit buchen,
+Ein Geschäftsmodell besteht aus Teilen: Ware liefern, ein Gerät verleihen, eine Zeit buchen,
 Verbrauch abrechnen, Zugang geben, eine Leistung erbringen, individuelle Bedingungen
-vereinbaren oder eine Zahlung unter Partnern aufteilen. Der Händler stellt in Studio ein
-Angebot daraus zusammen, veröffentlicht es als feste Version und wählt, mit welchen Modellen
-der Shop arbeitet.
+vereinbaren oder eine Zahlung unter Partnern aufteilen. Du stellst im Studio ein
+Angebot daraus zusammen, veröffentlichst es als feste Version und wählst, mit welchen Modellen
+dein Geschäft arbeitet. Dreizehn Modelle sind dabei. Alle 8.191 Kombinationen daraus lassen sich
+übersetzen; durchgespielt ist damit noch nicht jede ([Status](status.md#what-was-tested)).
 
 | Baustein | Was er leistet |
 | --- | --- |
 | Angebot | Hat Versionen. Eine Änderung gilt für neue Käufe; bestehende Vereinbarungen behalten Preis, Tarif und Bedingungen. |
 | Vereinbarung | Entsteht mit jeder Bestellung und hält fest, wer wem was schuldet. Eine Bestellung ist erst fertig, wenn nichts mehr offen ist. |
 | Belege des Geschäfts | Mieten, Reservierungen, Verbrauch, Zugänge, Anteile und Verträge als Listen mit genauer Anzahl und den Schritten, die gerade erlaubt sind. |
-| Mandate und Budgets | Legen fest, was ein Mensch oder ein Agent zusagen darf, bis zu welchem Betrag, bis wann, und ab wann jemand anderes freigibt. |
+| Mandate und Budgets | Legen fest, was ein Mensch oder ein Agent für dich vereinbaren darf, bis zu welchem Betrag, bis wann, und ab wann jemand anderes freigibt. |
 | Fristen | Ein Worker schließt Abrechnungszeiträume, meldet Überfälliges und gibt abgelaufene Reservierungen frei. |
 
-Widerruf, Rückgabe und Erstattung wirken auf dieselben Zusagen: Zurück geht genau das, was
+Widerruf, Rückgabe und Erstattung wirken auf dieselben Teile: Zurück geht genau das, was
 für die widerrufenen Teile bezahlt wurde, sobald die Ware zurück ist oder ihr Versand belegt ist.
 
 [Geschäftsmodelle](modular-business-models.md), [Mandate und Budgets](kernel-authority.md),
@@ -306,7 +313,7 @@ Leserechte, ein bestimmtes Modell und begrenzte Modellkontingente. Aktuelle
 Mitgliedschaft und Rechte werden erneut geprüft. Diese Identität kann keine
 eigenen Rechte erhöhen oder Vorschläge selbst freigeben. Der Not-Aus stoppt
 zugehörige Aufgaben im Live-Shop und seinen privaten Entwürfen. Ein Agent, der im Namen
-des Händlers Geld zusagt, braucht dafür ein Mandat (Abschnitt 3). Ein persönlicher Agent
+des Händlers Geld ausgibt, braucht dafür ein Mandat (Abschnitt 3). Ein persönlicher Agent
 kauft für seinen Kunden nur in den Grenzen, die dieser im Kundenkonto gesetzt hat.
 
 Die Modellkontingente rechnen konservativ reservierte Aufrufe. Sie ersetzen keine
@@ -319,7 +326,7 @@ wirksam. Das Einschalten einer Grenze startet allein keinen wiederkehrenden Agen
 
 Flows verbinden Ereignisse, Bedingungen und freigegebene Aktionen. Sie starten auch bei
 Ereignissen einer Vereinbarung, etwa einer überfälligen Rückgabe, erfüllen oder überspringen
-aber nie eine Zusage. Wiederverwendete
+aber nie einen Teil der Vereinbarung selbst. Wiederverwendete
 Agentenarbeit beginnt als inaktiver Flow-Entwurf. Die Outbox besitzt getrennte
 Verarbeitungsstände für ihre Verbraucher. Worker beanspruchen Aufgaben über
 dauerhafte Leases; unklare externe Wirkungen verlangen eine bewusste Klärung.
@@ -382,7 +389,7 @@ Veyndo Sustainable Use License verfügbar ([Lizenz](licensing.md)).
 
 ## 12. Bausteine einzeln nutzen
 
-Veyndo lässt sich als ein Shop betreiben. Wer nur ein Modul braucht, kann es mit einem
+Du kannst dein ganzes Geschäft auf Veyndo betreiben. Wer nur ein Modul braucht, kann es mit einem
 bestehenden System einsetzen. Der Commerce-Kern bleibt in beiden Fällen zuständig für den
 verbindlichen Preis, die Bestandsbuchung und die Bestellung.
 [Komponenten und Einstiege](one-shop-components.md).

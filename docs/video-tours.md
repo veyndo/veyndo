@@ -1,4 +1,4 @@
-# Veyndo Commerce product films and video tours
+# Product films
 
 Four Full HD films recorded on 2 November 2026 cover the platform, product workflow, shared canvas and Product Advisor app. The films have English titles and captions, with no audio. They show the interface of that day; the sidebar that follows your business model, saved views and the portals are not in them ([feature overview](features.md#your-business-in-studio)). The [hosted screenshots](status.md#hosted-pilot-earlier-release) show cart review and private Studio approval from 11 November.
 
