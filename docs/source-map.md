@@ -198,6 +198,7 @@ Details: [Rust services](rust-services.md), [connectors](connector-component.md)
 | `scripts/try.sh`, `compose.try.yaml` | Start a complete local installation from published images and keep its keys in `.run/try.env` ([first tour](first-tour.md)) |
 | `scripts/prepare_host.py`, `deploy/compose.yaml` | Private configuration and services of a public host ([deployment](deployment.md)) |
 | `deploy/Dockerfile.verifier`, `deploy/verifier/`, `scripts/glass/` | Page builder and page verifier: compile and measure generated pages ([Glass experiences](glass-experiences.md)) |
+| `deploy/Dockerfile.handbook` | The handbook of this version as static files ([documentation site](documentation-site.md#build-and-validate)) |
 | `scripts/distribution_inventory.py`, `scripts/distribution/`, `deploy/licenses/`, `deploy/notices/` | Licences, notices, image names and addresses of what ships ([distribution review](distribution-review.md)) |
 | `scripts/testing/image_context.py` | Every file the compiler embeds is copied into the build stage of each image |
 | `tools/dataset/`, `deploy/Dockerfile.dataset` | `veyndo-dataset`: benchmark shops (M, L, XL) through the operator API and tenant-scoped bulk inserts; separate image, never in the server ([benchmark datasets](benchmark-datasets.md)) |

@@ -1,0 +1,12 @@
+.git
+.env
+**/.env
+.run
+.site
+.codebase-memory
+artifacts
+target
+**/target
+**/node_modules
+frontend/dist
+reference/vendor

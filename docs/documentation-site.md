@@ -117,6 +117,10 @@ python3 scripts/api_catalogue.py --check
 python3 scripts/structure.py
 ```
 
+`docker build -f deploy/Dockerfile.handbook -t veyndo-handbook .` runs the same steps
+and serves the result on port 8080, for an installation that shows the documents of its
+own version. Point `DOCUMENTATION_URL` at its `/docs` folder.
+
 The [API reference](reference/README.md) pages are generated from the component
 contracts; `scripts/api_reference.py --check` (part of the structure check) fails
 on drift, and the site check requires exactly one **Try it** panel per anonymous

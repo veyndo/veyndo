@@ -1,0 +1,19 @@
+# The handbook of this version as static files, for an installation that shows its own documents (DOCUMENTATION_URL).
+# Build from the repository root. Dockerfile.handbook.dockerignore stands in for the shared ignore file, which leaves docs/ out.
+FROM python:3.13-bookworm AS build
+WORKDIR /src
+COPY site/requirements.txt site/requirements.txt
+RUN python3 -m pip install --no-cache-dir -r site/requirements.txt
+COPY . .
+# Git names the source documents. The build context has no history, and an empty repository names the same files.
+RUN git init --quiet . \
+ && python3 scripts/regenerate.py --pages-only \
+ && python3 scripts/build_site.py \
+ && python3 scripts/check_site.py
+FROM caddy:2
+COPY --from=build /src/.site /srv
+COPY LICENSE THIRD_PARTY.md /licenses/
+ENV XDG_CONFIG_HOME=/tmp/config XDG_DATA_HOME=/tmp/data
+USER 65534:65534
+EXPOSE 8080
+CMD ["caddy", "file-server", "--root", "/srv", "--listen", ":8080"]
