@@ -182,6 +182,28 @@ fn a_guest_without_a_name_is_greeted_without_a_hole() {
         mail(json!({"firstName":"Ada"}), "de", &s).subject,
         "Ada, danke für RAC-8"
     );
+    // An address of the API can break its name over two lines or fill the whole field; neither may stop the mail.
+    let broken = mail(
+        json!({"firstName":"","name":"Ada\r\n Love\u{0}lace"}),
+        "de",
+        &s,
+    );
+    assert_eq!(broken.subject, "Ada Love lace, danke für RAC-8");
+    assert_eq!(broken.text, "Ada Love lace, danke.\nBis bald!");
+    let long = "Ada ".repeat(40);
+    let wide = config::Template {
+        subject: Some(
+            "{firstName}, vielen herzlichen Dank für deine Bestellung {orderNumber}".into(),
+        ),
+        ..s.templates["de"].clone()
+    };
+    s.templates.insert("de".into(), wide);
+    let long = mail(json!({"firstName":"","name":long}), "de", &s);
+    assert_eq!(
+        long.subject,
+        "vielen herzlichen Dank für deine Bestellung RAC-8"
+    );
+    assert!(long.text.starts_with("Ada Ada"));
 }
 #[test]
 fn consumer_receipts_preserve_declaration_and_do_not_claim_resolution() {

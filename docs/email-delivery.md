@@ -157,7 +157,8 @@ Flows snapshot the order customer, number, language, lines, total and currency. 
 cannot reroute an already queued mail. Templates support `{firstName}`, `{orderNumber}`,
 `{items}`, `{totalPrice}` and `{currency}`. HTML variable values are escaped.
 A customer without a first name is addressed with the full name; without any name the greeting
-closes the gap, for example `Hello,` instead of `Hello ,`.
+closes the gap, for example `Hello,` instead of `Hello ,`. A line break in a name becomes a space, and a
+subject that would exceed 200 bytes with the name is sent without it.
 `{items}` lists every line with its price. A part of an offer also names its booked time in the
 buyer's time zone, how often its price is due and what usage costs, in the words of the offer page.
 An order that came without a time zone, for example through an API, names times in UTC and says so.

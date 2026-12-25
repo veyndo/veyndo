@@ -359,7 +359,9 @@ fn cart_summary(cart: &storefront_islands::CartView) -> Node {
         ("shipping", cart.shipping.is_some()),
         ("tax", cart.tax.is_some()),
         ("total", true),
-        ("deliveries", true),
+        // The view of the main release knows one delivery and refuses a prop it does not know.
+        ("delivery", cart.deliveries.len() == 1),
+        ("deliveries", cart.deliveries.len() > 1),
     ];
     for (key, _) in present.into_iter().filter(|(_, present)| *present) {
         node = node.bind(key, &format!("/cart/{key}"));
@@ -641,6 +643,22 @@ mod tests {
             "price":{"unitPrice":249.0,"totalPrice":249.0}}],"price":{"currency":"EUR","totalPrice":249.0,"taxStatus":"gross"}});
         let summary = payload("cart.quote", &cart, "en-GB", "s", None).unwrap();
         assert_eq!(summary["document"]["root"]["component"], "CartSummary");
+        // The view of the main release refuses a prop it does not know, so one delivery stays where it looks for it.
+        let bound = |windows: Value| {
+            let mut cart = cart.clone();
+            cart["deliveries"] = windows;
+            let summary = payload("cart.quote", &cart, "en-GB", "s", None).unwrap();
+            let props = &summary["document"]["root"]["props"];
+            [
+                props.get("delivery").is_some(),
+                props.get("deliveries").is_some(),
+            ]
+        };
+        let window = |day: &str| json!({"shippingMethod":{"id":"standard"},"deliveryDate":{"earliest":day,"latest":day}});
+        assert_eq!(bound(json!([])), [false, false]);
+        assert_eq!(bound(json!([window("2026-12-29")])), [true, false]);
+        let several = json!([window("2026-12-29"), window("2027-01-12")]);
+        assert_eq!(bound(several), [false, true]);
         let options = json!({"shipping":[{"name":"Pickup","description":""},{"name":"Standard","description":"2-4 days"}],
             "payments":[{"name":"Invoice"}]});
         let methods = payload("checkout.options", &options, "es-ES", "s", None).unwrap();

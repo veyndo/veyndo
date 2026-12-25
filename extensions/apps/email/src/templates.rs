@@ -2,6 +2,10 @@
 use super::*;
 use config::{Settings, address};
 use serde::{Deserialize, Serialize};
+
+/// The longest subject a mail is sent with, in bytes.
+const SUBJECT_LIMIT: usize = 200;
+
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Mail {
@@ -57,7 +61,7 @@ pub fn envelope(v: &Value, s: &Settings) -> Result<Mail> {
     checked(!m.to.is_empty(), "Recipient required")?;
     checked(
         !m.subject.trim().is_empty()
-            && m.subject.len() <= 200
+            && m.subject.len() <= SUBJECT_LIMIT
             && !m.subject.contains(['\r', '\n', '\0']),
         "Invalid mail subject",
     )?;
@@ -173,10 +177,11 @@ fn render_order(
     let named = |field: &str| {
         c[field]
             .as_str()
-            .map(str::trim)
+            .map(one_line)
             .filter(|name| !name.is_empty())
     };
-    let called = named("firstName").or(named("name")).unwrap_or("");
+    let called = named("firstName").or(named("name")).unwrap_or_default();
+    let called = called.as_str();
     let mut vars = json!({"orderNumber":o.get("orderNumber").unwrap_or(&event["orderId"]),"firstName":called,"totalPrice":if locale=="en" {price}else{price.replace('.',",")},"currency":currency,"paymentInstructions":payment_templates::block(event,locale)?});
     // A long order lists fewer lines rather than sending no mail.
     let mut mail = Err(Error::Invalid("Mail body exceeds limit or is empty"));
@@ -193,7 +198,7 @@ fn render_order(
         let (plain, html) = (body("text"), body("html"));
         vars["items"] = json!(items);
         mail = envelope(
-            &json!({"to":c["email"],"subject":render(&greeting(&text(&template,"subject"),called),&vars,false)?,"text":render(&plain,&vars,false)?,"html":render(&html,&vars,true)?}),
+            &json!({"to":c["email"],"subject":subject(&text(&template,"subject"),called,&vars)?,"text":render(&plain,&vars,false)?,"html":render(&html,&vars,true)?}),
             s,
         );
         if mail.is_ok() {
@@ -201,6 +206,20 @@ fn render_order(
         }
     }
     mail
+}
+/// A name as a subject can hold it: line breaks and other control characters are spaces.
+fn one_line(name: &str) -> String {
+    let words = name.split(|c: char| c.is_whitespace() || c.is_control());
+    let words: Vec<_> = words.filter(|word| !word.is_empty()).collect();
+    words.join(" ")
+}
+/// The subject of a mail. A name that leaves no room in it is told in the mail alone.
+fn subject(template: &str, called: &str, vars: &Value) -> Result<String> {
+    let named = render(&greeting(template, called), vars, false)?;
+    if named.len() <= SUBJECT_LIMIT {
+        return Ok(named);
+    }
+    render(&greeting(template, ""), vars, false)
 }
 /// A template as it greets this buyer. For one whose name nobody knows, the place of the name closes: "Hello," instead of
 /// "Hello ,", and a line that begins with the name begins behind it.

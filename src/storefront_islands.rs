@@ -344,14 +344,13 @@ struct QuoteDelivery {
 struct DeliveryMethod {
     id: String,
 }
-/// When goods arrive: a day or a span of days, or the start of the booked time they are needed for.
+/// When goods arrive: a day or a span of days. The moment a booked time begins is told once, in UTC, by the line itself; the
+/// part would tell it again by the clock of its reader.
 #[derive(Deserialize, Serialize, Default, Debug, PartialEq, Clone)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct DeliveryWindow {
     pub earliest: String,
     pub latest: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub starts_at: Option<i64>,
     /// The buyer collects the goods.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub pickup: bool,
@@ -489,7 +488,6 @@ pub(crate) fn cart_view(quote: &Quote, locale: &str, origin: Option<&str>) -> Op
         .map(|(date, pickup)| DeliveryWindow {
             earliest: bounded(&date.earliest, 40),
             latest: bounded(&date.latest, 40),
-            starts_at: date.starts_at,
             pickup,
         })
         .collect();
@@ -672,9 +670,10 @@ mod tests {
         cart["deliveries"] = json!([{"shippingMethod":{"id":"pickup"},"deliveryDate":{"earliest":"2026-12-30","latest":"2026-12-30","basis":"booked-start","startsAt":start}}]);
         let view = shown(&cart);
         assert_eq!(view["shipping"], 0.0);
+        // The line tells the time once, in UTC; the reader's own clock beside it would name another hour.
         assert_eq!(
             view["deliveries"],
-            json!([{"earliest":"2026-12-30","latest":"2026-12-30","startsAt":start,"pickup":true}])
+            json!([{"earliest":"2026-12-30","latest":"2026-12-30","pickup":true}])
         );
         assert_eq!(view["delivery"], view["deliveries"][0]);
     }
