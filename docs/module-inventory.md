@@ -4602,6 +4602,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/outbox_cases.py](../scripts/testing/outbox_cases.py) | Disposable real-transaction counterexamples for subscriber schedules and commit-order gaps. |
 | [scripts/testing/packaged_business.py](../scripts/testing/packaged_business.py) | A workshop that sells its business to another shop: a day offer of a course place, a helmet and a membership, with everything it runs on. |
 | [scripts/testing/packaged_install.py](../scripts/testing/packaged_install.py) | The installation scripts/try.sh started from the finished images does a merchant's first work, and its page verifier is confined and cannot be skipped. |
+| [scripts/testing/page_verifier_test.py](../scripts/testing/page_verifier_test.py) | The page verifier with its builder in one container: the builder gets an empty network and no key, and nothing runs without it. |
 | [scripts/testing/parallel_check.py](../scripts/testing/parallel_check.py) | Owned background verification process group; failures stay fatal and logs survive cleanup. |
 | [scripts/testing/partition_coverage.py](../scripts/testing/partition_coverage.py) | Transfer same-source raw LLVM/Python profiles; official collectors calculate coverage. |
 | [scripts/testing/partner_debts.py](../scripts/testing/partner_debts.py) | Money a partner owes back after a refund: recorded as it is paid back, or set off against another payout; the list, the order, the report, the history, the events and the ledger name the same amounts. |

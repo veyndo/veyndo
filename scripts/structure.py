@@ -17,6 +17,7 @@ subprocess.run(['python3', 'scripts/distribution_inventory.py', '--check-record'
 # One command starts a complete installation: its key file, its refusals and the host file for operators.
 subprocess.run(['python3', 'scripts/testing/try_script_test.py'], cwd=root, check=True)
 subprocess.run(['python3', 'scripts/testing/prepare_host_test.py'], cwd=root, check=True)
+subprocess.run(['python3', 'scripts/testing/page_verifier_test.py'], cwd=root, check=True)
 subprocess.run(['python3', 'scripts/testing/composition_release_test.py'], cwd=root, check=True)
 if os.environ.get('GITHUB_ACTIONS') == 'true':
     subprocess.run(['python3', 'scripts/composition_release.py', '--shared-schema', '--fetch-pinned'],

@@ -22,6 +22,23 @@ Pages are built and measured in the live shop. The runner has no login and canno
 
 Neither container gets the Docker socket or a folder of the machine. Nothing is skipped when one of them is missing. Without the key a complete installation does not start; elsewhere the server answers `503` to the runner and to a request for a measurement, and the refused release names the setting. While the verifier or the builder is stopped, a new version waits and Studio says so; after two minutes the refused release names the verifier as the reason. The live version stays online.
 
+### Both in one container
+
+Some hosts run one container per service and share no volume between two services. There the same image starts both programs with another command:
+
+```sh
+node /app/scripts/glass/verifier.mjs --both
+```
+
+| | Two containers | One container |
+| --- | --- | --- |
+| Network of the builder | none | none: the kernel gives it an empty network of its own, and every build proves it as before |
+| Signing key | only in the verifier | not handed to the builder, but both programs run as the same user |
+| Files and memory | separate, the disk is read-only | shared; the disk is read-only only if the host makes it so |
+| Rights of the container | none (`cap_drop: ALL`) | what the host grants |
+
+The kernel must allow `unshare --user --net` to a program without rights. The default seccomp profile of Docker refuses it, many Kubernetes hosts allow it. When it is refused, or when the builder ends, the container ends too and names the reason. Nothing is built with a network. Prefer two containers wherever a host can run them.
+
 ## Run the quality runner from source
 
 The same runner works outside the containers for development. It needs Docker, the installed packages in `frontend/` and the browser driver of the test environment.
