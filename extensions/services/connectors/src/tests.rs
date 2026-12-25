@@ -109,6 +109,31 @@ fn order_mail_uses_frozen_currency_precision_and_exact_amount() {
     }
 }
 #[test]
+fn order_mail_lists_what_was_agreed_and_an_old_saved_template_does_too() {
+    let mut s = config::Settings::default();
+    let event = json!({"order":{"orderNumber":"RAC-7","currencyId":"EUR","orderCustomer":{"email":"buyer@example.test","firstName":"Ada"},
+        "cart":{"locale":"de-DE","timeZone":"Europe/Berlin","price":{"currency":"EUR","totalPrice":0.0},"lineItems":[
+            {"label":"Strom <Halle>","quantity":1,"price":{"totalPrice":0.0},"offer":{"charge":"usage","tariff":{"unit":"kWh","currency":"EUR","minorPerUnit":42}}}]}}});
+    let mail = |s: &config::Settings| templates::order(&json!({"event":event}), s).unwrap();
+    let listed = "RAC-7.\n\n1 × Strom <Halle>: nach Verbrauch\n   0,42\u{a0}€ je kWh\n\nGesamtbetrag: 0,00 EUR.";
+    assert!(mail(&s).text.ends_with(listed), "{}", mail(&s).text);
+    // Studio saves every field of a template, so a changed subject kept the default text of its day.
+    let saved = config::Template {
+        subject: Some("Danke für {orderNumber}".into()),
+        text: Some("Hallo {firstName},\nvielen Dank für deine Bestellung {orderNumber}. Gesamtbetrag: {totalPrice} {currency}.".into()),
+        html: Some("<p>{items}</p>".into()),
+    };
+    s.templates.insert("de".into(), saved);
+    assert_eq!(mail(&s).subject, "Danke für RAC-7");
+    assert!(mail(&s).text.ends_with(listed));
+    assert_eq!(
+        mail(&s).html,
+        "<p>1 × Strom &lt;Halle&gt;: nach Verbrauch<br>\n   0,42\u{a0}€ je kWh</p>"
+    );
+    s.templates.get_mut("de").unwrap().text = Some("Bestellung {orderNumber}".into());
+    assert_eq!(mail(&s).text, "Bestellung RAC-7");
+}
+#[test]
 fn consumer_receipts_preserve_declaration_and_do_not_claim_resolution() {
     let s = config::Settings::default();
     for locale in ["en", "de", "fr", "es"] {

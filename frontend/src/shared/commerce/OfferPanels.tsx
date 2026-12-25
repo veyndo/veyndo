@@ -9,12 +9,12 @@ import {
   freeText,
   money,
   offerBundle,
-  perPeriodText,
   storefrontText,
   usageMeter,
 } from "../../kit/storefront";
 import { Button, Field, Notice, TextInput } from "../../kit/ui";
 import { meterUnitName } from "../i18n/meter-units-i18n";
+import { tariffText } from "./agreed-terms";
 import {
   offerLines,
   parseCustomTimeWindow,
@@ -26,7 +26,6 @@ import {
   type CommitmentSpec,
   type DeclaredSlot,
   type OfferBuildResult,
-  type UsageTariff,
 } from "./offer-model";
 import {
   useBuyerCommerce,
@@ -52,57 +51,6 @@ const reason = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 /** The readable end of a stored subject reference such as `orders:entitlement:member_tier`. */
 const subjectName = (subject: string) => subject.split(":").at(-1) || subject;
-
-/** What usage costs, as the shopper agrees to it with the order. `period` is the interval the shop bills by; without one the shop closes its bills by hand, and the sentence names no interval. */
-export function tariffText(
-  tariff: UsageTariff,
-  locale: string,
-  t: Text,
-  period?: string,
-) {
-  const currency = tariff.currency ?? "EUR";
-  const digits =
-    new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency,
-    }).resolvedOptions().maximumFractionDigits ?? 2;
-  const amount = (minor: number) =>
-    money(locale, currency, minor / 10 ** digits);
-  const every = perPeriodText(t, period);
-  const named = (count: number) =>
-    meterUnitName(count, tariff.unit || "unit", locale);
-  const unit = named(1);
-  const several = named(tariff.includedUnits ?? 0);
-  const price = amount(tariff.minorPerUnit);
-  const included = new Intl.NumberFormat(locale).format(
-    tariff.includedUnits ?? 0,
-  );
-  const base = tariff.baseMinor ? `${amount(tariff.baseMinor)} ${every}` : "";
-  const sentences = [
-    ...(tariff.includedUnits
-      ? [
-          base
-            ? t("usageTariff", { base, included, unit: several })
-            : t("usageIncluded", { included, unit: several, period: every }),
-          tariff.minorPerUnit ? t("usageThen", { price, unit }) : "",
-        ]
-      : [
-          !base
-            ? t("usageOnly", { price, unit })
-            : tariff.minorPerUnit
-              ? t("usagePlus", { base, price, unit })
-              : `${base}.`,
-        ]),
-    tariff.capMinor === undefined
-      ? ""
-      : t("usageCap", { cap: `${amount(tariff.capMinor)} ${every}` }),
-    tariff.taxBasis === "net" ? t("plusTax") : "",
-  ].filter(Boolean);
-  // A price on its own is a note, not a sentence.
-  return sentences.length > 1
-    ? sentences.join(" ")
-    : sentences.join("").replace(/\.$/, "");
-}
 
 /** What a buyer calls a line: its product, else the kind of thing it is. */
 function lineLabel(offer: Offer, line: CommitmentSpec, t: Text): string {

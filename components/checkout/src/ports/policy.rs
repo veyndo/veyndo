@@ -1,5 +1,5 @@
 //! Admission and rule checks required by checkout. Locked reads must use the caller's connection.
-use crate::domain::cart_quote::OfferNames;
+use crate::domain::cart_quote::OfferTerms;
 use serde_json::Value;
 use sqlx::PgConnection;
 use std::sync::OnceLock;
@@ -31,16 +31,16 @@ pub trait CheckoutPolicy: Send + Sync {
         stored: &'a [Item],
         items: &'a [Item],
     ) -> PortFuture<'a, ()>;
-    /// What the shop calls the offers these lines buy, in the language of the cart and otherwise in its main language. An
-    /// offer without a name is left out.
-    fn offer_names<'a>(
+    /// What the shop calls the offers these lines buy, in the language of the cart and otherwise in its main language, and what
+    /// usage of their counted lines costs. An offer without a name and a line without a tariff are left out.
+    fn offer_terms<'a>(
         &'a self,
         conn: &'a mut PgConnection,
         tenant: &'a str,
         items: &'a [Item],
         locale: &'a str,
         main: &'a str,
-    ) -> PortFuture<'a, OfferNames>;
+    ) -> PortFuture<'a, OfferTerms>;
     fn catalog_scope<'a>(
         &'a self,
         a: &'a State,
@@ -90,17 +90,17 @@ pub(crate) fn policy() -> Result<&'static dyn CheckoutPolicy> {
         .map(Box::as_ref)
         .ok_or_else(|| conflict("Checkout policy is unavailable"))
 }
-/// The names of the offers in a cart, read only when it holds one.
-pub(crate) async fn offer_names(
+/// The names and the tariffs of the offers in a cart, read only when it holds one.
+pub(crate) async fn offer_terms(
     conn: &mut PgConnection,
     c: &StoredCart,
     main: &str,
-) -> Result<OfferNames> {
+) -> Result<OfferTerms> {
     if c.data.items.iter().all(|item| item.offer.is_none()) {
-        return Ok(OfferNames::new());
+        return Ok(OfferTerms::default());
     }
     policy()?
-        .offer_names(conn, &c.tenant, &c.data.items, &c.data.locale, main)
+        .offer_terms(conn, &c.tenant, &c.data.items, &c.data.locale, main)
         .await
 }
 pub(crate) fn validate_condition(v: &Value) -> Result<()> {

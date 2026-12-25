@@ -185,10 +185,10 @@ export const emailWords: Record<string, readonly string[]> = {
     "Versión HTML (opcional)",
   ],
   variables: [
-    "Variables: {firstName}, {orderNumber}, {totalPrice}, {currency}.",
-    "Variablen: {firstName}, {orderNumber}, {totalPrice}, {currency}.",
-    "Variables : {firstName}, {orderNumber}, {totalPrice}, {currency}.",
-    "Variables: {firstName}, {orderNumber}, {totalPrice}, {currency}.",
+    "Variables: {firstName}, {orderNumber}, {items}, {totalPrice}, {currency}.",
+    "Variablen: {firstName}, {orderNumber}, {items}, {totalPrice}, {currency}.",
+    "Variables : {firstName}, {orderNumber}, {items}, {totalPrice}, {currency}.",
+    "Variables: {firstName}, {orderNumber}, {items}, {totalPrice}, {currency}.",
   ],
   test: [
     "Preview & test",

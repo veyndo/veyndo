@@ -6,11 +6,15 @@ use crate::ports::Platform;
 use crate::service::{admission, egress, service_call};
 use crate::store::packages::{self, package};
 use crate::store::{event_deliveries, secrets};
+use serde::Deserialize;
 use serde_json::{Value, json};
 use tracing::Instrument;
 use veyndo_app_model::manifest::Manifest;
+use veyndo_core::document::merge;
 use veyndo_core::store::environments::parent;
 use veyndo_core::{Error, Result, StatusCode, bad, conflict, process_config};
+use veyndo_marketing::domain::flow_projection::order_message;
+use veyndo_orders::store::order_reads;
 
 /// Leases the next due deliveries of one app, sends them and records the outcome.
 pub async fn deliver_once(a: &Platform) -> Result<bool> {
@@ -43,7 +47,11 @@ pub async fn deliver_once(a: &Platform) -> Result<bool> {
         let kind = &event.kind;
         let data = event.data.clone();
         if event_projection::eligible(&m, kind, &data) {
-            items.push(json!({"idempotencyKey":format!("{t}:{app}:{id}"),"eventId":id,"tenant":t,"kind":kind,"data":event_projection::payload(&m,kind,data)}));
+            let mut data = event_projection::payload(&m, kind, data);
+            if event_projection::mails_order(&m, kind) {
+                attach_order(a, &t, &mut data).await?;
+            }
+            items.push(json!({"idempotencyKey":format!("{t}:{app}:{id}"),"eventId":id,"tenant":t,"kind":kind,"data":data}));
         }
     }
     let payload = if batch_size(&m) > 1 {
@@ -86,6 +94,25 @@ pub async fn deliver_once(a: &Platform) -> Result<bool> {
     }
     Ok(true)
 }
+/// The order an event is about.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct EventOrder {
+    order_id: String,
+}
+
+/// Puts what a message tells about the order into the event about it. The outbox itself names the order only by its ID, so an
+/// erased customer is not kept there; an order that is gone leaves the event as it is, and the mail app refuses it visibly.
+async fn attach_order(a: &Platform, t: &str, data: &mut Value) -> Result<()> {
+    let Ok(EventOrder { order_id }) = EventOrder::deserialize(&*data) else {
+        return Ok(());
+    };
+    match order_reads::data(a, t, &order_id).await {
+        Ok(order) => merge(data, json!({"order": order_message(&order)})),
+        Err(_) => Ok(()),
+    }
+}
+
 /// Sends one payload to the service of an app or to its signed public webhook.
 pub async fn send(a: &Platform, t: &str, m: &Manifest, payload: &Value) -> Result<Value> {
     let Some(url) = m.event_delivery.as_ref().and_then(|d| d.url.as_deref()) else {

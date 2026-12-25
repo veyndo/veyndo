@@ -29,6 +29,7 @@ export {
   freeText,
   periodText,
   chargePeriod,
+  everyPeriodText,
   perPeriodText,
   day,
 } from "./storefront-i18n";

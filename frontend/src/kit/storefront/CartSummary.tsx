@@ -27,6 +27,10 @@ export const cartSummary = definePart({
           maxPurchase: count.optional(),
           /** The line can be taken out but keeps its quantity, because a time is reserved for it. */
           fixed: z.boolean().optional(),
+          /** What was agreed beside the price, one sentence each: a booked time, how often the price is due, what usage costs. */
+          notes: z.array(z.string().min(1).max(400)).max(5).optional(),
+          /** Usage decides the price, so a line without an amount says that instead of zero. */
+          byUsage: z.boolean().optional(),
         }),
       )
       .max(200),
@@ -57,6 +61,8 @@ export const cartSummary = definePart({
     const m = (value: number) => money(props.locale, props.currency, value);
     const items = props.lines.reduce((n, line) => n + line.quantity, 0);
     const change = props.onQuantity;
+    const counted = (line: (typeof props.lines)[number]) =>
+      !!line.byUsage && !line.total;
     return (
       <section className="vy-sf-cart" aria-label={t("summary")}>
         <h3 className="vy-sf-cart-title">
@@ -80,14 +86,24 @@ export const cartSummary = definePart({
                   />
                 )}
                 <strong>{line.label}</strong>
-                <small>
-                  {line.unitPrice !== undefined
-                    ? `${m(line.unitPrice)} · ${t(props.priceKind)}`
-                    : `${t("quantity")}: ${line.quantity}`}
-                </small>
+                {/* A line that can be changed shows its quantity below. */}
+                {!(counted(line) && change) && (
+                  <small>
+                    {line.unitPrice !== undefined && !counted(line)
+                      ? `${m(line.unitPrice)} · ${t(props.priceKind)}`
+                      : `${t("quantity")}: ${line.quantity}`}
+                  </small>
+                )}
+                {line.notes?.map((note) => (
+                  <small className="vy-sf-cart-note" key={note}>
+                    {note}
+                  </small>
+                ))}
                 {props.renderLineDetail?.(line.id)}
               </a>
-              <strong>{m(line.total)}</strong>
+              <strong>
+                {counted(line) ? t("priceByUsage") : m(line.total)}
+              </strong>
               {change && (
                 <>
                   {line.fixed ? (

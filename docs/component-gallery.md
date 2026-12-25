@@ -927,6 +927,10 @@ a.vy-button {
   color: var(--vy-color-muted);
   font-size: var(--vy-font-size-xs);
 }
+.vy-sf-cart-line .vy-sf-cart-note {
+  grid-column: -2 / -1;
+  color: var(--vy-color-text);
+}
 .vy-sf-stepper {
   display: flex;
   align-items: center;

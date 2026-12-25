@@ -129,14 +129,14 @@ fn order_document(
     priced: &Priced<'_>,
     id: &str,
     number: &str,
-    locale: Option<&String>,
+    reader: CartReader<'_>,
     review: Option<&Review>,
 ) -> Result<Value> {
     let q = &priced.q;
     let quoted = quote_view(q);
     let simulated = quoted.method().mode == "simulated";
     let mut cart = q.clone();
-    merge(&mut cart, CartLocale { locale })?;
+    merge(&mut cart, reader)?;
     let mut order = json!({"id":id,"orderNumber":number,"cart":cart,"state":"placed","channel":c.data.channel,"revision":1,"deliveries":quoted.deliveries,"payment":{"method":quoted.payment_method,"provider":if simulated{"simulated"}else{"manual"},"state":if simulated{"authorized"}else{"pending"},"realMoneyCharged":false},"customerGroup":c.data.group});
     if let Some(review) = review {
         merge(
@@ -149,10 +149,19 @@ fn order_document(
     Ok(order)
 }
 
-/// The locale the order's cart was placed in.
+/// The language and the time zone the buyer read the cart in, so that a message about the order names its times as they did.
 #[derive(Serialize)]
-struct CartLocale<'a> {
+#[serde(rename_all = "camelCase")]
+struct CartReader<'a> {
     locale: Option<&'a String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    time_zone: Option<&'static str>,
+}
+
+/// The time zone a client states, if it is one; an unknown name never stops a purchase.
+fn stated_zone(h: &RequestContext) -> Option<&'static str> {
+    let zone: chrono_tz::Tz = header(h, "x-commerce-time-zone")?.parse().ok()?;
+    Some(zone.name())
 }
 
 /// The checkout session that placed an order.
@@ -330,7 +339,10 @@ pub(super) async fn run<P: Purchase>(
         &priced,
         &id,
         &number,
-        prepared.locale_chain.first(),
+        CartReader {
+            locale: prepared.locale_chain.first(),
+            time_zone: stated_zone(h),
+        },
         review,
     )?;
     port.bind_order(&mut tx, &c.tenant, &mut order).await?;
@@ -437,11 +449,29 @@ pub(super) async fn run<P: Purchase>(
 
 #[cfg(test)]
 mod tests {
-    use super::{CartLocale, CheckoutSession, FrozenTotal, OrderCompany, OrderTerms};
+    use super::{CartReader, CheckoutSession, FrozenTotal, OrderCompany, OrderTerms, stated_zone};
     use serde_json::json;
     use veyndo_core::document::merge;
     use veyndo_core::document_slot::field;
     use veyndo_pricing::domain::money::{Currency, Money};
+
+    #[test]
+    fn an_order_keeps_the_time_zone_of_its_buyer_and_no_other_word() {
+        let stated = |zone: &str| {
+            let mut h = veyndo_core::RequestContext::new();
+            h.insert("x-commerce-time-zone", zone.parse().unwrap());
+            stated_zone(&h)
+        };
+        assert_eq!(stated("Europe/Berlin"), Some("Europe/Berlin"));
+        assert_eq!(stated("Mars/Olympus"), None);
+        assert_eq!(stated_zone(&veyndo_core::RequestContext::new()), None);
+        let mut cart = json!({"id": "c1"});
+        let locale = "de-DE".to_string();
+        let time_zone = stated("America/New_York");
+        let locale = Some(&locale);
+        merge(&mut cart, CartReader { locale, time_zone }).unwrap();
+        assert_eq!(cart["timeZone"], "America/New_York");
+    }
 
     /// Each typed order patch writes exactly the document the indexed assignments wrote.
     #[test]
@@ -475,7 +505,12 @@ mod tests {
                 )
                 .unwrap();
             }
-            merge(field(&mut typed, "cart").unwrap(), CartLocale { locale }).unwrap();
+            let time_zone = None;
+            merge(
+                field(&mut typed, "cart").unwrap(),
+                CartReader { locale, time_zone },
+            )
+            .unwrap();
             merge(
                 field(field(&mut typed, "cart").unwrap(), "price").unwrap(),
                 FrozenTotal {

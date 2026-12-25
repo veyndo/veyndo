@@ -1,18 +1,18 @@
 {
   "en": {
     "subject": "Order {orderNumber} confirmed",
-    "text": "Hello {firstName},\nThank you for your order {orderNumber}. Total: {totalPrice} {currency}."
+    "text": "Hello {firstName},\nThank you for your order {orderNumber}.\n\n{items}\n\nTotal: {totalPrice} {currency}."
   },
   "de": {
     "subject": "Bestellung {orderNumber} bestätigt",
-    "text": "Hallo {firstName},\nvielen Dank für deine Bestellung {orderNumber}. Gesamtbetrag: {totalPrice} {currency}."
+    "text": "Hallo {firstName},\nvielen Dank für deine Bestellung {orderNumber}.\n\n{items}\n\nGesamtbetrag: {totalPrice} {currency}."
   },
   "fr": {
     "subject": "Commande {orderNumber} confirmée",
-    "text": "Bonjour {firstName},\nmerci pour votre commande {orderNumber}. Total : {totalPrice} {currency}."
+    "text": "Bonjour {firstName},\nmerci pour votre commande {orderNumber}.\n\n{items}\n\nTotal : {totalPrice} {currency}."
   },
   "es": {
     "subject": "Pedido {orderNumber} confirmado",
-    "text": "Hola {firstName},\ngracias por tu pedido {orderNumber}. Total: {totalPrice} {currency}."
+    "text": "Hola {firstName},\ngracias por tu pedido {orderNumber}.\n\n{items}\n\nTotal: {totalPrice} {currency}."
   }
 }

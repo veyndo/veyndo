@@ -1,0 +1,558 @@
+{
+  "languages": {
+    "en": {
+      "text": {
+        "timeOnDay": "{day}, {from} to {to}",
+        "timeAcross": "{day}, {from} to {end}, {to}",
+        "timeDays": "{day} to {end}",
+        "usageTariff": "{base}, {included} {unit} included.",
+        "usageIncluded": "{included} {unit} included {period}.",
+        "usageThen": "After that, {price} per {unit}.",
+        "usagePlus": "{base} plus {price} per {unit}.",
+        "usageOnly": "{price} per {unit}.",
+        "usageCap": "No more than {cap}.",
+        "plusTax": "Tax is added.",
+        "perDay": "a day",
+        "perWeek": "a week",
+        "perMonth": "a month",
+        "perQuarter": "a quarter",
+        "perYear": "a year",
+        "perBill": "per bill",
+        "everyDay": "every day",
+        "everyWeek": "every week",
+        "everyMonth": "every month",
+        "everyQuarter": "every quarter",
+        "everyYear": "every year",
+        "recurring": "Regularly",
+        "priceByUsage": "by usage",
+        "net": "excl. VAT",
+        "shipping": "Shipping"
+      },
+      "weekdays": [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+      ],
+      "months": [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December"
+      ],
+      "currencies": {
+        "EUR": "€",
+        "USD": "US$",
+        "GBP": "£"
+      }
+    },
+    "de": {
+      "text": {
+        "timeOnDay": "{day}, {from} bis {to} Uhr",
+        "timeAcross": "{day}, {from} Uhr bis {end}, {to} Uhr",
+        "timeDays": "{day} bis {end}",
+        "usageTariff": "{base}, {included} {unit} inklusive.",
+        "usageIncluded": "{included} {unit} {period} inklusive.",
+        "usageThen": "Danach {price} je {unit}.",
+        "usagePlus": "{base} plus {price} je {unit}.",
+        "usageOnly": "{price} je {unit}.",
+        "usageCap": "Höchstens {cap}.",
+        "plusTax": "Dazu kommt die Steuer.",
+        "perDay": "am Tag",
+        "perWeek": "in der Woche",
+        "perMonth": "im Monat",
+        "perQuarter": "im Quartal",
+        "perYear": "im Jahr",
+        "perBill": "je Abrechnung",
+        "everyDay": "jeden Tag",
+        "everyWeek": "jede Woche",
+        "everyMonth": "jeden Monat",
+        "everyQuarter": "jedes Quartal",
+        "everyYear": "jedes Jahr",
+        "recurring": "Regelmäßig",
+        "priceByUsage": "nach Verbrauch",
+        "net": "zzgl. MwSt.",
+        "shipping": "Versand"
+      },
+      "weekdays": [
+        "Montag",
+        "Dienstag",
+        "Mittwoch",
+        "Donnerstag",
+        "Freitag",
+        "Samstag",
+        "Sonntag"
+      ],
+      "months": [
+        "Januar",
+        "Februar",
+        "März",
+        "April",
+        "Mai",
+        "Juni",
+        "Juli",
+        "August",
+        "September",
+        "Oktober",
+        "November",
+        "Dezember"
+      ],
+      "currencies": {
+        "EUR": "€",
+        "USD": "$",
+        "GBP": "£"
+      }
+    },
+    "fr": {
+      "text": {
+        "timeOnDay": "{day}, de {from} à {to}",
+        "timeAcross": "du {day}, {from} au {end}, {to}",
+        "timeDays": "du {day} au {end}",
+        "usageTariff": "{base}, {included} {unit} inclus.",
+        "usageIncluded": "{included} {unit} inclus {period}.",
+        "usageThen": "Ensuite, {price} par {unit}.",
+        "usagePlus": "{base}, plus {price} par {unit}.",
+        "usageOnly": "{price} par {unit}.",
+        "usageCap": "{cap} au maximum.",
+        "plusTax": "Taxes en sus.",
+        "perDay": "par jour",
+        "perWeek": "par semaine",
+        "perMonth": "par mois",
+        "perQuarter": "par trimestre",
+        "perYear": "par an",
+        "perBill": "par facture",
+        "everyDay": "chaque jour",
+        "everyWeek": "chaque semaine",
+        "everyMonth": "chaque mois",
+        "everyQuarter": "chaque trimestre",
+        "everyYear": "chaque année",
+        "recurring": "Régulièrement",
+        "priceByUsage": "selon l’usage",
+        "net": "hors TVA",
+        "shipping": "Livraison"
+      },
+      "weekdays": [
+        "lundi",
+        "mardi",
+        "mercredi",
+        "jeudi",
+        "vendredi",
+        "samedi",
+        "dimanche"
+      ],
+      "months": [
+        "janvier",
+        "février",
+        "mars",
+        "avril",
+        "mai",
+        "juin",
+        "juillet",
+        "août",
+        "septembre",
+        "octobre",
+        "novembre",
+        "décembre"
+      ],
+      "currencies": {
+        "EUR": "€",
+        "USD": "$US",
+        "GBP": "£GB"
+      }
+    },
+    "es": {
+      "text": {
+        "timeOnDay": "{day}, de {from} a {to}",
+        "timeAcross": "del {day}, {from} al {end}, {to}",
+        "timeDays": "del {day} al {end}",
+        "usageTariff": "{base}, {included} {unit} incluidos.",
+        "usageIncluded": "{included} {unit} incluidos {period}.",
+        "usageThen": "Después, {price} por {unit}.",
+        "usagePlus": "{base} más {price} por {unit}.",
+        "usageOnly": "{price} por {unit}.",
+        "usageCap": "Como máximo, {cap}.",
+        "plusTax": "Impuestos no incluidos.",
+        "perDay": "al día",
+        "perWeek": "a la semana",
+        "perMonth": "al mes",
+        "perQuarter": "al trimestre",
+        "perYear": "al año",
+        "perBill": "por factura",
+        "everyDay": "cada día",
+        "everyWeek": "cada semana",
+        "everyMonth": "cada mes",
+        "everyQuarter": "cada trimestre",
+        "everyYear": "cada año",
+        "recurring": "Con regularidad",
+        "priceByUsage": "según el uso",
+        "net": "IVA no incluido",
+        "shipping": "Envío"
+      },
+      "weekdays": [
+        "lunes",
+        "martes",
+        "miércoles",
+        "jueves",
+        "viernes",
+        "sábado",
+        "domingo"
+      ],
+      "months": [
+        "enero",
+        "febrero",
+        "marzo",
+        "abril",
+        "mayo",
+        "junio",
+        "julio",
+        "agosto",
+        "septiembre",
+        "octubre",
+        "noviembre",
+        "diciembre"
+      ],
+      "currencies": {
+        "EUR": "€",
+        "USD": "US$",
+        "GBP": "GBP"
+      }
+    }
+  },
+  "units": [
+    {
+      "en": [
+        "second",
+        "seconds"
+      ],
+      "de": [
+        "Sekunde",
+        "Sekunden"
+      ],
+      "fr": [
+        "seconde",
+        "secondes"
+      ],
+      "es": [
+        "segundo",
+        "segundos"
+      ]
+    },
+    {
+      "en": [
+        "minute",
+        "minutes"
+      ],
+      "de": [
+        "Minute",
+        "Minuten"
+      ],
+      "fr": [
+        "minute",
+        "minutes"
+      ],
+      "es": [
+        "minuto",
+        "minutos"
+      ]
+    },
+    {
+      "en": [
+        "hour",
+        "hours"
+      ],
+      "de": [
+        "Stunde",
+        "Stunden"
+      ],
+      "fr": [
+        "heure",
+        "heures"
+      ],
+      "es": [
+        "hora",
+        "horas"
+      ]
+    },
+    {
+      "en": [
+        "day",
+        "days"
+      ],
+      "de": [
+        "Tag",
+        "Tage"
+      ],
+      "fr": [
+        "jour",
+        "jours"
+      ],
+      "es": [
+        "día",
+        "días"
+      ]
+    },
+    {
+      "en": [
+        "week",
+        "weeks"
+      ],
+      "de": [
+        "Woche",
+        "Wochen"
+      ],
+      "fr": [
+        "semaine",
+        "semaines"
+      ],
+      "es": [
+        "semana",
+        "semanas"
+      ]
+    },
+    {
+      "en": [
+        "month",
+        "months"
+      ],
+      "de": [
+        "Monat",
+        "Monate"
+      ],
+      "fr": [
+        "mois",
+        "mois"
+      ],
+      "es": [
+        "mes",
+        "meses"
+      ]
+    },
+    {
+      "en": [
+        "call",
+        "calls"
+      ],
+      "de": [
+        "Aufruf",
+        "Aufrufe"
+      ],
+      "fr": [
+        "appel",
+        "appels"
+      ],
+      "es": [
+        "llamada",
+        "llamadas"
+      ]
+    },
+    {
+      "en": [
+        "request",
+        "requests"
+      ],
+      "de": [
+        "Anfrage",
+        "Anfragen"
+      ],
+      "fr": [
+        "requête",
+        "requêtes"
+      ],
+      "es": [
+        "solicitud",
+        "solicitudes"
+      ]
+    },
+    {
+      "en": [
+        "reading",
+        "readings"
+      ],
+      "de": [
+        "Messwert",
+        "Messwerte"
+      ],
+      "fr": [
+        "relevé",
+        "relevés"
+      ],
+      "es": [
+        "lectura",
+        "lecturas"
+      ]
+    },
+    {
+      "en": [
+        "message",
+        "messages"
+      ],
+      "de": [
+        "Nachricht",
+        "Nachrichten"
+      ],
+      "fr": [
+        "message",
+        "messages"
+      ],
+      "es": [
+        "mensaje",
+        "mensajes"
+      ]
+    },
+    {
+      "en": [
+        "page",
+        "pages"
+      ],
+      "de": [
+        "Seite",
+        "Seiten"
+      ],
+      "fr": [
+        "page",
+        "pages"
+      ],
+      "es": [
+        "página",
+        "páginas"
+      ]
+    },
+    {
+      "en": [
+        "document",
+        "documents"
+      ],
+      "de": [
+        "Dokument",
+        "Dokumente"
+      ],
+      "fr": [
+        "document",
+        "documents"
+      ],
+      "es": [
+        "documento",
+        "documentos"
+      ]
+    },
+    {
+      "en": [
+        "device",
+        "devices"
+      ],
+      "de": [
+        "Gerät",
+        "Geräte"
+      ],
+      "fr": [
+        "appareil",
+        "appareils"
+      ],
+      "es": [
+        "dispositivo",
+        "dispositivos"
+      ]
+    },
+    {
+      "en": [
+        "user",
+        "users"
+      ],
+      "de": [
+        "Benutzer",
+        "Benutzer"
+      ],
+      "fr": [
+        "utilisateur",
+        "utilisateurs"
+      ],
+      "es": [
+        "usuario",
+        "usuarios"
+      ]
+    },
+    {
+      "en": [
+        "seat",
+        "seats"
+      ],
+      "de": [
+        "Platz",
+        "Plätze"
+      ],
+      "fr": [
+        "place",
+        "places"
+      ],
+      "es": [
+        "plaza",
+        "plazas"
+      ]
+    },
+    {
+      "en": [
+        "piece",
+        "pieces"
+      ],
+      "de": [
+        "Stück",
+        "Stück"
+      ],
+      "fr": [
+        "pièce",
+        "pièces"
+      ],
+      "es": [
+        "pieza",
+        "piezas"
+      ]
+    },
+    {
+      "en": [
+        "unit",
+        "units"
+      ],
+      "de": [
+        "Einheit",
+        "Einheiten"
+      ],
+      "fr": [
+        "unité",
+        "unités"
+      ],
+      "es": [
+        "unidad",
+        "unidades"
+      ]
+    },
+    {
+      "en": [
+        "trip",
+        "trips"
+      ],
+      "de": [
+        "Fahrt",
+        "Fahrten"
+      ],
+      "fr": [
+        "trajet",
+        "trajets"
+      ],
+      "es": [
+        "viaje",
+        "viajes"
+      ]
+    }
+  ]
+}

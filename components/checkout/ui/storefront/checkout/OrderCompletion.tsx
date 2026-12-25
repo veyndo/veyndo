@@ -14,6 +14,7 @@ import OrderConfetti from "./OrderConfetti";
 import ConfigurationSummary from "../../../../../frontend/src/shared/apps/ConfigurationSummary";
 import { configurationSnapshots } from "../../../../../frontend/src/shared/api/configuration-types";
 import { cartSummary, day } from "../../../../../frontend/src/kit/storefront";
+import { agreedTerms } from "../../../../../frontend/src/shared/commerce/agreed-terms";
 import { lineKey } from "../../../../../frontend/src/shared/commerce/cart-offers";
 const Summary = cartSummary.Component;
 export default function OrderCompletion({
@@ -70,6 +71,7 @@ export default function OrderCompletion({
               image: mediaImage(item.media) || undefined,
               minPurchase: 1,
               purchaseSteps: 1,
+              ...agreedTerms(item.offer, locale),
             }))}
             discounts={
               snapshot.discountTotal

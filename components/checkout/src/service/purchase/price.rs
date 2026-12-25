@@ -3,13 +3,13 @@
 //! The settings are locked before anything of a product. A release and a recording of the shop keep the same order. Products and their texts are read
 //! without a lock: `commit` proves by the content clock of each product that neither changed.
 use super::{Locked, Priced};
-use crate::domain::cart_quote::quote_named;
+use crate::domain::cart_quote::quote_with;
 use crate::domain::quote_view::{digital, quote_view};
 use crate::domain::tax_lines::tax_products;
 use crate::ports::procurement;
 use crate::ports::{LockedQuote, Purchase};
 use crate::ports::{Pricing, without_promotions};
-use crate::ports::{offer_names, validate_condition};
+use crate::ports::{offer_terms, validate_condition};
 use crate::service::delivery::{dates_conn, enrich};
 use crate::store::admin_order::admit_products;
 use crate::store::legal_snapshot::snapshot as legal_snapshot;
@@ -158,9 +158,9 @@ pub(super) async fn run<'a, P: Purchase>(
     let taxes = tax_settings_for_cart(tx, c, &ps, &config).await?;
     let today = economic_time::now(&mut **tx, &c.tenant).await?.date_naive();
     let priced = tax_products(&ps, &selected, &taxes, today)?;
-    let names = offer_names(tx, c, &config.main_locale).await?;
+    let terms = offer_terms(tx, c, &config.main_locale).await?;
     let base = enrich(
-        quote_named(c, &priced, &config, &names)?,
+        quote_with(c, &priced, &config, &terms)?,
         c,
         &priced,
         &config,

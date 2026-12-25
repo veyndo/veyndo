@@ -31,6 +31,14 @@
       "status": "unproved",
       "reason": "constructor-or-accessor"
     },
+    "components/checkout/src/domain/cart_quote.rs::OfferTerms::name": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/checkout/src/domain/cart_quote.rs::OfferTerms::usage": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
     "components/checkout/src/domain/cart_quote.rs::configuration_price": {
       "status": "unproved",
       "reason": "money-representation"
@@ -51,7 +59,7 @@
       "status": "unproved",
       "reason": "document-shape"
     },
-    "components/checkout/src/domain/cart_quote.rs::quote_named": {
+    "components/checkout/src/domain/cart_quote.rs::quote_with": {
       "status": "binds-proved-rule",
       "rules": [
         "amount_sum",

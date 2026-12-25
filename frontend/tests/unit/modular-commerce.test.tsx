@@ -20,7 +20,7 @@ import {
   storefrontText,
   usageMeter,
 } from "../../src/kit/storefront";
-import { tariffText } from "../../src/shared/commerce/OfferPanels";
+import { tariffText } from "../../src/shared/commerce/agreed-terms";
 import { LocaleProvider } from "../../src/shared/i18n/i18n";
 import ModularCommerceManager from "../../../components/orders/ui/admin/modular/ModularCommerceManager";
 import ModelRelations from "../../../components/orders/ui/admin/modular/ModelRelations";

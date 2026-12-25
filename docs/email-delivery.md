@@ -143,7 +143,7 @@ The events below follow their published payload schemas: for example
 Choose one of the following:
 
 - Enable **Send an order confirmation automatically** for the `order.placed` app
-  subscription. The event's persisted order snapshot supplies the customer email.
+  subscription. The app gets the placed order with the event: customer, language, lines and total.
 - In the graphical Flow Builder choose an order event, conditions and
   **Email Delivery → send_order**. The core supplies `requestKey` and `event`.
   Optional `locale` chooses the template language; otherwise the frozen checkout
@@ -153,9 +153,13 @@ Choose one of the following:
 Enabling both automatic confirmation and an equivalent saved flow intentionally
 creates two paths. Select only one for a single customer notification.
 Missing customer email fails visibly; a guest email never grants account identity.
-Flows snapshot the order customer, number, total and currency. Later account edits
+Flows snapshot the order customer, number, language, lines, total and currency. Later account edits
 cannot reroute an already queued mail. Templates support `{firstName}`, `{orderNumber}`,
-`{totalPrice}` and `{currency}`. HTML variable values are escaped. The native preview
+`{items}`, `{totalPrice}` and `{currency}`. HTML variable values are escaped.
+`{items}` lists every line with its price. A part of an offer also names its booked time in the
+buyer's time zone, how often its price is due and what usage costs, in the words of the offer page.
+An order that came without a time zone, for example through an API, names times in UTC and says so.
+A template saved with the earlier default text gets the list as well. The native preview
 shows text without running template HTML/scripts. There is no language preference per
 customer and no sender profile per sales channel.
 

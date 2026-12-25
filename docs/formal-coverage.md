@@ -14,17 +14,17 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | core | 0 | 0 | 0 |
 | pricing | 125 | 9 | 116 |
 | inventory | 10 | 1 | 9 |
-| checkout | 32 | 3 | 29 |
+| checkout | 34 | 3 | 31 |
 | payments | 162 | 3 | 159 |
 | orders | 183 | 5 | 178 |
-| **all** | **512** | **21** | **491** |
+| **all** | **514** | **21** | **493** |
 
 ## Functions that bind proved rules
 
 | Function | Rules |
 | --- | --- |
 | `components/checkout/src/domain/admin_order.rs::admit_payment` | `admin_payment_admissible` |
-| `components/checkout/src/domain/cart_quote.rs::quote_named` | `amount_sum`, `net_amount` |
+| `components/checkout/src/domain/cart_quote.rs::quote_with` | `amount_sum`, `net_amount` |
 | `components/checkout/src/domain/review_binding.rs::validate` | `checkout_review_admissible`, `revision_admissible` |
 | `components/inventory/src/domain/lines.rs::InventoryLines::new` | `reservation_admissible` |
 | `components/orders/src/domain/access_unlock.rs::paid` | `download_admissible` |
@@ -191,12 +191,12 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/pricing/src/domain/metering.rs`: `UsagePeriodLedger::close`, `UsagePeriodLedger::record`
 - `components/pricing/src/domain/offer.rs`: `CommitmentKind::requires_stock_reservation`, `CommitmentKind::requires_term_window`, `OfferLineRef::requires_stock_reservation`
 
-### constructor-or-accessor (78)
+### constructor-or-accessor (80)
 
 Builds or reads a value without a decision of its own.
 
 - `components/checkout/src/domain/buyer.rs`: `account`
-- `components/checkout/src/domain/cart_quote.rs`: `OfferPart::of`
+- `components/checkout/src/domain/cart_quote.rs`: `OfferPart::of`, `OfferTerms::name`, `OfferTerms::usage`
 - `components/checkout/src/domain/session_review.rs`: `Review::session`
 - `components/inventory/src/domain/allocations.rs`: `CapacityPool::new`
 - `components/inventory/src/domain/lines.rs`: `InventoryLines::ids`, `InventoryLines::quantities`
@@ -255,7 +255,7 @@ Signed (i64) quantity or amount arithmetic outside the u64 subset; unit tested.
 
 ## Notes on single functions
 
-- `components/checkout/src/domain/cart_quote.rs::quote_named`: Line totals are the calculator's proved line_total in whole minor units; the quote adds them with amount_sum and splits net and tax with net_amount. The Lean quote-total theorems state these sums for any list of lines.
+- `components/checkout/src/domain/cart_quote.rs::quote_with`: Line totals are the calculator's proved line_total in whole minor units; the quote adds them with amount_sum and splits net and tax with net_amount. The Lean quote-total theorems state these sums for any list of lines.
 - `components/checkout/src/domain/tax_lines.rs::tax_products`: The net-preserving rate factor (100 + rate) / (100 + product rate) is exact; a converted snapshot price is kept at fifteen significant digits so its binary64 number reads back as that decimal.
 - `components/inventory/src/domain/lines.rs::InventoryLines::new`: The new order holds nothing yet (held = 0); the reservation run theorems cover any later reserve/release sequence gated by the same rule.
 - `components/orders/src/domain/goods_back.rs::offer`: The steps shown at an order. Each step is checked again by the function that runs it.

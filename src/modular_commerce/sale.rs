@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
 use std::collections::{BTreeMap, BTreeSet};
+use veyndo_checkout::domain::cart_quote::UsageRule;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::{Error, Result, State, bad, conflict, economic_time};
 use veyndo_host::model_relations::{Composition, OpenParts};
@@ -158,6 +159,11 @@ fn unknown() -> Error {
 /// The name an offer has in the kernel. A line may leave out the prefix.
 pub(super) fn offer_id(stated: &str) -> String {
     format!("offer:{}", stated.strip_prefix("offer:").unwrap_or(stated))
+}
+
+/// What usage of a line costs.
+fn published_tariff(line: &CommitmentSpec) -> Option<UsageTariff> {
+    serde_json::from_value(line.tariff.clone()?).ok()
 }
 
 /// The names under which an offer states prices and terms.
@@ -452,14 +458,18 @@ impl OnSale {
         }
     }
 
+    /// What usage of a line costs, as the buyer reads it on the offer; nothing for a line without a tariff.
+    pub(super) fn usage_rule(&self, stated: &str) -> Option<UsageRule> {
+        let (line, _) = self.line(stated)?;
+        let tariff = published_tariff(line)?;
+        let period = line.period.clone();
+        Some(UsageRule { tariff, period })
+    }
+
     /// The unit a usage line counts and how much of it is included.
     fn usage(&self, line: &CommitmentSpec) -> (String, u64) {
-        let tariff = line
-            .tariff
-            .clone()
-            .and_then(|tariff| serde_json::from_value::<UsageTariff>(tariff).ok());
         if let Some((unit, included)) =
-            tariff.and_then(|tariff| Some((tariff.unit?, tariff.included_units)))
+            published_tariff(line).and_then(|tariff| Some((tariff.unit?, tariff.included_units)))
         {
             return (unit, included);
         }

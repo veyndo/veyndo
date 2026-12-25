@@ -1,0 +1,91 @@
+[
+  {
+    "tariff": {
+      "unit": "kWh",
+      "currency": "EUR",
+      "minorPerUnit": 42
+    },
+    "said": {
+      "en": "€0.42 per kWh",
+      "de": "0,42 € je kWh",
+      "fr": "0,42 € par kWh",
+      "es": "0,42 € por kWh"
+    }
+  },
+  {
+    "tariff": {
+      "unit": "Espresso",
+      "currency": "EUR",
+      "baseMinor": 3900,
+      "includedUnits": 200,
+      "minorPerUnit": 19
+    },
+    "period": "month",
+    "said": {
+      "en": "€39.00 a month, 200 Espresso included. After that, €0.19 per Espresso.",
+      "de": "39,00 € im Monat, 200 Espresso inklusive. Danach 0,19 € je Espresso.",
+      "fr": "39,00 € par mois, 200 Espresso inclus. Ensuite, 0,19 € par Espresso.",
+      "es": "39,00 € al mes, 200 Espresso incluidos. Después, 0,19 € por Espresso."
+    }
+  },
+  {
+    "tariff": {
+      "unit": "hour",
+      "currency": "USD",
+      "includedUnits": 1,
+      "minorPerUnit": 1250,
+      "capMinor": 123456789,
+      "taxBasis": "net"
+    },
+    "period": "week",
+    "said": {
+      "en": "1 hour included a week. After that, US$12.50 per hour. No more than US$1,234,567.89 a week. Tax is added.",
+      "de": "1 Stunde in der Woche inklusive. Danach 12,50 $ je Stunde. Höchstens 1.234.567,89 $ in der Woche. Dazu kommt die Steuer.",
+      "fr": "1 heure inclus par semaine. Ensuite, 12,50 $US par heure. 1 234 567,89 $US par semaine au maximum. Taxes en sus.",
+      "es": "1 hora incluidos a la semana. Después, 12,50 US$ por hora. Como máximo, 1.234.567,89 US$ a la semana. Impuestos no incluidos."
+    }
+  },
+  {
+    "tariff": {
+      "unit": "Aufrufe",
+      "currency": "GBP",
+      "baseMinor": 990,
+      "includedUnits": 12500,
+      "minorPerUnit": 0
+    },
+    "period": "year",
+    "said": {
+      "en": "£9.90 a year, 12,500 calls included",
+      "de": "9,90 £ im Jahr, 12.500 Aufrufe inklusive",
+      "fr": "9,90 £GB par an, 12 500 appels inclus",
+      "es": "9,90 GBP al año, 12.500 llamadas incluidos"
+    }
+  },
+  {
+    "tariff": {
+      "currency": "EUR",
+      "baseMinor": 2500,
+      "minorPerUnit": 5
+    },
+    "period": "quarter",
+    "said": {
+      "en": "€25.00 a quarter plus €0.05 per unit",
+      "de": "25,00 € im Quartal plus 0,05 € je Einheit",
+      "fr": "25,00 € par trimestre, plus 0,05 € par unité",
+      "es": "25,00 € al trimestre más 0,05 € por unidad"
+    }
+  },
+  {
+    "tariff": {
+      "unit": "día",
+      "baseMinor": 100000,
+      "minorPerUnit": 0
+    },
+    "said": {
+      "en": "€1,000.00 per bill",
+      "de": "1.000,00 € je Abrechnung",
+      "fr": "1 000,00 € par facture",
+      "es": "1000,00 € por factura"
+    }
+  }
+]

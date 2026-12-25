@@ -50,6 +50,9 @@ export async function placeCheckoutOrder(
           "sw-context-token": cart.token,
           "Idempotency-Key": `browser-${cart.id}`,
           "x-commerce-locale": locale,
+          // The order mail names a booked time as the buyer read it here.
+          "x-commerce-time-zone":
+            Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
           "x-tenant": tenant,
           ...customerSessionHeaders(tenant),
           "sw-sales-channel-id": channel,

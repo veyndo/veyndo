@@ -42,6 +42,31 @@ class NativeMailJourney:
             self.skipTest("Set CHECKOUT_TEST_BINARY and CONNECTORS_BINARY to the separately built services")
         self.mail_journey(standalone=True, checkout=checkout, paypal=True)
 
+    def mails_every_line(self, api, h, settings, saved_flow, checkout_headers, order):
+        """A confirmation lists what was bought, sent by the flow or by the app itself without any flow."""
+        def told(at):
+            message = BytesParser(policy=policy.default).parsebytes(self.smtp.messages[at][1])
+            self.assertIn("buyer@example.test", message["To"])
+            return message.get_body(("plain",)).get_content()
+
+        [line] = order["cart"]["lineItems"]
+        self.assertIn("1 × " + line["label"] + ": ", told(0))
+        path, flow = saved_flow
+        api(path, {"revision": 1, "data": {**flow, "active": False}}, h, "PUT")
+        revision = api("/api/apps/email/actions/status", {}, h)["revision"]
+        api("/api/apps/email/actions/configure", {"revision": revision, "settings": {**settings, "notifyOrders": True}}, h)
+        headers, sent = checkout_headers("mug", "automatic-" + uuid.uuid4().hex), len(self.smtp.messages)
+        second = api("/store-api/checkout/order", {}, {**headers, "x-commerce-locale": "de-DE", "x-commerce-time-zone": "Europe/Berlin"})
+        self.assertEqual(second["cart"]["timeZone"], "Europe/Berlin")
+        self.assertNotIn("timeZone", order["cart"])
+        for _ in range(150):
+            if len(self.smtp.messages) > sent:
+                break
+            time.sleep(0.1)
+        self.assertEqual(len(self.smtp.messages), sent + 1, api("/api/apps/email/actions/status", {}, h))
+        self.assertIn(second["orderNumber"], told(-1))
+        self.assertIn("1 × " + second["cart"]["lineItems"][0]["label"] + ": ", told(-1))
+
     def mail_journey(self, standalone=False, checkout=None, paypal=False, rollback=False):
         if not os.getenv("DATABASE_URL"):
             self.skipTest("DATABASE_URL required for real Rust/PostgreSQL path")
@@ -371,6 +396,8 @@ class NativeMailJourney:
         receipt_body = BytesParser(policy=policy.default).parsebytes(self.smtp.messages[1][1]).get_content()
         self.assertIn(request["id"], receipt_body)
         self.assertIn(b"receivedAt", self.smtp.messages[1][1])
+        if not (standalone or checkout):
+            self.mails_every_line(api, h, s, (flow_path, flow), checkout_headers, order)
         # Published read-only actions cannot be turned into a sending flow.
         flow["appAction"]["action"] = "status"
         api(

@@ -13,6 +13,9 @@ conversion rate has been measured.
 
 A cart can also hold the offer of a [business model](modular-business-models.md#what-a-shop-sells):
 goods, access, a reserved time and a rental are then ordered together or not at all.
+Basket, checkout, confirmation, order page and [order mail](email-delivery.md) say for each part what was agreed
+beside its price: the booked time, how often a price is due, and the price rule of a part that is
+billed by use, such as "€0.42 per kWh". Such a part shows "by usage" instead of a zero amount.
 
 | You want | Section |
 | --- | --- |

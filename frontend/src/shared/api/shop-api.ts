@@ -13,6 +13,7 @@ import {
 } from "./customer-session";
 import { browserCredential } from "./browser-session";
 import type { ConfigurationSnapshot } from "./configuration-types";
+import type { UsageTariff } from "../commerce/offer-model";
 export type CurrencyDefinition = {
   code: string;
   scale: number;
@@ -176,6 +177,10 @@ export type CartOffer = {
   name?: string;
   /** The time it is booked for, in seconds; `reserved` once the shop holds a place for it. */
   time?: { startsAt: number; endsAt: number; reserved: boolean };
+  charge?: "once" | "recurring" | "usage" | "milestone";
+  /** How often its price is due, or the span its tariff counts for. */
+  period?: string;
+  tariff?: UsageTariff;
 };
 export type Cart = {
   checkoutService?: {

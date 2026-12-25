@@ -3,17 +3,21 @@
 //! They belong to the version of the offer, not to the model: a published model and its digest stay as they are, a new name
 //! is a new version like a new price, and the texts go wherever the offer goes, into a sandbox, a release and another
 //! installation. An order keeps the name its cart showed.
+use super::sale::{of_version, offer_id};
 use super::{canonical_sha256, internal, map_kernel_err};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use veyndo_checkout::domain::cart_quote::OfferTerms;
 use veyndo_core::document::{lenient, lenient_list, merge};
 use veyndo_core::localized::{Languages, Text, pick, validate_texts};
 use veyndo_core::{Result, State, bad};
 use veyndo_kernel::references::is_contact_data;
 use veyndo_kernel::store::PgKernelStore;
+use veyndo_orders::store::commerce_models::list_model_definitions;
 use veyndo_pricing::domain::cart::Item;
+use veyndo_pricing::domain::offer::{ChargeKind, OfferLineRef};
 
 /// The parameter of an offer version that holds its texts.
 pub(super) const TRANSLATIONS: &str = "translations";
@@ -160,45 +164,59 @@ pub(super) fn reviewed(plan_digest: &str, stated: &Texts) -> Result<String> {
     canonical_sha256(&(plan_digest, sorted(stated))).map_err(internal)
 }
 
-/// The names of the offers a cart buys, by the ID its lines state; an offer without a name is left out.
-pub(crate) async fn names(
+/// What the shop says about the offers a cart buys: their names in the reader's language and, for the lines that count usage,
+/// the tariff they were published with. An offer without a name and a line without a tariff are left out.
+pub(crate) async fn of_cart(
     conn: &mut PgConnection,
     tenant: &str,
     items: &[Item],
     locale: &str,
     main: &str,
-) -> Result<HashMap<String, String>> {
-    let stated: BTreeMap<String, i64> = items
-        .iter()
-        .filter_map(|item| item.offer.as_ref())
-        .map(|offer| {
-            let id = super::sale::offer_id(&offer.offer_id);
-            (id, i64::from(offer.offer_version))
-        })
-        .collect();
-    if stated.is_empty() {
-        return Ok(HashMap::new());
+) -> Result<OfferTerms> {
+    let lines: Vec<&OfferLineRef> = items.iter().filter_map(|i| i.offer.as_ref()).collect();
+    let mut terms = OfferTerms::default();
+    if lines.is_empty() {
+        return Ok(terms);
     }
-    let ids: Vec<String> = stated.keys().cloned().collect();
-    let versions = PgKernelStore::versions_of_offers_in_conn(conn, tenant, &ids)
+    let ids: BTreeSet<String> = lines.iter().map(|line| offer_id(&line.offer_id)).collect();
+    let ids: Vec<String> = ids.into_iter().collect();
+    let versions = PgKernelStore::versions_of_offers_in_conn(&mut *conn, tenant, &ids)
         .await
         .map_err(map_kernel_err)?;
-    let named: HashMap<String, String> = versions
-        .into_iter()
-        .filter(|offer| stated.get(&offer.id) == Some(&i64::from(offer.offer_version)))
-        .filter_map(|offer| {
-            let name = shown(&offer.parameters, Reader { locale, main }).name?;
-            Some((offer.id, name))
-        })
-        .collect();
-    Ok(items
-        .iter()
-        .filter_map(|item| item.offer.as_ref())
-        .filter_map(|offer| {
-            let name = named.get(&super::sale::offer_id(&offer.offer_id))?;
-            Some((offer.offer_id.clone(), name.clone()))
-        })
-        .collect())
+    let counts = |line: &&OfferLineRef| matches!(line.charge, ChargeKind::Metered { .. });
+    let definitions = if lines.iter().any(counts) {
+        list_model_definitions(&mut *conn, tenant).await?
+    } else {
+        Vec::new()
+    };
+    for version in versions {
+        let bought: Vec<&OfferLineRef> = (lines.iter().copied())
+            .filter(|line| {
+                offer_id(&line.offer_id) == version.id
+                    && i64::from(line.offer_version) == i64::from(version.offer_version)
+            })
+            .collect();
+        if let Some(name) = shown(&version.parameters, Reader { locale, main }).name {
+            let named = bought
+                .iter()
+                .map(|line| (line.offer_id.clone(), name.clone()));
+            terms.names.extend(named);
+        }
+        let counted: Vec<&OfferLineRef> = bought.into_iter().filter(counts).collect();
+        if counted.is_empty() {
+            continue;
+        }
+        let Some(published) = of_version(&mut *conn, tenant, &definitions, version).await? else {
+            continue;
+        };
+        for line in counted {
+            if let Some(rule) = published.usage_rule(&line.line_id) {
+                let part = (line.offer_id.clone(), line.line_id.clone());
+                terms.usage.insert(part, rule);
+            }
+        }
+    }
+    Ok(terms)
 }
 
 /// The offers an answer of the kernel is about: a list of them, or the one of a quote or an agreement.

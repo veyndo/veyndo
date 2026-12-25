@@ -4102,6 +4102,7 @@ dependencies = [
  "axum",
  "base64 0.22.1",
  "chrono",
+ "chrono-tz",
  "proptest",
  "reqwest",
  "ring",
@@ -4583,6 +4584,8 @@ name = "veyndo-provider-email"
 version = "0.5.0"
 dependencies = [
  "base64 0.22.1",
+ "chrono",
+ "chrono-tz",
  "lettre",
  "regex",
  "rustls-pemfile",

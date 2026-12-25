@@ -9,7 +9,7 @@ import {
 } from "../../src/kit/storefront";
 import { momentText } from "../../src/kit/storefront/storefront-i18n";
 import { offerPartners } from "../../src/shared/commerce/offer-model";
-import { tariffText } from "../../src/shared/commerce/OfferPanels";
+import { tariffText } from "../../src/shared/commerce/agreed-terms";
 
 const locales = ["en-GB", "de-DE", "fr-FR", "es-ES"] as const;
 const at = (iso: string) => Date.parse(iso) / 1000;

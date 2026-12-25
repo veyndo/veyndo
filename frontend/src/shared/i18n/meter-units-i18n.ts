@@ -7,7 +7,8 @@ type Unit = readonly [en: Forms, de: Forms, fr: Forms, es: Forms];
 
 const same = (word: string): Forms => [word, word];
 
-const units = {
+/** The known units with their names in English, German, French and Spanish, for one and for several. */
+export const meterUnits = {
   second: [
     ["second", "seconds"],
     ["Sekunde", "Sekunden"],
@@ -120,7 +121,7 @@ const units = {
 
 /** Every known form in every language, so that a tariff written in one of them reads right in all of them. */
 const known = new Map<string, Unit>();
-for (const unit of Object.values(units))
+for (const unit of Object.values(meterUnits))
   for (const forms of unit)
     for (const form of forms)
       if (!known.has(form.toLowerCase())) known.set(form.toLowerCase(), unit);

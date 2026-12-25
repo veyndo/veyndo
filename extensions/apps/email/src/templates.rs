@@ -94,7 +94,12 @@ fn render(raw: &str, vars: &Value, html: bool) -> Result<String> {
             .get(&c[1])
             .ok_or(Error::Invalid("Unknown mail template variable"))?;
         let val = val.as_str().map(str::to_owned).unwrap_or(val.to_string());
-        output.push_str(&if html { escape(&val) } else { val });
+        output.push_str(&match html {
+            // The lines of the order stand below each other in both versions.
+            true if &c[1] == "items" => escape(&val).replace('\n', "<br>\n"),
+            true => escape(&val),
+            false => val,
+        });
         at = whole.end();
     }
     output.push_str(&raw[at..]);
@@ -159,11 +164,40 @@ fn render_order(
             o["currencyId"].as_str().unwrap_or("EUR").into(),
         )
     };
-    let vars = json!({"orderNumber":o.get("orderNumber").unwrap_or(&event["orderId"]),"firstName":c["firstName"].as_str().or(c["name"].as_str()).unwrap_or(""),"totalPrice":if locale=="en" {price}else{price.replace('.',",")},"currency":currency,"paymentInstructions":payment_templates::block(event,locale)?});
-    envelope(
-        &json!({"to":c["email"],"subject":render(&text(&template,"subject"),&vars,false)?,"text":render(&text(&template,"text"),&vars,false)?,"html":render(&text(&template,"html"),&vars,true)?}),
-        s,
-    )
+    let default = |field: &str| text(&defaults[locale], field);
+    let whole = text(&template, "text");
+    // A template that was saved before the default listed the lines is the shop's own only where it says something else.
+    if !default("text").is_empty() && whole == without_items(&default("text")) {
+        template["text"] = json!(default("text"));
+    }
+    let mut vars = json!({"orderNumber":o.get("orderNumber").unwrap_or(&event["orderId"]),"firstName":c["firstName"].as_str().or(c["name"].as_str()).unwrap_or(""),"totalPrice":if locale=="en" {price}else{price.replace('.',",")},"currency":currency,"paymentInstructions":payment_templates::block(event,locale)?});
+    // A long order lists fewer lines rather than sending no mail.
+    let mut mail = Err(Error::Invalid("Mail body exceeds limit or is empty"));
+    for limit in [8000, 2000, 0] {
+        let items = order_lines::told(&o["cart"], locale, limit);
+        let body = |field: &str| {
+            let body = text(&template, field);
+            if items.is_empty() {
+                without_items(&body)
+            } else {
+                body
+            }
+        };
+        let (plain, html) = (body("text"), body("html"));
+        vars["items"] = json!(items);
+        mail = envelope(
+            &json!({"to":c["email"],"subject":render(&text(&template,"subject"),&vars,false)?,"text":render(&plain,&vars,false)?,"html":render(&html,&vars,true)?}),
+            s,
+        );
+        if mail.is_ok() {
+            break;
+        }
+    }
+    mail
+}
+/// A template without its paragraph of order lines.
+fn without_items(template: &str) -> String {
+    template.replace("\n\n{items}\n\n", " ")
 }
 pub fn consumer(event: &Value, s: &Settings) -> Result<Value> {
     let data = &event["receipt"];

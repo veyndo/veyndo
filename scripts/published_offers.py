@@ -21,7 +21,7 @@ from testing import composed_cart, published_sale
 from testing.composed_cart import ALONE, CART, contents, held
 from testing.kernel_ledger import query
 from testing.kernel_replay import differences, rebuild
-from testing.published_sale import ACCESS, COMMERCE, GOODS, HOLDS, LOAN, SLOT
+from testing.published_sale import ACCESS, COMMERCE, GOODS, HOLDS, LOAN, SLOT, USAGE
 from testing.runtime import ROOT, artifact_path, await_ready, serve, stop
 
 SUFFIX = uuid.uuid4().hex[:10]
@@ -311,6 +311,33 @@ def keeps_its_quantity():
     buyer.cart = ways.cart(buyer.headers)
     buyer.bought()
     passed('a reserved time keeps its quantity: more or less is refused at once with the way out, and the line can be taken out')
+
+
+def says_what_was_agreed():
+    """Cart and order state for every part its time, how often its price is due and what usage costs, so that every page and mail can say it."""
+    loft, power = product('A loft by the day'), product('Its power', price=0)
+    call(COMMERCE + 'capacity/pools', {'resourceKey': 'loft', 'totalCapacity': 1, 'unit': 'loft'}, AH)
+    tariff = {'unit': 'kWh', 'currency': 'EUR', 'taxBasis': 'gross', 'minorPerUnit': 42}
+    sold = published_sale.publish(call, AH, 'loft-day', [published_sale.part(SLOT, loft, 'loft'), published_sale.part(USAGE, power, tariff=tariff)])
+    window, buyer = (64_000, 65_000), Customer('de-DE')
+    buyer.put(*studio(sold, buyer, window))
+
+    def told(cart):
+        return {line['id']: line['offer'] for line in cart['lineItems']}
+
+    agreed = told(buyer.cart)
+    assert (agreed[loft]['charge'], agreed[loft]['time']) == ('once', {'startsAt': window[0], 'endsAt': window[1], 'reserved': True}), agreed
+    assert agreed[power]['charge'] == 'usage' and 'time' not in agreed[power], agreed
+    assert agreed[power]['tariff'].items() >= tariff.items(), agreed
+    buyer.ready().headers['x-commerce-time-zone'] = 'Europe/Berlin'
+    status, order = buyer.order()
+    assert status == 200 and order['cart']['timeZone'] == 'Europe/Berlin', order
+    assert told(order['cart']) == agreed
+    # The customer reads the same terms on the order page later, whatever the shop sells by then.
+    call(COMMERCE + 'offers/withdraw', {'offerId': sold['id'], 'expectedVersion': 1}, AH)
+    kept = buyer('/store-api/account/orders/' + order['id'], method='GET')
+    assert told(kept['cart']) == agreed, kept
+    passed('cart, order and order page state the booked time of a part and the price rule of its usage as published')
 
 
 def studio(sold, buyer, window, version=1, quantity=1):
@@ -1065,6 +1092,7 @@ def verify():
     on_its_own()
     only_with_a_time()
     keeps_its_quantity()
+    says_what_was_agreed()
     named_by_protocols(SOLD)
     forgotten = left_alone()
     quotes(versions(SOLD))

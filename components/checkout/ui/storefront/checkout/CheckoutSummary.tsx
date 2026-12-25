@@ -8,6 +8,7 @@ import { useState } from "react";
 import { cartSummary, day } from "../../../../../frontend/src/kit/storefront";
 import { contentText } from "../../../../../frontend/src/shared/i18n/content-language";
 import { getContentLocale } from "../../../../../frontend/src/shared/api/shop-api";
+import { agreedTerms } from "../../../../../frontend/src/shared/commerce/agreed-terms";
 import {
   keepsQuantity,
   lineKey,
@@ -98,6 +99,7 @@ export default function CheckoutSummary({
           purchaseSteps: item.purchaseSteps,
           maxPurchase: item.maxPurchase ?? undefined,
           fixed: keepsQuantity(cart.lineItems, item),
+          ...agreedTerms(item.offer, locale),
         }))}
         // Line totals and positionPrice already include the discounts; the
         // subtotal is shown before them so subtotal − discounts adds up.

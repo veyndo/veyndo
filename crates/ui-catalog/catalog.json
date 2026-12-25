@@ -1808,7 +1808,17 @@
                   "minimum": 1,
                   "maximum": 100000
                 },
-                "fixed": { "type": "boolean" }
+                "fixed": { "type": "boolean" },
+                "notes": {
+                  "maxItems": 5,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 400
+                  }
+                },
+                "byUsage": { "type": "boolean" }
               },
               "required": ["id", "label", "quantity", "total"]
             }

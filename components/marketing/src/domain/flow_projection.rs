@@ -1,8 +1,8 @@
 //! What a flow sees of an outbox event: personal receipts and payment instructions removed, the order states and the event folded into one rule context.
 use crate::types::flow::{knowledge_event, valid_app_event};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use veyndo_core::document::{lenient, view};
+use veyndo_core::document::{lenient, lenient_list, view};
 use veyndo_flow_graph::catalog::{AGREEMENT_EVENTS, EVENTS};
 
 /// Whether an event kind can start a flow at all.
@@ -61,7 +61,7 @@ pub fn rule_context(kind: &str, event: &Value, order: &Value) -> Value {
 }
 
 /// The event and order states a rule context adds to the order's cart.
-#[derive(serde::Serialize)]
+#[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct EventStates<'a> {
     event: &'a Value,
@@ -106,11 +106,17 @@ pub fn job_definition(
         .get("totalPrice")
         .cloned()
         .unwrap_or_default();
-    json!({"flow":flow,"orderId":order_id,"orderNumber":order.order_number,"totalPrice":total,"event":kind,"transition":event,"eventContext":event,"cartData":cart,"ruleContext":context,"orderSnapshot":{"orderCustomer":order.order_customer,"currencyId":order.currency_id,"orderNumber":order.order_number,"state":order.state,"cart":{"price":order.cart.price}}})
+    json!({"flow":flow,"orderId":order_id,"orderNumber":order.order_number,"totalPrice":total,"event":kind,"transition":event,"eventContext":event,"cartData":cart,"ruleContext":context,"orderSnapshot":order})
+}
+
+/// What a message about an order tells: who gets it, in which language and time zone, and what was bought at which price and
+/// terms. Addresses, contact details beside the customer's own and the access to the cart stay behind.
+pub fn order_message(order: &Value) -> Value {
+    json!(view::<FlowOrder>(order))
 }
 
 /// The order snapshot a flow job carries.
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Serialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct FlowOrder {
     order_number: Value,
@@ -121,16 +127,38 @@ struct FlowOrder {
     cart: FlowCart,
 }
 
-#[derive(Deserialize, Default)]
-#[serde(default)]
+#[derive(Deserialize, Serialize, Default)]
+#[serde(default, rename_all = "camelCase")]
 struct FlowCart {
     price: Value,
+    locale: Value,
+    time_zone: Value,
+    shipping_costs: Value,
+    #[serde(deserialize_with = "lenient_list")]
+    line_items: Vec<FlowLine>,
+}
+
+/// One line of an order with what was agreed beside its price.
+#[derive(Deserialize, Serialize, Default)]
+#[serde(default)]
+struct FlowLine {
+    label: Value,
+    quantity: Value,
+    price: FlowPrice,
+    #[serde(skip_serializing_if = "Value::is_null")]
+    offer: Value,
+}
+
+#[derive(Deserialize, Serialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct FlowPrice {
+    total_price: Value,
 }
 
 #[cfg(test)]
 mod tests {
     use super::{ContextOrder, StateField};
-    use super::{job_definition, orderless, projected, public_event, rule_context};
+    use super::{job_definition, order_message, orderless, projected, public_event, rule_context};
     use serde_json::Value;
     use serde_json::json;
     use veyndo_core::document::view;
@@ -223,5 +251,20 @@ mod tests {
         assert_eq!(definition["totalPrice"], 42);
         assert_eq!(definition["orderSnapshot"]["orderNumber"], "1001");
         assert_eq!(definition["cartData"], json!({"items":[]}));
+    }
+
+    #[test]
+    fn a_message_tells_the_lines_of_an_order_and_no_address_or_token() {
+        let time = json!({"startsAt":1_798_880_400,"endsAt":1_798_909_200,"reserved":true});
+        let order = json!({"orderNumber":"1001","currencyId":"EUR","state":"open","orderCustomer":{"email":"a@example.test"},
+            "shippingAddress":{"street":"private"},"cart":{"token":"secret","locale":"de-DE","timeZone":"Europe/Berlin",
+                "price":{"totalPrice":390},"shippingCosts":{"totalPrice":0},"checkout":{"address":{"street":"private"}},
+                "lineItems":[{"id":"p","label":"Studio","quantity":1,"stock":4,"price":{"totalPrice":390,"unitPrice":390},"offer":{"time":time}}]}});
+        assert_eq!(
+            order_message(&order),
+            json!({"orderNumber":"1001","currencyId":"EUR","state":"open","orderCustomer":{"email":"a@example.test"},
+                "cart":{"price":{"totalPrice":390},"locale":"de-DE","timeZone":"Europe/Berlin","shippingCosts":{"totalPrice":0},
+                    "lineItems":[{"label":"Studio","quantity":1,"price":{"totalPrice":390},"offer":{"time":time}}]}})
+        );
     }
 }

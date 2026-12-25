@@ -2,7 +2,7 @@
 use crate::modular_commerce::{offer_texts, sale};
 use serde_json::Value;
 use sqlx::PgConnection;
-use veyndo_checkout::domain::cart_quote::OfferNames;
+use veyndo_checkout::domain::cart_quote::OfferTerms;
 use veyndo_core::bad;
 use veyndo_core::{PortFuture, RequestContext, Result, State};
 use veyndo_marketing::{
@@ -39,15 +39,15 @@ impl veyndo_checkout::ports::CheckoutPolicy for Policy {
     ) -> PortFuture<'a, ()> {
         Box::pin(sale::check(a, tenant, stored, items))
     }
-    fn offer_names<'a>(
+    fn offer_terms<'a>(
         &'a self,
         conn: &'a mut PgConnection,
         tenant: &'a str,
         items: &'a [Item],
         locale: &'a str,
         main: &'a str,
-    ) -> PortFuture<'a, OfferNames> {
-        Box::pin(offer_texts::names(conn, tenant, items, locale, main))
+    ) -> PortFuture<'a, OfferTerms> {
+        Box::pin(offer_texts::of_cart(conn, tenant, items, locale, main))
     }
     fn catalog_scope<'a>(
         &'a self,

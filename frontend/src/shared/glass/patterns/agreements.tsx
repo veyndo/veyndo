@@ -10,7 +10,7 @@ import {
   TextInput,
 } from "../../../kit/ui";
 import { storefrontText } from "../../../kit/storefront";
-import { tariffText } from "../../commerce/OfferPanels";
+import { tariffText } from "../../commerce/agreed-terms";
 import { useOperationsText } from "../../i18n/operations-i18n";
 import {
   RECORD_KINDS,

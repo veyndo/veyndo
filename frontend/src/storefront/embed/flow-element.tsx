@@ -8,6 +8,8 @@ import {
   storefrontText,
 } from "../../kit/storefront";
 import { Notice } from "../../kit/ui";
+import { agreedTerms } from "../../shared/commerce/agreed-terms";
+import { lineKey } from "../../shared/commerce/cart-offers";
 import { OfferFlow } from "../../shared/commerce/offer-flow";
 import { OfferSession } from "../../shared/commerce/offer-session";
 import { contentText } from "../../shared/i18n/content-language";
@@ -64,13 +66,14 @@ function EmbeddedFlow({
           priceKind={cart.price.taxStatus === "net" ? "net" : "gross"}
           busy={busy}
           lines={cart.lineItems.map((line) => ({
-            id: line.id,
+            id: lineKey(line),
             label: line.label,
             quantity: line.quantity,
             unitPrice: line.price.unitPrice,
             total: line.price.totalPrice,
             minPurchase: line.minPurchase,
             purchaseSteps: line.purchaseSteps,
+            ...agreedTerms(line.offer, locale),
           }))}
           // Line totals already include them.
           discounts={(cart.discounts ?? []).map(({ id, name, amount }) => ({

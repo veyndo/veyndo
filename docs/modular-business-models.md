@@ -179,6 +179,22 @@ The texts belong to the offer, not to the model. A published model version and i
 
 The shop, the customer account, the company and the partner portal, Studio, the point of sale and the answers to agents show the name. An order line reads `Werkstatttag – Werkbank` and keeps that text, also on the invoice. Contracts, rentals, bookings and access rights take their name from the order, so they say what the buyer read, even after the offer got another name. An agreement without an order takes the name of the offer version it was made on.
 
+### What a line of the cart and the order says
+
+A line of an offer carries in `offer` what the buyer agreed to, in the cart, the order and the order of a customer account:
+
+| Field | Meaning |
+| --- | --- |
+| `name` | The name of the offer in the language of the cart |
+| `time` | `startsAt` and `endsAt` in seconds since 1970, and `reserved` |
+| `charge` | `once`, `recurring`, `usage` or `milestone` |
+| `period` | How often a price comes back, such as `month` |
+| `tariff` | The published tariff of a part that is billed by use |
+
+Show `tariff` instead of a price of zero. An order keeps these fields as they were when it was placed. Orders of earlier releases have none of `charge`, `period` and `tariff`.
+
+Send the time zone of the buyer with the order in the header `x-commerce-time-zone`, for example `Europe/Berlin`. The order keeps it in `cart.timeZone`, and the confirmation mail names booked times in it. An order without it names them in UTC and says so.
+
 ### Models without a version of their own
 
 A built-in model without a version of its own counts as version 1. Its lines are sold at the price of the product whose number is the name of the line's resource; it can be neither changed nor withdrawn. A price in the model (`unitMinor`, `priceMinor` or `basePriceMinor`) has to equal what the products cost, otherwise the order is refused.

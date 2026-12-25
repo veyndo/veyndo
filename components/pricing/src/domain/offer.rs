@@ -1,6 +1,9 @@
 //! Versioned commercial offer references binding native or foreign subjects to pricing, time windows and fulfilment commitments (B02).
 use crate::ValidationError;
 use serde::{Deserialize, Serialize};
+/// What usage of a metered line costs, in the terms an agreement keeps.
+pub use veyndo_kernel::terms::UsageTariff;
+pub use veyndo_kernel::valuation::TaxBasis;
 
 /// Stable reference to a native catalog product or an external foreign application object.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

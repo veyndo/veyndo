@@ -1,7 +1,7 @@
 /** Words a visitor or a new owner meets first: the names of built-in models, units, what a cart line can change and what the footer of a shop says. */
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { tariffText } from "../../src/shared/commerce/OfferPanels";
+import { tariffText } from "../../src/shared/commerce/agreed-terms";
 import { keepsQuantity } from "../../src/shared/commerce/cart-offers";
 import {
   businessModelName,

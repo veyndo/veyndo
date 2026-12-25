@@ -15,6 +15,8 @@ import ConfigurationSummary from "../../../../../frontend/src/shared/apps/Config
 import { configurationSnapshots } from "../../../../../frontend/src/shared/api/configuration-types";
 import type { CustomerOrder, CustomerDownload } from "./account-types";
 import { cartSummary } from "../../../../../frontend/src/kit/storefront";
+import { agreedTerms } from "../../../../../frontend/src/shared/commerce/agreed-terms";
+import { lineKey } from "../../../../../frontend/src/shared/commerce/cart-offers";
 const Summary = cartSummary.Component;
 export default function AccountOrderDetail({
   id,
@@ -139,13 +141,14 @@ export default function AccountOrderDetail({
                 }
                 busy={false}
                 lines={order.cart.lineItems.map((item) => ({
-                  id: item.id,
+                  id: lineKey(item),
                   label: item.label,
                   quantity: item.quantity,
                   total: item.price.totalPrice,
                   image: mediaImage(item.media) || undefined,
                   minPurchase: 1,
                   purchaseSteps: 1,
+                  ...agreedTerms(item.offer, locale),
                 }))}
                 subtotal={order.cart.price.positionPrice}
                 discounts={[]}
@@ -154,7 +157,7 @@ export default function AccountOrderDetail({
                 total={order.cart.price.totalPrice}
                 renderLineDetail={(lineId) => {
                   const item = order.cart.lineItems.find(
-                    (l) => l.id === lineId,
+                    (line) => lineKey(line) === lineId,
                   );
                   return item ? (
                     <ConfigurationSummary

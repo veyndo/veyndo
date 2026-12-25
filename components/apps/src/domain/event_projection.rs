@@ -19,7 +19,7 @@ pub fn eligible(m: &Manifest, kind: &str, data: &Value) -> bool {
 fn subscribed(m: &Manifest, kind: &str) -> bool {
     veyndo_app_model::subscriptions::subscribed(&context(m), kind)
 }
-/// The app that mails the receipts of consumer requests.
+/// The app that mails the receipts of consumer requests and the confirmation of an order.
 const MAILER: &str = "email";
 /// The event data a package may receive under the consent it holds. The link that proves the address of a request
 /// goes into the mail to that address and to no other app.
@@ -33,9 +33,16 @@ pub fn payload(m: &Manifest, kind: &str, data: Value) -> Value {
     }
     seen
 }
+/// Whether the package gets the order itself with the event about it: the confirmation goes to the address of its customer
+/// and lists what was bought. Every other app reads orders with its own rights.
+pub fn mails_order(m: &Manifest, kind: &str) -> bool {
+    m.id == MAILER
+        && kind == "order.placed"
+        && m.permissions.iter().any(|right| right == "customers.pii")
+}
 #[cfg(test)]
 mod tests {
-    use super::{context, eligible, payload, subscribed};
+    use super::{context, eligible, mails_order, payload, subscribed};
     use crate::domain::approval;
     use serde_json::json;
     use veyndo_app_model::manifest::Manifest;
@@ -64,6 +71,19 @@ mod tests {
             payload(&m, "payment.instructions.available", value.clone()),
             value
         );
+    }
+    #[test]
+    fn only_the_mail_app_gets_the_order_it_confirms() {
+        let mut mail: Manifest =
+            serde_json::from_str(approval::built_in("email").unwrap()).unwrap();
+        assert!(mails_order(&mail, "order.placed"));
+        assert!(!mails_order(&mail, "consumer.erase.requested"));
+        mail.permissions.retain(|right| right != "customers.pii");
+        assert!(!mails_order(&mail, "order.placed"));
+        let mut slack: Manifest =
+            serde_json::from_str(approval::built_in("slack").unwrap()).unwrap();
+        slack.permissions.push("customers.pii".into());
+        assert!(!mails_order(&slack, "order.placed"));
     }
     #[test]
     fn only_the_mail_app_gets_the_link_that_proves_an_address() {

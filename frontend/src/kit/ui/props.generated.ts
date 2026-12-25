@@ -275,6 +275,8 @@ export type CartSummaryDocumentProps = {
     purchaseSteps?: number;
     maxPurchase?: number;
     fixed?: boolean;
+    notes?: string[];
+    byUsage?: boolean;
   }[];
   subtotal?: number;
   discounts?: {

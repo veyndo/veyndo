@@ -1,4 +1,5 @@
 /** Large quantity controls and shared app surface; every edit carries the current native cart revision. */
+import { AgreedTerms } from "../../../../../frontend/src/shared/commerce/agreed-terms";
 import type { useRegister } from "./useRegister";
 import { useItemCount, usePosText } from "./pos-i18n";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
@@ -57,6 +58,7 @@ export default function RegisterCart({
                 <div>
                   <strong>{i.label}</strong>
                   {i.offer && <small>{t("offerLine")}</small>}
+                  <AgreedTerms offer={i.offer} locale={locale} />
                   <small>
                     {new Intl.NumberFormat(locale, {
                       style: "currency",

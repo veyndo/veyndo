@@ -7,6 +7,8 @@ description = "Email app: configuration, templates, SMTP/provider delivery and o
 
 [dependencies]
 base64.workspace = true
+chrono.workspace = true
+chrono-tz.workspace = true
 lettre.workspace = true
 regex.workspace = true
 rustls-pemfile.workspace = true

@@ -1,4 +1,6 @@
 /** Order workspace: server actions, exact-once commands, provider progress and visible event history. */
+import { AgreedTerms } from "../../../../../frontend/src/shared/commerce/agreed-terms";
+import { lineKey } from "../../../../../frontend/src/shared/commerce/cart-offers";
 import { forApps } from "../../../../../frontend/src/shared/api/types";
 
 import CoreExtensions from "../../../../../frontend/src/shared/apps/CoreExtensions";
@@ -264,7 +266,7 @@ export default function OrderDetail({
         >
           <div className="orders-items shared-columns">
             {order.cart.lineItems.map((item: any) => (
-              <div className="operation-row" key={item.id}>
+              <div className="operation-row" key={lineKey(item)}>
                 <div>
                   {onProduct &&
                   rights.includes("catalog.read") &&
@@ -281,6 +283,7 @@ export default function OrderDetail({
                     <strong>{item.label}</strong>
                   )}
                   <small>{item.referencedId}</small>
+                  <AgreedTerms offer={item.offer} locale={locale} />
                   <ConfigurationSummary
                     configurations={configurationSnapshots(item)}
                     language={locale}
