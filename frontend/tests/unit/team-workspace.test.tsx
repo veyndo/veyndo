@@ -155,8 +155,45 @@ it("opens native shop creation prominently and preserves the fields after a reje
   expect(JSON.parse(String(call?.[1]?.body))).toEqual({
     workspaceName: "Retry shop",
     workspaceId: "retry-shop",
+    locale: "en-GB",
   });
   expect(accepted).not.toHaveBeenCalled();
+});
+it("creates another shop in the language the merchant reads Studio in", async () => {
+  const user = userEvent.setup();
+  const fetcher = accountNetwork(Promise.resolve(roleDefinitions));
+  render(
+    <LocaleScope locale="de-DE">
+      <UsersManager
+        token="synthetic-team-test"
+        workspace={session.workspace}
+        onSession={vi.fn()}
+        onWorkspace={vi.fn()}
+        onLogout={vi.fn()}
+      />
+    </LocaleScope>,
+  );
+  await screen.findByRole("heading", { name: session.user.name });
+  await user.click(screen.getByRole("button", { name: "Shop erstellen" }));
+  const form = document.getElementById("team-create-workspace")!;
+  await user.type(within(form).getByLabelText("Shopname"), "Hofladen");
+  await user.click(
+    within(form).getByRole("button", { name: "Shop erstellen" }),
+  );
+  await waitFor(() =>
+    expect(
+      JSON.parse(
+        String(
+          fetcher.mock.calls.find(([p]) => String(p) === "/api/workspaces")?.[1]
+            ?.body,
+        ),
+      ),
+    ).toEqual({
+      workspaceName: "Hofladen",
+      workspaceId: "hofladen",
+      locale: "de-DE",
+    }),
+  );
 });
 it("explains the members and the roles of a shop each in their own card", async () => {
   accountNetwork(Promise.resolve(roleDefinitions));

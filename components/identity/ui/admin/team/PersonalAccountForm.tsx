@@ -1,7 +1,8 @@
 /** PersonalAccountForm: focused account-form view with explicit typed inputs and callbacks. */
 import type { ApiPath } from "../../../../../frontend/src/kit/api";
 import { Button, Field, TextInput } from "../../../../../frontend/src/kit/ui";
-import { useShopText } from "../../../../../frontend/src/shared/i18n/shop-i18n";
+import type { useShopText } from "../../../../../frontend/src/shared/i18n/shop-i18n";
+import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import type { Session } from "./UsersManager";
 
 import { shopApi } from "../../../../../frontend/src/shared/api/shop-api";
@@ -35,6 +36,7 @@ export default function PersonalAccountForm({
   busy,
   email,
 }: PersonalAccountFormProps) {
+  const { locale } = useLocale();
   const [challenge, setChallenge] = useState<MfaChallenge>();
   useEffect(() => setChallenge(undefined), [mode]);
   if (challenge)
@@ -51,7 +53,11 @@ export default function PersonalAccountForm({
       onSubmit={(e) => {
         e.preventDefault();
         const form = new FormData(e.currentTarget);
-        const body = Object.fromEntries(form);
+        // A new shop starts in the language its owner signs up in.
+        const body = {
+          ...Object.fromEntries(form),
+          ...(mode === "register" && { locale }),
+        };
         run(async () => {
           const session = await shopApi<Session | MfaChallenge>(
             endpoints[mode],

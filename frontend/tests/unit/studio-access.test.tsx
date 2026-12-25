@@ -1,6 +1,7 @@
 /** Protected deep links and in-place reauthentication preserve drafts and reject another identity. */
 import {
   act,
+  fireEvent,
   render,
   renderHook,
   screen,
@@ -8,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { useStudioController } from "../../src/admin/shell/useStudioController";
-import { LocaleProvider } from "../../src/shared/i18n/i18n";
+import { LocaleProvider, LocaleScope } from "../../src/shared/i18n/i18n";
 import { ownerRights, session, overview, providers } from "./fixtures";
 import { reportMerchantSessionFailure } from "../../src/shared/api/merchant-session";
 import PersonalAccountForm from "../../../components/identity/ui/admin/team/PersonalAccountForm";
@@ -30,6 +31,57 @@ it("enforces shop slugs with modern HTML Unicode-set pattern validation", () => 
   for (const value of ["-shop", "Shop", "my_shop", "shop name", "shop/other"])
     expect(pattern.test(value)).toBe(false);
 });
+it.each(["register", "login", "join"] as const)(
+  "says which language a new shop starts in and nothing the other forms refuse (%s)",
+  async (mode) => {
+    const sent = vi.fn(async (_path: RequestInfo | URL, _init?: RequestInit) =>
+      Response.json(session),
+    );
+    vi.stubGlobal("fetch", sent);
+    render(
+      <LocaleScope locale="de-DE">
+        <PersonalAccountForm
+          run={(submit) => submit()}
+          mode={mode}
+          onSession={vi.fn()}
+          s={(key) => key}
+          busy={false}
+        />
+      </LocaleScope>,
+    );
+    for (const [label, value] of Object.entries({
+      email: "owner@example.test",
+      accountName: "Owner",
+      password: "synthetic password",
+      workspaceName: "Hofladen",
+      workspaceId: "hofladen",
+      invitationToken: "a".repeat(64),
+    })) {
+      const field = screen.queryByLabelText(label);
+      if (field) fireEvent.change(field, { target: { value } });
+    }
+    fireEvent.click(screen.getByRole("button", { name: mode }));
+    // The sign-in form asks a question of its own, without a body.
+    const request = () => sent.mock.calls.find(([, init]) => init?.body);
+    await waitFor(() => expect(request()).toBeDefined());
+    const body = JSON.parse(String(request()?.[1]?.body));
+    expect(body.locale).toBe(mode === "register" ? "de-DE" : undefined);
+    expect(Object.keys(body).sort()).toEqual(
+      {
+        register: [
+          "email",
+          "locale",
+          "name",
+          "password",
+          "workspaceId",
+          "workspaceName",
+        ],
+        login: ["email", "password"],
+        join: ["invitationToken", "name", "password"],
+      }[mode],
+    );
+  },
+);
 function network() {
   const fetcher = vi.fn(async (path: RequestInfo | URL) => ({
     ok: true,

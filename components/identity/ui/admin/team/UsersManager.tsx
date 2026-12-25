@@ -174,7 +174,7 @@ export default function UsersManager({
             run(async () => {
               const created = await shopApi<Session>(
                 "/api/workspaces",
-                { workspaceName, workspaceId },
+                { workspaceName, workspaceId, locale },
                 undefined,
                 undefined,
                 token,
