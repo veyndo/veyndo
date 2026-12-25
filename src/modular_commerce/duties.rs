@@ -5,18 +5,20 @@ use super::listing::{
 use super::offer_texts::Reader;
 use super::offers::{self, Member, NewRecord, Offer, Offers, Share};
 use super::partner_debts::Partners;
+use super::partner_work::done_by_partners;
 use super::sold_names::{SoldNames, part_title};
 use super::{is_open, map_kernel_err, open_count, settlement_revision};
 use crate::foundation::{App, merchant};
 use crate::ports::orders_kernel::facts::claimed_records;
 use crate::ports::orders_kernel::parts::{PartStanding, standing, window_of};
 use crate::ports::orders_kernel::price::promised_day;
+use crate::ports::orders_kernel::shares::{SHOP, stated};
 use axum::Json;
 use axum::extract::{Path, State};
 use serde::Serialize;
 use serde_json::Value;
 use sqlx::PgConnection;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use veyndo_core::document::view;
 use veyndo_core::record_page::RecordFilter;
 use veyndo_core::request_context::RequestContext;
@@ -40,6 +42,7 @@ use veyndo_orders::store::offer_names::lines_in_orders;
 use veyndo_orders::store::payment_ledger::find_order_document;
 use veyndo_orders::store::record_lists::{EntitlementRecord, RentalRecord, entitlements, rentals};
 use veyndo_orders::types::order_document::OrderControl;
+use veyndo_payments::domain::payouts::ShareState;
 use veyndo_payments::store::split_list::splits;
 use veyndo_pricing::store::usage_periods::PeriodRecord;
 use veyndo_pricing::types::currency::scale;
@@ -66,6 +69,9 @@ struct Duty {
     state: &'static str,
     debtor: String,
     creditor: String,
+    /// The partners who do the step for the shop, by the ID of their company.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    partners: Vec<String>,
     /// The open obligations that come first.
     waits_for: Vec<String>,
     /// When an open step is due: by its record, such as the end of a rental, else by the date the agreement states.
@@ -210,6 +216,14 @@ impl Records {
             periods: periods.elements,
             splits,
         })
+    }
+
+    /// The partners somebody gave a share of the order by hand.
+    fn partners(&self) -> Vec<String> {
+        let shares = self.splits.iter().flat_map(|split| &split.record.shares);
+        let theirs = shares.filter(|share| share.state != ShareState::Own);
+        let parties: BTreeSet<&String> = theirs.map(|share| &share.party_id).collect();
+        parties.into_iter().cloned().collect()
     }
 
     /// The partners whose account goes on after the payout. The step that pays the shares out may be done by then.
@@ -389,9 +403,11 @@ impl Steps<'_> {
 fn duties(
     projection: &AgreementProjection,
     moments: &BTreeMap<String, Moments>,
-    records: &Records,
+    (records, partners): (&Records, &[String]),
     steps: &Steps<'_>,
 ) -> Vec<Duty> {
+    let types = (projection.obligations.iter()).map(|(_, node)| node.type_uri.as_str());
+    let by_partners = done_by_partners(types);
     let claimed = claimed_records(&projection.attestations);
     let nodes = &projection.obligations;
     let record_of = |id: &str, node: &ObligationNode| {
@@ -428,6 +444,11 @@ fn duties(
                 state: node.state.as_str(),
                 debtor: node.debtor_party.clone(),
                 creditor: node.creditor_party.clone(),
+                partners: if node.debtor_party == SHOP && kind.is_some() && kind == by_partners {
+                    partners.to_vec()
+                } else {
+                    Vec::new()
+                },
                 waits_for,
                 due_at,
                 due_on: due_at.filter(|_| own.is_none()).and_then(promised_day),
@@ -515,10 +536,14 @@ async fn read(
         locale: header(h, "x-commerce-locale").unwrap_or_default(),
         main: &settings.main_locale,
     };
-    let names = SoldNames::of_orders(&mut *conn, tenant, &[order.to_string()])
+    let names = SoldNames::of_orders(&mut *conn, tenant, &[order.to_string()], reader)
         .await?
         .with_agreements(&mut *conn, tenant, &key, reader)
         .await?;
+    let partners = match stated(&mut *conn, tenant, agreement).await? {
+        Some(shares) => shares.parties(),
+        None => records.partners(),
+    };
     let sale = (agreement, document.as_ref());
     let parts = parts_of(conn, tenant, sale, (&records, &may)).await?;
     let open = open_count(&projection.obligations);
@@ -532,7 +557,7 @@ async fn read(
         agreed: true,
         model: names.titled(order, active.model_name(Some(&agreement.model_lock_id))),
         open,
-        obligations: duties(&projection, &moments, &records, &steps),
+        obligations: duties(&projection, &moments, (&records, &partners), &steps),
         parts,
         after_payout: records.after_payout(),
         create,

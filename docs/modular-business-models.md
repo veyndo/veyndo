@@ -95,7 +95,7 @@ in the language of the reader; one without a name appears under the ID of its mo
 | Marketplace | Offers whose payment is divided among partners | An offer divides its payment |
 | Customer account | The person's rentals with due date and deposit, bookings, access rights, usage and contracts | The person has such records, or an offer promises them |
 | Company portal | The offers to buy for the unit and the records of the company's orders | The person belongs to a company |
-| Partner portal | The company's own share of each order and its payouts | The person may see the payouts of the company |
+| Partner portal | [When the company is needed](#when-a-partner-is-needed), its own share of each order and its payouts | The person may see the payouts of the company |
 | Point of sale | The offers beside the products | A model is published |
 | Staff tasks in Studio | What is to be handed over, taken back, let in or performed | An active model promises one of these |
 
@@ -118,6 +118,17 @@ On a page of your own, [**Insert offer sections**](assets/screens/offer-parts-de
 with their prices, free times and the records of the customer.
 When you change a page after asking the AI for a design, both changes stay; if they concern
 the same place, you decide.
+
+### When a partner is needed
+
+The partner portal starts with the booked times that are not over yet, the next one first: day and time, what the partner does
+then, the offer and the number of the order. A partner is told as soon as the order exists, also when its share follows the
+payment later, and until its work is done or the time is free again. It reads nothing about the customer, about other partners
+or about the other parts of the order. The person needs the right to see the payouts of the company, as for the shares.
+
+A model says who gets a share, not who does which step. Veyndo therefore takes the first of these that an order has: work done
+for the customer, a booked time, a rental, a delivery. Studio names the partner at the same steps. The role `platform` is the
+shop itself and is needed nowhere. An order without a booked time has no appointment.
 
 ## What a shop sells
 
@@ -177,7 +188,9 @@ An offer has a name and a short description in each content language of the shop
 
 The texts belong to the offer, not to the model. A published model version and its digest stay as they are, whatever its offer is called. Another name is the next version of the offer, like another price: open carts ask the buyer to add the offer again. The next version of a composition keeps the name until you change it. The texts travel with the offer into a sandbox, a release, its manifest and a move to another installation.
 
-The shop, the customer account, the company and the partner portal, Studio, the point of sale and the answers to agents show the name. An order line reads `Werkstatttag – Werkbank` and keeps that text, also on the invoice. Contracts, rentals, bookings and access rights take their name from the order, so they say what the buyer read, even after the offer got another name. An agreement without an order takes the name of the offer version it was made on.
+The shop, the customer account, the company and the partner portal, Studio, the point of sale and the answers to agents show the name. An order line reads `Werkstatttag – Werkbank` and keeps that text, also on the invoice. Contracts, rentals, bookings, access rights and payouts take the name of the version that was sold, in the language of whoever reads the list and in the main language of the shop where that translation is missing. A new name of the offer changes none of them. An order whose version cannot be found keeps the name its buyer read, and an agreement without an order takes the name of the offer version it was made on.
+
+A customer reads a rented thing and a booked time under the name of its product. The name of a pool is a key of your shop: it exists once and has no translation, so Studio shows it to your team and the shop shows it only where no product names the thing.
 
 ### What a line of the cart and the order says
 
@@ -242,7 +255,7 @@ A share is released only while the server finds a connected payment provider tha
 
 A share with the role `platform` is what the shop keeps. It is paid out to nobody: the list names your business and says **Stays with you** and offers no step, a release of it answers `409`, and a split is settled once everybody else is paid. A refund that comes after a payout does not undo it. The split then stands under **Paid out, refund to recover** (`to_recover`) and names at each share what the partner has to pay back (`owedBackMinor`), the amount the ledger holds against that partner. A split that an earlier release refunded says so without the amount. The money itself moves outside Veyndo; [two steps record it](#money-a-partner-owes-back).
 
-The order page shows **Still to do**: each agreed step with its state, who owes it, when it is due and what you can do next. If the steps cannot be loaded, Studio says so instead of showing an empty list.
+The order page shows **Still to do**: each agreed step with its state, who does it, when it is due and what you can do next. Where a partner does a step for you, its name stands there. If the steps cannot be loaded, Studio says so instead of showing an empty list.
 
 ![An order with the list of what is still to do: delivery, room, loan, division of the amount and metered usage, with status, due date and next steps](assets/screens/order-obligations.jpg)
 

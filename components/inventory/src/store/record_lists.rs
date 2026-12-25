@@ -85,6 +85,40 @@ pub async fn reservations(
     }))
 }
 
+/// A booked time of an order a partner takes part in.
+#[derive(Clone, Debug)]
+pub struct PartnerWindow {
+    pub id: String,
+    pub order_id: String,
+    pub resource_key: String,
+    pub starts_at: i64,
+    pub ends_at: i64,
+    pub quantity: i32,
+}
+
+/// The next booked times that are not over at `now`, of the orders whose offer gives the party a share and of those in
+/// `shared`, where somebody gave it one by hand.
+pub async fn windows_of_partner(
+    conn: &mut PgConnection,
+    tenant: &str,
+    party: &str,
+    shared: &[String],
+    now: i64,
+    limit: i64,
+) -> Result<Vec<PartnerWindow>> {
+    Ok(sqlx::query_file_as!(
+        PartnerWindow,
+        "src/store/record_lists/partner_windows.sql",
+        tenant,
+        party,
+        shared,
+        now,
+        limit
+    )
+    .fetch_all(conn)
+    .await?)
+}
+
 pub async fn count_pools(conn: &mut PgConnection, tenant: &str, f: &RecordFilter) -> Result<i64> {
     Ok(sqlx::query_scalar!(
         r#"SELECT count(*) AS "total!" FROM capacity_pools

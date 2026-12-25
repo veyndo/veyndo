@@ -197,4 +197,5 @@ export const partChoiceWords = {
   bookings: "partBookings",
   agreements: "partAgreements",
   payouts: "partPayouts",
+  appointments: "partAppointments",
 } as const;

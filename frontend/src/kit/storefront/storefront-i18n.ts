@@ -746,6 +746,12 @@ const words = {
   ],
   recordAgreements: ["Contracts", "Verträge", "Contrats", "Contratos"],
   recordPayouts: ["Payouts", "Auszahlungen", "Versements", "Pagos"],
+  recordAppointments: [
+    "When you are needed",
+    "Deine Einsätze",
+    "Vos interventions",
+    "Cuándo te necesitan",
+  ],
   recordOrder: [
     "Order {number}",
     "Bestellung {number}",
@@ -825,6 +831,12 @@ const words = {
     "Il n’y a encore rien ici.",
     "Todavía no hay nada aquí.",
   ],
+  recordsNoAppointments: [
+    "Nothing is planned for you at the moment.",
+    "Zurzeit ist kein Einsatz geplant.",
+    "Aucune intervention n’est prévue pour le moment.",
+    "Ahora mismo no hay nada previsto para ti.",
+  ],
   recordsSignIn: [
     "Sign in to see your own records.",
     "Melde dich an, um deine eigenen Vorgänge zu sehen.",
@@ -836,6 +848,12 @@ const words = {
     "Angemeldete Kundinnen und Kunden sehen hier ihre eigenen Vorgänge.",
     "Les clients connectés voient ici leurs propres dossiers.",
     "Los clientes con sesión iniciada ven aquí sus propios registros.",
+  ],
+  recordsNoPartner: [
+    "Your company account has no right to see this.",
+    "Dein Firmenzugang darf das nicht sehen.",
+    "Votre accès d’entreprise ne permet pas de voir ceci.",
+    "Tu acceso de empresa no permite ver esto.",
   ],
   recordsNoPayouts: [
     "Your company account has no right to see payouts.",
@@ -960,6 +978,7 @@ const recordKindWords = {
   bookings: "recordBookings",
   agreements: "recordAgreements",
   payouts: "recordPayouts",
+  appointments: "recordAppointments",
 } as const satisfies Record<string, StorefrontWord>;
 type RecordWords = keyof typeof recordKindWords;
 /** What a list of records is called, in the reader's language. */

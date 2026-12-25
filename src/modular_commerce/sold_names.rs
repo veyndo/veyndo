@@ -1,17 +1,21 @@
-//! What a sold offer is called: the name the buyer read in the cart, as the lines of the order keep it. An agreement that no
-//! order stands for takes the name of the offer version it was made on, and a right the label of the line that grants it.
+//! What a sold offer is called: the name the version that was sold has in the language of the reader, else the one its buyer
+//! read, as the lines of the order keep it. An agreement that no order stands for takes the name of the offer version it was
+//! made on, a right the label of the line that grants it, and a record the product its line was sold with.
 use super::listing::ModelName;
 use super::map_kernel_err;
 use super::offer_texts::{self, Reader};
 use super::relations::is_in;
+use super::sale::offer_id;
 use crate::ports::orders_kernel::parts::{self, RightStanding};
 use serde::Serialize;
 use sqlx::PgConnection;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use veyndo_catalog::store::imported_lines::labels;
 use veyndo_core::Result;
 use veyndo_kernel::store::PgKernelStore;
 use veyndo_orders::domain::entitlements::right_of_line;
 use veyndo_orders::store::offer_names::{SoldLine, SoldOffer, lines_in_orders, names_in_orders};
+use veyndo_orders::store::order_steps::OrderStep;
 
 #[derive(Default)]
 pub(super) struct SoldNames {
@@ -20,14 +24,31 @@ pub(super) struct SoldNames {
 }
 
 impl SoldNames {
-    /// The names in these orders.
+    /// The names in these orders for a reader. The texts belong to the version that was sold, so a new name changes nothing.
     pub(super) async fn of_orders(
         conn: &mut PgConnection,
         tenant: &str,
         orders: &[String],
+        reader: Reader<'_>,
     ) -> Result<Self> {
+        let mut orders = names_in_orders(&mut *conn, tenant, orders).await?;
+        let ids: BTreeSet<String> = orders.iter().map(|sold| offer_id(&sold.offer_id)).collect();
+        let ids: Vec<String> = ids.into_iter().collect();
+        let versions = PgKernelStore::versions_of_offers_in_conn(conn, tenant, &ids)
+            .await
+            .map_err(map_kernel_err)?;
+        for sold in &mut orders {
+            let id = offer_id(&sold.offer_id);
+            let version = versions.iter().find(|version| {
+                version.id == id && sold.offer_version == Some(i64::from(version.offer_version))
+            });
+            let name = version.and_then(|v| offer_texts::shown(&v.parameters, reader).name);
+            if let Some(name) = name {
+                sold.name = name;
+            }
+        }
         Ok(Self {
-            orders: names_in_orders(conn, tenant, orders).await?,
+            orders,
             agreements: HashMap::new(),
         })
     }
@@ -60,11 +81,65 @@ impl SoldNames {
             .or_else(|| self.agreements.get(record).map(String::as_str))
     }
 
+    /// The name of what an order bought.
+    pub(super) fn offer(&self, order: &str) -> Option<&str> {
+        let mut sold = self.orders.iter().filter(|sold| sold.order_id == order);
+        sold.next().map(|sold| sold.name.as_str())
+    }
+
     /// The model of a record under the name it was sold as.
     pub(super) fn titled(&self, record: &str, model: Option<ModelName>) -> Option<ModelName> {
         let mut model = model?;
         model.title = self.name(record, &model.id).map(ToString::to_string);
         Some(model)
+    }
+}
+
+/// What the lines of orders are called for a reader: the product as the shop calls it in the reader's language, and what the
+/// buyer read where the product is gone.
+#[derive(Default)]
+pub(super) struct LineNames(HashMap<(String, String), String>);
+
+impl LineNames {
+    pub(super) async fn of_orders(
+        conn: &mut PgConnection,
+        tenant: &str,
+        orders: &[String],
+        reader: Reader<'_>,
+    ) -> Result<Self> {
+        let lines = lines_in_orders(&mut *conn, tenant, orders).await?;
+        let products: BTreeSet<&String> =
+            (lines.iter().filter_map(|line| line.product_id.as_ref())).collect();
+        let products: Vec<String> = products.into_iter().cloned().collect();
+        let chain = [reader.locale.to_owned(), reader.main.to_owned()];
+        let names: HashMap<String, String> = labels(conn, tenant, &products, &chain)
+            .await?
+            .into_iter()
+            .map(|label| (label.id, label.name))
+            .collect();
+        Ok(Self::named(lines, &names))
+    }
+
+    pub(super) fn named(lines: Vec<SoldLine>, names: &HashMap<String, String>) -> Self {
+        let named = lines.into_iter().map(|line| {
+            let name = line.product_id.as_ref().and_then(|id| names.get(id));
+            let name = name.cloned().unwrap_or(line.label);
+            ((line.order_id, line.line_id), name)
+        });
+        Self(named.collect())
+    }
+
+    /// What these steps of an order are about, each name once.
+    pub(super) fn of_steps<'a>(&self, steps: impl Iterator<Item = &'a OrderStep>) -> Vec<String> {
+        let mut told = Vec::new();
+        for step in steps {
+            let key = (step.order_id.clone(), step.line_id.clone());
+            let name = self.0.get(&key);
+            if let Some(name) = name.filter(|name| !told.contains(*name)) {
+                told.push(name.clone());
+            }
+        }
+        told
     }
 }
 
@@ -162,6 +237,7 @@ mod tests {
         let line = |order: &str, line: &str, label: &str| SoldLine {
             order_id: order.into(),
             line_id: line.into(),
+            product_id: None,
             label: label.into(),
         };
         let lines = vec![
@@ -192,6 +268,7 @@ mod tests {
         let line = |line: &str, label: &str| SoldLine {
             order_id: "hire".into(),
             line_id: line.into(),
+            product_id: None,
             label: label.into(),
         };
         let lines = [
@@ -223,10 +300,36 @@ mod tests {
     }
 
     #[test]
+    fn a_line_is_called_what_the_shop_calls_its_product_and_what_the_buyer_read_once_that_is_gone()
+    {
+        let line = |line: &str, product: Option<&str>, label: &str| SoldLine {
+            order_id: "o-1".into(),
+            line_id: line.into(),
+            product_id: product.map(Into::into),
+            label: label.into(),
+        };
+        let lines = vec![
+            line("room", Some("p-room"), "Studio 1"),
+            line("light", Some("gone"), "Lichttechnik"),
+            line("spare", Some("p-room"), "Studio 1"),
+        ];
+        let shop = HashMap::from([("p-room".to_string(), "Studio one".to_string())]);
+        let names = LineNames::named(lines, &shop);
+        let step = |line: &str| OrderStep {
+            order_id: "o-1".into(),
+            line_id: line.into(),
+            ..OrderStep::default()
+        };
+        let steps = [step("room"), step("light"), step("spare"), step("other")];
+        assert_eq!(names.of_steps(steps.iter()), ["Studio one", "Lichttechnik"]);
+    }
+
+    #[test]
     fn a_record_takes_the_name_its_own_order_was_sold_under() {
         let sold = |order: &str, offer: &str, name: &str| SoldOffer {
             order_id: order.into(),
             offer_id: offer.into(),
+            offer_version: Some(1),
             name: name.into(),
         };
         let names = SoldNames {

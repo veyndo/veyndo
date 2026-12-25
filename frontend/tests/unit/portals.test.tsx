@@ -336,6 +336,28 @@ describe("records", () => {
     expect(row!.model).toBe("Lift for a weekend");
   });
 
+  it("calls a rented thing and a booked time what the shop calls them, and an older answer by its pool", () => {
+    const booking = {
+      id: "b-1",
+      orderId: "o-1",
+      resourceKey: "bay-1",
+      startsAt: 100,
+      endsAt: 200,
+      quantity: 1,
+      state: "committed",
+      model: sold,
+    };
+    const named = {
+      ...records,
+      rentals: [{ ...records.rentals[0]!, title: "Hebebühne" }],
+      reservations: [{ ...booking, title: "Montageplatz" }, booking],
+    };
+    const titles = (kind: "rentals" | "bookings") =>
+      recordRows(kind, named, models, "de-DE").map((row) => row.title);
+    expect(titles("rentals")).toEqual(["Hebebühne"]);
+    expect(titles("bookings")).toEqual(["Montageplatz", "bay-1"]);
+  });
+
   it("states a share with what refunds took back", () => {
     const rows = recordRows(
       "payouts",
@@ -585,6 +607,60 @@ describe("partner portal", () => {
     expect(offers).not.toHaveTextContent("somebody else");
     expect(screen.queryByRole("button", { name: "Add to cart" })).toBeNull();
     expect(await problems()).toEqual([]);
+  });
+
+  it("tells the partner first when it is needed, for what and for which order", async () => {
+    const startsAt = Date.UTC(2027, 7, 5, 7) / 1000;
+    answers = {
+      ...records,
+      shares: [share],
+      appointments: [
+        {
+          id: "w-1",
+          orderNumber: "10007",
+          startsAt,
+          endsAt: startsAt + 3 * 3600,
+          quantity: 1,
+          resourceKey: "bay-1",
+          work: ["Fitting the charger"],
+          offer: "Charging at home",
+        },
+      ],
+    };
+    customer(
+      <PartnerPortal companies={[context(["payouts"])]} mainLocale="en-GB" />,
+    );
+    await screen.findByText("Fitting the charger");
+    const needed = screen.getByRole("region", { name: "When you are needed" });
+    expect(needed).toHaveTextContent("Part of “Charging at home”");
+    expect(needed).toHaveTextContent("10007");
+    expect(needed).toHaveTextContent(/5 Aug(ust)? 2027/);
+    // How the shop files the time is no word for the partner.
+    expect(needed).not.toHaveTextContent("bay-1");
+    const payouts = screen.getByRole("region", { name: "Payouts" });
+    expect(
+      needed.compareDocumentPosition(payouts) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("tells a partner with nothing planned from one who may not see it", async () => {
+    answers = { ...records, shares: [], appointments: [] };
+    customer(
+      <PartnerPortal companies={[context(["payouts"])]} mainLocale="en-GB" />,
+    );
+    expect(
+      await screen.findByText("Nothing is planned for you at the moment."),
+    ).toBeInTheDocument();
+    cleanup();
+    resetFallbackQueryCache();
+    answers = { ...records };
+    customer(
+      <PartnerPortal companies={[context(["payouts"])]} mainLocale="en-GB" />,
+    );
+    expect(
+      await screen.findByText("Your company account has no right to see this."),
+    ).toBeInTheDocument();
   });
 
   it("belongs to employees who may see payouts, once per company", () => {

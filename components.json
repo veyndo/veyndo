@@ -348,7 +348,8 @@
       "foreign_tables": {
         "kernel_agreement_names": "read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (record_lists/reservations.sql)",
         "kernel_agreements": "read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/reservations.sql)",
-        "kernel_allocations": "read: which windows the kernel does not hold yet is asked in one statement (allocations.rs)"
+        "kernel_allocations": "read: which windows the kernel does not hold yet is asked in one statement (allocations.rs)",
+        "kernel_offers": "read: the offer an agreement was made on names the partners who get a share, which decides inside one statement whose booked times these are (record_lists/partner_windows.sql)"
       },
       "glob_imports": 0,
       "untyped_access": 0,

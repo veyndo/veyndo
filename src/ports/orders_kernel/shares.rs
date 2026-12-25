@@ -16,13 +16,22 @@ use veyndo_payments::store::settlement_splits::{Followed, follow_paid, record_sp
 use veyndo_pricing::types::currency::scale;
 
 /// The shop as a party of its own splits; it has its share with the payment.
-const SHOP: &str = "merchant";
+pub(crate) const SHOP: &str = "merchant";
 
 /// How an agreement divides its money.
 pub(crate) struct Shares {
     group: String,
     /// Party, role and share in 1/10000.
     partners: Vec<(String, String, u32)>,
+}
+
+impl Shares {
+    /// The companies that get a share.
+    pub(crate) fn parties(&self) -> Vec<String> {
+        (self.partners.iter())
+            .map(|(party, _, _)| party.clone())
+            .collect()
+    }
 }
 
 /// The shares the model of an agreement states; none for most of them.

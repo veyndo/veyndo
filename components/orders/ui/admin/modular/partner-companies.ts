@@ -30,9 +30,10 @@ const SHOP = "merchant";
 export function usePartyName(request: RequestFn, enabled: boolean) {
   const companies = usePartnerCompanies(request, enabled);
   const studio = useContext(StudioContext);
-  return (id: string) =>
+  /** `unknown` stands for a company this member may not read, where its ID would say nothing. */
+  return (id: string, unknown = id) =>
     companies.find((company) => company.id === id)?.name ??
     (id === SHOP || studio?.workspace === id
-      ? studio?.workspaceName || id
-      : id);
+      ? studio?.workspaceName || unknown
+      : unknown);
 }

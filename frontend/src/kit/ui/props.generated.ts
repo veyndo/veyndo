@@ -402,7 +402,7 @@ export type EntitlementListDocumentProps = {
 
 /** What a customer, company or partner keeps after the purchase: rentals with returns and deposits, booked times, contracts and payouts. */
 export type RecordListDocumentProps = {
-  kind: "rentals" | "bookings" | "agreements" | "payouts";
+  kind: "rentals" | "bookings" | "agreements" | "payouts" | "appointments";
   heading?: string;
   records: {
     id: string;

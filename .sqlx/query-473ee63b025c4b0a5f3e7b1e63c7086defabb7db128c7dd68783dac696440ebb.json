@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT DISTINCT o.id AS \"order_id!\", l->'offer'->>'offerId' AS \"offer_id!\", l->'offer'->>'name' AS \"name!\",\n             CASE WHEN jsonb_typeof(l->'offer'->'offerVersion')='number' THEN (l->'offer'->>'offerVersion')::bigint END AS offer_version\n           FROM orders o CROSS JOIN LATERAL jsonb_array_elements(\n             CASE WHEN jsonb_typeof(o.data->'cart'->'lineItems')='array' THEN o.data->'cart'->'lineItems' ELSE '[]'::jsonb END) l\n           WHERE o.tenant=$1 AND o.id=ANY($2) AND l->'offer'->>'offerId' IS NOT NULL AND l->'offer'->>'name' IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "order_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "orders",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "offer_id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "offer_version",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "473ee63b025c4b0a5f3e7b1e63c7086defabb7db128c7dd68783dac696440ebb"
+}

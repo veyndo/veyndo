@@ -78,14 +78,15 @@ class Shop:
             place[last] = value
         return self.post(STEPS[offer['operation']], body, headers=headers, expected=expected)
 
-    def product(self, label, number=None, price=25.0, language='en'):
+    def product(self, label, number=None, price=25.0, language='en', others=None):
+        """A product with its name in one language, and in `others` by language."""
         sku = str(uuid.uuid4())
         self.req('/api/merchant/products', {
             'id': sku, 'revision': 0,
             'catalog': {'active': True, 'parentId': None, 'productNumber': number or f'REC-{sku[:8]}', 'options': {}, 'categoryIds': []},
             'commerce': {'price': price, 'taxRate': 19, 'stock': 50, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None,
                          'deliveryDays': 2, 'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
-            'extra': {}, 'translations': {language: {'name': label, 'description': label}}}, headers=self.owner)
+            'extra': {}, 'translations': {code: {'name': name, 'description': name} for code, name in {language: label, **(others or {})}.items()}}, headers=self.owner)
         return sku
 
     def publish(self, model, sku, resource):

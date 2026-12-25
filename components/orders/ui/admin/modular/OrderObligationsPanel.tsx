@@ -26,6 +26,8 @@ type Obligation = {
   state: string;
   debtor: string;
   creditor: string;
+  /** The partner companies that do the step for the shop. */
+  partners?: string[];
   /** The open steps that come first. */
   waitsFor: string[];
   dueAt: number | null;
@@ -115,7 +117,11 @@ export default function OrderObligationsPanel({
   };
   const parts = owed?.parts ?? [];
   const afterPayout = owed?.afterPayout ?? [];
-  const partner = usePartyName(request, afterPayout.length > 0);
+  const partner = usePartyName(
+    request,
+    afterPayout.length > 0 ||
+      (owed?.obligations.some((step) => step.partners?.length) ?? false),
+  );
   const sold = owed?.model?.title;
   const partName = (id: string) => {
     const title = parts.find((one) => one.part === id)?.title;
@@ -178,7 +184,18 @@ export default function OrderObligationsPanel({
             </small>
           )}
         </td>
-        <td data-label={r("dutyParty")}>{partyName(step.debtor)}</td>
+        <td data-label={r("dutyParty")}>
+          {step.partners?.length ? (
+            <>
+              {step.partners
+                .map((id) => partner(id, r("partnerCompany")))
+                .join(", ")}
+              <small className="grid-secondary">{r("forTheShop")}</small>
+            </>
+          ) : (
+            partyName(step.debtor)
+          )}
+        </td>
         <td data-label={r("dutyDue")}>
           {step.dueOn
             ? day(locale, step.dueOn)

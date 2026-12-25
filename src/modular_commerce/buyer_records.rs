@@ -3,11 +3,14 @@
 //! The customer session alone decides who asks. A company is answered only to its employees, its orders only as far as
 //! their seat reaches, and of a split only the shares of that company: no other partner, buyer or total is named.
 use super::listing::{ActiveModels, ModelName};
+use super::offer_texts::Reader;
 use super::offers;
 use super::partner_debts::Partners;
-use super::sold_names::{Granted, SoldNames, granted};
+use super::partner_work::{Appointment, appointments};
+use super::sold_names::{Granted, LineNames, SoldNames, granted};
 use crate::eis_access::Seats;
 use crate::foundation::App;
+use crate::ports::orders_kernel::parts::window_of;
 use axum::Json;
 use axum::extract::{Query, State};
 use serde::{Deserialize, Serialize};
@@ -16,9 +19,13 @@ use sqlx::PgConnection;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use veyndo_core::record_page::{RecordFilter, RecordPage};
 use veyndo_core::request_context::RequestContext;
-use veyndo_core::{Error, Result, StatusCode};
+use veyndo_core::shop_scope::header;
+use veyndo_core::{Error, Result, StatusCode, economic_time};
 use veyndo_inventory::store::record_lists as windows;
+use veyndo_inventory::store::record_lists::ReservationRecord;
+use veyndo_orders::store::order_steps::{OrderStep, steps_of_orders};
 use veyndo_orders::store::payment_ledger::{OrderHead, order_heads, order_numbers};
+use veyndo_orders::store::record_lists::RentalRecord;
 use veyndo_orders::store::{commerce_models as order_store, machine, record_lists, unit_orders};
 use veyndo_payments::domain::payouts::ShareState;
 use veyndo_payments::domain::payouts::order_of_split;
@@ -58,6 +65,9 @@ struct Rental {
     id: String,
     order_id: String,
     resource_key: String,
+    /// The rented thing as the shop calls it in the reader's language.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    title: Option<String>,
     state: String,
     starts_at: Option<i64>,
     due_at: Option<i64>,
@@ -75,6 +85,9 @@ struct Booked {
     id: String,
     order_id: String,
     resource_key: String,
+    /// What was booked as the shop calls it in the reader's language.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    title: Option<String>,
     starts_at: i64,
     ends_at: i64,
     quantity: i32,
@@ -135,6 +148,9 @@ pub(super) struct BuyerCommerce {
     /// Only with a company, and only for an employee who may see its payouts.
     #[serde(skip_serializing_if = "Option::is_none")]
     shares: Option<Vec<PartnerShare>>,
+    /// The next times the company is needed at as a partner; there where its shares are.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    appointments: Option<Vec<Appointment>>,
     /// The time of the shop in seconds; it decides what is overdue.
     now: i64,
     /// The number of each order the records name.
@@ -244,13 +260,15 @@ async fn rights(
         .collect())
 }
 
-/// The shares of one partner. A split holds those of others as well, so only the matching ones leave this function.
+/// The shares of one partner with the orders it gets something of. A split holds those of others as well, so only the
+/// matching ones leave this function.
 async fn shares(
     conn: &mut PgConnection,
     tenant: &str,
     partner: &str,
     active: &ActiveModels,
-) -> Result<RecordPage<PartnerShare>> {
+    reader: Reader<'_>,
+) -> Result<(RecordPage<PartnerShare>, Vec<String>)> {
     let filter = RecordFilter {
         party: Some(partner.to_owned()),
         limit: NEWEST,
@@ -265,16 +283,19 @@ async fn shares(
         .into_iter()
         .map(|head| (head.id.clone(), head))
         .collect();
-    let names = SoldNames::of_orders(&mut *conn, tenant, &orders).await?;
-    let mut elements = Vec::new();
+    let names = SoldNames::of_orders(&mut *conn, tenant, &orders, reader).await?;
+    let (mut elements, mut theirs) = (Vec::new(), Vec::new());
     for row in &page.elements {
         let model = active.model_name(row.model_lock.as_deref());
         let (order, period) = order_of_split(&row.order_id);
         let model = names.titled(order, model);
         let head = heads.get(order);
-        let theirs = offers::shares(&|_| false, row, &partners)?.into_iter();
-        let theirs = theirs.filter(|share| share.party_id == partner);
-        elements.extend(theirs.map(|share| PartnerShare {
+        let mut own = offers::shares(&|_| false, row, &partners)?;
+        own.retain(|share| share.party_id == partner);
+        if own.iter().any(|share| share.state != ShareState::Own) {
+            theirs.push(order.to_owned());
+        }
+        elements.extend(own.into_iter().map(|share| PartnerShare {
             order_number: head.and_then(|h| h.number.clone()).unwrap_or_default(),
             ordered_at: head.map_or(row.created_at, |h| h.created_at),
             period_key: period.map(str::to_owned),
@@ -292,11 +313,46 @@ async fn shares(
             model: model.clone(),
         }));
     }
-    Ok(RecordPage {
+    let page = RecordPage {
         elements,
         total: page.total,
         next_cursor: page.next_cursor,
-    })
+    };
+    Ok((page, theirs))
+}
+
+/// What the rentals and booked times are about, by their records.
+struct Titles(HashMap<String, String>);
+
+impl Titles {
+    async fn read(
+        conn: &mut PgConnection,
+        tenant: &str,
+        (rentals, windows): (&[RentalRecord], &[ReservationRecord]),
+        reader: Reader<'_>,
+    ) -> Result<Self> {
+        let rented = rentals.iter().map(|row| &row.order_id);
+        let booked = windows.iter().filter_map(|row| row.order_id.as_ref());
+        let orders: BTreeSet<&String> = rented.chain(booked).collect();
+        let orders: Vec<String> = orders.into_iter().cloned().collect();
+        let steps = steps_of_orders(&mut *conn, tenant, &orders).await?;
+        let names = LineNames::of_orders(conn, tenant, &orders, reader).await?;
+        let mut of_record: BTreeMap<&str, Vec<&OrderStep>> = BTreeMap::new();
+        for step in &steps {
+            if let Some(record) = &step.record {
+                of_record.entry(window_of(record)).or_default().push(step);
+            }
+        }
+        let titles = of_record.into_iter().filter_map(|(record, steps)| {
+            let told = names.of_steps(steps.into_iter()).join(", ");
+            (!told.is_empty()).then(|| (record.to_owned(), told))
+        });
+        Ok(Self(titles.collect()))
+    }
+
+    fn of(&self, record: &str) -> Option<String> {
+        self.0.get(record).cloned()
+    }
 }
 
 async fn read(
@@ -304,8 +360,13 @@ async fn read(
     tenant: &str,
     customer: String,
     company: Option<&str>,
+    locale: &str,
 ) -> Result<BuyerCommerce> {
     let (settings, _) = super::shop_settings(&a.core, tenant).await?;
+    let reader = Reader {
+        locale,
+        main: &settings.main_locale,
+    };
     let mut tx = a.core.db.begin_read_snapshot().await?;
     let active = ActiveModels::read(&mut tx, tenant, &settings.active_business_models).await?;
     let owner = owner(a, &mut tx, tenant, customer, company).await?;
@@ -323,10 +384,13 @@ async fn read(
     let rentals = record_lists::rentals(&mut tx, tenant, &filter).await?;
     let reservations = windows::reservations(&mut tx, tenant, &filter).await?;
     let agreements = record_lists::agreements(&mut tx, tenant, &filter).await?;
-    let shares = match &owner.partner {
-        Some(partner) => Some(shares(&mut tx, tenant, partner, &active).await?),
-        None => None,
-    };
+    let now = economic_time::seconds(&mut *tx, tenant).await?;
+    let (mut shares, mut needed) = (None, None);
+    if let Some(partner) = &owner.partner {
+        let (page, orders) = self::shares(&mut tx, tenant, partner, &active, reader).await?;
+        shares = Some(page);
+        needed = Some(appointments(&mut tx, tenant, (partner, &orders), now, reader).await?);
+    }
     let mut order_state_labels = BTreeMap::new();
     if shares
         .as_ref()
@@ -346,7 +410,14 @@ async fn read(
                 .is_some_and(|page| page.next_cursor.is_some()),
         ),
     ];
-    let names = SoldNames::of_orders(&mut tx, tenant, &owner.orders).await?;
+    let names = SoldNames::of_orders(&mut tx, tenant, &owner.orders, reader).await?;
+    let titles = Titles::read(
+        &mut tx,
+        tenant,
+        (&rentals.elements, &reservations.elements),
+        reader,
+    )
+    .await?;
     let model = |order: &str, lock: &Option<String>| {
         names.titled(order, active.model_name(lock.as_deref()))
     };
@@ -356,7 +427,7 @@ async fn read(
         .filter_map(|rental| rental.allocation_id.clone())
         .collect();
     let answer = BuyerCommerce {
-        now: veyndo_core::economic_time::seconds(&mut *tx, tenant).await?,
+        now,
         entitlements,
         usage,
         rentals: rentals
@@ -364,6 +435,7 @@ async fn read(
             .into_iter()
             .map(|row| Rental {
                 model: model(&row.order_id, &row.model_lock),
+                title: titles.of(&row.id),
                 id: row.id,
                 order_id: row.order_id,
                 resource_key: row.resource_key,
@@ -388,6 +460,7 @@ async fn read(
                 let order_id = row.order_id?;
                 Some(Booked {
                     model: model(&order_id, &row.model_lock),
+                    title: titles.of(&row.id),
                     id: row.id,
                     order_id,
                     resource_key: row.resource_key,
@@ -415,6 +488,7 @@ async fn read(
             })
             .collect(),
         shares: shares.map(|page| page.elements),
+        appointments: needed,
         order_numbers: order_numbers(&mut *tx, tenant, &owner.orders).await?,
         order_state_labels,
         more: more
@@ -434,6 +508,7 @@ pub(super) async fn buyer_commerce_http(
 ) -> Result<Json<Value>> {
     let (tenant, email) = crate::accounts::identity(&a, &h).await?;
     let customer = veyndo_customers::store::customers::active_id(&a, &tenant, &email).await?;
-    let answer = read(&a, &tenant, customer, query.company.as_deref()).await?;
+    let locale = header(&h, "x-commerce-locale").unwrap_or_default();
+    let answer = read(&a, &tenant, customer, query.company.as_deref(), locale).await?;
     Ok(Json(serde_json::to_value(answer).map_err(super::internal)?))
 }

@@ -2484,7 +2484,13 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["rentals", "bookings", "agreements", "payouts"]
+            "enum": [
+              "rentals",
+              "bookings",
+              "agreements",
+              "payouts",
+              "appointments"
+            ]
           },
           "heading": { "type": "string", "minLength": 1, "maxLength": 200 },
           "records": {

@@ -632,11 +632,14 @@ def named_offer():
     with urllib.request.urlopen(urllib.request.Request(SERVERS[0] + invoice['pdfPath'], headers=AH), timeout=60) as response:
         printed = response.read()
     assert b'Werkstatttag' in printed and b'Tag an der Werkbank' not in printed, printed[:2000]
-    listed = lambda kind: [row for row in call(COMMERCE + f'records/{kind}?limit=50&order={order}', headers=AH)['elements'] if row['orderId'] == order]
-    names = {kind: [row['model']['title'] for row in listed(kind)] for kind in ('agreements', 'reservations', 'entitlements')}
-    assert names == {kind: ['Werkstatttag'] for kind in names}, names
-    owed = call(COMMERCE + f'orders/{order}/obligations', headers=AH)
-    assert owed['model']['title'] == 'Werkstatttag', owed['model']
+    # The team reads the version that was sold in its own language, not in the one of the buyer; the name it got since changes nothing.
+    for locale, name in (('de-DE', 'Werkstatttag'), ('en-GB', TEXTS['en']['name']), ('es-ES', TEXTS['en']['name'])):
+        reader = {**AH, 'x-commerce-locale': locale}
+        listed = lambda kind: [row for row in call(COMMERCE + f'records/{kind}?limit=50&order={order}', headers=reader)['elements'] if row['orderId'] == order]
+        names = {kind: [row['model']['title'] for row in listed(kind)] for kind in ('agreements', 'reservations', 'entitlements')}
+        assert names == {kind: [name] for kind in names}, names
+        owed = call(COMMERCE + f'orders/{order}/obligations', headers=reader)
+        assert owed['model']['title'] == name, owed['model']
     # An access right goes by the line that grants it, for the account and for the token of the cart that bought it.
     held = call('/store-api/commerce/entitlements/' + german.cart['id'], headers=german.headers)['entitlements']
     assert [[row['title'] for row in rows] for rows in (german.records('entitlements'), held)] == [labels[1:]] * 2, held

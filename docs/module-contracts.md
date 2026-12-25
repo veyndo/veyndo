@@ -18,7 +18,7 @@ Required, optional, projection and host describe the target installation contrac
 | [identity](#identity) | `identity.principal@1.0.0` | 2 | 0 | 3 | 71 | 4 | 42 | 7 |
 | [inference](#inference) | `inference.models@1.0.0` | 1 | 0 | 1 | 0 | 0 | 0 | 1 |
 | [intelligence](#intelligence) | `intelligence.proposals@1.0.0` | 10 | 13 | 8 | 240 | 58 | 68 | 17 |
-| [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 3 | 2 | 0 | 3 | 6 | 1 |
+| [inventory](#inventory) | `inventory.reservations@1.0.0` | 3 | 4 | 2 | 0 | 3 | 6 | 1 |
 | [marketing](#marketing) | `marketing.rules@1.1.0` | 7 | 3 | 4 | 173 | 9 | 14 | 0 |
 | [orders](#orders) | `orders.fulfilment@1.0.0` | 5 | 12 | 7 | 209 | 29 | 47 | 17 |
 | [payments](#payments) | `payments.settlement@1.0.0` | 6 | 8 | 8 | 49 | 13 | 45 | 25 |
@@ -247,6 +247,7 @@ Accept resource quantities from a resolver and own the final capacity lock.
 - `core.kernel_agreement_names` · read: the record lists filter by the model an order follows, which the names of its agreement carry, inside the one paged statement (record_lists/reservations.sql)
 - `core.kernel_agreements` · read: the record lists filter by the model an order follows, which only its agreement names, inside the one paged statement (record_lists/reservations.sql)
 - `core.kernel_allocations` · read: which windows the kernel does not hold yet is asked in one statement (allocations.rs)
+- `core.kernel_offers` · read: the offer an agreement was made on names the partners who get a share, which decides inside one statement whose booked times these are (record_lists/partner_windows.sql)
 
 ## marketing
 

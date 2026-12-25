@@ -1,4 +1,4 @@
-/** The partner portal: the offers a company takes part in, the orders it earned a share of and what the shop paid out. Shares of other partners are never read. */
+/** The partner portal: when a company is needed, the offers it takes part in, the orders it earned a share of and what the shop paid out. Shares of other partners are never read. */
 import { useState } from "react";
 import CommerceLayout from "../../../../../extensions/apps/site-builder/storefront/CommerceLayout";
 import type { CompanyContext } from "../../../../../frontend/src/shared/b2b/types";
@@ -91,6 +91,7 @@ export default function PartnerPortal({
         sections={{
           payouts: (
             <>
+              <RecordPanel kind="appointments" locale={locale} />
               <RecordPanel kind="payouts" locale={locale} />
               <PartnerOffers company={company.companyId} />
             </>

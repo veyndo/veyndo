@@ -1,0 +1,62 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.name AS \"order_id!\", coalesce(f.evidence->>'line', n.node_key) AS \"line_id!\", n.type_uri,\n                  n.state IN ('ready','pending') AS \"open!\", f.evidence->>'record' AS record\n           FROM kernel_agreement_names m\n           JOIN kernel_obligations n ON n.tenant=$1 AND n.agreement_id=m.agreement_id\n           LEFT JOIN kernel_attestations f ON f.tenant=$1 AND f.agreement_id=m.agreement_id AND f.obligation_id=n.id\n             AND f.attestation_type='line.claimed'\n           WHERE m.tenant=$1 AND m.name=ANY($2) AND m.rank<=1\n           ORDER BY m.name, n.node_key",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "order_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_agreement_names",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "line_id!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "type_uri",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kernel_obligations",
+            "name": "type_uri"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "open!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "record",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "2f0c8aa680f92bcb3d04959d9728b768e69e91217ade376b5202e0afa0b6aeae"
+}

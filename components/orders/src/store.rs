@@ -19,6 +19,7 @@ pub mod offer_names;
 pub mod order_list;
 pub mod order_mutation;
 pub mod order_reads;
+pub mod order_steps;
 pub mod order_totals;
 pub mod owed_facts;
 pub mod payment_ledger;

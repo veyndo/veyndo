@@ -1,4 +1,4 @@
-/** Record list part: what the shop keeps for the reader after the purchase — rentals, booked times, contracts and payouts — with their state, time and amounts. */
+/** Record list part: what the shop keeps for the reader after the purchase — rentals, booked times, contracts and, for a partner, payouts and the times he is needed at — with their state, time and amounts. */
 import { useState } from "react";
 import { z } from "zod";
 import { Button } from "../ui";
@@ -21,6 +21,7 @@ export const recordKind = z.enum([
   "bookings",
   "agreements",
   "payouts",
+  "appointments",
 ]);
 export type RecordListKind = z.infer<typeof recordKind>;
 /** Rows shown before the reader asks for the others. */

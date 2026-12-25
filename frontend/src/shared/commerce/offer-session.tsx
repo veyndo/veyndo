@@ -82,6 +82,8 @@ export type BuyerRental = {
   id: string;
   orderId: string;
   resourceKey: string;
+  /** What is rented as the shop calls it; an older server names the pool only. */
+  title?: string;
   state: string;
   startsAt: number | null;
   dueAt: number | null;
@@ -95,6 +97,8 @@ export type BuyerBooking = {
   id: string;
   orderId: string;
   resourceKey: string;
+  /** What is booked as the shop calls it; an older server names the pool only. */
+  title?: string;
   startsAt: number;
   endsAt: number;
   quantity: number;
@@ -132,6 +136,19 @@ export type PartnerShare = {
   currencyScale: number;
   model: RecordModel;
 };
+/** A time the reader's company is needed at as a partner of the shop. */
+export type PartnerAppointment = {
+  id: string;
+  orderNumber: string;
+  startsAt: number;
+  endsAt: number;
+  quantity: number;
+  resourceKey: string;
+  /** What the partner does then, in the words of the offer. */
+  work: string[];
+  offer?: string;
+};
+
 export type BuyerCommerce = {
   entitlements: BuyerEntitlement[];
   usage: BuyerUsage[];
@@ -140,6 +157,8 @@ export type BuyerCommerce = {
   agreements: BuyerAgreement[];
   /** Only for an employee who may see what the shop pays the company. */
   shares?: PartnerShare[];
+  /** There where the shares are; an older server does not name them. */
+  appointments?: PartnerAppointment[];
   /** The time of the shop in seconds; a guest's rights come without it. */
   now?: number;
   /** The number of each order the records name. */
@@ -156,6 +175,7 @@ const records = (answer: Partial<BuyerCommerce> | null): BuyerCommerce => ({
   reservations: answer?.reservations ?? [],
   agreements: answer?.agreements ?? [],
   shares: answer?.shares,
+  appointments: answer?.appointments,
   now: answer?.now,
   orderNumbers: answer?.orderNumbers ?? {},
   orderStateLabels: answer?.orderStateLabels ?? {},
@@ -612,11 +632,18 @@ export function useCapacity(resource: string, time = resource) {
 
 /** The signed-in customer's own records, or those of the company the section stands for. A guest has the rights bought with the open cart and nothing else; a preview has nothing to read. */
 export function useBuyerCommerce() {
-  const { scope, request, buyer, guestRights, company = "" } = useOfferShop();
+  const {
+    scope,
+    locale = "",
+    request,
+    buyer,
+    guestRights,
+    company = "",
+  } = useOfferShop();
   const guest = buyer === "guest" ? guestRights : undefined;
   const enabled = buyer === "customer" || guest !== undefined;
   const query = useQuery<BuyerCommerce>(
-    ["offers", scope, "buyer", guest?.cart ?? "", company],
+    ["offers", scope, "buyer", guest?.cart ?? "", company, locale],
     async () =>
       records(
         guest

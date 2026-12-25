@@ -1095,6 +1095,13 @@ const words = {
   duty: ["Step", "Schritt", "Étape", "Paso"],
   dutyState: ["Status", "Status", "Statut", "Estado"],
   dutyParty: ["Who", "Wer", "Qui", "Quién"],
+  partnerCompany: ["A partner", "Ein Partner", "Un partenaire", "Un socio"],
+  forTheShop: [
+    "on behalf of your business",
+    "im Auftrag deines Unternehmens",
+    "pour le compte de votre entreprise",
+    "en nombre de tu empresa",
+  ],
   dutyDue: ["Due", "Fällig", "Échéance", "Vence"],
   markedOverdue: [
     "Overdue; the shop noted it on {date}",

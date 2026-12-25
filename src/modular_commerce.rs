@@ -103,6 +103,7 @@ mod offer_versions;
 mod offers;
 mod partner_accounts;
 mod partner_debts;
+mod partner_work;
 mod plans;
 pub(crate) mod playable;
 mod published;

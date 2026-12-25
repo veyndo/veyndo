@@ -1,0 +1,92 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- The next booked times of the orders a partner takes part in. The offer an agreement was made on names the partners who get\n-- a share, also those of a composition inside it; `$3` are the orders somebody gave the partner a share of by hand.\nWITH theirs AS MATERIALIZED (\n  SELECT o.id, o.offer_version FROM kernel_offers o\n  WHERE o.tenant=$1 AND jsonb_path_exists(o.parameters, '$.**.shares[*].partyId ? (@ == $party)', jsonb_build_object('party',$2::text))\n)\nSELECT w.id, w.order_id AS \"order_id!\", w.resource_key, w.starts_at, w.ends_at, w.quantity\nFROM capacity_allocations w\nJOIN kernel_agreement_names m ON m.tenant=$1 AND m.name=w.order_id AND m.rank<=1\nJOIN kernel_agreements a ON a.tenant=$1 AND a.id=m.agreement_id\nWHERE w.tenant=$1 AND w.order_id IS NOT NULL AND w.state='committed' AND w.ends_at>$4\n  AND (w.order_id=ANY($3) OR EXISTS (SELECT 1 FROM theirs t WHERE t.id=a.offer_id AND t.offer_version=a.offer_version))\nORDER BY w.starts_at, w.id LIMIT $5\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "order_id!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "order_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "resource_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "resource_key"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "starts_at",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "starts_at"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "ends_at",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "ends_at"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "quantity",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "capacity_allocations",
+            "name": "quantity"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "TextArray",
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "9f2e815a4257b1a4586e7ccf6b59a1f0ce84902dd426cfeabf8f26643b98ac99"
+}

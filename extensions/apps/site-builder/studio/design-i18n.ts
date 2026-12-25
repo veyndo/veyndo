@@ -137,6 +137,12 @@ const words = {
     "Versements aux partenaires",
     "Pagos a socios",
   ],
+  partAppointments: [
+    "Partner appointments",
+    "Einsätze der Partner",
+    "Interventions des partenaires",
+    "Citas de los socios",
+  ],
   partProduct: ["Product", "Produkt", "Produit", "Producto"],
   partChooseProduct: [
     "Choose a product",

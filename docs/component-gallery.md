@@ -2872,7 +2872,7 @@ What a customer, company or partner keeps after the purchase: rentals with retur
 
 | Prop | Type | Required | Default |
 | --- | --- | --- | --- |
-| `kind` | "rentals" \| "bookings" \| "agreements" \| "payouts" | yes |  |
+| `kind` | "rentals" \| "bookings" \| "agreements" \| "payouts" \| "appointments" | yes |  |
 | `heading` | string | no |  |
 | `records` (host data) | object[] | yes |  |
 | `more` (host data) | boolean | no |  |

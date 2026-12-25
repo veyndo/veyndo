@@ -688,7 +688,7 @@ async fn read(
         }
     };
     let orders = elements.orders();
-    let names = SoldNames::of_orders(&mut *conn, tenant, &orders)
+    let names = SoldNames::of_orders(&mut *conn, tenant, &orders, reader)
         .await?
         .with_agreements(&mut *conn, tenant, &elements.agreements_by_hand(), reader)
         .await?;

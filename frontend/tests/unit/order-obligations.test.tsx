@@ -1,5 +1,6 @@
 /** What an order still owes on the order page: every state of a step, who owes it, the next action, and an honest failure. */
 import {
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -128,6 +129,34 @@ describe("what an order still owes", () => {
     expect(closed).toHaveTextContent("Done");
     expect(closed).toHaveTextContent("Cancelled");
     expect(closed).toHaveTextContent("Payment provider");
+  });
+
+  it("names the partner who does a step for the shop, and only says that it is one where the member may not read companies", async () => {
+    const work = () =>
+      owed({
+        obligations: [
+          step("work", "veyndo:commitment:provide_service", "ready", {
+            partners: ["c-1"],
+          }),
+          step("ship", "veyndo:obligation:shipment", "ready"),
+        ],
+      });
+    const companies = [{ id: "c-1", data: { name: { en: "Rosa Keller" } } }];
+    show((path) => (path === "/api/b2b/companies" ? { companies } : work()));
+    await screen.findByText("Rosa Keller");
+    const mine = () => screen.getAllByRole("row").slice(1);
+    expect(mine()[0]).toHaveTextContent(
+      "Rosa Kelleron behalf of your business",
+    );
+    expect(mine()[1]).toHaveTextContent("Your business");
+    cleanup();
+    show((path) =>
+      path === "/api/b2b/companies"
+        ? Promise.reject(new Error("Not allowed"))
+        : work(),
+    );
+    await screen.findByText("A partner");
+    expect(mine()[0]).not.toHaveTextContent("c-1");
   });
 
   it("shows the day a step is promised for, in whatever zone the reader sits", async () => {

@@ -1,4 +1,4 @@
-/** What the shop keeps for the reader after the purchase: rentals with returns and deposits, booked times, contracts and, for a partner company, its payouts. Account, portals and placed site sections render exactly this. */
+/** What the shop keeps for the reader after the purchase: rentals with returns and deposits, booked times, contracts and, for a partner company, its payouts and the times it is needed at. Account, portals and placed site sections render exactly this. */
 import {
   periodText,
   recordKindText,
@@ -61,7 +61,7 @@ export function recordRows(
         const out = r.state === "handed_over";
         return {
           id: r.id,
-          title: r.resourceKey,
+          title: r.title || r.resourceKey,
           state: r.state as RecordListRow["state"],
           late: out && r.dueAt !== null && r.dueAt < now,
           startsAt: out ? undefined : (r.startsAt ?? undefined),
@@ -82,7 +82,7 @@ export function recordRows(
     case "bookings":
       return data.reservations.map((b) => ({
         id: b.id,
-        title: b.resourceKey,
+        title: b.title || b.resourceKey,
         state: b.state as RecordListRow["state"],
         startsAt: b.startsAt,
         endsAt: b.endsAt,
@@ -99,6 +99,20 @@ export function recordRows(
         open: a.openObligations,
         ...order(a.orderId),
       }));
+    case "appointments":
+      return (data.appointments ?? []).map((one) => {
+        const work = one.work.join(", ");
+        return {
+          id: one.id,
+          title: work || one.offer || one.resourceKey,
+          state: "committed",
+          startsAt: one.startsAt,
+          endsAt: one.endsAt,
+          count: one.quantity,
+          model: work ? one.offer : undefined,
+          orderNumber: one.orderNumber || undefined,
+        };
+      });
     case "payouts":
       return (data.shares ?? []).flatMap((s, index, all) => {
         const { state, currency, currencyScale: scale } = s;
@@ -141,6 +155,7 @@ const source = {
   bookings: "reservations",
   agreements: "agreements",
   payouts: "shares",
+  appointments: "appointments",
 } as const satisfies Record<RecordListKind, string>;
 
 /** One list of the reader's records with its loading, empty and withheld states. */
@@ -200,7 +215,11 @@ export function RecordPanel({
                   ? "recordsSignIn"
                   : kind === "payouts" && (!company || !data?.shares)
                     ? "recordsNoPayouts"
-                    : "recordsEmpty",
+                    : kind !== "appointments"
+                      ? "recordsEmpty"
+                      : company && data?.appointments
+                        ? "recordsNoAppointments"
+                        : "recordsNoPartner",
         )}
       </p>
     </section>
