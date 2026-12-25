@@ -6,8 +6,8 @@
     "DB_RUNTIME_PASSWORD": "${fn.randomSecret(32, 'hex')}",
     "DB_TENANT_PASSWORD": "${fn.randomSecret(32, 'hex')}",
     "DB_CONNECTOR_PASSWORD": "${fn.randomSecret(32, 'hex')}",
-    "PLATFORM_SECRET_KEY": "${fn.randomSecret(48, 'hex')}",
-    "FACT_SIGNING_SEED": "${fn.randomSecret(48, 'hex')}",
+    "PLATFORM_SECRET_KEY": "${fn.randomSecret(64, 'hex')}",
+    "FACT_SIGNING_SEED": "${fn.randomSecret(64, 'hex')}",
     "DATASET_CUSTOMER_PASSWORD": "${fn.randomSecret(24, 'hex')}"
   },
   "options": {
@@ -79,8 +79,8 @@
                       "DB_RUNTIME_PASSWORD": "${args.DB_RUNTIME_PASSWORD}",
                       "DB_TENANT_PASSWORD": "${args.DB_TENANT_PASSWORD}",
                       "DB_CONNECTOR_PASSWORD": "${args.DB_CONNECTOR_PASSWORD}",
-                      "PLATFORM_SECRET_KEY": "${args.PLATFORM_SECRET_KEY}",
-                      "FACT_SIGNING_SEED": "${args.FACT_SIGNING_SEED}"
+                      "PLATFORM_SECRET_KEY": "${fn.slice(args.PLATFORM_SECRET_KEY, 0, 64)}",
+                      "FACT_SIGNING_SEED": "${fn.slice(args.FACT_SIGNING_SEED, 0, 64)}"
                     },
                     "files": {}
                   },

@@ -39,6 +39,8 @@ or page verifier, so staging covers neither app deliveries nor a new generated p
 Secrets never appear in the template:
 `argumentOverrides` generate the login passwords, `PLATFORM_SECRET_KEY` and
 `FACT_SIGNING_SEED` with `fn.randomSecret`, and the group `staging-shared` carries them.
+Core needs exactly 64 hexadecimal characters for the last two. Northflank does not say whether the
+length of a random secret counts characters or bytes, so the group takes the first 64.
 The owner URI and admin login are linked only into the restricted group `staging-owner`
 (the setup jobs and `staging-dataset`), never into Core. Core composes its connection URLs from these values
 with Northflank runtime `${VAR}` references; the template writes those references through

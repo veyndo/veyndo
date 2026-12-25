@@ -4650,6 +4650,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/testing/sitecustomize.py](../scripts/testing/sitecustomize.py) | Opt-in subprocess instrumentation for synthetic verification; never loaded by production. |
 | [scripts/testing/source_inventory.py](../scripts/testing/source_inventory.py) | Generate/check exact production and verification module inventory; listings are not coverage. |
 | [scripts/testing/spending.py](../scripts/testing/spending.py) | People who spend within limits, over HTTP: customers who link a personal agent, the agent as an MCP client, and employees who buy for a purchasing unit. |
+| [scripts/testing/staging_template_test.py](../scripts/testing/staging_template_test.py) | The Northflank staging template: every reference and argument exists, and its generated keys have the shape Core accepts. |
 | [scripts/testing/streaming_pair.py](../scripts/testing/streaming_pair.py) | A disposable PostgreSQL primary with one streaming standby, in one container of its own or from native server tools. |
 | [scripts/testing/stripe_fixture.py](../scripts/testing/stripe_fixture.py) | Deterministic Stripe API fixture for the Stripe provider suite: recorded response shapes, idempotency replay, connected-account scoping; no network and no real keys. |
 | [scripts/testing/test_ci_gate.py](../scripts/testing/test_ci_gate.py) | Negative controls for required-job admission and transferred coverage evidence. |
