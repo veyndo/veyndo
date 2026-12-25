@@ -903,8 +903,8 @@
     },
     "components/apps/src/domain/event_projection.rs": {
       "status": "unproved",
-      "sha256": "490a46219e95e5e8b9772892c21dc76210d370a558d411931b5a107280324057",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "4d10c0dc249128ae836b9a9683e31faa2d39b9545f5eaa5d90c464e5964976b6",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/apps/src/domain/event_signature.rs": {
       "status": "unproved",
@@ -1318,8 +1318,8 @@
     },
     "components/apps/src/service/event_delivery.rs": {
       "status": "unproved",
-      "sha256": "8a931d6a957bbe827fdde95046b19454ab3a9cefbee83a8184b84d71e6889d7f",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "b5860a02f5e8a75929de0b660b3697cb5d6a0b1e0f0f61a3067df6f805cd96f6",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/apps/src/service/example_runs.rs": {
       "status": "unproved",
@@ -1908,8 +1908,8 @@
     },
     "components/b2b/src/store/purchase.rs": {
       "status": "reviewed-binding",
-      "sha256": "64ca081ff74cad785d8a791bebf6c4b30b8ea8d5fe9b050c03639db448d27065",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "b1b21fb51c824a62d43581b7ba94b6a714f03450594f9e2accb3653c8c0f358c",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/b2b/src/store/quotes.rs": {
       "status": "unproved",
@@ -2338,8 +2338,8 @@
     },
     "components/catalog/src/store/references.rs": {
       "status": "unproved",
-      "sha256": "087c743b3e7295c264d23b419555b2380e954f7c8c1fe730be02b9ad01f2432a",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "7e0fc8027865778e911d64f051880a7bae22c3262c9190736df3f3efb80ef636",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/catalog/src/store/reviews.rs": {
       "status": "unproved",
@@ -2358,8 +2358,8 @@
     },
     "components/catalog/src/store/staging.rs": {
       "status": "unproved",
-      "sha256": "d6f53a2a8909aee33702f4bfaf55aed9a737b63ef7ff5297b9e6b44d064bd91d",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "87313355f59055a2fdcc8532353ecd9bf2308c95dfe79989334e2913db5a6bd8",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/catalog/src/store/stock.rs": {
       "status": "unproved",
@@ -2428,8 +2428,8 @@
     },
     "components/catalog/src/types/product_edit.rs": {
       "status": "unproved",
-      "sha256": "705f11362a7c9b2fda3197480a254fb23e57ce661822ff335006f9b1ec180f88",
-      "review": "Localized variant option value names: new pure catalog module option_values (validation, per-locale resolution into extra.optionLabels, display); hydration, cart line labels, product detail variant label and storefront search read it; numbering, pricing and stock unchanged"
+      "sha256": "e9613b5273b19fe02d0799032fe9c2e80dc088fedf742f82d656fe649987d4aa",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/catalog/src/types/product_fields.rs": {
       "status": "unproved",
@@ -2473,8 +2473,8 @@
     },
     "components/checkout/src/domain/cart_quote.rs": {
       "status": "reviewed-binding",
-      "sha256": "390efef108e053aba506e7f1b860c087ccfb3ac0b837b44f362b336584e39579",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "338f361da59653a49eb52f87b31720bb9ba911e5078f6a00f24229bacf111db9",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/checkout/src/domain/draft_selection.rs": {
       "status": "unproved",
@@ -2503,13 +2503,18 @@
     },
     "components/checkout/src/domain/tax_lines.rs": {
       "status": "unproved",
-      "sha256": "a940a0365878c52099d923fca0be2927cfbdbb027dcab8b8e74c4fb41528fcf7",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "f67e2dffa2b640fe748439b05867b9a06f76a5efb2e2d18e8bab295e8fd80a19",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
+    },
+    "components/checkout/src/domain/travel.rs": {
+      "status": "unproved",
+      "sha256": "27e138bf15860cfdf208fcef5184b38e108342c7bf705c62cbf0a2e427239292",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/checkout/src/domain.rs": {
       "status": "unproved",
-      "sha256": "98aa60912dcbd4909e5cd45c2e4af327b2ca0e31d29c739abfaa4f6308af30ee",
-      "review": "Agent review: the buyer of a purchase comes from the account, the company or the cart; storefront access to agreements needs a proven order or seat; holds and quotes have one upper duration; the kernel refuses unknown triggers and personal data; customer erasure empties the account in one transaction. No extracted policy or its call sites changed."
+      "sha256": "b31e774c579e7e539ee8b2e797f2a13d2fd35764f6fcadfe4fba6d3325065fc4",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/checkout/src/http/buyer_identity.rs": {
       "status": "unproved",
@@ -2528,8 +2533,8 @@
     },
     "components/checkout/src/http/product_detail.rs": {
       "status": "unproved",
-      "sha256": "e2bea09fc7ac14313f8f438b121329d39bda1ce755da7fc5f190d2dc86c7c75f",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "145cd093c40159edc432d6a8ff4e21a60b8ecdf4c9526413dfc9ece0e6afb2f7",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/checkout/src/http.rs": {
       "status": "unproved",
@@ -2558,8 +2563,8 @@
     },
     "components/checkout/src/ports/policy.rs": {
       "status": "unproved",
-      "sha256": "2b77a93bd70c60cc4211a231a46a02c8769fb1db6c87e9b2f3a7ce71401f91e2",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "938909c5425504a11627158596c92018254bfd3b425b76b75c4d1667cfead81a",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/checkout/src/ports/procurement.rs": {
       "status": "unproved",
@@ -2568,8 +2573,8 @@
     },
     "components/checkout/src/ports.rs": {
       "status": "unproved",
-      "sha256": "2231337bfc70c7c4fd404be9bbddc6a26befb594884bbd124c1f888d911e50f1",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "9b3a4a3ae095dbcdc2bd4ad36924ac667fac99014e4ab817c1341a4d565c096c",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/checkout/src/service/app_adjustments.rs": {
       "status": "unproved",
@@ -2578,8 +2583,8 @@
     },
     "components/checkout/src/service/cart_projection.rs": {
       "status": "unproved",
-      "sha256": "943a6ba165a96def66b22106a9917eff8f0d6002b0ac167e65785ef73d600fcf",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "171a73ef2b3e5ea9e0ee16a55b1f5ea07ff7e71b44688c8e3ce2432e58740581",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/checkout/src/service/checkout_options.rs": {
       "status": "unproved",
@@ -2588,8 +2593,13 @@
     },
     "components/checkout/src/service/delivery.rs": {
       "status": "reviewed-binding",
-      "sha256": "ef1f49aede096f56b677991f4e19a63e63d59049fb92cc4fceb4d974d8c6ad56",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "61fc960a85d2d5ca5587c5c00381a3063e0da3d5607f372b0338c0ca856cdbd0",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
+    },
+    "components/checkout/src/service/delivery_tests.rs": {
+      "status": "unproved",
+      "sha256": "dea3f586f1fb16d533a50e40eedb81859c866ea7895c0a0f0c26c9302e1e196a",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/checkout/src/service/language.rs": {
       "status": "unproved",
@@ -2598,8 +2608,8 @@
     },
     "components/checkout/src/service/purchase/commit.rs": {
       "status": "reviewed-binding",
-      "sha256": "fc7acb1665758f7d487856553cb5e885352d44d3de2189a2cc9306b023ffb038",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "217fa3a091297f9f5efd0a29ff1781335cfba8202ef3699ebc4ae71a2ce9ff06",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/checkout/src/service/purchase/lock.rs": {
       "status": "reviewed-binding",
@@ -2608,18 +2618,23 @@
     },
     "components/checkout/src/service/purchase/price.rs": {
       "status": "reviewed-binding",
-      "sha256": "2257dd305c7aa12c2c108dcebe2b95bee8d74a5d2303a66f6b45869838f91633",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "5028775e9c0cd7dd334dddc81d59f4b19888293cc91d4c9dad4c2350b3c786ef",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/checkout/src/service/purchase.rs": {
       "status": "unproved",
       "sha256": "5ce9978b9f6baef2c8f371668f86cc4a54b1f049218acc82ffb33e75e594d8d2",
       "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
     },
+    "components/checkout/src/service/shown_prices.rs": {
+      "status": "unproved",
+      "sha256": "956c35ca6a5db3757646622f9710e974482126122e246d1d845093dad72b9099",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
+    },
     "components/checkout/src/service.rs": {
       "status": "unproved",
-      "sha256": "ad93c6f4de7bb91dcb1413c16f94cdde3f6a463d33b3a62c6f74e2b167ac0a3f",
-      "review": "The purchase transaction moves into checkout behind the purchase port"
+      "sha256": "0e4b8c5a01afd637aa3c81120643a0573b48a74909c57d7c7f73d085f8420077",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/checkout/src/store/admin_order.rs": {
       "status": "unproved",
@@ -2653,8 +2668,8 @@
     },
     "components/checkout/src/store/cart_selection.rs": {
       "status": "unproved",
-      "sha256": "c9d02906ad46b019dbaf24f84554b49b1b55a982a3802783644aab561f234253",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "21ed91404edaef7722a1bf874696a594b0aeaba1df51d5fae386602fd814f625",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/checkout/src/store/cart_signals.rs": {
       "status": "unproved",
@@ -2748,8 +2763,8 @@
     },
     "components/checkout/src/store/tax_conditions.rs": {
       "status": "unproved",
-      "sha256": "abcbd085e770a1ba0279602c246268a40d37d17194b88f17a754750b7ff707da",
-      "review": "Checkout delegates the same sales channel admission, product selection and tax condition decisions through CheckoutPolicy. The account store performs the unchanged live session query in tenant scope. Connection and share locks stay with checkout."
+      "sha256": "39dc5d021f4e78fe6d034951860e5565055a9c0495d7ad2ea2635fccf70840d1",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/checkout/src/store.rs": {
       "status": "unproved",
@@ -2773,8 +2788,8 @@
     },
     "components/checkout/tests/port_adapters.rs": {
       "status": "unproved",
-      "sha256": "9c9b2078cbf239a38bb1d6d6d4cd711f3b569a4a48a5807a540c1f2796259d38",
-      "review": "Agent review, not a human one: the payment facts behind download_admissible are read in access_unlock.rs instead of downloads.rs with the same arguments and also decide access rights; checkout and cart compare lines with published offers before pricing, publishing a model puts the next version of its offer on sale, stock writes add kernel allocations beside the unchanged product update, holds and the write authority add checks in front of existing writes, and the new domain functions are listed as unproved with their reason"
+      "sha256": "dd24ff18cc90f2ea5c6a049399a27291e072bfdb4dae4c87bf9bbdfdc75cf4af",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/checkout/tests/properties.rs": {
       "status": "unproved",
@@ -2973,8 +2988,8 @@
     },
     "components/core/src/record_page.rs": {
       "status": "unproved",
-      "sha256": "faebd2056d4df77a5218db581886dd24ce6626ae5935fb8b93cb8f87e4f7e0ac",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "33f6657e1fc1a5c1019fa9ebd93d14545e7756a607ec08f4b7b323ebe5ff9c84",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/core/src/request_context.rs": {
       "status": "unproved",
@@ -3363,8 +3378,8 @@
     },
     "components/customers/src/store/references.rs": {
       "status": "unproved",
-      "sha256": "a6a8a4071d668dfbd04d14e40126ccd1b9c319ede50ba34b08f79d54059fbb49",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "4d75e1811b32653a85130a2aa642e00bd66fe192df9bc871b68c791f6ad0f2da",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/customers/src/store/rule_customers.rs": {
       "status": "unproved",
@@ -3593,8 +3608,8 @@
     },
     "components/identity/src/store/broker.rs": {
       "status": "unproved",
-      "sha256": "0d7ca518a66d65b30f47de1daa2a762cb22cb619377bb7d17a633e0bdcf510e5",
-      "review": "Agent review (no human review) of the distribution package. A complete installation (INSTALLATION=complete) refuses to serve without its keys and services; the bundled connector service is offered under one address; frame origins, the page shell, OAuth metadata and the browser read installation addresses from settings instead of built-in ones; password recovery by mail issues a signed link bound to account, credential revision and end time, whose completion locks the account row, revokes sessions and signs nobody in; a missing or silent page verifier is named as the reason for a refused promotion. None of these files is proved. Evidence: unit tests of recovery_token, recovery_mail, runtime_config, page_shell and oauth, and the suite testing/vendor_free_install over HTTP and in Chromium."
+      "sha256": "c811e90c923c095c251ad85261fe7d25c692a9c70abd9a6f5d1196165659c78b",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/identity/src/store/credentials.rs": {
       "status": "unproved",
@@ -4558,8 +4573,8 @@
     },
     "components/inventory/src/store/allocations.rs": {
       "status": "unproved",
-      "sha256": "9b382615a7283b37f605c7df79d18ed84468a4d247fb248948e99172bb0ae04e",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "ea92ac9d2aa853fcc7102c6c4e823062073a7190a88406ba8b78f18466a13ba3",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/inventory/src/store/attempt_reservations.rs": {
       "status": "unproved",
@@ -4568,8 +4583,8 @@
     },
     "components/inventory/src/store/record_lists.rs": {
       "status": "unproved",
-      "sha256": "a560ca2940d5b07514e2529f0289d6fe753008fc7f88723a6a77973670c627e5",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "283ae130e901a76c486086c9886b43655fc313ec77a35c1cb2ec57a1616b70ed",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/inventory/src/store/reservations.rs": {
       "status": "unproved",
@@ -4638,8 +4653,8 @@
     },
     "components/marketing/src/domain/flow_projection.rs": {
       "status": "unproved",
-      "sha256": "9817c665f00b88d01f4d80fe2bd4a48b4b1b483e2d17e9af019ea6de2c125be7",
-      "review": "Agent review of the due-date package: the reviewed sources gained the billing worker, late marks, typed agreement events, facts about agreements in rules, relations between composed parts and named inputs; no extracted policy changed and no new claim is made"
+      "sha256": "5ca19ef50cb1767be0a09a272fbb07c39a02d1033698ad5b17c81fbc3d6cb363",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/marketing/src/domain/flow_steps.rs": {
       "status": "unproved",
@@ -5066,6 +5081,11 @@
       "sha256": "700f464fbda21d04282686b3bdc7c58c985e0fec9d78fa8969db00a2be1e55c3",
       "review": "V3 Phase 0 baseline classification and ReleaseLedger hardening"
     },
+    "components/orders/src/domain/older_orders.rs": {
+      "status": "unproved",
+      "sha256": "b5ac35061f8897598d2c6b8584cb50413ad69f0ac142437a02d768e3b1190c9f",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
+    },
     "components/orders/src/domain/open_obligations.rs": {
       "status": "unproved",
       "sha256": "96ad14e10f6af6450c3583acef8ca56b261e65a013931e2901eeb9afa428acb9",
@@ -5103,8 +5123,8 @@
     },
     "components/orders/src/domain/receipt_pdf.rs": {
       "status": "unproved",
-      "sha256": "d2d53775b69447f9941b6f85117dcc745b7f9566d907f28406ce4892379c026a",
-      "review": "Order list criteria, company model and receipts moved into components; kernel call sites unchanged"
+      "sha256": "e36788f8e822ea341f2b36c272ff49618b7f38355d2970940f50ac740c16f5fd",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/orders/src/domain/receipt_terms.rs": {
       "status": "unproved",
@@ -5113,8 +5133,8 @@
     },
     "components/orders/src/domain/receipt_text.rs": {
       "status": "unproved",
-      "sha256": "8c6dc854ac7f493b394064db4066d3564892d3dd547751dad39db3543b6fc8c9",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "b4e78ef9d5e2c96c1c2b08264a97bd7dbc4a88ce020b0b4b865ac02ad390a9df",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/orders/src/domain/reconciliation.rs": {
       "status": "unproved",
@@ -5138,28 +5158,33 @@
     },
     "components/orders/src/domain/returns.rs": {
       "status": "unproved",
-      "sha256": "0f65b14a342337aadce242fb4a9c36b4b8088df3b4eb42545b47bf0f69c8dcec",
-      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
+      "sha256": "e05c45897cebc6086ee9f67b225851cfeaff7871fd1ff6589a3d495ee7cd8375",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/orders/src/domain/returns_tests.rs": {
       "status": "unproved",
-      "sha256": "1a7184d9c4f356df0ab9dad230003aa2ca1a31aab8614c7a804c935710b2d73c",
-      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
+      "sha256": "8323ee25595cc499a42654e1057b68423a10ba6a3780df0e6ca589a32dd7e97a",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/orders/src/domain/shown_facts.rs": {
       "status": "unproved",
       "sha256": "2c23db2471c8670c49fb23e86c3dad5a0d4bde9968db021e0c8e386dc0ef6f17",
       "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
     },
+    "components/orders/src/domain/sold_parts.rs": {
+      "status": "unproved",
+      "sha256": "20d92d7569097ab49434a802fd8924048d3ddc8d311cf4b06ab829228e43018f",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
+    },
     "components/orders/src/domain.rs": {
       "status": "unproved",
-      "sha256": "ce8a68d2416463d24932f42e240859c787b1fbfefefe6153d6a7c400eca92aec",
-      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
+      "sha256": "24de2e0cdfd720660796e732543597175dae938bfcce5660a0f654df792b716f",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/orders/src/http/account_orders.rs": {
       "status": "unproved",
-      "sha256": "01bd7cd327eb35858b762a20b604f73da8761cbc23d5aa149dd8da19ec227938",
-      "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
+      "sha256": "ca734aea566ae340573c406557c784ffc7621609abb973a5f8f575c72dfe6233",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/orders/src/http/company.rs": {
       "status": "unproved",
@@ -5201,10 +5226,15 @@
       "sha256": "a4fad8876b463eb4427d7ad9c46605935c9ac4da8fb475a1a4b18c49496727e7",
       "review": "Checkout and orders now call host-supplied buyer account ports. Preserve locked buyer reads, tenant predicates, guest cart tokens and order ownership by stable ID. Cargo rejects reintroducing customer storage directly or transitively."
     },
+    "components/orders/src/ports/sold_offers.rs": {
+      "status": "unproved",
+      "sha256": "cc5ad80bd6badc30575a660ae8aaa6856072289d99a46605e5bf1ed4e16301df",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
+    },
     "components/orders/src/ports.rs": {
       "status": "unproved",
-      "sha256": "b30972e863830645404b489a08dc934df40b91714bb400eec3cfc3d9a2b76975",
-      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
+      "sha256": "c681013dec92c915e19ab21aea3dab857c69d636f012d3568d7226cc2b903e17",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/orders/src/service/access.rs": {
       "status": "unproved",
@@ -5218,13 +5248,18 @@
     },
     "components/orders/src/service/kernel_lifecycle.rs": {
       "status": "unproved",
-      "sha256": "10a42b4ac78ba2efb66458a3a500bb55e095334dae510af1e686a6757033ce9b",
-      "review": "Agent review of the changed sources: the action catalogue lists no step about a parcel for any sale that was paid at the register, also when nothing of it waits for its buyer; the guards that a proved kernel decides are unchanged"
+      "sha256": "eb6e826883799dd77808da72b1eea291d2c18c90991e9e334f9af784a26af3c4",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/orders/src/service/next_steps.rs": {
       "status": "unproved",
       "sha256": "b4264bdebf7538d7f6129d09eddea32759487d34dd5ffe749160ca541f9f965c",
       "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
+    },
+    "components/orders/src/service/older_orders.rs": {
+      "status": "unproved",
+      "sha256": "37784b3d3c59bfb4290f4ea8d8f9d3d6704bd9dc69df34a4933938ea1b6f05b3",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/orders/src/service/order_stage.rs": {
       "status": "unproved",
@@ -5253,8 +5288,8 @@
     },
     "components/orders/src/service.rs": {
       "status": "unproved",
-      "sha256": "64463dcca9c8efb7893458f91b593f06bff4aee6198b614148f40377aae89a9b",
-      "review": "Agent review of the changed sources: goods that come back are counted per article and parcel before the order, its agreement, the money and the stock change in one transaction; the hand-over of a register sale, the state of a split and the marks of the listing add no rule that a proved kernel decides"
+      "sha256": "78057c4faa10c6b74e7b01e96dd1604a0c802d7958071cccb9f5643dd6502971",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/orders/src/store/account_orders.rs": {
       "status": "unproved",
@@ -5338,8 +5373,8 @@
     },
     "components/orders/src/store/offer_names.rs": {
       "status": "unproved",
-      "sha256": "395e2a62551a2f6c7ab08be67b1877896c0664d600c19206ec2c566ea1af532c",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "bbf1ad14fa32e2d88ab1e5acc935e5a80d974e813fd6c1549773edf2b0225573",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/orders/src/store/order_list.rs": {
       "status": "unproved",
@@ -5353,8 +5388,13 @@
     },
     "components/orders/src/store/order_reads.rs": {
       "status": "unproved",
-      "sha256": "72b647734340e1710939323be35bcc55d1a5920035fbf6b6731b77e541fab69a",
-      "review": "Agent review: histories and order activities read the names of the members of the live shop, and the list of divided payments leaves the share of the shop out of what is open; the read rules carry no proved claim, no amount or state is computed differently"
+      "sha256": "a633a7e8807c6f52a358aa3f89ea83b0136b8db39712c034a883a1915bf51411",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
+    },
+    "components/orders/src/store/order_steps.rs": {
+      "status": "unproved",
+      "sha256": "9561046c8716d2146a0dd9378479d115227101d93106201b03dccb7499153dcb",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/orders/src/store/order_totals.rs": {
       "status": "unproved",
@@ -5383,13 +5423,13 @@
     },
     "components/orders/src/store/receipts.rs": {
       "status": "unproved",
-      "sha256": "06f9e88a602c9d6726c164ea4b52040354d19fde9765f7f01a615653a334e8b9",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "0875785fc44e10fd12eded55b12e554d58e591ba297464e61570bb28d1c899eb",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/orders/src/store/record_lists.rs": {
       "status": "unproved",
-      "sha256": "e9ef4ea1f314bb2894d62c213b20c384d8ffc48c026a23d675ce3b5f745d852a",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "4185a13a61085e0bc3aa2af17658f99a9a889889c4db422157016142caf4d9b6",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/orders/src/store/redacted_reads.rs": {
       "status": "unproved",
@@ -5398,8 +5438,8 @@
     },
     "components/orders/src/store/references.rs": {
       "status": "unproved",
-      "sha256": "835ff00a9a90579b6d4fd18c7b231008778982d077284d542dfd16d1a67dbdbc",
-      "review": "Agent review: the shared capabilities join the fifth round; a taken model is published like an imported one, the reviewed kernel sources keep their transitions"
+      "sha256": "bb7f161e773086b67e8ff96ab92010d0138751bd484b06ea37691c4dbc4fd41c",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/orders/src/store/report_orders.rs": {
       "status": "unproved",
@@ -5433,8 +5473,8 @@
     },
     "components/orders/src/store.rs": {
       "status": "unproved",
-      "sha256": "e2b55eb28c07ce074070a60350252939a56a773ba1ed6b8b6a49dea1405a982b",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "53838ad15720470e27b297673bc4481c06afad0f4a3f0190a83d84ebf1b44e80",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/orders/src/types/events.rs": {
       "status": "unproved",
@@ -5448,8 +5488,8 @@
     },
     "components/orders/src/types/order_document.rs": {
       "status": "unproved",
-      "sha256": "189f5a9cb3e0ba56d5cd23e855a12ad13a9e3cdfc40036860a54b65756a7d247",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "fb664f70d80eb313ddb558354b60ae3575d17f1f8636379af5097536650f6e50",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/orders/src/types/source_record.rs": {
       "status": "unproved",
@@ -5873,8 +5913,8 @@
     },
     "components/payments/src/store/split_list.rs": {
       "status": "unproved",
-      "sha256": "4ca0ea2254297e9acb65b8aca5631c447186cbf225673b5e95d7f06e967b131d",
-      "review": "Agent review: the list of splits a partner owes money of holds the same splits its figure counts, a debt without an agreement is named before the shop writes on agreements only, and a reference is kept as one line; no amount and no step changes"
+      "sha256": "d958057cb6d9d6243b5df3bf4c3b43fd186977c6c0e01243e8df2f15125fd21c",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/payments/src/store/subscriptions.rs": {
       "status": "unproved",
@@ -6043,8 +6083,8 @@
     },
     "components/pricing/src/domain/customer/address.rs": {
       "status": "unproved",
-      "sha256": "8f2f5f39eedbd03ad9096fd811a013691fa8b2671c096eebfea14c7b75ff6207",
-      "review": "Unit tests for every public domain function of the components; no production code changed"
+      "sha256": "528ea46487ef8d71f7336ad7a996f31dd3ef4392a6cef0ab207a1d9906785655",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/pricing/src/domain/customer/contact.rs": {
       "status": "unproved",
@@ -6093,8 +6133,8 @@
     },
     "components/pricing/src/domain/offer.rs": {
       "status": "unproved",
-      "sha256": "ec95e7d97d910a38b610d40c508927a4a448c8e695ab79757fe4f91035644762",
-      "review": "P0 A1 close_billing_period_in_conn and first-class ChargeKind::Milestone"
+      "sha256": "4a9f980a35053a52416d3b3f18c886cd130766f09904f1084c22126d3691196b",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/pricing/src/domain/pricing.rs": {
       "status": "reviewed-binding",
@@ -6146,6 +6186,11 @@
       "sha256": "20d208df662820d0cb1172279abb6de51e10fcb9ff898a3fb74f314ad34a145a",
       "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
     },
+    "components/pricing/src/service/agreed_words.rs": {
+      "status": "unproved",
+      "sha256": "202afd30a0a1bd7e7b322ad1f012312a6792a451803e37d4cfcb457bf1065c88",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
+    },
     "components/pricing/src/service/conversion.rs": {
       "status": "unproved",
       "sha256": "5d693a0e3117f2882a5896d10d3a57ecd6ee1e139aa088f115e188bbddd96ab3",
@@ -6183,8 +6228,8 @@
     },
     "components/pricing/src/service.rs": {
       "status": "unproved",
-      "sha256": "05a9595e67ecb757f967bb9a3b66d4633fdf521c34fbffc989850a49378850b2",
-      "review": "Price job worker moved into components/pricing behind a catalogue port"
+      "sha256": "d4478d22e80af4aef1a54d1630c24b4b4b215673c6f227b5c95497863ec70902",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/pricing/src/store/currency_usage.rs": {
       "status": "unproved",
@@ -6208,8 +6253,8 @@
     },
     "components/pricing/src/store/usage_periods.rs": {
       "status": "unproved",
-      "sha256": "6b0b4a6ffe98dc51f8ce86c664b1d8fdac51870f005aa4e94018faac865dc274",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "6cfb99d7a117d10f91d166fd586d04ce8872ca4d195855308ee85429f28f812f",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/pricing/src/store.rs": {
       "status": "unproved",
@@ -7148,8 +7193,8 @@
     },
     "components/studio/src/store/staging_clone.rs": {
       "status": "unproved",
-      "sha256": "0e655f3de61fb9a8ba14b2ca095145647dd8c18ed8a982114a51fd97400b56f1",
-      "review": "Agent review of the merged kernel, host, navigation, access, site and studio packages: the extracted rules keep their meaning, the changed sources only add callers and guards"
+      "sha256": "b766bc290b698956e53a30d6b1a7c1fbbce6f4ef37a7526fb890d65d55540b61",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components/studio/src/store/staging_documents.rs": {
       "status": "unproved",
@@ -8173,8 +8218,13 @@
     },
     "extensions/apps/email/src/lib.rs": {
       "status": "unproved",
-      "sha256": "4b35b6214cb5498dc53baa10010bd822559aea9b093e2548f6cd1fd73f45474a",
-      "review": "F21: connector service split into runtime, provider crates and service; catalogue import crate"
+      "sha256": "9a05cee33a2d855e7d38b9c0745945137a627f6e2300de8aed1978d990599b84",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
+    },
+    "extensions/apps/email/src/order_lines.rs": {
+      "status": "unproved",
+      "sha256": "001541a6fb4c264b97715b47145050780e634f739c57f1f7d081bb39e8025a6d",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "extensions/apps/email/src/payment_templates.rs": {
       "status": "unproved",
@@ -8188,8 +8238,8 @@
     },
     "extensions/apps/email/src/templates.rs": {
       "status": "unproved",
-      "sha256": "8a44d2404880a218c894297ecf2624a759edf70b816f0307b3ae749253103e35",
-      "review": "Agent review, not a human one: order_transitions.rs, order_workflow.rs, transitions.rs and order_ledger.rs call the same proved rules as before. The inputs changed: cancellation_admissible receives whether a provider still holds money (external and not fully refunded) and counts withdrawn or returned parcels as not out; completion_admissible counts fully paid orders with refunds and waived pieces as paid and settled parcels as delivered. manual_payment_admissible, order_edit_admissible, revision_admissible, delivery_split_admissible, native_lifecycle_admissible and reservation_release_admissible are called unchanged. The end of a completely withdrawn contract bypasses the cancellation guard by design; its conditions are covered by tests, not by a proof."
+      "sha256": "7ba412110ab0c3f6fd784da764edc8bd04e809dbdcaca0578902232cf0775d68",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "extensions/apps/erp-handoff/service/config.rs": {
       "status": "unproved",
@@ -9848,8 +9898,8 @@
     },
     "extensions/services/connectors/src/tests.rs": {
       "status": "unproved",
-      "sha256": "acc3903ba93017978c7068a19bbcc69e8c536153637a22672dcbc99d067109fd",
-      "review": "F21: connector service split into runtime, provider crates and service; catalogue import crate"
+      "sha256": "92033fa745bab54ae4202247f00456e927923bb95f60f4f72521b6c610561b6d",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "extensions/services/connectors/src/worker.rs": {
       "status": "reviewed-binding",
@@ -9888,13 +9938,13 @@
     },
     "src/acp/mod.rs": {
       "status": "unproved",
-      "sha256": "a85209cd05b19db7285a80144cb2ab96c285c4a183ab1ece80784681572e4dd1",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "35003352ef61d7368d13ee1471de97b27124aa2260f67e1a3e9ee7fe252386a7",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/acp/session.rs": {
       "status": "unproved",
-      "sha256": "fef24098a99291d9a44a38d2e5c862fbec4e9c6efe557f30d9db7b83203d504b",
-      "review": "Batch Q release merge: Stripe provider, agent payments and merchant payments combined; reviews carried over from the three reviewed branches"
+      "sha256": "2d522630a3cbeb11126e08f2b9ab0a030e80116044f68dcb7d562f94b2a438e2",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/agent.rs": {
       "status": "unproved",
@@ -10738,8 +10788,8 @@
     },
     "src/cart_mutation.rs": {
       "status": "unproved",
-      "sha256": "fb5cd455da3476071069bcb4670ae9f2f88c9f4e22c3cc97af3dadc99a9c93ba",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "30385a86f1b7c6d51508cfcee39c65f16cf6c55498322be1b39c82298721b776",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/cart_price.rs": {
       "status": "unproved",
@@ -10768,8 +10818,8 @@
     },
     "src/catalog_routes.rs": {
       "status": "unproved",
-      "sha256": "3d75070ad1aefe50ffa57d3b6b26c8afa2a8de2c3ad26adf25025ea57d79bc16",
-      "review": "Agent review: the merged reads take the time of the shop from one clock and leave shops on the move out; prices, amounts and states of the reviewed rules are computed as before"
+      "sha256": "1615d7927f5e679ad328c10d9ddcd9babfa742cc055a6f72ea702d1e4493b11c",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/categories/admin.rs": {
       "status": "unproved",
@@ -10993,8 +11043,8 @@
     },
     "src/commerce/mod.rs": {
       "status": "unproved",
-      "sha256": "483430b339a02d8407797fc67eb926d7ba26326ff189a6c06b5d58d0ab12e588",
-      "review": "Review optional company purchasing behind Directory and ReleaseHost, transaction-bound account and cart checks, filtered contracts and startup obligations. Check four native dependency graphs, denied cross-profile access and reduced order replay."
+      "sha256": "d191ee3b243c501cd7578046a0e701b961ca2265f7c952ee830120e90999a2e5",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/commerce/order_machine.rs": {
       "status": "unproved",
@@ -11033,8 +11083,8 @@
     },
     "src/commerce/types.rs": {
       "status": "unproved",
-      "sha256": "aaf6fc85b1b02d28c775067bb6e46c6b8b677685a2f1e37d59fee5be40d369b3",
-      "review": "Delivery enrichment, app adjustments and funding moved into components; kernel call sites unchanged"
+      "sha256": "0be4e12043b11dfe1c420db35d51ceb383a1330d43ec73a8c03bde321c93cf35",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/concierge.rs": {
       "status": "unproved",
@@ -11313,8 +11363,8 @@
     },
     "src/graphql/storefront.rs": {
       "status": "unproved",
-      "sha256": "7e57307d04ae61702cccd4dfd20162f1dbd5197c948763b3a90ef4a3c6d7a6d6",
-      "review": "Batch S: GraphQL, onX, agent gateway, fraud/risk layer and product feeds, reviewed and approved by the owner 2026-12-01"
+      "sha256": "73834a08920cb47f36316f8c623bbac8fe9569b88b2e0f1b92a5e35c5299d24a",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/history/capability.rs": {
       "status": "unproved",
@@ -11498,18 +11548,18 @@
     },
     "src/mcp/business_views.rs": {
       "status": "unproved",
-      "sha256": "c77d0a0233a643df4c2d8581c7c15d1d203918ff1eb4cf0c2bf0b99438fdcbf4",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "8e1e7e8e32f574bf530bddb0608b84dd5b6aeee99d1fa800f940a71ad43753ee",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/mcp/business_views_tests.rs": {
       "status": "unproved",
-      "sha256": "304dab83617d8e159b841f01d6db5f9bb9bdb1b91495189a28bcda883c6d1662",
-      "review": "Agent review: repayments of partners and set-offs against a payout are written with the split they belong to under its lock, at most what is owed, and booked on the agreement of that split; the steps, lists, figures and events read the same amount"
+      "sha256": "8b9dc5e1d799a003025a044a3dfd843cb74e80ae2f88f38c709c4c1b27869461",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/mcp/catalog_documents.rs": {
       "status": "unproved",
-      "sha256": "28765d7c9233c110962e34ca106f61bf665271c2f233a66af3fbf8d3923ab13f",
-      "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
+      "sha256": "a23d86c5b24210f470e0a446f07973374485bda3fe2c4bd1d7f04889ee84a58a",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/mcp/poppy.rs": {
       "status": "unproved",
@@ -11583,8 +11633,13 @@
     },
     "src/modular_commerce/buyer_records.rs": {
       "status": "unproved",
-      "sha256": "13a23869c4d2fbde13e211c6d0b24ad522ec747eef8d1a9baf8d0661629a3899",
-      "review": "Agent review: repayments of partners and set-offs against a payout are written with the split they belong to under its lock, at most what is owed, and booked on the agreement of that split; the steps, lists, figures and events read the same amount"
+      "sha256": "4c4b2d4570d8bb25aeb615c8f46e96dd220edec1a75a6bd427c6fcd996bf71ba",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
+    },
+    "src/modular_commerce/by_offer.rs": {
+      "status": "unproved",
+      "sha256": "f74732292c745200e293f2e2b5e4daaa7656f23794bd9f8e699be699be07f8c3",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/modular_commerce/checkout.rs": {
       "status": "unproved",
@@ -11603,8 +11658,8 @@
     },
     "src/modular_commerce/duties.rs": {
       "status": "unproved",
-      "sha256": "d72ea1bc2e5d7d169f632728f7b32a1e8a61baf58eafa558156761c72fb826af",
-      "review": "Agent review: repayments of partners and set-offs against a payout are written with the split they belong to under its lock, at most what is owed, and booked on the agreement of that split; the steps, lists, figures and events read the same amount"
+      "sha256": "747da9b66d7aacb171f37ec6431a065ac4d28a34e6af699006e1a30962cf4df3",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/modular_commerce/endings.rs": {
       "status": "unproved",
@@ -11623,8 +11678,8 @@
     },
     "src/modular_commerce/listing.rs": {
       "status": "unproved",
-      "sha256": "75cbddff4e5b2c66422491fddd0cd48c3f2e13b99d331606002d6e46954e2308",
-      "review": "Agent review: repayments of partners and set-offs against a payout are written with the split they belong to under its lock, at most what is owed, and booked on the agreement of that split; the steps, lists, figures and events read the same amount"
+      "sha256": "384d3b6bd8e7476a8afecdd06f80106445de1e6f8a5b1b8377fad842a1295eac",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/modular_commerce/mandates.rs": {
       "status": "unproved",
@@ -11643,13 +11698,13 @@
     },
     "src/modular_commerce/offer_texts.rs": {
       "status": "unproved",
-      "sha256": "183164a47e0f6006153d02078579de84701770da1ad51b6173510dc02ca7e742",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "4f99d24d4ac20ef3bee6ea847391b8173627c2f74150c95f48dda769e54acd3c",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/modular_commerce/offer_versions.rs": {
       "status": "unproved",
-      "sha256": "80ec03eead58d8d4903051657f78213518ae4b27de1785a5e8e586a0542bb864",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "a3af79c0463bb32550a51311e8b73003699db32b87f18f65e502d28dc032c542",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/modular_commerce/offers.rs": {
       "status": "unproved",
@@ -11665,6 +11720,11 @@
       "status": "unproved",
       "sha256": "327e08bcc349fbeaadad0db8965af18ec0bc81409c9db063d087a93c13ae8a31",
       "review": "Agent review: the list of splits a partner owes money of holds the same splits its figure counts, a debt without an agreement is named before the shop writes on agreements only, and a reference is kept as one line; no amount and no step changes"
+    },
+    "src/modular_commerce/partner_work.rs": {
+      "status": "unproved",
+      "sha256": "a0043fa8877aee5db5e59221b2352878707e86e8026a8df5f0ebcaef628a4168",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/modular_commerce/plans.rs": {
       "status": "unproved",
@@ -11718,13 +11778,18 @@
     },
     "src/modular_commerce/sale.rs": {
       "status": "unproved",
-      "sha256": "fe35a0a5c4ae4e5e60971ac404a436af03324fc032bff2b2ff3b4c90ec46ad7f",
-      "review": "Agent review: published.rs, publishing.rs, relations.rs, relations_tests.rs, sale.rs and sharing.rs of src/modular_commerce read in full diff. A definition is judged with the subscription plans of its products in the shop that stores it, a period keeps the order of parts it can repeat, and a refused inner choice names the offer that leaves it. No extracted policy or proved binding changed."
+      "sha256": "21e3cbd778a4c41d81e81e005595b94593b855bfbfa7287928af614565f36c35",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/modular_commerce/sale_tests.rs": {
       "status": "unproved",
       "sha256": "3be770691755937724bc234b3b53d852b18158e3e022de9ce07f609cd5571cc9",
       "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
+    },
+    "src/modular_commerce/sellable.rs": {
+      "status": "unproved",
+      "sha256": "ffb741a38457a1de0eff3c69a714a2f3c98f40875f9cbadd468033a131534905",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/modular_commerce/sharing.rs": {
       "status": "unproved",
@@ -11733,13 +11798,13 @@
     },
     "src/modular_commerce/sold.rs": {
       "status": "unproved",
-      "sha256": "994c5ae056435052f56f333f2426c2a5b5f6d8495a13548437ba58c5cc985ec7",
-      "review": "Agent review: a release carries models, offers and pools; the settings name the version on sale and one offer follows them."
+      "sha256": "f72b5da38dfff2cba3ab696199b3fecace9e9e9869b5b1cd413b3e9cce152218",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/modular_commerce/sold_names.rs": {
       "status": "unproved",
-      "sha256": "4be8f882b8cf6a3128b99cd212275ddf38d5a0d61a94dd9c84e547a69fa04805",
-      "review": "Agent review of the merged branch: the reviewed rules keep their statements; the purchase proves the content of every ordered product under a lock"
+      "sha256": "ca37104568e93be486eb889ac05168afae47e3443fcf3d24fd35e2c88afe1503",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/modular_commerce/usage_payments.rs": {
       "status": "unproved",
@@ -11748,8 +11813,8 @@
     },
     "src/modular_commerce/view_sources.rs": {
       "status": "unproved",
-      "sha256": "d019365222c5502d914709174cc52cc5451aed3c982b596aa31184c4a415344c",
-      "review": "Agent review: repayments of partners and set-offs against a payout are written with the split they belong to under its lock, at most what is owed, and booked on the agreement of that split; the steps, lists, figures and events read the same amount"
+      "sha256": "2efd79683a737532a845b22e16a4d9d670779e263e62a47802c12e617a51acc2",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/modular_commerce/view_sources_tests.rs": {
       "status": "unproved",
@@ -11758,8 +11823,8 @@
     },
     "src/modular_commerce.rs": {
       "status": "unproved",
-      "sha256": "0890e8c5fea78ab33c898ed01aec062bad781ee9a39538c6fb36d12712abd246",
-      "review": "Agent review of the joined packages: money partners owe back, contracts of apps and sources of pages in a business package, choices and later parts in a simulated year, offers inside offers and their renewal; a partner without a share gets its own refusal, a zero character is a mistake of the request, and a preview flag has to be true or false. No proved rule changed."
+      "sha256": "70df532f8307d6c61f73fe01163a606d67208a0ccce41c6b4717478e50da64ff",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/modular_commerce_v4.rs": {
       "status": "unproved",
@@ -12193,8 +12258,8 @@
     },
     "src/ports/b2b.rs": {
       "status": "unproved",
-      "sha256": "0cfa5e73cad08d45d4a77441d75bd00891666eefb349a35cf5b668207f1e53f7",
-      "review": "Money refactor (2026-11-26): whole minor units (Minor/Money), exact decimals and rationals (Decimal/Ratio) and an integer binary64 emulation (Binary) for the Shopware calculator; new rules line_total (bound in Minor::times) and rounded_quotient (bound in Ratio::rounded via quotient), extractor gains saturating_mul, max and guarded division; quote-total theorems over line lists bound through amount_sum/net_amount in cart_quote, delivery, quote totals. Also records the domain inventory drift from the round-2 merge (order_patches, admin_order)."
+      "sha256": "7dbf5e19120f1b104a08aa2f4008ee6a589198621eb11117e88b7ca4d7cbcf82",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/ports/catalog.rs": {
       "status": "unproved",
@@ -12208,8 +12273,8 @@
     },
     "src/ports/checkout_policy.rs": {
       "status": "unproved",
-      "sha256": "d941fa502e6124a3ebef69915482c8a07d271bff17d22874cb38cedd4937ab00",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "b7ede4f00da9a96ca8798838fa42b2ad3b63dcf23258cac097d5af376f0b619d",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/ports/customers.rs": {
       "status": "unproved",
@@ -12288,18 +12353,18 @@
     },
     "src/ports/orders_kernel/price.rs": {
       "status": "unproved",
-      "sha256": "d78c22ed476b0efe8c8a27cd8b2ad46f17bdff134df23f5d343adc217612e12c",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "13e9f4d6be39c37203e9dc07a52ed9be7662c9341c080d75d905b59e311ccfec",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/ports/orders_kernel/price_tests.rs": {
       "status": "unproved",
-      "sha256": "be436eb8979c8fcd21fd9875cdd1d01442cb3304bd9d2049b184950d453a7e60",
-      "review": "Agent review: merge of the fourth round into the saved views package; the merged decision functions are listed with their status"
+      "sha256": "82db8f8d50e87bd7811f51c410048e64b150fb14fc036be5cacfbd82795be3db",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/ports/orders_kernel/shares.rs": {
       "status": "unproved",
-      "sha256": "ae10e6974fb7464d686ba065ed3fa1765e6036000add0557473c9f82f7187ef6",
-      "review": "Agent review: the simulated year plays an offer with a choice and with a later part and counts both by part; the composition of the host reads an offer inside another one as one flat list of parts and relations for the judgement, the sale, the end of a part and the shares; an offer with a choice or with shares renews by a subscription plan under the version that was sold, the relations a period cannot repeat are refused, and the preview of an ended part says whether the subscription goes on. No extracted policy or its binding changed"
+      "sha256": "e888d186b86a251e3843b7becec1ec868dc17bb7a40eab6382900a6f84e0fb34",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/ports/orders_kernel.rs": {
       "status": "unproved",
@@ -12338,8 +12403,8 @@
     },
     "src/ports.rs": {
       "status": "unproved",
-      "sha256": "0317042832bacfb88bc62c83f913256f66b9a7715172b2cbe2950737f1c51630",
-      "review": "Agent review: merge of the fourth round; access waits for payment and turn, single returned pieces reduce the kernel allocation, changed bindings are unproved store calls"
+      "sha256": "38cf647ddd05da6de543669e6aaa01436ee7fc9cd19e554a1ac07c9ba40b4d62",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/pos/absent.rs": {
       "status": "unproved",
@@ -12623,8 +12688,8 @@
     },
     "src/storefront_islands.rs": {
       "status": "unproved",
-      "sha256": "96213d51252e35585efd745b1cea89c5189477661a3d337286f5266d7f35095d",
-      "review": "Agent review of the diff: views of offers, windows, rights and usage for agents, reads of taken places including kernel allocations, admitted calls of an embedded guest cart and the pattern list. None of these files binds a proved rule; no price, stock, checkout or refund decision changed. Schema and proof inputs changed only by regenerated digests."
+      "sha256": "0e13762670b4eed03f76b823ece83da511d8a7dec70d3d331288fc83855986a4",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/storefront_pages.rs": {
       "status": "unproved",
@@ -12703,8 +12768,8 @@
     },
     "src/ucp/messages.rs": {
       "status": "unproved",
-      "sha256": "789138dbe5481bafa2203a4ff007bd9c1162a8e7d0f64af567c946c3815bc762",
-      "review": "Reviewed final provider locality request and consent lint cleanup after independent whole-branch review; UCP transfer, native locked contact checks, explicit negotiation, atomic currency/cart/consent and six isolated PostgreSQL suites verified. Existing extracted kernel unchanged; no provider or SQL proof claimed."
+      "sha256": "fd990cd8ba75eefa77108e85768fcb7a3e46611f95517790d2ff38bc4a9269ab",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/ucp/mod.rs": {
       "status": "unproved",
@@ -12758,8 +12823,8 @@
       "review": "Agent review of App Studio authoring: the brief answer, hook programs built in the locked container with frozen examples, price rules registered per shop, native module descriptors that install nothing, and five separate release reviews bound to the build digest; tenant scope and permissions of every new route were read in the source"
     },
     "Cargo.lock": {
-      "sha256": "243ae45e79a553ceac7e142f5d51eb5c50cb2219221d7c99b89499e178e8a864",
-      "review": "Agent review of the merged packages: returned goods, what packages and releases carry, the preview of an ended part and the order of locks of a product edit"
+      "sha256": "ac8c6ecae4fc7743137196b79ce101ea2340e2e6708fb1877d9c84ae38faf5d5",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "Cargo.toml": {
       "sha256": "2913672a92a73f04e0ed46838d7aa2d07c31007fa3c5a7ceeadab8d4d63fe4f6",
@@ -13222,8 +13287,8 @@
       "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
     },
     "components.json": {
-      "sha256": "6fa568bd0ebbafd4543c2184f2236f37d0616b2fb7dd9a0d2799468d7f60014f",
-      "review": "Agent review: repayments of partners and set-offs against a payout are written with the split they belong to under its lock, at most what is owed, and booked on the agreement of that split; the steps, lists, figures and events read the same amount"
+      "sha256": "688066b6892739d8ac65a0116e800d3de490ff8005d8ce3ce5c3d65c42f34cb7",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "components.lock.json": {
       "sha256": "164ae9d4c362da2541450b95d25721111e9c61a5fb92dc9c14e655d3c10ad1ba",
@@ -13426,8 +13491,8 @@
       "review": "The shared geography library uses the same catalogue, tenant overlays and checks. The service adapter maps the same request errors and the standalone region operation reads the bundled data only. Calendar, splits and bookings delegate to the original shipping rules."
     },
     "crates/modules/src/pricing.sha256": {
-      "sha256": "6a60c68cc73e8ac35aaed32d4239acd33b1c24fe662f8781ba3256b8ba368a20",
-      "review": "Agent review: a statement of the kernel that holds a zero character is a mistake of the request, not an internal error. No proved rule changed."
+      "sha256": "2e10a0ad866b4c73df1a0ebe163a1c7c4379599d2cd327881fab562da2f51b8b",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "crates/port-contracts/Cargo.toml": {
       "sha256": "0388f387eb362ef810ef15ba14ed085b038e41ed39b8fa55da102ee40ddaf366",
@@ -13442,8 +13507,8 @@
       "review": "Server-side catalog UI documents: new pure crate veyndo-ui-catalog (catalog copy, JSON Schema subset, document reader, validator with negative controls); MCP tool results gain an opt-in ai.veyndo/ui payload validated before emission; package contracts carry app view documents validated at review/install and delivered with view definitions; Studio proposal admission emits a validated A2UI working view replacing model output. No schema, SQL, money or authorization change; covered by crate, component unit tests and the ui_documents suite."
     },
     "deploy/Dockerfile": {
-      "sha256": "88d93694c8487d6e0e3a8c5886042b853250e26a25edbf22f20b1be90c0f5cc0",
-      "review": "agent review: merge of the packages upgrade, limits, faults, business package, offers and appearance; bindings of the proved rules unchanged"
+      "sha256": "d165c6e92adb5a077433d68490eb2cdb98fb4b3306b38d4a06bebcb1419d6e4d",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "extensions/apps/marketplaces/Cargo.lock": {
       "sha256": "2b38dfedc96b9acb5ff19003964e3fcb1daa33df27ef594eb29bf4cdd1821e81",
@@ -13502,8 +13567,8 @@
       "review": "Reviewed description-led native app compilation, typed handler generation, preserved surface restrictions, SDK asset contract and scoped draft UI; new compiler remains unproved Rust."
     },
     "fixtures/business-tool-views.json": {
-      "sha256": "caccfce3c8108941f298244ff7739ee85e3c5cc4071b7fd05eeee4709ccd60c9",
-      "review": "Agent review of the changed sources: the action catalogue lists no step about a parcel for any sale that was paid at the register, also when nothing of it waits for its buyer; the guards that a proved kernel decides are unchanged"
+      "sha256": "2ac9536874e550d4b29ba3e2cd04fd2e0b8d76e066e2526a8b62e1a7c18a9e64",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "fixtures/demo-catalog.json": {
       "sha256": "e5d5eea04a7693b3f92fa58be66ad36b7ad01d5920029c29f303693aa0032ba2",
@@ -13582,8 +13647,8 @@
       "review": "Split unchanged extracted policies and theorem bodies by domain; bind exact existing planning/private-preview admission; prove sequential integer allocations and denial after limit reduction; add u128 edge regressions and closed module inventory."
     },
     "proof/domain-inventory.json": {
-      "sha256": "6434e5ce2bf423e6f1dac409a91f01cec9238d4a5c984385775c7ba9cfeb9d0d",
-      "review": "Agent review of the diff, not a human one: a subscription starts from the plan recorded with its payment at the checkout instead of the plan of the moment, and a refused definition names its offer in the text, the pointer and the unit; which definitions, payment transitions and ledger entries are admitted is unchanged. No extracted policy and no binding call changed."
+      "sha256": "6efe722d3e65a46fb42cfd135692d7e1d55a5ff602d249ed15ece3a1c1273a98",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "proof/lakefile.toml": {
       "sha256": "1cda05bac02223024b93388cf858edad4719c46f8d37a826a73a6a6e15d79432",
@@ -13666,8 +13731,8 @@
       "review": "Checkout now obtains a single transaction-local payment adapter from the host, retaining funding, review, risk and agent checks. Pin the existing SQL order independently of Rust dependencies. Reviewed unchanged SQL and negative controls for missing providers and altered migration history."
     },
     "src/project/catalog.json": {
-      "sha256": "e3f0bec2e039fe052b65c92df25f2fef224031c41145d61e7af39bef8f461eff",
-      "review": "Agent review (not a human one): a new shop starts in the language of its owner and with the built-in models named at sign-up; opening settings, texts of the demo template and provisioning arguments; no price, amount, stock or proved rule changed"
+      "sha256": "d32937b43192d39e45c9c503fbea9f5af37059d8ae8cc346a330cf263b6a98de",
+      "review": "Agent review, no human review yet: what a cart delivers and by when is decided on the server, one address counts when nothing travels, receipts and mails name booked time and price rule, prices shown before the cart follow the same rule, and an agent card sets the address of the invoice only. The calls of the proved rules in cart_quote, delivery, price, commit and the company purchase were compared with the last recorded state and are unchanged. Two rounds of independent readers; published_offers, agent_payments, kernel_order_lifecycle, b2b, pos and commerce suites pass."
     },
     "src/ucp/b2b-negotiation.json": {
       "sha256": "80049231fb689a5a8a105ff73046ec0a5b97caa480e0a5029e8688ad7dfacba7",
