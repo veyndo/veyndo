@@ -523,7 +523,7 @@ await journey("first-run-setup", "de-DE", async (page) => {
     (config) => config.data.locales.includes("it-IT"),
     "Italian was never saved as a content language",
   );
-  await studioNavigation(page, "Shop einrichten").click();
+  await studioNavigation(page, "Unternehmen einrichten").click();
   await reviewed(page, "Deine ersten Produkte");
   // The first product, in the shop's main language.
   await page.getByRole("button", { name: "Produkte öffnen" }).click();
@@ -545,7 +545,7 @@ await journey("first-run-setup", "de-DE", async (page) => {
   assert.equal(product.translations.en.name, "Linen Shirt");
   assert.equal(product.commerce.price, 39);
   assert.equal(product.catalog.active, true);
-  await studioNavigation(page, "Shop einrichten").click();
+  await studioNavigation(page, "Unternehmen einrichten").click();
   await reviewed(page, "So sieht dein Shop aus");
   await reviewed(page, "Vom Warenkorb zur Bestellung");
   // Shipping and payment activation.
@@ -574,7 +574,7 @@ await journey("first-run-setup", "de-DE", async (page) => {
       config.data.payments.find((method) => method.id === "invoice").active,
     "Invoice payment was never activated",
   );
-  await studioNavigation(page, "Shop einrichten").click();
+  await studioNavigation(page, "Unternehmen einrichten").click();
   await reviewed(page, "Klare Informationen für Kunden");
   await reviewed(page, "Jetzt selbst Kunde sein");
   await reviewed(page);
@@ -2342,7 +2342,7 @@ const defaultNavigation = {
       "Intelligenz",
       [
         "Mein Arbeitsplatz",
-        "Shop einrichten",
+        "Unternehmen einrichten",
         "Assistent",
         "Shop heute",
         "Shopwissen",

@@ -154,7 +154,7 @@ describe("StudioSidebar", () => {
         "Intelligence",
         [
           "My workspace",
-          "Set up your shop",
+          "Set up your business",
           "Assistant",
           "Shop today",
           "Shop intelligence",

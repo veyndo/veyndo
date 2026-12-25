@@ -156,7 +156,7 @@ it("welcomes a new shop, starts setup and preserves unrelated workspace data", a
   const f = fixture();
   view(f);
   expect(
-    await screen.findByRole("heading", { name: "Your shop starts here." }),
+    await screen.findByRole("heading", { name: "Welcome to your Studio." }),
   ).toBeVisible();
   expect(screen.getByTestId("auto")).toHaveTextContent("true");
   fireEvent.click(screen.getByRole("button", { name: "Let’s set it up" }));
@@ -328,7 +328,7 @@ it("shows the German completion and supports starting a new review", async () =>
   view(f, { locale: "de-DE" });
   expect(
     await screen.findByRole("heading", {
-      name: "Dein Shop hat jetzt eine Richtung.",
+      name: "Alles durchgesehen.",
     }),
   ).toBeVisible();
   expect(screen.queryByText(/produktionsbereit/i)).not.toBeInTheDocument();
@@ -366,7 +366,7 @@ it("does not show the former shop's setup while the next shop is still loading",
     resolve({ revision: 0, data: { areas: [], active: "", goals: [] } }),
   );
   expect(
-    await screen.findByRole("heading", { name: "Your shop starts here." }),
+    await screen.findByRole("heading", { name: "Welcome to your Studio." }),
   ).toBeVisible();
 });
 

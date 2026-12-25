@@ -96,7 +96,7 @@ export default async function take({ studio }) {
       async (page) => {
         await page.getByText("3 shipping and 3 payment methods").waitFor();
         await page.evaluate(() => document.activeElement.blur());
-        await upTo(heading(page, "Set up your shop"));
+        await upTo(heading(page, "Set up your business"));
       },
       { as: "starter", ...options },
     );

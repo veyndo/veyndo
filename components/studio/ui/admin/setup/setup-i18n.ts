@@ -2,22 +2,22 @@
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 const words = {
   title: [
-    "Set up your shop",
-    "Shop einrichten",
-    "Configurer la boutique",
-    "Configurar tienda",
+    "Set up your business",
+    "Unternehmen einrichten",
+    "Configurer l’entreprise",
+    "Configurar tu negocio",
   ],
   welcome: [
-    "Your shop starts here.",
-    "Hier beginnt dein Shop.",
-    "Votre boutique commence ici.",
-    "Tu tienda empieza aquí.",
+    "Welcome to your Studio.",
+    "Willkommen in deinem Studio.",
+    "Bienvenue dans votre Studio.",
+    "Te damos la bienvenida a tu Studio.",
   ],
   welcomeHint: [
-    "Let’s make it yours, one useful step at a time. We’ll use what’s already in your shop and show you exactly where to continue.",
-    "Machen wir deinen Shop startklar. Schritt für Schritt, mit dem, was schon da ist, und einem klaren Weg zum nächsten Ergebnis.",
-    "Personnalisez votre boutique étape par étape. Nous utilisons les données existantes et vous guidons vers la suite.",
-    "Prepara tu tienda paso a paso. Usamos lo que ya existe y te mostramos cómo continuar.",
+    "A few details are missing before the first customer can order. We’ll go through them together, one after the other.",
+    "Ein paar Angaben fehlen noch, bevor der erste Kunde bestellen kann. Die gehen wir zusammen durch, eine nach der anderen.",
+    "Il manque encore quelques informations avant que le premier client puisse commander. Nous les parcourons ensemble, l’une après l’autre.",
+    "Faltan algunos datos antes de que el primer cliente pueda pedir. Los vemos juntos, uno tras otro.",
   ],
   begin: ["Let’s set it up", "Los geht’s", "Commencer", "Empezar"],
   later: [
@@ -39,10 +39,10 @@ const words = {
     "{done} de {total} áreas revisadas",
   ],
   hint: [
-    "Your next step, with your real shop data.",
-    "Dein nächster Schritt, mit deinen echten Shop-Daten.",
-    "La prochaine étape, avec vos données réelles.",
-    "Tu siguiente paso, con los datos reales de tu tienda.",
+    "You can stop at any time and carry on later.",
+    "Du kannst jederzeit aufhören und später weitermachen.",
+    "Vous pouvez vous arrêter à tout moment et reprendre plus tard.",
+    "Puedes parar cuando quieras y seguir más tarde.",
   ],
   dirty: [
     "Save your company details before continuing.",
@@ -101,10 +101,10 @@ const words = {
     "Volver a la configuración",
   ],
   continuing: [
-    "You’re setting up your shop",
-    "Du richtest gerade deinen Shop ein",
+    "You’re setting up your business",
+    "Du richtest gerade dein Unternehmen ein",
     "Configuration en cours",
-    "Estás configurando tu tienda",
+    "Estás configurando tu negocio",
   ],
   preview: [
     "Open your shop",
@@ -185,10 +185,10 @@ const words = {
     "Ayúdame como comerciante a configurar mi tienda. Área: {step}. Propón pasos según mis datos y permisos y prepara cambios para revisión. No actúes como asesor de compras ni publiques cambios.",
   ],
   done: [
-    "You’ve found your way around.",
-    "Dein Shop hat jetzt eine Richtung.",
-    "Vous avez pris vos repères.",
-    "Tu tienda ya tiene rumbo.",
+    "You’ve been through everything.",
+    "Alles durchgesehen.",
+    "Vous avez tout parcouru.",
+    "Ya está todo revisado.",
   ],
   doneHint: [
     "You’ve reviewed every setup area. Keep testing your shop and connect real providers when you’re ready. You can reopen this guide at any time.",
