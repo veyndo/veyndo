@@ -190,6 +190,9 @@
                       }
                     }
                   },
+                  "buildArguments": {
+                    "CODEGEN_UNITS": "16"
+                  },
                   "deployment": {
                     "instances": 1,
                     "docker": {
