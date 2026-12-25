@@ -1,16 +1,16 @@
 # The connected Veyndo handbook
 
-The [public handbook](https://veyndo.ai/docs/) follows one story: agents buy,
-work and build on the same core that serves the storefront. Its reading path is
-start here → agents buy → agents work → build → run the shop → stay in control →
-why you can trust it. It opens on the Veyndo website and uses the repository's
-Markdown as its source.
+The [public handbook](https://veyndo.ai/docs/) belongs to the Veyndo website: same header,
+colours and headings. Its first page asks who you are: you run a business, you want to build
+something, or you host Veyndo yourself. Below stand the chapters: start here → day to day →
+where customers buy → let AI help → build and connect → API reference → on your own server →
+how it is built and tested. The repository's Markdown is its source.
 
 ## Find the right starting point
 
 | Your goal | Start here |
 | --- | --- |
-| Understand what Veyndo does | [Start here](start-here.md), then [let an agent buy](agent-purchase.md) |
+| Understand what Veyndo does | [Start here](start-here.md), then [put an offer together](modular-business-models.md) |
 | See what is online and actually tested | [Current status](status.md): the release state, what was verified and what is open |
 | Find the page that owns a topic | [Handbook index](README.md) |
 | Try a complete working round | [First tour](first-tour.md) |
@@ -32,8 +32,10 @@ reference retains other sources and their original dates and scope.
 The Pages workflow builds the complete source inventory, search index,
 navigation, assets and canonical metadata. `scripts/check_site.py` checks every
 local link, anchor, article, search record and sitemap entry before publication.
-`site/docs-navigation.json` owns the curated chapter order;
-`site/docs-copy.json` owns the interface text.
+`site/docs-navigation.json` owns the curated chapter order,
+`site/docs-copy.json` the interface text and `site/docs.css` the look. The menu links to the
+website with full addresses, so it also works where the handbook is read on its own.
+The two Archivo fonts are in `site/fonts/` with their licence, the SIL Open Font License.
 
 The site package copies media used by the rendered pages and the screenshot
 viewer. Public manifests and downloadable projects keep their established
@@ -94,8 +96,9 @@ Diagram controls follow the handbook's EN/DE/FR/ES language selection.
 ## Language and evidence
 
 Handbook navigation, search messages and chapter descriptions ship in English,
-German, French and Spanish. The [German platform overview](platform-overview.md)
-is written in German. Technical guides are primarily in English. The handbook
+German, French and Spanish. The language chosen on the website also applies here. The search
+understands everyday words of these languages, for example *Rechnung* for *invoice*. The
+[German overview](platform-overview.md) is written in German. Technical guides are primarily in English. The handbook
 labels each article's source language in navigation and search. Set
 `<!-- veyndo-language: de -->` on a German article so that its metadata and
 browser language reflect the text.

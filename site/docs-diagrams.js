@@ -52,9 +52,9 @@ export async function renderDiagrams(assets) {
     mermaid = await loadMermaid(assets);
     mermaid.initialize({
       startOnLoad: false, securityLevel: 'strict', theme: 'base',
-      fontFamily: 'Inter, system-ui, sans-serif', htmlLabels: false,
-      themeVariables: { primaryColor: '#edf5ff', primaryTextColor: '#142943',
-        primaryBorderColor: '#087ee2', lineColor: '#5c7087', secondaryColor: '#f6f9fd' },
+      fontFamily: '"Veyndo Text", system-ui, sans-serif', htmlLabels: false,
+      themeVariables: { primaryColor: '#cde8ff', primaryTextColor: '#06325f',
+        primaryBorderColor: '#06325f', lineColor: '#41607f', secondaryColor: '#eaf5ff', tertiaryColor: '#eaf5ff' },
     });
     await document.fonts.ready;
   } catch { /* Each diagram retains a useful source fallback below. */ }

@@ -4447,7 +4447,7 @@ This lists every checked-in source module in these roots, including files with n
 | [scripts/simulated_year_full.py](../scripts/simulated_year_full.py) | A whole year of a rental business on a release build: 365 days, 500 customers, 120 machines, two variants. |
 | [scripts/site_commands.py](../scripts/site_commands.py) | Typed page edit commands on the real Rust/PostgreSQL server: manual commands, designer-agent command lists (synthetic model) with |
 | [scripts/site_markdown.py](../scripts/site_markdown.py) | Render every tracked Markdown document with repository-aware links and search. |
-| [scripts/site_navigation.py](../scripts/site_navigation.py) | Curated reading paths and shared document navigation; Markdown remains authoritative. |
+| [scripts/site_navigation.py](../scripts/site_navigation.py) | Curated reading paths, first page, header and footer of the handbook; Markdown remains authoritative. |
 | [scripts/slow_queries.py](../scripts/slow_queries.py) | Runs or packages the read-only slow-query report deploy/sql/slow-queries.sql; development/operator tool only. |
 | [scripts/spending_limits.py](../scripts/spending_limits.py) | What somebody may still spend is counted once: the limit a customer gives a personal agent and the budget of a purchasing unit are mandates of the kernel. |
 | [scripts/sql_prepare.py](../scripts/sql_prepare.py) | Prepare every static SQL statement of the Rust sources against the migrated database; a wrong column, table or parameter type fails here instead of at run time. |

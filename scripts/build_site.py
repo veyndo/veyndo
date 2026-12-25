@@ -12,7 +12,7 @@ from urllib.parse import urlsplit, unquote
 
 from composition_release import GIT_SHA, LOCK, unique_keys, validate
 from site_markdown import build_documents
-from site_navigation import shell
+from site_navigation import shell, words
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / '.site'
@@ -214,6 +214,8 @@ def build():
         url = BASE + ('' if filename == 'index.html' else filename)
         if filename.startswith('docs/'):
             url = 'https://veyndo.ai/' + filename
+        if filename == 'docs/index.html':
+            title, description = words()['pageTitle'], words()['intro']
         schema = {
             '@context': 'https://schema.org',
             '@type': 'SoftwareSourceCode' if filename == 'index.html' else 'TechArticle',
@@ -238,7 +240,7 @@ def build():
             'schema': json.dumps(schema, ensure_ascii=False).replace('<', '\\u003c'),
             'content': content,
             'root': '' if path.parent == Path('.') else os.path.relpath('.', path.parent) + '/',
-            'body_class': 'docs-site' if filename.startswith('docs/') else '',
+            'body_class': 'docs-site docs-home' if filename == 'docs/index.html' else 'docs-site' if filename.startswith('docs/') else '',
             'main_styles': 'docs/assets/ui/site.css' if filename.startswith('docs/') else 'style.css',
             'favicon': 'docs/assets/ui/favicon.svg' if filename.startswith('docs/') else 'favicon.svg',
             'page_assets': ('<link rel="stylesheet" href="showcase.css" />'
@@ -274,6 +276,7 @@ def build():
     assert hashlib.sha256((vendor / mermaid['file']).read_bytes()).hexdigest() == mermaid['sha256'], 'Mermaid bundle drift'
     shutil.copytree(vendor, DEST / 'docs/assets/ui/vendor')
     shutil.copyfile(ROOT / 'site/docs-diagrams.js', DEST / 'docs/assets/ui/docs-diagrams.js')
+    shutil.copytree(ROOT / 'site/fonts', DEST / 'docs/assets/ui/fonts')
     (DEST / 'sitemap.xml').write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +

@@ -10,57 +10,100 @@
         "es": "Empieza aquí"
       },
       "description": {
-        "en": "The idea in five minutes, one agent purchase and your first complete round.",
-        "de": "Die Idee in fünf Minuten, ein Agentenkauf und dein erster vollständiger Durchlauf.",
-        "fr": "L’idée en cinq minutes, un achat par un agent et votre premier parcours complet.",
-        "es": "La idea en cinco minutos, una compra hecha por un agente y tu primer recorrido completo."
+        "en": "What Veyndo is, a first round on your own machine and your first offer.",
+        "de": "Was Veyndo ist, eine erste Runde auf deinem Rechner und dein erstes Angebot.",
+        "fr": "Ce qu’est Veyndo, un premier tour sur votre machine et votre première offre.",
+        "es": "Qué es Veyndo, una primera vuelta en tu ordenador y tu primera oferta."
       },
       "sources": [
         "docs/start-here.md",
-        "docs/modular-business-models.md",
-        "docs/build-your-first-app.md",
-        "docs/roadmap.md",
-        "docs/agent-purchase.md",
         "docs/first-tour.md",
-        "docs/hosted-component-api.md",
-        "docs/one-shop-components.md",
+        "docs/modular-business-models.md",
+        "docs/shop-setup.md",
+        "docs/features.md",
         "docs/quickstart.md",
         "docs/status.md",
-        "docs/current-release.md",
-        "docs/README.md",
-        "docs/platform-overview.md",
-        "docs/features.md",
-        "docs/shop-setup.md",
-        "docs/video-tours.md"
+        "docs/roadmap.md",
+        "docs/platform-overview.md"
+      ]
+    },
+    {
+      "id": "run",
+      "title": {
+        "en": "Day to day",
+        "de": "Im Alltag",
+        "fr": "Au quotidien",
+        "es": "En el día a día"
+      },
+      "description": {
+        "en": "Products, orders, payments, shipping, countries and the screens your team works in.",
+        "de": "Produkte, Bestellungen, Zahlungen, Versand, Länder und die Seiten, auf denen dein Team arbeitet.",
+        "fr": "Produits, commandes, paiements, livraison, pays et les écrans de votre équipe.",
+        "es": "Productos, pedidos, pagos, envíos, países y las pantallas en las que trabaja tu equipo."
+      },
+      "sources": [
+        "docs/studio-interface.md",
+        "docs/admin-workflows.md",
+        "docs/product-management.md",
+        "docs/merchant-operations.md",
+        "docs/payments.md",
+        "docs/shipping-workflows.md",
+        "docs/subscriptions.md",
+        "docs/automation.md",
+        "docs/merchant-reports.md",
+        "docs/saved-views.md",
+        "docs/personal-workspace-and-shop-design.md",
+        "docs/visual-workspace-canvas.md",
+        "docs/workbench.md",
+        "docs/kernel-authority.md",
+        "docs/agentic-migration.md",
+        "docs/catalog-imports.md",
+        "docs/company-settings.md",
+        "docs/email-delivery.md",
+        "docs/currencies.md",
+        "docs/international-commerce.md",
+        "docs/localization.md",
+        "docs/european-operation.md",
+        "docs/channel-management.md",
+        "docs/entity-history.md",
+        "docs/pos.md",
+        "docs/b2b-commerce.md",
+        "docs/edi.md",
+        "docs/marketplaces.md",
+        "docs/trade-network.md",
+        "docs/onx.md",
+        "docs/disputes.md",
+        "docs/payouts.md",
+        "docs/risk.md"
       ]
     },
     {
       "id": "buy",
       "title": {
-        "en": "Agents buy",
-        "de": "Agenten kaufen",
-        "fr": "Les agents achètent",
-        "es": "Los agentes compran"
+        "en": "Where customers buy",
+        "de": "Wo deine Kunden kaufen",
+        "fr": "Là où vos clients achètent",
+        "es": "Dónde compran tus clientes"
       },
       "description": {
-        "en": "Shopping agents and people use the same catalog, quote and checkout.",
-        "de": "Einkaufsagenten und Menschen nutzen denselben Katalog, dasselbe Angebot und denselben Checkout.",
-        "fr": "Agents d’achat et clients utilisent le même catalogue, le même devis et le même checkout.",
-        "es": "Agentes de compra y personas usan el mismo catálogo, presupuesto y checkout."
+        "en": "On your website, in a frontend of your own or through an assistant such as ChatGPT.",
+        "de": "Auf deiner Website, in einem eigenen Frontend oder über einen Assistenten wie ChatGPT.",
+        "fr": "Sur votre site, dans votre propre frontend ou par un assistant comme ChatGPT.",
+        "es": "En tu web, en un frontend propio o a través de un asistente como ChatGPT."
       },
       "sources": [
-        "docs/agentic-commerce.md",
+        "docs/checkout.md",
+        "docs/ui-experience.md",
+        "docs/experience-integration.md",
+        "docs/agent-purchase.md",
+        "docs/personal-agents.md",
         "docs/product-feeds.md",
+        "docs/agentic-commerce.md",
         "docs/agent-payments.md",
         "docs/chatgpt-plugin.md",
-        "docs/personal-agents.md",
-        "docs/connectors.md",
-        "docs/ui-experience.md",
         "docs/product-guide-mcp-app.md",
-        "docs/checkout.md",
         "docs/b2b-ucp-negotiation.md",
         "docs/storyfront.md",
-        "docs/experience-integration.md",
         "docs/fashion-demo.md",
         "docs/shopware-payments-acceptance.md"
       ]
@@ -68,85 +111,86 @@
     {
       "id": "work",
       "title": {
-        "en": "Agents work",
-        "de": "Agenten arbeiten",
-        "fr": "Les agents travaillent",
-        "es": "Los agentes trabajan"
+        "en": "Let AI help",
+        "de": "KI mitarbeiten lassen",
+        "fr": "Faire travailler l’IA",
+        "es": "Que la IA te ayude"
       },
       "description": {
-        "en": "Merchant agents prepare changes in private. You approve them or set the limits.",
-        "de": "Händleragenten bereiten Änderungen privat vor. Du gibst sie frei oder setzt die Grenzen.",
-        "fr": "Les agents marchands préparent les changements en privé. Vous les validez ou fixez les limites.",
-        "es": "Los agentes del comerciante preparan cambios en privado. Tú los apruebas o fijas los límites."
+        "en": "It looks things up, prepares changes in a private copy and tries them out. You approve them or set the limits.",
+        "de": "Sie schaut nach, bereitet Änderungen in einer Testkopie vor und probiert sie aus. Du gibst sie frei oder setzt die Grenzen.",
+        "fr": "Elle cherche, prépare des changements dans une copie privée et les essaie. Vous les validez ou fixez les limites.",
+        "es": "Busca, prepara cambios en una copia privada y los prueba. Tú los apruebas o pones los límites."
       },
       "sources": [
         "docs/agentic-workspace.md",
-        "docs/durable-agent-runs.md",
-        "docs/agent-authority-controls.md",
-        "docs/agent-evaluation.md",
+        "docs/connectors.md",
         "docs/agent-workshop.md",
-        "docs/knowledge-workspace.md",
-        "docs/shop-twin.md",
+        "docs/agent-authority-controls.md",
         "docs/customer-scenarios.md",
-        "docs/automation.md",
-        "docs/merchant-reports.md",
-        "docs/personal-workspace-and-shop-design.md",
-        "docs/visual-workspace-canvas.md",
-        "docs/agentic-migration.md",
-        "docs/cognitive-commerce.md",
-        "docs/behavior-intelligence.md",
+        "docs/shop-twin.md",
+        "docs/knowledge-workspace.md",
         "docs/agentic-grids.md",
-        "docs/saved-views.md"
+        "docs/durable-agent-runs.md",
+        "docs/behavior-intelligence.md",
+        "docs/cognitive-commerce.md",
+        "docs/sovereign-ai.md",
+        "docs/agent-evaluation.md"
       ]
     },
     {
       "id": "build",
       "title": {
-        "en": "Build",
-        "de": "Bauen",
-        "fr": "Construire",
-        "es": "Construir"
+        "en": "Build and connect",
+        "de": "Bauen und verbinden",
+        "fr": "Créer et connecter",
+        "es": "Construir y conectar"
       },
       "description": {
-        "en": "The SDK, the components and one app contract for visual editing and coding agents.",
-        "de": "Das SDK, die Komponenten und ein App-Vertrag für visuelle Bearbeitung und Coding-Agenten.",
-        "fr": "Le SDK, les composants et un contrat d’app pour l’édition visuelle et les agents de code.",
-        "es": "El SDK, los componentes y un contrato de app para la edición visual y los agentes de código."
+        "en": "Your own apps, the SDK, the command line and services that work beside Veyndo.",
+        "de": "Eigene Apps, das SDK, die Kommandozeile und Dienste, die neben Veyndo laufen.",
+        "fr": "Vos propres apps, le SDK, la ligne de commande et des services à côté de Veyndo.",
+        "es": "Tus propias apps, el SDK, la línea de comandos y servicios que funcionan junto a Veyndo."
       },
       "sources": [
+        "docs/build-your-first-app.md",
         "docs/app-studio.md",
         "docs/app-tutorials/README.md",
         "docs/app-platform.md",
-        "docs/custom-fields.md",
+        "docs/cli.md",
+        "docs/sdks.md",
+        "docs/hosted-component-api.md",
+        "docs/one-shop-components.md",
         "docs/webhooks.md",
+        "docs/custom-fields.md",
         "docs/bulk-exports.md",
         "docs/oauth-clients.md",
-        "docs/agentic-component-ui.md",
+        "docs/studio-api-and-channels.md",
+        "docs/service-integrations.md",
+        "docs/connected-apps.md",
+        "docs/payment-provider-api.md",
+        "docs/business-capabilities.md",
+        "docs/shared-capabilities.md",
+        "docs/glass-experiences.md",
         "docs/design-system.md",
         "docs/component-gallery.md",
+        "docs/agentic-component-ui.md",
+        "docs/app-studio-workspace.md",
+        "docs/app-assistants.md",
+        "docs/app-core-extensions.md",
+        "docs/app-native-lifecycles.md",
+        "docs/app-data-storage.md",
+        "docs/furniture-configurator.md",
         "docs/checkout-component.md",
         "docs/knowledge-component.md",
         "docs/automation-component.md",
         "docs/connector-component.md",
-        "docs/business-capabilities.md",
-        "docs/furniture-configurator.md",
-        "docs/app-studio-workspace.md",
-        "docs/shared-capabilities.md",
-        "docs/glass-experiences.md",
-        "docs/app-assistants.md",
         "docs/app-runtime-service.md",
         "docs/app-data-service.md",
         "docs/app-data-writes.md",
         "docs/app-settings-service.md",
         "docs/app-package-installation-service.md",
         "docs/app-job-supervision-service.md",
-        "docs/app-data-storage.md",
-        "docs/app-core-extensions.md",
-        "docs/app-native-lifecycles.md",
-        "docs/connected-apps.md",
-        "docs/payment-provider-api.md",
-        "docs/studio-api-and-channels.md",
-        "docs/service-integrations.md",
         "docs/plugin-ownership.md",
         "docs/early-contributors.md"
       ]
@@ -169,6 +213,8 @@
         "docs/reference/README.md",
         "docs/reference/api-v1.md",
         "docs/reference/graphql.md",
+        "docs/api-style.md",
+        "docs/graphql.md",
         "docs/reference/catalog.md",
         "docs/reference/checkout.md",
         "docs/reference/shop.md",
@@ -190,74 +236,31 @@
       ]
     },
     {
-      "id": "run",
-      "title": {
-        "en": "Run the shop",
-        "de": "Den Shop betreiben",
-        "fr": "Exploiter la boutique",
-        "es": "Operar la tienda"
-      },
-      "description": {
-        "en": "Catalog, orders, payments, countries and channels in daily operation.",
-        "de": "Katalog, Bestellungen, Zahlungen, Länder und Kanäle im täglichen Betrieb.",
-        "fr": "Catalogue, commandes, paiements, pays et canaux au quotidien.",
-        "es": "Catálogo, pedidos, pagos, países y canales en el día a día."
-      },
-      "sources": [
-        "docs/admin-workflows.md",
-        "docs/product-management.md",
-        "docs/catalog-imports.md",
-        "docs/merchant-operations.md",
-        "docs/shipping-workflows.md",
-        "docs/payments.md",
-        "docs/subscriptions.md",
-        "docs/disputes.md",
-        "docs/payouts.md",
-        "docs/risk.md",
-        "docs/email-delivery.md",
-        "docs/currencies.md",
-        "docs/international-commerce.md",
-        "docs/localization.md",
-        "docs/company-settings.md",
-        "docs/channel-management.md",
-        "docs/pos.md",
-        "docs/trade-network.md",
-        "docs/sovereign-ai.md",
-        "docs/b2b-commerce.md",
-        "docs/edi.md",
-        "docs/marketplaces.md",
-        "docs/onx.md",
-        "docs/european-operation.md"
-      ]
-    },
-    {
       "id": "control",
       "title": {
-        "en": "Stay in control",
-        "de": "Die Kontrolle behalten",
-        "fr": "Garder le contrôle",
-        "es": "Mantener el control"
+        "en": "On your own server",
+        "de": "Auf dem eigenen Server",
+        "fr": "Sur votre propre serveur",
+        "es": "En tu propio servidor"
       },
       "description": {
-        "en": "Rights, private sandboxes, history, releases and hosting.",
-        "de": "Rechte, private Sandboxes, Verlauf, Freigaben und Hosting.",
-        "fr": "Droits, bacs à sable privés, historique, publications et hébergement.",
-        "es": "Permisos, sandboxes privados, historial, publicaciones y alojamiento."
+        "en": "Set it up, keep it running, move it, and see what protects your data.",
+        "de": "Einrichten, am Laufen halten, umziehen und nachlesen, was deine Daten schützt.",
+        "fr": "L’installer, le faire tourner, le déplacer et voir ce qui protège vos données.",
+        "es": "Instalarlo, mantenerlo en marcha, mudarlo y ver qué protege tus datos."
       },
       "sources": [
+        "docs/deployment.md",
         "docs/security.md",
-        "docs/kernel-authority.md",
-        "docs/workbench.md",
-        "docs/studio-interface.md",
-        "docs/entity-history.md",
+        "docs/managed-hosting.md",
+        "docs/platform.md",
+        "docs/operations-console.md",
         "docs/account-security.md",
         "docs/tenant-isolation.md",
         "docs/app-security.md",
         "docs/authenticated-database-scope.md",
-        "docs/platform.md",
-        "docs/operations-console.md",
-        "docs/managed-hosting.md",
-        "docs/deployment.md",
+        "docs/observability.md",
+        "docs/capacity.md",
         "docs/cloud-releases.md",
         "docs/production-smoke.md"
       ]
@@ -265,40 +268,37 @@
     {
       "id": "trust",
       "title": {
-        "en": "Why you can trust it",
-        "de": "Warum du dich darauf verlassen kannst",
-        "fr": "Pourquoi vous pouvez vous y fier",
-        "es": "Por qué puedes confiar"
+        "en": "How it is built and tested",
+        "de": "Wie es gebaut und geprüft ist",
+        "fr": "Comment c’est construit et vérifié",
+        "es": "Cómo está hecho y comprobado"
       },
       "description": {
-        "en": "Component architecture, tests, Lean proofs, measurements and the current limits.",
-        "de": "Komponentenarchitektur, Tests, Lean-Beweise, Messungen und die aktuellen Grenzen.",
-        "fr": "Architecture en composants, tests, preuves Lean, mesures et limites actuelles.",
-        "es": "Arquitectura de componentes, pruebas, demostraciones en Lean, mediciones y límites actuales."
+        "en": "Architecture, tests, proofs, measurements, the licence and what changed in each release.",
+        "de": "Architektur, Tests, Beweise, Messungen, die Lizenz und was sich mit jedem Release geändert hat.",
+        "fr": "Architecture, tests, preuves, mesures, licence et ce qui a changé à chaque version.",
+        "es": "Arquitectura, pruebas, demostraciones, mediciones, la licencia y qué cambió en cada versión."
       },
       "sources": [
         "docs/architecture.md",
         "docs/production-architecture.md",
-        "docs/source-map.md",
-        "docs/model-digests.md",
-        "docs/component-dependencies.md",
-        "docs/component-mirrors.md",
-        "docs/sdks.md",
-        "docs/api-style.md",
-        "docs/graphql.md",
-        "docs/cli.md",
-        "docs/rust-services.md",
         "docs/testing.md",
+        "docs/current-release.md",
+        "docs/licensing.md",
+        "docs/benchmarks.md",
+        "docs/source-map.md",
+        "docs/component-dependencies.md",
+        "docs/model-digests.md",
+        "docs/rust-services.md",
         "docs/formal-verification.md",
         "docs/proof-coverage.md",
         "docs/formal-coverage.md",
-        "docs/benchmarks.md",
         "docs/benchmark-datasets.md",
-        "docs/capacity.md",
-        "docs/observability.md",
-        "docs/licensing.md",
+        "docs/component-mirrors.md",
         "docs/distribution-review.md",
-        "docs/documentation-site.md"
+        "docs/README.md",
+        "docs/documentation-site.md",
+        "docs/video-tours.md"
       ]
     }
   ]

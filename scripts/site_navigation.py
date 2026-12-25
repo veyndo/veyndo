@@ -1,9 +1,36 @@
-"""Curated reading paths and shared document navigation; Markdown remains authoritative."""
+"""Curated reading paths, first page, header and footer of the handbook; Markdown remains authoritative."""
 import html
 import json
+from functools import cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+WEBSITE = 'https://veyndo.ai'
+START = 'https://start.veyndo.ai/start'
+REPO = 'https://github.com/veyndo/veyndo'
+# The entries of the website's own header, in its order. Full addresses: the handbook is also read on its own.
+WEBSITE_MENU = [('navExamples', '/#beispiele'), ('navBusiness', '/business'), ('navFeatures', '/features'),
+                ('navAi', '/ai'), ('navDesigner', '/designer'), ('navDevelopers', '/developers')]
+# Three people come here. Each gets the article that is the best first step, and a second one.
+# The overview is the one start written in German; docs.js sends German readers there.
+ENTRANCES = [('own', {'href': 'start-here.html', 'data_href_de': 'platform-overview.html'},
+              'modular-business-models.html#publish-one-offer-from-several-models-in-studio'),
+             ('build', {'href': 'build-your-first-app.html'}, 'reference/README.html'),
+             ('run', {'href': 'deployment.html'}, 'architecture.html')]
+SHOWN = 8
+
+
+@cache
+def words():
+    """English interface text stands in the markup; docs.js replaces it by the reader's language."""
+    return json.loads((ROOT / 'site/docs-copy.json').read_text())['en']
+
+
+def say(key, tag='span', **attributes):
+    count = attributes.get('data_count')
+    text = words()[key].replace('{count}', str(count))
+    attrs = ''.join(f' {k.rstrip("_").replace("_", "-")}="{html.escape(str(v), quote=True)}"' for k, v in attributes.items())
+    return f'<{tag}{attrs} data-docs-copy="{key}">{html.escape(text)}</{tag}>'
 
 
 def catalogue():
@@ -29,19 +56,18 @@ def sidebar(source, prefix, records, toc):
     lookup = {r['source']: r for r in records}
     groups = []
     active = None
-    for number, group in enumerate(data['groups'], 1):
+    for group in data['groups']:
         selected = source in group['sources']
         if selected:
             active = group
         rows = ''.join('<li>' + link(lookup[s], prefix, aria_current='page' if s == source else 'false') + '</li>'
                        for s in group['sources'])
         groups.append(f'<details class="docs-nav-group"{" open" if selected else ""}>'
-                      f'<summary><span>{number:02}</span><b data-group-title="{group["id"]}">'
-                      f'{html.escape(group["title"]["en"])}</b></summary><ul>{rows}</ul></details>')
-    return ('<aside class="docs-sidebar"><details class="docs-menu" open><summary data-docs-copy="browse">Browse the handbook</summary>'
-            f'<a class="docs-library-link" href="{prefix}docs/index.html" data-docs-copy="library">The Veyndo handbook</a>'
-            '<nav aria-label="Documentation chapters">' + ''.join(groups) + '</nav></details>'
-            '<div class="docs-page-toc"><p data-docs-copy="onPage">On this page</p>' + toc + '</div></aside>'), active
+                      f'<summary data-group-title="{group["id"]}">{html.escape(group["title"]["en"])}</summary>'
+                      f'<ul>{rows}</ul></details>')
+    return ('<aside class="docs-sidebar"><details class="docs-menu" open>' + say('browse', 'summary') +
+            '<nav aria-label="Chapters" data-docs-label="chapters">' + ''.join(groups) + '</nav></details>'
+            '<div class="docs-page-toc">' + say('onPage', 'p') + toc + '</div></aside>'), active
 
 
 def onward(source, prefix, records, group):
@@ -50,79 +76,91 @@ def onward(source, prefix, records, group):
     lookup = {r['source']: r for r in records}
     position = group['sources'].index(source)
     buttons = []
-    for label, offset in [('Previous', -1), ('Next', 1)]:
+    for key, offset in [('previous', -1), ('next', 1)]:
         index = position + offset
         if 0 <= index < len(group['sources']):
-            buttons.append('<div><small data-docs-copy="' + label.lower() + '">' + label + '</small>' +
-                           link(lookup[group['sources'][index]], prefix) + '</div>')
+            buttons.append('<div>' + say(key, 'small') + link(lookup[group['sources'][index]], prefix) + '</div>')
     return '<nav class="docs-onward" aria-label="Continue reading">' + ''.join(buttons) + '</nav>'
 
 
 def hub(records):
     data = catalogue()
     lookup = {r['source']: r for r in records}
-    cards = []
+    chapters = []
     selected = set()
-    for number, group in enumerate(data['groups'], 1):
-        rows = ''.join('<li>' + link(lookup[s], '../') + '</li>' for s in group['sources'])
+    for group in data['groups']:
         selected.update(group['sources'])
-        cards.append(f'<section class="docs-chapter" id="chapter-{group["id"]}"><div class="docs-chapter-heading">'
-                     f'<span class="docs-chapter-number">{number:02}</span><div><h2 data-group-title="{group["id"]}">'
-                     f'{html.escape(group["title"]["en"])}</h2><p data-group-description="{group["id"]}">'
-                     f'{html.escape(group["description"]["en"])}</p></div></div><ol>{rows}</ol></section>')
+        rows = ['<li>' + link(lookup[s], '../') + '</li>' for s in group['sources']]
+        # A long chapter shows its first articles; one or two more would not be worth a click.
+        cut = SHOWN if len(rows) > SHOWN + 2 else len(rows)
+        rest = ('<details>' + say('more', 'summary', data_count=len(rows) - cut) +
+                f'<ul>{"".join(rows[cut:])}</ul></details>') if rows[cut:] else ''
+        chapters.append(f'<section class="docs-chapter" id="chapter-{group["id"]}"><div>'
+                        f'<h2 data-group-title="{group["id"]}">{html.escape(group["title"]["en"])}</h2>'
+                        f'<p data-group-description="{group["id"]}">{html.escape(group["description"]["en"])}</p></div>'
+                        f'<div><ul>{"".join(rows[:cut])}</ul>{rest}</div></section>')
     archive = ''.join('<li>' + link(r, '../') + '<small>' + html.escape(r['source']) + '</small></li>'
                       for r in records if r['source'] not in selected)
-    acts = ''.join(
-        f'<a class="docs-act" href="{href}"><span>{number}</span><b data-docs-copy="{key}Title">{title}</b>'
-        f'<p data-docs-copy="{key}Text">{text}</p><i data-docs-copy="{key}Link">{action}</i></a>'
-        for number, key, href, title, text, action in [
-            ('01', 'buy', 'agent-purchase.html', 'Agents buy', 'A shopping agent searches, gets a binding quote and orders through the same checkout as your storefront.', 'Watch an agent buy →'),
-            ('02', 'work', 'agentic-workspace.html', 'Agents work', 'A merchant agent prepares changes in private and runs only what you approve.', 'Open the AI workspace →'),
-            ('03', 'build', 'app-studio.html', 'Agents build', 'Describe an app. Studio and coding agents share one versioned definition.', 'Build an app →')])
-    return ('<div class="docs-index"><section class="docs-hero"><p class="eyebrow" data-docs-copy="eyebrow">THE VEYNDO HANDBOOK</p>'
-            '<h1><span data-docs-copy="titleA">One shop.</span> <span data-docs-copy="titleB">For people and agents.</span></h1>'
-            '<p class="lead" data-docs-copy="intro">Agents buy, work and build on the same core that serves your storefront. The core decides price, stock and order.</p>'
-            '<div class="docs-hero-actions"><a class="docs-primary" href="start-here.html" data-docs-copy="firstTour">Start here →</a>'
-            '<a href="build-your-first-app.html" data-docs-copy="buildFirst">Build your first app →</a>'
-            '<a href="reference/README.html" data-docs-copy="apiReference">API reference →</a>'
-            '<a href="first-tour.html" data-docs-copy="understand">Take the first tour →</a>'
-            '<a href="platform-overview.html" lang="de">Überblick auf Deutsch</a></div>'
-            '<p class="docs-language-note" data-docs-copy="sourceLanguage">The navigation is available in four languages. Each guide identifies the language of its source.</p></section>'
-            '<section class="docs-acts" aria-label="What agents do in Veyndo">' + acts + '</section>'
-            '<section class="docs-discovery"><label for="docs-search" data-docs-copy="search">Search the complete handbook</label>'
-            '<div class="docs-search-wrap"><span aria-hidden="true">⌕</span><input id="docs-search" type="search" '
-            'placeholder="Knowledge, checkout, apps, sandbox…" autocomplete="off" aria-describedby="docs-count" /></div>'
-            f'<p id="docs-count" role="status" data-document-count="{len(records)}">{len(records)} source documents · one connected system</p>'
-            '<div id="docs-results"></div></section><div id="docs-directory">'
-            '<nav class="docs-chapter-jump" aria-label="Reading paths">' +
-            ''.join(f'<a href="#chapter-{g["id"]}" data-group-title="{g["id"]}">{html.escape(g["title"]["en"])}</a>' for g in data['groups']) +
-            '</nav><div class="docs-chapters">' + ''.join(cards) + '</div>'
-            '<details class="docs-reference"><summary data-docs-copy="reference">Complete reference, module notes and historical evidence</summary>'
-            '<p data-docs-copy="referenceNote">Every source remains available and searchable. Historical reports retain their original dates and scope.</p>'
+    entrances = ''.join(
+        f'<section class="docs-entrance docs-entrance-{key}">' + say(key + 'Title', 'h2') + say(key + 'Text', 'p') +
+        '<p class="docs-act">' + say(key + 'Link', 'a', class_='docs-button', **first) +
+        say(key + 'More', 'a', class_='docs-more', href=second) + '</p></section>'
+        for key, first, second in ENTRANCES)
+    return ('<div class="docs-index"><section class="docs-found"><p id="docs-count" role="status"></p>'
+            '<div id="docs-results"></div></section>'
+            '<div id="docs-directory"><section class="docs-hero">' + say('title', 'h1') + say('intro', 'p', class_='docs-lead') +
+            '<div class="docs-entrances">' + entrances + '</div>'
+            '<p class="docs-language-note">' + say('prototype', 'a', href='status.html') + ' ' + say('sourceLanguage') +
+            ' <a href="platform-overview.html" lang="de">Überblick auf Deutsch</a></p></section>'
+            '<div class="docs-chapters">' + ''.join(chapters) + '</div>'
+            '<details class="docs-reference">' + say('reference', 'summary') + say('referenceNote', 'p') +
             '<ul class="docs-list">' + archive + '</ul></details></div></div>')
 
 
 def chrome(prefix):
-    return (f'<div class="docs-controls"><a href="{prefix}docs/index.html" data-docs-copy="handbook">Handbook</a>'
-            '<label class="docs-locale-label"><span class="sr-only" data-docs-copy="language">Language</span>'
-            '<select id="docs-language" aria-label="Documentation language"><option value="en">English</option>'
-            '<option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option></select></label></div>')
+    """The bar above every handbook page: the way back to the first page and the search, which that page answers."""
+    return (f'<form class="docs-bar" role="search" action="{prefix}docs/index.html">' +
+            say('handbook', 'a', href=prefix + 'docs/index.html') + say('search', 'label', class_='sr-only', for_='docs-search') +
+            '<span class="docs-search-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>'
+            f'<input id="docs-search" name="q" type="search" placeholder="{html.escape(words()["placeholder"])}" autocomplete="off" />' +
+            say('searchButton', 'button', type='submit') + '</span></form>')
 
 
 def shell(prefix, docs):
-    """Keep public document chrome on the apex; all article/assets links stay in /docs."""
-    home = 'https://veyndo.ai/' if docs else prefix + 'index.html'
-    brand = prefix + ('docs/assets/ui/brand.svg' if docs else 'docs/brand/veyndo-logo-dark.svg')
-    def copy(key, text):
-        return f' lang="en" data-docs-copy="{key}"' if docs else ''
-    nav = [('navDemo', home + '#prototype', 'Demos'),
-           ('navTour', prefix + 'docs/first-tour.html', 'Try it'),
-           ('navBenchmarks', prefix + ('docs/benchmarks.html' if docs else 'benchmarks.html'), 'Benchmarks'),
-           ('navDocs', prefix + 'docs/index.html', 'Handbook'),
-           ('github', 'https://github.com/veyndo/veyndo', 'GitHub ↗')]
-    header = f'<header class="header wrap"><a class="brand" href="{home}"><img class="brand-wordmark" src="{brand}?v=blue-20261014" alt="VEYNDO" /></a><nav aria-label="Main navigation">' + ''.join(
-        f'<a href="{href}"{copy(key, text)}>{text}</a>' for key, href, text in nav) + '</nav></header>'
-    footer = '<footer class="wrap footer"><span' + copy('ownership', '') + '>Source available. Merchant control.</span> <a href="' + prefix + 'docs/licensing.html">Sustainable Use License</a><div>' + ''.join(
-        f'<a href="{prefix}docs/{file}"{copy(key,text)}>{text}</a>' for key,file,text in [
-            ('contribute','repository/CONTRIBUTING.html','Contribute'), ('security','security.html','Security & scope')]) + '</div><p><a href="' + prefix + 'docs/status.html"' + copy('boundary','') + '>Working prototype · Verification and operating scope</a></p></footer>'
+    """Header and footer. Handbook pages wear those of the website; the older project pages keep their plain ones."""
+    handbook = prefix + 'docs/index.html'
+    entries = [(key, WEBSITE + path, {}) for key, path in WEBSITE_MENU] + [
+        ('handbook', handbook, {'aria_current': 'true'} if docs else {}), ('github', REPO, {})]
+    text = words()
+    if not docs:
+        header = (f'<header class="header wrap"><a class="brand" href="{WEBSITE}/"><img class="brand-wordmark" '
+                  f'src="{prefix}docs/brand/veyndo-logo-dark.svg?v=blue-20261014" alt="VEYNDO" /></a><nav aria-label="Main navigation">' +
+                  ''.join(f'<a href="{href}">{html.escape(text[key])}</a>' for key, href, _ in entries) + '</nav></header>')
+        footer = (f'<footer class="wrap footer"><span>{html.escape(text["footClaim"])}</span> '
+                  f'<a href="{prefix}docs/licensing.html">Sustainable Use License</a>'
+                  f'<div><a href="{prefix}docs/repository/CONTRIBUTING.html">{text["contribute"]}</a>'
+                  f'<a href="{prefix}docs/security.html">{text["security"]}</a></div>'
+                  f'<p><a href="{prefix}docs/status.html">{html.escape(text["prototype"])}</a></p></footer>')
+        return header, footer
+    languages = [('en', 'English'), ('de', 'Deutsch'), ('fr', 'Français'), ('es', 'Español')]
+    header = (f'<header class="docs-top"><a class="docs-logo" href="{WEBSITE}/" aria-label="{text["navHome"]}" data-docs-label="navHome">'
+              f'<img src="{prefix}docs/assets/ui/brand.svg?v=blue-20261014" alt="VEYNDO" width="157" height="29" /></a>' +
+              say('menu', 'button', type='button', class_='docs-menu-button', popovertarget='docs-nav') +
+              f'<div class="docs-nav" id="docs-nav" popover><nav aria-label="{text["navLabel"]}" data-docs-label="navLabel">' +
+              ''.join(say(key, 'a', href=href, **extra) for key, href, extra in entries) + '</nav>'
+              '<label class="docs-locale">' + say('language', class_='sr-only') + '<select id="docs-language" autocomplete="off">' +
+              ''.join(f'<option value="{code}" lang="{code}">{name}</option>' for code, name in languages) + '</select></label>' +
+              say('navStart', 'a', class_='docs-button', href=START) + '</div></header>')
+    columns = [
+        ('Veyndo', [(key, href) for key, href, _ in entries[:len(WEBSITE_MENU)]]),
+        ('handbook', [('firstSteps', prefix + 'docs/start-here.html'), ('firstTour', prefix + 'docs/first-tour.html'),
+                      ('apiReference', prefix + 'docs/reference/README.html'), ('architecture', prefix + 'docs/architecture.html')]),
+        ('footProject', [('status', prefix + 'docs/status.html'), ('roadmap', prefix + 'docs/roadmap.html'),
+                         ('security', prefix + 'docs/security.html'), ('licence', prefix + 'docs/licensing.html'),
+                         ('contribute', prefix + 'docs/repository/CONTRIBUTING.html'), ('github', REPO)])]
+    footer = ('<footer class="docs-end"><div class="docs-end-columns"><div>' + say('footClaim', 'p') +
+              say('navStart', 'a', class_='docs-button', href=START) + '</div>' +
+              ''.join('<div>' + ('<h2>Veyndo</h2>' if title == 'Veyndo' else say(title, 'h2')) +
+                      ''.join(say(key, 'a', href=href) for key, href in rows) + '</div>' for title, rows in columns) +
+              '</div>' + say('prototype', 'p', class_='docs-end-note') + '</footer>')
     return header, footer
