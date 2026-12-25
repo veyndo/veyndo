@@ -1,10 +1,10 @@
 {
   "version": 1,
   "thesis": {
-    "en": "The shop that changes itself and demonstrably breaks nothing.",
-    "de": "Der Shop, der sich selbst verändert und dabei nachweislich nichts kaputt macht.",
-    "fr": "La boutique qui se modifie elle-même sans rien casser, preuves à l’appui.",
-    "es": "La tienda que se cambia a sí misma y demuestra que no rompe nada."
+    "en": "Software that changes with your business and shows you first what a change does.",
+    "de": "Software, die sich mit deinem Unternehmen verändert und dir vorher zeigt, was eine Änderung bewirkt.",
+    "fr": "Un logiciel qui évolue avec votre entreprise et vous montre d’abord l’effet de chaque changement.",
+    "es": "Un software que cambia con tu empresa y te muestra antes qué provoca cada cambio."
   },
   "statuses": {
     "planned": {
@@ -56,10 +56,10 @@
       "id": "shop-twin",
       "status": "local",
       "title": {
-        "en": "A twin of your existing shop",
-        "de": "Ein Zwilling deines bestehenden Shops",
-        "fr": "Un jumeau de votre boutique existante",
-        "es": "Un gemelo de tu tienda actual"
+        "en": "A private copy to try things out",
+        "de": "Eine private Kopie zum Ausprobieren",
+        "fr": "Une copie privée pour essayer",
+        "es": "Una copia privada para probar"
       },
       "summary": {
         "en": "Bring a catalog from Shopware, Shopify, WooCommerce or CSV into a private copy, set test stock with one click and let test customers and attackers try it. Nobody has to migrate first.",
@@ -100,10 +100,10 @@
         "es": "Experimentos que se ejecutan solos"
       },
       "summary": {
-        "en": "Get an experiment suggested from your shop's own payments, start it once, and it finishes, reads out and decides by itself. A proved layout can be adopted automatically; without proof the shop stays as it is.",
-        "de": "Lass dir ein Experiment aus den Zahlungen deines Shops vorschlagen, starte es einmal, und es schließt ab, wertet aus und entscheidet von selbst. Ein bewiesenes Layout kann automatisch übernommen werden; ohne Beweis bleibt der Shop, wie er ist.",
-        "fr": "Faites proposer une expérience à partir des paiements de votre boutique, lancez-la une fois : elle se clôture, s’analyse et décide seule. Une mise en page prouvée peut être adoptée automatiquement ; sans preuve, rien ne change.",
-        "es": "Recibe una propuesta de experimento a partir de los pagos de tu tienda, inícialo una vez y termina, se evalúa y decide solo. Un diseño demostrado puede adoptarse automáticamente; sin prueba, la tienda queda como está."
+        "en": "Get an experiment suggested from your own payments, start it once, and it finishes, reads out and decides by itself. A proved layout can be adopted automatically; without proof everything stays as it is.",
+        "de": "Lass dir ein Experiment aus deinen eigenen Zahlungen vorschlagen, starte es einmal, und es schließt ab, wertet aus und entscheidet von selbst. Ein bewiesenes Layout kann automatisch übernommen werden; ohne Beweis bleibt alles, wie es ist.",
+        "fr": "Faites proposer une expérience à partir de vos propres paiements, lancez-la une fois : elle se clôture, s’analyse et décide seule. Une mise en page prouvée peut être adoptée automatiquement ; sans preuve, rien ne change.",
+        "es": "Recibe una propuesta de experimento a partir de tus propios pagos, inícialo una vez y termina, se evalúa y decide solo. Un diseño demostrado puede adoptarse automáticamente; sin prueba, todo queda como está."
       },
       "buildsOn": "Preregistered layout experiments with consent-bound assignment and payment-ledger readout",
       "guide": "docs/knowledge-workspace.md#goals-and-experiments",
@@ -119,10 +119,10 @@
         "es": "Ofertas firmadas para agentes de compra"
       },
       "summary": {
-        "en": "A buying agent receives the cart's quote with a signature it can check offline with the shop's public key. Checkout confirms exactly that cart version and total, or refuses. It is not a price lock.",
-        "de": "Ein Kaufagent erhält das Angebot zum Warenkorb mit einer Signatur, die er offline mit dem öffentlichen Schlüssel des Shops prüfen kann. Der Checkout bestätigt genau diesen Warenkorbstand und diese Summe oder lehnt ab. Es ist keine Preisbindung.",
-        "fr": "Un agent d’achat reçoit le devis du panier avec une signature vérifiable hors ligne avec la clé publique de la boutique. Le paiement confirme exactement cette version et ce total, ou refuse. Ce n’est pas un blocage de prix.",
-        "es": "Un agente de compra recibe la oferta del carrito con una firma que puede comprobar sin conexión con la clave pública de la tienda. El pago confirma exactamente esa versión y ese total, o lo rechaza. No es un bloqueo de precio."
+        "en": "A buying agent receives the cart's quote with a signature it can check offline with the seller's public key. Checkout confirms exactly that cart version and total, or refuses. It is not a price lock.",
+        "de": "Ein Kaufagent erhält das Angebot zum Warenkorb mit einer Signatur, die er offline mit dem öffentlichen Schlüssel des Verkäufers prüfen kann. Der Checkout bestätigt genau diesen Warenkorbstand und diese Summe oder lehnt ab. Es ist keine Preisbindung.",
+        "fr": "Un agent d’achat reçoit le devis du panier avec une signature vérifiable hors ligne avec la clé publique du vendeur. Le paiement confirme exactement cette version et ce total, ou refuse. Ce n’est pas un blocage de prix.",
+        "es": "Un agente de compra recibe la oferta del carrito con una firma que puede comprobar sin conexión con la clave pública del vendedor. El pago confirma exactamente esa versión y ese total, o lo rechaza. No es un bloqueo de precio."
       },
       "buildsOn": "Binding quotes over HTTP, MCP and UCP; short-lived signed native facts",
       "guide": "docs/agentic-commerce.md#signed-offers",
@@ -138,10 +138,10 @@
         "es": "Agentes personales vinculados a la cuenta del cliente"
       },
       "summary": {
-        "en": "A shopper links an assistant such as ChatGPT to their account, grants each permission separately and sets spending limits and approvals. The shop checks the assistant's signature, keeps personal data back without permission and lets the shopper revoke or delete the link at any time.",
-        "de": "Ein Kunde verbindet einen Assistenten wie ChatGPT mit seinem Konto, erteilt jede Berechtigung einzeln und legt Ausgabengrenzen und Freigaben fest. Der Shop prüft die Signatur des Assistenten, hält persönliche Daten ohne Berechtigung zurück, und der Kunde kann die Verbindung jederzeit widerrufen oder löschen.",
-        "fr": "Un client lie un assistant comme ChatGPT à son compte, accorde chaque permission séparément et fixe des limites de dépenses et des validations. La boutique vérifie la signature de l’assistant, retient les données personnelles sans permission et le client peut révoquer ou supprimer le lien à tout moment.",
-        "es": "Un cliente vincula un asistente como ChatGPT a su cuenta, concede cada permiso por separado y fija límites de gasto y aprobaciones. La tienda comprueba la firma del asistente, retiene los datos personales sin permiso y el cliente puede revocar o eliminar el vínculo en cualquier momento."
+        "en": "A shopper links an assistant such as ChatGPT to their account, grants each permission separately and sets spending limits and approvals. Veyndo checks the assistant's signature, keeps personal data back without permission and lets the shopper revoke or delete the link at any time.",
+        "de": "Ein Kunde verbindet einen Assistenten wie ChatGPT mit seinem Konto, erteilt jede Berechtigung einzeln und legt Ausgabengrenzen und Freigaben fest. Veyndo prüft die Signatur des Assistenten, hält persönliche Daten ohne Berechtigung zurück, und der Kunde kann die Verbindung jederzeit widerrufen oder löschen.",
+        "fr": "Un client lie un assistant comme ChatGPT à son compte, accorde chaque permission séparément et fixe des limites de dépenses et des validations. Veyndo vérifie la signature de l’assistant, retient les données personnelles sans permission et le client peut révoquer ou supprimer le lien à tout moment.",
+        "es": "Un cliente vincula un asistente como ChatGPT a su cuenta, concede cada permiso por separado y fija límites de gasto y aprobaciones. Veyndo comprueba la firma del asistente, retiene los datos personales sin permiso y el cliente puede revocar o eliminar el vínculo en cualquier momento."
       },
       "buildsOn": "MCP guest shopping, agent payment rules, Visa TAP verification, customer accounts",
       "guide": "docs/personal-agents.md",
@@ -151,16 +151,16 @@
       "id": "trade-network",
       "status": "local",
       "title": {
-        "en": "Reorder between shops",
-        "de": "Nachbestellen zwischen Shops",
-        "fr": "Réassort entre boutiques",
-        "es": "Reposición entre tiendas"
+        "en": "Reorder from your suppliers",
+        "de": "Nachbestellen beim Lieferanten",
+        "fr": "Réassort chez le fournisseur",
+        "es": "Reposición con el proveedor"
       },
       "summary": {
-        "en": "Link a product to the shop you buy it from. At the reorder point your shop fetches a signed offer from that shop, checks it against your ceiling and hands over to the supplier's checkout after your approval. Same installation only, nothing is ordered by itself.",
-        "de": "Verknüpfe ein Produkt mit dem Shop, bei dem du es einkaufst. Am Meldebestand holt dein Shop dort ein signiertes Angebot, prüft es gegen deinen Höchstbetrag und übergibt nach deiner Freigabe an den Checkout des Lieferanten. Nur innerhalb einer Installation, von selbst wird nichts bestellt.",
-        "fr": "Associez un produit à la boutique où vous l’achetez. Au seuil de réassort, votre boutique y demande une offre signée, la compare à votre plafond et, après votre validation, passe la main au paiement du fournisseur. Même installation uniquement, rien n’est commandé automatiquement.",
-        "es": "Vincula un producto con la tienda donde lo compras. En el punto de pedido tu tienda pide allí una oferta firmada, la compara con tu tope y, tras tu aprobación, pasa al pago del proveedor. Solo dentro de una instalación; no se pide nada por sí solo."
+        "en": "Link a product to the supplier you buy it from. At the reorder point Veyndo fetches a signed offer there, checks it against your ceiling and hands over to the supplier's checkout after your approval. Same installation only, nothing is ordered by itself.",
+        "de": "Verknüpfe ein Produkt mit dem Lieferanten, bei dem du es einkaufst. Am Meldebestand holt Veyndo dort ein signiertes Angebot, prüft es gegen deinen Höchstbetrag und übergibt nach deiner Freigabe an den Checkout des Lieferanten. Nur innerhalb einer Installation, von selbst wird nichts bestellt.",
+        "fr": "Associez un produit au fournisseur chez qui vous l’achetez. Au seuil de réassort, Veyndo y demande une offre signée, la compare à votre plafond et, après votre validation, passe la main au paiement du fournisseur. Même installation uniquement, rien n’est commandé automatiquement.",
+        "es": "Vincula un producto con el proveedor al que lo compras. En el punto de pedido Veyndo pide allí una oferta firmada, la compara con tu tope y, tras tu aprobación, pasa al pago del proveedor. Solo dentro de una instalación; no se pide nada por sí solo."
       },
       "buildsOn": "Signed offers, checkout handoff, public cart operations of the supplier shop",
       "guide": "docs/trade-network.md",
@@ -230,7 +230,7 @@
         "en": "GraphQL for storefronts and merchant tools",
         "de": "GraphQL für Storefronts und Händler-Tools",
         "fr": "GraphQL pour vitrines et outils marchands",
-        "es": "GraphQL para tiendas y herramientas del comercio"
+        "es": "GraphQL para sitios de venta y herramientas del comercio"
       },
       "summary": {
         "en": "One query returns exactly the catalogue, cart or order data a page needs, with the same permissions, prices and limits as the REST API.",
@@ -241,8 +241,8 @@
       "buildsOn": "Store API handlers, native operation registry, public response cache",
       "guide": "docs/graphql.md",
       "evidence": "docs/evidence/graphql-2026-12-01.md"
-      },
-      {
+    },
+    {
       "id": "fraud-risk",
       "status": "local",
       "title": {
@@ -252,16 +252,16 @@
         "es": "Control de fraude que entiende a los agentes"
       },
       "summary": {
-        "en": "Every payment is assessed before it is captured: fraud services, the payment provider's own signals and the shop's rules about agents, velocity and earlier chargebacks. Doubtful orders wait for a person with their money uncaptured and their shipment on hold; declined ones are cancelled or refunded.",
-        "de": "Jede Zahlung wird bewertet, bevor sie eingezogen wird: Betrugsdienste, die Signale des Zahlungsanbieters und die Regeln des Shops zu Agenten, Häufigkeit und früheren Rückbuchungen. Zweifelhafte Bestellungen warten mit uneingezogenem Geld und angehaltenem Versand auf einen Menschen; abgelehnte werden storniert oder erstattet.",
-        "fr": "Chaque paiement est évalué avant sa capture : services antifraude, signaux du prestataire de paiement et règles de la boutique sur les agents, la fréquence et les rétrofacturations passées. Les commandes douteuses attendent une personne, sans capture ni expédition ; les refusées sont annulées ou remboursées.",
-        "es": "Cada pago se evalúa antes de cobrarse: servicios antifraude, las señales del proveedor de pago y las reglas de la tienda sobre agentes, frecuencia y contracargos anteriores. Los pedidos dudosos esperan a una persona sin cobro ni envío; los rechazados se cancelan o reembolsan."
+        "en": "Every payment is assessed before it is captured: fraud services, the payment provider's own signals and your rules about agents, velocity and earlier chargebacks. Doubtful orders wait for a person with their money uncaptured and their shipment on hold; declined ones are cancelled or refunded.",
+        "de": "Jede Zahlung wird bewertet, bevor sie eingezogen wird: Betrugsdienste, die Signale des Zahlungsanbieters und deine Regeln zu Agenten, Häufigkeit und früheren Rückbuchungen. Zweifelhafte Bestellungen warten mit uneingezogenem Geld und angehaltenem Versand auf einen Menschen; abgelehnte werden storniert oder erstattet.",
+        "fr": "Chaque paiement est évalué avant sa capture : services antifraude, signaux du prestataire de paiement et vos règles sur les agents, la fréquence et les rétrofacturations passées. Les commandes douteuses attendent une personne, sans capture ni expédition ; les refusées sont annulées ou remboursées.",
+        "es": "Cada pago se evalúa antes de cobrarse: servicios antifraude, las señales del proveedor de pago y tus reglas sobre agentes, frecuencia y contracargos anteriores. Los pedidos dudosos esperan a una persona sin cobro ni envío; los rechazados se cancelan o reembolsan."
       },
       "buildsOn": "The payment ledger and its jobs, agent payments, disputes and the native Rule Builder",
       "guide": "docs/risk.md",
       "evidence": "docs/evidence/fraud-risk-2026-12-01.md"
-      },
-      {
+    },
+    {
       "id": "product-feeds",
       "status": "local",
       "title": {
