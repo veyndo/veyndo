@@ -52,8 +52,9 @@ export function publicHost(host: string): boolean {
 /** What a host shows without a path: the directory of sign-ins, the operator console, or the shop. */
 export function hostEntry(host: string): "directory" | "console" | "shop" {
   const { shopDomain } = installation();
-  if (!shopDomain || ["127.0.0.1", "localhost", "[::1]"].includes(host))
-    return "shop";
+  if (["127.0.0.1", "localhost", "[::1]"].includes(host)) return "shop";
+  // Without a domain for shops the public host still names no shop by itself.
+  if (!shopDomain) return host === studioHost() ? "console" : "shop";
   if (host === `admin.${shopDomain}`) return "directory";
   return host === shopDomain || host === studioHost() || !publicHost(host)
     ? "console"

@@ -44,6 +44,13 @@ it("opens the directory, the console or a shop by the named hosts", () => {
   for (const host of ["my-shop.shops.example.test", "127.0.0.1", "localhost"])
     expect(hostEntry(host)).toBe("shop");
 });
+it("opens the console on a public host that has no domain for shops", () => {
+  nameInstallation({ studioOrigin: "https://app.example.test" });
+  expect(hostEntry("app.example.test")).toBe("console");
+  expect(hostEntry("other.example.test")).toBe("shop");
+  nameInstallation({ studioOrigin: "http://localhost:8787" });
+  expect(hostEntry("localhost")).toBe("shop");
+});
 it("links shops, channels and Studio below the named addresses", () => {
   nameInstallation(HOSTED);
   at("https://studio.example.test/?shop=my-shop");
