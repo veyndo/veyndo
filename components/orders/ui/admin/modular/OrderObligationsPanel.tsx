@@ -7,7 +7,7 @@ import {
   Spinner,
   Stack,
 } from "../../../../../frontend/src/kit/ui";
-import { periodText } from "../../../../../frontend/src/kit/storefront";
+import { day, periodText } from "../../../../../frontend/src/kit/storefront";
 import { useState } from "react";
 import { useStudio } from "../../../../../frontend/src/admin/shell/StudioContext";
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
@@ -29,6 +29,8 @@ type Obligation = {
   /** The open steps that come first. */
   waitsFor: string[];
   dueAt: number | null;
+  /** The day it is due, for a step promised for a day and not for a moment. */
+  dueOn?: string;
   /** When the shop itself marked the step overdue. */
   overdueAt: number | null;
   record: {
@@ -178,9 +180,11 @@ export default function OrderObligationsPanel({
         </td>
         <td data-label={r("dutyParty")}>{partyName(step.debtor)}</td>
         <td data-label={r("dutyDue")}>
-          {step.dueAt
-            ? date(new Date(step.dueAt * 1000).toISOString())
-            : r("noDate")}
+          {step.dueOn
+            ? day(locale, step.dueOn)
+            : step.dueAt
+              ? date(new Date(step.dueAt * 1000).toISOString())
+              : r("noDate")}
           {step.overdueAt && (
             <small className="grid-secondary">
               {r("markedOverdue", {

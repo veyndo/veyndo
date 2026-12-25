@@ -417,13 +417,22 @@ struct Window {
     latest: String,
 }
 
+/// From the first second of a day to the last one.
+const TO_LAST_SECOND: i64 = 86_399;
+
+/// The day whose last second this is; nothing for any other moment.
+pub(crate) fn promised_day(at: i64) -> Option<String> {
+    let day = chrono::DateTime::from_timestamp(at, 0)?;
+    (at.rem_euclid(86_400) == TO_LAST_SECOND).then(|| day.format("%Y-%m-%d").to_string())
+}
+
 /// The last second of the day an order promises its goods by.
 fn promised_delivery(order: &Value) -> Option<i64> {
     document::view::<Deliveries>(order)
         .deliveries?
         .into_iter()
         .filter_map(|delivery| period_begin(&delivery.delivery_date?.latest))
-        .map(|day| day + 86_399)
+        .map(|day| day + TO_LAST_SECOND)
         .max()
 }
 
@@ -450,7 +459,7 @@ struct PaymentTerms {
 /// The last second of the day an order is to be paid by, when it was placed on a payment term.
 fn payment_term(order: &Value) -> Option<i64> {
     let terms = document::view::<PaidCart>(order).cart.payment_terms?;
-    period_begin(&terms.due_date).map(|day| day + 86_399)
+    period_begin(&terms.due_date).map(|day| day + TO_LAST_SECOND)
 }
 
 /// When the obligations of an order are due: the price by its payment term, else with the order, goods by the promised day, and what a line grants,

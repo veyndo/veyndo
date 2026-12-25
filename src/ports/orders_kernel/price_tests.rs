@@ -1,5 +1,5 @@
 //! What the agreement of an order states: positions, tax split and basis from its document, and the due date of each step.
-use super::{OrderPrice, Origin, due_rules};
+use super::{OrderPrice, Origin, due_rules, promised_day};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use veyndo_kernel::obligation_dag::ObligationNode;
@@ -225,4 +225,14 @@ fn each_step_is_due_when_the_order_promises_it() {
             .map(|(key, rule)| (key.to_string(), rule))
         )
     );
+}
+
+#[test]
+fn a_step_promised_for_a_day_names_that_day() {
+    // The last second of 25 December in UTC is the 26th in Berlin; the promise is still for the 25th.
+    let end = chrono::DateTime::parse_from_rfc3339("2026-12-25T23:59:59Z").unwrap();
+    assert_eq!(promised_day(end.timestamp()).as_deref(), Some("2026-12-25"));
+    // The end of a rental is a moment and stays one.
+    assert_eq!(promised_day(end.timestamp() - 59), None);
+    assert_eq!(promised_day(end.timestamp() + 1), None);
 }

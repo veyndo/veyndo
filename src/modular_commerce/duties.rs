@@ -10,6 +10,7 @@ use super::{is_open, map_kernel_err, open_count, settlement_revision};
 use crate::foundation::{App, merchant};
 use crate::ports::orders_kernel::facts::claimed_records;
 use crate::ports::orders_kernel::parts::{PartStanding, standing, window_of};
+use crate::ports::orders_kernel::price::promised_day;
 use axum::Json;
 use axum::extract::{Path, State};
 use serde::Serialize;
@@ -69,6 +70,10 @@ struct Duty {
     waits_for: Vec<String>,
     /// When an open step is due: by its record, such as the end of a rental, else by the date the agreement states.
     due_at: Option<i64>,
+    /// The day a step is due, for goods and a payment that are promised for a day. A moment would read as another day in
+    /// another time zone.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    due_on: Option<String>,
     /// When the shop marked the step overdue. It stays after the step is done.
     overdue_at: Option<i64>,
     record: Option<RecordName>,
@@ -415,6 +420,8 @@ fn duties(
                 .map(|edge| edge.from_node.clone())
                 .collect();
             let agreed = moments.get(&node.node_key).cloned().unwrap_or_default();
+            let own = record.and_then(|record| records.due(&node.type_uri, record));
+            let due_at = own.or(agreed.due_at).filter(|_| is_open(node.state));
             Duty {
                 node_key: node.node_key.clone(),
                 type_uri: node.type_uri.clone(),
@@ -422,10 +429,8 @@ fn duties(
                 debtor: node.debtor_party.clone(),
                 creditor: node.creditor_party.clone(),
                 waits_for,
-                due_at: record
-                    .and_then(|record| records.due(&node.type_uri, record))
-                    .or(agreed.due_at)
-                    .filter(|_| is_open(node.state)),
+                due_at,
+                due_on: due_at.filter(|_| own.is_none()).and_then(promised_day),
                 overdue_at: agreed.overdue_at,
                 record: kind
                     .zip(record)

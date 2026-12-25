@@ -130,6 +130,26 @@ describe("what an order still owes", () => {
     expect(closed).toHaveTextContent("Payment provider");
   });
 
+  it("shows the day a step is promised for, in whatever zone the reader sits", async () => {
+    // The last second of 25 December in UTC is the 26th in Berlin.
+    const dueAt = Date.UTC(2026, 11, 25, 23, 59, 59) / 1000;
+    show(() =>
+      owed({
+        obligations: [
+          step("ship", "veyndo:obligation:shipment", "ready", {
+            dueAt,
+            dueOn: "2026-12-25",
+          }),
+        ],
+      }),
+    );
+    await screen.findByText("Ship the goods");
+    const ship = line("Ship the goods");
+    expect(ship).toHaveTextContent("25 Dec 2026");
+    expect(ship).not.toHaveTextContent("26 Dec");
+    expect(ship).not.toHaveTextContent(/\d:\d\d/);
+  });
+
   it("puts what can be done now first, the earliest due date on top", async () => {
     const at = (nodeKey: string, state: string, dueAt: number | null) =>
       step(nodeKey, "veyndo:rental:return", state, {
