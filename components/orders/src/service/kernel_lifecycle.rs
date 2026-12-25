@@ -3,8 +3,8 @@
 //! Callers first bring the agreement up to the stored order with `ports::kernel()?.ensure_agreement`.
 use crate::domain::kernel_ledger::OrderLedgerEvent;
 use crate::domain::kernel_steps::{
-    CAPTURE_PAYMENT, CONFIRM_DELIVERY, LINE_CLAIMED, RENTAL_HANDED_OVER, RENTAL_RETURNED,
-    SHIP_PARCEL, delivery_lines, line_of, settled_by_word,
+    CAPTURE_PAYMENT, CONFIRM_DELIVERY, HAND_OVER_RENTAL, LINE_CLAIMED, RENTAL_HANDED_OVER,
+    RENTAL_RETURNED, SHIP_PARCEL, delivery_lines, line_of, settled_by_word,
 };
 use crate::domain::open_obligations::{Confirmation, OpenObligation};
 use crate::domain::order_transitions::paid_at_register;
@@ -626,7 +626,11 @@ pub async fn still_open(
         return Ok(open);
     }
     let rentals = list_rentals_for_order(conn, tenant, id).await?;
-    for step in open.iter_mut().filter(|step| step.state == "ready") {
+    // What a step of its own has yet to hand over cannot be taken back.
+    let waiting = not_handed_over(&open);
+    for step in
+        (open.iter_mut()).filter(|step| step.state == "ready" && !waiting.contains(&step.node_key))
+    {
         step.confirm = if settled_by_word(&step.obligation) {
             Some(Confirmation::Word)
         } else {
@@ -634,6 +638,14 @@ pub async fn still_open(
         };
     }
     Ok(open)
+}
+
+/// The steps whose thing another open step hands over.
+fn not_handed_over(open: &[OpenObligation]) -> Vec<String> {
+    (open.iter())
+        .filter(|step| step.obligation == HAND_OVER_RENTAL)
+        .filter_map(|step| step.line.clone())
+        .collect()
 }
 
 #[derive(Deserialize, Default)]

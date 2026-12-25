@@ -33,6 +33,9 @@ export type StepConfirmation =
   | { kind: "word" }
   | { kind: "rental"; id: string; action: string; revision: number };
 const deliveries = ["veyndo:attest:delivery", "veyndo:commitment:deliver"];
+/** A hire, and the step of its own that hands the thing over where the offer has one. */
+const LOAN = "veyndo:commitment:loan_and_return";
+const HAND_OVER = "veyndo:rental:handover";
 export default function OrderWorkflow({
   order,
   busy,
@@ -54,9 +57,14 @@ export default function OrderWorkflow({
   ) as OrderAction[];
   const open: OpenObligation[] = workflow?.openObligations ?? [];
   /** A step without a word of its own, from an extension's offer, shows the name it has in the agreement. What is still to be delivered of a sale at the register is handed over there. */
-  const step = ({ obligation, nodeKey }: OpenObligation) => {
+  const step = ({ obligation, nodeKey, confirm }: OpenObligation) => {
     if (workflow?.atRegister && deliveries.includes(obligation))
       return o("handOver");
+    // What was handed over, or is in a step of its own, only comes back here.
+    const taken =
+      (confirm?.kind === "rental" && confirm.action !== "handover") ||
+      open.some((one) => one.obligation === HAND_OVER && one.line === nodeKey);
+    if (obligation === LOAN && taken) return o("veyndo:rental:return");
     const word = o(obligation);
     return word === obligation ? nodeKey : word;
   };

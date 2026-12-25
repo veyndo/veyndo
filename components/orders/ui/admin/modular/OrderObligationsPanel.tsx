@@ -7,7 +7,11 @@ import {
   Spinner,
   Stack,
 } from "../../../../../frontend/src/kit/ui";
-import { day, periodText } from "../../../../../frontend/src/kit/storefront";
+import {
+  dueDayText,
+  momentText,
+  periodText,
+} from "../../../../../frontend/src/kit/storefront";
 import { useState } from "react";
 import { useStudio } from "../../../../../frontend/src/admin/shell/StudioContext";
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
@@ -82,17 +86,23 @@ const onOrderPage = [
   "veyndo:attest:delivery",
   "veyndo:commitment:deliver",
 ];
+/** A hire of a composed offer, and the step of its own that hands the thing over where access or use begins with it. */
+const LOAN = "veyndo:commitment:loan_and_return";
+const HAND_OVER = "veyndo:rental:handover";
 const tone: Record<string, "accent" | "positive" | "neutral"> = {
   ready: "accent",
   satisfied: "positive",
 };
 /** What can be done now comes first, and among that what is due earliest. */
 const byUrgency = (a: Obligation, b: Obligation) =>
-  Number(b.state === "ready") - Number(a.state === "ready") ||
+  Number(standing(b) === "ready") - Number(standing(a) === "ready") ||
   (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity) ||
   0;
 const isOpen = (step: Obligation) =>
   step.state === "ready" || step.state === "pending";
+/** How a step stands for the reader: nothing can be done about one that waits for another. */
+const standing = (step: Obligation) =>
+  step.state === "ready" && step.waitsFor.length ? "pending" : step.state;
 
 export default function OrderObligationsPanel({
   context: { orderId },
@@ -102,7 +112,7 @@ export default function OrderObligationsPanel({
   const { request } = useStudio();
   const { r, dutyName, dutyState, partState, partyName } = useRecordText();
   const { m, stateName, modelName, partName: named } = useModularText();
-  const { date, locale } = useLocale();
+  const { locale } = useLocale();
   const [done, setDone] = useState("");
   const read = useRead<OrderObligations>(
     request,
@@ -111,10 +121,24 @@ export default function OrderObligationsPanel({
   );
   const reload = () => void read.refetch();
   const owed = read.status === "error" ? undefined : read.data;
+  const obligations = owed?.obligations ?? [];
+  /** What is to do. A hire that is handed over in a step of its own is only taken back in the other one. */
+  const stepName = (step: Obligation) =>
+    step.type === LOAN &&
+    obligations.some(
+      (one) =>
+        one.type === HAND_OVER && one.nodeKey.startsWith(`${step.nodeKey}:`),
+    )
+      ? r("takeBack")
+      : dutyName(step.type);
   const nameOf = (key: string) => {
-    const step = owed?.obligations.find((one) => one.nodeKey === key);
-    return step ? dutyName(step.type) : key;
+    const step = obligations.find((one) => one.nodeKey === key);
+    return step ? stepName(step) : key;
   };
+  /** A moment of the order. It can lie in another year than today, so it always names its own. */
+  const moment = (seconds: number) =>
+    momentText(locale, seconds, { year: true });
+  const since = (at: string) => moment(Date.parse(at) / 1000);
   const parts = owed?.parts ?? [];
   const afterPayout = owed?.afterPayout ?? [];
   const partner = usePartyName(
@@ -160,7 +184,7 @@ export default function OrderObligationsPanel({
     return (
       <tr key={step.nodeKey} data-obligation={step.type}>
         <td>
-          {dutyName(step.type)}
+          {stepName(step)}
           {(step.record || parts.length > 0) && (
             <small className="grid-secondary">
               {[
@@ -173,8 +197,8 @@ export default function OrderObligationsPanel({
           )}
         </td>
         <td data-label={r("dutyState")}>
-          <Badge tone={tone[step.state] ?? "neutral"}>
-            {dutyState(step.state)}
+          <Badge tone={tone[standing(step)] ?? "neutral"}>
+            {dutyState(standing(step))}
           </Badge>
           {open && step.waitsFor.length > 0 && (
             <small className="grid-secondary">
@@ -198,22 +222,22 @@ export default function OrderObligationsPanel({
         </td>
         <td data-label={r("dutyDue")}>
           {step.dueOn
-            ? day(locale, step.dueOn)
+            ? dueDayText(locale, step.dueOn)
             : step.dueAt
-              ? date(new Date(step.dueAt * 1000).toISOString())
+              ? moment(step.dueAt)
               : r("noDate")}
           {step.overdueAt && (
             <small className="grid-secondary">
               {r("markedOverdue", {
-                date: date(new Date(step.overdueAt * 1000).toISOString()),
+                date: moment(step.overdueAt),
               })}
             </small>
           )}
         </td>
         <td data-label={r("actions")}>
           {step.actions.length
-            ? steps(step.actions, about(step).at(-1) ?? dutyName(step.type))
-            : step.state === "ready" && onOrderPage.includes(step.type)
+            ? steps(step.actions, about(step).at(-1) ?? stepName(step))
+            : standing(step) === "ready" && onOrderPage.includes(step.type)
               ? r("elsewhere")
               : r("noStep")}
         </td>
@@ -253,10 +277,10 @@ export default function OrderObligationsPanel({
           <small className="grid-secondary">
             {one.because
               ? r("partSinceWith", {
-                  date: date(one.since),
+                  date: since(one.since),
                   part: partName(one.because),
                 })
-              : r("partSince", { date: date(one.since) })}
+              : r("partSince", { date: since(one.since) })}
           </small>
         )}
       </td>

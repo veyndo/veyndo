@@ -25,6 +25,7 @@ export {
   money,
   momentText,
   dateText,
+  dueDayText,
   windowText,
   freeText,
   periodText,

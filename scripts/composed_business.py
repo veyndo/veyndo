@@ -170,6 +170,8 @@ def story(shop, sold, times, partner=PARTNER):
         settle(shop, order, step)
     assert not taken(shop, times.window) and set(owed(shop, order).values()) == {'satisfied'}, owed(shop, order)
     assert stands(shop, order) == {**dict.fromkeys((LOAN, SLOT, START, SERVICE), 'fulfilled'), ACCESS: 'ended', USAGE: 'ended'}, stands(shop, order)
+    done = request(f'{COMMERCE}orders/{order}/obligations', headers=shop.auth)['parts']
+    assert not any(one['actions'] for one in done), ('A part that is done is not taken out of the order', done)
     proven(shop, times.copied)
     return left(shop, order), list(billed().values()), owed(shop, order), facts(shop, order)
 

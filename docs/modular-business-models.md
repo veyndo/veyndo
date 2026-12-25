@@ -255,7 +255,7 @@ A share is released only while the server finds a connected payment provider tha
 
 A share with the role `platform` is what the shop keeps. It is paid out to nobody: the list names your business and says **Stays with you** and offers no step, a release of it answers `409`, and a split is settled once everybody else is paid. A refund that comes after a payout does not undo it. The split then stands under **Paid out, refund to recover** (`to_recover`) and names at each share what the partner has to pay back (`owedBackMinor`), the amount the ledger holds against that partner. A split that an earlier release refunded says so without the amount. The money itself moves outside Veyndo; [two steps record it](#money-a-partner-owes-back).
 
-The order page shows **Still to do**: each agreed step with its state, who does it, when it is due and what you can do next. Where a partner does a step for you, its name stands there. If the steps cannot be loaded, Studio says so instead of showing an empty list.
+The order page shows **Still to do**: each agreed step with its state, who does it, when it is due and what you can do next. Where a partner does a step for you, its name stands there. An offer that hands a thing over in a step of its own has two steps for it: **Hand over**, and **Take it back**, which waits until then. If the steps cannot be loaded, Studio says so instead of showing an empty list.
 
 ![An order with the list of what is still to do: delivery, room, loan, division of the amount and metered usage, with status, due date and next steps](assets/screens/order-obligations.jpg)
 

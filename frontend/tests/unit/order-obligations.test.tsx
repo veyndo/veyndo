@@ -110,7 +110,9 @@ describe("what an order still owes", () => {
     expect(back).toHaveTextContent("Customer");
     expect(back).toHaveTextContent("crane-1 · Handed over");
     expect(back).not.toHaveTextContent("No date");
-    expect(back).toHaveTextContent(/Overdue; the shop noted it on 12 Dec/);
+    expect(back).toHaveTextContent(
+      /Overdue; the shop noted it on Sat, 12 December 2026/,
+    );
     expect(within(back).getByRole("button")).toHaveAccessibleName(
       "Take back: crane-1",
     );
@@ -159,6 +161,33 @@ describe("what an order still owes", () => {
     expect(mine()[0]).not.toHaveTextContent("c-1");
   });
 
+  it("lends in one step and takes back in the other, which waits until then", async () => {
+    const loan = "rental:asset-loan";
+    show(() =>
+      owed({
+        obligations: [
+          step(loan, "veyndo:commitment:loan_and_return", "ready", {
+            waitsFor: [`${loan}:hand_over`],
+            dueAt: 1_797_172_800,
+          }),
+          step(`${loan}:hand_over`, "veyndo:rental:handover", "ready", {
+            dueAt: 1_797_086_400,
+          }),
+        ],
+      }),
+    );
+    await screen.findByText("Take it back");
+    expect(screen.queryByText("Lend and take back")).toBeNull();
+    const [first, then] = screen.getAllByRole("row").slice(1);
+    expect(first).toHaveTextContent("Hand over");
+    expect(first).toHaveTextContent("Due now");
+    expect(then).toHaveTextContent("Waiting");
+    expect(then).toHaveTextContent("Waits for: Hand over");
+    // Every day says its weekday and its year.
+    expect(first).toHaveTextContent(/Sat, 12 December 2026/);
+    expect(then).toHaveTextContent(/Sun, 13 December 2026/);
+  });
+
   it("shows the day a step is promised for, in whatever zone the reader sits", async () => {
     // The last second of 25 December in UTC is the 26th in Berlin.
     const dueAt = Date.UTC(2026, 11, 25, 23, 59, 59) / 1000;
@@ -174,7 +203,7 @@ describe("what an order still owes", () => {
     );
     await screen.findByText("Ship the goods");
     const ship = line("Ship the goods");
-    expect(ship).toHaveTextContent("25 Dec 2026");
+    expect(ship).toHaveTextContent("Fri, 25 December 2026");
     expect(ship).not.toHaveTextContent("26 Dec");
     expect(ship).not.toHaveTextContent(/\d:\d\d/);
   });
@@ -386,9 +415,9 @@ describe("what an order still owes", () => {
     const parts = await screen.findByRole("table", {
       name: "Parts of the offer",
     });
-    expect(parts).toHaveTextContent(/DiggerRunningsince 10 Dec/);
+    expect(parts).toHaveTextContent(/DiggerRunningsince Thu, 10 December 2026/);
     expect(parts).toHaveTextContent(
-      /BriefingWithdrawnsince 11 Dec.*with Digger/,
+      /BriefingWithdrawnsince Fri, 11 December 2026.*with Digger/,
     );
     // What was already taken out cannot be taken out again.
     expect(within(parts).getAllByRole("button")).toHaveLength(1);

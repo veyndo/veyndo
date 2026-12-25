@@ -1163,8 +1163,8 @@ export const percentText = (locale: string, percent: number) =>
     style: "percent",
     maximumFractionDigits: 2,
   }).format(percent / 100);
-/** How a time is written: the reader's own time zone and the present, unless a caller names others. */
-type TimeOptions = { timeZone?: string; now?: number };
+/** How a time is written: the reader's own time zone and the present, unless a caller names others; `year` names it in any case. */
+type TimeOptions = { timeZone?: string; now?: number; year?: boolean };
 /** Day and clock of a moment as the time zone shows them. */
 function clockOf(seconds: number, timeZone?: string) {
   const part = Object.fromEntries(
@@ -1205,11 +1205,12 @@ type ClockTime = Pick<ReturnType<typeof clockOf>, "hour" | "minute">;
 const HALF_YEAR = 183 * 86400;
 const FOUR_WEEKS = 28 * 86400;
 /** Whether a day needs its year: not in this year and not within the next or last half year. */
-const needsYear = (seconds: number, { timeZone, now }: TimeOptions) => {
+const needsYear = (seconds: number, { timeZone, now, year }: TimeOptions) => {
   const today = now ?? Date.now() / 1000;
   return (
-    Math.abs(seconds - today) > HALF_YEAR &&
-    clockOf(seconds, timeZone).year !== clockOf(today, timeZone).year
+    year ||
+    (Math.abs(seconds - today) > HALF_YEAR &&
+      clockOf(seconds, timeZone).year !== clockOf(today, timeZone).year)
   );
 };
 const weekdayText = (
@@ -1225,6 +1226,13 @@ const weekdayText = (
     month: "long",
     ...(year && { year: "numeric" }),
   }).format(seconds * 1000);
+/** A day a step is due on, written with its weekday and year; it is the same day in every time zone. */
+export const dueDayText = (locale: string, value: string) => {
+  const midnight = Date.parse(`${value}T00:00:00Z`);
+  return Number.isNaN(midnight)
+    ? value
+    : weekdayText(locale, midnight / 1000, true, "UTC");
+};
 /** How many places of a time are free; one that has a single place is free or taken. */
 export const freeText = (
   t: StorefrontText,

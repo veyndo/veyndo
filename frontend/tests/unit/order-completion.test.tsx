@@ -80,6 +80,45 @@ it("lists every open obligation in words and keeps the order from being complete
   ).toBeInTheDocument();
 });
 
+it("hands a hire over in one step and takes it back in the other", () => {
+  const loan = "rental:asset-loan";
+  const kind = "veyndo:commitment:loan_and_return";
+  const handOver = {
+    nodeKey: `${loan}:hand_over`,
+    obligation: "veyndo:rental:handover",
+    line: loan,
+    state: "ready",
+    recorded: false,
+    confirm: { kind: "rental", id: "r", action: "handover", revision: 1 },
+  };
+  const hire = (action?: string) => ({
+    nodeKey: loan,
+    obligation: kind,
+    state: "ready",
+    recorded: false,
+    ...(action
+      ? { confirm: { kind: "rental", id: "r", action, revision: 1 } }
+      : {}),
+  });
+  const words = (openObligations: object[]) => {
+    workflow("en-GB", {
+      ...order,
+      workflow: { ...order.workflow, openObligations },
+    });
+    const lists = screen.getAllByRole("list", { name: "Still open" });
+    return Array.from(
+      lists.at(-1)!.querySelectorAll("li"),
+      (row) => row.textContent,
+    );
+  };
+  expect(words([handOver, hire()])).toEqual([
+    "Hand over Confirm",
+    "Take it back",
+  ]);
+  expect(words([hire("return_clean")])).toEqual(["Take it back Confirm"]);
+  expect(words([hire("handover")])).toEqual(["Lend and take back Confirm"]);
+});
+
 it("speaks the language of the workspace and shows no list without open obligations", () => {
   workflow("de-DE");
   expect(screen.getByText("Pakete versenden")).toBeInTheDocument();

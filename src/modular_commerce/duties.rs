@@ -157,7 +157,8 @@ async fn parts_of(
                 stands.state = "fulfilled";
             }
             let title = part_title(&lines, order, &stands.part);
-            let agreed = !matches!(stands.state, "ended" | "withdrawn");
+            // What is done stays with the order; giving money back for it is a refund.
+            let agreed = !matches!(stands.state, "fulfilled" | "ended" | "withdrawn");
             let actions = if agreed && goes_on && title.is_some() {
                 offers::end_part(may, order, &stands.part, revision)
             } else {
@@ -265,13 +266,15 @@ impl Records {
         })
     }
 
-    /// When a step is due: a rental starts and comes back at its agreed times, a booked window begins at its start.
-    fn due(&self, type_uri: &str, id: &str) -> Option<i64> {
+    /// When a step is due: a rental starts and comes back at its agreed times, a booked window begins at its start. `lent_apart`
+    /// says that a step of its own has yet to hand the rental over.
+    fn due(&self, type_uri: &str, id: &str, lent_apart: bool) -> Option<i64> {
         match (LineKind::of_obligation(type_uri)?, type_uri) {
             (LineKind::Rental, step) => {
                 let rental = self.rentals.get(id)?;
                 let starts = step == HAND_OVER_RENTAL
                     || (!matches!(step, RETURN_RENTAL | SETTLE_DEPOSIT)
+                        && !lent_apart
                         && rental.state == "reserved");
                 if starts {
                     rental.starts_at
@@ -288,14 +291,29 @@ impl Records {
     }
 }
 
-/// The steps of a rental that bring an obligation closer to its end.
-fn rental_step(type_uri: &str, step: &str) -> bool {
+/// The steps of a rental that bring an obligation closer to its end. A hire that is handed over in a step of its own is
+/// only taken back in the other one.
+fn rental_step(type_uri: &str, step: &str, lent_apart: bool) -> bool {
     match type_uri {
         HAND_OVER_RENTAL => step == "handover",
         RETURN_RENTAL => step != "handover",
         SETTLE_DEPOSIT => matches!(step, "claim_damage" | "close"),
-        _ => true,
+        _ => !lent_apart || step != "handover",
     }
+}
+
+/// The step of its own that has yet to hand over what this one lends; none where one step does both.
+fn handover_before<'a>(
+    nodes: &'a [(String, ObligationNode)],
+    lent: &ObligationNode,
+) -> Option<&'a ObligationNode> {
+    let mut nodes = nodes.iter().map(|(_, node)| node);
+    nodes.find(|node| {
+        node.type_uri == HAND_OVER_RENTAL
+            && line_of(node) == Some(lent.node_key.as_str())
+            && is_open(node.state)
+            && is_open(lent.state)
+    })
 }
 
 /// What the member can do about an obligation whose turn it is.
@@ -311,7 +329,7 @@ struct Steps<'a> {
 }
 
 impl Steps<'_> {
-    fn of(&self, node: &ObligationNode, record: Option<&str>) -> Vec<Offer> {
+    fn of(&self, node: &ObligationNode, record: Option<&str>, lent_apart: bool) -> Vec<Offer> {
         let settle = || {
             offers::settle(
                 self.member,
@@ -336,7 +354,7 @@ impl Steps<'_> {
                     .map(|row| offers::rental(self.member, row))
                     .unwrap_or_default()
                     .into_iter()
-                    .filter(|offer| rental_step(step, offer.id))
+                    .filter(|offer| rental_step(step, offer.id, lent_apart))
                     .collect(),
             },
             (LineKind::Access, _) => match record {
@@ -428,15 +446,18 @@ fn duties(
         .map(|(id, node)| {
             let kind = LineKind::of_obligation(&node.type_uri);
             let record = record_of(id, node).map(String::as_str);
+            let first = handover_before(nodes, node);
             let waits_for = projection
                 .edges
                 .iter()
                 .filter(|edge| edge.to_node == node.node_key && is_open(node.state))
                 .filter(|edge| open.get(edge.from_node.as_str()) == Some(&true))
                 .map(|edge| edge.from_node.clone())
+                .chain(first.map(|first| first.node_key.clone()))
                 .collect();
             let agreed = moments.get(&node.node_key).cloned().unwrap_or_default();
-            let own = record.and_then(|record| records.due(&node.type_uri, record));
+            let own =
+                record.and_then(|record| records.due(&node.type_uri, record, first.is_some()));
             let due_at = own.or(agreed.due_at).filter(|_| is_open(node.state));
             Duty {
                 node_key: node.node_key.clone(),
@@ -457,7 +478,7 @@ fn duties(
                     .zip(record)
                     .and_then(|(kind, record)| records.name(kind, record)),
                 actions: if node.state == ObligationState::Ready {
-                    steps.of(node, record)
+                    steps.of(node, record, first.is_some())
                 } else {
                     Vec::new()
                 },
@@ -595,4 +616,42 @@ pub(super) async fn obligations_http(
     let shares = duties.after_payout.iter_mut().map(|one| &mut one.share);
     name_people(&a.core, &tenant, shares).await?;
     Ok(Json(duties))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn node(key: &str, type_uri: &str, state: ObligationState) -> (String, ObligationNode) {
+        let line = key.strip_suffix(":hand_over");
+        let node = json!({"nodeKey": key, "debtorParty": "merchant", "creditorParty": "buyer", "typeUri": type_uri,
+            "payload": {"line": line}});
+        let mut node: ObligationNode = serde_json::from_value(node).expect("an obligation");
+        node.state = state;
+        (format!("agr:{key}"), node)
+    }
+
+    #[test]
+    fn a_hire_with_a_handover_of_its_own_is_only_taken_back() {
+        use ObligationState::{Pending, Ready, Satisfied};
+        let loan = "veyndo:commitment:loan_and_return";
+        let lent = node("hire:loan", loan, Ready);
+        for (state, waits) in [(Ready, true), (Pending, true), (Satisfied, false)] {
+            let nodes = [
+                node("other:loan:hand_over", HAND_OVER_RENTAL, Ready),
+                node("hire:loan:hand_over", HAND_OVER_RENTAL, state),
+                lent.clone(),
+            ];
+            let first = handover_before(&nodes, &lent.1).map(|one| one.node_key.as_str());
+            assert_eq!(first, waits.then_some("hire:loan:hand_over"), "{state:?}");
+        }
+        assert!(handover_before(std::slice::from_ref(&lent), &lent.1).is_none());
+        assert!(!rental_step(loan, "handover", true) && rental_step(loan, "return_clean", true));
+        assert!(
+            rental_step(loan, "handover", false),
+            "one step lends and takes back"
+        );
+        assert!(rental_step(HAND_OVER_RENTAL, "handover", true));
+    }
 }

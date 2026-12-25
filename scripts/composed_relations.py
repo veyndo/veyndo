@@ -164,12 +164,23 @@ def with_the_machine(shop):
     order = order_of(shop, hire, 'hire-paid-first', window)
     before = {LENT: 'ready', HANDED_OVER: 'ready', OPENED: 'pending', METERED: 'pending'}
     assert owed(shop, order) == before and right_of(shop, order)['state'] == 'pending', owed(shop, order)
+    def steps_of(order):
+        answer = request(f'{COMMERCE}orders/{order}/obligations', headers=shop.auth)
+        return {node['nodeKey']: ([one['id'] for one in node['actions']], node['waitsFor'], node['dueAt']) for node in answer['obligations']}, answer['parts']
+    steps, parts_now = steps_of(order)
+    # One handover is one step: the hire itself is only taken back, and waits for the handover until then.
+    assert steps[HANDED_OVER] == (['handover'], [], window[0]) and steps[LENT] == ([], [HANDED_OVER], window[1]), steps
+    assert all(one['actions'] for one in parts_now if one['state'] in ('waiting', 'running')), parts_now
+    still = {one['nodeKey']: one.get('confirm') for one in request(f'/api/merchant/orders/{order}', headers=shop.auth)['workflow']['openObligations']}
+    assert still[HANDED_OVER]['action'] == 'handover' and still[LENT] is None, still
     owe(shop, order, 1)
     work_off(shop, 'The day before the handover was not passed')
     assert not closes(shop), closes(shop)
     lend(shop, order, 'handover')
     running = {LENT: 'ready', HANDED_OVER: 'satisfied', OPENED: 'satisfied', METERED: 'ready'}
     assert owed(shop, order) == running and right_of(shop, order)['state'] == 'active', owed(shop, order)
+    steps, _ = steps_of(order)
+    assert 'handover' not in steps[LENT][0] and 'return_clean' in steps[LENT][0] and steps[LENT][1:] == ([], window[1]), steps
     check('Access that was paid waits for the handover, starts with it, and use is owed from then on; the day before costs nothing')
 
     shop.measure(order, day(0), 20)
