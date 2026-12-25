@@ -277,6 +277,7 @@ struct Dated {
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct Moment {
+    earliest: String,
     #[serde(deserialize_with = "lenient")]
     starts_at: Option<i64>,
 }
@@ -506,21 +507,24 @@ pub async fn dates_conn(conn: &mut sqlx::PgConnection, q: &mut Value) -> Result<
     }
     let deliveries = field(q, "deliveries")?.as_array_mut();
     for d in deliveries.into_iter().flatten() {
-        if view::<Dated>(d).delivery_date.is_some() {
-            continue;
-        }
         let time = view::<DeliveryView>(d).delivery_time;
         let min = time.min_days.as_i64().unwrap() as i32;
         let max = time.max_days.as_i64().unwrap() as i32;
         let (earliest, latest) = crate::ports::calendar()?.window(conn, min, max).await?;
-        merge(
-            d,
-            DatedDelivery {
-                delivery_date: DeliveryDays::counted(earliest, latest),
-            },
-        )?;
+        promise(d, DeliveryDays::counted(earliest, latest))?;
     }
     Ok(())
+}
+
+/// Names the days a delivery is promised for: the booked one where its goods can be there by then, else the counted ones.
+/// Nobody is promised a day the shop knows it cannot keep. Days are written year first, so they compare as text.
+fn promise(delivery: &mut Value, counted: DeliveryDays) -> Result<()> {
+    let booked = view::<Dated>(delivery).delivery_date;
+    if booked.is_some_and(|day| counted.earliest <= day.earliest) {
+        return Ok(());
+    }
+    let delivery_date = counted;
+    merge(delivery, DatedDelivery { delivery_date })
 }
 
 #[cfg(test)]

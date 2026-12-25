@@ -1,5 +1,5 @@
 //! What a cart of booked, hired, metered, granted and sold lines costs to ship and by which day its goods arrive.
-use super::{dates_in, enrich};
+use super::{DeliveryDays, dates_in, enrich, promise};
 use crate::domain::cart_quote::quote;
 use chrono_tz::Tz;
 use serde_json::{Value, json};
@@ -118,6 +118,27 @@ fn hired_goods_keep_a_method_and_arrive_when_their_booked_time_begins() {
     dates_in(&mut placed, Tz::Europe__Berlin).unwrap();
     assert_eq!(placed[0]["deliveryDate"]["latest"], "2027-08-12");
     assert_eq!(placed[0]["deliveryDate"]["startsAt"], START);
+}
+
+#[test]
+fn a_booked_start_is_promised_only_where_the_goods_can_be_there_by_then() {
+    let camera = [part("camera", json!({"kind":"loan_and_return"}))];
+    let promised = |earliest: &str, latest: &str| {
+        let mut placed = delivered(&camera, "standard", 0).unwrap()["deliveries"].clone();
+        promise(
+            &mut placed[0],
+            DeliveryDays::counted(earliest.into(), latest.into()),
+        )
+        .unwrap();
+        // The order keeps what the cart said, also in the buyer's own time zone.
+        dates_in(&mut placed, Tz::UTC).unwrap();
+        placed[0]["deliveryDate"].clone()
+    };
+    let booked = json!({"earliest":"2027-08-11","latest":"2027-08-11","basis":"booked-start","startsAt":START});
+    assert_eq!(promised("2027-08-02", "2027-08-04"), booked);
+    assert_eq!(promised("2027-08-11", "2027-08-13"), booked);
+    let late = json!({"earliest":"2027-08-12","latest":"2027-08-14","basis":"calendar-days"});
+    assert_eq!(promised("2027-08-12", "2027-08-14"), late);
 }
 
 #[test]

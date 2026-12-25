@@ -6,7 +6,7 @@ use super::{Locked, Priced};
 use crate::domain::cart_quote::quote_with;
 use crate::domain::quote_view::quote_view;
 use crate::domain::tax_lines::tax_products;
-use crate::domain::travel::requires_shipping;
+use crate::domain::travel::{counted, requires_shipping};
 use crate::ports::procurement;
 use crate::ports::{LockedQuote, Purchase};
 use crate::ports::{Pricing, without_promotions};
@@ -27,7 +27,7 @@ use veyndo_pricing::service::conversion::amount;
 use veyndo_pricing::verified_kernel;
 use veyndo_shop::domain::geography::validate_address;
 use veyndo_shop::store::settings::scoped_locked;
-use veyndo_shop::types::cart::{StoredCart, selection};
+use veyndo_shop::types::cart::StoredCart;
 
 /// Reads the cart's products and their parents without locks and checks that each is active and
 /// visible in the channel; returns them with the content clocks `commit` proves under its locks.
@@ -137,7 +137,11 @@ pub(super) async fn run<'a, P: Purchase>(
         port.register_locked(tx, h, c).await?;
     }
     let legal_snapshot = legal_snapshot(tx, c, &config, &ps).await?;
-    let selected = selection(&c.data);
+    let selected = counted(&c.data, &ps, &config.countries);
+    // From here on the cart is the one the buyer reviewed: with the choices that count.
+    let mut bought = c.clone();
+    bought.data.checkout = Some(selected.clone());
+    let c = &bought;
     for address in [&selected.address, &selected.billing_address]
         .into_iter()
         .flatten()

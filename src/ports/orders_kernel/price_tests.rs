@@ -277,6 +277,12 @@ fn goods_are_due_with_their_own_delivery_and_work_with_the_time_it_was_sold_for(
     let alone = due_rules(&order, &lines[2..], &nodes, Origin::Checkout);
     assert_eq!(alone["service_1_perform"], DueRule::At(600));
     assert!(!alone.contains_key("service_1_accept"));
+    // Goods that cannot be there by the booked time are due by the days they were promised for.
+    let mut late = order.clone();
+    late["deliveries"][1]["deliveryDate"] =
+        json!({"earliest": "2027-08-12", "latest": "2027-08-13", "basis": "calendar-days"});
+    let due = due_rules(&late, &lines, &steps, Origin::Checkout);
+    assert_eq!(due["beans"], DueRule::At(1_818_201_599));
     // A delivery that only holds the hire is no parcel and sets no day for the goods.
     let mut hire = order.clone();
     hire["deliveries"][1]["positions"] = json!([part("camera")]);

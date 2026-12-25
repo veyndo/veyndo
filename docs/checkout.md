@@ -24,15 +24,25 @@ The server decides whether anything of a cart travels and states it as `requires
 and the answers to agents. Goods and hired things travel. Booked times, access, metered use and work do not.
 
 - **Nothing travels:** the cart has no `deliveries`, offers no shipping method and charges no shipping. The checkout
-  asks only for the billing address and the payment.
+  asks only for the billing address and the payment. That address then decides alone over country, tax, total and
+  payment methods, in the cart as in the order: the server puts it in the place of a delivery address the buyer saved
+  or chose before. The saved one stays in the account. A cart that took it over at the sign-in uses it again as soon as
+  goods are added, unless the buyer has saved the checkout since.
+  Without a complete billing address, or with one in a country the shop does not sell to, the selection stays as it was sent.
 - **Something is hired or belongs to a booked time:** it is needed when that time begins. Its delivery states
   `deliveryDate` with `basis: "booked-start"`, the exact moment in `startsAt` and the day of it. The cart states the
   day in UTC, the order in the time zone the client sent as `X-Commerce-Time-Zone`.
+  Where the shipping method or a product needs longer than that, nobody is promised the booked start: the delivery
+  states the counted days instead, without `startsAt`, and the step for the goods is due with the last of them. The
+  method can still be chosen. What the buyer collects is ready when the time begins.
 - **All other goods:** `basis: "calendar-days"`, counted from the day of the order.
 
-Goods of one order that are needed at different times are separate deliveries with one shipping method. The order page of an
-order placed with an earlier release follows the same rules, from the lines the order kept.
-A shipping method that takes longer than the time left until the booked start can still be chosen.
+Goods of one order that are needed at different times are separate deliveries with one shipping method. The delivery note of
+each lists the lines it was packed for.
+
+An order placed with an earlier release states times and price rules in the same way, from the lines its deliveries kept. Where
+an order names its offers in the deliveries only, a line is completed when exactly one position has its product and quantity;
+any other line stays as it was stored. Shipping costs that were charged are always shown, also where nothing travels.
 
 | You want | Section |
 | --- | --- |

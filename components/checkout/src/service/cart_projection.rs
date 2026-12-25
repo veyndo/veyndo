@@ -3,7 +3,7 @@ use crate::domain::cart_quote::quote_with;
 use crate::domain::quote_view::{OrderRef, digital, quote_view};
 use crate::domain::session_payment::{has_saved_funding, provider, test_environment};
 use crate::domain::tax_lines::tax_products;
-use crate::domain::travel::requires_shipping;
+use crate::domain::travel::{counted, requires_shipping};
 use crate::http::buyer_identity::browser_checkout_transport;
 use crate::ports::{Quotes, offer_terms};
 use crate::service::delivery::{dates_conn, enrich};
@@ -19,7 +19,7 @@ use veyndo_shop::Settings;
 use veyndo_shop::domain::checkout_selection::resolve_selection;
 use veyndo_shop::service::language::language_context;
 use veyndo_shop::service::read_cache::settings;
-use veyndo_shop::types::cart::{StoredCart, selection};
+use veyndo_shop::types::cart::StoredCart;
 use veyndo_shop::types::legal::version as policy_version;
 
 /// The request context of a stored cart: its tenant and the locale it was priced in.
@@ -77,7 +77,7 @@ pub async fn project(
         )
         .await?;
     agreed(&mut *a.db.begin().await?, c, None, &mut config.payments).await?;
-    let original = selection(&c.data);
+    let original = counted(&c.data, &ps, &config.countries);
     let mut selected = resolve_selection(original.clone(), &c.data.group, &config);
     if !requires_shipping(&c.data.items, &ps) {
         // Nobody chooses how nothing is sent, so a method the shop no longer has is no change of this cart.

@@ -143,6 +143,10 @@
       "reason": "money-representation",
       "note": "The net-preserving rate factor (100 + rate) / (100 + product rate) is exact; a converted snapshot price is kept at fifteen significant digits so its binary64 number reads back as that decimal."
     },
+    "components/checkout/src/domain/travel.rs::counted": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
     "components/checkout/src/domain/travel.rs::journeys": {
       "status": "unproved",
       "reason": "decision-outside-subset"
@@ -466,6 +470,10 @@
       "status": "unproved",
       "reason": "signed-arithmetic"
     },
+    "components/orders/src/domain/older_orders.rs::delivered": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
     "components/orders/src/domain/older_orders.rs::state": {
       "status": "unproved",
       "reason": "document-shape"
@@ -667,6 +675,10 @@
     "components/orders/src/domain/receipt_text.rs::lines": {
       "status": "unproved",
       "reason": "rendering"
+    },
+    "components/orders/src/domain/receipt_text.rs::packed": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
     },
     "components/orders/src/domain/receipt_text.rs::pos_message": {
       "status": "unproved",

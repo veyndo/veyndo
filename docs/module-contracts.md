@@ -10,7 +10,7 @@ Required, optional, projection and host describe the target installation contrac
 | [automation](#automation) | `automation.evaluation@1.0.0` | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [b2b](#b2b) | `procurement.approval@1.0.0` | 4 | 0 | 4 | 59 | 32 | 5 | 10 |
 | [catalog](#catalog) | `catalog.resources@1.0.0` | 3 | 1 | 8 | 305 | 27 | 58 | 5 |
-| [checkout](#checkout) | `checkout.purchase@1.2.0` | 6 | 0 | 15 | 80 | 9 | 23 | 2 |
+| [checkout](#checkout) | `checkout.purchase@1.2.0` | 6 | 0 | 15 | 82 | 9 | 23 | 2 |
 | [connectors](#connectors) | `connectors.delivery@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [core](#core) | `runtime.transactions@1.0.0` | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | [customers](#customers) | `customers.accounts@1.0.0` | 5 | 2 | 2 | 167 | 12 | 34 | 8 |

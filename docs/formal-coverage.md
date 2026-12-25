@@ -14,10 +14,10 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | core | 0 | 0 | 0 |
 | pricing | 126 | 9 | 117 |
 | inventory | 10 | 1 | 9 |
-| checkout | 35 | 3 | 32 |
+| checkout | 36 | 3 | 33 |
 | payments | 162 | 3 | 159 |
-| orders | 196 | 5 | 191 |
-| **all** | **529** | **21** | **508** |
+| orders | 198 | 5 | 193 |
+| **all** | **532** | **21** | **511** |
 
 ## Functions that bind proved rules
 
@@ -150,7 +150,7 @@ Validates identifiers, URLs, names or other strings and collections; outside the
 - `components/pricing/src/domain/offer.rs`: `ChargeKind::validate`, `CommitmentKind::validate`, `OfferLineRef::validate`, `SubjectRef::validate`, `TermWindow::validate`
 - `components/pricing/src/domain/provenance.rs`: `PriceExplanation::validate`
 
-### decision-outside-subset (167)
+### decision-outside-subset (170)
 
 A pure decision over strings, enums or collections that the bool/u64 extractor cannot express; reviewed and unit tested, not extracted.
 
@@ -158,7 +158,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/checkout/src/domain/cart_quote.rs`: `normalized_quantity`
 - `components/checkout/src/domain/session_payment.rs`: `attempt`, `has_saved_funding`, `provider`, `test_environment`
 - `components/checkout/src/domain/session_review.rs`: `Review::admit_cart`, `Review::check_prepared_payment`, `Review::check_quote`, `Review::check_replay`, `receipt`
-- `components/checkout/src/domain/travel.rs`: `journeys`, `requires_shipping`, `travels`
+- `components/checkout/src/domain/travel.rs`: `counted`, `journeys`, `requires_shipping`, `travels`
 - `components/inventory/src/domain/allocations.rs`: `CapacityPool::available_for`, `CapacityPool::reserve`, `CapacityPool::transition`
 - `components/inventory/src/domain/reorder.rs`: `admit`, `within_ceiling`
 - `components/orders/src/domain/access_unlock.rs`: `ended`, `unlocks`
@@ -166,10 +166,11 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/orders/src/domain/goods_back.rs`: `refunds`
 - `components/orders/src/domain/kernel_steps.rs`: `LineKind::next_index`, `LineKind::of_commitment`, `LineKind::of_fulfilment`, `LineKind::of_obligation`, `LineKind::of_step`, `delivery_lines`, `is_start_of_loan`, `settled_by_word`
 - `components/orders/src/domain/obligations.rs`: `Obligation::cancel_or_reverse`, `Obligation::record_fulfilment`
-- `components/orders/src/domain/older_orders.rs`: `travels_or_waits`
+- `components/orders/src/domain/older_orders.rs`: `delivered`, `travels_or_waits`
 - `components/orders/src/domain/order_machine.rs`: `OrderMachine::validate`
 - `components/orders/src/domain/order_transitions.rs`: `CounterSale::paid`, `CounterSale::was_paid`, `can_be_handed_over`, `cancellation_blocker`, `delivery`, `fulfillment_blocker`, `paid_at_register`, `take_along`, `waiting`
 - `components/orders/src/domain/order_workflow.rs`: `WorkflowDelivery::settled`, `WorkflowOrder::external`, `external`, `finishes`, `may_change`, `open_way`, `settles_payment`, `terminal`
+- `components/orders/src/domain/receipt_text.rs`: `packed`
 - `components/orders/src/domain/reconciliation.rs`: `ReconciliationPlan::evaluate`
 - `components/orders/src/domain/record_steps.rs`: `access_after`, `has_use_left`, `is_valid_at`, `rental_after`
 - `components/orders/src/domain/rentals.rs`: `RentalLifecycle::hand_over`, `RentalLifecycle::inspect_and_release`, `RentalLifecycle::record_return`, `RentalLifecycle::resource_available`

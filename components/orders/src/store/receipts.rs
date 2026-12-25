@@ -1,5 +1,6 @@
 //! Idempotent immutable invoices/delivery notes with transactional per-shop number ranges.
 use crate::domain::order_patches::strip_cart_token;
+use crate::domain::receipt_text::PRINT;
 use crate::ports::Payments;
 use crate::service::older_orders::{self, Reader};
 use crate::store::company;
@@ -42,6 +43,7 @@ struct OriginalInvoice {
     seller: Value,
     order: Value,
     number: Value,
+    print: Value,
 }
 
 /// A receipt request: its idempotency key, kind, language, the order revision it was shown and what it refers to.
@@ -186,7 +188,9 @@ pub async fn create(
     };
     let number = format!("{prefix}-{number:08}");
     let receipt = uid();
-    let mut snapshot = json!({"number":number,"kind":kind,"locale":locale,"seller":if let Some(ref original)=reference{original.seller.clone()}else{seller},"order":if let Some(ref original)=reference{original.order.clone()}else{order.clone()},"issuedAt":sqlx::query_scalar!("SELECT economic_now()::text").fetch_one(&mut *tx).await?,"referenceId":input.reference_id,"referenceNumber":reference.map(|s|s.number.clone())});
+    // A cancellation takes back exactly what its invoice said.
+    let print = reference.as_ref().map_or(json!(PRINT), |s| s.print.clone());
+    let mut snapshot = json!({"print":print,"number":number,"kind":kind,"locale":locale,"seller":if let Some(ref original)=reference{original.seller.clone()}else{seller},"order":if let Some(ref original)=reference{original.order.clone()}else{order.clone()},"issuedAt":sqlx::query_scalar!("SELECT economic_now()::text").fetch_one(&mut *tx).await?,"referenceId":input.reference_id,"referenceNumber":reference.map(|s|s.number.clone())});
     complete_snapshot(
         &mut snapshot,
         payment_instructions,

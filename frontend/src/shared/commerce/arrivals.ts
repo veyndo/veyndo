@@ -31,7 +31,11 @@ export const goesToAnAddress = (order: Shipped) =>
   somethingTravels(order) &&
   !(order.deliveries?.length && order.deliveries.every(isPickup));
 
-/** What shipping costs, or nothing to state where nothing is shipped. */
+/** What shipping costs: always what was charged, and nothing to state where nothing is shipped or charged. An earlier release
+ * charged a method for a booked time too, and an app can add to the shipping of downloads. */
 export const shippingCost = (
   cart: Shipped & { shippingCosts: { totalPrice: number } },
-) => (somethingTravels(cart) ? cart.shippingCosts.totalPrice : undefined);
+) => {
+  const charged = cart.shippingCosts.totalPrice;
+  return charged || somethingTravels(cart) ? charged : undefined;
+};

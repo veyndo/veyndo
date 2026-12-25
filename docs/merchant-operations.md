@@ -36,7 +36,7 @@ Addresses use ISO country codes and native method/channel identifiers.
 | `GET/PUT /store-api/account/profile` | Own contact/preferences; cannot change group, account status or email identity |
 | `GET/POST /store-api/account/addresses` | Own address book, capped at 100 addresses; separate default billing/shipping IDs |
 | `PUT/DELETE /store-api/account/addresses/{id}` | Revision-checked edits/deletion; composite foreign keys preserve customer/tenant ownership |
-| `PUT /store-api/checkout/context` | Contact, billing/shipping addresses or owning address IDs; method/country eligibility and cart revision checks |
+| `PUT /store-api/checkout/context` | Contact, billing/shipping addresses or owning address IDs; method/country eligibility and cart revision checks; [one address](checkout.md#what-is-delivered-and-when) counts when nothing travels |
 | `POST /store-api/checkout/order` | Idempotent stock-locked order; copied customer and addresses, prices/taxes, delivery and payment records |
 | `GET /store-api/account/orders` | Own cursor-paginated orders; explicit shopper projection excludes context tokens, checkout credentials and internal automation/notes |
 | `GET /store-api/account/orders/{id}` | Same customer/tenant ownership predicate, immutable addresses, current payment/delivery, translated workflow state labels and issued document metadata |
@@ -376,7 +376,10 @@ The legacy receipts-settings route points at the same record. Each issued
 invoice/delivery note/cancellation document snapshots issuer and order data,
 uses a transactional number range and an idempotency key. Invoices print billing
 addresses; delivery notes print shipping addresses. Re-downloading an existing
-PDF never re-renders it from mutable customer/company data.
+PDF never re-renders it from mutable customer/company data. The snapshot also keeps the
+rules it prints by (`print`), so words and amounts stay the same after an update. A
+document without that mark prints by the earlier rules: every amount as a number, no
+booked times and always a shipping line. A cancellation prints by the rules of its invoice.
 
 Documents support English/German/French/Spanish labels. The paginated PDF writer
 uses WinAnsi Helvetica: full Unicode is preserved in snapshots but characters

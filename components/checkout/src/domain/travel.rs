@@ -1,10 +1,12 @@
-//! Which lines of a cart travel to the buyer, and which of them together and by when.
+//! Which lines of a cart travel to the buyer, which of them together and by when, and which address counts when none does.
 use super::quote_view::digital;
 use std::collections::BTreeMap;
 use veyndo_orders::domain::sold_parts::needed_at;
 use veyndo_pricing::cart::Item;
 use veyndo_pricing::catalog::Product;
 use veyndo_pricing::offer::OfferLineRef;
+use veyndo_shop::types::cart::{Cart, selection};
+use veyndo_shop::types::settings::CheckoutSelection;
 
 /// Goods that leave the shop together, because they are promised for the same time.
 #[derive(Debug)]
@@ -26,6 +28,27 @@ fn travels(item: &Item, products: &[Product]) -> bool {
 /// Whether the buyer has to say how the cart reaches them. An empty one can still get goods.
 pub fn requires_shipping(items: &[Item], products: &[Product]) -> bool {
     items.is_empty() || items.iter().any(|item| travels(item, products))
+}
+
+/// The selection a cart is priced, taxed, paid and ordered by. When nothing travels, the buyer confirms the address of the
+/// invoice only, so it takes the place of an address for a delivery: that one stays stored for goods that may follow, and
+/// decides nothing until then. The selection counts as it was made at a till, where the buyer stands in the shop, while one of
+/// the two addresses is missing, and when the shop does not sell to the country of the invoice.
+pub fn counted(cart: &Cart, products: &[Product], countries: &[String]) -> CheckoutSelection {
+    let mut chosen = selection(cart);
+    if cart.pos_actor.is_none()
+        && chosen.address.is_some()
+        && !requires_shipping(&cart.items, products)
+        && let Some(invoiced) = chosen.billing_address.clone()
+        && countries.contains(&invoiced.country)
+    {
+        chosen.country.clone_from(&invoiced.country);
+        chosen
+            .shipping_address_id
+            .clone_from(&chosen.billing_address_id);
+        chosen.address = Some(invoiced);
+    }
+    chosen
 }
 
 /// The goods of a cart by the time they are promised for: first what leaves as soon as it can, then by booked start.
@@ -103,6 +126,48 @@ mod tests {
             &[stays[0].clone(), sold("mug")],
             &products
         ));
+    }
+
+    #[test]
+    fn one_address_counts_when_nothing_travels() {
+        let address = |street: &str, country: &str| json!({"name":"Ada","street":street,"postalCode":"1","city":"C","country":country});
+        let (home, vienna) = (address("Weg 1", "DE"), address("Ring 1", "AT"));
+        let countries = ["DE", "AT"].map(String::from);
+        // The address that counts, with its country and its entry in the address book.
+        let counts = |items: &[Item], till: bool, billing: &Value, delivery: &Value| {
+            let cart: Cart = serde_json::from_value(json!({"items":items,"group":"consumer","session":"s",
+                "pos_actor":till.then_some("cashier"),"checkout":{"country":"AT","shippingMethodId":"standard",
+                "address":delivery,"shippingAddressId":"away","billingAddress":billing,"billingAddressId":"home"}}))
+            .unwrap();
+            let one = counted(&cart, &[], &countries);
+            let street = one.address.map(|address| address.street);
+            (one.country, street, one.shipping_address_id.unwrap())
+        };
+        let said = |country: &str, street: Option<&str>, entry: &str| {
+            (country.into(), street.map(String::from), entry.into())
+        };
+        let room = [line("room", "day", "reserve_window", Some(MORNING))];
+        let invoice = said("DE", Some("Weg 1"), "home");
+        let delivery = said("AT", Some("Ring 1"), "away");
+        assert_eq!(counts(&room, false, &home, &vienna), invoice);
+        // Half an address or one in a country nobody sells to stops nothing once it no longer counts.
+        for hidden in [address("", "AT"), address("Main Street 1", "US")] {
+            assert_eq!(counts(&room, false, &home, &hidden), invoice);
+        }
+        // Goods go where they were sent, and a till sells where it stands.
+        assert_eq!(counts(&[sold("mug")], false, &home, &vienna), delivery);
+        assert_eq!(counts(&[], false, &home, &vienna), delivery);
+        assert_eq!(counts(&room, true, &home, &vienna), delivery);
+        // Without an invoice address the shop can sell to, the choice stays; without a delivery address the country does.
+        assert_eq!(counts(&room, false, &Value::Null, &vienna), delivery);
+        assert_eq!(
+            counts(&room, false, &address("Main Street 1", "US"), &vienna),
+            delivery
+        );
+        assert_eq!(
+            counts(&room, false, &home, &Value::Null),
+            said("AT", None, "away")
+        );
     }
 
     #[test]

@@ -34,6 +34,9 @@ static WORDS: LazyLock<Vocabulary> = LazyLock::new(|| {
 #[derive(Default, Deserialize)]
 #[serde(default)]
 pub struct Agreed {
+    /// The line of the offer, which tells two lines of one product apart.
+    #[serde(rename = "lineId")]
+    pub line_id: Option<String>,
     charge: String,
     period: Option<String>,
     tariff: Option<UsageTariff>,

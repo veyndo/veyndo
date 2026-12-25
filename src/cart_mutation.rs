@@ -2,6 +2,7 @@
 use crate::cart_price::Quotes;
 use crate::cart_price::cart_json;
 use crate::cart_storage::load_cart;
+use crate::commerce::cart_products;
 use crate::foundation::App;
 use crate::{agent_runs, apps, legal, modular_commerce};
 use serde::Deserialize;
@@ -15,6 +16,7 @@ use veyndo_checkout::store::cart_edit::{self, Edit};
 use veyndo_core::Result;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::request_context::RequestContext;
+use veyndo_pricing::catalog::Product;
 use veyndo_shop::domain::cart_lines;
 use veyndo_shop::types::cart::Item;
 use veyndo_shop::types::cart::StoredCart;
@@ -207,6 +209,9 @@ fn put<T>(slot: &Mutex<Option<T>>, value: T) {
 impl veyndo_checkout::ports::CartEdits for Edits<'_> {
     fn view<'a>(&'a self, cart: &'a StoredCart) -> veyndo_core::PortFuture<'a, Value> {
         Box::pin(cart_json(self.app, cart))
+    }
+    fn products<'a>(&'a self, cart: &'a StoredCart) -> veyndo_core::PortFuture<'a, Vec<Product>> {
+        Box::pin(cart_products(self.app, &cart.tenant, &[], &cart.data.items))
     }
     fn configure<'a>(&'a self, cart: &'a mut StoredCart) -> veyndo_core::PortFuture<'a, ()> {
         Box::pin(async move {

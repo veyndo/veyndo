@@ -192,6 +192,9 @@ impl Address {
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ReceiptSnapshot {
+    /// The rules it prints by (`receipt_text::PRINT`); none for a receipt that was issued before they were stated.
+    #[serde(deserialize_with = "lenient")]
+    pub print: Option<u64>,
     pub kind: Value,
     pub number: Value,
     pub issued_at: Value,
@@ -234,6 +237,16 @@ pub struct Delivery {
 pub struct DeliveryPosition {
     pub id: Value,
     pub quantity: Value,
+    #[serde(deserialize_with = "lenient")]
+    pub offer: SoldLine,
+}
+
+/// The line of an offer a delivered position was sold as; none for goods sold on their own.
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+pub struct SoldLine {
+    #[serde(deserialize_with = "lenient")]
+    pub line_id: Option<String>,
 }
 
 /// The line items of a quote, each read leniently.

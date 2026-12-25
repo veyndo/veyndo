@@ -93,6 +93,9 @@ impl CartEdits for PlainShop {
         let view = json!({"id": cart.id, "revision": cart.revision});
         Box::pin(async move { Ok(view) })
     }
+    fn products<'a>(&'a self, _: &'a StoredCart) -> PortFuture<'a, Vec<Product>> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
     fn configure<'a>(&'a self, cart: &'a mut StoredCart) -> PortFuture<'a, ()> {
         cart.data.app_configurations.clear();
         Box::pin(async { Ok(()) })
@@ -194,6 +197,7 @@ fn checkout_ports_answer_without_the_server() {
     let mut stored = cart();
     ready(edits.configure(&mut stored)).unwrap();
     assert_eq!(ready(edits.view(&stored)).unwrap()["revision"], 1);
+    assert!(ready(edits.products(&stored)).unwrap().is_empty());
     let purchase = PlainShop;
     assert!(ready(purchase.prepare(&stored, false)).is_ok());
     assert!(ready(purchase.prepare(&stored, true)).is_err());

@@ -1,5 +1,6 @@
 //! The checkout choices of a cart: country, methods, contact email and addresses, priced as a candidate and written at the reviewed revision.
 use crate::domain::quote_view::quote_view;
+use crate::domain::travel::counted;
 use crate::ports::CartEdits;
 use crate::ports::accounts;
 use crate::ports::procurement::guard_conn;
@@ -102,6 +103,12 @@ pub async fn select(
         c.data.email = Some(email);
     }
     let (settings, _) = settings(a, &c.tenant, &c.data.sales_channel).await?;
+    if requested.address != requested.billing_address {
+        // An address for a delivery that nobody is asked for any more must not stop a cart of which nothing travels.
+        let products = edits.products(&c).await?;
+        c.data.checkout = Some(requested);
+        requested = counted(&c.data, &products, &settings.countries);
+    }
     for ad in [&mut requested.address, &mut requested.billing_address]
         .into_iter()
         .flatten()

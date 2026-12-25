@@ -72,6 +72,8 @@ pub trait Quotes: Send + Sync {
 pub trait CartEdits: Send + Sync {
     /// The priced cart as the storefront receives it.
     fn view<'a>(&'a self, cart: &'a StoredCart) -> PortFuture<'a, Value>;
+    /// The products of the cart lines, which tell whether anything of the cart travels.
+    fn products<'a>(&'a self, cart: &'a StoredCart) -> PortFuture<'a, Vec<Product>>;
     /// Applies the edit's app configuration selections to the candidate before it is priced.
     fn configure<'a>(&'a self, cart: &'a mut StoredCart) -> PortFuture<'a, ()>;
     /// Checks the configurations under the cart lock, before the new revision is written.

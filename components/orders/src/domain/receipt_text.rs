@@ -1,10 +1,15 @@
 //! Four-language document labels and authoritative snapshot-to-print projection over the typed receipt snapshot.
 use crate::types::order_document::{
-    Address, Line, Lines, QuotePrice, ReceiptSnapshot, Seller, Totalled,
+    Address, DeliveryPosition, Line, Lines, QuotePrice, ReceiptSnapshot, Seller, Totalled,
 };
 use serde_json::Value;
 use veyndo_core::document::view;
 use veyndo_pricing::service::agreed_words::Speech;
+/// The rules a receipt issued today prints by. An issued receipt says the same whenever it is read, so its snapshot keeps them:
+/// from 2 on it names booked times, price rules and usage, states shipping only where there is some, and a delivery note
+/// lists the lines its parcel was packed for. One without them prints every amount and finds the lines of a parcel by product.
+pub const PRINT: u64 = 2;
+
 fn text(v: &Value) -> String {
     v.as_str().unwrap_or("").into()
 }
@@ -61,6 +66,16 @@ fn seller_details(seller: &Seller, index: usize) -> Vec<String> {
     }
     lines
 }
+/// What a delivery carries of a cart line. One product can be sold in several lines, for two times or beside a hire, so the
+/// line of the offer decides. Where no line of the product bears that name, as in an order of the main release, the product does.
+fn packed<'a>(s: &'a ReceiptSnapshot, items: &[Line], item: &Line) -> Option<&'a DeliveryPosition> {
+    let of = |p: &DeliveryPosition, line: &Line| p.id == line.referenced_id || p.id == line.id;
+    let same = |p: &DeliveryPosition, line: &Line| p.offer.line_id == line.offer.line_id;
+    s.delivery.positions.iter().find(|p| {
+        let named = || items.iter().any(|line| of(p, line) && same(p, line));
+        of(p, item) && (same(p, item) || s.print.is_none() || !named())
+    })
+}
 /// The positions of the document with the booked time and the price rule of each; a delivery note lists only what its
 /// delivery carries, and no prices.
 fn positions(
@@ -73,12 +88,7 @@ fn positions(
     let mut lines = vec![];
     for item in items {
         let quantity = if s.kind == "delivery_note" && scoped {
-            let Some(position) = s
-                .delivery
-                .positions
-                .iter()
-                .find(|p| p.id == item.referenced_id || p.id == item.id)
-            else {
+            let Some(position) = packed(s, items, item) else {
                 continue;
             };
             position.quantity.clone()
@@ -92,16 +102,19 @@ fn positions(
             text(&item.referenced_id)
         ));
         let indented = |text: String| format!("  {text}");
+        let agreed = s.print.is_some().then_some(&item.offer);
         if s.kind == "delivery_note" {
-            let time = (item.offer.time.as_ref()).and_then(|time| speech.time(time, zone));
+            let time = agreed.and_then(|offer| speech.time(offer.time.as_ref()?, zone));
             lines.extend(time.map(indented));
             continue;
         }
         let total = item.price.total_price.as_f64().unwrap_or(0.);
-        let price = (speech.counted(&item.offer, total))
+        let price = agreed
+            .and_then(|offer| speech.counted(offer, total))
             .unwrap_or_else(|| format!("{:.decimals$} {currency}", sign * total));
         lines.push(indented(price));
-        lines.extend(speech.notes(&item.offer, zone).into_iter().map(indented));
+        let notes = agreed.map(|offer| speech.notes(offer, zone));
+        lines.extend(notes.into_iter().flatten().map(indented));
     }
     lines
 }
@@ -247,8 +260,10 @@ pub fn lines(v: &Value) -> Vec<String> {
         (sign, decimals, currency),
     ));
     if s.kind != "delivery_note" {
+        let shipping: Totalled = view(&o.cart.shipping_costs);
+        let charged = shipping.total_price.as_f64().is_some_and(|cost| cost != 0.);
         let ships = o.cart.requires_shipping != Value::Bool(false);
-        let shipping: Option<Totalled> = ships.then(|| view(&o.cart.shipping_costs));
+        let shipping = (ships || charged || s.print.is_none()).then_some(shipping);
         lines.extend(totals(
             (&price, shipping.as_ref(), &items.0),
             index,
@@ -581,14 +596,17 @@ mod tests {
             {"id":"key","referencedId":"key","label":"Fach","quantity":1,"price":{"totalPrice":9.0},"offer":{"charge":"recurring","period":"month"}},
             {"id":"mug","referencedId":"mug","label":"Tasse","quantity":1,"price":{"totalPrice":0.0}}]);
         let costs = |order: &Value| {
-            let lines = lines(&json!({"kind":"invoice","locale":"de","order":order}));
+            let lines = lines(&json!({"kind":"invoice","locale":"de","print":2,"order":order}));
             lines.iter().any(|line| line.starts_with("Versand"))
         };
         assert!(costs(&order));
         order["cart"]["requiresShipping"] = json!(false);
+        // What was charged is always stated, a parcel nobody sends costs nothing worth a line.
+        assert!(costs(&order));
+        order["cart"]["shippingCosts"]["totalPrice"] = json!(0.0);
         assert!(!costs(&order));
         let printed = |kind: &str, locale: &str| {
-            let lines = lines(&json!({"kind":kind,"locale":locale,"order":order}));
+            let lines = lines(&json!({"kind":kind,"locale":locale,"print":2,"order":order}));
             let first = lines
                 .iter()
                 .position(|line| line.contains("[room]"))
@@ -630,6 +648,86 @@ mod tests {
                 "Thanks",
             ]
         );
+    }
+
+    #[test]
+    fn a_delivery_note_lists_the_line_its_parcel_was_packed_for() {
+        // The first and the eighth of March 2027, each for one day.
+        let (march, later) = (1_803_888_000_i64, 1_804_492_800_i64);
+        let hired = |line: &str, start: i64| {
+            json!({"id":"cam","referencedId":"cam","label":"Camera","quantity":1,"price":{"totalPrice":9.0},
+                "offer":{"lineId":line,"charge":"once","time":{"startsAt":start,"endsAt":start + 86_400,"reserved":true}}})
+        };
+        let loose = || json!({"id":"cam","referencedId":"cam","label":"Camera","quantity":3,"price":{"totalPrice":90.0}});
+        let packed = |line: Option<&str>, quantity: u32| {
+            let offer = line.map(|line| json!({"lineId":line,"offerId":"offer:rental"}));
+            json!({"id":"cam","quantity":quantity,"offer":offer})
+        };
+        let printed = |items: Value, position: Value| {
+            let mut order = order();
+            order["cart"]["lineItems"] = items;
+            let lines = lines(
+                &json!({"kind":"delivery_note","locale":"en","print":2,"order":order,"delivery":{"positions":[position]}}),
+            );
+            let listed = lines.iter().filter(|line| line.contains("[cam]"));
+            let times = lines.iter().filter(|line| line.contains("March"));
+            (
+                listed.cloned().collect::<Vec<_>>().join(" + "),
+                times.map(|line| line.trim().to_owned()).collect::<Vec<_>>(),
+            )
+        };
+        let one = |time: &str| ("1 x Camera [cam]".to_owned(), vec![time.to_owned()]);
+        let twice = json!([hired("loan-1", march), hired("loan-2", later)]);
+        let first = printed(twice.clone(), packed(Some("loan-1"), 1));
+        assert_eq!(
+            first,
+            one("Monday 1 March 2027, 8am to Tuesday 2 March 2027, 8am (UTC)")
+        );
+        let second = printed(twice, packed(Some("loan-2"), 1));
+        assert_eq!(second.0, first.0);
+        assert!(
+            second.1.len() == 1 && second.1[0].starts_with("Monday 8 March"),
+            "{second:?}"
+        );
+        // The same product sold on its own beside the hired one.
+        let beside = json!([hired("loan-1", march), loose()]);
+        assert_eq!(printed(beside.clone(), packed(Some("loan-1"), 1)), first);
+        assert_eq!(
+            printed(beside, packed(None, 3)),
+            ("3 x Camera [cam]".into(), vec![])
+        );
+        // The lines of an order of the main release name no part of an offer, its deliveries do.
+        assert_eq!(
+            printed(json!([loose()]), packed(Some("goods-delivery"), 2)).0,
+            "2 x Camera [cam]"
+        );
+    }
+
+    #[test]
+    fn a_receipt_prints_by_the_rules_it_was_issued_under() {
+        let time = json!({"startsAt":1_798_614_000,"endsAt":1_798_657_200,"reserved":true});
+        let mut order = order();
+        order["cart"]["requiresShipping"] = json!(false);
+        order["cart"]["lineItems"] = json!([
+            {"id":"room","referencedId":"room","label":"Studio","quantity":1,"price":{"totalPrice":680.0},"offer":{"lineId":"slot","charge":"once","time":time}},
+            {"id":"power","referencedId":"power","label":"Strom","quantity":1,"price":{"totalPrice":0.0},"offer":{"lineId":"usage","charge":"usage","tariff":{"unit":"kWh","currency":"EUR","minorPerUnit":42}}}]);
+        for (kind, delivery) in [
+            ("invoice", None),
+            ("cancellation", None),
+            (
+                "delivery_note",
+                Some(json!({"positions":[{"id":"room","quantity":1}]})),
+            ),
+        ] {
+            let mut issued = json!({"kind":kind,"locale":"de","number":"R-1","order":order});
+            if let Some(delivery) = delivery {
+                issued["delivery"] = delivery;
+            }
+            assert_eq!(lines(&issued), legacy::lines(&issued), "{kind}");
+            let before = lines(&issued);
+            issued["print"] = json!(2);
+            assert_ne!(lines(&issued), before, "{kind}");
+        }
     }
 
     #[test]

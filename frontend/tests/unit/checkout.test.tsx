@@ -1,6 +1,7 @@
 /** Purchase review and provider confirmation use synthetic carts and mocked transport. */
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -91,9 +92,9 @@ function fixture(): Cart {
     shippingCosts: { totalPrice: 5 },
   };
 }
-function harness(review = vi.fn(), buy = vi.fn()) {
+function harness(review = vi.fn(), buy = vi.fn(), start = fixture) {
   function View() {
-    const [cart, setCart] = useState(fixture);
+    const [cart, setCart] = useState(start);
     return (
       <CheckoutPanel
         cart={cart}
@@ -236,6 +237,79 @@ describe("One-page purchase", () => {
       placeCheckoutOrder(fixture(), "en-GB", "tenant-a", "default"),
     ).rejects.toThrow(/Review your order again/);
     expect(fetch).toHaveBeenCalledOnce();
+  });
+});
+describe("One address when nothing travels", () => {
+  const vienna = {
+    ...address,
+    street: "Ring 1",
+    postalCode: "1010",
+    city: "Wien",
+    country: "AT",
+  };
+  /** A booked room in a cart whose buyer had another address for deliveries, as sign-in or an earlier cart leaves it. */
+  const booked = (chosen: Partial<Cart["checkout"]> = {}): Cart => {
+    const cart = fixture();
+    const card = cart.availablePaymentMethods[0];
+    return {
+      ...cart,
+      requiresShipping: false,
+      availableCountries: ["DE", "AT"],
+      availableShippingMethods: [],
+      availablePaymentMethods: [
+        { ...card, countries: ["DE"] },
+        { ...card, id: "eps", name: "EPS", countries: ["AT"] },
+      ],
+      checkout: {
+        ...cart.checkout,
+        country: "AT",
+        address: vienna,
+        shippingAddressId: "vienna",
+        billingAddressId: "berlin",
+        ...chosen,
+      },
+    };
+  };
+  const submitted = async (cart: Cart) => {
+    const { review } = harness(vi.fn(), vi.fn(), () => cart);
+    await userEvent.click(screen.getByRole("button", { name: "Review order" }));
+    return review.mock.calls[0]?.[0];
+  };
+  const invoiced = {
+    country: "DE",
+    address,
+    billingAddress: address,
+    shippingAddressId: "berlin",
+    billingAddressId: "berlin",
+  };
+
+  it("counts with the address the buyer sees", async () => {
+    expect(await submitted(booked())).toMatchObject(invoiced);
+    expect(screen.queryByDisplayValue("Ring 1")).toBeNull();
+    expect(screen.getByRole("radio", { name: /Card/ })).toBeChecked();
+    expect(screen.queryByRole("radio", { name: /EPS/ })).toBeNull();
+  });
+  it("sends no address that was left half filled before the goods went", async () => {
+    const half = { ...vienna, street: "" };
+    expect(await submitted(booked({ address: half }))).toMatchObject(invoiced);
+  });
+  it("keeps the choice where goods travel, no invoice address is known or the shop does not sell there", async () => {
+    const chosen = { country: "AT", address: vienna };
+    const goods = { ...booked(), requiresShipping: true };
+    goods.checkout.paymentMethodId = "eps";
+    goods.availableShippingMethods = [
+      { ...fixture().availableShippingMethods[0], countries: ["AT"] },
+    ];
+    expect(await submitted(goods)).toMatchObject(chosen);
+    cleanup();
+    const abroad = { ...address, country: "US" };
+    const eps = { paymentMethodId: "eps" };
+    expect(
+      await submitted(booked({ ...eps, billingAddress: abroad })),
+    ).toMatchObject({ ...chosen, billingAddress: abroad });
+    cleanup();
+    harness(vi.fn(), vi.fn(), () => booked({ ...eps, billingAddress: null }));
+    expect(screen.getByRole("radio", { name: /EPS/ })).toBeChecked();
   });
 });
 describe("Provider confirmation", () => {

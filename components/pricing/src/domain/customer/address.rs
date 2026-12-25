@@ -1,7 +1,7 @@
 //! Shared address wire contract and original bounded syntax normalization; hosts retain geography admission.
 use super::{ValidationError, country_default};
 use serde::{Deserialize, Serialize};
-#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Address {
     #[serde(default)]

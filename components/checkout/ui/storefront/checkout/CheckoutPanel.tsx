@@ -13,6 +13,7 @@ import { useCheckoutText } from "../../../../../frontend/src/shared/i18n/checkou
 import { somethingTravels } from "../../../../../frontend/src/shared/commerce/arrivals";
 import Icon from "../../../../../frontend/src/shared/ui/Icon";
 import CheckoutDetails from "./CheckoutDetails";
+import countedSelection from "./counted-selection";
 import CheckoutSummary from "./CheckoutSummary";
 import PaymentSession from "./PaymentSession";
 import CheckoutPurchase from "./CheckoutPurchase";
@@ -53,13 +54,14 @@ export default function CheckoutPanel({
   const { l } = useLegalText();
   const t = useB2BText();
   const ref = useRef<HTMLDialogElement>(null);
-  const [selection, setSelection] = useState<Selection>(
+  const [chosen, setSelection] = useState<Selection>(
     cart?.checkout ?? {
       country: "DE",
       shippingMethodId: "pickup",
       paymentMethodId: "demo-card",
     },
   );
+  const selection = countedSelection(cart, chosen);
   const [legalReady, setLegalReady] = useState(false);
   const acceptLegal = useRef<() => Promise<void>>(async () => {});
   const [saving, setSaving] = useState(false);

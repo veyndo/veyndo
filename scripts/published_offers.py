@@ -104,7 +104,7 @@ def passed(text):
     print('PASS', text, flush=True)
 
 
-def product(label, stock=50, price=25.0, number=None, headers=AH, german=None, alone=None):
+def product(label, stock=50, price=25.0, number=None, headers=AH, german=None, alone=None, digital=False):
     sku = str(uuid.uuid4())
     texts = {'en': label, **({'de': german} if german else {})}
     call('/api/merchant/products', {
@@ -112,7 +112,7 @@ def product(label, stock=50, price=25.0, number=None, headers=AH, german=None, a
         'catalog': {'active': True, 'parentId': None, 'productNumber': number or 'PUB-' + sku[:8], 'options': {}, 'categoryIds': []},
         'commerce': {'price': price, 'taxRate': 19, 'stock': stock, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None,
                      'deliveryDays': 2, 'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
-        'extra': {} if alone is None else {'soldAlone': alone}, 'translations': {locale: {'name': name, 'description': name} for locale, name in texts.items()}}, headers)
+        'extra': {**({} if alone is None else {'soldAlone': alone}), **({'digital': True} if digital else {})}, 'translations': {locale: {'name': name, 'description': name} for locale, name in texts.items()}}, headers)
     return sku
 
 
@@ -377,6 +377,7 @@ def sends_only_what_travels():
     paper = call(receipts, {'revision': now['revision'], 'kind': 'invoice', 'locale': 'de', 'requestKey': 'day-' + order['id']}, AH)
     written = pdf_text(paper['pdfPath'])
     assert written.count('Freitag, 20. August 2027, 9 bis 18 Uhr') == 2 and '0,42 € je kWh' in written and 'Versand' not in written, written
+    issued_receipts(order['id'], receipts, paper, written)
 
     machine, lens = product('A hired camera'), product('Its lens')
     call(COMMERCE + 'capacity/pools', {'resourceKey': 'rented-camera', 'totalCapacity': 5, 'unit': 'camera'}, AH)
@@ -389,11 +390,123 @@ def sends_only_what_travels():
     buyer.ready().headers['x-commerce-time-zone'] = 'Europe/Berlin'
     status, order = buyer.order()
     assert status == 200 and [one['deliveryDate']['startsAt'] for one in order['deliveries']] == [window[0]], order
+    not_before_it_can_be_there(hire, machine)
     # Goods for no time are counted from today, as ever.
     alone = Buyer().put(goods(product('A mug'))).cart
     assert alone['requiresShipping'] is True and alone['deliveries'][0]['deliveryDate']['basis'] == 'calendar-days', alone
     earlier_orders(buyer, order, machine, window)
+    parcels()
+    one_address(day)
     passed('a booked day asks for no shipping and names its time for studio, technician, receipt and step; hired goods arrive when their time begins')
+
+
+def issued_receipts(order, receipts, paper, written):
+    """An issued invoice says the same whenever it is read. One without a mark for its rules was issued by an earlier release, and
+    its cancellation takes back what it said."""
+    cancel = lambda turn: call(receipts, {'revision': call('/api/merchant/orders/' + order, headers=AH)['revision'], 'kind': 'cancellation', 'locale': 'de',
+                                          'referenceId': paper['id'], 'requestKey': f'back-{turn}-{order}'}, AH)
+    back = pdf_text(cancel(1)['pdfPath'])
+    assert '0,42 € je kWh' in back and 'Versand' not in back, back
+    sql("""DELETE FROM order_receipts WHERE tenant=:'shop' AND order_id=:'order' AND kind='cancellation';""", order=order)
+    sql("""UPDATE order_receipts SET snapshot=snapshot-'print' WHERE tenant=:'shop' AND id::text=:'paper';""", paper=paper['id'])
+    earlier = pdf_text(paper['pdfPath'])
+    assert earlier != written, earlier
+    for text in (earlier, pdf_text(cancel(2)['pdfPath'])):
+        assert 'Uhr' not in text and '0,42' not in text and 'Versand: ' in text and '0.00 EUR' in text, text
+
+
+def not_before_it_can_be_there(hire, machine):
+    """Goods hired from tomorrow on are promised for the days the method needs, unless the buyer collects them."""
+    tomorrow = int(time.time()) // 86_400 * 86_400 + 86_400 + 8 * 3600
+    window = (tomorrow, tomorrow + 9 * 3600)
+    day = lambda after: time.strftime('%Y-%m-%d', time.gmtime(tomorrow + after * 86_400))
+    buyer = Buyer()
+    buyer.put(*studio(hire, buyer, window)).ready()
+    by = lambda method: buyer('/store-api/checkout/context', {'revision': buyer('/store-api/checkout/cart')['revision'], 'checkout': {
+        **buyer('/store-api/checkout/cart')['checkout'], 'shippingMethodId': method}}, method='PUT')['deliveries']
+    assert [one['deliveryDate'] for one in by('pickup')] == [{'earliest': day(0), 'latest': day(0), 'basis': 'booked-start', 'startsAt': window[0]}]
+    sent = {'earliest': day(1), 'latest': day(3), 'basis': 'calendar-days'}
+    assert [one['deliveryDate'] for one in by('standard')] == [sent]
+    status, order = buyer.order()
+    assert status == 200 and [one['deliveryDate'] for one in order['deliveries']] == [sent], order
+    steps = call(f"{COMMERCE}orders/{order['id']}/obligations", headers=AH)['obligations']
+    due = {step['nodeKey']: step['dueAt'] for step in steps if published_sale.LINES[GOODS] in step['nodeKey']}
+    assert due and set(due.values()) == {(tomorrow // 86_400 + 4) * 86_400 - 1}, steps
+
+
+def parcels():
+    """One camera hired for two days leaves in two parcels; the note of each names what is in it and its own day."""
+    windows = (1_818_745_200, 1_818_777_600), (1_819_350_000, 1_819_382_400)
+    hired = [published_sale.builtin_line(SHOP, LOAN, CARRIERS[LOAN], window=window) for window in windows]
+    for item, name in zip(hired, ('first', 'second')):
+        item['offer']['lineId'] += '-' + name
+    order = Buyer().put(*hired).bought()
+    kept = call('/api/merchant/orders/' + order, headers=AH)
+    assert [len(one['positions']) for one in kept['deliveries']] == [1, 1], kept['deliveries']
+    for index, told in enumerate(('Friday 20 August 2027', 'Friday 27 August 2027')):
+        note = call(f'/api/merchant/orders/{order}/receipts', {'revision': kept['revision'], 'kind': 'delivery_note', 'locale': 'en',
+                                                              'deliveryIndex': index, 'requestKey': f'note-{index}-{order}'}, AH)
+        written = pdf_text(note['pdfPath'])
+        assert written.count('1 x Sold as') == 1 and written.count('August 2027') == 1 and told in written, written
+    passed('the note of a parcel lists the line it was packed for, and an issued receipt keeps the rules it was issued under')
+
+
+def one_address(day):
+    """When nothing travels, the address of the invoice counts alone; the one for deliveries waits until goods are in the cart."""
+    vienna = {**ADDRESS, 'street': 'Ring 1', 'postalCode': '1010', 'city': 'Wien', 'country': 'AT'}
+    abroad = {**ADDRESS, 'street': 'Seeweg 1', 'postalCode': '8001', 'city': 'Zürich', 'country': 'CH'}
+    window, context = (1_818_831_600, 1_818_864_000), '/store-api/checkout/context'
+    book, mug = product('A book to download', digital=True), product('A mug for the book')
+    counts = lambda cart: (cart['checkout']['country'], cart['checkout']['address']['street'], cart['price']['totalPrice'], cart['selectionNeedsConfirmation'])
+    home, elsewhere = ('DE', ADDRESS['street']), ('AT', vienna['street'])
+
+    def signed_in(delivery, items):
+        """A guest with a full cart signs in to an account whose deliveries go to another country."""
+        account, guest = Customer('de-DE'), Buyer()
+        for address, use in ((ADDRESS, 'defaultBilling'), (delivery, 'defaultShipping')):
+            call('/store-api/account/addresses', {'address': address, use: True}, account.account)
+        guest.put(*items(guest))
+        guest.cart = guest('/store-api/account/login', {'email': account.email, 'password': PASSWORD})
+        guest.headers.update({'sw-context-token': guest.cart['token'], 'x-customer-token': guest.cart['customerToken']})
+        return guest
+
+    booked = lambda guest: studio(day, guest, window)
+    for delivery in (vienna, abroad):
+        buyer = signed_in(vienna, booked)
+        assert counts(buyer.cart) == (*home, 50.0, False), buyer.cart
+        # The page of an earlier release sends the address it no longer has to show; the choice still counts for the invoice.
+        chosen = {**buyer.cart['checkout'], 'paymentMethodId': MANUAL, 'address': delivery, 'shippingAddressId': None, 'country': delivery['country']}
+        reviewed = buyer(context, {'revision': buyer.cart['revision'], 'checkout': chosen}, method='PUT')
+        assert counts(reviewed) == (*home, 50.0, False), reviewed
+        half = {**chosen, 'address': {**delivery, 'street': ''}}
+        reviewed = buyer(context, {'revision': reviewed['revision'], 'checkout': half}, method='PUT')
+        assert counts(reviewed) == (*home, 50.0, False), reviewed
+        buyer.headers.update({'x-commerce-cart-revision': str(reviewed['revision']), 'x-commerce-total-minor': reviewed['price']['totalMinor']})
+        status, order = buyer.order()
+        assert status == 200 and order['cart']['price']['totalPrice'] == 50.0, order
+        assert order['billingAddress'] == order['shippingAddress'] and order['shippingAddress']['country'] == 'DE', order
+    # An order placed right after the sign-in counts like the cart that was shown.
+    buyer = signed_in(vienna, booked)
+    buyer.headers.update({'x-commerce-cart-revision': str(buyer.cart['revision']), 'x-commerce-total-minor': buyer.cart['price']['totalMinor']})
+    status, order = buyer.order()
+    assert status == 200 and order['cart']['checkout']['country'] == order['shippingAddress']['country'] == 'DE', order
+
+    # The delivery address is kept for goods: it counts as soon as something travels, and no longer when that is taken out.
+    buyer = signed_in(vienna, lambda _: [goods(book)])
+    assert counts(buyer.cart) == (*home, 25.0, False), buyer.cart
+    assert counts(buyer.put(goods(mug)).cart)[:2] == elsewhere, buyer.cart
+    left = buyer('/store-api/checkout/cart', {'revision': buyer.cart['revision'], 'items': [{'id': book, 'quantity': 1}]}, method='PUT')
+    assert counts(left) == (*home, 25.0, False), left
+    # Nobody is left without an address or a country: one address is one for both, a country alone is a choice, and a buyer
+    # whose invoice goes to a country the shop does not sell to keeps the country chosen.
+    alone = Buyer().put(goods(book))
+    say = lambda **said: alone(context, {'revision': alone('/store-api/checkout/cart')['revision'],
+                                         'checkout': {**alone.cart['checkout'], 'address': None, 'billingAddress': None, **said}}, method='PUT')
+    only = say(country='AT', address=vienna)
+    assert counts(only)[:2] == elsewhere and only['checkout']['billingAddress'] == only['checkout']['address'], only
+    assert say(country='AT', billingAddress=ADDRESS)['checkout']['country'] == 'AT'
+    assert counts(say(country='AT', address=vienna, billingAddress=abroad))[:2] == elsewhere
+    passed('when nothing travels the address of the invoice counts for tax, methods and order; the delivery address waits for goods')
 
 
 def earlier_orders(buyer, order, machine, window):
@@ -409,6 +522,12 @@ def earlier_orders(buyer, order, machine, window):
     assert told[machine] == {'startsAt': window[0], 'endsAt': window[1], 'reserved': True}, told
     seen = call('/api/merchant/orders/' + order['id'], headers=AH)
     assert seen['deliveries'][0]['deliveryDate']['startsAt'] == window[0], seen
+    # The main release named the offer with the delivered positions only.
+    bare = sql("""UPDATE orders SET data = jsonb_set(data, '{cart,lineItems}', (SELECT jsonb_agg(l - 'offer') FROM jsonb_array_elements(data->'cart'->'lineItems') l))
+        WHERE tenant=:'shop' AND id::text=:'order' RETURNING data->'cart'->'lineItems' @> '[{"offer":{}}]';""", order=order['id'])
+    assert bare.strip() == 'f', bare
+    for seen in (buyer('/store-api/account/orders/' + order['id'], method='GET'), call('/api/merchant/orders/' + order['id'], headers=AH)):
+        assert {line['id']: line['offer'].get('time') for line in seen['cart']['lineItems']} == told, seen
 
 
 def studio(sold, buyer, window, version=1, quantity=1):

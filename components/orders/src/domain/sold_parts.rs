@@ -157,8 +157,7 @@ impl DeliveryDays {
         }
     }
 
-    /// Goods for a booked time are there when it begins, never counted from today. The day is the one the reader has then, in
-    /// UTC without a time zone.
+    /// Goods for a booked time are needed when it begins. The day is the one the reader has then, in UTC without a time zone.
     pub fn booked(starts_at: i64, zone: Tz) -> Option<Self> {
         let start = DateTime::from_timestamp(starts_at, 0)?.with_timezone(&zone);
         let day = start.format("%Y-%m-%d").to_string();

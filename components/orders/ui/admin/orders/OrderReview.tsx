@@ -1,7 +1,10 @@
 /** Reviewed native quote and explicit customer-authorisation acknowledgements precede the idempotent order command. */
 import { Button } from "../../../../../frontend/src/kit/ui";
 import type { ApiRequestFn as RequestFn } from "../../../../../frontend/src/shared/api/types";
-import { somethingTravels } from "../../../../../frontend/src/shared/commerce/arrivals";
+import {
+  shippingCost,
+  somethingTravels,
+} from "../../../../../frontend/src/shared/commerce/arrivals";
 import type { OrderCreation } from "./useOrderCreation";
 export default function OrderReview({
   state,
@@ -35,11 +38,13 @@ export default function OrderReview({
   } = state;
 
   if (!review) return null;
-  const ships = somethingTravels(review.cart);
-  const addresses = [
-    review.cart.checkout?.billingAddress,
-    ships ? review.cart.checkout?.address : undefined,
-  ];
+  const shipping = shippingCost(review.cart);
+  const { billingAddress, address } = review.cart.checkout ?? {};
+  // Where nothing travels the address of the invoice counts; another one is named only while it still decides the price.
+  const second =
+    somethingTravels(review.cart) ||
+    JSON.stringify(address) !== JSON.stringify(billingAddress);
+  const addresses = [billingAddress, second ? address : undefined];
   return (
     <div className="admin-create-section">
       <h3>{n("reviewed")}</h3>
@@ -82,10 +87,10 @@ export default function OrderReview({
         <dl>
           <dt>{n("items")}</dt>
           <dd>{money(review.cart.price.positionPrice)}</dd>
-          {ships && (
+          {shipping !== undefined && (
             <>
               <dt>{n("delivery")}</dt>
-              <dd>{money(review.cart.shippingCosts.totalPrice)}</dd>
+              <dd>{money(shipping)}</dd>
             </>
           )}
           <dt>{n("tax")}</dt>

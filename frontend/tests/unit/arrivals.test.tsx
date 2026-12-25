@@ -143,6 +143,21 @@ it.each(Object.entries(pages))(
   },
 );
 
+it.each(Object.entries(pages))(
+  "%s: shipping that was charged is stated, whatever travels",
+  async (_, page) => {
+    // An earlier release charged a method for a booked day, and an app can add to the shipping of downloads.
+    const charged = {
+      ...bought([]),
+      requiresShipping: undefined,
+      shippingCosts: { totalPrice: 4.9 },
+    } as unknown as Cart;
+    show(page(charged));
+    await screen.findByText("Studio");
+    expect(screen.getByText("4,90 €")).toBeVisible();
+  },
+);
+
 it("speaks of a parcel on the way and of its address only where one is sent", async () => {
   for (const page of [pages["order page"], pages.confirmation]) {
     const tracked = page === pages["order page"];

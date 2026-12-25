@@ -403,11 +403,14 @@ pub(super) async fn run<P: Purchase>(
         .grant(&mut tx, &c.tenant, &products, &id)
         .await?;
     if external {
+        // The provider and the risk check read the addresses the order was placed with.
+        let mut bought = c.clone();
+        bought.data.checkout = Some(priced.selected.clone());
         prepare_external(
             payments::require(priced.payments)?,
             &mut tx,
             h,
-            &c,
+            &bought,
             (&priced.q, &mut order),
             minor,
             review,
