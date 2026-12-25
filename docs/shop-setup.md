@@ -1,11 +1,13 @@
-# Set up your shop, one reviewed step at a time
+# Set up your business in six steps
 
-Open **Set up your shop** near the top of the Studio sidebar. The optional guide
-connects six setup areas to the existing shop tools. You can pause, continue your
-ordinary work and return to the same step later.
+Company, products, design, checkout, legal texts and a test purchase: the setup guide
+takes you through these six areas and opens the right tool for each. Open
+**Set up your business** (German: **Unternehmen einrichten**) near the top of the Studio
+sidebar. The guide is optional. You can pause, continue your ordinary work and return to
+the same step later.
 
-The first visit to an unconfigured personal workspace in a shop without orders
-also offers a welcome. The guide and its controls support English, German, French
+As long as there are no orders, your first visit to an unconfigured personal workspace
+also greets you with **Welcome to your Studio**. The guide and its controls support English, German, French
 and Spanish.
 
 Choose **Let’s set it up** to start, or **I’ll explore first** to look around.
@@ -79,7 +81,7 @@ your behalf. [Model configuration and connections](connectors.md).
 
 ## Pause and return
 
-**Continue later** pauses the guide when you want to work elsewhere. **Set up your shop**
+**Continue later** pauses the guide when you want to work elsewhere. **Set up your business**
 reopens it at the saved area. During active setup, a return banner also links back from other
 live shop views. The banner is hidden inside a sandbox.
 

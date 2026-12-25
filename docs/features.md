@@ -174,7 +174,7 @@ With an active business model the sidebar starts with **Your business**; the ent
 | Group | Workspace | Purpose |
 | --- | --- | --- |
 | Intelligence | My workspace | Personal areas with work cards, pinned views and reports |
-| Intelligence | Set up your shop | Optional guide through six setup areas |
+| Intelligence | Set up your business | Optional guide through six setup areas |
 | Intelligence | Assistant | Persistent conversations and reviewed changes |
 | Intelligence | Shop today | Figures of the business, orders, value, inventory and unclear payments |
 | Intelligence | Shop intelligence | Sources, connections, observations, goals, experiments and simulations |

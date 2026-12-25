@@ -12,7 +12,7 @@ The sidebar shows only what your role may open. From top to bottom it contains:
 | --- | --- |
 | **Your business** | The areas of the business models your shop works with, for example **Lent & reserved**, **Usage & bills** or **Partners & payouts**, together with the products, orders, customers and channels such a business needs. Without an active model this group does not exist. |
 | **My views** | Your own [saved views](saved-views.md). They follow the first group your role sees. |
-| **Intelligence** | My workspace, Set up your shop, Assistant, Shop today, Shop intelligence and Agent commerce. |
+| **Intelligence** | My workspace, Set up your business, Assistant, Shop today, Shop intelligence and Agent commerce. |
 | **Commerce** | Products, Import centre, Orders, Agent payments, Business Models, Customers, Personal agents, Point of sale and Payments. |
 | **Experiences** | Shop design, Storyfronts, Sales channels, Rules & flows and Apps. |
 | **Workspace** | Developers, Staging & releases, Shop health, Team & access, Mandates & budgets and Settings. |

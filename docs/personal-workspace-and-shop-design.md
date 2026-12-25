@@ -41,7 +41,7 @@ same private filter preference. [Working views and a concrete example](agentic-w
 
 ## Review your shop setup
 
-**Set up your shop** opens an optional six step guide for basics, products, design,
+**Set up your business** opens an optional six step guide for basics, products, design,
 checkout, legal information and a test. Save company details directly through the
 native form, use the existing tools for the other areas and explicitly review each
 step. Pause and reopen at the same area; active setup also has a return banner in

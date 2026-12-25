@@ -7,7 +7,7 @@ it is never the security boundary.
 ## Browser walkthroughs
 
 The pictures on this page show a fictional shop. Guides with more pictures of these screens:
-[set up your shop](shop-setup.md), [sales channels](channel-management.md),
+[set up your business](shop-setup.md), [sales channels](channel-management.md),
 [App Studio](app-studio.md) and [company purchasing](b2b-commerce.md).
 
 A personal account can create additional shops with **Create shop** in **Team & access**.
