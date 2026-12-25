@@ -1702,7 +1702,7 @@
       "PUT /store-api/account/profile",
       "POST /store-api/account/register"
     ],
-    "sourceHash": "393b3ba3116cee44da7faaf63d5e7beb8107142887f731ac1e07d5a17f48c999",
+    "sourceHash": "691f637ca28cd626cc8dc067c27901e23854b19b303b10f40ebfd65b527d082f",
     "studio": [
       "components/customers/ui/admin/customers/studio-extension.ts"
     ],
@@ -3913,7 +3913,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "cb7504e6d22ae904d7c926d0ff4e9b843bf7346c66a67693797e7ad98e3d89eb",
+    "sourceHash": "a14abd67edfa17cf585cf3e2a1c3741a825bb2e458145bfb1c6043c0f02df611",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -5522,7 +5522,7 @@
       "GET /api/studio/workspace",
       "PUT /api/studio/workspace"
     ],
-    "sourceHash": "df3f75d5f190428f534a27b42374a722367efad0ffaabab7ef6906602df0387b",
+    "sourceHash": "b94b134bc4d59e446f56d27a3393d920f7454e318804b412e814923ff7075cc8",
     "studio": [
       "components/studio/ui/admin/dashboard/studio-extension.ts",
       "components/studio/ui/admin/environments/studio-extension.ts",
