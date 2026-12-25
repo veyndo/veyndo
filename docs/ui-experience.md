@@ -88,7 +88,8 @@ when their shared stylesheet loads before the Studio shell.
 
 **Team & access → Create shop** is a visible heading action. Its inline form
 suggests an editable identifier from the shop name, validates the native identifier
-format, retains entered values on rejection and submits to `/api/workspaces`.
+format, retains entered values on rejection and submits to `/api/workspaces`
+with the interface language, in which the new shop starts.
 Successful creation shows the shop name and an
 explicit **Open shop** action. A duplicate identifier comes with localized advice.
 

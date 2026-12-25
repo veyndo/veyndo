@@ -5,7 +5,9 @@ Studio, customer account, checkout, platform console and bundled app controls
 ship English, German, French and Spanish. A shop can enable additional content
 languages, including regional variants, without adding another field to every
 form. New merchant-entered content inherits the shop's main language until an
-actual translation is saved.
+actual translation is saved. A new shop has the four languages, and
+[the one its owner signs up in](shop-setup.md#what-a-new-shop-starts-with) is its main
+language.
 
 ```mermaid
 flowchart LR

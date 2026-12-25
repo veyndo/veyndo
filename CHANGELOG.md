@@ -1,5 +1,18 @@
 # Changelog
 
+## A new shop in the language of its owner · 25 December 2026
+
+- A new shop starts in the language its owner signs up in. Until now every shop started in English, so a German merchant could not save
+  the first product. The demo products, categories, delivery, payment and tax names read in that language and in the other three. See
+  [what a new shop starts with](docs/shop-setup.md#what-a-new-shop-starts-with).
+- The first product of a shop with another main language than English can be created in Studio. The editor used to send an empty English
+  name, which the server refuses. What you type before the editor knows the languages of the shop is kept.
+
+For API clients: `POST /api/auth/register`, `POST /api/workspaces` and the claims of `POST /api/identity/exchange` take the optional
+fields `locale` and `businessModels`, a list of built-in model IDs that are active from the start. An unknown ID answers `400` and is
+named. While an update runs, a server of the previous release still refuses the new fields in `POST /api/auth/register`; the other two
+requests ignore them there.
+
 ## Money partners owe back, apps and pages in a business package, choices through a year · 24 December 2026
 
 - **Record repayment** settles what a partner owes after a refund, whole or in parts. **Pay out and set off** deducts it from the next payout

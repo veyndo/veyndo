@@ -60,7 +60,7 @@ A published version never changes. Another price, tariff, interval or order of t
 
 ## Choose the models your shop runs
 
-Publishing makes a model available. Activating it says that your shop works with it, and [which version it sells](#what-a-shop-sells). Open **Business Models → Active business models**, select one or more models and choose **Save active models**. The choice is part of the shop's revisioned commerce settings (`activeBusinessModels` in `GET` and `PUT /api/merchant/commerce`, each entry an `id` with an exact `version`). It applies to every member and to the whole shop, so a sales channel cannot override it. The server refuses a model that the shop has not published in that version.
+Publishing makes a model available. Activating it says that your shop works with it, and [which version it sells](#what-a-shop-sells). Open **Business Models → Active business models**, select one or more models and choose **Save active models**. The choice is part of the shop's revisioned commerce settings (`activeBusinessModels` in `GET` and `PUT /api/merchant/commerce`, each entry an `id` with an exact `version`). It applies to every member and to the whole shop, so a sales channel cannot override it. The server refuses a model that the shop has not published in that version. A new shop can start with built-in models: the request that creates it [names their IDs](shop-setup.md#what-a-new-shop-starts-with).
 
 ![The Business Models page with the active models of a workshop ticked and the matching areas in the navigation](assets/screens/business-models.jpg)
 

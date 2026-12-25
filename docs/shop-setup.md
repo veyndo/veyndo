@@ -14,6 +14,30 @@ Choose **Let’s set it up** to start, or **I’ll explore first** to look aroun
 
 *The welcome names the six areas of the guide.*
 
+## What a new shop starts with
+
+A new shop starts in the language you sign up in. The language Studio is shown in when you create the account, or
+another shop, becomes the **main language** of the shop. A shop opened in German takes product names in German first, and
+its categories, delivery, payment and tax names, flows and demo products read in German. English, German, Spanish and
+French are all enabled, and [a text you did not translate](localization.md) shows in the main language.
+
+A program that creates a shop names the language, and what the business does, with two optional fields. They have the
+same names in all three requests:
+
+| Request | Where the fields stand |
+| --- | --- |
+| `POST /api/auth/register`, a new account with its first shop | JSON body |
+| `POST /api/workspaces`, another shop of a signed-in person | JSON body |
+| `POST /api/identity/exchange`, the [hosted start page](experience-integration.md#identity-and-inference) | Signed claims. They count when the shop is created and change nothing in an existing one |
+
+| Field | Value | What it does |
+| --- | --- | --- |
+| `locale` | A locale such as `de-DE` | Its language decides: `de-AT` and `de` open a shop in `de-DE`. Without the field, or in a language new shops do not have, the main language is `en-GB` |
+| `businessModels` | A list of [built-in model IDs](modular-business-models.md#profiles) such as `["rental", "booking-capacity"]` | Activates these models, as if you had chosen them under [Active business models](modular-business-models.md#choose-the-models-your-shop-runs). Without the field no model is active |
+
+An unknown model ID is refused with `400`, and the answer names it. A model that is named twice is refused as well.
+Neither an account nor a shop is created then.
+
 ## Start with the basics
 
 Start the guide from the welcome or sidebar. Enter the company name, contact email
