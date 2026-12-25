@@ -129,7 +129,7 @@ export const experienceUIWords = {
     "Tu selección",
   ],
   selectionHint: [
-    "Compare real products. Open a product to choose its options and continue to the basket.",
+    "Compare real products. Open a product to choose its options and continue to the cart.",
     "Vergleiche echte Produkte. Öffne ein Produkt, wähle seine Optionen und lege es in den Warenkorb.",
     "Comparez les produits. Ouvrez un produit pour choisir ses options et continuer vers le panier.",
     "Compara productos reales. Abre un producto para elegir sus opciones y continuar al carrito.",

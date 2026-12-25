@@ -5,19 +5,19 @@ const differs = [
   "This item no longer matches the offer of the shop. Remove it from the cart and add the offer again.",
   "Dieser Artikel stimmt nicht mit dem Angebot des Shops überein. Entferne ihn aus dem Warenkorb und lege das Angebot erneut hinein.",
   "Cet article ne correspond plus à l’offre de la boutique. Retirez-le du panier et ajoutez à nouveau l’offre.",
-  "Este artículo ya no coincide con la oferta de la tienda. Quítalo de la cesta y vuelve a añadir la oferta.",
+  "Este artículo ya no coincide con la oferta de la tienda. Quítalo del carrito y vuelve a añadir la oferta.",
 ] as const;
 const anotherTime = [
   "The reservation of this time has ended or differs from the one in the cart. Reserve the time again.",
   "Die Reservierung dieser Zeit ist abgelaufen oder weicht vom Warenkorb ab. Reserviere die Zeit erneut.",
   "La réservation de ce créneau a expiré ou diffère de celle du panier. Réservez à nouveau le créneau.",
-  "La reserva de este horario ha caducado o no coincide con la de la cesta. Vuelve a reservar el horario.",
+  "La reserva de este horario ha caducado o no coincide con la del carrito. Vuelve a reservar el horario.",
 ] as const;
 const tooMany = [
   "You have reserved as many times as one cart can hold. Order or release one first.",
   "Du hast so viele Zeiten reserviert, wie ein Warenkorb halten kann. Bestelle oder löse zuerst eine davon.",
   "Vous avez réservé autant de créneaux qu’un panier peut en garder. Commandez-en ou libérez-en un d’abord.",
-  "Has reservado todos los horarios que admite una cesta. Pide o libera uno primero.",
+  "Has reservado todos los horarios que admite un carrito. Pide o libera uno primero.",
 ] as const;
 
 /** `{time}` is what the booking has to be longer than. */
@@ -58,7 +58,7 @@ export const offerErrors: Record<string, readonly string[]> = {
     "The cart has changed and no longer holds this part of the offer. Reload it.",
     "Der Warenkorb hat sich geändert und enthält diesen Teil des Angebots nicht mehr. Lade ihn neu.",
     "Le panier a changé et ne contient plus cette partie de l’offre. Rechargez-le.",
-    "La cesta ha cambiado y ya no contiene esta parte de la oferta. Vuelve a cargarla.",
+    "El carrito ha cambiado y ya no contiene esta parte de la oferta. Vuelve a cargarlo.",
   ],
   "The access in this offer would end before it begins whatever time you choose, so the offer cannot be bought":
     [
@@ -90,20 +90,20 @@ export const offerErrors: Record<string, readonly string[]> = {
     "This shop does not sell this offer. Remove it from the cart.",
     "Dieser Shop verkauft dieses Angebot nicht. Entferne es aus dem Warenkorb.",
     "Cette boutique ne vend pas cette offre. Retirez-la du panier.",
-    "Esta tienda no vende esta oferta. Quítala de la cesta.",
+    "Esta tienda no vende esta oferta. Quítala del carrito.",
   ],
   "This offer is no longer sold; take it out of the cart": [
     "This offer is no longer sold. Remove it from the cart.",
     "Dieses Angebot wird nicht mehr verkauft. Entferne es aus dem Warenkorb.",
     "Cette offre n’est plus en vente. Retirez-la du panier.",
-    "Esta oferta ya no se vende. Quítala de la cesta.",
+    "Esta oferta ya no se vende. Quítala del carrito.",
   ],
   "This offer has changed since it was put in the cart; take it out and add it again":
     [
       "This offer has changed since you put it in the cart. Remove it and add it again to see the current price and terms.",
       "Dieses Angebot hat sich geändert, seit es im Warenkorb liegt. Entferne es und lege es erneut hinein, um Preis und Bedingungen von heute zu sehen.",
       "Cette offre a changé depuis son ajout au panier. Retirez-la et ajoutez-la à nouveau pour voir le prix et les conditions actuels.",
-      "Esta oferta ha cambiado desde que la pusiste en la cesta. Quítala y añádela de nuevo para ver el precio y las condiciones actuales.",
+      "Esta oferta ha cambiado desde que la pusiste en el carrito. Quítala y añádela de nuevo para ver el precio y las condiciones actuales.",
     ],
   "This offer cannot be bought yet because the shop has not priced all of its parts":
     [
@@ -122,13 +122,13 @@ export const offerErrors: Record<string, readonly string[]> = {
     "The price in the cart differs from the published price of this offer. Remove it from the cart and add it again.",
     "Der Preis im Warenkorb weicht vom veröffentlichten Preis dieses Angebots ab. Entferne es aus dem Warenkorb und lege es erneut hinein.",
     "Le prix du panier diffère du prix publié de cette offre. Retirez-la du panier et ajoutez-la à nouveau.",
-    "El precio de la cesta no coincide con el precio publicado de esta oferta. Quítala de la cesta y vuelve a añadirla.",
+    "El precio del carrito no coincide con el precio publicado de esta oferta. Quítala del carrito y vuelve a añadirla.",
   ],
   "This offer needs a time; choose one before adding it to the cart": [
     "This offer is booked for a time. Choose one before you add it to the cart.",
     "Dieses Angebot wird für eine Zeit gebucht. Wähle sie, bevor du es in den Warenkorb legst.",
     "Cette offre se réserve pour un créneau. Choisissez-en un avant de l’ajouter au panier.",
-    "Esta oferta se reserva para un horario. Elígelo antes de añadirla a la cesta.",
+    "Esta oferta se reserva para un horario. Elígelo antes de añadirla al carrito.",
   ],
   "This offer is no longer sold, so it cannot be ordered again": [
     "The shop no longer sells this offer, so it cannot be ordered again.",
@@ -148,7 +148,7 @@ export const offerErrors: Record<string, readonly string[]> = {
       "The parts of this offer have changed. Open it in the shop and add it to the cart there.",
       "Die Teile dieses Angebots haben sich geändert. Öffne es im Shop und lege es dort in den Warenkorb.",
       "Les parties de cette offre ont changé. Ouvrez-la dans la boutique et ajoutez-la au panier depuis là.",
-      "Las partes de esta oferta han cambiado. Ábrela en la tienda y añádela a la cesta desde allí.",
+      "Las partes de esta oferta han cambiado. Ábrela en la tienda y añádela al carrito desde allí.",
     ],
   "Reserve the time of this offer before ordering it": [
     "Reserve the time of this offer before you order it.",
@@ -164,13 +164,13 @@ export const offerErrors: Record<string, readonly string[]> = {
     "This offer is sold as a whole. Put all of its parts in the cart in the same quantity.",
     "Dieses Angebot gibt es nur als Ganzes. Lege alle Teile in derselben Menge in den Warenkorb.",
     "Cette offre se vend en un seul lot. Ajoutez toutes ses parties au panier en même quantité.",
-    "Esta oferta solo se vende completa. Añade todas sus partes a la cesta en la misma cantidad.",
+    "Esta oferta solo se vende completa. Añade todas sus partes al carrito en la misma cantidad.",
   ],
   "Choose one of the parts; the cart holds two of them": [
     "Choose one of the parts; the cart holds two of them.",
     "Wähle einen der Teile; im Warenkorb liegen zwei davon.",
     "Choisissez une des parties ; le panier en contient deux.",
-    "Elige una de las partes; la cesta contiene dos.",
+    "Elige una de las partes; el carrito contiene dos.",
   ],
   "Choose one of the parts before ordering": [
     "Choose one of the parts before ordering.",
@@ -182,7 +182,7 @@ export const offerErrors: Record<string, readonly string[]> = {
     "This part is added later by itself. Take it out of the cart.",
     "Dieser Teil kommt später von selbst dazu. Nimm ihn aus dem Warenkorb.",
     "Cette partie s’ajoute plus tard d’elle-même. Retirez-la du panier.",
-    "Esta parte se añade después por sí sola. Quítala de la cesta.",
+    "Esta parte se añade después por sí sola. Quítala del carrito.",
   ],
   "An offer with a choice has no overall price; price each part": [
     "An offer with a choice has no overall price. Price each part.",
@@ -213,19 +213,19 @@ export const offerErrors: Record<string, readonly string[]> = {
     "This offer is not sold in the currency of your cart. Choose another currency.",
     "Dieses Angebot gibt es nicht in der Währung deines Warenkorbs. Wähle eine andere Währung.",
     "Cette offre n’est pas vendue dans la devise de votre panier. Choisissez une autre devise.",
-    "Esta oferta no se vende en la moneda de tu cesta. Elige otra moneda.",
+    "Esta oferta no se vende en la moneda de tu carrito. Elige otra moneda.",
   ],
   "Open a cart first; a reserved time belongs to it": [
     "A reserved time belongs to a cart. Open a cart and reserve the time again.",
     "Eine reservierte Zeit gehört zu einem Warenkorb. Öffne einen Warenkorb und reserviere die Zeit erneut.",
     "Un créneau réservé appartient à un panier. Ouvrez un panier et réservez à nouveau.",
-    "Un horario reservado pertenece a una cesta. Abre una cesta y reserva de nuevo.",
+    "Un horario reservado pertenece a un carrito. Abre un carrito y reserva de nuevo.",
   ],
   "This cart is not open any more; start a new one": [
     "This cart is already ordered or closed. Start a new one.",
     "Dieser Warenkorb ist bereits bestellt oder geschlossen. Beginne einen neuen.",
     "Ce panier est déjà commandé ou fermé. Commencez-en un nouveau.",
-    "Esta cesta ya está pedida o cerrada. Empieza una nueva.",
+    "Este carrito ya está pedido o cerrado. Empieza uno nuevo.",
   ],
   "One cart or buyer can hold 20 reservations and 100 places at a time; order or release one first":
     tooMany,

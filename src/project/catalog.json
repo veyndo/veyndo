@@ -3913,7 +3913,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "e2ae97198335506bd476f29e214492a37200e0aeab559512a975bc24d5b8d0f9",
+    "sourceHash": "6d2c9a37c327ea75417910755b6b6b6cd8d4dca5692c60c364bbc7f99a099e20",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"

@@ -96,7 +96,7 @@ const words = {
     "The name stands in the shop, in the cart, on the order and on its documents. Orders keep the name they were placed under.",
     "Der Name steht im Shop, im Warenkorb, in der Bestellung und auf ihren Belegen. Bestellungen behalten den Namen, unter dem sie aufgegeben wurden.",
     "Le nom figure dans la boutique, le panier, la commande et ses documents. Les commandes gardent le nom sous lequel elles ont été passées.",
-    "El nombre aparece en la tienda, en la cesta, en el pedido y en sus documentos. Los pedidos conservan el nombre con el que se hicieron.",
+    "El nombre aparece en la tienda, en el carrito, en el pedido y en sus documentos. Los pedidos conservan el nombre con el que se hicieron.",
   ],
   withdraw: [
     "End the sale",

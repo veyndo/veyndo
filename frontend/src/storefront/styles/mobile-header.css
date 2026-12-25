@@ -1,4 +1,4 @@
-/** Compact storefront header below 760px: one row (menu, brand, search, bag) and a menu drawer; wider screens keep the full header. */
+/** Compact storefront header below 760px: one row (menu, brand, search, cart) and a menu drawer; wider screens keep the full header. */
 .shop-menu-button,
 .shop-search-button,
 .shop-header-search {
@@ -38,19 +38,24 @@
     color: var(--vy-color-text);
   }
   .shop .shop-brand {
+    display: flex;
+    align-items: center;
     flex: none;
     max-width: 100%;
     margin: 0;
-    overflow: hidden;
-    font-size: var(--vy-font-size-xl);
-    letter-spacing: -0.6px;
-    line-height: 1.2;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    font-size: var(--vy-font-size-lg);
+    letter-spacing: -0.4px;
+    line-height: 1.15;
+    text-wrap: balance;
   }
   .shop .shop-brand .company-brand-logo {
     max-height: 28px;
     width: auto;
+    margin-right: var(--vy-space-2);
+  }
+  /* The stroke behind the name would stand apart from a name of two lines. */
+  .shop .shop-brand span {
+    display: none;
   }
   .shop .shop-bag-button {
     margin-left: 0;

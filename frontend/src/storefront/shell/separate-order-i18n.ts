@@ -12,13 +12,13 @@ export const separateOrderWords = {
     "An offer made of several parts is ordered on its own, so it cannot share a cart with other items. Your cart stays as it is.",
     "Ein Angebot aus mehreren Teilen wird einzeln bestellt und passt deshalb nicht mit anderen Artikeln in einen Warenkorb. Dein Warenkorb bleibt, wie er ist.",
     "Une offre composée de plusieurs parties se commande seule et ne peut donc pas partager un panier avec d’autres articles. Votre panier reste tel quel.",
-    "Una oferta con varias partes se pide sola, por eso no puede compartir cesta con otros artículos. Tu cesta se queda como está.",
+    "Una oferta con varias partes se pide sola, por eso no puede compartir carrito con otros artículos. Tu carrito se queda como está.",
   ],
   how: [
     "Start a second order for it. You can return to your cart at any time and order both one after the other.",
     "Beginne dafür eine zweite Bestellung. Du kannst jederzeit zu deinem Warenkorb zurückkehren und beides nacheinander bestellen.",
     "Commencez une deuxième commande. Vous pouvez revenir à votre panier à tout moment et passer les deux commandes l’une après l’autre.",
-    "Empieza un segundo pedido. Puedes volver a tu cesta en cualquier momento y hacer los dos pedidos uno tras otro.",
+    "Empieza un segundo pedido. Puedes volver a tu carrito en cualquier momento y hacer los dos pedidos uno tras otro.",
   ],
   start: [
     "Start a second order",
@@ -36,7 +36,7 @@ export const separateOrderWords = {
     "You have another cart: {items} · {total}",
     "Du hast noch einen Warenkorb: {items} · {total}",
     "Vous avez un autre panier : {items} · {total}",
-    "Tienes otra cesta: {items} · {total}",
+    "Tienes otro carrito: {items} · {total}",
   ],
   oneItem: ["1 item", "1 Artikel", "1 article", "1 artículo"],
   items: [
@@ -49,7 +49,7 @@ export const separateOrderWords = {
     "Continue with this cart",
     "Mit diesem Warenkorb weitermachen",
     "Continuer avec ce panier",
-    "Seguir con esta cesta",
+    "Seguir con este carrito",
   ],
 } as const;
 

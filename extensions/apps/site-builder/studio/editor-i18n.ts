@@ -188,10 +188,10 @@ const words = {
   ],
   more: ["Discover more", "Mehr entdecken", "En savoir plus", "Descubrir más"],
   buy: [
-    "Add to bag",
+    "Add to cart",
     "In den Warenkorb",
     "Ajouter au panier",
-    "Añadir a la cesta",
+    "Añadir al carrito",
   ],
 } as const;
 export function useEditorText() {

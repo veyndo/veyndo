@@ -48,7 +48,7 @@ it("searches from the header and keeps the bag count in the bag's name", async (
   const user = userEvent.setup(),
     onSearch = vi.fn();
   mount({ onSearch, query: "" });
-  expect(screen.getByRole("button", { name: "Bag 2" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Cart 2" })).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Open search" }));
   const field = screen.getByRole("searchbox", { name: "Search products" });
   await user.type(field, " wool coat {Enter}");
