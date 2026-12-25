@@ -421,11 +421,6 @@
                     "deploymentPlan": "nf-compute-200",
                     "buildPlan": "nf-compute-200"
                   },
-                  "vcsData": {
-                    "projectType": "github",
-                    "projectUrl": "https://github.com/veyndo/veyndo",
-                    "projectBranch": "main"
-                  },
                   "buildSettings": {
                     "dockerfile": {
                       "buildEngine": "buildkit",
@@ -438,6 +433,11 @@
                     }
                   },
                   "deployment": {
+                    "vcs": {
+                      "projectType": "github",
+                      "projectUrl": "https://github.com/veyndo/veyndo",
+                      "projectBranch": "main"
+                    },
                     "docker": {
                       "configType": "customEntrypointCustomCommand",
                       "customEntrypoint": "/app/veyndo-load",
@@ -459,11 +459,6 @@
                     "deploymentPlan": "nf-compute-200",
                     "buildPlan": "nf-compute-200"
                   },
-                  "vcsData": {
-                    "projectType": "github",
-                    "projectUrl": "https://github.com/veyndo/veyndo",
-                    "projectBranch": "main"
-                  },
                   "buildSettings": {
                     "dockerfile": {
                       "buildEngine": "buildkit",
@@ -476,6 +471,11 @@
                     }
                   },
                   "deployment": {
+                    "vcs": {
+                      "projectType": "github",
+                      "projectUrl": "https://github.com/veyndo/veyndo",
+                      "projectBranch": "main"
+                    },
                     "docker": {
                       "configType": "customEntrypointCustomCommand",
                       "customEntrypoint": "/app/veyndo-dataset",

@@ -40,6 +40,12 @@ class StagingTemplate(unittest.TestCase):
         for name in ('PLATFORM_SECRET_KEY', 'FACT_SIGNING_SEED'):
             self.assertEqual(int(SECRET.fullmatch(shared[name])[1]), 64, name)
 
+    def test_every_job_names_the_image_it_runs(self):
+        # Northflank drops an unknown field without a word: a job with the vcsData of a service has nothing to build.
+        for job in (node['spec'] for node in self.nodes if node['kind'].endswith('Job')):
+            self.assertNotIn('vcsData', job, job['name'])
+            self.assertTrue({'vcs', 'internal', 'external'} & set(job['deployment']), job['name'])
+
 
 if __name__ == '__main__':
     unittest.main()
