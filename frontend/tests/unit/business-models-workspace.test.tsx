@@ -84,6 +84,52 @@ describe("ActiveBusinessModels", () => {
       </LocaleProvider>,
     );
 
+  it("says that customers do not see a ticked model nobody can buy, and what is missing", async () => {
+    const lacking = [
+      { lineId: "rental-line", lacks: "product" as const, named: "rental" },
+      { lineId: "rental-line", lacks: "place" as const, named: "rental" },
+    ];
+    const show = (buyable: boolean) =>
+      render(
+        <LocaleProvider>
+          <ActiveBusinessModels
+            request={
+              vi.fn(async () => ({
+                data: {
+                  activeBusinessModels: [{ id: "rental", version: "1.0.0" }],
+                },
+                revision: 7,
+              })) as never
+            }
+            published={[
+              { ...published[0]!, buyable, missing: buyable ? [] : lacking },
+              // Not ticked, so nothing is missing for a customer.
+              {
+                ...model("services", "1.0.0", "provide_service"),
+                buyable: false,
+              },
+            ]}
+            canWrite
+            onSaved={() => {}}
+          />
+        </LocaleProvider>,
+      );
+    const view = show(false);
+    expect(
+      await screen.findByText("Customers do not see this yet. Still missing:"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("listitem").map((item) => item.textContent),
+    ).toEqual([
+      "a product that sets the price (Lend and take back)",
+      "“rental” in the list “To lend and to book”, with how many there are",
+    ]);
+    view.unmount();
+    show(true);
+    await screen.findByRole("checkbox", { name: /Rental & handover/ });
+    expect(screen.queryByText(/Customers do not see this yet/)).toBeNull();
+  });
+
   it("saves the choice with pinned versions and the read revision, then reloads the navigation", async () => {
     const request = vi.fn(async (_path: string, body?: unknown) =>
       body ? { revision: 8 } : { data: settings, revision: 7 },

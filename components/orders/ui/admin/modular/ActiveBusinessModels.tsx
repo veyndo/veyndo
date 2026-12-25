@@ -14,6 +14,7 @@ import type {
 import { useSettingsDraft } from "../../../../shop/ui/admin/settings/useSettingsDraft";
 import type { DynamicModelSummary } from "./DynamicModelWorkspace";
 import { useModularText } from "./modular-i18n";
+import NotForSale from "./NotForSale";
 import "./modular.css";
 
 export default function ActiveBusinessModels({
@@ -47,11 +48,13 @@ export default function ActiveBusinessModels({
     change(next.length ? { ...rest, activeBusinessModels: next } : rest);
   };
   const rows = [
-    ...offered.map(({ id, version, latestVersion, title }) => ({
-      id,
-      version: active.find((model) => model.id === id)?.version ?? version,
-      latest: latestVersion ?? version,
-      name: modelName(id, title),
+    ...offered.map((model) => ({
+      id: model.id,
+      version:
+        active.find(({ id }) => id === model.id)?.version ?? model.version,
+      latest: model.latestVersion ?? model.version,
+      name: modelName(model.id, model.title),
+      model,
     })),
     ...active
       .filter((model) => !offered.some(({ id }) => id === model.id))
@@ -60,6 +63,7 @@ export default function ActiveBusinessModels({
         version,
         latest: "",
         name: modelName(id),
+        model: undefined,
       })),
   ];
   return (
@@ -121,6 +125,17 @@ export default function ActiveBusinessModels({
                       {m("activeUpgrade", { version: row.latest })}
                     </Button>
                   )}
+                  {/* A shop's own offer says it in the list of offers. */}
+                  {chosen &&
+                    row.model?.source === "builtin" &&
+                    row.model.buyable === false &&
+                    !!row.model.missing?.length && (
+                      <NotForSale
+                        missing={row.model.missing}
+                        lines={row.model.offerPlan?.lines ?? []}
+                        own={false}
+                      />
+                    )}
                 </Stack>
               );
             })}

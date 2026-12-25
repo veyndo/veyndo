@@ -6,6 +6,7 @@ import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useModularText } from "./modular-i18n";
 import type { ModelRelation } from "./model-relation";
+import type { MissingForSale } from "./NotForSale";
 import { usePromiseText } from "./promise-i18n";
 import { recordHeading } from "./record-columns";
 import {
@@ -35,6 +36,9 @@ export type DynamicModelSummary = {
   /** The highest version the shop published itself. */
   latestVersion?: string;
   source?: string;
+  /** Whether customers can buy it now, and for a merchant what it lacks for that. */
+  buyable?: boolean;
+  missing?: MissingForSale[];
   /** What the shop published with the model; the parts of a composition can state relations. */
   parameters?: { relations?: ModelRelation[] };
   offerPlan?: {

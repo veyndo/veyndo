@@ -569,6 +569,21 @@ pub async fn without_window(
     .await?)
 }
 
+/// Which of the named resources have a pool.
+pub async fn known_pools(
+    tx: &mut PgConnection,
+    tenant: &str,
+    named: &[String],
+) -> Result<Vec<String>> {
+    Ok(sqlx::query_scalar!(
+        "SELECT resource_key FROM capacity_pools WHERE tenant=$1 AND resource_key=ANY($2)",
+        tenant,
+        named
+    )
+    .fetch_all(tx)
+    .await?)
+}
+
 /// List recent capacity pools configured for `tenant`.
 pub async fn list_pools(tx: &mut PgConnection, tenant: &str) -> Result<Vec<CapacityPoolRow>> {
     Ok(sqlx::query_as!(

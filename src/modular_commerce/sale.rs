@@ -286,6 +286,54 @@ impl OnSale {
         }))
     }
 
+    /// The offer a listed model stands for, as the storefront reads it; nothing for a model without an offer or a line.
+    pub(super) fn listed(model: &Value) -> Result<Option<Self>> {
+        #[derive(Deserialize)]
+        struct Named {
+            id: String,
+            version: i32,
+        }
+        #[derive(Deserialize)]
+        struct Listed {
+            id: String,
+            offer: Option<Named>,
+            commitments: Vec<CommitmentSpec>,
+            #[serde(default)]
+            parameters: BTreeMap<String, Value>,
+        }
+        let listed = Listed::deserialize(model).map_err(internal)?;
+        let Some(offer) = listed.offer.filter(|_| !listed.commitments.is_empty()) else {
+            return Ok(None);
+        };
+        let (open, same_booking, says) = if listed.parameters.contains_key(relations::PARTS) {
+            relations::sold_with(&listed.parameters, &listed.commitments)?
+        } else {
+            Default::default()
+        };
+        Ok(Some(Self {
+            id: offer.id,
+            version: offer.version,
+            model_id: listed.id,
+            composition: None,
+            lines: listed.commitments,
+            open,
+            same_booking,
+            says,
+            parameters: listed.parameters,
+        }))
+    }
+
+    /// Whether the offer sells parts of several models. One read from a listed model has no lock and says so in its parameters.
+    fn is_composition(&self) -> bool {
+        self.composition.is_some() || self.parameters.contains_key(relations::PARTS)
+    }
+
+    /// Whether the offer states the times it is sold for, so that nobody has to choose one of a place.
+    pub(super) fn states_times(&self) -> bool {
+        let stated = self.parameters.get("slots").and_then(Value::as_array);
+        stated.is_some_and(|times| !times.is_empty())
+    }
+
     /// What the offer states beside its lines, the texts included.
     pub(super) fn parameters(&self) -> &BTreeMap<String, Value> {
         &self.parameters
@@ -376,7 +424,7 @@ impl OnSale {
     }
 
     /// The pool a line books.
-    fn resource<'a>(&'a self, line: &'a CommitmentSpec) -> &'a str {
+    pub(super) fn resource<'a>(&'a self, line: &'a CommitmentSpec) -> &'a str {
         line.resource_key
             .as_deref()
             .or_else(|| self.text("resourceKey"))
@@ -397,7 +445,7 @@ impl OnSale {
         }
         match line.resource_type.as_str() {
             "catalog_product" => line.resource_key.clone(),
-            _ if self.composition.is_some() => None,
+            _ if self.is_composition() => None,
             _ => Some(self.own_subject(line).2),
         }
     }

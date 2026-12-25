@@ -15,6 +15,7 @@ import TranslationFields from "../../../../../frontend/src/shared/geography/Tran
 import type { TextMap } from "../../../../../frontend/src/shared/geography/geography-types";
 import { useLocale } from "../../../../../frontend/src/shared/i18n/i18n";
 import { useModularText } from "./modular-i18n";
+import NotForSale from "./NotForSale";
 import { useOfferText } from "./offer-i18n";
 import { usePromiseText } from "./promise-i18n";
 import {
@@ -326,6 +327,11 @@ export default function OffersPanel({
               </div>
               {offer.description && <p>{offer.description}</p>}
               {offer.state === "replaced" && <p>{o("replacedHint")}</p>}
+              {offer.state === "on_sale" &&
+                offer.buyable === false &&
+                !!offer.missing?.length && (
+                  <NotForSale missing={offer.missing} lines={offer.lines} />
+                )}
               <ul className="model-facts">
                 {offer.lines.map((line) => (
                   <li key={line.lineId}>

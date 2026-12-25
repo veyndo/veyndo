@@ -17,6 +17,42 @@ const words = {
     "La boutique n’a encore publié aucune offre.",
     "La tienda aún no ha publicado ninguna oferta propia.",
   ],
+  notForSale: [
+    "Customers do not see this yet. Still missing:",
+    "Kunden sehen das noch nicht. Es fehlt noch:",
+    "Les clients ne le voient pas encore. Il manque :",
+    "Los clientes todavía no lo ven. Falta:",
+  ],
+  notForSaleModel: [
+    "To sell it, put an offer together under “{heading}” and choose the product there.",
+    "Zum Verkaufen stellst du unter „{heading}“ ein Angebot zusammen und wählst dort das Produkt.",
+    "Pour le vendre, composez une offre sous « {heading} » et choisissez-y le produit.",
+    "Para venderlo, crea una oferta en «{heading}» y elige allí el producto.",
+  ],
+  lacksGoods: [
+    "a product in the catalogue",
+    "ein Produkt im Katalog",
+    "un produit au catalogue",
+    "un producto en el catálogo",
+  ],
+  lacksPrice: [
+    "a product that sets the price ({line})",
+    "ein Produkt, das den Preis bestimmt ({line})",
+    "un produit qui fixe le prix ({line})",
+    "un producto que fije el precio ({line})",
+  ],
+  lacksProduct: [
+    "the product {product}, active and visible in the shop ({line})",
+    "das Produkt {product}, aktiv und im Shop sichtbar ({line})",
+    "le produit {product}, actif et visible dans la boutique ({line})",
+    "el producto {product}, activo y visible en la tienda ({line})",
+  ],
+  lacksPlace: [
+    "“{name}” in the list “{list}”, with how many there are",
+    "„{name}“ in der Liste „{list}“, mit der Anzahl",
+    "« {name} » dans la liste « {list} », avec le nombre disponible",
+    "«{name}» en la lista «{list}», con la cantidad",
+  ],
   onSale: ["On sale", "Im Verkauf", "En vente", "A la venta"],
   replaced: ["Replaced", "Ersetzt", "Remplacée", "Sustituida"],
   replacedHint: [

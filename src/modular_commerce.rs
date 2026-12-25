@@ -110,6 +110,7 @@ mod records;
 pub(crate) mod relations;
 pub(crate) mod release_units;
 pub(crate) mod sale;
+mod sellable;
 pub(crate) mod sharing;
 mod sold;
 mod sold_names;
@@ -2364,7 +2365,10 @@ async fn storefront_models_http(State(a): State<App>, h: RequestContext) -> Resu
     let t = tenant(&h)?;
     let (locale, _) = language_context(&a, &h).await?;
     let mut models = models_on_sale(&a, &t, &locale).await?;
-    if veyndo_identity::merchant(&h).is_err() || !crate::auth::allowed(&h, "settings.read") {
+    let merchant =
+        veyndo_identity::merchant(&h).is_ok() && crate::auth::allowed(&h, "settings.read");
+    sellable::mark(&a, &h, &t, &mut models, merchant).await?;
+    if !merchant {
         models.iter_mut().for_each(without_shares);
     }
     Ok(Json(json!({ "models": models })))

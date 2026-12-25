@@ -4,6 +4,7 @@
 //! and an agreement a merchant binds use the one that is on sale. HTTP, MCP and Studio call the same functions.
 use super::offer_texts::{self, Reader, TRANSLATIONS, Texts};
 use super::sale::{self, AccessTerms, OnSale};
+use super::sellable::{self, Missing};
 use super::sold::{self, Sales};
 use super::{BusinessModelRef, internal, map_kernel_err, publish_stored_model, shop_settings};
 use crate::foundation::{App, merchant};
@@ -194,6 +195,7 @@ fn summary(
     versions: &[OfferVersion],
     shop: &Shop<'_>,
     products: &BTreeMap<String, String>,
+    missing: &[Missing],
 ) -> Value {
     let active = &shop.settings.active_business_models;
     let texts = offer_texts::shown(
@@ -238,6 +240,8 @@ fn summary(
             })
         }).collect::<Vec<_>>(),
         "choices": offer.open.choices,
+        "buyable": state == "on_sale" && sellable::buyable(offer, missing),
+        "missing": missing,
         "versions": versions.iter().rev().map(|version| json!({
             "version": version.offer_version,
             "model": version.model_lock_id,
@@ -283,13 +287,15 @@ pub(super) async fn list(a: &App, h: &RequestContext, tenant: &str) -> Result<Va
     }
     let products = sold_products(&mut tx, tenant, &chain, &shown).await?;
     tx.commit().await?;
+    let offers: Vec<&OnSale> = shown.iter().map(|(offer, _)| offer).collect();
+    let lacking = sellable::lacking(a, h, tenant, &offers).await?;
     let shop = Shop {
         settings: &settings,
         locale: &locale,
         chain: &chain,
     };
     Ok(json!({
-        "offers": shown.iter().map(|(offer, versions)| summary(offer, versions, &shop, &products)).collect::<Vec<_>>(),
+        "offers": shown.iter().zip(&lacking).map(|((offer, versions), missing)| summary(offer, versions, &shop, &products, missing)).collect::<Vec<_>>(),
         "mainLocale": settings.main_locale,
         "locales": settings.locales,
     }))
@@ -477,7 +483,7 @@ pub(super) async fn revise(
         locale: &locale,
         chain: &chain,
     };
-    finish(tx, tenant, &defs, &shop, &offer.id).await
+    finish(a, h, tx, (tenant, &offer.id), &defs, &shop).await
 }
 
 /// End the sale of an offer. Quotes on it stay valid until they lapse and agreements stay as they are.
@@ -501,16 +507,17 @@ pub(super) async fn withdraw(
         locale: &locale,
         chain: &chain,
     };
-    finish(tx, tenant, &defs, &shop, &offer.id).await
+    finish(a, h, tx, (tenant, &offer.id), &defs, &shop).await
 }
 
 /// Answer with the offer as it is after the change.
 async fn finish(
+    a: &App,
+    h: &RequestContext,
     mut tx: sqlx::Transaction<'_, sqlx::Postgres>,
-    tenant: &str,
+    (tenant, id): (&str, &str),
     defs: &[StoredModelDefinition],
     shop: &Shop<'_>,
-    id: &str,
 ) -> Result<Value> {
     let active = &shop.settings.active_business_models;
     let versions = PgKernelStore::offer_versions_in_conn(&mut tx, tenant, id)
@@ -523,7 +530,8 @@ async fn finish(
     let products = sold_products(&mut tx, tenant, shop.chain, &shown).await?;
     tx.commit().await?;
     let [(offer, versions)] = &shown;
-    Ok(json!({"offer": summary(offer, versions, shop, &products)}))
+    let lacking = sellable::lacking(a, h, tenant, &[offer]).await?.concat();
+    Ok(json!({"offer": summary(offer, versions, shop, &products, &lacking)}))
 }
 
 pub(super) async fn list_http(State(a): State<App>, h: RequestContext) -> Result<Json<Value>> {

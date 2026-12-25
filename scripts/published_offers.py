@@ -179,6 +179,50 @@ def at_once(tasks):
         return [done.result() for done in [pool.submit(task) for task in tasks]]
 
 
+def only_what_can_be_bought():
+    """Customers read which offers they can buy; the merchant reads what keeps the others from them."""
+    def listed(model, headers, at=0):
+        [one] = [one for one in call('/store-api/commerce/models', headers=headers, at=at)['models'] if one['id'] == model]
+        return one
+
+    def said(model):
+        """The same answer for a visitor and the merchant; only the merchant reads what is missing."""
+        visitor, own = listed(model, {'x-tenant': OTHER}), listed(model, OTHERS, at=1)
+        assert visitor['buyable'] is own['buyable'] and 'missing' not in visitor, (visitor, own)
+        return own['published'], own['buyable'], [(one['lineId'], one['lacks'], one['named']) for one in own.get('missing', [])]
+
+    def active(number, state):
+        query("UPDATE products SET active=:'state'::boolean WHERE tenant=:'shop' AND product_number=:'number';", shop=OTHER, number=number, state=state)
+
+    line = published_sale.LINES[LOAN]
+    assert said(LOAN) == (False, False, []), 'a model the shop does not run is no offer and lacks nothing'
+    settings = call('/api/merchant/commerce', headers=OTHERS)
+    settings['data']['activeBusinessModels'] = [{'id': LOAN, 'version': '1.0.0'}, {'id': GOODS, 'version': '1.0.0'}]
+    call('/api/merchant/commerce', {'data': settings['data'], 'revision': settings['revision']}, OTHERS, method='PUT')
+    # The shop runs both and has neither a product nor a thing to lend. The examples a new shop starts with are switched off.
+    query("UPDATE products SET active=false WHERE tenant=:'shop';", shop=OTHER)
+    assert said(LOAN) == (True, False, [(line, 'product', LOAN)]), said(LOAN)
+    assert said(GOODS) == (True, False, [(published_sale.LINES[GOODS], 'product', None)]), said(GOODS)
+    product('A machine by the day', number=LOAN, headers=OTHERS)
+    assert said(GOODS) == (True, True, [])
+    assert said(LOAN) == (True, False, [(line, 'place', LOAN)]), said(LOAN)
+    call(COMMERCE + 'capacity/pools', {'resourceKey': LOAN, 'totalCapacity': 1, 'unit': 'machine'}, OTHERS)
+    assert said(LOAN) == (True, True, []), said(LOAN)
+    # An offer of the shop's own says it in the list of offers as well.
+    product('A drill by the day', number='DRILL-DAY', headers=OTHERS)
+    published_sale.publish(call, OTHERS, 'drill-day', [published_sale.part(LOAN, 'DRILL-DAY', 'drill')])
+    own = f'{LOAN}:{line}'
+    [offer] = call(COMMERCE + 'offers', headers=OTHERS)['offers']
+    assert (offer['state'], offer['buyable'], offer['missing']) == ('on_sale', False, [{'lineId': own, 'lacks': 'place', 'named': 'drill'}]), offer
+    call(COMMERCE + 'capacity/pools', {'resourceKey': 'drill', 'totalCapacity': 1, 'unit': 'drill'}, OTHERS)
+    assert said('drill-day') == (True, True, [])
+    active('DRILL-DAY', 'false')
+    assert said('drill-day') == (True, False, [(own, 'product', 'DRILL-DAY')]), said('drill-day')
+    active('DRILL-DAY', 'true')
+    assert said('drill-day') == (True, True, [])
+    passed('customers read which offers they can buy; the merchant reads the product or the place that is missing')
+
+
 def studio(sold, buyer, window, version=1, quantity=1):
     return published_sale.cart_lines(buyer, buyer.headers, SHOP, sold, window, version, quantity)
 
@@ -922,6 +966,7 @@ def verify():
         call(COMMERCE + 'capacity/pools', {'resourceKey': resource, 'totalCapacity': 1, 'unit': 'slot'}, AH)
     for profile in (SLOT, LOAN):
         CARRIERS[profile] = product('Sold as ' + profile, number=published_sale.number(profile))
+    only_what_can_be_bought()
     SOLD.update(published_sale.publish(call, AH, 'studio-day', [
         published_sale.part(SLOT, product('A day in the studio'), ROOM), published_sale.part(ACCESS, product('Course access'))]))
     lines(SOLD)

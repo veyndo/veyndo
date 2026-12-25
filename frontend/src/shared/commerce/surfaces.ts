@@ -40,13 +40,16 @@ export function usesSurface(surface: Surface, promised: Iterable<string>) {
   return [...promised].some((kind) => !wanted || wanted.includes(kind));
 }
 
-/** The offers the shop runs its business on; a built-in model it did not switch on is not among them. */
-export const publishedOffers = (models: readonly ModelSummary[]) =>
+/** The models the shop runs its business on; a built-in one it did not switch on is not among them. */
+const running = (models: readonly ModelSummary[]) =>
   models.filter((model) => model.published && offerLines(model).length > 0);
-/** What the published offers of a shop promise. */
+/** The offers a customer can buy, as the server says. A model whose products are not set up is none. */
+export const publishedOffers = (models: readonly ModelSummary[]) =>
+  running(models).filter((model) => model.buyable !== false);
+/** What the business of a shop promises, also while nobody can buy it. */
 export const promises = (models: readonly ModelSummary[]) =>
   new Set(
-    publishedOffers(models).flatMap((model) =>
+    running(models).flatMap((model) =>
       offerLines(model).map((line): string => line.commitment),
     ),
   );

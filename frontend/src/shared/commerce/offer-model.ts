@@ -71,6 +71,8 @@ export type ModelSummary = {
   source: string;
   /** The shop published or switched on this model; the other built-in ones are only a choice it has. */
   published?: boolean;
+  /** Whether the reader can buy it now: its products are for sale and its times have a place. Only the server knows; one of the release before says nothing. */
+  buyable?: boolean;
   capabilities?: string[];
   commitments?: CommitmentSpec[];
   parameters?: Record<string, unknown>;

@@ -1,6 +1,7 @@
 /** The offers a shop sells as Studio reads them, with the languages their names are written in. */
 import type { RequestFn } from "../../../../../frontend/src/admin/shell/studio-types";
 import { useRead } from "../../../../../frontend/src/admin/shell/useRead";
+import type { MissingForSale } from "./NotForSale";
 import type { TextMap } from "../../../../../frontend/src/shared/geography/geography-types";
 
 /** What becomes of access when the whole price is paid back and the order goes on. */
@@ -36,6 +37,10 @@ export type ShopOffer = {
   unitMinor: number | null;
   lines: OfferLine[];
   versions: { version: number; model: string; onSale: boolean }[];
+  /** Whether customers can buy it now; a server of the release before does not say so. */
+  buyable?: boolean;
+  /** What it lacks for that, line by line. */
+  missing?: MissingForSale[];
 };
 export type ShopOffers = {
   offers: ShopOffer[];

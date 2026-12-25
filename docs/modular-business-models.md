@@ -83,8 +83,8 @@ Several models combine. Each member sees only the entries their role opens, and 
 
 ## Where a published business shows
 
-A published model reaches every place where your customers, partners and colleagues work. All
-of them read the same offer, prices, free times and rights, and each order becomes one
+A published model reaches every place where your customers, partners and colleagues work, as soon as
+[customers can buy it](#what-customers-see-of-an-offer). All of them read the same offer, prices, free times and rights, and each order becomes one
 agreement of the published version. An offer appears under the [name you gave it](#the-name-of-an-offer)
 in the language of the reader; one without a name appears under the ID of its model.
 
@@ -145,6 +145,19 @@ A composition is bought as a whole and on its own. What counts is the cart that 
 | Ordering an earlier purchase again, by a [personal agent](chatgpt-plugin.md) or from a [saved list of a company](b2b-commerce.md) | The whole offer in the version on sale now, with its terms, also when only one of its lines was asked for. An offer that is no longer sold, whose parts have changed or that is booked for a time is refused with that reason, and the cart stays as it is. |
 
 `GET /api/merchant/commerce/offers` and `commerce.offers.list` return the offers with their lines. A line names its product by ID and, in `productName`, by its name in the language of the request, else in the main language of the shop.
+
+### What customers see of an offer
+
+Customers see an offer only while they can buy it. The server decides this once, and the shop, its menu, the company portal, the partner portal and the point of sale follow the same answer. An offer can be bought when
+
+- every part has a product that sets its price, and that product is active and visible in the channel and for the company of the reader,
+- a part whose product the buyer chooses has at least one product to choose from,
+- every time to book has a place in the list **To lend and to book**, or the model states its own times, and
+- a choice between parts has at least one part that meets all of this.
+
+A built-in model you tick under **Active business models** names no product of yours, so customers see nothing of it at first. Studio writes below the model what is still missing. To sell it, put an offer together with your own products. The model you ticked still sorts the navigation of Studio and keeps the sections of the customer account.
+
+An offer of your own under **Offers** names the missing product or place in the same way, for example after you switched a product off. `GET /store-api/commerce/models` answers with `buyable` for every model. With `settings.read` it adds `missing`: the line, whether it `lacks` a `product` or a `place`, and the name of it. `GET /api/merchant/commerce/offers` returns both fields for each offer.
 
 ### The name of an offer
 

@@ -38,6 +38,7 @@ import {
 import { recordRows } from "../../src/shared/commerce/RecordPanel";
 import {
   promises,
+  publishedOffers,
   recordParts,
   SURFACES,
   surfaceOffers,
@@ -268,6 +269,17 @@ describe("which surface a business uses", () => {
   it("leaves out built-in models the shop did not switch on and offers nobody can sell", () => {
     expect([...promises(models)]).not.toContain("meter_usage");
     expect(surfaceOffers("counter", [unused])).toEqual([]);
+    // The server says that nobody can buy it: no page offers it, and the portals keep the sections of the business.
+    const unpriced = { ...rental, buyable: false };
+    for (const surface of SURFACES)
+      expect(surfaceOffers(surface, [unpriced])).toEqual([]);
+    expect(publishedOffers([unpriced, { ...pass, buyable: true }])).toEqual([
+      { ...pass, buyable: true },
+    ]);
+    expect([...promises([unpriced])]).toEqual([
+      "reserve_window",
+      "loan_and_return",
+    ]);
     const strange = model("swap", "Swap", [line("barter_goods", "BAG")]);
     expect(surfaceOffers("counter", [strange, pass])).toEqual([pass]);
     expect(surfaceOffers("booking", models)).toEqual([rental]);

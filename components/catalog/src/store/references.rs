@@ -68,6 +68,16 @@ pub async fn known_ids(
         .collect())
 }
 
+/// Whether the shop has any product a customer could choose.
+pub async fn any_active(tx: &mut PgConnection, tenant: &str) -> Result<bool> {
+    Ok(sqlx::query_scalar!(
+        r#"SELECT EXISTS(SELECT 1 FROM products WHERE tenant=$1 AND active) AS "any!""#,
+        tenant
+    )
+    .fetch_one(tx)
+    .await?)
+}
+
 /// What these products are called for a reader, by their ID: the first name along the reader's chain of languages, which ends
 /// with the main language of the shop, else the name the product itself carries.
 pub async fn names(

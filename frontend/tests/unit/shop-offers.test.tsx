@@ -80,6 +80,42 @@ const sent = (request: ReturnType<typeof shop>, path: string) =>
 afterEach(() => localStorage.removeItem("rac-locale"));
 
 describe("offers of the shop", () => {
+  it("says which product and which place keep an offer from customers", async () => {
+    const missing = [
+      { lineId: "booking:slot", lacks: "place" as const, named: "bench" },
+      { lineId: "course:access", lacks: "product" as const, named: "PASS-1" },
+    ];
+    const entry = async (offer: ShopOffer) => {
+      const view = show(
+        <OffersPanel
+          request={shop({ [OFFERS]: () => listing(offer) })}
+          canWrite
+        />,
+      );
+      const text = (await screen.findByRole("listitem", { name: studio.id }))
+        .textContent;
+      view.unmount();
+      return text;
+    };
+    const says = "Customers do not see this yet. Still missing:";
+    const kept = await entry({ ...studio, buyable: false, missing });
+    expect(kept).toContain(
+      `${says}“bench” in the list “To lend and to book”, with how many there arethe product PASS-1, active and visible in the shop (Give access)`,
+    );
+    // Neither an offer that sells nor one the shop took out itself, nor the answer of the release before.
+    for (const other of [
+      { ...studio, buyable: true, missing: [] },
+      {
+        ...studio,
+        state: "withdrawn" as const,
+        buyable: false,
+        missing,
+      },
+      studio,
+    ])
+      expect(await entry(other)).not.toContain(says);
+  });
+
   it("shows the version on sale and publishes only what the merchant changed as the next one", async () => {
     let offer = studio;
     const request = shop({
