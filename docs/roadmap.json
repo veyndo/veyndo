@@ -37,16 +37,16 @@
       "id": "stress-test",
       "status": "local",
       "title": {
-        "en": "Test customers that attack",
-        "de": "Testkunden, die angreifen",
-        "fr": "Des clients de test qui attaquent",
-        "es": "Clientes de prueba que atacan"
+        "en": "Test customers that try to cheat",
+        "de": "Testkunden, die schummeln",
+        "fr": "Des clients de test qui trichent",
+        "es": "Clientes de prueba que hacen trampa"
       },
       "summary": {
-        "en": "Before a change goes live, scripted attackers try forged totals, stale carts, impossible quantities and replayed orders against the private copy. The result is saved and shown beside the release review.",
-        "de": "Bevor eine Änderung live geht, versuchen feste Angreifer gefälschte Summen, veraltete Warenkörbe, unmögliche Mengen und wiederholte Bestellungen an der privaten Kopie. Das Ergebnis wird gespeichert und neben der Freigabeprüfung gezeigt.",
-        "fr": "Avant la mise en ligne, des attaquants scriptés essaient totaux falsifiés, paniers périmés, quantités impossibles et commandes rejouées sur la copie privée. Le résultat est enregistré et affiché à côté de la revue de publication.",
-        "es": "Antes de publicar un cambio, atacantes guionizados prueban totales falsificados, carritos obsoletos, cantidades imposibles y pedidos repetidos en la copia privada. El resultado se guarda y se muestra junto a la revisión de publicación."
+        "en": "Before a change goes live, test customers try to cheat in a private copy: with forged totals, old baskets, impossible quantities and the same order twice. You see what came of it before you release the change.",
+        "de": "Bevor eine Änderung online geht, versuchen Testkunden in einer privaten Kopie zu schummeln: mit gefälschten Summen, alten Warenkörben, unmöglichen Mengen und doppelten Bestellungen. Was dabei herauskam, siehst du, bevor du die Änderung freigibst.",
+        "fr": "Avant qu’un changement soit mis en ligne, des clients de test essaient de tricher dans une copie privée : totaux falsifiés, anciens paniers, quantités impossibles, commandes en double. Vous voyez le résultat avant de valider le changement.",
+        "es": "Antes de que un cambio salga en línea, clientes de prueba intentan hacer trampa en una copia privada: con totales falsos, carritos antiguos, cantidades imposibles y pedidos repetidos. Ves el resultado antes de aprobar el cambio."
       },
       "buildsOn": "Customer simulator, private sandboxes, native cart and checkout operations",
       "guide": "docs/customer-scenarios.md#attack-test",
@@ -56,16 +56,16 @@
       "id": "shop-twin",
       "status": "local",
       "title": {
-        "en": "A private copy to try things out",
-        "de": "Eine private Kopie zum Ausprobieren",
-        "fr": "Une copie privée pour essayer",
-        "es": "Una copia privada para probar"
+        "en": "Try it with your own products",
+        "de": "Mit den eigenen Produkten ausprobieren",
+        "fr": "Essayer avec vos propres produits",
+        "es": "Pruébalo con tus propios productos"
       },
       "summary": {
-        "en": "Bring a catalog from Shopware, Shopify, WooCommerce or CSV into a private copy, set test stock with one click and let test customers and attackers try it. Nobody has to migrate first.",
-        "de": "Hol einen Katalog aus Shopware, Shopify, WooCommerce oder CSV in eine private Kopie, setze Testbestand mit einem Klick und lass Testkunden und Angreifer sie ausprobieren. Niemand muss vorher umziehen.",
-        "fr": "Importez un catalogue Shopware, Shopify, WooCommerce ou CSV dans une copie privée, définissez un stock de test en un clic et laissez clients de test et attaquants l’essayer. Aucune migration préalable.",
-        "es": "Trae un catálogo de Shopware, Shopify, WooCommerce o CSV a una copia privada, pon stock de prueba con un clic y deja que clientes de prueba y atacantes la prueben. Sin migrar antes."
+        "en": "Bring your products from Shopware, Shopify, WooCommerce or a CSV file into a private copy and let test customers buy there. You do not have to move anything for that.",
+        "de": "Hol deine Produkte aus Shopware, Shopify, WooCommerce oder einer CSV-Datei in eine private Kopie und lass Testkunden darin einkaufen. Umziehen musst du dafür nichts.",
+        "fr": "Importez vos produits depuis Shopware, Shopify, WooCommerce ou un fichier CSV dans une copie privée et laissez des clients de test y acheter. Vous n’avez rien à migrer pour cela.",
+        "es": "Trae tus productos desde Shopware, Shopify, WooCommerce o un archivo CSV a una copia privada y deja que clientes de prueba compren allí. Para eso no tienes que mudar nada."
       },
       "buildsOn": "Migration Assistant, catalog import, customer simulator",
       "guide": "docs/shop-twin.md",
@@ -75,16 +75,16 @@
       "id": "autopilot",
       "status": "local",
       "title": {
-        "en": "Autopilot levels with a daily limit",
-        "de": "Autopilot-Stufen mit Tageslimit",
-        "fr": "Niveaux de pilote automatique avec limite quotidienne",
-        "es": "Niveles de piloto automático con límite diario"
+        "en": "Decide how much the AI may do alone",
+        "de": "Festlegen, was die KI allein darf",
+        "fr": "Décider ce que l’IA peut faire seule",
+        "es": "Decide qué puede hacer la IA por su cuenta"
       },
       "summary": {
-        "en": "See per area whether an agent suggests or acts. For prices it may act within a budget with a daily limit for price reductions. You can take changes back, and the autopilot takes them back by itself when the limit is exceeded.",
-        "de": "Sieh pro Bereich, ob ein Agent vorschlägt oder handelt. Bei Preisen darf er im Budget handeln, mit einem Tageslimit für Preissenkungen. Du kannst Änderungen zurücknehmen, und der Autopilot nimmt sie von selbst zurück, wenn das Limit überschritten ist.",
-        "fr": "Voyez par domaine si un agent propose ou agit. Pour les prix, il peut agir dans un budget avec une limite quotidienne des baisses. Vous pouvez annuler des modifications, et le pilote automatique les annule de lui-même si la limite est dépassée.",
-        "es": "Mira por área si un agente propone o actúa. En precios puede actuar dentro de un presupuesto con un límite diario de bajadas. Puedes revertir cambios, y el piloto automático los revierte solo cuando se supera el límite."
+        "en": "For each area you see whether the AI only suggests or also acts. It may change prices only within the limits you set. You can take its changes back. If you set a daily limit for price cuts, the system takes them back by itself once the limit is exceeded.",
+        "de": "Für jeden Bereich siehst du, ob die KI nur vorschlägt oder auch handelt. Preise darf sie nur in den Grenzen ändern, die du setzt. Ihre Änderungen kannst du zurücknehmen. Setzt du ein Tageslimit für Preissenkungen, nimmt das System sie von selbst zurück, sobald es überschritten ist.",
+        "fr": "Pour chaque domaine, vous voyez si l’IA se contente de proposer ou si elle agit aussi. Elle ne peut modifier les prix que dans les limites que vous fixez. Vous pouvez annuler ses changements. Si vous fixez une limite quotidienne pour les baisses de prix, le système les annule lui-même dès qu’elle est dépassée.",
+        "es": "En cada área ves si la IA solo propone o si también actúa. Solo puede cambiar precios dentro de los límites que tú pones. Puedes deshacer sus cambios. Si fijas un límite diario para las bajadas de precio, el sistema las deshace por sí mismo en cuanto se supera."
       },
       "buildsOn": "Existing price autonomy with daily product budget, price corridors, agent credentials with allowances",
       "guide": "docs/knowledge-workspace.md#autopilot-levels-and-the-daily-limit",
@@ -94,16 +94,16 @@
       "id": "experiments",
       "status": "local",
       "title": {
-        "en": "Experiments that run themselves",
-        "de": "Experimente, die von selbst laufen",
-        "fr": "Des expériences qui se lancent seules",
-        "es": "Experimentos que se ejecutan solos"
+        "en": "Tests that finish on their own",
+        "de": "Tests, die von selbst fertig werden",
+        "fr": "Des tests qui se terminent tout seuls",
+        "es": "Pruebas que terminan solas"
       },
       "summary": {
-        "en": "Get an experiment suggested from your own payments, start it once, and it finishes, reads out and decides by itself. A proved layout can be adopted automatically; without proof everything stays as it is.",
-        "de": "Lass dir ein Experiment aus deinen eigenen Zahlungen vorschlagen, starte es einmal, und es schließt ab, wertet aus und entscheidet von selbst. Ein bewiesenes Layout kann automatisch übernommen werden; ohne Beweis bleibt alles, wie es ist.",
-        "fr": "Faites proposer une expérience à partir de vos propres paiements, lancez-la une fois : elle se clôture, s’analyse et décide seule. Une mise en page prouvée peut être adoptée automatiquement ; sans preuve, rien ne change.",
-        "es": "Recibe una propuesta de experimento a partir de tus propios pagos, inícialo una vez y termina, se evalúa y decide solo. Un diseño demostrado puede adoptarse automáticamente; sin prueba, todo queda como está."
+        "en": "Veyndo looks at your figures and suggests a test, for example two versions of a page. You start it, Veyndo ends it and evaluates it. If one version is proven better, it can be adopted automatically. If not, everything stays as it is.",
+        "de": "Veyndo schaut sich deine Zahlen an und schlägt dir einen Test vor, zum Beispiel zwei Fassungen einer Seite. Du startest ihn, Veyndo beendet ihn und wertet ihn aus. Ist eine Fassung nachweislich besser, kann sie automatisch übernommen werden. Wenn nicht, bleibt alles, wie es ist.",
+        "fr": "Veyndo examine vos chiffres et vous propose un test, par exemple deux versions d’une page. Vous le lancez, Veyndo le termine et l’évalue. Si une version est réellement meilleure, elle peut être adoptée automatiquement. Sinon, rien ne change.",
+        "es": "Veyndo mira tus cifras y te propone una prueba, por ejemplo dos versiones de una página. Tú la inicias, Veyndo la termina y la evalúa. Si está demostrado que una versión es mejor, puede adoptarse automáticamente. Si no, todo sigue igual."
       },
       "buildsOn": "Preregistered layout experiments with consent-bound assignment and payment-ledger readout",
       "guide": "docs/knowledge-workspace.md#goals-and-experiments",
@@ -113,16 +113,16 @@
       "id": "signed-offers",
       "status": "local",
       "title": {
-        "en": "Signed offers for buying agents",
-        "de": "Signierte Angebote für Kaufagenten",
-        "fr": "Offres signées pour les agents d’achat",
-        "es": "Ofertas firmadas para agentes de compra"
+        "en": "Signed offers for AI buyers",
+        "de": "Unterschriebene Angebote für KI-Einkäufer",
+        "fr": "Des offres signées pour les acheteurs IA",
+        "es": "Ofertas firmadas para compradores de IA"
       },
       "summary": {
-        "en": "A buying agent receives the cart's quote with a signature it can check offline with the seller's public key. Checkout confirms exactly that cart version and total, or refuses. It is not a price lock.",
-        "de": "Ein Kaufagent erhält das Angebot zum Warenkorb mit einer Signatur, die er offline mit dem öffentlichen Schlüssel des Verkäufers prüfen kann. Der Checkout bestätigt genau diesen Warenkorbstand und diese Summe oder lehnt ab. Es ist keine Preisbindung.",
-        "fr": "Un agent d’achat reçoit le devis du panier avec une signature vérifiable hors ligne avec la clé publique du vendeur. Le paiement confirme exactement cette version et ce total, ou refuse. Ce n’est pas un blocage de prix.",
-        "es": "Un agente de compra recibe la oferta del carrito con una firma que puede comprobar sin conexión con la clave pública del vendedor. El pago confirma exactamente esa versión y ese total, o lo rechaza. No es un bloqueo de precio."
+        "en": "When an AI buys for someone, it gets the offer with a digital signature and can check that it really comes from you. At checkout exactly this offer applies, or the order is refused. The price is not reserved by that.",
+        "de": "Kauft eine KI für jemanden ein, bekommt sie das Angebot mit digitaler Unterschrift und kann prüfen, dass es wirklich von dir stammt. An der Kasse gilt genau dieses Angebot, oder die Bestellung wird abgelehnt. Der Preis ist damit nicht reserviert.",
+        "fr": "Quand une IA achète pour quelqu’un, elle reçoit l’offre avec une signature numérique et peut vérifier qu’elle vient bien de vous. À la caisse, c’est exactement cette offre qui s’applique, sinon la commande est refusée. Le prix n’est pas réservé pour autant.",
+        "es": "Cuando una IA compra para alguien, recibe la oferta con una firma digital y puede comprobar que de verdad viene de ti. En la caja vale exactamente esa oferta o el pedido se rechaza. Eso no reserva el precio."
       },
       "buildsOn": "Binding quotes over HTTP, MCP and UCP; short-lived signed native facts",
       "guide": "docs/agentic-commerce.md#signed-offers",
@@ -132,16 +132,16 @@
       "id": "personal-agents",
       "status": "local",
       "title": {
-        "en": "Personal agents shoppers link to their account",
-        "de": "Persönliche Agenten, die Kunden mit ihrem Konto verbinden",
-        "fr": "Des agents personnels liés au compte client",
-        "es": "Agentes personales vinculados a la cuenta del cliente"
+        "en": "Customers shop with their own AI",
+        "de": "Kunden kaufen mit ihrer eigenen KI ein",
+        "fr": "Vos clients achètent avec leur propre IA",
+        "es": "Tus clientes compran con su propia IA"
       },
       "summary": {
-        "en": "A shopper links an assistant such as ChatGPT to their account, grants each permission separately and sets spending limits and approvals. Veyndo checks the assistant's signature, keeps personal data back without permission and lets the shopper revoke or delete the link at any time.",
-        "de": "Ein Kunde verbindet einen Assistenten wie ChatGPT mit seinem Konto, erteilt jede Berechtigung einzeln und legt Ausgabengrenzen und Freigaben fest. Veyndo prüft die Signatur des Assistenten, hält persönliche Daten ohne Berechtigung zurück, und der Kunde kann die Verbindung jederzeit widerrufen oder löschen.",
-        "fr": "Un client lie un assistant comme ChatGPT à son compte, accorde chaque permission séparément et fixe des limites de dépenses et des validations. Veyndo vérifie la signature de l’assistant, retient les données personnelles sans permission et le client peut révoquer ou supprimer le lien à tout moment.",
-        "es": "Un cliente vincula un asistente como ChatGPT a su cuenta, concede cada permiso por separado y fija límites de gasto y aprobaciones. Veyndo comprueba la firma del asistente, retiene los datos personales sin permiso y el cliente puede revocar o eliminar el vínculo en cualquier momento."
+        "en": "A customer connects an assistant such as ChatGPT to their account. They decide what it may see, how much it may spend and when it has to ask first. They can end the connection at any time.",
+        "de": "Ein Kunde verbindet einen Assistenten wie ChatGPT mit seinem Konto. Er bestimmt, was der Assistent sehen darf, wie viel er ausgeben darf und wann er vorher fragen muss. Die Verbindung kann er jederzeit beenden.",
+        "fr": "Un client relie un assistant comme ChatGPT à son compte. Il décide de ce que l’assistant peut voir, de ce qu’il peut dépenser et des cas où il doit d’abord demander. Il peut couper le lien à tout moment.",
+        "es": "Un cliente conecta un asistente como ChatGPT con su cuenta. Decide qué puede ver, cuánto puede gastar y cuándo tiene que preguntar antes. Puede cortar la conexión en cualquier momento."
       },
       "buildsOn": "MCP guest shopping, agent payment rules, Visa TAP verification, customer accounts",
       "guide": "docs/personal-agents.md",
@@ -151,16 +151,16 @@
       "id": "trade-network",
       "status": "local",
       "title": {
-        "en": "Reorder from your suppliers",
-        "de": "Nachbestellen beim Lieferanten",
-        "fr": "Réassort chez le fournisseur",
-        "es": "Reposición con el proveedor"
+        "en": "Reorder from your supplier",
+        "de": "Beim Lieferanten nachbestellen",
+        "fr": "Recommander chez votre fournisseur",
+        "es": "Volver a pedir a tu proveedor"
       },
       "summary": {
-        "en": "Link a product to the supplier you buy it from. At the reorder point Veyndo fetches a signed offer there, checks it against your ceiling and hands over to the supplier's checkout after your approval. Same installation only, nothing is ordered by itself.",
-        "de": "Verknüpfe ein Produkt mit dem Lieferanten, bei dem du es einkaufst. Am Meldebestand holt Veyndo dort ein signiertes Angebot, prüft es gegen deinen Höchstbetrag und übergibt nach deiner Freigabe an den Checkout des Lieferanten. Nur innerhalb einer Installation, von selbst wird nichts bestellt.",
-        "fr": "Associez un produit au fournisseur chez qui vous l’achetez. Au seuil de réassort, Veyndo y demande une offre signée, la compare à votre plafond et, après votre validation, passe la main au paiement du fournisseur. Même installation uniquement, rien n’est commandé automatiquement.",
-        "es": "Vincula un producto con el proveedor al que lo compras. En el punto de pedido Veyndo pide allí una oferta firmada, la compara con tu tope y, tras tu aprobación, pasa al pago del proveedor. Solo dentro de una instalación; no se pide nada por sí solo."
+        "en": "When stock runs low, Veyndo gets an offer from your supplier and checks it against your maximum price. You approve it, then it goes to the supplier's checkout. Nothing is ordered by itself, and so far both must use the same Veyndo installation.",
+        "de": "Wird etwas knapp, holt Veyndo ein Angebot bei deinem Lieferanten und vergleicht es mit deinem Höchstpreis. Du gibst es frei, dann geht es zur Kasse des Lieferanten. Von selbst wird nichts bestellt, und bisher müssen beide dieselbe Veyndo-Installation nutzen.",
+        "fr": "Quand un article vient à manquer, Veyndo demande une offre à votre fournisseur et la compare à votre prix maximum. Vous la validez, puis vous passez à la caisse du fournisseur. Rien n’est commandé tout seul et, pour l’instant, vous devez utiliser tous deux la même installation de Veyndo.",
+        "es": "Cuando algo escasea, Veyndo pide una oferta a tu proveedor y la compara con tu precio máximo. Tú la apruebas y después se pasa a la caja del proveedor. Nada se pide solo y, por ahora, ambos deben usar la misma instalación de Veyndo."
       },
       "buildsOn": "Signed offers, checkout handoff, public cart operations of the supplier shop",
       "guide": "docs/trade-network.md",
@@ -170,16 +170,16 @@
       "id": "onx-exchange",
       "status": "local",
       "title": {
-        "en": "Order exchange with onX",
-        "de": "Bestellaustausch mit onX",
-        "fr": "Échange de commandes avec onX",
-        "es": "Intercambio de pedidos con onX"
+        "en": "Connect warehouse, shipping and bookkeeping",
+        "de": "Lager, Versand und Büro anbinden",
+        "fr": "Relier entrepôt, expédition et gestion",
+        "es": "Conectar almacén, envíos y administración"
       },
       "summary": {
-        "en": "An OMS, a fulfilment provider, a back office or another selling channel connects through onX, the open order protocol on MCP. It reads orders, stock, shipments and returns, reports shipments and returns, captures paid orders and fetches order events. Each partner gets its own key with only the rights it needs.",
-        "de": "Ein OMS, ein Fulfillment-Dienstleister, ein Backoffice oder ein anderer Verkaufskanal verbindet sich über onX, das offene Bestellprotokoll auf MCP. Er liest Bestellungen, Bestand, Sendungen und Retouren, meldet Versand und Retouren, übergibt bezahlte Bestellungen und holt Bestellereignisse ab. Jeder Partner erhält einen eigenen Schlüssel mit genau den nötigen Rechten.",
-        "fr": "Un OMS, un prestataire logistique, un back-office ou un autre canal de vente se connecte via onX, le protocole ouvert de commandes sur MCP. Il lit commandes, stock, expéditions et retours, déclare expéditions et retours, transmet des commandes payées et récupère les événements de commande. Chaque partenaire reçoit sa propre clé, limitée aux droits nécessaires.",
-        "es": "Un OMS, un proveedor logístico, un back office u otro canal de venta se conecta mediante onX, el protocolo abierto de pedidos sobre MCP. Lee pedidos, stock, envíos y devoluciones, informa envíos y devoluciones, transfiere pedidos pagados y obtiene eventos de pedido. Cada socio recibe su propia clave con solo los derechos necesarios."
+        "en": "Your shipping company or your other software reads orders, stock and returns directly from Veyndo and reports back what was sent. This runs through onX, an open standard for orders. Every partner gets its own key and sees only what it needs.",
+        "de": "Dein Versanddienstleister oder deine andere Software liest Bestellungen, Bestand und Rückgaben direkt aus Veyndo und meldet zurück, was verschickt wurde. Das läuft über onX, einen offenen Standard für Bestellungen. Jeder Partner bekommt einen eigenen Schlüssel und sieht nur, was er braucht.",
+        "fr": "Votre prestataire d’expédition ou vos autres logiciels lisent commandes, stock et retours directement dans Veyndo et signalent ce qui a été envoyé. Cela passe par onX, un standard ouvert pour les commandes. Chaque partenaire reçoit sa propre clé et ne voit que ce dont il a besoin.",
+        "es": "Tu empresa de envíos o tus otros programas leen pedidos, existencias y devoluciones directamente en Veyndo y comunican lo que se ha enviado. Funciona con onX, un estándar abierto para pedidos. Cada socio recibe su propia clave y solo ve lo que necesita."
       },
       "buildsOn": "External order intake, delivery transitions and splits, the Returns workspace app, integration keys, the apps outbox lane",
       "guide": "docs/onx.md",
@@ -189,16 +189,16 @@
       "id": "proof-coverage",
       "status": "local",
       "title": {
-        "en": "Proof coverage you can read",
-        "de": "Beweisabdeckung zum Nachlesen",
-        "fr": "Une couverture de preuves lisible",
-        "es": "Cobertura de pruebas legible"
+        "en": "See what is mathematically proven",
+        "de": "Nachlesen, was mathematisch bewiesen ist",
+        "fr": "Voir ce qui est prouvé mathématiquement",
+        "es": "Consulta qué está demostrado matemáticamente"
       },
       "summary": {
-        "en": "A generated page lists every machine-proved rule with its properties and callers, the share of unproved source files and the state of the money path. It is rebuilt from the proof manifest and checked on every change.",
-        "de": "Eine generierte Seite listet jede maschinell bewiesene Regel mit ihren Eigenschaften und Aufrufern, den Anteil unbewiesener Quelldateien und den Stand des Geldpfads. Sie entsteht aus dem Beweis-Manifest und wird bei jeder Änderung geprüft.",
-        "fr": "Une page générée liste chaque règle prouvée par machine avec ses propriétés et ses appelants, la part de fichiers non prouvés et l’état du chemin de l’argent. Elle est reconstruite à partir du manifeste de preuves et vérifiée à chaque modification.",
-        "es": "Una página generada lista cada regla demostrada por máquina con sus propiedades y llamadores, la proporción de archivos sin demostrar y el estado de la ruta del dinero. Se reconstruye desde el manifiesto de pruebas y se comprueba en cada cambio."
+        "en": "For some rules, for example around money, a computer proves that they always hold. One page lists all of them, and also how much of the software is not proven.",
+        "de": "Für manche Regeln, zum Beispiel rund ums Geld, beweist ein Computer, dass sie immer gelten. Eine Seite listet sie alle auf und zeigt auch, wie viel der Software nicht bewiesen ist.",
+        "fr": "Pour certaines règles, par exemple autour de l’argent, un ordinateur prouve qu’elles sont toujours respectées. Une page les énumère toutes et montre aussi quelle part du logiciel n’est pas prouvée.",
+        "es": "En algunas reglas, por ejemplo las del dinero, un ordenador demuestra que se cumplen siempre. Una página las enumera todas y muestra también qué parte del software no está demostrada."
       },
       "buildsOn": "Rules translated from the production Rust source to Lean, proof manifest, comparison of each rule with the compiled server",
       "guide": "docs/proof-coverage.md",
@@ -208,16 +208,16 @@
       "id": "sovereign-ai",
       "status": "local",
       "title": {
-        "en": "Sovereign AI mode",
-        "de": "Souveräner KI-Betrieb",
-        "fr": "Mode IA souveraine",
-        "es": "Modo de IA soberana"
+        "en": "Use only your own AI",
+        "de": "Nur die eigene KI nutzen",
+        "fr": "N’utiliser que votre propre IA",
+        "es": "Usar solo tu propia IA"
       },
       "summary": {
-        "en": "One switch keeps every model request on models you host yourself. Studio shows the host of each model route.",
-        "de": "Ein Schalter hält jede Modellanfrage auf selbst betriebenen Modellen. Studio zeigt den Host jeder Modellstrecke.",
-        "fr": "Un seul réglage garde chaque requête sur des modèles que vous hébergez. Studio montre l’hôte de chaque route.",
-        "es": "Un interruptor mantiene cada petición en modelos que alojas tú. Studio muestra el host de cada ruta."
+        "en": "One switch, and every request goes only to AI models that you run yourself. The switch is for whoever operates the installation. Studio shows you for each task where the model runs.",
+        "de": "Ein Schalter, und jede Anfrage geht nur noch an KI-Modelle, die du selbst betreibst. Umlegen kann ihn, wer die Installation betreibt. Das Studio zeigt dir für jede Aufgabe, wo das Modell läuft.",
+        "fr": "Un seul réglage, et chaque demande ne va plus qu’aux modèles d’IA que vous hébergez vous-même. Ce réglage revient à la personne qui exploite l’installation. Le Studio vous montre pour chaque tâche où tourne le modèle.",
+        "es": "Un interruptor, y cada petición va solo a modelos de IA que gestionas tú. Lo activa quien opera la instalación. El Studio te muestra para cada tarea dónde se ejecuta el modelo."
       },
       "buildsOn": "Local model route, central provider settings, per-task model routing",
       "guide": "docs/sovereign-ai.md",
@@ -227,16 +227,16 @@
       "id": "graphql",
       "status": "local",
       "title": {
-        "en": "GraphQL for storefronts and merchant tools",
-        "de": "GraphQL für Storefronts und Händler-Tools",
-        "fr": "GraphQL pour vitrines et outils marchands",
-        "es": "GraphQL para sitios de venta y herramientas del comercio"
+        "en": "GraphQL for developers",
+        "de": "GraphQL für Entwickler",
+        "fr": "GraphQL pour les développeurs",
+        "es": "GraphQL para desarrolladores"
       },
       "summary": {
-        "en": "One query returns exactly the catalogue, cart or order data a page needs, with the same permissions, prices and limits as the REST API.",
-        "de": "Eine Abfrage liefert genau die Katalog-, Warenkorb- oder Bestelldaten einer Seite, mit denselben Rechten, Preisen und Grenzen wie die REST-API.",
-        "fr": "Une requête renvoie exactement les données de catalogue, de panier ou de commande d’une page, avec les mêmes droits, prix et limites que l’API REST.",
-        "es": "Una consulta devuelve justo los datos de catálogo, carrito o pedido de una página, con los mismos permisos, precios y límites que la API REST."
+        "en": "One query returns exactly the products, baskets or orders that a page needs. The same rights, prices and limits apply as in the REST API.",
+        "de": "Eine Abfrage liefert genau die Produkte, Warenkörbe oder Bestellungen, die eine Seite braucht. Es gelten dieselben Rechte, Preise und Grenzen wie in der REST-API.",
+        "fr": "Une seule requête renvoie exactement les produits, paniers ou commandes dont une page a besoin. Les mêmes droits, prix et limites s’appliquent que dans l’API REST.",
+        "es": "Una consulta devuelve exactamente los productos, carritos o pedidos que necesita una página. Valen los mismos permisos, precios y límites que en la API REST."
       },
       "buildsOn": "Store API handlers, native operation registry, public response cache",
       "guide": "docs/graphql.md",
@@ -246,16 +246,16 @@
       "id": "fraud-risk",
       "status": "local",
       "title": {
-        "en": "Fraud checks that understand agents",
-        "de": "Betrugsprüfung, die Agenten versteht",
-        "fr": "Contrôle de fraude qui comprend les agents",
-        "es": "Control de fraude que entiende a los agentes"
+        "en": "Stop fraud before money moves",
+        "de": "Betrug erkennen, bevor Geld fließt",
+        "fr": "Repérer la fraude avant tout encaissement",
+        "es": "Detectar el fraude antes de cobrar"
       },
       "summary": {
-        "en": "Every payment is assessed before it is captured: fraud services, the payment provider's own signals and your rules about agents, velocity and earlier chargebacks. Doubtful orders wait for a person with their money uncaptured and their shipment on hold; declined ones are cancelled or refunded.",
-        "de": "Jede Zahlung wird bewertet, bevor sie eingezogen wird: Betrugsdienste, die Signale des Zahlungsanbieters und deine Regeln zu Agenten, Häufigkeit und früheren Rückbuchungen. Zweifelhafte Bestellungen warten mit uneingezogenem Geld und angehaltenem Versand auf einen Menschen; abgelehnte werden storniert oder erstattet.",
-        "fr": "Chaque paiement est évalué avant sa capture : services antifraude, signaux du prestataire de paiement et vos règles sur les agents, la fréquence et les rétrofacturations passées. Les commandes douteuses attendent une personne, sans capture ni expédition ; les refusées sont annulées ou remboursées.",
-        "es": "Cada pago se evalúa antes de cobrarse: servicios antifraude, las señales del proveedor de pago y tus reglas sobre agentes, frecuencia y contracargos anteriores. Los pedidos dudosos esperan a una persona sin cobro ni envío; los rechazados se cancelan o reembolsan."
+        "en": "Every payment is checked before the money is collected, also when an AI is buying. If something looks odd, the order and its shipment wait until a person has looked at it. Refused orders are cancelled or refunded.",
+        "de": "Jede Zahlung wird geprüft, bevor das Geld eingezogen wird, auch wenn eine KI einkauft. Ist etwas auffällig, warten Bestellung und Versand, bis ein Mensch draufgeschaut hat. Abgelehnte Bestellungen werden storniert oder erstattet.",
+        "fr": "Chaque paiement est vérifié avant l’encaissement, même quand c’est une IA qui achète. Si quelque chose semble suspect, la commande et l’envoi attendent qu’une personne ait regardé. Les commandes refusées sont annulées ou remboursées.",
+        "es": "Cada pago se comprueba antes de cobrarlo, también cuando compra una IA. Si algo llama la atención, el pedido y el envío esperan hasta que lo mire una persona. Los pedidos rechazados se cancelan o se reembolsan."
       },
       "buildsOn": "The payment ledger and its jobs, agent payments, disputes and the native Rule Builder",
       "guide": "docs/risk.md",
@@ -265,16 +265,16 @@
       "id": "product-feeds",
       "status": "local",
       "title": {
-        "en": "Product feeds to shopping surfaces",
-        "de": "Produktfeeds für Shopping-Flächen",
-        "fr": "Flux produits vers les surfaces d’achat",
-        "es": "Feeds de productos para superficies de compra"
+        "en": "Your products on Google, Meta and ChatGPT",
+        "de": "Deine Produkte bei Google, Meta und ChatGPT",
+        "fr": "Vos produits sur Google, Meta et ChatGPT",
+        "es": "Tus productos en Google, Meta y ChatGPT"
       },
       "summary": {
-        "en": "One catalogue feeds Google Merchant Center, Meta and ChatGPT shopping, validated per item and updated from every product change.",
-        "de": "Ein Katalog versorgt Google Merchant Center, Meta und ChatGPT-Shopping, pro Artikel geprüft und bei jeder Produktänderung aktualisiert.",
-        "fr": "Un seul catalogue alimente Google Merchant Center, Meta et les achats ChatGPT, vérifié par article et mis à jour à chaque changement.",
-        "es": "Un catálogo alimenta Google Merchant Center, Meta y las compras en ChatGPT, validado por artículo y actualizado con cada cambio."
+        "en": "Veyndo prepares your products for Google Merchant Center, Meta and shopping in ChatGPT. It checks every single product, and when you change something, the list follows.",
+        "de": "Veyndo bereitet deine Produkte für Google Merchant Center, Meta und das Einkaufen in ChatGPT auf. Jedes Produkt wird einzeln geprüft, und wenn du etwas änderst, zieht die Liste nach.",
+        "fr": "Veyndo prépare vos produits pour Google Merchant Center, Meta et les achats dans ChatGPT. Chaque produit est vérifié un par un et, quand vous modifiez quelque chose, la liste suit.",
+        "es": "Veyndo prepara tus productos para Google Merchant Center, Meta y las compras en ChatGPT. Comprueba cada producto y, cuando cambias algo, la lista se actualiza."
       },
       "buildsOn": "Catalog component, pricing owner, connector service and app gateway, central model routing",
       "guide": "docs/product-feeds.md",
