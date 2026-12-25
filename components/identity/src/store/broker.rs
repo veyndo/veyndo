@@ -59,6 +59,18 @@ impl Claims {
             self.sub.as_deref().unwrap_or_default(),
         )
     }
+
+    /// Whether the claims are current at `now`: signed for at most a minute, not expired, and
+    /// issued by a clock that runs up to five seconds ahead of this one.
+    fn current(&self, now: i64) -> bool {
+        let (Some(issued), Some(expires)) = (self.iat, self.exp) else {
+            return false;
+        };
+        expires > now
+            && expires.saturating_sub(issued) <= 60
+            && issued <= now + 5
+            && issued >= now - 60
+    }
 }
 
 /// Verifies a broker assertion for `route` and consumes its nonce; returns the signed claims.
@@ -106,8 +118,7 @@ pub async fn assertion(a: &State, route: &str, v: &Value) -> Result<Value> {
     if typed.iss.as_deref() != Some(issuer.as_str())
         || typed.aud.as_deref() != Some("veyndo-identity")
         || typed.verified != Some(true)
-        || !typed.exp.is_some_and(|e| e > now && e <= now + 60)
-        || !typed.iat.is_some_and(|i| i <= now + 5 && i >= now - 60)
+        || !typed.current(now)
         || !typed
             .nonce
             .as_deref()
@@ -323,4 +334,36 @@ pub async fn first_workspace(a: &State, email: &str) -> Result<Option<FirstWorks
         .into_iter()
         .find(|id| active.contains(id.as_str()))
         .map(|tenant| FirstWorkspace { id: row.id, tenant }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Claims;
+
+    /// A minute-long assertion of a clock that is `ahead` seconds before the one that reads it.
+    fn read(ahead: i64, lifetime: i64) -> bool {
+        let now = 1_800_000_000;
+        Claims {
+            iat: Some(now + ahead),
+            exp: Some(now + ahead + lifetime),
+            ..Claims::default()
+        }
+        .current(now)
+    }
+
+    #[test]
+    fn a_clock_slightly_ahead_or_behind_signs_a_full_minute() {
+        for ahead in [-59, -1, 0, 1, 5] {
+            assert!(read(ahead, 60), "{ahead} seconds");
+        }
+    }
+
+    #[test]
+    fn refuses_what_is_expired_too_long_or_from_the_future() {
+        assert!(!read(-60, 60), "expired");
+        assert!(!read(6, 30), "issued too far ahead");
+        assert!(!read(0, 61), "longer than a minute");
+        assert!(!read(-90, 100), "issued too long ago");
+        assert!(!Claims::default().current(0), "without times");
+    }
 }
