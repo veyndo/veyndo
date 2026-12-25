@@ -1,5 +1,13 @@
 # Changelog
 
+## An agent's card no longer decides where goods go · 25 December 2026
+
+- An agent that completed an ACP session with the address of a card had the goods sent there. `payment_data.billing_address` now sets the
+  address of the invoice only; goods go to the address the session showed.
+
+For API clients: goods to be shipped in a session without a delivery address are refused with `400` on `complete`, also when the card
+has an address. Send the address with an update first. See [ACP checkout sessions](docs/agent-payments.md#acp-checkout-sessions).
+
 ## What a partner earns is not public · 25 December 2026
 
 - `GET /store-api/commerce/models` answers every visitor. It also contained the share of each partner of an offer. The share `shareBps` is

@@ -134,6 +134,14 @@ struct Buyer {
     full_name: Option<String>,
 }
 
+impl Buyer {
+    fn name(&self) -> String {
+        let part = |name: &Option<String>| name.clone().unwrap_or_default();
+        let parts = || format!("{} {}", part(&self.first_name), part(&self.last_name));
+        (self.full_name.clone()).unwrap_or_else(|| parts().trim().to_string())
+    }
+}
+
 #[derive(Deserialize, Default, Clone)]
 #[serde(default)]
 struct Fulfillment {
@@ -151,6 +159,21 @@ struct Address {
     city: String,
     country: String,
     postal_code: String,
+}
+
+impl Address {
+    fn country(&self) -> String {
+        self.country.to_ascii_uppercase()
+    }
+
+    /// The native address; one without a name takes the name of the recipient or the buyer. The native address has no
+    /// free-text region: subdivisions are validated IDs, so ACP `state` is not carried.
+    fn native(&self, recipient: Option<&String>, buyer: Option<&Buyer>) -> Value {
+        let name = (self.name.as_ref().or(recipient).cloned())
+            .or_else(|| buyer.map(Buyer::name))
+            .unwrap_or_default();
+        json!({"name":name,"street":self.line_one,"additionalAddressLine1":self.line_two.clone().unwrap_or_default(),"postalCode":self.postal_code,"city":self.city,"country":self.country()})
+    }
 }
 
 impl SessionInput {
@@ -207,28 +230,11 @@ async fn apply(
         shipping_method_id: shipping,
         ..SelectionPatch::default()
     };
-    if let Some(addr) = fulfillment.as_ref().and_then(|f| f.address.clone()) {
-        let name = addr
-            .name
-            .clone()
-            .or_else(|| fulfillment.as_ref().and_then(|f| f.name.clone()))
-            .or_else(|| buyer.as_ref().and_then(|b| b.full_name.clone()))
-            .or_else(|| {
-                buyer.as_ref().map(|b| {
-                    format!(
-                        "{} {}",
-                        b.first_name.clone().unwrap_or_default(),
-                        b.last_name.clone().unwrap_or_default()
-                    )
-                    .trim()
-                    .to_string()
-                })
-            })
-            .unwrap_or_default();
-        let country = addr.country.to_ascii_uppercase();
-        // The native address has no free-text region: subdivisions are validated IDs, so ACP `state` is not carried.
-        let native = json!({"name":name,"street":addr.line_one,"additionalAddressLine1":addr.line_two.clone().unwrap_or_default(),"postalCode":addr.postal_code,"city":addr.city,"country":country});
-        patch.country = Some(country);
+    if let Some(fulfillment) = &fulfillment
+        && let Some(address) = &fulfillment.address
+    {
+        let native = address.native(fulfillment.name.as_ref(), buyer.as_ref());
+        patch.country = Some(address.country());
         patch.address = Some(native.clone());
         patch.billing_address = Some(native);
     }
@@ -416,17 +422,9 @@ async fn complete(
             };
             c = apply(&a, &h, c, &patch).await?;
         }
-        if let Some(billing) = input.payment_data.billing_address.clone() {
-            let patch = SessionInput {
-                fulfillment_details: Some(Fulfillment {
-                    address: Some(billing),
-                    ..Fulfillment::default()
-                }),
-                ..SessionInput::default()
-            };
-            c = apply(&a, &h, c, &patch).await?;
-        }
         let mut purchase = agent_checkout::purchase("acp", identity);
+        // The credential is bound to the total the session showed. The address of the card can change it for a purchase of
+        // which nothing travels; a higher total is refused.
         let quote: session::Quoted = view(&cart_json(&a, &c).await?);
         let price = quote.price;
         let total = price.minor();
@@ -439,8 +437,11 @@ async fn complete(
                 "credential_unsupported: no connected payment method of this shop charges Shared Payment Tokens".into(),
             ))?;
         purchase.credential = Some(cred);
+        // The address of the card is that of the invoice. The goods go where the session said.
+        let billing = input.payment_data.billing_address.as_ref();
         let choice = SelectionPatch {
             payment_method_id: Some(method),
+            billing_address: billing.map(|card| card.native(None, input.buyer.as_ref())),
             ..SelectionPatch::default()
         };
         agent_checkout::select(&a, &h, &c, &choice).await?;

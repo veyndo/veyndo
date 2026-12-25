@@ -92,6 +92,13 @@ total, and the provider enforces the token's real usage limits (Stripe does).
 - Errors use ACP's shape: `{"type":"invalid_request","code":"credential_already_used","message":"…"}`.
 - ACP `state` (region) is not stored: native addresses use validated
   subdivision IDs, not free text.
+- `payment_data.billing_address` is the address of the invoice and nothing else. Goods go to the address the session
+  showed. Goods to be shipped in a session without one are `not_ready_for_payment`, and `complete` refuses them with
+  `400` until an update names the address; the address of a card does not stand in for it.
+- When nothing in the session travels, the billing address decides over the tax
+  ([What is delivered, and when](checkout.md#what-is-delivered-and-when)), so a card from another country can change the
+  total. More than the session showed, or than the `allowance` permits, is refused with `credential_amount_exceeded`; the
+  agent reads the session again, which now states the new total, and completes that one. A lower total is charged as it is.
 - ACP and UCP lines name a product and a quantity, never a commercial offer. When
   the cart holds that product under one offer, an update keeps the offer.
 

@@ -134,22 +134,47 @@ ADDRESS = {'name': 'Agent Buyer', 'line_one': 'Fixture Street 1', 'city': 'Berli
 NATIVE_ADDRESS = {'name': 'Agent Buyer', 'street': 'Fixture Street 1', 'postalCode': '10115', 'city': 'Berlin', 'country': 'DE'}
 
 
+def shown_total(checkout):
+    return next(t['amount'] for t in checkout['totals'] if t['type'] == 'total')
+
+
+def charged(order_id):
+    """What the provider was asked to collect for an order, once it did."""
+    wait_payment(order_id, 'captured')
+    return int(next(c for c in calls if c.get('orderId') == order_id and c['operation'] == 'create')['amountMinor'])
+
+
+def download():
+    """A new article that nobody ships: 119.00 with 19 % in Germany, 120.00 with 20 % in Austria."""
+    sku = str(uuid.uuid4())
+    call('/api/merchant/products', {
+        'id': sku, 'revision': 0,
+        'catalog': {'active': True, 'parentId': None, 'productNumber': 'AP2-' + sku[:8], 'options': {}, 'categoryIds': []},
+        'commerce': {'price': 119, 'taxRate': 19, 'stock': 5, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None, 'deliveryDays': 1,
+                     'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
+        'extra': {'digital': True}, 'translations': {'en': {'name': 'A download', 'description': 'A download'}}}, ah)
+    digital_download.publish(base, ah, sku, 'A text to read')
+    return sku
+
+
 def acp_session(items=None):
     s = call('/store-api/acp/checkout_sessions', {'line_items': items or [{'id': 'notebook', 'quantity': 1}], 'currency': 'eur',
              'buyer': {'email': 'agent-buyer@example.test', 'first_name': 'Agent', 'last_name': 'Buyer'},
              'fulfillment_details': {'name': 'Agent Buyer', 'address': ADDRESS}}, shop, expected=201)
     assert s['status'] == 'ready_for_payment', s
-    total = next(t['amount'] for t in s['totals'] if t['type'] == 'total')
+    total = shown_total(s)
     assert total > 0 and s['currency'] == 'eur' and s['line_items'][0]['item']['id'] == 'notebook'
     return s, total
 
 
-def acp_complete(s, token, signed=True, expected=200, allowance=None):
+def acp_complete(s, token, signed=True, expected=200, allowance=None, billing=None):
     path = f'/store-api/acp/checkout_sessions/{s["id"]}/complete'
     headers = {**shop, 'Idempotency-Key': uuid.uuid4().hex, 'API-Version': '2026-04-17', **(tap(path) if signed else {})}
     payment = {'token': token, 'provider': 'stripe'}
     if allowance:
         payment['allowance'] = allowance
+    if billing:
+        payment['billing_address'] = billing
     return call(path, {'payment_data': payment}, headers, expected=expected)
 
 
@@ -213,6 +238,37 @@ try:
     again = call(f'/store-api/acp/checkout_sessions/{s["id"]}', h=shop)
     assert again['status'] == 'completed' and again['order']['id'] == order
     print('PASS ACP purchase: Shared Payment Token reaches the provider once, exact echo settles the native ledger, token erased')
+
+    # ---------- ACP: the address of the card is that of the invoice, not where the goods go ---------
+    hamburg = {**ADDRESS, 'line_one': 'Card Street 2', 'city': 'Hamburg', 'postal_code': '20095', 'state': 'HH'}
+    vienna = {**ADDRESS, 'line_one': 'Kartenring 2', 'city': 'Wien', 'postal_code': '1010', 'state': '', 'country': 'AT'}
+    places = lambda order: [(order[key] or {}).get('city') for key in ('shippingAddress', 'billingAddress')]
+    ordered = lambda paid: call('/api/merchant/orders/' + paid['order']['id'], h=ah)
+    for card in (hamburg, vienna):
+        s, total = acp_session()
+        paid = acp_complete(s, 'spt_ok_' + uuid.uuid4().hex, billing=card)
+        order = ordered(paid)
+        assert places(order) == ['Berlin', card['city']] and order['cart']['checkout']['country'] == 'DE', places(order)
+        assert charged(order['id']) == total == shown_total(paid), (total, paid['totals'])
+    # Goods that are shipped need the address of the session: that of the card does not stand in for it. Who collects them needs none.
+    waiting = {option: call('/store-api/acp/checkout_sessions', {'line_items': [{'id': 'notebook', 'quantity': 1}], 'fulfillment_option_id': option,
+                                                                'buyer': {'email': 'agent-buyer@example.test'}}, shop, expected=201) for option in ('standard', 'pickup')}
+    refused = acp_complete(waiting['standard'], 'spt_ok_' + uuid.uuid4().hex, billing=hamburg, expected=400)
+    assert waiting['standard']['status'] == 'not_ready_for_payment' and refused['message'] == 'Delivery address required', refused
+    ready = call('/store-api/acp/checkout_sessions/' + waiting['standard']['id'], {'fulfillment_details': {'address': ADDRESS}}, shop)
+    assert places(ordered(acp_complete(ready, 'spt_ok_' + uuid.uuid4().hex, billing=hamburg))) == ['Berlin', 'Hamburg'], ready
+    assert places(ordered(acp_complete(waiting['pickup'], 'spt_ok_' + uuid.uuid4().hex, billing=hamburg))) == [None, 'Hamburg']
+    # A download goes nowhere, so the card decides its tax. The token pays no more than the session showed when it came.
+    for allowed in (None, {'max_amount': 11900, 'currency': 'eur', 'merchant_id': 'workshop', 'expires_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() + 600))}):
+        s = call('/store-api/acp/checkout_sessions', {'line_items': [{'id': download(), 'quantity': 1}], 'buyer': {'email': 'agent-buyer@example.test'}}, shop, expected=201)
+        assert s['status'] == 'ready_for_payment' and shown_total(s) == 11900, s
+        refused = acp_complete(s, 'spt_ok_' + uuid.uuid4().hex, billing=vienna, allowance=allowed, expected=402)
+        assert refused['code'] == 'credential_amount_exceeded', refused
+        s = call('/store-api/acp/checkout_sessions/' + s['id'], h=shop)
+        assert s['status'] == 'ready_for_payment' and shown_total(s) == 12000, s['totals']
+        paid = acp_complete(s, 'spt_ok_' + uuid.uuid4().hex, billing=vienna, allowance=allowed and {**allowed, 'max_amount': 12000})
+        assert places(ordered(paid)) == [None, 'Wien'] and charged(paid['order']['id']) == 12000, paid['totals']
+    print('PASS ACP: the address of the card is that of the invoice; goods go where the session said, and a download costs no more than it showed')
 
     s2, _ = acp_session()
     refused = acp_complete(s2, token, expected=402)
@@ -347,41 +403,27 @@ try:
 
     # A download goes nowhere, so the address of the card decides its tax. The agent pays no more than was agreed: it is
     # refused, reads the checkout with the new total and has that one approved. It pays less without being asked.
-    amount = lambda checkout: next(t['amount'] for t in checkout['totals'] if t['type'] == 'total')
-
     def offered():
         """A checkout of one new download, with the headers and the completion of a card from a given country."""
-        sku = str(uuid.uuid4())
-        call('/api/merchant/products', {
-            'id': sku, 'revision': 0,
-            'catalog': {'active': True, 'parentId': None, 'productNumber': 'AP2-' + sku[:8], 'options': {}, 'categoryIds': []},
-            'commerce': {'price': 119, 'taxRate': 19, 'stock': 5, 'minPurchase': 1, 'purchaseSteps': 1, 'maxPurchase': None, 'deliveryDays': 1,
-                         'listPrice': None, 'advancedPrices': [], 'media': [], 'properties': {}},
-            'extra': {'digital': True}, 'translations': {'en': {'name': 'A download', 'description': 'A download'}}}, ah)
-        digital_download.publish(base, ah, sku, 'A text to read')
-        checkout = call('/ucp/v1/checkout-sessions', {'line_items': [{'item': {'id': sku}, 'quantity': 1}],
+        checkout = call('/ucp/v1/checkout-sessions', {'line_items': [{'item': {'id': download()}, 'quantity': 1}],
                                                       'buyer': {'email': 'ap2-buyer@example.test'}}, ucp)
         headers = {**ucp, 'sw-context-token': checkout.pop('context_token')}
 
         def pay(checkout, country, expected=200):
-            card = {**instrument, 'credential': {'type': 'ap2_payment_mandate', 'token': payment_mandate(amount(checkout))},
+            card = {**instrument, 'credential': {'type': 'ap2_payment_mandate', 'token': payment_mandate(shown_total(checkout))},
                     'billing_address': {**NATIVE_ADDRESS, 'country': country}}
             return call(f'/ucp/v1/checkout-sessions/{checkout["id"]}/complete',
                         {'ap2': {'checkout_mandate': checkout_mandate(checkout)}, 'payment': {'instruments': [card]}},
                         {**headers, 'Idempotency-Key': uuid.uuid4().hex}, expected=expected)
         return checkout, headers, pay
 
-    def charged(paid):
-        assert paid['status'] == 'completed', paid
-        wait_payment(paid['order']['id'], 'captured')
-        return int(next(c for c in calls if c.get('orderId') == paid['order']['id'] and c['operation'] == 'create')['amountMinor'])
     for card, total in (('AT', 12000), ('DE', 11900)):
         checkout, headers, pay = offered()
         exceeded = pay(checkout, 'AT', 402)
         assert 'credential_amount_exceeded' in json.dumps(exceeded), exceeded
         agreed = call(f'/ucp/v1/checkout-sessions/{checkout["id"]}', h=headers)
-        assert (amount(checkout), amount(agreed)) == (11900, 12000), agreed['totals']
-        assert charged(pay(agreed, card)) == total
+        assert (shown_total(checkout), shown_total(agreed)) == (11900, 12000), agreed['totals']
+        assert charged(pay(agreed, card)['order']['id']) == total
     print('PASS a download is taxed by the address of the card, and the agent is asked again before it pays more than it agreed to')
 
     overview = call('/api/agent-payments', h=ah)
