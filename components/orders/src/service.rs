@@ -3,6 +3,7 @@ pub mod access;
 pub mod goods_back;
 pub mod kernel_lifecycle;
 pub mod next_steps;
+pub mod older_orders;
 pub mod order_stage;
 pub mod order_totals;
 pub mod return_steps;

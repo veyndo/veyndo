@@ -180,12 +180,6 @@ export const accountWords = {
     "Estado del pago",
   ],
   shipping: ["Delivery", "Lieferung", "Livraison", "Entrega"],
-  deliveryWindow: [
-    "Estimated delivery",
-    "Voraussichtliche Lieferung",
-    "Livraison estimée",
-    "Entrega estimada",
-  ],
   trackShipment: [
     "Track shipment",
     "Sendung verfolgen",
@@ -235,12 +229,6 @@ export const accountWords = {
     "Digitale Produkte erscheinen nach bestätigter Zahlung. Stornierte Bestellungen geben keinen Zugriff mehr.",
     "Les produits numériques apparaissent après confirmation du paiement. Les commandes annulées ne donnent plus accès.",
     "Los productos digitales aparecen tras confirmar el pago. Los pedidos cancelados ya no dan acceso.",
-  ],
-  digitalOrder: [
-    "Digital items — no parcel delivery.",
-    "Digitale Artikel – kein Paketversand.",
-    "Articles numériques — sans livraison de colis.",
-    "Artículos digitales — sin envío de paquete.",
   ],
   subtotal: ["Items", "Artikel", "Articles", "Artículos"],
   total: ["Total", "Gesamt", "Total", "Total"],

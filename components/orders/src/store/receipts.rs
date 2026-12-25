@@ -1,6 +1,7 @@
 //! Idempotent immutable invoices/delivery notes with transactional per-shop number ranges.
 use crate::domain::order_patches::strip_cart_token;
 use crate::ports::Payments;
+use crate::service::older_orders::{self, Reader};
 use crate::store::company;
 use crate::types::events::ReceiptCreated;
 use crate::types::order_document::OrderControl;
@@ -115,7 +116,8 @@ pub async fn create(
         return Ok(json!({"id":r.id,"number":r.number}));
     }
     let r=sqlx::query!(r#"SELECT data #- '{cart,token}' AS "data!",created_at::text AS created FROM orders WHERE tenant=$1 AND id=$2 FOR UPDATE"#, t, id).fetch_optional(&mut *tx).await?.ok_or(Error(StatusCode::NOT_FOUND,"Order not found".into()))?;
-    let order: Value = r.data;
+    let mut order: Value = r.data;
+    older_orders::complete(&mut tx, t, &mut order, Reader::Merchant).await?;
     let control: OrderControl = view(&order);
     if !control.historical_import.is_null() {
         return Err(conflict(

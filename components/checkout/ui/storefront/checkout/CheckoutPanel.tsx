@@ -10,6 +10,7 @@ import type {
 import { AppSurfaceSlot } from "../../../../../frontend/src/shared/apps/AppSurfaces";
 import { useShopText } from "../../../../../frontend/src/shared/i18n/shop-i18n";
 import { useCheckoutText } from "../../../../../frontend/src/shared/i18n/checkout-i18n";
+import { somethingTravels } from "../../../../../frontend/src/shared/commerce/arrivals";
 import Icon from "../../../../../frontend/src/shared/ui/Icon";
 import CheckoutDetails from "./CheckoutDetails";
 import CheckoutSummary from "./CheckoutSummary";
@@ -126,7 +127,13 @@ export default function CheckoutPanel({
         <div>
           <p className="checkout-security">{x("secure")}</p>
           <h2 id="bag-title">{x("title")}</h2>
-          <p>{x("subtitle")}</p>
+          <p>
+            {x(
+              cart?.lineItems.length && !somethingTravels(cart)
+                ? "subtitleNothingShipped"
+                : "subtitle",
+            )}
+          </p>
         </div>
         <button
           type="button"

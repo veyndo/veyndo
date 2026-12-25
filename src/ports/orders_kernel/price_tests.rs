@@ -228,6 +228,63 @@ fn each_step_is_due_when_the_order_promises_it() {
 }
 
 #[test]
+fn goods_are_due_with_their_own_delivery_and_work_with_the_time_it_was_sold_for() {
+    let part = |line: &str| json!({"id": line, "offer": {"lineId": line}});
+    let order = json!({
+        "cart": {"lineItems": [
+            {"id": "mug"}, part("beans"), part("camera"),
+            {"id": "light", "offer": {"lineId": "light", "time": {"startsAt": 500, "endsAt": 600, "reserved": false}}},
+            {"id": "tailor", "offer": {"lineId": "tailor"}},
+        ]},
+        "deliveries": [
+            {"deliveryDate": {"latest": "2027-01-06"}, "positions": [{"id": "mug"}]},
+            {"deliveryDate": {"latest": "2027-08-11", "startsAt": 1_818_023_400}, "positions": [part("beans"), part("camera")]},
+        ],
+        "obligations": [
+            promise("line-1", "shipment", None), promise("beans", "shipment", None),
+            promise("camera", "rental_handover", Some((1_818_023_400, 1_818_059_400))),
+        ],
+    });
+    let lines = [
+        promise("beans", "shipment", None),
+        promise("camera", "rental_handover", Some((1, 2))),
+        serde_json::from_value({
+            let mut light = json!(promise("light", "shipment", None));
+            light["fulfilment"] = json!({"kind": "extension", "code": "provide_service"});
+            light
+        })
+        .unwrap(),
+    ];
+    let nodes =
+        order_blueprint("offer-lines", "1.0.0", Vec::new(), &[LineKind::Service]).obligations;
+    let composed = |key: &str, kind: LineKind| ObligationNode {
+        node_key: key.into(),
+        type_uri: kind.composed_type(),
+        ..nodes[0].clone()
+    };
+    let steps = [
+        composed("line-1", LineKind::Delivery),
+        composed("beans", LineKind::Delivery),
+        composed("light", LineKind::Service),
+        composed("tailor", LineKind::Service),
+    ];
+    let due = due_rules(&order, &lines, &steps, Origin::Checkout);
+    // Both wait for the booked time: the beans in the parcel of the hire, and the order as a whole for its last parcel.
+    assert_eq!(due["beans"], DueRule::At(1_818_023_400));
+    assert_eq!(due["line-1"], DueRule::At(1_818_023_400));
+    assert_eq!(due["light"], DueRule::At(600));
+    assert!(!due.contains_key("tailor"));
+    let alone = due_rules(&order, &lines[2..], &nodes, Origin::Checkout);
+    assert_eq!(alone["service_1_perform"], DueRule::At(600));
+    assert!(!alone.contains_key("service_1_accept"));
+    // A delivery that only holds the hire is no parcel and sets no day for the goods.
+    let mut hire = order.clone();
+    hire["deliveries"][1]["positions"] = json!([part("camera")]);
+    let due = due_rules(&hire, &lines, &steps, Origin::Checkout);
+    assert_eq!(due["line-1"], DueRule::At(1_799_279_999));
+}
+
+#[test]
 fn a_step_promised_for_a_day_names_that_day() {
     // The last second of 25 December in UTC is the 26th in Berlin; the promise is still for the 25th.
     let end = chrono::DateTime::parse_from_rfc3339("2026-12-25T23:59:59Z").unwrap();

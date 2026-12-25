@@ -242,17 +242,17 @@ def withdrawn(shop):
     parcels = lambda order: [parcel['state'] for parcel in read(order)['deliveries']]
     done = lambda order: move(shop, order, 'order', 'in_progress') and move(shop, order, 'order', 'completed')['state']
 
-    # The goods stay in the shop. The parcel still lists the access, and nothing waits for it.
+    # The goods stay in the shop and their parcel is over; access is in no parcel, and it no longer waits for one.
     order = shop.buy(items(shop, seminar), 'kept-goods', paymentMethodId='bank-transfer')['id']
     withdraw(shop, order, goods)
     assert owed(shop, order) == {'physical-goods:goods-delivery': 'satisfied', 'digital-access:digital-unlock': 'ready'}, owed(shop, order)
-    assert right_of(shop, order)['state'] == 'pending' and parcels(order) == ['open', 'withdrawn'], parcels(order)
+    assert right_of(shop, order)['state'] == 'pending' and parcels(order) == ['withdrawn'], parcels(order)
     move(shop, order, 'payment', 'paid')
     assert set(owed(shop, order).values()) == {'satisfied'} and right_of(shop, order)['state'] == 'active'
     assert done(order) == 'completed'
     check('Access that waits for goods starts with the payment once the goods were withdrawn, and the order completes')
 
-    # The goods left: only they come back, and their parcel is over although it lists the access.
+    # The goods left: only they come back, and their parcel is over.
     order = shop.buy(items(shop, seminar), 'goods-back', paymentMethodId='bank-transfer')['id']
     move(shop, order, 'payment', 'paid')
     for state in ('shipped', 'delivered'):
@@ -268,7 +268,7 @@ def withdrawn(shop):
     withdraw(shop, order)
     [entry] = read(order)['returns']
     assert [row['id'] for row in entry['coming']] == [goods], entry
-    check('Only goods come back to the shop; access that was in the same parcel does not')
+    check('Only goods come back to the shop; access that was bought with them does not')
 
     # What is left of the order costs nothing, so there is no payment to wait for.
     gift = [parts[0], part(ACCESS, shop.product(0.0))]
@@ -280,7 +280,7 @@ def withdrawn(shop):
 
     order = shop.buy(items(shop, publish(shop, 'lesson', parts[1:], [])), 'lesson', paymentMethodId='bank-transfer')['id']
     move(shop, order, 'payment', 'paid')
-    assert done(order) == 'completed' and parcels(order) == ['open'], parcels(order)
+    assert done(order) == 'completed' and parcels(order) == [], parcels(order)
     check('An order that only gives access completes without a parcel')
 
 

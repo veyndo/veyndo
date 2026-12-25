@@ -10,6 +10,11 @@ import { contentText } from "../../../../../frontend/src/shared/i18n/content-lan
 import { getContentLocale } from "../../../../../frontend/src/shared/api/shop-api";
 import { agreedTerms } from "../../../../../frontend/src/shared/commerce/agreed-terms";
 import {
+  arrivals,
+  shippingCost,
+  somethingTravels,
+} from "../../../../../frontend/src/shared/commerce/arrivals";
+import {
   keepsQuantity,
   lineKey,
 } from "../../../../../frontend/src/shared/commerce/cart-offers";
@@ -113,10 +118,10 @@ export default function CheckoutSummary({
             d.id,
           amount: d.amount,
         }))}
-        shipping={cart.shippingCosts.totalPrice}
+        shipping={shippingCost(cart)}
         tax={cart.price.tax}
         total={cart.price.totalPrice}
-        delivery={cart.deliveries[0]?.deliveryDate}
+        deliveries={arrivals(cart.deliveries)}
         onQuantity={({ lineId, quantity }) => onQuantity(lineId, quantity)}
         onOpen={onClose}
         renderLineDetail={(id) => {
@@ -135,7 +140,13 @@ export default function CheckoutSummary({
         </p>
       )}
       <p className="checkout-note" role="status">
-        {x(reviewed ? "reviewed" : "quoteHint")}
+        {x(
+          reviewed
+            ? "reviewed"
+            : somethingTravels(cart)
+              ? "quoteHint"
+              : "quoteHintNothingShipped",
+        )}
       </p>
       {cart.availablePaymentMethods.find(
         (p) => p.id === cart.checkout.paymentMethodId,

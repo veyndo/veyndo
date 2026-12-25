@@ -104,6 +104,11 @@ impl CommitmentKind {
         matches!(self, Self::ReserveWindow | Self::LoanAndReturn)
     }
 
+    /// Whether something of it changes hands: sold and lent goods do, access, a booked place, usage and services do not.
+    pub fn travels(&self) -> bool {
+        matches!(self, Self::Deliver | Self::LoanAndReturn)
+    }
+
     pub fn validate(&self) -> Result<(), ValidationError> {
         if let Self::Custom { code } = self
             && (code.trim().is_empty() || code.len() > 80)

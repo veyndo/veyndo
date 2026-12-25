@@ -12,12 +12,12 @@ Money runs on whole minor units (`Minor`, `Money`) and exact decimals and ration
 | Component | Functions | Binds a proved rule | Unproved |
 | --- | ---: | ---: | ---: |
 | core | 0 | 0 | 0 |
-| pricing | 125 | 9 | 116 |
+| pricing | 126 | 9 | 117 |
 | inventory | 10 | 1 | 9 |
-| checkout | 34 | 3 | 31 |
+| checkout | 35 | 3 | 32 |
 | payments | 162 | 3 | 159 |
-| orders | 184 | 5 | 179 |
-| **all** | **515** | **21** | **494** |
+| orders | 196 | 5 | 191 |
+| **all** | **529** | **21** | **508** |
 
 ## Functions that bind proved rules
 
@@ -64,7 +64,7 @@ Money representation and exact arithmetic outside the bool/u64 subset: minor-uni
 - `components/pricing/src/domain/pricing.rs`: `Rounding::new`, `Rounding::plain`, `calculate`, `merged_rules`, `percent`, `proportional_tax_rules`
 - `components/pricing/src/domain/quote.rs`: `LinePriceUpdate::new`, `QuoteTax::at_scale`, `QuoteTotals::of_lines`
 
-### document-shape (66)
+### document-shape (68)
 
 Reads, writes or projects JSON/serde documents; data mapping, not a decision rule.
 
@@ -77,6 +77,7 @@ Reads, writes or projects JSON/serde documents; data mapping, not a decision rul
 - `components/orders/src/domain/import_product.rs`: `projection`
 - `components/orders/src/domain/import_relations.rs`: `identity`, `product`
 - `components/orders/src/domain/kernel_steps.rs`: `LineKind::line`, `chain`, `order_blueprint`
+- `components/orders/src/domain/older_orders.rs`: `state`, `unstated`
 - `components/orders/src/domain/open_obligations.rs`: `describe`
 - `components/orders/src/domain/order_fields.rs`: `order_fields`
 - `components/orders/src/domain/order_patches.rs`: `TrackingUrl::of`, `strip_cart_token`
@@ -98,7 +99,7 @@ Reads, writes or projects JSON/serde documents; data mapping, not a decision rul
 - `components/pricing/src/domain/catalog.rs`: `public_extra`
 - `components/pricing/src/domain/quote.rs`: `QuoteTax::from`
 
-### text-and-locale (18)
+### text-and-locale (19)
 
 Text, labels, locale or formatting; no commerce invariant to prove.
 
@@ -110,6 +111,7 @@ Text, labels, locale or formatting; no commerce invariant to prove.
 - `components/orders/src/domain/open_obligations.rs`: `is_unfinished`, `refusal`
 - `components/orders/src/domain/order_machine.rs`: `labels`
 - `components/orders/src/domain/receipt_terms.rs`: `written`
+- `components/orders/src/domain/sold_parts.rs`: `DeliveryDays::booked`
 - `components/payments/src/domain/diagnostics.rs`: `code`, `response`
 - `components/payments/src/domain/dispute_evidence.rs`: `clip`, `text`
 - `components/payments/src/domain/payouts.rs`: `field`, `order_of_split`
@@ -148,7 +150,7 @@ Validates identifiers, URLs, names or other strings and collections; outside the
 - `components/pricing/src/domain/offer.rs`: `ChargeKind::validate`, `CommitmentKind::validate`, `OfferLineRef::validate`, `SubjectRef::validate`, `TermWindow::validate`
 - `components/pricing/src/domain/provenance.rs`: `PriceExplanation::validate`
 
-### decision-outside-subset (160)
+### decision-outside-subset (167)
 
 A pure decision over strings, enums or collections that the bool/u64 extractor cannot express; reviewed and unit tested, not extracted.
 
@@ -156,6 +158,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/checkout/src/domain/cart_quote.rs`: `normalized_quantity`
 - `components/checkout/src/domain/session_payment.rs`: `attempt`, `has_saved_funding`, `provider`, `test_environment`
 - `components/checkout/src/domain/session_review.rs`: `Review::admit_cart`, `Review::check_prepared_payment`, `Review::check_quote`, `Review::check_replay`, `receipt`
+- `components/checkout/src/domain/travel.rs`: `journeys`, `requires_shipping`, `travels`
 - `components/inventory/src/domain/allocations.rs`: `CapacityPool::available_for`, `CapacityPool::reserve`, `CapacityPool::transition`
 - `components/inventory/src/domain/reorder.rs`: `admit`, `within_ceiling`
 - `components/orders/src/domain/access_unlock.rs`: `ended`, `unlocks`
@@ -163,6 +166,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/orders/src/domain/goods_back.rs`: `refunds`
 - `components/orders/src/domain/kernel_steps.rs`: `LineKind::next_index`, `LineKind::of_commitment`, `LineKind::of_fulfilment`, `LineKind::of_obligation`, `LineKind::of_step`, `delivery_lines`, `is_start_of_loan`, `settled_by_word`
 - `components/orders/src/domain/obligations.rs`: `Obligation::cancel_or_reverse`, `Obligation::record_fulfilment`
+- `components/orders/src/domain/older_orders.rs`: `travels_or_waits`
 - `components/orders/src/domain/order_machine.rs`: `OrderMachine::validate`
 - `components/orders/src/domain/order_transitions.rs`: `CounterSale::paid`, `CounterSale::was_paid`, `can_be_handed_over`, `cancellation_blocker`, `delivery`, `fulfillment_blocker`, `paid_at_register`, `take_along`, `waiting`
 - `components/orders/src/domain/order_workflow.rs`: `WorkflowDelivery::settled`, `WorkflowOrder::external`, `external`, `finishes`, `may_change`, `open_way`, `settles_payment`, `terminal`
@@ -171,6 +175,7 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/orders/src/domain/rentals.rs`: `RentalLifecycle::hand_over`, `RentalLifecycle::inspect_and_release`, `RentalLifecycle::record_return`, `RentalLifecycle::resource_available`
 - `components/orders/src/domain/returns.rs`: `accepted_again`, `at_home`, `bring_back`, `coming_of`, `drained`, `elsewhere`, `given_back`, `is_shipped`, `kept_contract`, `never_travels`, `of_a_part`, `out_by_parcel`, `promised`, `receive`, `restock`, `settled_parcel`, `still_out`, `sums`, `take`, `take_from`, `total`, `under_contract`, `unshipped`, `wholly_withdrawn`, `with_buyer`, `withdrawn_articles`, `without_goods`
 - `components/orders/src/domain/shown_facts.rs`: `over`
+- `components/orders/src/domain/sold_parts.rs`: `needed_at`, `time_of`
 - `components/payments/src/domain/agent_policy.rs`: `decide`, `effective`
 - `components/payments/src/domain/attempt.rs`: `AttemptContext::accepts_credential`, `AttemptContext::can`
 - `components/payments/src/domain/capture_intent.rs`: `intent`
@@ -189,14 +194,14 @@ A pure decision over strings, enums or collections that the bool/u64 extractor c
 - `components/pricing/src/domain/cart.rs`: `Item::requires_stock_reservation`
 - `components/pricing/src/domain/context.rs`: `language_chain`, `select_tier`
 - `components/pricing/src/domain/metering.rs`: `UsagePeriodLedger::close`, `UsagePeriodLedger::record`
-- `components/pricing/src/domain/offer.rs`: `CommitmentKind::requires_stock_reservation`, `CommitmentKind::requires_term_window`, `OfferLineRef::requires_stock_reservation`
+- `components/pricing/src/domain/offer.rs`: `CommitmentKind::requires_stock_reservation`, `CommitmentKind::requires_term_window`, `CommitmentKind::travels`, `OfferLineRef::requires_stock_reservation`
 
-### constructor-or-accessor (80)
+### constructor-or-accessor (84)
 
 Builds or reads a value without a decision of its own.
 
 - `components/checkout/src/domain/buyer.rs`: `account`
-- `components/checkout/src/domain/cart_quote.rs`: `OfferPart::of`, `OfferTerms::name`, `OfferTerms::usage`
+- `components/checkout/src/domain/cart_quote.rs`: `parts`
 - `components/checkout/src/domain/session_review.rs`: `Review::session`
 - `components/inventory/src/domain/allocations.rs`: `CapacityPool::new`
 - `components/inventory/src/domain/lines.rs`: `InventoryLines::ids`, `InventoryLines::quantities`
@@ -205,6 +210,7 @@ Builds or reads a value without a decision of its own.
 - `components/orders/src/domain/obligations.rs`: `FulfilmentKind::from`, `Obligation::from_items`
 - `components/orders/src/domain/rentals.rs`: `RentalLifecycle::new`
 - `components/orders/src/domain/returns.rs`: `Line::article`, `Return::beside_the_contract`, `Return::pieces`, `Return::received`, `Return::sellable`, `in_parcels`, `listed`
+- `components/orders/src/domain/sold_parts.rs`: `DeliveryDays::counted`, `OfferPart::of`, `OfferTerms::name`, `OfferTerms::usage`, `booked`, `booked_with`
 - `components/payments/src/domain/agent_policy.rs`: `Policy::default`
 - `components/payments/src/domain/delegated.rs`: `Presented::of`, `digest`
 - `components/payments/src/domain/disputes.rs`: `Evidence::is_empty`

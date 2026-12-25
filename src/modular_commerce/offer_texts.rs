@@ -9,14 +9,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use veyndo_checkout::domain::cart_quote::OfferTerms;
 use veyndo_core::document::{lenient, lenient_list, merge};
 use veyndo_core::localized::{Languages, Text, pick, validate_texts};
 use veyndo_core::{Result, State, bad};
 use veyndo_kernel::references::is_contact_data;
 use veyndo_kernel::store::PgKernelStore;
+use veyndo_orders::domain::sold_parts::OfferTerms;
 use veyndo_orders::store::commerce_models::list_model_definitions;
-use veyndo_pricing::domain::cart::Item;
 use veyndo_pricing::domain::offer::{ChargeKind, OfferLineRef};
 
 /// The parameter of an offer version that holds its texts.
@@ -164,16 +163,15 @@ pub(super) fn reviewed(plan_digest: &str, stated: &Texts) -> Result<String> {
     canonical_sha256(&(plan_digest, sorted(stated))).map_err(internal)
 }
 
-/// What the shop says about the offers a cart buys: their names in the reader's language and, for the lines that count usage,
+/// What the shop says about the offers these lines buy: their names in the reader's language and, for the lines that count usage,
 /// the tariff they were published with. An offer without a name and a line without a tariff are left out.
-pub(crate) async fn of_cart(
+pub(crate) async fn of_lines(
     conn: &mut PgConnection,
     tenant: &str,
-    items: &[Item],
+    lines: Vec<&OfferLineRef>,
     locale: &str,
     main: &str,
 ) -> Result<OfferTerms> {
-    let lines: Vec<&OfferLineRef> = items.iter().filter_map(|i| i.offer.as_ref()).collect();
     let mut terms = OfferTerms::default();
     if lines.is_empty() {
         return Ok(terms);

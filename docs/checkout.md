@@ -15,7 +15,24 @@ A cart can also hold the offer of a [business model](modular-business-models.md#
 goods, access, a reserved time and a rental are then ordered together or not at all.
 Basket, checkout, confirmation, order page and [order mail](email-delivery.md) say for each part what was agreed
 beside its price: the booked time, how often a price is due, and the price rule of a part that is
-billed by use, such as "€0.42 per kWh". Such a part shows "by usage" instead of a zero amount.
+billed by use, such as "€0.42 per kWh". Such a part shows "by usage" instead of a zero amount. Work of the shop
+in such an offer is done in the time the other parts are booked for, and its line names that time too.
+
+### What is delivered, and when
+
+The server decides whether anything of a cart travels and states it as `requiresShipping` in the cart, the order
+and the answers to agents. Goods and hired things travel. Booked times, access, metered use and work do not.
+
+- **Nothing travels:** the cart has no `deliveries`, offers no shipping method and charges no shipping. The checkout
+  asks only for the billing address and the payment.
+- **Something is hired or belongs to a booked time:** it is needed when that time begins. Its delivery states
+  `deliveryDate` with `basis: "booked-start"`, the exact moment in `startsAt` and the day of it. The cart states the
+  day in UTC, the order in the time zone the client sent as `X-Commerce-Time-Zone`.
+- **All other goods:** `basis: "calendar-days"`, counted from the day of the order.
+
+Goods of one order that are needed at different times are separate deliveries with one shipping method. The order page of an
+order placed with an earlier release follows the same rules, from the lines the order kept.
+A shipping method that takes longer than the time left until the booked start can still be chosen.
 
 | You want | Section |
 | --- | --- |

@@ -3,6 +3,7 @@ use crate::domain::cart_quote::quote_with;
 use crate::domain::quote_view::{OrderRef, digital, quote_view};
 use crate::domain::session_payment::{has_saved_funding, provider, test_environment};
 use crate::domain::tax_lines::tax_products;
+use crate::domain::travel::requires_shipping;
 use crate::http::buyer_identity::browser_checkout_transport;
 use crate::ports::{Quotes, offer_terms};
 use crate::service::delivery::{dates_conn, enrich};
@@ -77,7 +78,11 @@ pub async fn project(
         .await?;
     agreed(&mut *a.db.begin().await?, c, None, &mut config.payments).await?;
     let original = selection(&c.data);
-    let selected = resolve_selection(original.clone(), &c.data.group, &config);
+    let mut selected = resolve_selection(original.clone(), &c.data.group, &config);
+    if !requires_shipping(&c.data.items, &ps) {
+        // Nobody chooses how nothing is sent, so a method the shop no longer has is no change of this cart.
+        selected.shipping_method_id = original.shipping_method_id.clone();
+    }
     let changed = json!(original) != json!(selected);
     let mut preview = c.clone();
     preview.data.checkout = Some(selected.clone());

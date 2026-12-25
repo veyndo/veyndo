@@ -279,6 +279,41 @@ fn an_article_in_no_parcel_is_withdrawn_like_any_other() {
     assert!(!withdrawn_articles(&o, &guide) && !withdrawn_articles(&o, &["other"]));
 }
 
+#[test]
+fn a_booked_part_in_no_parcel_goes_with_the_whole_order_or_as_a_part() {
+    let booked = |parcels: Value| {
+        let mut o = order(parcels);
+        o["obligations"] = json!([
+            {"lineId":"day:goods","subject":{"id":"mug"},"fulfilment":{"kind":"shipment"}},
+            {"lineId":"day:room","subject":{"id":"window-7"},"fulfilment":{"kind":"capacity_reservation"}}]);
+        o
+    };
+    // Nothing of this order travels, and a withdrawal still names what it takes.
+    let mut o = booked(json!([]));
+    let taken = withdraw(&mut o, "w", &[]);
+    assert!(taken.entry.whole && taken.entry.received() && given_back(&o));
+    assert_eq!(taken.entry.positions, pieces(&[("lamp", 1), ("mug", 3)]));
+    assert_eq!(taken.value_minor, 3990);
+    let sent = json!([{"state":"open","positions":[{"id":"mug","quantity":3}]}]);
+    let mut o = booked(sent.clone());
+    assert!(refused(&o, &[("lamp", 1)]));
+    let goods = withdraw(&mut o, "w", &[("mug", 3)]);
+    assert!(!goods.entry.whole && states(&o) == [WITHDRAWN]);
+    // The part of the offer goes alone when it is named as one.
+    let mut o = booked(sent);
+    let part = Wanted {
+        id: "p",
+        positions: &[],
+        parts: &["lamp".to_owned()],
+        goods_received: false,
+        from_buyer: false,
+        restock: None,
+    };
+    let taken = take(&mut o, part).unwrap().unwrap();
+    assert_eq!(taken.entry.positions, pieces(&[("lamp", 1)]));
+    assert!(!taken.entry.whole && states(&o) == ["open"]);
+}
+
 /// A marketplace names the goods of an order only once: its parcel lists none.
 #[test]
 fn a_parcel_that_lists_nothing_holds_what_no_other_parcel_lists() {

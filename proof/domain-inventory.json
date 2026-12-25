@@ -27,18 +27,6 @@
       "status": "unproved",
       "reason": "decision-outside-subset"
     },
-    "components/checkout/src/domain/cart_quote.rs::OfferPart::of": {
-      "status": "unproved",
-      "reason": "constructor-or-accessor"
-    },
-    "components/checkout/src/domain/cart_quote.rs::OfferTerms::name": {
-      "status": "unproved",
-      "reason": "constructor-or-accessor"
-    },
-    "components/checkout/src/domain/cart_quote.rs::OfferTerms::usage": {
-      "status": "unproved",
-      "reason": "constructor-or-accessor"
-    },
     "components/checkout/src/domain/cart_quote.rs::configuration_price": {
       "status": "unproved",
       "reason": "money-representation"
@@ -54,6 +42,10 @@
     "components/checkout/src/domain/cart_quote.rs::normalized_quantity": {
       "status": "unproved",
       "reason": "decision-outside-subset"
+    },
+    "components/checkout/src/domain/cart_quote.rs::parts": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
     },
     "components/checkout/src/domain/cart_quote.rs::quote": {
       "status": "unproved",
@@ -150,6 +142,18 @@
       "status": "unproved",
       "reason": "money-representation",
       "note": "The net-preserving rate factor (100 + rate) / (100 + product rate) is exact; a converted snapshot price is kept at fifteen significant digits so its binary64 number reads back as that decimal."
+    },
+    "components/checkout/src/domain/travel.rs::journeys": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/checkout/src/domain/travel.rs::requires_shipping": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/checkout/src/domain/travel.rs::travels": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
     },
     "components/inventory/src/domain/allocations.rs::CapacityPool::available_for": {
       "status": "unproved",
@@ -461,6 +465,18 @@
     "components/orders/src/domain/obligations.rs::Obligation::remaining_quantity": {
       "status": "unproved",
       "reason": "signed-arithmetic"
+    },
+    "components/orders/src/domain/older_orders.rs::state": {
+      "status": "unproved",
+      "reason": "document-shape"
+    },
+    "components/orders/src/domain/older_orders.rs::travels_or_waits": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/older_orders.rs::unstated": {
+      "status": "unproved",
+      "reason": "document-shape"
     },
     "components/orders/src/domain/open_obligations.rs::describe": {
       "status": "unproved",
@@ -953,6 +969,42 @@
     "components/orders/src/domain/shown_facts.rs::shown": {
       "status": "unproved",
       "reason": "document-shape"
+    },
+    "components/orders/src/domain/sold_parts.rs::DeliveryDays::booked": {
+      "status": "unproved",
+      "reason": "text-and-locale"
+    },
+    "components/orders/src/domain/sold_parts.rs::DeliveryDays::counted": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/orders/src/domain/sold_parts.rs::OfferPart::of": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/orders/src/domain/sold_parts.rs::OfferTerms::name": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/orders/src/domain/sold_parts.rs::OfferTerms::usage": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/orders/src/domain/sold_parts.rs::booked": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/orders/src/domain/sold_parts.rs::booked_with": {
+      "status": "unproved",
+      "reason": "constructor-or-accessor"
+    },
+    "components/orders/src/domain/sold_parts.rs::needed_at": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/orders/src/domain/sold_parts.rs::time_of": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
     },
     "components/payments/src/domain/agent_policy.rs::Policy::default": {
       "status": "unproved",
@@ -2010,6 +2062,10 @@
       "reason": "decision-outside-subset"
     },
     "components/pricing/src/domain/offer.rs::CommitmentKind::requires_term_window": {
+      "status": "unproved",
+      "reason": "decision-outside-subset"
+    },
+    "components/pricing/src/domain/offer.rs::CommitmentKind::travels": {
       "status": "unproved",
       "reason": "decision-outside-subset"
     },

@@ -2,13 +2,14 @@
 use crate::domain::quote_view::LineView;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use veyndo_core::document::{merge, view};
 use veyndo_core::{Result, bad};
+use veyndo_orders::domain::sold_parts::{OfferPart, OfferTerms};
+use veyndo_pricing::cart::Item;
 use veyndo_pricing::catalog::Product;
 use veyndo_pricing::decimal::{Decimal, Ratio};
 use veyndo_pricing::domain::context;
-use veyndo_pricing::domain::offer::{ChargeKind, OfferLineRef, UsageTariff};
+use veyndo_pricing::domain::offer::OfferLineRef;
 use veyndo_pricing::domain::provenance::{ContributionKind, PriceContribution, PriceExplanation};
 use veyndo_pricing::money::Minor;
 use veyndo_pricing::pricing::{PriceInput, calculate};
@@ -35,100 +36,17 @@ struct LineConfigurations<'a> {
     app_configurations: &'a [Value],
 }
 
-/// What usage of a counted line costs, as the shop published it.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct UsageRule {
-    pub tariff: UsageTariff,
-    /// The span the included units, the base price and the highest amount count for.
-    pub period: Option<String>,
-}
-
-/// What the shop says about the offers of a cart, by what the lines state.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct OfferTerms {
-    /// What an offer is called in the language of the cart, by its ID.
-    pub names: HashMap<String, String>,
-    /// What usage costs, by the ID of the offer and the line.
-    pub usage: HashMap<(String, String), UsageRule>,
-}
-
-impl OfferTerms {
-    fn name(&self, offer: &OfferLineRef) -> Option<&String> {
-        self.names.get(&offer.offer_id)
-    }
-
-    fn usage(&self, offer: &OfferLineRef) -> Option<&UsageRule> {
-        self.usage
-            .get(&(offer.offer_id.clone(), offer.line_id.clone()))
-    }
-}
-
-/// The part of an offer a line stands for, with everything the buyer agrees to beside the price: the name the offer had when
-/// the cart was priced, the booked time, how often the price is due and what usage costs. An order keeps it with its lines.
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct OfferPart<'a> {
-    line_id: &'a str,
-    offer_id: &'a str,
-    offer_version: u32,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    name: Option<&'a String>,
-    /// The time the part is booked for.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    time: Option<BookedTime>,
-    /// Whether the part is paid once, again and again, by usage or by step.
-    charge: &'static str,
-    /// How often the price of the part is due, or the span its tariff counts for.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    period: Option<&'a String>,
-    /// What usage of the part costs.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    tariff: Option<&'a UsageTariff>,
-}
-
-/// A booked time, and whether the shop holds a place for it. A line whose place is held keeps the quantity it is held for.
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct BookedTime {
-    starts_at: i64,
-    ends_at: i64,
-    reserved: bool,
-}
-
-impl<'a> OfferPart<'a> {
-    fn of(offer: &'a OfferLineRef, terms: &'a OfferTerms) -> Self {
-        let usage = terms.usage(offer);
-        Self {
-            line_id: &offer.line_id,
-            offer_id: &offer.offer_id,
-            offer_version: offer.offer_version,
-            name: terms.name(offer),
-            charge: match offer.charge {
-                ChargeKind::Once => "once",
-                ChargeKind::Recurring { .. } => "recurring",
-                ChargeKind::Metered { .. } => "usage",
-                ChargeKind::Milestone { .. } => "milestone",
-            },
-            period: match &offer.charge {
-                ChargeKind::Recurring { period, .. } => Some(period),
-                _ => usage.and_then(|rule| rule.period.as_ref()),
-            },
-            tariff: usage.map(|rule| &rule.tariff),
-            time: (offer
-                .term
-                .filter(|_| offer.commitment.requires_term_window()))
-            .map(|term| BookedTime {
-                starts_at: term.start_epoch_secs,
-                ends_at: term.end_epoch_secs,
-                reserved: offer.subject.id.starts_with("alloc:"),
-            }),
-        }
-    }
-}
-
 /// The priced cart without the terms of its offers, for a calculation nobody reads as a cart.
 pub fn quote(c: &StoredCart, ps: &[Product], settings: &Settings) -> Result<Value> {
     quote_with(c, ps, settings, &OfferTerms::default())
+}
+
+/// The lines of a cart that are part of an offer.
+fn parts(items: &[Item]) -> Vec<&OfferLineRef> {
+    items
+        .iter()
+        .filter_map(|item| item.offer.as_ref())
+        .collect()
 }
 
 /// The priced cart: line prices with tiers, app configuration fees and taxes, totals summed in whole minor units.
@@ -246,7 +164,10 @@ pub fn quote_with(
         let offered = (i.offer.as_ref()).and_then(|offer| terms.name(offer));
         let mut line = json!({"id":p.id,"referencedId":p.id,"productNumber":p.product_number,"parentId":p.parent_id,"media":p.media,"label":line_label(p, offered),"quantity":i.quantity,"stock":p.stock,"price":{"unitPrice":calc.unit_price,"totalPrice":calc.total_price,"calculatedTaxes":calc.calculated_taxes.iter().map(|t|json!({"tax":t.tax,"taxRate":t.tax_rate,"price":t.price})).collect::<Vec<_>>(),"listPrice":calc.list_price,"regulationPrice":calc.regulation_price.map(|price|json!({"price":price})),"referencePrice":calc.reference_price},"discountPercent":discount_percent,"ruleId":tier.map(|t|&t.rule_id),"minPurchase":p.min_purchase,"purchaseSteps":p.purchase_steps,"maxPurchase":p.max_purchase});
         if let Some(offer) = &i.offer {
-            merge(&mut line, json!({"offer": OfferPart::of(offer, terms)}))?;
+            merge(
+                &mut line,
+                json!({"offer": OfferPart::of(offer, &parts(&c.data.items), terms)}),
+            )?;
         }
         lines.push(line);
     }
@@ -408,8 +329,8 @@ pub fn normalized_quantity(p: &Product, q: u32) -> Result<u32> {
 #[cfg(test)]
 mod tests {
     use super::{
-        Decimal, OfferTerms, UsageRule, configuration_price, line_label, normalized_quantity,
-        quote, quote_with,
+        Decimal, OfferTerms, configuration_price, line_label, normalized_quantity, quote,
+        quote_with,
     };
     use serde_json::{Value, json};
     use veyndo_core::document::merge;
@@ -519,11 +440,14 @@ mod tests {
                 counted,
                 Value::Null
             ),
+            json!({"id":"p1","quantity":1,"offer":{"lineId":"light","offerId":"offer:hall","offerVersion":2,
+                "subject":{"tenant":"demo","source":"orders","resourceType":"service_milestone","id":"light","version":"1"},
+                "commitment":{"kind":"custom","code":"provide_service"},"charge":{"kind":"milestone","schedule":"acceptance"}}}),
         ]);
         let tariff: UsageTariff =
             serde_json::from_value(json!({"unit":"kWh","currency":"EUR","minorPerUnit":42}))
                 .unwrap();
-        let rule = UsageRule {
+        let rule = veyndo_orders::domain::sold_parts::UsageRule {
             tariff,
             period: Some("month".into()),
         };
@@ -553,6 +477,9 @@ mod tests {
         );
         // A line whose tariff nobody published claims none.
         assert_eq!(said(3), named("water", "usage"));
+        // Work is done in the time the offer is booked for; the shop holds no place for it.
+        let time = json!({"startsAt":1_800_000_000,"endsAt":1_800_003_600,"reserved":false});
+        assert_eq!(said(4), with("light", "milestone", json!({"time":time})));
     }
 
     #[test]

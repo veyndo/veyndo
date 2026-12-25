@@ -160,6 +160,7 @@ export const patternEntries: CatalogEntry[] = [
       "tax",
       "total",
       "delivery",
+      "deliveries",
     ],
     examples: [
       {

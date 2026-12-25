@@ -8,11 +8,13 @@ use crate::domain::session_review::Review;
 use crate::ports::Purchase;
 use crate::ports::{CompanyPurchase, procurement};
 use crate::ports::{PurchasePayments, payments};
+use crate::service::delivery::dates_in;
 use crate::store::customer_snapshot::snapshot as customer_snapshot;
 use crate::store::purchase;
 use crate::store::session::admit_channel;
 use crate::types::events::OrderPlaced;
-use serde::{Deserialize, Serialize};
+use chrono_tz::Tz;
+use serde::{Deserialize, Serialize, Serializer};
 use serde_json::{Value, json};
 use veyndo_catalog::store::categories::of_products;
 use veyndo_catalog::store::purchase_products as product_locks;
@@ -132,10 +134,13 @@ fn order_document(
     reader: CartReader<'_>,
     review: Option<&Review>,
 ) -> Result<Value> {
-    let q = &priced.q;
-    let quoted = quote_view(q);
+    let mut cart = priced.q.clone();
+    if let Some(zone) = reader.time_zone {
+        // The buyer's own day of a booked time; the reviewed cart named it without knowing where they are.
+        dates_in(field(&mut cart, "deliveries")?, zone)?;
+    }
+    let quoted = quote_view(&cart);
     let simulated = quoted.method().mode == "simulated";
-    let mut cart = q.clone();
     merge(&mut cart, reader)?;
     let mut order = json!({"id":id,"orderNumber":number,"cart":cart,"state":"placed","channel":c.data.channel,"revision":1,"deliveries":quoted.deliveries,"payment":{"method":quoted.payment_method,"provider":if simulated{"simulated"}else{"manual"},"state":if simulated{"authorized"}else{"pending"},"realMoneyCharged":false},"customerGroup":c.data.group});
     if let Some(review) = review {
@@ -154,14 +159,17 @@ fn order_document(
 #[serde(rename_all = "camelCase")]
 struct CartReader<'a> {
     locale: Option<&'a String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    time_zone: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "zone_name")]
+    time_zone: Option<Tz>,
+}
+
+fn zone_name<S: Serializer>(zone: &Option<Tz>, to: S) -> std::result::Result<S::Ok, S::Error> {
+    zone.map(|zone| zone.name()).serialize(to)
 }
 
 /// The time zone a client states, if it is one; an unknown name never stops a purchase.
-fn stated_zone(h: &RequestContext) -> Option<&'static str> {
-    let zone: chrono_tz::Tz = header(h, "x-commerce-time-zone")?.parse().ok()?;
-    Some(zone.name())
+fn stated_zone(h: &RequestContext) -> Option<Tz> {
+    header(h, "x-commerce-time-zone")?.parse().ok()
 }
 
 /// The checkout session that placed an order.
@@ -462,7 +470,7 @@ mod tests {
             h.insert("x-commerce-time-zone", zone.parse().unwrap());
             stated_zone(&h)
         };
-        assert_eq!(stated("Europe/Berlin"), Some("Europe/Berlin"));
+        assert_eq!(stated("Europe/Berlin"), Some(chrono_tz::Europe::Berlin));
         assert_eq!(stated("Mars/Olympus"), None);
         assert_eq!(stated_zone(&veyndo_core::RequestContext::new()), None);
         let mut cart = json!({"id": "c1"});

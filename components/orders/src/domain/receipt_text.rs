@@ -105,9 +105,9 @@ fn positions(
     }
     lines
 }
-/// Net, tax, total, shipping and the tax per rate.
+/// Net, tax, total, shipping where something was sent, and the tax per rate.
 fn totals(
-    (price, shipping, items): (&QuotePrice, &Totalled, &[Line]),
+    (price, shipping, items): (&QuotePrice, Option<&Totalled>, &[Line]),
     index: usize,
     (sign, decimals, currency): (f64, usize, &str),
 ) -> Vec<String> {
@@ -126,11 +126,13 @@ fn totals(
             sign * value.as_f64().unwrap_or(0.)
         ));
     }
-    lines.push(format!(
-        "{}: {:.decimals$} {currency}",
-        word(["Shipping", "Versand", "Livraison", "Envío"]),
-        sign * shipping.total_price.as_f64().unwrap_or(0.)
-    ));
+    if let Some(shipping) = shipping {
+        lines.push(format!(
+            "{}: {:.decimals$} {currency}",
+            word(["Shipping", "Versand", "Livraison", "Envío"]),
+            sign * shipping.total_price.as_f64().unwrap_or(0.)
+        ));
+    }
     for item in items {
         for tax in &item.price.calculated_taxes {
             lines.push(format!(
@@ -245,9 +247,10 @@ pub fn lines(v: &Value) -> Vec<String> {
         (sign, decimals, currency),
     ));
     if s.kind != "delivery_note" {
-        let shipping: Totalled = view(&o.cart.shipping_costs);
+        let ships = o.cart.requires_shipping != Value::Bool(false);
+        let shipping: Option<Totalled> = ships.then(|| view(&o.cart.shipping_costs));
         lines.extend(totals(
-            (&price, &shipping, &items.0),
+            (&price, shipping.as_ref(), &items.0),
             index,
             (sign, decimals, currency),
         ));
@@ -577,6 +580,13 @@ mod tests {
             {"id":"power","referencedId":"power","label":"Strom","quantity":1,"price":{"totalPrice":0.0},"offer":{"charge":"usage","tariff":{"unit":"kWh","currency":"EUR","minorPerUnit":42}}},
             {"id":"key","referencedId":"key","label":"Fach","quantity":1,"price":{"totalPrice":9.0},"offer":{"charge":"recurring","period":"month"}},
             {"id":"mug","referencedId":"mug","label":"Tasse","quantity":1,"price":{"totalPrice":0.0}}]);
+        let costs = |order: &Value| {
+            let lines = lines(&json!({"kind":"invoice","locale":"de","order":order}));
+            lines.iter().any(|line| line.starts_with("Versand"))
+        };
+        assert!(costs(&order));
+        order["cart"]["requiresShipping"] = json!(false);
+        assert!(!costs(&order));
         let printed = |kind: &str, locale: &str| {
             let lines = lines(&json!({"kind":kind,"locale":locale,"order":order}));
             let first = lines

@@ -1,11 +1,14 @@
-//! Shipping costs, proportional taxes and calendar delivery windows.
-use crate::domain::quote_view::{DeliveryView, digital, flags, quote_view};
+//! Shipping costs, proportional taxes and the days goods arrive: counted from today, or the start of the booked time they are needed for.
+use crate::domain::quote_view::{DeliveryView, flags, quote_view};
+use crate::domain::travel::{Journey, journeys, requires_shipping};
 use crate::store::payment_terms;
+use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, merge, view};
 use veyndo_core::document_slot::field;
 use veyndo_core::{Error, Result, StatusCode, bad};
+use veyndo_orders::domain::sold_parts::DeliveryDays;
 use veyndo_pricing::catalog::Product;
 use veyndo_pricing::decimal::{Decimal, Ratio};
 use veyndo_pricing::money::Minor;
@@ -90,13 +93,14 @@ impl PricedQuote {
     }
 }
 
-/// The tax rules of the delivery cost: the highest rate of the basket or its proportional mix.
+/// The tax rules of the delivery cost: the highest rate of the basket or its proportional mix. Without a method nothing is
+/// shipped, and the highest rate states a tax of nothing.
 fn shipping_tax_rules(
     taxes: &[StoredTax],
-    shipping: &Shipping,
+    shipping: Option<&Shipping>,
     position: Decimal,
 ) -> Result<Vec<TaxRule>> {
-    if shipping.tax_type == "highest" {
+    if shipping.is_none_or(|method| method.tax_type == "highest") {
         Ok(taxes
             .iter()
             .map(|t| t.tax_rate)
@@ -116,19 +120,20 @@ fn shipping_tax_rules(
         proportional_tax_rules(&shares, position.ratio()).map_err(bad)
     }
 }
-/// The method candidates for every country and the methods available in the selected one.
+/// The method candidates for every country and the methods available in the selected one. A cart that `ships` nothing has
+/// no shipping method to choose.
 fn method_options(
     q: &mut Value,
     c: &StoredCart,
     s: &Settings,
-    selected: &CheckoutSelection,
+    (selected, ships): (&CheckoutSelection, bool),
     view: &dyn Fn(&Shipping) -> Result<Value>,
 ) -> Result<()> {
     // Candidates support country edits on one page. They are not an admission decision.
     let shipping_method_options = s
         .shipping
         .iter()
-        .filter(|v| v.active)
+        .filter(|v| v.active && ships)
         .map(view)
         .collect::<Result<Vec<_>>>()?;
     let payment_method_options = s
@@ -154,7 +159,7 @@ fn method_options(
     let available_shipping_methods = s
         .shipping
         .iter()
-        .filter(|v| v.active && v.countries.contains(&selected.country))
+        .filter(|v| v.active && ships && v.countries.contains(&selected.country))
         .map(view)
         .collect::<Result<Vec<_>>>()?;
     let available_payment_methods = s
@@ -238,6 +243,8 @@ struct DeliveredTotals {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct DeliveryTerms<'a> {
+    /// Whether anything of the cart travels, so that the buyer chooses a method and says where it goes.
+    requires_shipping: bool,
     shipping_costs: &'a Value,
     checkout: &'a CheckoutSelection,
     configuration_revision: i64,
@@ -256,16 +263,81 @@ struct DeliveriesAndPayment {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct DatedDelivery {
-    delivery_date: DateWindow,
+    delivery_date: DeliveryDays,
 }
 
-/// The earliest and latest delivery day counted in calendar days.
-#[derive(Serialize)]
-struct DateWindow {
-    earliest: String,
-    latest: String,
-    basis: &'static str,
+/// The booked moment of a dated delivery.
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct Dated {
+    #[serde(deserialize_with = "lenient")]
+    delivery_date: Option<Moment>,
 }
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct Moment {
+    #[serde(deserialize_with = "lenient")]
+    starts_at: Option<i64>,
+}
+
+fn booked_days(starts_at: i64, zone: Tz) -> Result<DeliveryDays> {
+    DeliveryDays::booked(starts_at, zone).ok_or(bad("The booked time is not a possible date"))
+}
+
+/// Writes the days of booked deliveries as the time zone of the buyer has them.
+pub fn dates_in(deliveries: &mut Value, zone: Tz) -> Result<()> {
+    for delivery in deliveries.as_array_mut().into_iter().flatten() {
+        let booked = view::<Dated>(delivery).delivery_date;
+        if let Some(starts_at) = booked.and_then(|date| date.starts_at) {
+            let delivery_date = booked_days(starts_at, zone)?;
+            merge(delivery, DatedDelivery { delivery_date })?;
+        }
+    }
+    Ok(())
+}
+
+/// What the deliveries of a cart share: the chosen method as the buyer reads it, its price, and where it goes.
+struct Way<'a> {
+    method: &'a Shipping,
+    shown: Value,
+    cost: &'a Value,
+    selected: &'a CheckoutSelection,
+}
+
+/// The deliveries of a cart, one for each time its goods are promised for. The method is paid once, with the first of them.
+fn deliveries(journeys: &[Journey<'_>], ps: &[Product], way: &Way<'_>) -> Result<Value> {
+    let (method, selected) = (way.method, way.selected);
+    let nothing = json!({"unitPrice":0,"totalPrice":0,"netPrice":0,"tax":0,"calculatedTaxes":[]});
+    let mut deliveries = Vec::new();
+    for journey in journeys {
+        let lead = (journey.items.iter())
+            .filter_map(|item| ps.iter().find(|p| p.id == item.id))
+            .map(|p| p.delivery_days)
+            .max()
+            .unwrap_or(0);
+        let (min, max) = if method.id == "pickup" {
+            (0, 0)
+        } else {
+            (lead.max(method.min_days), lead.max(method.max_days))
+        };
+        let cost = if deliveries.is_empty() {
+            way.cost
+        } else {
+            &nothing
+        };
+        let mut delivery = json!({"shippingMethod":way.shown,"shippingCosts":cost,"shippingLocation":{"country":selected.country,"address":selected.address},"positions":journey.items,"state":"open","deliveryTime":{"minDays":min,"maxDays":max}});
+        if let Some(starts_at) = journey.starts_at {
+            let delivery_date = booked_days(starts_at, Tz::UTC)?;
+            merge(&mut delivery, DatedDelivery { delivery_date })?;
+        }
+        deliveries.push(delivery);
+    }
+    Ok(json!(deliveries))
+}
+
+/// Adds to a priced quote what its delivery costs and when it arrives. A cart of which nothing travels needs no method, costs
+/// no shipping and has no delivery.
 pub fn enrich(
     mut q: Value,
     c: &StoredCart,
@@ -278,15 +350,15 @@ pub fn enrich(
     let shipping_view =
         |v: &Shipping| -> Result<Value> { priced_shipping(v, &c.data.locale, s, currency) };
     let selected = selection(&c.data);
-    let shipping = s
-        .shipping
-        .iter()
-        .find(|v| {
-            v.id == selected.shipping_method_id
-                && v.active
-                && v.countries.contains(&selected.country)
-        })
-        .ok_or(bad("Shipping method is unavailable for this country"))?;
+    let ships = requires_shipping(&c.data.items, ps);
+    let chosen = s.shipping.iter().find(|v| {
+        v.id == selected.shipping_method_id && v.active && v.countries.contains(&selected.country)
+    });
+    let shipping = if ships {
+        Some(chosen.ok_or(bad("Shipping method is unavailable for this country"))?)
+    } else {
+        None
+    };
     let payment = s
         .payments
         .iter()
@@ -300,28 +372,27 @@ pub fn enrich(
     let priced = PricedQuote::read(&q)?;
     let position = priced.price.position_price;
     let gross_items = priced.price.total_price;
+    let journeys = journeys(&c.data.items, ps);
     let free = shipping
-        .free_above
+        .and_then(|method| method.free_above)
         .map(|limit| currencies::convert(currencies::stored(limit)?, &s.currencies, currency))
         .transpose()?
         .is_some_and(|limit| gross_items >= limit);
-    let all_free = !c.data.items.is_empty()
-        && c.data.items.iter().all(|i| {
-            ps.iter()
-                .find(|p| p.id == i.id)
-                .is_some_and(|p| flags(&p.extra).shipping_free == true || digital(&p.extra))
-        });
-    let base = if c.data.items.is_empty()
-        || free
-        || all_free
-        || priced.promotion_free_shipping == Some(true)
-    {
-        Decimal::ZERO
-    } else {
-        currencies::convert(currencies::stored(shipping.price)?, &s.currencies, currency)?
+    // True for a cart without goods as well.
+    let all_free = journeys.iter().flat_map(|journey| &journey.items).all(|i| {
+        ps.iter()
+            .find(|p| p.id == i.id)
+            .is_some_and(|p| flags(&p.extra).shipping_free == true)
+    });
+    let base = match shipping {
+        Some(method) if !free && !all_free && priced.promotion_free_shipping != Some(true) => {
+            currencies::convert(currencies::stored(method.price)?, &s.currencies, currency)?
+        }
+        _ => Decimal::ZERO,
     };
     // The method price plus the app adjustment, rounded once to the minor unit as before.
-    let adjustment = Minor::new(priced.app_shipping_adjustment_minor.unwrap_or(0), decimals);
+    let adjustment = priced.app_shipping_adjustment_minor.filter(|_| ships);
+    let adjustment = Minor::new(adjustment.unwrap_or(0), decimals);
     let gross = base
         .ratio()
         .checked_add(adjustment.ratio())
@@ -377,35 +448,25 @@ pub fn enrich(
     merge(
         &mut q,
         DeliveryTerms {
+            requires_shipping: ships,
             shipping_costs: &cost,
             checkout: &selected,
             configuration_revision: revision,
             available_countries: &s.countries,
         },
     )?;
-    method_options(&mut q, c, s, &selected, &shipping_view)?;
-    let lead = c
-        .data
-        .items
-        .iter()
-        .filter_map(|i| ps.iter().find(|p| p.id == i.id))
-        .map(|p| p.delivery_days)
-        .max()
-        .unwrap_or(0);
-    let (min, max) = if shipping.id == "pickup" {
-        (0, 0)
-    } else {
-        (lead.max(shipping.min_days), lead.max(shipping.max_days))
-    };
-    let deliveries = if c.data.items.is_empty()
-        || c.data
-            .items
-            .iter()
-            .all(|i| ps.iter().any(|p| p.id == i.id && digital(&p.extra)))
-    {
-        json!([])
-    } else {
-        json!([{"shippingMethod":shipping_view(shipping)?,"shippingCosts":cost,"shippingLocation":{"country":selected.country,"address":selected.address},"positions":c.data.items.iter().filter(|i|!ps.iter().any(|p|p.id==i.id&&digital(&p.extra))).collect::<Vec<_>>(),"state":"open","deliveryTime":{"minDays":min,"maxDays":max}}])
+    method_options(&mut q, c, s, (&selected, ships), &shipping_view)?;
+    let deliveries = match shipping {
+        Some(method) => {
+            let way = Way {
+                method,
+                shown: shipping_view(method)?,
+                cost: &cost,
+                selected: &selected,
+            };
+            deliveries(&journeys, ps, &way)?
+        }
+        None => json!([]),
     };
     merge(
         &mut q,
@@ -432,7 +493,7 @@ struct PaymentTerms {
     due_date: String,
 }
 
-/// Puts the calendar dates on a quote: when its goods arrive and until when it is paid.
+/// Puts the calendar dates on a quote: when the goods arrive that no booked time waits for, and until when it is paid.
 pub async fn dates_conn(conn: &mut sqlx::PgConnection, q: &mut Value) -> Result<()> {
     if let Some(net_days) = quote_view(q).method().net_days {
         let due_date = payment_terms::due_date(conn, net_days).await?;
@@ -443,10 +504,11 @@ pub async fn dates_conn(conn: &mut sqlx::PgConnection, q: &mut Value) -> Result<
             },
         )?;
     }
-    if let Some(d) = field(q, "deliveries")?
-        .as_array_mut()
-        .and_then(|d| d.first_mut())
-    {
+    let deliveries = field(q, "deliveries")?.as_array_mut();
+    for d in deliveries.into_iter().flatten() {
+        if view::<Dated>(d).delivery_date.is_some() {
+            continue;
+        }
         let time = view::<DeliveryView>(d).delivery_time;
         let min = time.min_days.as_i64().unwrap() as i32;
         let max = time.max_days.as_i64().unwrap() as i32;
@@ -454,16 +516,16 @@ pub async fn dates_conn(conn: &mut sqlx::PgConnection, q: &mut Value) -> Result<
         merge(
             d,
             DatedDelivery {
-                delivery_date: DateWindow {
-                    earliest,
-                    latest,
-                    basis: "calendar-days",
-                },
+                delivery_date: DeliveryDays::counted(earliest, latest),
             },
         )?;
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "delivery_tests.rs"]
+mod booked_tests;
 
 #[cfg(test)]
 mod tests {
@@ -546,8 +608,8 @@ mod tests {
     #[test]
     fn typed_quote_patches_match_the_indexed_writes() {
         use super::{
-            DateWindow, DatedDelivery, DeliveredTotals, DeliveriesAndPayment, MethodOptions, Minor,
-            PaymentCountries, ShippingPrice,
+            DatedDelivery, DeliveredTotals, DeliveriesAndPayment, DeliveryDays, MethodOptions,
+            Minor, PaymentCountries, ShippingPrice,
         };
         use veyndo_core::document::merge;
         use veyndo_core::document_slot::field;
@@ -612,11 +674,7 @@ mod tests {
         merge(
             first,
             DatedDelivery {
-                delivery_date: DateWindow {
-                    earliest: "2026-01-01".into(),
-                    latest: "2026-01-03".into(),
-                    basis: "calendar-days",
-                },
+                delivery_date: DeliveryDays::counted("2026-01-01".into(), "2026-01-03".into()),
             },
         )
         .unwrap();

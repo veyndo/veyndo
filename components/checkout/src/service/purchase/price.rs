@@ -4,8 +4,9 @@
 //! without a lock: `commit` proves by the content clock of each product that neither changed.
 use super::{Locked, Priced};
 use crate::domain::cart_quote::quote_with;
-use crate::domain::quote_view::{digital, quote_view};
+use crate::domain::quote_view::quote_view;
 use crate::domain::tax_lines::tax_products;
+use crate::domain::travel::requires_shipping;
 use crate::ports::procurement;
 use crate::ports::{LockedQuote, Purchase};
 use crate::ports::{Pricing, without_promotions};
@@ -151,7 +152,7 @@ pub(super) async fn run<'a, P: Purchase>(
         .await?;
     if selected.shipping_method_id != "pickup"
         && selected.address.is_none()
-        && !ps.iter().all(|p| digital(&p.extra))
+        && requires_shipping(&c.data.items, &ps)
     {
         return Err(bad("Delivery address required"));
     }

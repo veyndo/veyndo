@@ -359,7 +359,7 @@ fn cart_summary(cart: &storefront_islands::CartView) -> Node {
         ("shipping", cart.shipping.is_some()),
         ("tax", cart.tax.is_some()),
         ("total", true),
-        ("delivery", cart.delivery.is_some()),
+        ("deliveries", true),
     ];
     for (key, _) in present.into_iter().filter(|(_, present)| *present) {
         node = node.bind(key, &format!("/cart/{key}"));

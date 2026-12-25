@@ -73,6 +73,9 @@ struct Quote {
     line_items: Vec<Line>,
     #[serde(deserialize_with = "lenient")]
     checkout: Selection,
+    /// Whether anything of the cart travels, as the shop decided it.
+    #[serde(deserialize_with = "lenient")]
+    requires_shipping: Option<bool>,
 }
 
 #[derive(Deserialize, Default)]
@@ -174,9 +177,13 @@ pub(super) async fn session(a: &App, h: &RequestContext, c: &StoredCart) -> Resu
         )
         .await?,
     );
+    // Of a cart of which nothing travels there is no method to choose, and no address the session waits for.
+    let ships = q.requires_shipping != Some(false);
+    let method = q.checkout.shipping_method_id.as_ref().filter(|_| ships);
     let fulfillment: Vec<Value> = options
         .shipping
         .iter()
+        .filter(|_| ships)
         .map(|s| {
             let amount = s
                 .get("priceMinor")
@@ -186,7 +193,7 @@ pub(super) async fn session(a: &App, h: &RequestContext, c: &StoredCart) -> Resu
         })
         .collect();
     let ready = q.checkout.customer_email.is_some()
-        && q.checkout.address.as_ref().is_some_and(Value::is_object)
+        && (!ships || q.checkout.address.as_ref().is_some_and(Value::is_object))
         && !c.data.items.is_empty();
     let status = match c.status.as_str() {
         "completed" => "completed",
@@ -209,8 +216,8 @@ pub(super) async fn session(a: &App, h: &RequestContext, c: &StoredCart) -> Resu
             total("total", "Total", payable),
         ],
         "fulfillment_options": fulfillment,
-        "selected_fulfillment_options": q.checkout.shipping_method_id.iter().map(|id| json!({"type":"shipping","shipping":{"option_id":id}})).collect::<Vec<_>>(),
-        "fulfillment_option_id": q.checkout.shipping_method_id,
+        "selected_fulfillment_options": method.iter().map(|id| json!({"type":"shipping","shipping":{"option_id":id}})).collect::<Vec<_>>(),
+        "fulfillment_option_id": method,
         "messages": [],
         "links": [],
         "capabilities": {"payment":{"credentials":["shared_payment_token","network_token"]}},

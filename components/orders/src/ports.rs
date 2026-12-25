@@ -147,8 +147,11 @@ pub(crate) fn reservations() -> veyndo_core::Result<&'static dyn OrderReservatio
 }
 
 mod accounts;
+mod sold_offers;
 pub(crate) use accounts::accounts;
 pub use accounts::{OrderAccounts, RedactedBuyer, install_accounts};
+pub(crate) use sold_offers::offers;
+pub use sold_offers::{SoldOffers, install_offers};
 
 /// Shipping operations are supplied by the selected provider.
 pub trait ParcelAllocation: Send + Sync {

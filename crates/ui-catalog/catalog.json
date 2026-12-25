@@ -1845,9 +1845,33 @@
             "type": "object",
             "properties": {
               "earliest": { "type": "string", "maxLength": 40 },
-              "latest": { "type": "string", "maxLength": 40 }
+              "latest": { "type": "string", "maxLength": 40 },
+              "startsAt": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pickup": { "type": "boolean" }
             },
             "required": ["earliest", "latest"]
+          },
+          "deliveries": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "earliest": { "type": "string", "maxLength": 40 },
+                "latest": { "type": "string", "maxLength": 40 },
+                "startsAt": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "pickup": { "type": "boolean" }
+              },
+              "required": ["earliest", "latest"]
+            }
           },
           "priceKind": {
             "default": "gross",
@@ -1867,7 +1891,8 @@
         "shipping",
         "tax",
         "total",
-        "delivery"
+        "delivery",
+        "deliveries"
       ],
       "slots": {},
       "events": {
@@ -1916,6 +1941,7 @@
           "tax",
           "total",
           "delivery",
+          "deliveries",
           "priceKind",
           "busy",
           "action"

@@ -712,7 +712,7 @@
       "GET /ucp/2026-10-13/b2b-negotiation.json",
       "POST /ucp/v1/checkout-sessions/{id}/b2b/{operation}"
     ],
-    "sourceHash": "30c1513329d6a4b94beb5b52aead215c78fbf97096eb7d8a208b8ceaa93ba201",
+    "sourceHash": "9dbc33c5c5202630a2eacf29b4c7a4aeacf6feab451cfcb10ee3591b0798aee7",
     "studio": [
       "components/b2b/ui/admin/b2b/studio-extension.ts"
     ],
@@ -1348,7 +1348,7 @@
       "POST /store-api/checkout/session-quote",
       "POST /store-api/checkout/session-receipt"
     ],
-    "sourceHash": "5e79cc48973eb939dd06223e07bec8ff2c100f0d8b9a3c5d398153ccb650509a",
+    "sourceHash": "6ef22985a1f941f8b6c343b3f3b130f33c8a3457f7bd57f541ba208adf2ce727",
     "studio": [],
     "surfaces": [
       "storefront"
@@ -1702,7 +1702,7 @@
       "PUT /store-api/account/profile",
       "POST /store-api/account/register"
     ],
-    "sourceHash": "92fde3da34f6932edb3384599270a05a207a73a421b3a0a63d7fe99a0359b99e",
+    "sourceHash": "5346d1cb3b779f39e31c69ad4cb42a2eaa43b9c13da238475e06e5604932fed1",
     "studio": [
       "components/customers/ui/admin/customers/studio-extension.ts"
     ],
@@ -2049,7 +2049,7 @@
       "POST /store-api/commerce/ops/psp/webhook",
       "GET /store-api/commerce/tasks/{profile}"
     ],
-    "sourceHash": "353ce19c1b21f25dc25644c95dfcf1a462365b93f3238a2d8a64f2a251e247e9",
+    "sourceHash": "c69a6630830a5fad00a84fb674d7ed13657f9bcec034ef2720a8bc2d16099dc4",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -3532,7 +3532,7 @@
         }
       ]
     },
-    "contractHash": "8a73c3c0a447c5b1d56c55e7f085347c534c3c03075ba937304b796d769ca160",
+    "contractHash": "ede9f829d2d8b2378f07edc44028746de0db9031a7e18d4a11a8817d28224bb1",
     "events": [
       "agreement.committed.v1.json",
       "commerce.model.compiled.v1.json",
@@ -3862,7 +3862,8 @@
       "veyndo_orders::ports::OrderReservations",
       "veyndo_orders::ports::ParcelAllocation",
       "veyndo_orders::ports::Payments",
-      "veyndo_orders::ports::PurchaseBudgets"
+      "veyndo_orders::ports::PurchaseBudgets",
+      "veyndo_orders::ports::SoldOffers"
     ],
     "routes": [
       "POST /api/merchant/commerce/agreements",
@@ -3913,7 +3914,7 @@
       "GET /store-api/company-logo/{id}",
       "GET /store-api/orders/{order}/downloads/{asset}"
     ],
-    "sourceHash": "08133ab0b65139fa1ee189306c73c90572b1c6a78530ada49975adb92af45f6e",
+    "sourceHash": "d282b609ec09c8badedbbed7ed585d2cfbc303d6514f86ce22b86d7b7b96d360",
     "studio": [
       "components/orders/ui/admin/modular/studio-extension.ts",
       "components/orders/ui/admin/orders/studio-extension.ts"
@@ -4696,7 +4697,7 @@
       "POST /api/merchant/quote",
       "GET /store-api/currencies"
     ],
-    "sourceHash": "ef8c8e3fa2059a5bb7d5de5b7aaaa438dfc458457ef15cceedd6268a4f58e2d7",
+    "sourceHash": "8dfb471b07587df3df5f37348ae405a7c0dd93b18b6d1740d5fc0f3b0d4f8e85",
     "studio": [],
     "surfaces": [],
     "tables": [
@@ -4817,7 +4818,7 @@
       "POST /ucp/v1/checkout-sessions/{id}/complete",
       "GET /ucp/v1/products/{id}/facts"
     ],
-    "sourceHash": "d5af68b9affe1fbbb6ba571b391c2952ae86ee1ee3dd8df2b82f886524e1f17f",
+    "sourceHash": "c8093bd0e4a292a724633eece0d1de07883c33062a3f0be322e8c507a78ed3a4",
     "studio": [],
     "surfaces": [],
     "tables": [],

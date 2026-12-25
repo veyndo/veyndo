@@ -7,7 +7,14 @@ import { offerRefusal } from "../../shared/i18n/offer-errors-i18n";
 /** What the element shows of the cart; the shop computed every amount. */
 export type EmbeddedCart = Pick<
   Cart,
-  "token" | "revision" | "lineItems" | "discounts" | "price" | "shippingCosts"
+  | "token"
+  | "revision"
+  | "lineItems"
+  | "discounts"
+  | "price"
+  | "shippingCosts"
+  | "requiresShipping"
+  | "deliveries"
 >;
 
 export type EmbeddedShop = {

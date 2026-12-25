@@ -16,6 +16,7 @@ import {
   Field,
   TextInput,
 } from "../../../../../frontend/src/kit/ui";
+import { momentText } from "../../../../../frontend/src/kit/storefront";
 import type { OrderAction } from "./OrderWorkflow";
 export default function OrderPaymentDelivery({
   order,
@@ -115,6 +116,12 @@ export default function OrderPaymentDelivery({
               </strong>
               <Badge>{o(d.state)}</Badge>
             </div>
+            {d.deliveryDate?.startsAt !== undefined && (
+              <p>
+                {o("neededFrom")}:{" "}
+                {momentText(locale, d.deliveryDate.startsAt, { year: true })}
+              </p>
+            )}
             <ul className="shipment-positions">
               {(d.positions ?? []).map((p: ShipmentPosition) => (
                 <li key={p.id}>
@@ -212,7 +219,7 @@ export default function OrderPaymentDelivery({
           </div>
         ))
       ) : (
-        <p>{o("digital")}</p>
+        <p>{o("nothingShipped")}</p>
       )}
     </Card>
   );

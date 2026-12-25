@@ -648,6 +648,18 @@ export const operationWords = {
     "Produit virtuel (téléchargement)",
     "Producto virtual (descarga)",
   ],
+  nothingShipped: [
+    "Nothing of this order is shipped.",
+    "Zu dieser Bestellung wird nichts verschickt.",
+    "Rien de cette commande n’est expédié.",
+    "De este pedido no se envía nada.",
+  ],
+  neededFrom: [
+    "Needed from",
+    "Gebraucht ab",
+    "Nécessaire à partir du",
+    "Se necesita desde",
+  ],
   digitalHint: [
     "Publish a download before selling. Digital-only orders have no shipping costs or delivery.",
     "Vor dem Verkauf einen Download veröffentlichen. Rein digitale Bestellungen haben keine Versandkosten oder Lieferung.",

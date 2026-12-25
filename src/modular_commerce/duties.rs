@@ -266,6 +266,14 @@ impl Records {
         })
     }
 
+    /// When work without a record is done: in the one time everything else of the order is booked for.
+    fn work_starts(&self) -> Option<i64> {
+        let booked = self.windows.values().map(|window| window.starts_at);
+        let hired = self.rentals.values().filter_map(|rental| rental.starts_at);
+        let starts: BTreeSet<i64> = booked.chain(hired).collect();
+        (starts.len() == 1).then(|| starts.first().copied())?
+    }
+
     /// When a step is due: a rental starts and comes back at its agreed times, a booked window begins at its start. `lent_apart`
     /// says that a step of its own has yet to hand the rental over.
     fn due(&self, type_uri: &str, id: &str, lent_apart: bool) -> Option<i64> {
@@ -456,8 +464,11 @@ fn duties(
                 .chain(first.map(|first| first.node_key.clone()))
                 .collect();
             let agreed = moments.get(&node.node_key).cloned().unwrap_or_default();
-            let own =
-                record.and_then(|record| records.due(&node.type_uri, record, first.is_some()));
+            let own = if kind == Some(LineKind::Service) && node.type_uri != ACCEPT_SERVICE {
+                records.work_starts()
+            } else {
+                record.and_then(|record| records.due(&node.type_uri, record, first.is_some()))
+            };
             let due_at = own.or(agreed.due_at).filter(|_| is_open(node.state));
             Duty {
                 node_key: node.node_key.clone(),

@@ -14,7 +14,16 @@ import AccountDownloads from "./AccountDownloads";
 import ConfigurationSummary from "../../../../../frontend/src/shared/apps/ConfigurationSummary";
 import { configurationSnapshots } from "../../../../../frontend/src/shared/api/configuration-types";
 import type { CustomerOrder, CustomerDownload } from "./account-types";
-import { cartSummary } from "../../../../../frontend/src/kit/storefront";
+import {
+  arrivalText,
+  cartSummary,
+} from "../../../../../frontend/src/kit/storefront";
+import {
+  arrivals,
+  goesToAnAddress,
+  isPickup,
+  shippingCost,
+} from "../../../../../frontend/src/shared/commerce/arrivals";
 import { agreedTerms } from "../../../../../frontend/src/shared/commerce/agreed-terms";
 import { lineKey } from "../../../../../frontend/src/shared/commerce/cart-offers";
 const Summary = cartSummary.Component;
@@ -152,7 +161,10 @@ export default function AccountOrderDetail({
                 }))}
                 subtotal={order.cart.price.positionPrice}
                 discounts={[]}
-                shipping={order.cart.shippingCosts.totalPrice}
+                shipping={shippingCost({
+                  ...order.cart,
+                  deliveries: order.deliveries,
+                })}
                 tax={order.cart.price.tax}
                 total={order.cart.price.totalPrice}
                 renderLineDetail={(lineId) => {
@@ -168,12 +180,10 @@ export default function AccountOrderDetail({
                 }}
               />
             </section>
-            <section className="account-panel">
-              <h3>{a("shipping")}</h3>
-              {!order.deliveries?.length ? (
-                <p>{a("digitalOrder")}</p>
-              ) : (
-                order.deliveries.map((delivery, index) => (
+            {!!order.deliveries?.length && (
+              <section className="account-panel">
+                <h3>{a("shipping")}</h3>
+                {order.deliveries.map((delivery, index) => (
                   <article className="account-delivery" key={index}>
                     <div className="account-order-heading">
                       <strong>{delivery.shippingMethod.name}</strong>
@@ -181,18 +191,20 @@ export default function AccountOrderDetail({
                         {stateLabel(delivery.state)}
                       </span>
                     </div>
-                    <p>
-                      {a("deliveryWindow")}:{" "}
-                      {date(delivery.deliveryDate?.earliest)} –{" "}
-                      {date(delivery.deliveryDate?.latest)}
-                    </p>
+                    {arrivals([delivery]).map((arrival) => (
+                      <p key={arrival.earliest}>
+                        {arrivalText(locale, arrival)}
+                      </p>
+                    ))}
                     {delivery.trackingCode ? (
                       <p>
                         {a("trackingCode")}:{" "}
                         <strong>{delivery.trackingCode}</strong>
                       </p>
                     ) : (
-                      <p className="account-muted">{a("noTracking")}</p>
+                      !isPickup(delivery) && (
+                        <p className="account-muted">{a("noTracking")}</p>
+                      )
                     )}
                     {delivery.trackingUrl?.startsWith("https://") &&
                       safeRichUrl(delivery.trackingUrl) && (
@@ -206,18 +218,20 @@ export default function AccountOrderDetail({
                         </a>
                       )}
                   </article>
-                ))
-              )}
-            </section>
+                ))}
+              </section>
+            )}
             <div className="customer-address-grid">
               <section className="account-panel">
                 <h3>{c("billingAddress")}</h3>
                 <AddressCard address={order.billingAddress} />
               </section>
-              <section className="account-panel">
-                <h3>{c("shippingAddress")}</h3>
-                <AddressCard address={order.shippingAddress} />
-              </section>
+              {goesToAnAddress({ deliveries: order.deliveries ?? [] }) && (
+                <section className="account-panel">
+                  <h3>{c("shippingAddress")}</h3>
+                  <AddressCard address={order.shippingAddress} />
+                </section>
+              )}
             </div>
             <section className="account-panel">
               <h3>{a("documents")}</h3>

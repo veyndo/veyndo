@@ -10,6 +10,7 @@ pub mod kernel_ledger;
 pub mod kernel_steps;
 pub mod logo_image;
 pub mod obligations;
+pub mod older_orders;
 pub mod open_obligations;
 pub mod order_fields;
 pub mod order_machine;
@@ -28,3 +29,4 @@ pub mod returns;
 #[cfg(test)]
 mod returns_tests;
 pub mod shown_facts;
+pub mod sold_parts;

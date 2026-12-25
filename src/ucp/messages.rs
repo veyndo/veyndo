@@ -49,7 +49,7 @@ pub(super) fn content(code: &str, locale: &str) -> &'static str {
             "Continue in merchant checkout to approve the external payment. An order exists but payment is not confirmed."
         }
         (_, "de") => {
-            "Prüfe Lieferadresse, Zahlungsart und Endbetrag im Händler-Checkout vor dem Abschluss."
+            "Prüfe Adresse, Zahlungsart und Endbetrag im Händler-Checkout vor dem Abschluss."
         }
         (_, "es") => {
             "Revisa la dirección, el método de pago y el importe final en el checkout antes de completar la compra."
@@ -58,7 +58,7 @@ pub(super) fn content(code: &str, locale: &str) -> &'static str {
             "Vérifiez l’adresse, le moyen de paiement et le montant final dans le checkout avant de terminer."
         }
         (_, _) => {
-            "Review delivery address, payment method and final amount in merchant checkout before completion."
+            "Review the address, payment method and final amount in merchant checkout before completion."
         }
     }
 }

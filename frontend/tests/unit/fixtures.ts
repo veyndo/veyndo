@@ -35,6 +35,7 @@ export const cart: Cart = {
   shippingCosts: { totalPrice: 0 },
   availableShippingMethods: [],
   availablePaymentMethods: [],
+  requiresShipping: true,
   deliveries: [],
   price: {
     positionPrice: 0,

@@ -6,6 +6,7 @@ import type {
 } from "../../../../../frontend/src/shared/api/shop-api";
 import { useShopText } from "../../../../../frontend/src/shared/i18n/shop-i18n";
 import { useCheckoutText } from "../../../../../frontend/src/shared/i18n/checkout-i18n";
+import { somethingTravels } from "../../../../../frontend/src/shared/commerce/arrivals";
 export default function CheckoutMethods({
   cart,
   selection,
@@ -32,11 +33,15 @@ export default function CheckoutMethods({
   return (
     <div className="checkout-methods">
       {[
-        {
-          key: "shippingMethodId" as const,
-          title: s("shipping"),
-          methods: shipping,
-        },
+        ...(somethingTravels(cart)
+          ? [
+              {
+                key: "shippingMethodId" as const,
+                title: s("shipping"),
+                methods: shipping,
+              },
+            ]
+          : []),
         {
           key: "paymentMethodId" as const,
           title: s("payment"),

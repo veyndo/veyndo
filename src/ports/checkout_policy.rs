@@ -2,16 +2,33 @@
 use crate::modular_commerce::{offer_texts, sale};
 use serde_json::Value;
 use sqlx::PgConnection;
-use veyndo_checkout::domain::cart_quote::OfferTerms;
 use veyndo_core::bad;
 use veyndo_core::{PortFuture, RequestContext, Result, State};
 use veyndo_marketing::{
     service::{channels, conditions},
     store::channel_admission,
 };
+use veyndo_orders::domain::sold_parts::OfferTerms;
 use veyndo_pricing::catalog::Product;
+use veyndo_pricing::offer::OfferLineRef;
 use veyndo_shop::types::cart::{Item, StoredCart};
 pub(super) struct Policy;
+impl veyndo_orders::ports::SoldOffers for Policy {
+    fn usage<'a>(
+        &'a self,
+        conn: &'a mut PgConnection,
+        tenant: &'a str,
+        sold: &'a [OfferLineRef],
+    ) -> PortFuture<'a, OfferTerms> {
+        Box::pin(async move {
+            let lines = sold.iter().collect();
+            let mut terms = offer_texts::of_lines(conn, tenant, lines, "", "").await?;
+            // An order keeps the name its offer was sold under.
+            terms.names.clear();
+            Ok(terms)
+        })
+    }
+}
 impl veyndo_checkout::ports::CheckoutPolicy for Policy {
     fn channel<'a>(
         &'a self,
@@ -47,7 +64,11 @@ impl veyndo_checkout::ports::CheckoutPolicy for Policy {
         locale: &'a str,
         main: &'a str,
     ) -> PortFuture<'a, OfferTerms> {
-        Box::pin(offer_texts::of_cart(conn, tenant, items, locale, main))
+        let sold = items
+            .iter()
+            .filter_map(|item| item.offer.as_ref())
+            .collect();
+        Box::pin(offer_texts::of_lines(conn, tenant, sold, locale, main))
     }
     fn catalog_scope<'a>(
         &'a self,

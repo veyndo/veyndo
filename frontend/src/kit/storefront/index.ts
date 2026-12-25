@@ -24,6 +24,7 @@ export {
   recordKindText,
   money,
   momentText,
+  arrivalText,
   dateText,
   dueDayText,
   windowText,
@@ -34,6 +35,7 @@ export {
   perPeriodText,
   day,
 } from "./storefront-i18n";
+export type { Arrival } from "./storefront-i18n";
 export {
   registerPartElements,
   addToCartEvent,

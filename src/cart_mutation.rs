@@ -91,6 +91,7 @@ struct PreviewQuote {
     #[serde(deserialize_with = "lenient")]
     checkout: PreviewCheckout,
     shipping_costs: Value,
+    requires_shipping: Value,
     #[serde(deserialize_with = "lenient")]
     deliveries: Vec<Value>,
 }
@@ -102,7 +103,7 @@ struct PreviewCheckout {
     country: Value,
 }
 
-/// The first quoted delivery: its date and method name.
+/// The first quoted delivery: its date and method name. A cart of which nothing travels has none.
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 struct PreviewDelivery {
@@ -136,6 +137,7 @@ pub(crate) async fn preview_items(
         json!({"revision":c.revision,"review":cart_edit::review_digest(&c,&q),
         "lineItems":quote.line_items,"price":quote.price,"country":quote.checkout.country,
         "shippingCosts":quote.shipping_costs,
+        "requiresShipping":quote.requires_shipping,
         "delivery":first.delivery_date,
         "shippingMethod":first.shipping_method.name}),
     )

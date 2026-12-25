@@ -608,11 +608,14 @@ pub fn take(order: &mut Value, wanted: Wanted<'_>) -> Result<Option<Taken>> {
         }
     }
     let goods = under_contract(&ordered, &earlier);
-    // What is in no parcel, such as a digital article, is withdrawn without anything to keep back.
+    let everything = wanted.positions.is_empty() && wanted.parts.is_empty();
+    // What is in no parcel, such as a digital article, is withdrawn without anything to keep back. A booked time or work
+    // goes with its whole part or with the whole order.
     let mut left = unshipped(&ordered, &earlier);
     let mut loose = left.clone();
     loose.retain(|id, quantity| {
-        *quantity > 0 && (!elsewhere(&ordered, id) || wanted.parts.contains(id))
+        let goes = everything || !elsewhere(&ordered, id) || wanted.parts.contains(id);
+        *quantity > 0 && goes
     });
     let mut available = if wanted.from_buyer {
         BTreeMap::new()
@@ -634,7 +637,6 @@ pub fn take(order: &mut Value, wanted: Wanted<'_>) -> Result<Option<Taken>> {
         }
         *left.entry(id).or_default() += quantity;
     }
-    let everything = wanted.positions.is_empty() && wanted.parts.is_empty();
     let chosen = if everything {
         available.clone()
     } else {

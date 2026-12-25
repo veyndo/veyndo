@@ -131,8 +131,8 @@ pub async fn check_locked(
     require(&policy, "buy")?;
     catalog_guard(conn, c, &policy).await?;
     let (period, spent) = usage(conn, c, &policy, true).await?;
-    let price = view::<PreviewQuote>(q).price;
-    if price.currency.as_deref() != Some(policy.unit.currency.as_str()) {
+    let quote: PreviewQuote = view(q);
+    if quote.price.currency.as_deref() != Some(policy.unit.currency.as_str()) {
         return Err(conflict(
             "Company budget currency differs; select the unit currency",
         ));
@@ -145,7 +145,9 @@ pub async fn check_locked(
         ));
     }
     let selection = veyndo_shop::types::cart::selection(&c.data);
+    // Nobody chose how nothing is sent.
     if (!policy.unit.allowed_shipping.is_empty()
+        && quote.requires_shipping != Some(false)
         && !policy
             .unit
             .allowed_shipping
@@ -231,12 +233,14 @@ pub async fn record(
     };
     crate::store::organization::event(conn, &c.tenant, &completed).await
 }
-/// The quote total a company budget preview checks.
+/// The quote total a company budget preview checks, and whether anything of the quote is shipped.
 #[derive(Deserialize, Default)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 struct PreviewQuote {
     #[serde(deserialize_with = "lenient")]
     price: PreviewPrice,
+    #[serde(deserialize_with = "lenient")]
+    requires_shipping: Option<bool>,
 }
 
 /// The currency and total of a previewed quote.

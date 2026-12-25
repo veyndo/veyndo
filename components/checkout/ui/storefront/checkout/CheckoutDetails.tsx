@@ -12,6 +12,7 @@ import {
 } from "../../../../../frontend/src/shared/customer/customer-types";
 import { useCustomerText } from "../../../../../frontend/src/shared/i18n/customer-i18n";
 import { useCheckoutText } from "../../../../../frontend/src/shared/i18n/checkout-i18n";
+import { somethingTravels } from "../../../../../frontend/src/shared/commerce/arrivals";
 import CheckoutMethods from "./CheckoutMethods";
 import CheckoutIdentity from "./CheckoutIdentity";
 export default function CheckoutDetails({
@@ -32,13 +33,16 @@ export default function CheckoutDetails({
   const { c } = useCustomerText();
   const { x } = useCheckoutText();
   const [book, setBook] = useState<AddressList>(),
-    [same, setSame] = useState(
+    [sameChosen, setSame] = useState(
       !selection.address ||
         JSON.stringify(selection.address) ===
           JSON.stringify(selection.billingAddress),
     ),
     [saving, setSaving] = useState(false),
     [error, setError] = useState("");
+  // A purchase nothing travels in has one address, the one of the invoice.
+  const ships = somethingTravels(cart);
+  const same = sameChosen || !ships;
   useEffect(() => {
     setSame(
       !cart.checkout.address ||
@@ -177,23 +181,25 @@ export default function CheckoutDetails({
             })
           }
         />
-        <label className="customer-checkbox">
-          <input
-            type="checkbox"
-            checked={same}
-            onChange={(e) => {
-              setSame(e.target.checked);
-              if (e.target.checked)
-                onChange({
-                  address: selection.billingAddress,
-                  shippingAddressId: selection.billingAddressId,
-                  country:
-                    selection.billingAddress?.country ?? selection.country,
-                });
-            }}
-          />
-          {c("sameAddress")}
-        </label>
+        {ships && (
+          <label className="customer-checkbox">
+            <input
+              type="checkbox"
+              checked={same}
+              onChange={(e) => {
+                setSame(e.target.checked);
+                if (e.target.checked)
+                  onChange({
+                    address: selection.billingAddress,
+                    shippingAddressId: selection.billingAddressId,
+                    country:
+                      selection.billingAddress?.country ?? selection.country,
+                  });
+              }}
+            />
+            {c("sameAddress")}
+          </label>
+        )}
         {!same && (
           <>
             {selector("shipping")}
@@ -214,7 +220,7 @@ export default function CheckoutDetails({
             />
           </>
         )}
-        <h3>{x("methods")}</h3>
+        {ships && <h3>{x("methods")}</h3>}
         <CheckoutMethods
           cart={cart}
           selection={selection}

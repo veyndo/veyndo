@@ -13,6 +13,7 @@ import {
 } from "./customer-session";
 import { browserCredential } from "./browser-session";
 import type { ConfigurationSnapshot } from "./configuration-types";
+import type { DeliveryDate } from "../commerce/arrivals";
 import type { UsageTariff } from "../commerce/offer-model";
 export type CurrencyDefinition = {
   code: string;
@@ -166,7 +167,7 @@ export type Order = {
     trackingCode?: string;
     trackingUrl?: string;
     shippingMethod: Shipping;
-    deliveryDate: { earliest: string; latest: string };
+    deliveryDate: DeliveryDate;
   }[];
 };
 /** The part of a published offer a cart line stands for. */
@@ -243,7 +244,9 @@ export type Cart = {
   paymentMethodOptions?: Payment[];
   availableShippingMethods: Shipping[];
   availablePaymentMethods: Payment[];
-  deliveries: { deliveryDate: { earliest: string; latest: string } }[];
+  /** Whether anything of the cart travels; without it no method and no address of a delivery is asked for. */
+  requiresShipping?: boolean;
+  deliveries: { deliveryDate: DeliveryDate; shippingMethod?: Shipping }[];
   /** The payment term of the chosen method and the last day to pay. */
   paymentTerms?: { netDays: number; dueDate: string };
   price: {

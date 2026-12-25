@@ -2,6 +2,7 @@
 use crate::domain::order_fields::order_fields;
 use crate::domain::order_patches::CreatedAt;
 use crate::ports::accounts;
+use crate::service::older_orders::{self, Reader};
 use crate::store::account_orders;
 use crate::store::machine::machine;
 use axum::Json;
@@ -29,8 +30,15 @@ pub async fn owned(
     id: Option<&str>,
     after: Option<&str>,
 ) -> Result<Vec<Value>> {
-    Ok(account_orders::owned(a, t, email, id, after)
-        .await?
+    let mut rows = account_orders::owned(a, t, email, id, after).await?;
+    for (order, _) in &mut rows {
+        if id.is_some() {
+            older_orders::complete_for_page(a, t, order, Reader::Buyer).await?;
+        } else {
+            older_orders::complete_in_list(order)?;
+        }
+    }
+    Ok(rows
         .iter()
         .map(|(data, time)| project(data, time))
         .collect())

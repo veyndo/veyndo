@@ -468,6 +468,7 @@ flowchart LR
 Receipt creation remains a merchant operation; shoppers download documents already
 issued by the shop. An invoice names for each part of an offer the booked time and the price rule in the
 words of the order page, and a delivery note the time; a part billed by use says so instead of a zero amount.
+An order of which nothing travels has no shipping costs on its invoice.
 Tracking links are supplied by merchants as `trackingUrl` alongside
 `trackingCode` in delivery transitions, through the existing revision/idempotency/event
 path. URLs must be HTTPS without embedded credentials, backslashes or control lines;

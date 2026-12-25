@@ -9,6 +9,7 @@ use veyndo_checkout::store::carts::{self, CartRow};
 use veyndo_checkout::store::procurement_carts;
 use veyndo_core::{PortFuture, State};
 use veyndo_customers::store::procurement_accounts;
+use veyndo_orders::service::older_orders::{self, Reader};
 use veyndo_orders::store::unit_orders;
 use veyndo_shop::types::cart::StoredCart;
 
@@ -121,8 +122,15 @@ impl Records for ProcurementRecords {
         id: Option<&'a str>,
     ) -> PortFuture<'a, Vec<UnitOrder>> {
         Box::pin(async move {
-            Ok(unit_orders::orders(conn, tenant, unit, id)
-                .await?
+            let mut orders = unit_orders::orders(conn, tenant, unit, id).await?;
+            for order in &mut orders {
+                if id.is_some() {
+                    older_orders::complete(conn, tenant, &mut order.data, Reader::Buyer).await?;
+                } else {
+                    older_orders::complete_in_list(&mut order.data)?;
+                }
+            }
+            Ok(orders
                 .into_iter()
                 .map(|o| UnitOrder {
                     data: o.data,

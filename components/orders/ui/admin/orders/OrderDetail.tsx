@@ -1,5 +1,9 @@
 /** Order workspace: server actions, exact-once commands, provider progress and visible event history. */
-import { AgreedTerms } from "../../../../../frontend/src/shared/commerce/agreed-terms";
+import { storefrontText } from "../../../../../frontend/src/kit/storefront";
+import {
+  AgreedTerms,
+  agreedTerms,
+} from "../../../../../frontend/src/shared/commerce/agreed-terms";
 import { lineKey } from "../../../../../frontend/src/shared/commerce/cart-offers";
 import { forApps } from "../../../../../frontend/src/shared/api/types";
 
@@ -290,7 +294,12 @@ export default function OrderDetail({
                   />
                 </div>
                 <span>× {item.quantity}</span>
-                <strong>{money(item.price.totalPrice)}</strong>
+                <strong>
+                  {agreedTerms(item.offer, locale).byUsage &&
+                  !item.price.totalPrice
+                    ? storefrontText(locale)("priceByUsage")
+                    : money(item.price.totalPrice)}
+                </strong>
               </div>
             ))}
           </div>
@@ -303,8 +312,8 @@ export default function OrderDetail({
                 }
               />
             </div>
-            {/* The buyer of a sale that was paid at the register took the goods along. */}
-            {!order.workflow?.atRegister && (
+            {/* The buyer of a sale that was paid at the register took the goods along, and of a booking nothing is sent. */}
+            {!order.workflow?.atRegister && !!order.deliveries.length && (
               <div>
                 <small className="orders-eyebrow">{c("shippingAddress")}</small>
                 <AddressCard

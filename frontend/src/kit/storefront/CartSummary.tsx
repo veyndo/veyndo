@@ -2,9 +2,16 @@
 import { z } from "zod";
 import { Button } from "../ui";
 import { amount, currency, definePart, locale, url } from "./contract";
-import { day, money, storefrontText } from "./storefront-i18n";
+import { arrivalText, money, storefrontText } from "./storefront-i18n";
 
 const count = z.number().int().min(1).max(100000);
+/** When goods arrive: a day or a span of days, or the start of the booked time they are needed for. */
+const arrival = z.object({
+  earliest: z.string().max(40),
+  latest: z.string().max(40),
+  startsAt: z.number().int().optional(),
+  pickup: z.boolean().optional(),
+});
 
 export const cartSummary = definePart({
   id: "cart-summary",
@@ -48,9 +55,10 @@ export const cartSummary = definePart({
     shipping: amount.optional(),
     tax: amount.optional(),
     total: amount,
-    delivery: z
-      .object({ earliest: z.string().max(40), latest: z.string().max(40) })
-      .optional(),
+    /** The first delivery, for a host that states only one. */
+    delivery: arrival.optional(),
+    /** Every delivery of the order; none when nothing of it travels. */
+    deliveries: z.array(arrival).max(50).optional(),
     priceKind: z.enum(["gross", "net"]).default("gross"),
     /** Disables the quantity controls while the host waits for the server. */
     busy: z.boolean().default(false),
@@ -61,6 +69,9 @@ export const cartSummary = definePart({
     const m = (value: number) => money(props.locale, props.currency, value);
     const items = props.lines.reduce((n, line) => n + line.quantity, 0);
     const change = props.onQuantity;
+    const arrivals = (
+      props.deliveries ?? (props.delivery ? [props.delivery] : [])
+    ).map((arrival) => arrivalText(props.locale, arrival));
     const counted = (line: (typeof props.lines)[number]) =>
       !!line.byUsage && !line.total;
     return (
@@ -192,14 +203,11 @@ export const cartSummary = definePart({
             <dd>{m(props.total)}</dd>
           </div>
         </dl>
-        {props.delivery && (
-          <p className="vy-sf-delivery">
-            {t("deliveryWindow", {
-              from: day(props.locale, props.delivery.earliest),
-              to: day(props.locale, props.delivery.latest),
-            })}
+        {arrivals.map((text) => (
+          <p className="vy-sf-delivery" key={text}>
+            {text}
           </p>
-        )}
+        ))}
         {props.slot?.("afterTotals")}
         {props.onCheckout && props.lines.length > 0 && (
           <Button type="button" tone="primary" onClick={props.onCheckout}>

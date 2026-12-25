@@ -11,8 +11,10 @@ use crate::foundation::App;
 use axum::Json;
 use axum::extract::{FromRef, Path, Query, State};
 use serde::{Deserialize, Serialize};
+use veyndo_core::document::lenient;
 use veyndo_core::request_context::RequestContext;
 use veyndo_core::shop_scope::header;
+use veyndo_pricing::service::agreed_words::{Agreed, Speech};
 
 /// The fields of a Store API product detail answer the island reads.
 #[derive(Deserialize, Default)]
@@ -294,6 +296,7 @@ pub(crate) struct Quote {
     line_items: Vec<QuoteLine>,
     discounts: Vec<QuoteDiscount>,
     shipping_costs: QuoteAmount,
+    requires_shipping: Option<bool>,
     deliveries: Vec<QuoteDelivery>,
     price: QuotePrice,
     currency_context: CurrencyContext,
@@ -309,6 +312,8 @@ struct QuoteLine {
     purchase_steps: Option<u64>,
     max_purchase: Option<u64>,
     price: QuoteLinePrice,
+    #[serde(deserialize_with = "lenient")]
+    offer: Agreed,
 }
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -332,12 +337,24 @@ struct QuoteAmount {
 #[serde(default, rename_all = "camelCase")]
 struct QuoteDelivery {
     delivery_date: Option<DeliveryWindow>,
+    shipping_method: DeliveryMethod,
 }
-#[derive(Deserialize, Serialize, Default, Debug, PartialEq, Clone)]
+#[derive(Deserialize, Default)]
 #[serde(default)]
+struct DeliveryMethod {
+    id: String,
+}
+/// When goods arrive: a day or a span of days, or the start of the booked time they are needed for.
+#[derive(Deserialize, Serialize, Default, Debug, PartialEq, Clone)]
+#[serde(default, rename_all = "camelCase")]
 pub(crate) struct DeliveryWindow {
     pub earliest: String,
     pub latest: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub starts_at: Option<i64>,
+    /// The buyer collects the goods.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub pickup: bool,
 }
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -365,8 +382,10 @@ pub(crate) struct CartView {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tax: Option<f64>,
     pub total: f64,
+    /// The first delivery, for a part of an earlier release that shows only one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub delivery: Option<DeliveryWindow>,
+    pub deliveries: Vec<DeliveryWindow>,
 }
 #[derive(Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -383,6 +402,10 @@ pub(crate) struct CartLine {
     pub purchase_steps: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_purchase: Option<u64>,
+    /// What was agreed beside the price: the booked time and what a period or usage costs.
+    pub notes: Vec<String>,
+    /// Usage decides the price.
+    pub by_usage: bool,
 }
 #[derive(Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -411,6 +434,7 @@ pub(crate) fn cart_view(quote: &Quote, locale: &str, origin: Option<&str>) -> Op
     let total = quote.price.total_price.and_then(amount)?;
     let locale = quote.locale.clone().unwrap_or_else(|| locale.to_string());
     let language = locale.split(['-', '_']).next().unwrap_or("").to_string();
+    let speech = Speech::of(&language);
     let count = |n: Option<u64>| n.filter(|n| (1..=100_000).contains(n));
     let lines = quote
         .line_items
@@ -428,6 +452,13 @@ pub(crate) fn cart_view(quote: &Quote, locale: &str, origin: Option<&str>) -> Op
                 min_purchase: count(l.min_purchase).unwrap_or(1),
                 purchase_steps: count(l.purchase_steps).unwrap_or(1),
                 max_purchase: count(l.max_purchase),
+                // Nobody knows the clock of an agent's user, so a time is told in UTC and says so.
+                notes: speech
+                    .notes(&l.offer, None)
+                    .iter()
+                    .map(|note| bounded(note, 400))
+                    .collect(),
+                by_usage: speech.counted(&l.offer, 0.).is_some(),
             })
         })
         .collect();
@@ -451,6 +482,17 @@ pub(crate) fn cart_view(quote: &Quote, locale: &str, origin: Option<&str>) -> Op
             })
         })
         .collect();
+    let deliveries: Vec<DeliveryWindow> = (quote.deliveries.iter())
+        .filter_map(|d| Some((d.delivery_date.as_ref()?, d.shipping_method.id == "pickup")))
+        .filter(|(date, _)| !date.earliest.is_empty() && !date.latest.is_empty())
+        .take(50)
+        .map(|(date, pickup)| DeliveryWindow {
+            earliest: bounded(&date.earliest, 40),
+            latest: bounded(&date.latest, 40),
+            starts_at: date.starts_at,
+            pickup,
+        })
+        .collect();
     Some(CartView {
         locale: bounded(&locale, 35),
         currency,
@@ -462,18 +504,12 @@ pub(crate) fn cart_view(quote: &Quote, locale: &str, origin: Option<&str>) -> Op
         lines,
         subtotal: quote.price.position_price.and_then(amount),
         discounts,
-        shipping: quote.shipping_costs.total_price.and_then(amount),
+        shipping: (quote.shipping_costs.total_price.and_then(amount))
+            .filter(|_| quote.requires_shipping != Some(false)),
         tax: quote.price.tax.and_then(amount),
         total,
-        delivery: quote
-            .deliveries
-            .first()
-            .and_then(|d| d.delivery_date.clone())
-            .filter(|w| !w.earliest.is_empty() && !w.latest.is_empty())
-            .map(|w| DeliveryWindow {
-                earliest: bounded(&w.earliest, 40),
-                latest: bounded(&w.latest, 40),
-            }),
+        delivery: deliveries.first().cloned(),
+        deliveries,
     })
 }
 
@@ -608,6 +644,39 @@ mod tests {
         assert!(json["lines"][0].get("url").is_none());
         assert!(cart_view(&Quote::default(), "en-GB", None).is_none());
         assert!(amount(-0.0).unwrap().is_sign_positive());
+    }
+
+    #[test]
+    fn a_booking_is_shown_with_its_time_and_without_a_parcel() {
+        // Wednesday, 30 December 2026, eight in the morning in Berlin, for twelve hours.
+        let (start, end) = (1_798_614_000, 1_798_657_200);
+        let line = |id: &str, offer: Value| json!({"id":id,"label":id,"quantity":1,"price":{"totalPrice":0.0},"offer":offer});
+        let mut cart = json!({"locale":"de-DE","requiresShipping":false,"deliveries":[],"shippingCosts":{"totalPrice":0},
+            "price":{"currency":"EUR","totalPrice":680.0},"lineItems":[
+                line("room", json!({"charge":"once","time":{"startsAt":start,"endsAt":end,"reserved":true}})),
+                line("power", json!({"charge":"usage","tariff":{"unit":"kWh","minorPerUnit":42}}))]});
+        let shown = |cart: &Value| {
+            let quote: Quote = serde_json::from_value(cart.clone()).unwrap();
+            serde_json::to_value(cart_view(&quote, "de-DE", None).unwrap()).unwrap()
+        };
+        let view = shown(&cart);
+        assert_eq!(
+            view["lines"][0]["notes"],
+            json!(["Mittwoch, 30. Dezember 2026, 7 bis 19 Uhr (UTC)"])
+        );
+        assert_eq!(view["lines"][1]["byUsage"], true);
+        assert!(view.get("shipping").is_none() && view.get("delivery").is_none());
+        assert_eq!(view["deliveries"], json!([]));
+        // The hired camera is collected when its time begins, not today.
+        cart["requiresShipping"] = json!(true);
+        cart["deliveries"] = json!([{"shippingMethod":{"id":"pickup"},"deliveryDate":{"earliest":"2026-12-30","latest":"2026-12-30","basis":"booked-start","startsAt":start}}]);
+        let view = shown(&cart);
+        assert_eq!(view["shipping"], 0.0);
+        assert_eq!(
+            view["deliveries"],
+            json!([{"earliest":"2026-12-30","latest":"2026-12-30","startsAt":start,"pickup":true}])
+        );
+        assert_eq!(view["delivery"], view["deliveries"][0]);
     }
 
     #[test]

@@ -1,4 +1,5 @@
 //! Token-redacted merchant order detail with its activity, and append-only operational notes.
+use crate::service::older_orders::{self, Reader};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use veyndo_core::document::{lenient, merge, view};
@@ -54,6 +55,7 @@ pub async fn detail(a: &State, t: &str, id: &str) -> Result<Value> {
         crate::ports::carts()?.email_of(a, t, &r.cart_id).await?
     };
     let mut v: Value = r.data;
+    older_orders::complete_for_page(a, t, &mut v, Reader::Merchant).await?;
     crate::domain::order_fields::order_fields(&mut v);
     merge(
         &mut v,

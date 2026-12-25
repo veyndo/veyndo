@@ -9,6 +9,7 @@ import {
 } from "../../kit/storefront";
 import { Notice } from "../../kit/ui";
 import { agreedTerms } from "../../shared/commerce/agreed-terms";
+import { arrivals, shippingCost } from "../../shared/commerce/arrivals";
 import { lineKey } from "../../shared/commerce/cart-offers";
 import { OfferFlow } from "../../shared/commerce/offer-flow";
 import { OfferSession } from "../../shared/commerce/offer-session";
@@ -81,7 +82,8 @@ function EmbeddedFlow({
             label: contentText(name, locale, locale) || id,
             amount,
           }))}
-          shipping={cart.shippingCosts.totalPrice}
+          shipping={shippingCost(cart)}
+          deliveries={arrivals(cart.deliveries)}
           total={cart.price.totalPrice}
           onCheckout={() => {
             if (busy) return;

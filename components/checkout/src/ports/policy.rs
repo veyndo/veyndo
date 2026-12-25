@@ -1,10 +1,10 @@
 //! Admission and rule checks required by checkout. Locked reads must use the caller's connection.
-use crate::domain::cart_quote::OfferTerms;
 use serde_json::Value;
 use sqlx::PgConnection;
 use std::sync::OnceLock;
 use veyndo_core::conflict;
 use veyndo_core::{PortFuture, RequestContext, Result, State};
+use veyndo_orders::domain::sold_parts::OfferTerms;
 use veyndo_pricing::catalog::Product;
 use veyndo_shop::types::cart::{Item, StoredCart};
 pub trait CheckoutPolicy: Send + Sync {

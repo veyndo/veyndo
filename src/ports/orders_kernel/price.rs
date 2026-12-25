@@ -4,16 +4,17 @@ use super::opening::Origin;
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
-use veyndo_core::document::{self, lenient};
+use veyndo_core::document::{self, lenient, lenient_list};
 use veyndo_core::{Result, bad};
 use veyndo_kernel::obligation_dag::ObligationNode;
 use veyndo_kernel::terms::{DueRule, PositionAmount, PositionPrice, TermsPosition, period_begin};
 use veyndo_kernel::valuation::{TaxBasis, TaxBreakdown};
 use veyndo_orders::domain::kernel_steps::{
-    CAPTURE_PAYMENT, CONFIRM_DELIVERY, GRANT_ACCESS, HAND_OVER_RENTAL, LineKind, PROVIDE_CAPACITY,
-    RETURN_RENTAL, SHIP_PARCEL, line_of,
+    CAPTURE_PAYMENT, CONFIRM_DELIVERY, GRANT_ACCESS, HAND_OVER_RENTAL, LineKind, PERFORM_SERVICE,
+    PROVIDE_CAPACITY, RETURN_RENTAL, SHIP_PARCEL, line_of,
 };
 use veyndo_orders::domain::obligations::Obligation;
+use veyndo_orders::domain::returns::without_goods;
 use veyndo_pricing::decimal::Decimal;
 
 /// The price of an order in minor units, and the tax inside or on top of it.
@@ -409,12 +410,40 @@ struct Deliveries {
 struct Delivery {
     #[serde(deserialize_with = "lenient")]
     delivery_date: Option<Window>,
+    #[serde(deserialize_with = "lenient_list")]
+    positions: Vec<Position>,
+}
+
+/// The day goods are promised for, and the exact moment when they are needed for a booked time.
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct Window {
+    latest: String,
+    #[serde(deserialize_with = "lenient")]
+    starts_at: Option<i64>,
+}
+
+/// Goods in a delivery or a line of the cart, by the part of an offer they were sold as.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Position {
+    #[serde(deserialize_with = "lenient")]
+    offer: PartSold,
 }
 
 #[derive(Deserialize, Default)]
-#[serde(default)]
-struct Window {
-    latest: String,
+#[serde(default, rename_all = "camelCase")]
+struct PartSold {
+    line_id: String,
+    #[serde(deserialize_with = "lenient")]
+    time: Option<PartTime>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(default, rename_all = "camelCase")]
+struct PartTime {
+    starts_at: i64,
+    ends_at: i64,
 }
 
 /// From the first second of a day to the last one.
@@ -426,14 +455,36 @@ pub(crate) fn promised_day(at: i64) -> Option<String> {
     (at.rem_euclid(86_400) == TO_LAST_SECOND).then(|| day.format("%Y-%m-%d").to_string())
 }
 
-/// The last second of the day an order promises its goods by.
-fn promised_delivery(order: &Value) -> Option<i64> {
-    document::view::<Deliveries>(order)
-        .deliveries?
-        .into_iter()
-        .filter_map(|delivery| period_begin(&delivery.delivery_date?.latest))
-        .map(|day| day + TO_LAST_SECOND)
-        .max()
+/// When an order promises its goods: the last of its deliveries that holds any, and what each line sold in one is promised
+/// for. A delivery of hired goods alone is no parcel; the hire has steps of its own.
+struct Promised {
+    last: Option<i64>,
+    lines: BTreeMap<String, i64>,
+}
+
+fn promised_deliveries(order: &Value) -> Promised {
+    let deliveries = document::view::<Deliveries>(order).deliveries;
+    let hired = without_goods(order);
+    let mut promised = Promised {
+        last: None,
+        lines: BTreeMap::new(),
+    };
+    for (index, delivery) in deliveries.into_iter().flatten().enumerate() {
+        let by = delivery.delivery_date.and_then(|date| {
+            let day = || period_begin(&date.latest).map(|day| day + TO_LAST_SECOND);
+            date.starts_at.or_else(day)
+        });
+        let Some(by) = by else { continue };
+        if hired.get(index) != Some(&true) {
+            promised.last = promised.last.max(Some(by));
+        }
+        let lines = delivery
+            .positions
+            .into_iter()
+            .map(|part| part.offer.line_id);
+        promised.lines.extend(lines.map(|line| (line, by)));
+    }
+    promised
 }
 
 #[derive(Deserialize, Default)]
@@ -448,6 +499,8 @@ struct PaidCart {
 struct Paid {
     #[serde(deserialize_with = "lenient")]
     payment_terms: Option<PaymentTerms>,
+    #[serde(deserialize_with = "lenient_list")]
+    line_items: Vec<Position>,
 }
 
 #[derive(Deserialize, Default)]
@@ -462,8 +515,23 @@ fn payment_term(order: &Value) -> Option<i64> {
     period_begin(&terms.due_date).map(|day| day + TO_LAST_SECOND)
 }
 
-/// When the obligations of an order are due: the price by its payment term, else with the order, goods by the promised day, and what a line grants,
-/// lends or reserves by the bounds of its window. A step without such a date has no due rule.
+/// The times the lines of an order were sold for, by line.
+fn times_of(order: &Value) -> BTreeMap<String, DueBounds> {
+    let lines = document::view::<PaidCart>(order).cart.line_items;
+    let timed = |line: Position| {
+        let time = line.offer.time?;
+        let bounds = (DueRule::At(time.starts_at), DueRule::At(time.ends_at));
+        Some((line.offer.line_id, bounds))
+    };
+    lines.into_iter().filter_map(timed).collect()
+}
+
+/// The start and the end of a booked time.
+type DueBounds = (DueRule, DueRule);
+
+/// When the obligations of an order are due: the price by its payment term, else with the order, goods by the promised day or
+/// the booked time they are needed for, and what a line grants, lends, reserves or does by the bounds of its time. A step
+/// without such a date has no due rule.
 pub(super) fn due_rules(
     order: &Value,
     lines: &[Obligation],
@@ -473,7 +541,8 @@ pub(super) fn due_rules(
     if origin == Origin::History {
         return BTreeMap::new();
     }
-    let delivery = promised_delivery(order).map(DueRule::At);
+    let promised = promised_deliveries(order);
+    let times = times_of(order);
     let with_order = (origin == Origin::Checkout).then_some(DueRule::AfterSecs(0));
     let payment = payment_term(order).map(DueRule::At).or(with_order);
     let mut counts: BTreeMap<LineKind, usize> = BTreeMap::new();
@@ -483,11 +552,17 @@ pub(super) fn due_rules(
         let kind = LineKind::of_fulfilment(&line.fulfilment);
         let count = counts.entry(kind).or_default();
         *count += 1;
-        if let Some(term) = line.term {
-            let bounds = (
-                DueRule::At(term.start_epoch_secs),
-                DueRule::At(term.end_epoch_secs),
-            );
+        let own = line.term.map(|term| {
+            let (start, end) = (term.start_epoch_secs, term.end_epoch_secs);
+            (DueRule::At(start), DueRule::At(end))
+        });
+        // The promise of a service has no time of its own; its line keeps the one the offer was booked for.
+        let work = || {
+            times
+                .get(&line.line_id)
+                .filter(|_| kind == LineKind::Service)
+        };
+        if let Some(bounds) = own.or_else(|| work().copied()) {
             windows.insert(kind.line_name(*count), bounds);
             windows.insert(line.line_id.clone(), bounds);
         }
@@ -499,16 +574,20 @@ pub(super) fn due_rules(
             .copied();
         match node.type_uri.as_str() {
             CAPTURE_PAYMENT => payment,
-            SHIP_PARCEL | CONFIRM_DELIVERY => delivery,
+            SHIP_PARCEL | CONFIRM_DELIVERY => promised.last.map(DueRule::At),
             GRANT_ACCESS | HAND_OVER_RENTAL => window.map(|(start, _)| start),
-            PROVIDE_CAPACITY | RETURN_RENTAL => window.map(|(_, end)| end),
-            composed if composed == LineKind::Delivery.composed_type() => delivery,
+            PROVIDE_CAPACITY | RETURN_RENTAL | PERFORM_SERVICE => window.map(|(_, end)| end),
+            composed if composed == LineKind::Delivery.composed_type() => {
+                let own = promised.lines.get(&node.node_key).copied();
+                own.or(promised.last).map(DueRule::At)
+            }
             composed if composed == LineKind::Access.composed_type() => {
                 window.map(|(start, _)| start)
             }
             composed
                 if composed == LineKind::Rental.composed_type()
-                    || composed == LineKind::Capacity.composed_type() =>
+                    || composed == LineKind::Capacity.composed_type()
+                    || composed == LineKind::Service.composed_type() =>
             {
                 window.map(|(_, end)| end)
             }

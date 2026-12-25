@@ -38,6 +38,8 @@ pub struct StoredQuote {
     pub payment_terms: Value,
     /// The time zone the buyer ordered in, when their client stated it.
     pub time_zone: Value,
+    /// `false` when nothing of the order travels.
+    pub requires_shipping: Value,
     #[serde(deserialize_with = "lenient")]
     pub currency_context: CurrencyContext,
     #[serde(deserialize_with = "lenient")]

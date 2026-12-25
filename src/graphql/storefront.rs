@@ -156,6 +156,8 @@ document! {
         discount_percent: Option<f64> = "discountPercent",
         rule_id: Option<String> = "ruleId",
         price: Option<CartLinePrice> = "price",
+        /// The part of a published offer the line stands for: its booked time, how it is charged and what usage costs.
+        offer: Option<Json<Value>> = "offer",
         media: Vec<Media> = "media",
     }
 }
@@ -225,6 +227,8 @@ document! {
         coupon_codes: Vec<String> = "couponCodes",
         discount_total: Option<f64> = "discountTotal",
         discounts: Option<Json<Value>> = "discounts",
+        /// Whether anything of the cart travels. Without it no shipping method is chosen and no delivery follows.
+        requires_shipping: Option<bool> = "requiresShipping",
         deliveries: Option<Json<Value>> = "deliveries",
         selection_needs_confirmation: Option<bool> = "selectionNeedsConfirmation",
         order: Option<Json<Value>> = "order",

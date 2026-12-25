@@ -13,8 +13,17 @@ import CheckoutProgress from "./CheckoutProgress";
 import OrderConfetti from "./OrderConfetti";
 import ConfigurationSummary from "../../../../../frontend/src/shared/apps/ConfigurationSummary";
 import { configurationSnapshots } from "../../../../../frontend/src/shared/api/configuration-types";
-import { cartSummary, day } from "../../../../../frontend/src/kit/storefront";
+import {
+  arrivalText,
+  cartSummary,
+  day,
+} from "../../../../../frontend/src/kit/storefront";
 import { agreedTerms } from "../../../../../frontend/src/shared/commerce/agreed-terms";
+import {
+  arrivals,
+  shippingCost,
+  goesToAnAddress,
+} from "../../../../../frontend/src/shared/commerce/arrivals";
 import { lineKey } from "../../../../../frontend/src/shared/commerce/cart-offers";
 const Summary = cartSummary.Component;
 export default function OrderCompletion({
@@ -84,7 +93,7 @@ export default function OrderCompletion({
                   ]
                 : []
             }
-            shipping={snapshot.shippingCosts.totalPrice}
+            shipping={shippingCost(snapshot)}
             tax={snapshot.price.tax}
             total={snapshot.price.totalPrice}
             renderLineDetail={(id) => {
@@ -100,8 +109,12 @@ export default function OrderCompletion({
           />
         </section>
         <section className="completion-card">
-          <h2>{c("shippingAddress")}</h2>
-          <AddressCard address={snapshot.checkout.address} />
+          {goesToAnAddress(snapshot) && (
+            <>
+              <h2>{c("shippingAddress")}</h2>
+              <AddressCard address={snapshot.checkout.address} />
+            </>
+          )}
           <h2>{c("billingAddress")}</h2>
           <AddressCard address={snapshot.checkout.billingAddress} />
           {snapshot.customerEmail && <p>{snapshot.customerEmail}</p>}
@@ -127,13 +140,11 @@ export default function OrderCompletion({
               )}
             </>
           )}
-          {order.deliveries?.[0] && (
-            <p className="delivery-estimate">
-              {s("delivery")}:{" "}
-              {day(locale, order.deliveries[0].deliveryDate.earliest)} —{" "}
-              {day(locale, order.deliveries[0].deliveryDate.latest)}
+          {arrivals(order.deliveries).map((arrival) => (
+            <p className="delivery-estimate" key={JSON.stringify(arrival)}>
+              {arrivalText(locale, arrival)}
             </p>
-          )}
+          ))}
         </section>
       </div>
       <button

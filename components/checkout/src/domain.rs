@@ -8,3 +8,4 @@ pub mod review_binding;
 pub mod session_payment;
 pub mod session_review;
 pub mod tax_lines;
+pub mod travel;

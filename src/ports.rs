@@ -50,6 +50,7 @@ pub(crate) fn install() {
     }
     veyndo_orders::ports::install_carts(Box::new(checkout::OrderCartAdapter));
     veyndo_orders::ports::install_kernel(Box::new(orders_kernel::KernelOrderAdapter));
+    veyndo_orders::ports::install_offers(Box::new(checkout_policy::Policy));
     veyndo_payments::ports::install_carts(Box::new(payments::PaymentCartAdapter));
     veyndo_studio::ports::install_business_records(Box::new(
         crate::modular_commerce::figures::Records,

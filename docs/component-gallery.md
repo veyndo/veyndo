@@ -2617,6 +2617,7 @@ Priced cart lines, discounts, taxes and totals as the server calculated them.
 | `tax` (host data) | number | no |  |
 | `total` (host data) | number | yes |  |
 | `delivery` (host data) | object | no |  |
+| `deliveries` (host data) | object[] | no |  |
 | `priceKind` | "gross" \| "net" | no | `"gross"` |
 | `busy` | boolean | no | `false` |
 

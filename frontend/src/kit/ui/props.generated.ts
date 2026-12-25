@@ -290,7 +290,15 @@ export type CartSummaryDocumentProps = {
   delivery?: {
     earliest: string;
     latest: string;
+    startsAt?: number;
+    pickup?: boolean;
   };
+  deliveries?: {
+    earliest: string;
+    latest: string;
+    startsAt?: number;
+    pickup?: boolean;
+  }[];
   priceKind?: "gross" | "net";
   busy?: boolean;
 };

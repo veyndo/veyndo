@@ -214,6 +214,12 @@ const text = {
     "Vos coordonnées, livraison et paiement. Tout au même endroit.",
     "Tus datos, entrega y pago. Todo en un lugar.",
   ],
+  subtitleNothingShipped: [
+    "Your details and payment. All in one place.",
+    "Deine Daten und die Zahlung. Alles an einem Ort.",
+    "Vos coordonnées et le paiement. Tout au même endroit.",
+    "Tus datos y el pago. Todo en un lugar.",
+  ],
   review: [
     "Review order",
     "Bestellung prüfen",
@@ -250,6 +256,12 @@ const text = {
     "Versand und Steuern werden beim Prüfen deiner Daten bestätigt.",
     "La livraison et les taxes sont confirmées lors de la vérification.",
     "El envío y los impuestos se confirman al revisar tus datos.",
+  ],
+  quoteHintNothingShipped: [
+    "Tax is confirmed when you review your details.",
+    "Die Steuern werden beim Prüfen deiner Daten bestätigt.",
+    "Les taxes sont confirmées lors de la vérification.",
+    "Los impuestos se confirman al revisar tus datos.",
   ],
   continuePay: [
     "Continue to PayPal",

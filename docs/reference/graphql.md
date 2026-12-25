@@ -85,6 +85,10 @@ type Cart {
 	couponCodes: [String!]!
 	discountTotal: Float
 	discounts: JSON
+	"""
+	Whether anything of the cart travels. Without it no shipping method is chosen and no delivery follows.
+	"""
+	requiresShipping: Boolean
 	deliveries: JSON
 	selectionNeedsConfirmation: Boolean
 	order: JSON
@@ -281,6 +285,10 @@ type LineItem {
 	discountPercent: Float
 	ruleId: String
 	price: CartLinePrice
+	"""
+	The part of a published offer the line stands for: its booked time, how it is charged and what usage costs.
+	"""
+	offer: JSON
 	media: [Media!]!
 	"""
 	The complete line as the cart quote returned it.

@@ -172,6 +172,30 @@ const words = {
     "Livraison : {from} — {to}",
     "Entrega: {from} — {to}",
   ],
+  deliveryOn: [
+    "Delivery: {day}",
+    "Lieferung: {day}",
+    "Livraison : {day}",
+    "Entrega: {day}",
+  ],
+  deliveryForBooking: [
+    "Delivery for your booking: {time}",
+    "Lieferung zu deinem Termin: {time}",
+    "Livraison pour votre réservation : {time}",
+    "Entrega para tu reserva: {time}",
+  ],
+  pickupOn: [
+    "Ready for pickup from {day}",
+    "Abholbereit ab {day}",
+    "Retrait possible à partir du {day}",
+    "Disponible para recoger a partir del {day}",
+  ],
+  pickupForBooking: [
+    "Pickup for your booking: {time}",
+    "Abholung zu deinem Termin: {time}",
+    "Retrait pour votre réservation : {time}",
+    "Recogida para tu reserva: {time}",
+  ],
   delivery: [
     "Delivery in {days} days",
     "Lieferung in {days} Tagen",
@@ -1264,6 +1288,27 @@ export function momentText(
     day: weekdayText(locale, seconds, needsYear(seconds, options), timeZone),
     from: clockText(locale, clockOf(seconds, timeZone)),
   });
+}
+/** When goods reach the buyer, as the server states it: a day, a span of days, or the start of the time they are booked for. */
+export interface Arrival {
+  earliest: string;
+  latest: string;
+  /** When the booked time begins, in seconds since 1970. */
+  startsAt?: number;
+  /** The buyer collects the goods instead of waiting for them. */
+  pickup?: boolean;
+}
+export function arrivalText(locale: string, arrival: Arrival) {
+  const t = storefrontText(locale);
+  const { earliest, latest, startsAt, pickup } = arrival;
+  if (startsAt !== undefined)
+    return t(pickup ? "pickupForBooking" : "deliveryForBooking", {
+      time: momentText(locale, startsAt, { year: true }),
+    });
+  const from = day(locale, earliest);
+  const to = day(locale, latest);
+  if (from !== to) return t("deliveryWindow", { from, to });
+  return t(pickup ? "pickupOn" : "deliveryOn", { day: from });
 }
 /**
  * The window from one moment to another, in the reader's language and time: day and hours, or only the two days when

@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 import copy
 import json
 import os
+import re
 import socket
 import subprocess
 import time
@@ -21,7 +22,7 @@ from testing import composed_cart, published_sale
 from testing.composed_cart import ALONE, CART, contents, held
 from testing.kernel_ledger import query
 from testing.kernel_replay import differences, rebuild
-from testing.published_sale import ACCESS, COMMERCE, GOODS, HOLDS, LOAN, SLOT, USAGE
+from testing.published_sale import ACCESS, COMMERCE, GOODS, HOLDS, LOAN, SERVICE, SLOT, USAGE
 from testing.runtime import ROOT, artifact_path, await_ready, serve, stop
 
 SUFFIX = uuid.uuid4().hex[:10]
@@ -86,6 +87,13 @@ def tool(name, arguments):
     result = call('/mcp', {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': name, 'arguments': arguments}}, AH, at=1)['result']
     assert not result.get('isError'), result
     return result['structuredContent']
+
+
+def pdf_text(path):
+    """The rows of a receipt as one text; its font knows the characters of Windows only and it is not compressed."""
+    with urllib.request.urlopen(urllib.request.Request(SERVERS[0] + path, headers=AH), timeout=60) as response:
+        rows = [row[1:-len(b') Tj T*')] for row in response.read().split(b'\n') if row.endswith(b') Tj T*')]
+    return re.sub(r'\s+', ' ', re.sub(r'\\(.)', r'\1', b' '.join(rows).decode('cp1252')))
 
 
 def sql(statement, **values):
@@ -338,6 +346,69 @@ def says_what_was_agreed():
     kept = buyer('/store-api/account/orders/' + order['id'], method='GET')
     assert told(kept['cart']) == agreed, kept
     passed('cart, order and order page state the booked time of a part and the price rule of its usage as published')
+
+
+def sends_only_what_travels():
+    """A day in the studio is no parcel; a hired machine is there when its time begins, and what is bought beside it leaves now."""
+    room, light, power = product('A day in the studio'), product('A lighting technician'), product('Studio power', price=0)
+    call(COMMERCE + 'capacity/pools', {'resourceKey': 'set', 'totalCapacity': 5, 'unit': 'studio'}, AH)
+    tariff = {'unit': 'kWh', 'currency': 'EUR', 'taxBasis': 'gross', 'minorPerUnit': 42}
+    day = published_sale.publish(call, AH, 'filming-day', [
+        published_sale.part(SLOT, room, 'set'), published_sale.part(SERVICE, light), published_sale.part(USAGE, power, tariff=tariff)])
+    # Friday, 20 August 2027, from nine to six in Berlin.
+    window = (1_818_745_200, 1_818_777_600)
+    booked, buyer = {'startsAt': window[0], 'endsAt': window[1]}, Customer('de-DE')
+    cart = buyer.put(*studio(day, buyer, window)).cart
+    assert cart['requiresShipping'] is False, cart
+    assert cart['deliveries'] == cart['availableShippingMethods'] == cart['shippingMethodOptions'] == [], cart
+    assert cart['shippingCosts']['totalPrice'] == 0 and cart['price']['totalPrice'] == cart['price']['positionPrice'], cart
+    # The work is done in the time the studio is booked for, although only the studio holds a place.
+    times = {line['id']: line['offer'].get('time') for line in cart['lineItems']}
+    assert times == {room: {**booked, 'reserved': True}, light: {**booked, 'reserved': False}, power: None}, times
+    buyer.ready().headers['x-commerce-time-zone'] = 'Europe/Berlin'
+    status, order = buyer.order()
+    assert status == 200 and order['deliveries'] == [] and order['cart']['requiresShipping'] is False, order
+    page = buyer('/store-api/account/orders/' + order['id'], method='GET')
+    assert page['deliveries'] == [] and {line['id']: line['offer'].get('time') for line in page['cart']['lineItems']} == times, page
+    steps = {step['nodeKey']: step['dueAt'] for step in call(f"{COMMERCE}orders/{order['id']}/obligations", headers=AH)['obligations']}
+    assert [due for key, due in steps.items() if published_sale.LINES[SERVICE] in key and 'accept' not in key] == [window[0]], steps
+    receipts = f"/api/merchant/orders/{order['id']}/receipts"
+    now = call('/api/merchant/orders/' + order['id'], headers=AH)
+    paper = call(receipts, {'revision': now['revision'], 'kind': 'invoice', 'locale': 'de', 'requestKey': 'day-' + order['id']}, AH)
+    written = pdf_text(paper['pdfPath'])
+    assert written.count('Freitag, 20. August 2027, 9 bis 18 Uhr') == 2 and '0,42 € je kWh' in written and 'Versand' not in written, written
+
+    machine, lens = product('A hired camera'), product('Its lens')
+    call(COMMERCE + 'capacity/pools', {'resourceKey': 'rented-camera', 'totalCapacity': 5, 'unit': 'camera'}, AH)
+    hire = published_sale.publish(call, AH, 'filming-camera', [published_sale.part(LOAN, machine, 'rented-camera'), published_sale.part(GOODS, lens)])
+    buyer = Customer('de-DE')
+    cart = buyer.put(*studio(hire, buyer, window)).cart
+    assert cart['requiresShipping'] is True and cart['availableShippingMethods'], cart
+    assert [one['deliveryDate'] for one in cart['deliveries']] == [
+        {'earliest': '2027-08-20', 'latest': '2027-08-20', 'basis': 'booked-start', 'startsAt': window[0]}], cart['deliveries']
+    buyer.ready().headers['x-commerce-time-zone'] = 'Europe/Berlin'
+    status, order = buyer.order()
+    assert status == 200 and [one['deliveryDate']['startsAt'] for one in order['deliveries']] == [window[0]], order
+    # Goods for no time are counted from today, as ever.
+    alone = Buyer().put(goods(product('A mug'))).cart
+    assert alone['requiresShipping'] is True and alone['deliveries'][0]['deliveryDate']['basis'] == 'calendar-days', alone
+    earlier_orders(buyer, order, machine, window)
+    passed('a booked day asks for no shipping and names its time for studio, technician, receipt and step; hired goods arrive when their time begins')
+
+
+def earlier_orders(buyer, order, machine, window):
+    """An order of an earlier release did not say time and price rule on its lines and counted its delivery from the day it was placed."""
+    before = sql("""WITH o AS (UPDATE orders SET data = jsonb_set(jsonb_set(data, '{cart,lineItems}',
+            (SELECT jsonb_agg(jsonb_set(l, '{offer}', (l->'offer') - 'time' - 'charge' - 'period' - 'tariff')) FROM jsonb_array_elements(data->'cart'->'lineItems') l)),
+            '{deliveries,0,deliveryDate}', '{"earliest":"2026-12-27","latest":"2026-12-27","basis":"calendar-days"}')
+        WHERE tenant=:'shop' AND id::text=:'order' RETURNING data) SELECT data->'deliveries'->0->'deliveryDate'->>'earliest' FROM o;""", order=order['id'])
+    assert before.strip() == '2026-12-27', before
+    page = buyer('/store-api/account/orders/' + order['id'], method='GET')
+    assert page['deliveries'][0]['deliveryDate'] == {'earliest': '2027-08-20', 'latest': '2027-08-20', 'basis': 'booked-start', 'startsAt': window[0]}, page
+    told = {line['id']: line['offer'].get('time') for line in page['cart']['lineItems']}
+    assert told[machine] == {'startsAt': window[0], 'endsAt': window[1], 'reserved': True}, told
+    seen = call('/api/merchant/orders/' + order['id'], headers=AH)
+    assert seen['deliveries'][0]['deliveryDate']['startsAt'] == window[0], seen
 
 
 def studio(sold, buyer, window, version=1, quantity=1):
@@ -627,7 +698,6 @@ def named_offer():
     assert (status, value['errors'][0]['detail']) == (409, CHANGED), value
     kept = call('/api/merchant/orders/' + order, headers=AH)
     assert [line['label'] for line in kept['lineItems']] == labels and agreement(order) == terms, kept['lineItems']
-    call('/api/settings/master-data', {'revision': 0, 'data': {'name': 'Synthetic Seller', 'address': 'Seller Road 1', 'taxId': 'TEST', 'email': 'seller@example.test'}}, AH, method='PUT')
     invoice = call(f'/api/merchant/orders/{order}/receipts', {'revision': kept['revision'], 'kind': 'invoice', 'locale': 'de', 'requestKey': 'named-' + SUFFIX}, AH)
     with urllib.request.urlopen(urllib.request.Request(SERVERS[0] + invoice['pdfPath'], headers=AH), timeout=60) as response:
         printed = response.read()
@@ -1096,6 +1166,9 @@ def verify():
     only_with_a_time()
     keeps_its_quantity()
     says_what_was_agreed()
+    # Receipts name the seller.
+    call('/api/settings/master-data', {'revision': 0, 'data': {'name': 'Synthetic Seller', 'address': 'Seller Road 1', 'taxId': 'TEST', 'email': 'seller@example.test'}}, AH, method='PUT')
+    sends_only_what_travels()
     named_by_protocols(SOLD)
     forgotten = left_alone()
     quotes(versions(SOLD))

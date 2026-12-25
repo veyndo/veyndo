@@ -1,6 +1,7 @@
 /** Reviewed native quote and explicit customer-authorisation acknowledgements precede the idempotent order command. */
 import { Button } from "../../../../../frontend/src/kit/ui";
 import type { ApiRequestFn as RequestFn } from "../../../../../frontend/src/shared/api/types";
+import { somethingTravels } from "../../../../../frontend/src/shared/commerce/arrivals";
 import type { OrderCreation } from "./useOrderCreation";
 export default function OrderReview({
   state,
@@ -34,9 +35,10 @@ export default function OrderReview({
   } = state;
 
   if (!review) return null;
+  const ships = somethingTravels(review.cart);
   const addresses = [
     review.cart.checkout?.billingAddress,
-    review.cart.checkout?.address,
+    ships ? review.cart.checkout?.address : undefined,
   ];
   return (
     <div className="admin-create-section">
@@ -80,8 +82,12 @@ export default function OrderReview({
         <dl>
           <dt>{n("items")}</dt>
           <dd>{money(review.cart.price.positionPrice)}</dd>
-          <dt>{n("delivery")}</dt>
-          <dd>{money(review.cart.shippingCosts.totalPrice)}</dd>
+          {ships && (
+            <>
+              <dt>{n("delivery")}</dt>
+              <dd>{money(review.cart.shippingCosts.totalPrice)}</dd>
+            </>
+          )}
           <dt>{n("tax")}</dt>
           <dd>{money(review.cart.price.tax)}</dd>
           <dt className="orders-grand-total">{n("total")}</dt>

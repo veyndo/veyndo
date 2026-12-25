@@ -17,7 +17,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sqlx::PgConnection;
 use std::collections::{BTreeMap, BTreeSet};
-use veyndo_checkout::domain::cart_quote::UsageRule;
 use veyndo_core::document::{lenient, view};
 use veyndo_core::{Error, Result, State, bad, conflict, economic_time};
 use veyndo_host::model_relations::{Composition, OpenParts};
@@ -28,6 +27,7 @@ use veyndo_kernel::eis::PRICE_KEYS;
 use veyndo_kernel::store::PgKernelStore;
 use veyndo_kernel::terms::UsageTariff;
 use veyndo_kernel::valuation::TaxBasis;
+use veyndo_orders::domain::sold_parts::UsageRule;
 use veyndo_orders::store::commerce_models::{StoredModelDefinition, list_model_definitions};
 use veyndo_pricing::domain::cart::Item;
 use veyndo_pricing::domain::offer::{
